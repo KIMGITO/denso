@@ -27,7 +27,7 @@ has "the admin can't open the branch" "$(as admin "select platform_support_open(
 has "a manager can't allow it" "$(as mgr "select support_allow('$B1', 2)")" "Only the owner"
 has "a stranger can't read the status" "$(as stranger "select support_status('$B1')")" "not in this business"
 has "nobody makes someone Support by hand" "$(as owner "insert into business_memberships (business_id,user_id,role,status) values ('$B1','00000000-0000-0000-0000-0000000000a8','Support','Active')")" "not here"
-has "or invites Support" "$(as owner "insert into invitations (business_id,name,email,role,invitation_token,expires_at,status) values ('$B1','x','x@t.test','Support','tok-support',now()+interval '1 day','Pending')")" "can't be invited"
+has "or invites Support" "$(as owner "select create_invitation('$B1','x','x@t.test',null,'Support')")" "can't be invited"
 has "the time must be 1 to 72 hours" "$(as owner "select support_allow('$B1', 100)")" "between 1 hour"
 
 echo "--- the owner allows it"
