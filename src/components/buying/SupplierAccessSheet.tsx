@@ -7,7 +7,8 @@ import { Copy, MessageCircle, Send, Trash2, UserCheck } from 'lucide-react';
 import { FormSheet, primaryBtn, secondaryBtn } from '../shared/FormSheet';
 import { appDialog } from '../AppDialog';
 import { toUserMessage } from '../../utils/userError';
-import { loadSupplierAccess, removeSupplierAccess, type SupplierAccess } from '../../services/supplierPortal';
+import { inviteSupplierUser, loadSupplierAccess, removeSupplierAccess, type SupplierAccess } from '../../services/supplierPortal';
+import { showCode } from '../../services/joinCodes';
 import type { Supplier } from '../../services/operations';
 
 const day = (d?: string | null) => (d ? new Date(d).toLocaleDateString('en-KE', { day: 'numeric', month: 'short' }) : '');
@@ -20,6 +21,8 @@ export function SupplierAccessSheet({ supplier, businessName, canManage, onClose
 }) {
   const [access, setAccess] = useState<SupplierAccess | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A code just made here, by email: shown once so it can also go by WhatsApp or SMS.
+  const [fresh, setFresh] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     try { setAccess(await loadSupplierAccess(supplier.id)); }
@@ -40,7 +43,17 @@ export function SupplierAccessSheet({ supplier, businessName, canManage, onClose
   };
 
   const shareText = (code: string) =>
-    `${businessName} invites you to see your orders and payments in the Denso app. Sign up with your email, choose "Join team" and enter the code ${code}.`;
+    `${businessName} invites you to see your orders and payments in the Denso app. Open the app, tap Join and enter the code ${showCode(code)}. It works once.`;
+
+  const sendNewCode = async (i: { name: string; email: string }) => {
+    try {
+      const code = await inviteSupplierUser(supplier.id, i.name, i.email, businessName);
+      setFresh((f) => ({ ...f, [i.email.toLowerCase()]: code }));
+      await load();
+    } catch (e) {
+      setError(toUserMessage(e, 'Could not send a new code. Try again.'));
+    }
+  };
 
   return (
     <FormSheet title={`App access · ${supplier.company || supplier.name}`} subtitle="They see only their own orders and payments." onClose={onClose}>
@@ -67,18 +80,24 @@ export function SupplierAccessSheet({ supplier, businessName, canManage, onClose
                 <div key={i.id} className="rounded-xl ring-1 ring-app-border px-3 py-2 space-y-1.5">
                   <div className="flex items-center gap-2">
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm truncate">{i.name} · <span className="font-mono">{i.code}</span></p>
+                      <p className="text-sm truncate">{i.name}{fresh[i.email.toLowerCase()] && <> · <span className="font-mono">{showCode(fresh[i.email.toLowerCase()])}</span></>}</p>
                       <p className="text-[11px] text-app-text-muted truncate">{i.email} · until {day(i.expiresAt)}</p>
                     </div>
                     {canManage && <button onClick={() => void remove({ invitationId: i.id }, i.name)} aria-label="Take back" className="p-2 rounded-lg text-red-600 hover:bg-red-500/10 cursor-pointer"><Trash2 size={15} /></button>}
                   </div>
                   <div className="flex gap-2 flex-wrap">
-                    <button className={`${secondaryBtn} !px-3 !py-1.5 text-xs`} onClick={() => void navigator.clipboard?.writeText(shareText(i.code))}><Copy size={13} /> Copy</button>
-                    {supplier.phone && (
-                      <a className={`${secondaryBtn} !px-3 !py-1.5 text-xs`} target="_blank" rel="noreferrer"
-                        href={`https://wa.me/${supplier.phone.replace(/\D/g, '').replace(/^0/, '254')}?text=${encodeURIComponent(shareText(i.code))}`}>
-                        <MessageCircle size={13} /> WhatsApp
-                      </a>
+                    {fresh[i.email.toLowerCase()] ? (
+                      <>
+                        <button className={`${secondaryBtn} !px-3 !py-1.5 text-xs`} onClick={() => void navigator.clipboard?.writeText(shareText(fresh[i.email.toLowerCase()]))}><Copy size={13} /> Copy</button>
+                        {supplier.phone && (
+                          <a className={`${secondaryBtn} !px-3 !py-1.5 text-xs`} target="_blank" rel="noreferrer"
+                            href={`https://wa.me/${supplier.phone.replace(/\D/g, '').replace(/^0/, '254')}?text=${encodeURIComponent(shareText(fresh[i.email.toLowerCase()]))}`}>
+                            <MessageCircle size={13} /> WhatsApp
+                          </a>
+                        )}
+                      </>
+                    ) : (
+                      canManage && <button className={`${secondaryBtn} !px-3 !py-1.5 text-xs`} onClick={() => void sendNewCode(i)}><Send size={13} /> Send a new code</button>
                     )}
                   </div>
                 </div>

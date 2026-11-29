@@ -87,8 +87,6 @@ export const useAppStore = () => {
     createBusinessWithOwner: auth.createBusinessWithOwner,
     loginOnline: auth.loginOnline,
     inviteUser: auth.inviteUser,
-    verifyInvitation: auth.verifyInvitation,
-    acceptInvitation: auth.acceptInvitation,
     switchBusiness: auth.switchBusiness,
     revokeInvitation: auth.revokeInvitation,
     sendPasswordResetOtp: auth.sendPasswordResetOtp,

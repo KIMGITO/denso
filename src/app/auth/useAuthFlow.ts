@@ -1,39 +1,88 @@
-// Sign-in, sign-up, verification, invitations and password reset: every field and step of
-// the auth screens (AuthPortal). App calls it once, so typed values survive screen swaps.
+// Sign-in, sign-up, joining, verification and password reset: every field and step of the auth
+// screens (AuthPortal). App calls it once, so typed values survive screen swaps.
+//
+// The flow (agreed 2026-11-29):
+//   Sign in | New account | Join          <- the three tabs before sign-in
+//   Join: code (8 boxes, scan, picture) -> what it is for -> new account or sign in
+//         -> confirm the email (6 digits) -> signed in -> the code is used (joined, or request sent)
+//   Forgot password: email -> 6-digit code -> new password -> sign in
+// One email is one account; it can belong to any number of businesses.
 import { useEffect, useState } from 'react';
 import { useAppStore } from '../../stores/appStore';
 import { AuthOtpService } from '../../services/authOtpService';
 import { toUserMessage } from '../../utils/userError';
 import { captureWantedPlan } from '../../utils/wantedPlan';
-import { JOIN_CODE_KEY } from '../../components/signup/StartScreen';
+import { applyPendingCode, codeFrom, savePendingCode, type CodeCheck } from '../../services/joinCodes';
 
 export type AuthViewTab =
   | 'login'
   | 'register'
+  | 'join'
+  | 'join-account'
   | 'verify'
   | 'create-biz'
-  | 'accept-invite'
   | 'forgot-password'
   | 'verify-reset-code'
   | 'reset-password'
   | 'session-expired'
   | 'unauthorized'
-  | 'no-business'
   | 'start';
 
+/** Screens someone signed out may be on. */
+const GUEST_TABS: readonly AuthViewTab[] = [
+  'login',
+  'register',
+  'join',
+  'join-account',
+  'forgot-password',
+  'verify-reset-code',
+  'reset-password',
+  'verify',
+  'session-expired',
+  'unauthorized',
+];
+
+/** Seconds before another email code can be asked for (the server allows one per 45 s). */
+export const RESEND_WAIT_SECONDS = 60;
+const TICK_MS = 1000;
+
+/** A ?invite= or ?join= link: the code it carries, removed from the address bar at once. */
+function codeFromAddress(): string | null {
+  const url = new URL(window.location.href);
+  const raw = url.searchParams.get('invite') ?? url.searchParams.get('join');
+  if (raw === null) return null;
+  url.searchParams.delete('invite');
+  url.searchParams.delete('join');
+  window.history.replaceState(null, '', url.pathname + url.search);
+  return codeFrom(raw);
+}
+
+/** Counts down once a second while `active`. */
+function useCountdown(active: boolean): [number, (s: number) => void] {
+  const [left, setLeft] = useState(0);
+  useEffect(() => {
+    if (!active || left <= 0) return undefined;
+    const t = window.setTimeout(() => setLeft((s) => s - 1), TICK_MS);
+    return () => window.clearTimeout(t);
+  }, [active, left]);
+  return [left, setLeft];
+}
+
 export function useAuthFlow() {
-  const { currentUser, memberships, canCreateBusiness, verifyEmailCode, loginOnline, verifyInvitation } =
-    useAppStore();
+  const { currentUser, memberships, canCreateBusiness, verifyEmailCode, loginOnline } = useAppStore();
 
   const [businessType, setBusinessType] = useState('');
   const finalBusinessType = businessType.trim();
 
-  // ==========================================
-  // NEW ONLINE AUTH & ONBOARDING STATES
-  // ==========================================
-  const [authViewTab, setAuthViewTab] = useState<AuthViewTab>(() => (new URLSearchParams(window.location.search).has('plan') ? 'register' : 'login'));
+  // A code in the link opens the Join tab with it filled in.
+  const [linkCode] = useState(codeFromAddress);
+  const [authViewTab, setAuthViewTab] = useState<AuthViewTab>(() => {
+    if (linkCode) return 'join';
+    return new URLSearchParams(window.location.search).has('plan') ? 'register' : 'login';
+  });
   /** Platform admin only: the plan a new company is created on (no payment). */
   const [adminPlanCode, setAdminPlanCode] = useState<string | undefined>(undefined);
+
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
 
@@ -42,286 +91,37 @@ export function useAuthFlow() {
   const [regPhone, setRegPhone] = useState('');
   const [regPassword, setRegPassword] = useState('');
 
+  // Join: the code, what it is for, and whether they make an account or sign in.
+  const [joinCode, setJoinCode] = useState(linkCode ?? '');
+  const [joinCheck, setJoinCheck] = useState<CodeCheck | null>(null);
+  const [joinMode, setJoinMode] = useState<'new' | 'signin'>('new');
+
   const [verifyEmail, setVerifyEmail] = useState('');
   const [verifyCode, setVerifyCode] = useState('');
-  const [verifyCountdown, setVerifyCountdown] = useState(60);
+  const [verifyCountdown, setVerifyCountdown] = useCountdown(authViewTab === 'verify');
   const [isResending, setIsResending] = useState(false);
-  const [isEditingEmail, setIsEditingEmail] = useState(false);
-  const [newEmailInput, setNewEmailInput] = useState('');
 
   const [forgotEmail, setForgotEmail] = useState('');
-  const [authTermsOpen, setAuthTermsOpen] = useState(false);
   const [resetOtpCode, setResetOtpCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [resetCountdown, setResetCountdown] = useState(0);
+  const [resetCountdown, setResetCountdown] = useCountdown(authViewTab === 'verify-reset-code');
 
-  // Recovery code countdown timer
-  useEffect(() => {
-    let interval: any;
-    if (authViewTab === 'verify-reset-code' && resetCountdown > 0) {
-      interval = setInterval(() => {
-        setResetCountdown((c) => c - 1);
-      }, 1000);
-    }
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [authViewTab, resetCountdown]);
-
-  // Verification code countdown timer
-  useEffect(() => {
-    let interval: any;
-    if (authViewTab === 'verify' && verifyCountdown > 0) {
-      interval = setInterval(() => {
-        setVerifyCountdown((c) => c - 1);
-      }, 1000);
-    }
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [authViewTab, verifyCountdown]);
-
-  // Support manual/automated navigation to specific auth screens via URL parameters and deep links
-  useEffect(() => {
-    const handleUrlNavigation = () => {
-      const params = new URLSearchParams(window.location.search);
-      const screenParam = params.get('screen');
-      const emailParam = params.get('email');
-      const codeParam =
-        params.get('code') || params.get('token') || params.get('otp');
-
-      if (screenParam) {
-        const validScreens = [
-          'login',
-          'register',
-          'verify',
-          'accept-invite',
-          'forgot-password',
-          'verify-reset-code',
-          'reset-password',
-          'session-expired',
-          'unauthorized',
-        ];
-        if (validScreens.includes(screenParam)) {
-          setAuthViewTab(screenParam as any);
-          if (emailParam) {
-            if (screenParam === 'verify') setVerifyEmail(emailParam);
-            else if (screenParam === 'login') setLoginEmail(emailParam);
-            else if (screenParam === 'register') setRegEmail(emailParam);
-            else if (
-              screenParam === 'forgot-password' ||
-              screenParam === 'verify-reset-code'
-            )
-              setForgotEmail(emailParam);
-            else if (screenParam === 'accept-invite')
-              setInviteEmail(emailParam);
-          }
-          if (codeParam) {
-            let cleanCode = codeParam.trim().toUpperCase();
-            if (cleanCode.startsWith('INV-')) cleanCode = cleanCode.slice(4);
-            if (screenParam === 'verify') setVerifyCode(cleanCode);
-            else if (screenParam === 'verify-reset-code')
-              setResetOtpCode(cleanCode);
-            else if (
-              screenParam === 'accept-invite' ||
-              screenParam === 'register'
-            )
-              setInviteTokenInput(cleanCode);
-          }
-        }
-      }
-    };
-
-    handleUrlNavigation();
-    window.addEventListener('popstate', handleUrlNavigation);
-    return () => window.removeEventListener('popstate', handleUrlNavigation);
-  }, []);
-
-  // Synchronize browser URL query parameter with the active authViewTab
-  useEffect(() => {
-    if (!currentUser) {
-      const url = new URL(window.location.href);
-      const currentScreen = url.searchParams.get('screen');
-      if (currentScreen !== authViewTab) {
-        url.searchParams.set('screen', authViewTab);
-        window.history.pushState(null, '', url.pathname + url.search);
-      }
-    }
-  }, [authViewTab, currentUser]);
-
-  // Synchronize authViewTab based on Supabase session and owner status
-  useEffect(() => {
-    if (currentUser) {
-      if (authViewTab === 'reset-password') {
-        // Keep user on the reset-password page to complete password update
-        return;
-      }
-      if (!currentUser.isVerified) {
-        setVerifyEmail(currentUser.email);
-        setAuthViewTab('verify');
-      } else {
-        const activeMems = memberships.filter(
-          (m) => m.userId === currentUser.id && m.status === 'Active',
-        );
-        // Not in any business yet: the start screen (start one, join one, invitations, requests).
-        // The set-up form only while the server says they may create a company.
-        if (activeMems.length === 0) {
-          const stay =
-            authViewTab === 'start' ||
-            authViewTab === 'accept-invite' ||
-            (authViewTab === 'create-biz' && canCreateBusiness);
-          if (!stay) setAuthViewTab('start');
-        } else if (authViewTab === 'create-biz' || authViewTab === 'no-business' || authViewTab === 'start') {
-          setAuthViewTab('login');
-        }
-      }
-    } else {
-      {
-        // Prevent redirecting away from other guest auth tabs
-        const guestTabs = [
-          'login',
-          'register',
-          'forgot-password',
-          'verify-reset-code',
-          'reset-password',
-          'accept-invite',
-          'verify',
-          'session-expired',
-          'unauthorized',
-        ];
-        if (!guestTabs.includes(authViewTab)) {
-          setAuthViewTab('login');
-        }
-      }
-    }
-  }, [currentUser, canCreateBusiness, memberships, authViewTab]);
-
-  const handleResendCode = async () => {
-    // Guard: verifyEmail must be set before resending
-    if (!verifyEmail?.trim()) {
-      setAuthError(
-        'Go back and enter your email.',
-      );
-      return;
-    }
-    setIsResending(true);
-    setAuthError('');
-    setAuthSuccess('');
-    try {
-      // Use regName if available, otherwise fall back to the email prefix as a display name
-      const displayName =
-        regName?.trim() || verifyEmail.split('@')[0] || 'User';
-      const otpRes = await AuthOtpService.sendSignupCode(
-        verifyEmail.trim(),
-        displayName,
-      );
-      if (!otpRes.success) {
-        setAuthError(otpRes.error || 'Failed to resend verification code.');
-        return;
-      }
-
-      setVerifyCountdown(60);
-      setVerifyCode('');
-      setAuthSuccess(
-        `New code sent to ${verifyEmail}.`,
-      );
-    } catch (err: any) {
-      console.error('Resend OTP failed:', err);
-      setAuthError(toUserMessage(err, 'Could not send a new code. Check your connection and try again.'));
-    } finally {
-      setIsResending(false);
-    }
-  };
-
-  const handleVerifyOtpSubmit = async (codeToSubmit?: string) => {
-    const code = codeToSubmit || verifyCode;
-    if (code.length !== 6) {
-      setAuthError('Please enter a valid 6-digit code.');
-      return;
-    }
-    // Guard: verifyEmail must be set
-    if (!verifyEmail?.trim()) {
-      setAuthError(
-        'Go back and enter your email.',
-      );
-      return;
-    }
-    setAuthLoading(true);
-    setAuthError('');
-    setAuthSuccess('');
-
-    try {
-      const res = await verifyEmailCode(verifyEmail, code);
-      if (res.success) {
-        setAuthSuccess('Email confirmed. Signing you in…');
-        try {
-          const loginRes = await loginOnline(verifyEmail, regPassword);
-          if (loginRes.success) {
-            // Invited people are now in their business and the app opens; the
-            // screen effect sends only the system's creator to set up a business.
-            setAuthSuccess('');
-          } else {
-            setAuthViewTab('login');
-            setLoginEmail(verifyEmail);
-            setAuthSuccess(
-              'Email confirmed. Enter your password to sign in.',
-            );
-          }
-        } catch (loginErr: any) {
-          console.error('Auto login failed after verification:', loginErr);
-          setAuthViewTab('login');
-          setLoginEmail(verifyEmail);
-          setAuthSuccess('Account verified. Please login manually.');
-        }
-      } else {
-        const errMsg =
-          typeof res.error === 'string' && res.error.length > 0
-            ? res.error
-            : 'Verification failed. Check the code and try again.';
-        setAuthError(errMsg);
-        setVerifyCode(''); // Clear the code so user can re-enter cleanly
-      }
-    } catch (err: any) {
-      console.error('OTP verification crashed:', err);
-      const msg = toUserMessage(err, 'Something went wrong. Please try again.');
-      setAuthError(msg);
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
+  const [authTermsOpen, setAuthTermsOpen] = useState(false);
   const [bizNameField, setBizNameField] = useState('');
   const [bizCountryField, setBizCountryField] = useState('Kenya');
   const [bizCurrencyField, setBizCurrencyField] = useState('Ksh');
-
-  const [inviteTokenInput, setInviteTokenInput] = useState('');
-  const [inviteName, setInviteName] = useState('');
-  const [inviteEmail, setInviteEmail] = useState('');
-  const [invitePhone, setInvitePhone] = useState('');
-  const [invitePassword, setInvitePassword] = useState('');
-  const [inviteConfirmPassword, setInviteConfirmPassword] = useState('');
-  const [inviteVerified, setInviteVerified] = useState(false);
-  const [validatedInvite, setValidatedInvite] = useState<any | null>(null);
 
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
   const [authSuccess, setAuthSuccess] = useState('');
 
-  // A join-code link (the QR code in Workers): keep the code until they are signed in; the start
-  // screen fills it in.
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    const join = url.searchParams.get('join');
-    if (!join) return;
-    try {
-      sessionStorage.setItem(JOIN_CODE_KEY, join.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 8));
-    } catch {
-      /* they type the code instead */
-    }
-    url.searchParams.delete('join');
-    window.history.replaceState(null, '', url.pathname + url.search);
-  }, []);
+  /** Moves to another screen with no message left over from this one. */
+  const go = (tab: AuthViewTab): void => {
+    setAuthError('');
+    setAuthSuccess('');
+    setAuthViewTab(tab);
+  };
 
   // A plan picked on the public plans page (?plan=pro&cycle=monthly): kept until they are
   // signed in; the start screen then opens it.
@@ -329,37 +129,117 @@ export function useAuthFlow() {
     captureWantedPlan();
   }, []);
 
-  // Parse secure email invitation links in the URL on mount
+  // A code link while already signed in: the start screen (or the app's Join sheet) uses it.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const token = params.get('invite');
-    if (token) {
-      setAuthViewTab('accept-invite');
-      setInviteTokenInput(token);
+    if (linkCode) savePendingCode(linkCode);
+  }, [linkCode]);
 
-      const checkInvite = async () => {
-        setAuthLoading(true);
-        setAuthError('');
-        setAuthSuccess('');
-        const res = await verifyInvitation(token);
-        setAuthLoading(false);
-        if (res.success && res.invitation) {
-          setValidatedInvite(res.invitation);
-          setInviteVerified(true);
-          setInviteName(res.invitation.name);
-          setInvitePhone(res.invitation.phone);
-          setAuthSuccess(
-            `You're invited as ${res.invitation.role}. Choose a password to join.`,
-          );
-        } else {
-          setAuthError(
-            res.error || 'The invitation link is invalid or has expired.',
-          );
-        }
-      };
-      checkInvite();
-    }
+  // ?screen=login&email=... opens a screen with the email filled in. Codes never travel in the
+  // address (they would stay in the browser history).
+  useEffect(() => {
+    const open = (): void => {
+      const params = new URLSearchParams(window.location.search);
+      const screen = params.get('screen') as AuthViewTab | null;
+      const email = params.get('email') ?? '';
+      if (!screen || !GUEST_TABS.includes(screen)) return;
+      setAuthViewTab(screen);
+      if (!email) return;
+      if (screen === 'verify') setVerifyEmail(email);
+      else if (screen === 'login') setLoginEmail(email);
+      else if (screen === 'register') setRegEmail(email);
+      else if (screen === 'forgot-password' || screen === 'verify-reset-code') setForgotEmail(email);
+    };
+    open();
+    window.addEventListener('popstate', open);
+    return () => window.removeEventListener('popstate', open);
   }, []);
+
+  // The address bar follows the screen (phone Back works).
+  useEffect(() => {
+    if (currentUser) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('screen') !== authViewTab) {
+      url.searchParams.set('screen', authViewTab);
+      url.searchParams.delete('code');
+      url.searchParams.delete('token');
+      url.searchParams.delete('otp');
+      window.history.pushState(null, '', url.pathname + url.search);
+    }
+  }, [authViewTab, currentUser]);
+
+  // The screen follows the session: not confirmed -> verify; in no business -> start screen.
+  useEffect(() => {
+    if (!currentUser) {
+      if (!GUEST_TABS.includes(authViewTab)) setAuthViewTab('login');
+      return;
+    }
+    if (authViewTab === 'reset-password') return;
+    if (!currentUser.isVerified) {
+      setVerifyEmail(currentUser.email);
+      setAuthViewTab('verify');
+      return;
+    }
+    const inBusiness = memberships.some((m) => m.userId === currentUser.id && m.status === 'Active');
+    if (!inBusiness) {
+      const stay = authViewTab === 'start' || (authViewTab === 'create-biz' && canCreateBusiness);
+      if (!stay) setAuthViewTab('start');
+    } else if (authViewTab === 'create-biz' || authViewTab === 'start') {
+      setAuthViewTab('login');
+    }
+  }, [currentUser, canCreateBusiness, memberships, authViewTab]);
+
+  const handleResendCode = async (): Promise<void> => {
+    if (!verifyEmail.trim()) {
+      setAuthError('Go back and enter your email.');
+      return;
+    }
+    setIsResending(true);
+    setAuthError('');
+    setAuthSuccess('');
+    const res = await AuthOtpService.sendSignupCode(verifyEmail.trim(), regName.trim() || verifyEmail.split('@')[0]);
+    setIsResending(false);
+    if (!res.success) {
+      setAuthError(res.error || 'Could not send a new code. Try again.');
+      return;
+    }
+    setVerifyCountdown(RESEND_WAIT_SECONDS);
+    setVerifyCode('');
+    setAuthSuccess(`New code sent to ${verifyEmail}.`);
+  };
+
+  /** The email code is right: sign in, then use a code kept from the Join tab (if any). */
+  const handleVerifyOtpSubmit = async (codeToSubmit?: string): Promise<void> => {
+    const code = codeToSubmit ?? verifyCode;
+    if (!verifyEmail.trim()) {
+      setAuthError('Go back and enter your email.');
+      return;
+    }
+    setAuthLoading(true);
+    setAuthError('');
+    setAuthSuccess('');
+    try {
+      const res = await verifyEmailCode(verifyEmail, code);
+      if (!res.success) {
+        setAuthError(res.error || 'That code is wrong or has expired.');
+        setVerifyCode('');
+        return;
+      }
+      setAuthSuccess('Email confirmed. Signing you in…');
+      const login = regPassword ? await loginOnline(verifyEmail, regPassword) : { success: false };
+      if (login.success) {
+        setAuthSuccess('');
+        await applyPendingCode();
+      } else {
+        setLoginEmail(verifyEmail);
+        setAuthViewTab('login');
+        setAuthSuccess('Email confirmed. Enter your password to sign in.');
+      }
+    } catch (err) {
+      setAuthError(toUserMessage(err, 'Something went wrong. Please try again.'));
+    } finally {
+      setAuthLoading(false);
+    }
+  };
 
   return {
     businessType,
@@ -367,6 +247,7 @@ export function useAuthFlow() {
     finalBusinessType,
     authViewTab,
     setAuthViewTab,
+    go,
     adminPlanCode,
     setAdminPlanCode,
     loginEmail,
@@ -381,6 +262,12 @@ export function useAuthFlow() {
     setRegPhone,
     regPassword,
     setRegPassword,
+    joinCode,
+    setJoinCode,
+    joinCheck,
+    setJoinCheck,
+    joinMode,
+    setJoinMode,
     verifyEmail,
     setVerifyEmail,
     verifyCode,
@@ -388,11 +275,6 @@ export function useAuthFlow() {
     verifyCountdown,
     setVerifyCountdown,
     isResending,
-    setIsResending,
-    isEditingEmail,
-    setIsEditingEmail,
-    newEmailInput,
-    setNewEmailInput,
     forgotEmail,
     setForgotEmail,
     authTermsOpen,
@@ -413,22 +295,6 @@ export function useAuthFlow() {
     setBizCountryField,
     bizCurrencyField,
     setBizCurrencyField,
-    inviteTokenInput,
-    setInviteTokenInput,
-    inviteName,
-    setInviteName,
-    inviteEmail,
-    setInviteEmail,
-    invitePhone,
-    setInvitePhone,
-    invitePassword,
-    setInvitePassword,
-    inviteConfirmPassword,
-    setInviteConfirmPassword,
-    inviteVerified,
-    setInviteVerified,
-    validatedInvite,
-    setValidatedInvite,
     authLoading,
     setAuthLoading,
     authError,

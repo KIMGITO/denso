@@ -68,8 +68,6 @@ interface AuthState {
   createBusinessWithOwner: (name: string, type: string, country: string, currency: string, logoUrl?: string, description?: string, address?: string, planCode?: string) => Promise<{ success: boolean; error?: string }>;
   loginOnline: (emailOrPhone: string, password?: string) => Promise<{ success: boolean; error?: string; emailConfirmRequired?: boolean }>;
   inviteUser: (name: string, email: string, phone: string, role: EmployeeRole, optionalMessage?: string) => Promise<{ success: boolean; error?: string; invitation?: Invitation }>;
-  verifyInvitation: (token: string) => Promise<{ success: boolean; error?: string; invitation?: Invitation }>;
-  acceptInvitation: (token: string, password?: string, name?: string, phone?: string) => Promise<{ success: boolean; error?: string; requiresLogin?: boolean; joined?: boolean }>;
   switchBusiness: (businessId: string) => void;
   revokeInvitation: (id: string) => Promise<void>;
   initializeAuthStateListener: () => (() => void);
@@ -498,7 +496,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
                 email: i.email || "",
                 phone: i.phone || "",
                 role: i.role,
-                invitationToken: i.invitation_token,
+                invitationToken: "",
                 expiresAt: i.expires_at,
                 status: i.status,
                 invitedBy: i.invited_by || ""
@@ -979,51 +977,18 @@ export const useAuthStore = create<AuthState>((set, get) => {
           throw new Error("Open a business before inviting staff.");
         }
 
-        // Generate 6-character invitation code (without INV- prefix)
-        // 6 characters from a secure random source; no look-alikes (0/O, 1/I/L) so it's easy to type
-        const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-        const randomBytes = crypto.getRandomValues(new Uint8Array(6));
-        const inviteCode = Array.from(randomBytes, (b) => CODE_CHARS[b % CODE_CHARS.length]).join("");
-        const expiresAt = new Date(Date.now() + 86400000 * 3).toISOString(); // 72 hours limit
-
-        // Client-side checks for registered users
-        const { data: existingUser } = await supabase
-          .from("users")
-          .select("id")
-          .eq("email", email.trim());
-        if (existingUser && existingUser.length > 0) {
-          throw new Error("Someone with this email already has an account.");
-        }
-
-        // Client-side checks for active invitations
-        const { data: existingInvite } = await supabase
-          .from("invitations")
-          .select("id")
-          .eq("email", email.trim())
-          .eq("status", "Pending")
-          .gt("expires_at", new Date().toISOString());
-        if (existingInvite && existingInvite.length > 0) {
-          throw new Error("This email already has an open invitation.");
-        }
-
-        // Insert into invitations table
-        const { data: invite, error } = await supabase
-          .from("invitations")
-          .insert({
-            business_id: bizId,
-            invited_by: currentUser.id,
-            name: name.trim(),
-            email: email.trim(),
-            phone: formatToE164(phone),
-            role: role,
-            invitation_token: inviteCode,
-            expires_at: expiresAt,
-            status: "Pending"
-          })
-          .select()
-          .single();
-
+        // The database makes the 8-letter code and keeps only its fingerprint; the code comes
+        // back once, for the email. Inviting the same email again replaces the old code.
+        const { data: made, error } = await supabase.rpc("create_invitation", {
+          p_business_id: bizId,
+          p_name: name.trim(),
+          p_email: email.trim(),
+          p_phone: phone.trim() ? formatToE164(phone) : null,
+          p_role: role
+        });
         if (error) throw error;
+        const inviteCode: string = made.code;
+        const invite = { id: made.id as string };
 
         // Dispatch invitation email using EmailService Edge Function
         const businessName = useBusinessStore.getState().businesses.find(b => b.id === bizId)?.name || "Denso";
@@ -1054,7 +1019,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
               email: i.email || "",
               phone: i.phone || "",
               role: i.role,
-              invitationToken: i.invitation_token,
+              // Only the fingerprint is stored: the code itself was in the email.
+              invitationToken: "",
               expiresAt: i.expires_at,
               status: i.status,
               invitedBy: i.invited_by || ""
@@ -1064,167 +1030,18 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
         useNotificationStore.getState().showToast(
           "Invitation sent",
-          `Invitation code ${inviteCode} sent to ${email}.`,
+          `Code ${inviteCode.slice(0, 4)}-${inviteCode.slice(4)} sent to ${email}.`,
           undefined,
           "success"
         );
 
-        return {
-          success: true,
-          invitation: {
-            id: invite.id,
-            businessId: invite.business_id,
-            name: invite.name,
-            email: invite.email || "",
-            phone: invite.phone || "",
-            role: invite.role,
-            invitationToken: invite.invitation_token,
-            expiresAt: invite.expires_at,
-            status: invite.status,
-            invitedBy: invite.invited_by || ""
-          }
-        };
+        const made_ = get().invitations.find((i) => i.id === invite.id);
+        return { success: true, invitation: made_ ? { ...made_, invitationToken: inviteCode } : undefined };
       } catch (err: any) {
         return { success: false, error: toUserMessage(err, "Failed to issue invitation.") };
       }
     },
 
-    // Verify invitation token
-    verifyInvitation: async (token) => {
-      try {
-        const supabase = getSupabase();
-        const rawToken = token.trim().toUpperCase();
-        let { data, error } = await supabase.rpc("get_invitation_by_token", { p_token: rawToken });
-
-        // Fallback for legacy INV- prefixed tokens
-        if ((!data || data.length === 0) && !rawToken.startsWith("INV-")) {
-          const legacyRes = await supabase.rpc("get_invitation_by_token", { p_token: `INV-${rawToken}` });
-          if (!legacyRes.error && legacyRes.data && legacyRes.data.length > 0) {
-            data = legacyRes.data;
-          }
-        }
-
-        if (error) throw error;
-
-        if (!data || data.length === 0) {
-          return { success: false, error: "This invitation code is wrong, expired or already used. After 10 wrong codes, wait 15 minutes." };
-        }
-
-        const invite = data[0];
-        return {
-          success: true,
-          invitation: {
-            id: invite.id,
-            businessId: invite.business_id,
-            // The invitee's own name. Older databases only return the shop name, so leave it blank then.
-            name: invite.invitee_name ?? "",
-            businessName: invite.business_name || "",
-            email: invite.email || "",
-            phone: invite.phone || "",
-            role: invite.role,
-            invitationToken: token,
-            expiresAt: invite.expires_at,
-            status: invite.status,
-            invitedBy: ""
-          }
-        };
-      } catch (err: any) {
-        return { success: false, error: toUserMessage(err, "Failed to verify invitation token.") };
-      }
-    },
-
-    // Accept Invitation (Create user profile and memberships atomically in SQL)
-    acceptInvitation: async (token, password, name, phone) => {
-      try {
-        const supabase = getSupabase();
-
-        // 1. Verify invitation again to fetch details
-        const verifyRes = await get().verifyInvitation(token);
-        if (!verifyRes.success || !verifyRes.invitation) {
-          return { success: false, error: verifyRes.error || "Invitation validation failed." };
-        }
-
-        const invite = verifyRes.invitation;
-
-        const inviteName = name?.trim() || invite.name;
-        const invitePhone = formatToE164(phone?.trim() || invite.phone || "");
-
-        // 2. Register account in Supabase Auth (without emailRedirectTo to avoid magic links)
-        if (!password) return { success: false, error: "Choose a password." };
-        let authUserId: string | undefined;
-        await settleSignOut();
-        const { data, error } = await supabase.auth.signUp({
-          email: invite.email,
-          password: password,
-          options: { data: { name: inviteName, phone: invitePhone } }
-        });
-
-        // Supabase may answer an existing email with a stand-in user (no sign-in methods)
-        // instead of an error. Treat both the same: it is an existing account.
-        const existingAccount =
-          !error && !!data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0;
-        if (error || existingAccount) {
-          const msg = error ? toUserMessage(error, "") : "already registered";
-          if (!/already (been )?registered/i.test(msg)) throw error;
-          // They already have an account: the password they typed must be its password.
-          const { data: signIn, error: signInErr } = await supabase.auth.signInWithPassword({
-            email: invite.email,
-            password: password || ""
-          });
-          if (signInErr || !signIn.user) {
-            return {
-              success: false,
-              requiresLogin: true,
-              error: "An account with this email already exists. Type that account's password here, or use Forgot password first."
-            };
-          }
-          authUserId = signIn.user.id;
-        } else {
-          authUserId = data?.user?.id;
-        }
-
-        // 3. Accept the code. The server only adds them to the business once their
-        //    email is verified; until then the invitation is held for this account.
-        const { data: accepted, error: linkErr } = await supabase.rpc("accept_invitation_with_token", {
-          p_token: token.trim(),
-          p_auth_user_id: authUserId,
-          p_name: inviteName,
-          p_phone: invitePhone
-        });
-
-        if (linkErr) throw linkErr;
-        if (accepted === false) {
-          return { success: false, error: "This invitation code is wrong, expired or already used." };
-        }
-
-        // Already verified (existing account): they joined just now.
-        const { data: profile } = await supabase
-          .from("users")
-          .select("is_verified")
-          .eq("auth_user_id", authUserId)
-          .maybeSingle();
-        if (profile?.is_verified) {
-          const { data: { user } } = await supabase.auth.getUser();
-          if (user) await get().hydrateAuthSessionData(user, true);
-          return { success: true, joined: true };
-        }
-
-        // 4. Send verification code
-        const otpRes = await AuthOtpService.sendSignupCode(invite.email.trim(), inviteName);
-        if (!otpRes.success) return otpRes;
-
-        useNotificationStore.getState().showToast(
-          "Verification code sent",
-          `Enter the 6-digit code sent to ${invite.email} to join the team.`,
-          undefined,
-          "success"
-        );
-
-        return { success: true };
-      } catch (err: any) {
-        return { success: false, error: toUserMessage(err, "Failed to complete staff onboarding.") };
-      }
-    },
     loadPermissionsFromDatabase: async () => {
       const activeBizId = useBusinessStore.getState().activeBusinessId;
       if (!activeBizId) {
@@ -1349,7 +1166,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
                 email: i.email || "",
                 phone: i.phone || "",
                 role: i.role,
-                invitationToken: i.invitation_token,
+                invitationToken: "",
                 expiresAt: i.expires_at,
                 status: i.status,
                 invitedBy: i.invited_by || ""

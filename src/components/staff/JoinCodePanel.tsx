@@ -1,7 +1,9 @@
 // src/components/staff/JoinCodePanel.tsx
-// Workers -> Join code: one code per branch that people type (or scan) after making an account.
-// They don't get in by the code alone: their request shows here and someone who may invite
-// staff lets them in with a role, or turns them away (decide_join_request, 20261204003).
+// Workers -> Join code: a code people type, scan or read from its picture (before or after making
+// an account). They don't get in by the code alone: their request shows here and someone who may
+// invite staff lets them in with a role, or turns them away (decide_join_request).
+// Each code works once (20261219001): after one person uses it the QR is hidden here and nobody
+// else can use it; when that person is let in, turned away or cancels, the code is revoked.
 
 import React, { useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
@@ -19,6 +21,9 @@ import SearchableDropdown from '../SearchableDropdown';
 interface JoinCode {
   code: string;
   expires_at: string;
+  /** Someone used it: waiting for an answer, no QR shown. */
+  used?: boolean;
+  used_by_name?: string | null;
 }
 
 interface JoinRequest {
@@ -75,7 +80,7 @@ export default function JoinCodePanel({ businessId }: { businessId: string }) {
   }, [load]);
 
   useEffect(() => {
-    if (!code) {
+    if (!code || code.used) {
       setQr(null);
       return;
     }
@@ -120,7 +125,7 @@ export default function JoinCodePanel({ businessId }: { businessId: string }) {
         blob,
         `join-code-${code.code}.png`,
         mode,
-        `Join ${businessName || 'us'}: open the app, sign in, tap Join a business and scan the picture or type ${showJoinCode(code.code)}.`,
+        `Join ${businessName || 'us'}: open the app, tap Join and scan this picture or type ${showJoinCode(code.code)}. The code works for one person.`,
       );
       if (res === 'saved') useNotificationStore.getState().showToast('Picture saved', '', undefined, 'success');
     } catch (err) {
@@ -135,11 +140,16 @@ export default function JoinCodePanel({ businessId }: { businessId: string }) {
           <KeyRound size={14} className="text-amber-500" aria-hidden /> Join code
         </h3>
         <p className="text-[11px] text-app-text-muted mt-0.5">
-          For people who already have an account. They enter the code, then you let them in and choose their role.
+          One code lets one person ask to join. You let them in and choose their role; then the code stops.
         </p>
       </div>
 
-      {code ? (
+      {code?.used ? (
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-app-text leading-relaxed">
+          <span className="font-semibold">Code {showJoinCode(code.code)} was used by {code.used_by_name || 'someone'}.</span>{' '}
+          <span className="text-app-text-muted">Nobody else can use it. Answer their request below; make a new code for the next person.</span>
+        </div>
+      ) : code ? (
         <div className="flex flex-wrap items-center gap-4">
           {qr && <img src={qr} alt="QR code of the join code" className="w-28 h-28 rounded-lg bg-white p-1" />}
           <div className="flex flex-col gap-1.5 min-w-0">
@@ -207,7 +217,7 @@ export default function JoinCodePanel({ businessId }: { businessId: string }) {
         >
           <RefreshCw size={12} aria-hidden /> {code ? 'New code' : 'Make a code'}
         </button>
-        {code && <span className="text-[11px] text-app-text-muted">A new code stops the old one.</span>}
+        {code && !code.used && <span className="text-[11px] text-app-text-muted">A new code stops the old one.</span>}
       </div>
 
       {error && <p className="text-[11px] font-semibold text-red-500">{error}</p>}

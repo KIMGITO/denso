@@ -21,12 +21,19 @@ export interface ChoiceOption<T extends string> {
   count?: number;
 }
 
+const SEGMENT_SIZE = {
+  sm: 'px-1.5 py-1 text-[11px]',
+  md: 'px-2 py-2 text-xs',
+  /** 44px tall, 14px text: main tabs on phones (sign-in screens). */
+  lg: 'px-2 h-11 text-sm',
+} as const;
+
 /** Equal-width segments in one row. Fits a 360px phone with up to five short labels. */
 export function Segmented<T extends string>({ options, value, onChange, size = 'md', ariaLabel, className = '' }: {
   options: ChoiceOption<T>[];
   value: T;
   onChange: (v: T) => void;
-  size?: 'md' | 'sm';
+  size?: keyof typeof SEGMENT_SIZE;
   ariaLabel?: string;
   className?: string;
 }) {
@@ -42,9 +49,7 @@ export function Segmented<T extends string>({ options, value, onChange, size = '
             aria-checked={on}
             disabled={o.disabled}
             onClick={() => onChange(o.id)}
-            className={`min-w-0 inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-              size === 'sm' ? 'px-1.5 py-1 text-[11px]' : 'px-2 py-2 text-xs'
-            } ${on ? 'bg-app-card text-app-text shadow-sm ring-1 ring-app-border' : 'text-app-text-muted hover:text-app-text'}`}
+            className={`min-w-0 inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${SEGMENT_SIZE[size]} ${on ? 'bg-app-card text-app-text shadow-sm ring-1 ring-app-border' : 'text-app-text-muted hover:text-app-text'}`}
           >
             {o.icon && <span className={`shrink-0 [&>svg]:size-3.5 ${on ? 'text-amber-600 dark:text-amber-400' : ''}`}>{o.icon}</span>}
             <span className="truncate">{o.label}</span>

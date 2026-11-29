@@ -53,11 +53,12 @@ grant Manager business.update
 eq  "manager given business.update can" "$(as mgr "update businesses set name='Main' where id='$B' returning name")" "Main"
 
 echo "-- invitations"
-has "manager without staff.invite can't invite" "$(as mgr "insert into invitations (business_id,name,email,role) values ('$B','Ned','ned@t.test','Cashier')")" "row-level security"
+has "manager without staff.invite can't invite" "$(as mgr "select create_invitation('$B','Ned','ned@t.test',null,'Cashier')")" "permission to invite"
+has "nobody writes the invitations table directly" "$(as admin "insert into invitations (business_id,name,email,role) values ('$B','Ned','ned@t.test','Cashier')")" "permission denied"
 grant Manager staff.invite
-ok  "manager given staff.invite invites a cashier" "$(as mgr "insert into invitations (business_id,name,email,role) values ('$B','Ned','ned@t.test','Cashier')")"
-has "but not an admin" "$(as mgr "insert into invitations (business_id,name,email,role) values ('$B','Ann','ann@t.test','Admin')")" "Only the Owner or an Admin"
-ok  "admin invites an admin" "$(as admin "insert into invitations (business_id,name,email,role) values ('$B','Ann','ann@t.test','Admin')")"
+ok  "manager given staff.invite invites a cashier" "$(as mgr "select create_invitation('$B','Ned','ned@t.test',null,'Cashier')")"
+has "but not an admin" "$(as mgr "select create_invitation('$B','Ann','ann@t.test',null,'Admin')")" "Only the Owner or an Admin"
+ok  "admin invites an admin" "$(as admin "select create_invitation('$B','Ann','ann@t.test',null,'Admin')")"
 eq  "manager (staff.view) sees pending invitations" "$(as mgr "select count(*) from invitations where business_id='$B'")" "2"
 
 echo "-- team roles"

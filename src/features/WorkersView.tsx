@@ -7,7 +7,7 @@ import SearchableDropdown from "../components/SearchableDropdown";
 import { normalizePhone, validatePhone, SUPPORTED_COUNTRIES } from "../utils/phoneUtils";
 import { titleCase, searchMatch, formatName } from "../utils/stringUtils";
 import UnifiedUploader from "../components/shared/UnifiedUploader";
-import { EmployeeRole } from "../types";
+import { EmployeeRole, Invitation } from "../types";
 import { hasRolePermission, getDynamicRoles } from "../utils/permissions";
 import { appDialog } from '../components/AppDialog';
 import { confirmDelete } from '../components/DeleteImpact';
@@ -15,6 +15,7 @@ import { useUiStore } from "../stores/uiStore";
 import { SuppliersTeamCard } from "../components/buying/SuppliersTeamCard";
 import { listSuppliers, saveSupplier, type Supplier } from "../services/operations";
 import { inviteSupplierUser } from "../services/supplierPortal";
+import { showCode } from "../services/joinCodes";
 import JoinCodePanel from "../components/staff/JoinCodePanel";
 
 const PRESET_AVATARS = [
@@ -182,6 +183,14 @@ export default function WorkersView() {
                                   }
                                 };
 
+  /** A new code by email; the old one stops working (only its fingerprint was kept). */
+  const resendInvite = async (inv: Invitation) => {
+    setIsRevokingInvite(true);
+    const res = await inviteUser(inv.name, inv.email, inv.phone, inv.role);
+    setIsRevokingInvite(false);
+    if (!res.success) notify('error', res.error || 'Could not send a new code.');
+  };
+
   const removeInvite = async (inv: any, displayStatus: string) => {
                                   if (
                                     await appDialog.confirm({
@@ -285,7 +294,7 @@ export default function WorkersView() {
         }
         if (email.trim() && canInviteSuppliers) {
           const code = await inviteSupplierUser(id, name.trim(), email.trim(), activeBusinessName);
-          notify('success', `Invitation sent to ${email.trim()} (code ${code}). They will see only ${company}'s orders and payments.`);
+          notify("success", `Invitation sent to ${email.trim()} (code ${showCode(code)}, works once). They will see only ${company}'s orders and payments.`);
         } else {
           notify('success', `${company} added to your suppliers. Add an email later to let them sign in.`);
         }
@@ -774,7 +783,7 @@ export default function WorkersView() {
                           : { label: 'Delete', icon: <Trash2 size={18} />, tone: 'red', hidden: !canDeleteInvite, disabled: isRevokingInvite, onClick: () => removeInvite(inv, displayStatus) },
                       ]}
                       more={[
-                        { label: 'Copy invitation code', icon: <Copy size={16} />, onClick: () => copyToClipboard(inv.invitationToken) },
+                        { label: 'Send a new code', icon: <Send size={16} />, hidden: !pending || !canInviteStaff, onClick: () => resendInvite(inv) },
                         pending
                           ? { label: 'Revoke invitation', icon: <Ban size={16} />, tone: 'red', hidden: !canDeleteInvite, disabled: isRevokingInvite, onClick: () => cancelInvite(inv) }
                           : { label: 'Delete invitation', icon: <Trash2 size={16} />, tone: 'red', hidden: !canDeleteInvite, disabled: isRevokingInvite, onClick: () => removeInvite(inv, displayStatus) },
@@ -807,17 +816,7 @@ export default function WorkersView() {
                         <div className="flex flex-col gap-0.5 mt-1 text-[11px] text-app-text-muted font-semibold">
                           <span>Email: {inv.email}</span>
                           <span>Phone: {inv.phone}</span>
-                          <span className="font-mono text-[11px] bg-slate-100 dark:bg-slate-800 p-0.5 rounded px-1 text-slate-500 select-all flex items-center gap-1 w-max mt-1">
-                            Code: {inv.invitationToken}
-                            <button
-                              type="button"
-                              aria-label="Copy invitation code"
-                              onClick={() => copyToClipboard(inv.invitationToken)}
-                              className="hover:text-amber-500 text-slate-400"
-                            >
-                              <Copy size={9} />
-                            </button>
-                          </span>
+                          {pending && <span>The code was emailed to them and works once.</span>}
                         </div>
                       </div>
 

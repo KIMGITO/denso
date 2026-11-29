@@ -33,7 +33,7 @@ import { AppToast } from './app/AppToast';
 import { DbConnectScreen } from './app/DbConnectScreen';
 import { TermsGate, termsAcceptedOnDevice } from './app/TermsGate';
 import { AuthPortal } from './app/auth/AuthPortal';
-import { useAuthFlow } from './app/auth/useAuthFlow';
+import { useAuthFlow, type AuthViewTab } from './app/auth/useAuthFlow';
 import { Sidebar } from './app/Sidebar';
 import { TopBar } from './app/TopBar';
 import { ScreenRouter } from './app/ScreenRouter';
@@ -46,6 +46,13 @@ import { useAppearance } from './app/useAppearance';
 import { useBottomNavBehaviour } from './app/useBottomNavBehaviour';
 import { useNativeShell } from './app/useNativeShell';
 import type { ActiveBusiness, ThemeMode } from './app/types';
+
+/** Phone Back from a sign-in step goes to the step before it; anything else goes to Sign in. */
+const AUTH_STEP_BACK: Partial<Record<AuthViewTab, AuthViewTab>> = {
+  'join-account': 'join',
+  'verify-reset-code': 'forgot-password',
+  'reset-password': 'forgot-password',
+};
 
 export default function App() {
   const isKeyboardVisible = useKeyboardVisible();
@@ -262,11 +269,13 @@ export default function App() {
   useOverlay(isMoreOpen, () => setIsMoreOpen(false), 'bottom-sheet');
   useOverlay(showMobileSearch, () => setShowMobileSearch(false), 'other');
   useOverlay(showConsole, () => setConsoleOpen(false), 'screen');
-  const authBackTo: 'login' | 'start' | null = currentEmployee || showConsole
+  // Phone Back on the sign-in screens: a step goes back one step, a tab goes back to Sign in.
+  const guestBack = authViewTab === 'login' ? null : (AUTH_STEP_BACK[authViewTab] ?? 'login');
+  const authBackTo: AuthViewTab | null = currentEmployee || showConsole
     ? null
     : !currentUser
-      ? (authViewTab !== 'login' ? 'login' : null)
-      : currentUser.isVerified && (authViewTab === 'create-biz' || authViewTab === 'accept-invite')
+      ? guestBack
+      : currentUser.isVerified && authViewTab === 'create-biz'
         ? 'start'
         : null;
   useOverlay(!!authBackTo, () => {

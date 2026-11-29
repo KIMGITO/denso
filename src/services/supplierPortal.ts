@@ -85,7 +85,8 @@ export const updateMyDetails = (businessId: string, d: Omit<SupplierDetails, 'id
 // ── Staff side (Buying → Suppliers → App access) ──────────────────────────────────────────
 export interface SupplierAccess {
   accounts: { id: string; name: string; email: string; since: string; lastSeen: string | null }[];
-  invitations: { id: string; name: string; email: string; code: string; expiresAt: string }[];
+  /** Only the fingerprint of a code is kept, so it is not listed: "Send a new code" makes one. */
+  invitations: { id: string; name: string; email: string; expiresAt: string }[];
 }
 export const loadSupplierAccess = (supplierId: string) => call<SupplierAccess>('supplier_access_list', { p_supplier_id: supplierId });
 export const removeSupplierAccess = (ids: { accountId?: string; invitationId?: string }) =>

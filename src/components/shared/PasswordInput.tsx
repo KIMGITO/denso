@@ -1,75 +1,61 @@
+// src/components/shared/PasswordInput.tsx
+// A password box: the app's text box (same height, border and focus ring as every field) with a
+// show/hide button big enough to tap. Sign-in screens get their light colours from .light-scope.
 import React, { useState } from 'react';
-import { Lock, Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Lock } from 'lucide-react';
+import { Field, TextInput } from './Input';
 
 interface PasswordInputProps {
-  label?: string;
-  value: string;
-  onChange: (value: string) => void;
-  placeholder?: string;
-  required?: boolean;
-  /** 'auth' is the always-light sign-in screens. 'app' follows the staff app's light or dark theme. */
-  variant?: 'auth' | 'app';
-  autoComplete?: string;
+  readonly label?: string;
+  readonly value: string;
+  readonly onChange: (value: string) => void;
+  readonly placeholder?: string;
+  /** Adds "(required)" nowhere: kept for older callers; every password box is required. */
+  readonly required?: boolean;
+  /** Kept for older callers: the colours follow the screen (light on sign-in, theme in the app). */
+  readonly variant?: 'auth' | 'app';
+  readonly autoComplete?: string;
+  /** Help under the box, e.g. the password rule. */
+  readonly hint?: React.ReactNode;
+  readonly invalid?: boolean;
 }
 
-const VARIANTS = {
-  auth: {
-    label: 'text-[10px] text-slate-500 font-bold block',
-    input: 'bg-slate-50 text-slate-900 pl-8 border-slate-200',
-    icon: 'text-slate-400 hover:text-slate-700',
-  },
-  app: {
-    label: 'text-[10px] text-app-text-muted font-bold block',
-    input: 'bg-app-bg text-app-text pl-3 border-app-border',
-    icon: 'text-app-text-muted hover:text-app-text',
-  },
-};
-
 export const PasswordInput: React.FC<PasswordInputProps> = ({
-  label = 'Choose Password',
+  label = 'Password',
   value,
   onChange,
-  placeholder = 'Minimum 6 characters',
-  required = true,
-  variant = 'auth',
-  autoComplete,
+  placeholder = '',
+  autoComplete = 'new-password',
+  hint,
+  invalid,
 }) => {
-  const [showPassword, setShowPassword] = useState(false);
-  const styles = VARIANTS[variant];
-
+  const [shown, setShown] = useState(false);
   return (
-    <div className="space-y-1">
-      {label && (
-        <label className={styles.label}>
-          {label} {required && '*'}
-        </label>
-      )}
-      <div className="relative">
-        <input
-          type={showPassword ? 'text' : 'password'}
-          placeholder={placeholder}
-          value={value}
-          autoComplete={autoComplete}
-          onChange={(e) => onChange(e.target.value)}
-          className={`w-full pr-10 py-2.5 rounded-xl border focus:border-amber-500 outline-none text-xs font-bold ${styles.input}`}
-        />
-        {variant === 'auth' && (
-          <Lock
-            size={13}
-            className="absolute left-3 top-3.5 text-slate-500 pointer-events-none"
-          />
-        )}
-        <button
-          type="button"
-          onClick={() => setShowPassword((prev) => !prev)}
-          className={`absolute right-3 top-3 focus:outline-none transition-colors ${styles.icon}`}
-          aria-label={showPassword ? 'Hide password' : 'Show password'}
-        >
-          {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
-        </button>
-      </div>
-    </div>
+    <Field label={label} hint={hint}>
+      <TextInput
+        type={shown ? 'text' : 'password'}
+        icon={<Lock aria-hidden />}
+        placeholder={placeholder}
+        value={value}
+        autoComplete={autoComplete}
+        autoCapitalize="off"
+        autoCorrect="off"
+        spellCheck={false}
+        invalid={invalid}
+        onChange={(e) => onChange(e.target.value)}
+        suffix={
+          <button
+            type="button"
+            onClick={() => setShown((s) => !s)}
+            className="-mr-2 inline-flex h-10 w-10 items-center justify-center rounded-lg text-app-text-muted hover:text-app-text"
+            aria-label={shown ? 'Hide password' : 'Show password'}
+          >
+            {shown ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
+          </button>
+        }
+      />
+    </Field>
   );
 };
 
-export  default PasswordInput;
+export default PasswordInput;

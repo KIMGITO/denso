@@ -1,6 +1,8 @@
 // Sends one email: Resend first (RESEND_API_KEY), then SMTP (SMTP_HOST/PORT/USER/PASS) if Resend
 // isn't set or fails. SENDER_EMAIL is the address mail comes from, e.g. "orders@kaykays.com" or
-// "Kaykays <orders@kaykays.com>"; a fromName replaces its display name.
+// "Kaykays <orders@kaykays.com>"; a fromName replaces its display name. Its domain is the sending
+// domain (verified in Resend): each email comes from the mailbox for what it is about
+// (MAILBOX_FOR_KIND, e.g. orders@, payments@, welcome@), with the business's name as the sender.
 import nodemailer from "npm:nodemailer@6.9.13";
 
 const DEFAULT_SMTP_PORT = 587;
@@ -11,12 +13,34 @@ const IDEMPOTENCY_KEY_MAX = 256;
 const PROVIDER_TIMEOUT_MS = 15000;
 const FALLBACK_SENDER = "noreply@kaykays.com";
 
+/** The mailbox (part before the @) each kind of email comes from. Any name works on a verified domain. */
+export const MAILBOX_FOR_KIND: Readonly<Record<string, string>> = {
+  order_placed: "orders",
+  order_preparing: "orders",
+  out_for_delivery: "orders",
+  ready_for_pickup: "orders",
+  order_completed: "orders",
+  order_cancelled: "orders",
+  payment_received: "payments",
+  payment_failed: "payments",
+  review_request: "feedback",
+  welcome: "welcome",
+  promotion: "offers",
+  verification_code: "accounts",
+  signup: "accounts",
+  password_reset: "accounts",
+  invitation: "team",
+  customer_message: "messages",
+};
+
 export interface MailMessage {
   to: string;
   subject: string;
   html: string;
   /** Shown as the sender's name, e.g. the shop's name. */
   fromName?: string;
+  /** What the email is about (an outbox kind or a send-email type); picks the mailbox. */
+  kind?: string;
   replyTo?: string;
   headers?: Record<string, string>;
   /** Resend drops a second send with the same key (24 h), so a retry can't send twice. */
@@ -41,15 +65,26 @@ export function senderAddress(): string {
   return (m ? m[1] : raw).trim();
 }
 
-/** A display name made safe for a From header. */
-function fromHeader(name: string | undefined): string {
+/** The address for this kind of email: its mailbox on the sending domain, else SENDER_EMAIL. */
+export function addressFor(kind: string | undefined): string {
+  const base = senderAddress();
+  const mailbox = kind ? MAILBOX_FOR_KIND[kind] : undefined;
+  const at = base.lastIndexOf("@");
+  if (!mailbox || at < 0) return base;
+  return `${mailbox}@${base.slice(at + 1)}`;
+}
+
+/** The From header: the business's name (made header-safe) and the address for this kind. */
+/** SMTP accounts can only send as themselves, so only Resend gets the per-kind mailbox. */
+function fromHeader(name: string | undefined, kind: string | undefined): string {
   const raw = Deno.env.get("SENDER_EMAIL") || Deno.env.get("SMTP_USER") || FALLBACK_SENDER;
+  const address = addressFor(kind);
   // Characters that could break or inject a header: matches the "\n" and "<" in "Shop\n<x>",
   // nothing in "Mama Mboga".
   // https://regex101.com/?regex=%5B%5Cr%5Cn%22%3C%3E%5C%5C%5D&testString=Shop%0A%3Cx%3E
   const clean = (name || "").replace(/[\r\n"<>\\]/g, "").trim().slice(0, FROM_NAME_MAX);
-  if (!clean) return raw;
-  return `"${clean}" <${senderAddress()}>`;
+  if (!clean) return address === senderAddress() ? raw : address;
+  return `"${clean}" <${address}>`;
 }
 
 export async function sendMail(msg: MailMessage): Promise<MailResult> {
@@ -61,7 +96,8 @@ export async function sendMail(msg: MailMessage): Promise<MailResult> {
   const hasSmtp = !!(smtpHost && smtpUser && smtpPass);
   if (!resendKey && !hasSmtp) return { ok: false, notConfigured: true, error: "No email provider is set up." };
 
-  const from = fromHeader(msg.fromName);
+  const from = fromHeader(msg.fromName, msg.kind);
+  const smtpFrom = fromHeader(msg.fromName, undefined);
   let lastError = "";
 
   if (resendKey) {
@@ -103,7 +139,7 @@ export async function sendMail(msg: MailMessage): Promise<MailResult> {
         auth: { user: smtpUser, pass: smtpPass },
       });
       const info = await transporter.sendMail({
-        from,
+        from: smtpFrom,
         to: msg.to,
         subject: msg.subject,
         html: msg.html,

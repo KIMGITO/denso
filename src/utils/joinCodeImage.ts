@@ -6,19 +6,6 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { nativePlatformService } from '../core/native/NativePlatformService';
 
-/** Reads a join code out of whatever was scanned or pasted: a ?join= link or the code itself. */
-export function joinCodeFrom(text: string): string | null {
-  const raw = text.trim();
-  try {
-    const j = new URL(raw).searchParams.get('join');
-    if (j) return joinCodeFrom(j);
-  } catch {
-    /* not a link */
-  }
-  const code = raw.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-  return code.length === 8 ? code : null;
-}
-
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -75,8 +62,8 @@ export async function joinCodeImage(opts: {
 
   ctx.fillStyle = '#475569';
   ctx.font = font(30, 400);
-  ctx.fillText('Open the app, sign in, tap Join a business,', W / 2, 1140);
-  ctx.fillText('then scan this picture or type the code.', W / 2, 1182);
+  ctx.fillText('Open the app, tap Join, then scan', W / 2, 1140);
+  ctx.fillText('this picture or type the code. Works once.', W / 2, 1182);
   ctx.fillStyle = '#b45309';
   ctx.font = font(30, 600);
   ctx.fillText(`Works until ${opts.until}`, W / 2, 1240);

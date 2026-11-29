@@ -6,6 +6,25 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Sign-in, joining and reset codes; mobile auth screens (2026-11-29)
+
+Migration `20261219001_auth_codes.sql`: one-time 8-letter business codes (invitation + join code) in one box, hashed invitation and email codes, join code revoked once its person is answered, "Request already sent", inviting existing accounts. Uncommitted.
+
+1. [ ] Apply the database change: `bash scripts/db-push.sh`, then `bash scripts/check-live-grants.sh`. It should list no problems.
+2. [ ] Deploy the email function: `npx supabase functions deploy send-email`. An invitation from Workers should arrive with the code shown as ABCD-EFGH.
+3. [ ] Optional: set `WEB_APP_URL` in the Supabase function secrets (for example `https://<web app address>`), so invitation emails also have a "Join in the browser" link.
+4. [ ] Release the app (the old app can't make invitations after step 1). On a phone (360-400px wide), check the following:
+   - The Sign in / New account / Join tabs fit, and the buttons sit at the bottom.
+   - The Join tab shows 8 boxes; the email code screens show 6.
+   - Scan QR code and Use a picture both fill in the code.
+5. [ ] Test on a phone: invite a new email from Workers. The person creates their account from the Join tab, confirms the 6-digit code, and is inside the business. Then use the same code again: "That code is wrong, used or expired."
+6. [ ] Test on a phone: invite an email that already has an account at another business. They tap Join, choose "I have an account" and sign in. The branch chooser should then show both businesses.
+7. [ ] Test on a phone: make a join code in Workers and use it from a second account.
+   - Workers hides the QR and shows "used by …".
+   - Using the code again from that account says "Request already sent".
+   - After "Let in", Workers shows no code.
+8. [ ] Test on a phone: run Forgot password through to the end. The new password should sign you in, and other devices should be signed out.
+
 ## Website: stock hold, sign-ups in the app, automatic customer emails, redesign (2026-11-29)
 
 Stock: the website could sell stock the shop didn't have. Placing an order now holds its items for 30 minutes; other customers can only buy what is left, and two checkouts at the same moment can't both take the last items. Unpaid orders are cancelled after their hold ends (points and promo codes come back). An order with a payment prompt still open is never cancelled, so its money still becomes a sale. The cart, product page and cards stop at the amount left and show "Only N left" (`20261218001_website_stock_hold.sql`).
@@ -19,14 +38,14 @@ Website look: one spacing and width system for every page. Banners are calmer, p
 1. [ ] Apply the database changes: `bash scripts/db-push.sh`, then `bash scripts/check-live-grants.sh`. It should print no problems.
 2. [ ] Deploy the website: `npm run website:deploy`. Open a product with little stock: the + button should stop at the amount left, with "Only N left" under it.
 3. [ ] **You:** make a free Resend account at resend.com, add your domain (e.g. kaykays.com) under Domains, and add the DNS records it shows (SPF, DKIM, DMARC) at your domain host. Wait until Resend says "Verified".
-4. [ ] **You:** create an API key in Resend, then run `npx supabase secrets set RESEND_API_KEY=re_... SENDER_EMAIL="orders@kaykays.com" PUBLIC_WEBSITE_URL=https://kaykays.com EMAIL_UNSUB_SECRET=<any 40 random characters>`.
-5. [ ] Deploy the functions: `npx supabase functions deploy email-drain --no-verify-jwt`, `npx supabase functions deploy email-unsubscribe --no-verify-jwt`, `npx supabase functions deploy send-email --no-verify-jwt`.
+4. [x] (2026-11-29) Secrets set on live: RESEND_API_KEY (send-only key from .env), SENDER_EMAIL=orders@interlockingblockbuilders.co.ke, PUBLIC_WEBSITE_URL=https://interlockingblockbuilders.co.ke, EMAIL_UNSUB_SECRET (random). Sending works only once step 3 shows the domain "Verified".
+5. [x] (2026-11-29) Functions deployed: email-drain, email-unsubscribe, send-email. Each email now comes from the business's name at the mailbox for what it is about (orders@, payments@, feedback@, welcome@, offers@, accounts@, team@, messages@ on the sending domain; `MAILBOX_FOR_KIND` in `supabase/functions/shared/mailer.ts`); replies go to the business's own email.
 6. [ ] Check the Vault has `project_url` and `service_role_key` (the payment sweep uses them already), then run `SELECT public.run_email_drain();` in the SQL editor. No warning should appear.
 7. [ ] **You:** sign up on the website with a new email, but don't open the confirmation email yet. The customer should already be in the app's Customers list. Confirm the email: a welcome email should arrive within 2 minutes.
 8. [ ] **You:** order on the website and pay with M-Pesa. "We got your order" and then "Payment received" emails should arrive. Mark the order Preparing, then Ready or Out for delivery, then Completed, in Online Store: an email should arrive for each step.
 9. [ ] **You:** order again and don't pay. After 30 minutes the order should show Cancelled, a "Your order was cancelled" email should arrive, and the items should be back on sale on the website.
 10. [ ] **You:** in Marketing, open a live campaign > Email customers > Send, with only your own test customer opted in to offers. The email should arrive with an "Unsubscribe from offers" link. Click it and press Unsubscribe: that customer's offers setting should turn off.
-11. [ ] **You (optional):** in Supabase > Authentication > SMTP, use Resend (host smtp.resend.com, port 465, user `resend`, password = the API key), so sign-up confirmation emails also come from your own address.
+11. [ ] **You:** send Supabase Auth's own emails (website sign-up confirmation, password reset) from accounts@interlockingblockbuilders.co.ke too: `SUPABASE_ACCESS_TOKEN=sbp_... bash scripts/set-auth-smtp.sh` (token from Supabase > Account > Access Tokens). It should print smtp_host: smtp.resend.com and smtp_pass: set. Then sign up with a new email: the confirmation should come from "Denso" accounts@interlockingblockbuilders.co.ke.
 
 ## Sandbox payments only from the app's test, join-code picture and QR scan, Unclaimed screen fixes (2026-11-29)
 

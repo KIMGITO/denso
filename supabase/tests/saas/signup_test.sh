@@ -52,11 +52,17 @@ CODE=$(as owner "select create_join_code('$B1')->>'code'")
 has "the owner makes an 8-letter code" "$CODE" "$(grep -oE '^[A-HJ-NP-Z2-9]{8}$' <<<"$CODE")"
 eq "a cashier can't read it" "$(as cash "select get_join_code('$B1')" | grep -c 'permission')" "1"
 eq "nobody reads the codes table" "$(as owner "select count(*) from business_join_codes" | grep -c 'permission denied')" "1"
-has "a wrong code says nothing" "$(as joe "select redeem_join_code('ABCDEFGH')")" "not valid"
-R=$(as joe "select redeem_join_code('${CODE:0:4}-${CODE:4:4}', 'Joe J', '0700000000')")
+has "a wrong code says nothing" "$(as joe "select redeem_join_code('ABCDEFGH')")" "wrong, used or expired"
+R=$(as joe "select use_code('${CODE:0:4}-${CODE:4:4}')")
 has "the right code (with a dash) names the business" "$R" "business_name"
-REQ=$(as joe "select redeem_join_code('$CODE')->>'request_id'")
-eq "entering it again keeps one request" "$(sql "select count(*) from join_requests where auth_user_id='${UID_OF[joe]}'")" "1"
+has "it makes a request" "$R" '"status": "requested"'
+REQ=$(as joe "select use_code('$CODE')->>'request_id'")
+has "entering it again says already sent" "$(as joe "select use_code('$CODE')->>'status'")" "already_sent"
+eq "and keeps one request" "$(sql "select count(*) from join_requests where auth_user_id='${UID_OF[joe]}'")" "1"
+eq "the request uses joe's own name" "$(sql "select name from join_requests where id='$REQ'")" "$(sql "select name from users where auth_user_id='${UID_OF[joe]}'")"
+has "the code is now used: ivy can't use it" "$(as ivy "select use_code('$CODE')")" "wrong, used or expired"
+has "nor see it before signing in" "$(sql "set role anon; select check_code('$CODE')")" "wrong, used or expired"
+eq "the panel shows who used it" "$(as owner "select get_join_code('$B1')->>'used_by_name'")" "$(sql "select name from users where auth_user_id='${UID_OF[joe]}'")"
 eq "joe sees the request waiting" "$(as joe "select my_signup_state()->'join_requests'->0->>'status'")" "pending"
 eq "the owner sees it" "$(as owner "select count(*) from join_requests where business_id='$B1' and status='pending'")" "1"
 eq "a cashier doesn't" "$(as cash "select count(*) from join_requests where business_id='$B1'")" "0"
@@ -67,19 +73,27 @@ has "a made-up role is refused" "$(as owner "select decide_join_request('$REQ', 
 ok "the owner lets joe in as cashier" "$(as owner "select decide_join_request('$REQ', true, 'Cashier')")"
 eq "joe is a member" "$(sql "select m.role||'/'||m.status from business_memberships m join users u on u.id=m.user_id where u.auth_user_id='${UID_OF[joe]}' and m.business_id='$B1'")" "Cashier/Active"
 eq "joe has a staff row" "$(sql "select count(*) from employees e join users u on u.id=e.user_id where u.auth_user_id='${UID_OF[joe]}' and e.business_id='$B1' and e.deleted_at is null")" "1"
+eq "letting him in revokes the code (no QR shown)" "$(as owner "select get_join_code('$B1') is null")" "t"
 has "answered twice is refused" "$(as owner "select decide_join_request('$REQ', false)")" "already been answered"
-has "joe can't join again" "$(as joe "select redeem_join_code('$CODE')")" "already in this business"
-R2=$(as ivy "select redeem_join_code('$CODE')->>'request_id'")
+C2=$(as owner "select create_join_code('$B1')->>'code'")
+has "joe can't join again" "$(as joe "select use_code('$C2')")" "already in"
+R2=$(as ivy "select use_code('$C2')->>'request_id'")
 ok "the owner turns ivy away" "$(as owner "select decide_join_request('$R2', false)")"
 eq "ivy sees she was turned away" "$(as ivy "select my_signup_state()->'join_requests'->0->>'status'")" "rejected"
+eq "turning away revokes the code too" "$(as owner "select get_join_code('$B1') is null")" "t"
+C3=$(as owner "select create_join_code('$B1')->>'code'")
+R3=$(as ivy "select use_code('$C3')->>'request_id'")
+ok "ivy cancels her request" "$(as ivy "select cancel_join_request('$R3')")"
+eq "cancelling revokes the code" "$(as owner "select get_join_code('$B1') is null")" "t"
+CODE=$(as owner "select create_join_code('$B1')->>'code'")
 NEW=$(as owner "select create_join_code('$B1', 3)->>'code'")
-has "a new code replaces the old" "$(as ivy "select redeem_join_code('$CODE')")" "not valid"
+has "a new code replaces the old" "$(as ivy "select use_code('$CODE')")" "wrong, used or expired"
 as owner "select revoke_join_code('$B1')" >/dev/null
-has "a revoked code stops working" "$(as ivy "select redeem_join_code('$NEW')")" "not valid"
+has "a revoked code stops working" "$(as ivy "select use_code('$NEW')")" "wrong, used or expired"
 eq "no live code after revoking" "$(as owner "select get_join_code('$B1') is null")" "t"
 has "codes last 1 to 30 days" "$(as owner "select create_join_code('$B1', 90)")" "1 to 30 days"
 for i in $(seq 1 10); do as guess "select redeem_join_code('ZZZZZZZZ')" >/dev/null; done
-has "guessing is limited" "$(as guess "select redeem_join_code('ZZZZZZZZ')")" "Too many tries"
+has "guessing is limited" "$(as guess "select use_code('ZZZZZZZZ')")" "Too many tries"
 sql "update users set verified_email = null where auth_user_id='${UID_OF[ivy]}'" >/dev/null
 has "an unverified email can't use a code" "$(as ivy "select redeem_join_code('ABCDEFGH')")" "verify your email"
 sql "update users set verified_email = email where auth_user_id='${UID_OF[ivy]}'" >/dev/null

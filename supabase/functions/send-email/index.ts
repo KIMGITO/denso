@@ -32,6 +32,17 @@ function cleanCodeValue(codeVal: any): string {
 // The logo is drawn with HTML (a coloured square and a letter), not a picture: nothing
 // to attach or download, so it shows in every mail app, even with images turned off.
 const APP_DOWNLOAD_URL = Deno.env.get("APP_DOWNLOAD_URL") || "https://github.com/KIMGITO/kaykays-releases/releases/latest";
+// The web app (optional): an invitation then also has a "Join in the browser" link with the code.
+const WEB_APP_URL = (Deno.env.get("WEB_APP_URL") || "").replace(/\/+$/, "");
+
+/** "ABCDEFGH" -> "ABCD-EFGH" (8-letter business codes are easier to read in two halves). */
+const showCode = (code: string) => (code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code);
+
+/** The database keeps only this fingerprint of an invitation code (fn_code_hash, 20261219001). */
+async function codeHash(code: string): Promise<string> {
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code)));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 function getEmailTemplate(
   type: string,
@@ -52,21 +63,21 @@ function getEmailTemplate(
     case "signup":
       return build(
         `Your ${appName} code: ${code}`,
-        `Your code is ${code}. It works for 15 minutes.`,
+        `Your code is ${code}. It works for 10 minutes.`,
         "Confirm your email",
         p(hello) + p("Enter this code in the app to finish setting up your account:") +
           codeBox(code, color) +
-          p("It works for <strong>15 minutes</strong>. If you didn't ask for it, you can ignore this email."),
+          p("It works for <strong>10 minutes</strong>. If you didn't ask for it, you can ignore this email."),
       );
 
     case "password_reset":
       return build(
         `Reset your ${appName} password`,
-        `Your reset code is ${code}. It works for 15 minutes.`,
+        `Your reset code is ${code}. It works for 10 minutes.`,
         "Reset your password",
         p(hello) + p("Enter this code in the app to choose a new password:") +
           codeBox(code, color) +
-          p("It works for <strong>15 minutes</strong>. If you didn't ask to reset your password, ignore this email; your password stays the same."),
+          p("It works for <strong>10 minutes</strong>. If you didn't ask to reset your password, ignore this email; your password stays the same."),
       );
 
     case "invitation": {
@@ -75,14 +86,15 @@ function getEmailTemplate(
       const note = String(vars.optionalMessage || "").trim();
       return build(
         `You're invited to join ${business}`,
-        `Your invitation code is ${code}.`,
+        `Your invitation code is ${showCode(code)}.`,
         `Join ${business}`,
         p(hello) +
           p(`You've been invited to join <strong>${esc(business)}</strong> on ${esc(appName)}${role ? ` as <strong>${esc(role)}</strong>` : ""}.`) +
           (note ? `<p style="margin:0 0 12px;padding:10px 14px;background:#f8fafc;border-left:3px solid ${color};border-radius:4px;">${esc(note)}</p>` : "") +
           p("Your invitation code:") +
-          codeBox(code, color) +
-          p(`To accept: open the ${esc(appName)} app, tap <strong>Join Team</strong>, and enter the code. Use this email address when you sign up.`) +
+          codeBox(showCode(code), color) +
+          p(`To join: open the ${esc(appName)} app, tap <strong>Join</strong> and enter the code. Then create your account with this email address, or sign in if you already have one. The code works once.`) +
+          (WEB_APP_URL ? button(`${WEB_APP_URL}/?invite=${encodeURIComponent(code)}`, "Join in the browser", color) : "") +
           p("Don't have the app yet?") +
           button(APP_DOWNLOAD_URL, `Download ${appName}`, color) +
           p(`<span style="font-size:13px;color:#64748b;">The invitation expires in 3 days.</span>`),
@@ -91,7 +103,8 @@ function getEmailTemplate(
 
     case "customer_message": {
       const body = esc(vars.body).replace(/\n/g, "<br>");
-      return build(`A message from ${appName}`, String(vars.body || "").slice(0, 90), `A message from ${appName}`, p(body));
+      const from = String(vars.businessName || appName);
+      return build(`A message from ${from}`, String(vars.body || "").slice(0, 90), `A message from ${from}`, p(body));
     }
 
     default: {
@@ -165,12 +178,12 @@ Deno.serve(async (req) => {
       if (type === "invitation") {
         // Only a real, open invitation for this address, from a shop the sender belongs to.
         // The shop name and role come from the invitation, not from the request.
-        const code = cleanCodeValue(variables.code);
-        if (!/^[A-Z0-9]{4,32}$/.test(code)) return denied(400, "The invitation code is missing.");
+        const code = cleanCodeValue(variables.code).replace(/[^A-Z0-9]/g, "");
+        if (!/^[A-Z0-9]{6,8}$/.test(code)) return denied(400, "The invitation code is missing.");
         const { data: invite } = await admin
           .from("invitations")
           .select("business_id, email, role, status, expires_at, businesses(name)")
-          .eq("invitation_token", code)
+          .eq("invitation_token", await codeHash(code))
           .eq("status", "Pending")
           .gt("expires_at", new Date().toISOString())
           .maybeSingle();
@@ -192,7 +205,8 @@ Deno.serve(async (req) => {
         if (!businessId) return denied(400, "Choose a shop first.");
         const forbidden = await requirePermission(req, String(businessId), "communication.send");
         if (forbidden) return forbidden;
-        variables = { body: String(variables.body || "").slice(0, 5000) };
+        const { data: shop } = await admin.from("businesses").select("name").eq("id", businessId).maybeSingle();
+        variables = { body: String(variables.body || "").slice(0, 5000), businessName: shop?.name || "" };
       } else {
         return denied(403, "This email can't be sent from here.");
       }
@@ -246,7 +260,9 @@ Deno.serve(async (req) => {
     }
 
     const email = getEmailTemplate(type, { ...variables, to: cleanTo });
-    const sent = await sendMail({ to: cleanTo, subject: email.subject, html: email.html });
+    // The business sends its own invitations and messages; account codes come from the app.
+    const fromName = String(variables.businessName || variables.brandName || "").trim() || undefined;
+    const sent = await sendMail({ to: cleanTo, subject: email.subject, html: email.html, fromName, kind: type });
     if (sent.ok) {
       return new Response(
         JSON.stringify({ success: true, messageId: sent.id }),

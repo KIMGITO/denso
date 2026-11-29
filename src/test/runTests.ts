@@ -79,6 +79,7 @@ import { cleanHost, isAppHost, isFilePath, isSingleShopHost } from "../../websit
 import { appHostSlug } from "../utils/tenantHost";
 import { runWebsiteEngineTests } from "./websiteEngineTests";
 import { runMarketingTests } from "./marketingTests";
+import { runJoinCodeTests } from "./joinCodeTests";
 
 function runTest(name: string, fn: () => void) {
   try {
@@ -100,6 +101,7 @@ const SCHEMA_SQL = readFileSync("supabase/migrations/20261120001_schema.sql", "u
 
 runWebsiteEngineTests(runTest);
 runMarketingTests(runTest);
+runJoinCodeTests(runTest);
 
 runTest("Alarm times read the same when set, listed and rung", () => {
   const cases: [string, string][] = [["13:38", "1:38 PM"], ["00:05", "12:05 AM"], ["12:00", "12:00 PM"], ["09:30:00", "9:30 AM"], ["23:59", "11:59 PM"]];

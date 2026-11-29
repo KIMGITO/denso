@@ -1,233 +1,195 @@
-import React, { useRef, useEffect, useState } from "react";
-import { Clipboard, ClipboardCheck } from "lucide-react";
-import { Capacitor } from "@capacitor/core";
+// src/components/OtpInput.tsx
+// One box per character of a code: 6 boxes for an email code (numbers), 8 for a business code
+// (letters and numbers, shown as two groups of 4: ABCD-EFGH). The boxes share the row, so 8 fit a
+// 360px phone. Typing moves on, Backspace moves back, and pasting (or a keyboard that fills
+// several boxes at once, like SMS/email autofill) spreads the code over the boxes.
+import React, { useEffect, useRef, useState } from 'react';
+import { Clipboard, ClipboardCheck } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
 
 interface OtpInputProps {
-  length?: number;
-  value: string;
-  onChange: (value: string) => void;
-  onComplete?: (value: string) => void;
-  disabled?: boolean;
-  alphanumeric?: boolean;
-  label?: string;
+  readonly length?: number;
+  readonly value: string;
+  readonly onChange: (value: string) => void;
+  /** Called once every box is filled. */
+  readonly onComplete?: (value: string) => void;
+  readonly disabled?: boolean;
+  /** Letters and numbers (business codes); otherwise numbers only. */
+  readonly alphanumeric?: boolean;
+  /** Draws a gap after this many boxes (4 for ABCD-EFGH). */
+  readonly groupAfter?: number;
+  /** Red boxes, after a wrong code. */
+  readonly invalid?: boolean;
+  /** Read out by screen readers, e.g. "Join code". */
+  readonly label?: string;
+  /** Focus the first empty box when shown. */
+  readonly autoFocus?: boolean;
 }
 
+// Not a digit: "12a3" -> "123". https://regex101.com/?regex=%5B%5E0-9%5D&flags=g&testString=12a3
+const NOT_DIGIT = /[^0-9]/g;
+// Not a letter or number: "ab-12" -> "ab12". https://regex101.com/?regex=%5B%5EA-Za-z0-9%5D&flags=g&testString=ab-12
+const NOT_ALNUM = /[^A-Za-z0-9]/g;
+// The old "INV-" prefix: matches "INV-AB12", rejects "AB12". https://regex101.com/?regex=%5E%5Cs*INV-&flags=i&testString=INV-AB12%0AAB12
+const OLD_PREFIX = /^\s*INV-/i;
+const FOCUS_DELAY_MS = 80;
+/** Email codes (confirm email, reset password) are 6 digits. */
+const EMAIL_CODE_LENGTH = 6;
+const BOX_BORDER = { invalid: 'border-red-500', filled: 'border-app-text/25', empty: 'border-app-border' } as const;
+const NOTE_MS = 2500;
+
 export function OtpInput({
-  length = 6,
+  length = EMAIL_CODE_LENGTH,
   value,
   onChange,
   onComplete,
   disabled = false,
   alphanumeric = false,
-  label,
-}: OtpInputProps) {
-  const inputsRef = useRef<HTMLInputElement[]>([]);
-  const [copied, setCopied] = useState(false);
-  const [error, setError] = useState("");
-
-  // Only show the paste button on native Capacitor builds (Android/iOS)
+  groupAfter,
+  invalid = false,
+  label = 'Code',
+  autoFocus = true,
+}: OtpInputProps): React.JSX.Element {
+  const boxes = useRef<Array<HTMLInputElement | null>>([]);
+  const [note, setNote] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const isNative = Capacitor.isNativePlatform();
 
-  // Keep inputsRef clean with the correct length
+  const clean = (text: string): string => {
+    const t = text.replace(OLD_PREFIX, '');
+    return alphanumeric ? t.replace(NOT_ALNUM, '').toUpperCase() : t.replace(NOT_DIGIT, '');
+  };
+  const chars = Array.from({ length }, (_, i) => value[i] ?? '');
+  const boxBorder = (ch: string): string => {
+    if (invalid) return BOX_BORDER.invalid;
+    return ch ? BOX_BORDER.filled : BOX_BORDER.empty;
+  };
+  const focusBox = (i: number): void => boxes.current[Math.max(0, Math.min(length - 1, i))]?.focus();
+
   useEffect(() => {
-    inputsRef.current = inputsRef.current.slice(0, length);
-  }, [length]);
+    if (!autoFocus || disabled) return undefined;
+    const t = window.setTimeout(() => focusBox(Math.min(value.length, length - 1)), FOCUS_DELAY_MS);
+    return () => window.clearTimeout(t);
+    // Only when shown or re-enabled, not on every key.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [disabled, autoFocus]);
 
-  // Focus the first input on load/mount
+  // A wrong code is cleared by the screen: start again from the first box.
   useEffect(() => {
-    setTimeout(() => {
-      if (inputsRef.current[0] && !disabled) {
-        inputsRef.current[0].focus();
-      }
-    }, 100);
-  }, [disabled]);
+    if (value === '' && !disabled && autoFocus) focusBox(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
 
-  // If the value is cleared externally (e.g. wrong code), focus the first box
-  useEffect(() => {
-    if (value === "" && !disabled) {
-      inputsRef.current[0]?.focus();
-    }
-  }, [value, disabled]);
+  const commit = (next: string): void => {
+    const v = next.slice(0, length);
+    onChange(v);
+    if (v.length === length) onComplete?.(v);
+  };
 
-  const handleChange = (index: number, val: string) => {
-    // Sanitize input to only accept digits (or alphanumeric if enabled)
-    const sanitizedVal = val.trim();
-    if (sanitizedVal) {
-      const regex = alphanumeric ? /^[a-zA-Z0-9]$/ : /^[0-9]$/;
-      if (!regex.test(sanitizedVal)) return;
-    }
+  /** Puts text into the boxes from box `from`, e.g. a pasted or auto-filled code. */
+  const fillFrom = (from: number, text: string): void => {
+    const add = clean(text);
+    if (!add) return;
+    // A whole code pasted anywhere replaces what was there.
+    const start = add.length >= length ? 0 : from;
+    // Boxes fill left to right with no gaps, so the value is always the filled boxes in order.
+    // One character typed over a filled box replaces just that box.
+    const at = Math.min(start, value.length);
+    const keep = add.length === 1 && at < value.length ? value.slice(at + 1) : '';
+    const next = (value.slice(0, at) + add + keep).slice(0, length);
+    commit(next);
+    focusBox(at + add.length);
+  };
 
-    const newValue = value.split("");
-    // Ensure array is padded to length
-    while (newValue.length < length) {
-      newValue.push("");
-    }
-    newValue[index] = alphanumeric ? sanitizedVal.toUpperCase() : sanitizedVal;
-    
-    const combinedValue = newValue.slice(0, length).join("");
-    onChange(combinedValue);
-
-    // If a value is entered, automatically advance focus to next input
-    if (sanitizedVal && index < length - 1) {
-      inputsRef.current[index + 1]?.focus();
-    }
-
-    // Trigger complete callback when fully populated
-    if (combinedValue.length === length && onComplete) {
-      onComplete(combinedValue);
+  const onKeyDown = (i: number, e: React.KeyboardEvent<HTMLInputElement>): void => {
+    if (e.key === 'Backspace') {
+      e.preventDefault();
+      const at = chars[i] ? i : i - 1;
+      if (at < 0) return;
+      onChange(value.slice(0, at) + value.slice(at + 1));
+      focusBox(at);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      focusBox(i - 1);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      focusBox(i + 1);
     }
   };
 
-  const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Backspace") {
-      // If current box is empty, delete previous and move focus back
-      if (!value[index] && index > 0) {
-        const newValue = value.split("");
-        newValue[index - 1] = "";
-        const combined = newValue.join("");
-        onChange(combined);
-        inputsRef.current[index - 1]?.focus();
-      } else {
-        // Just clear current box
-        const newValue = value.split("");
-        newValue[index] = "";
-        onChange(newValue.join(""));
-      }
-    } else if (e.key === "ArrowLeft" && index > 0) {
-      inputsRef.current[index - 1]?.focus();
-    } else if (e.key === "ArrowRight" && index < length - 1) {
-      inputsRef.current[index + 1]?.focus();
-    }
-  };
-
-  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    e.preventDefault();
-    let pastedData = e.clipboardData.getData("text").trim();
-    
-    // If it starts with INV- or inv-, remove it (for invitation token support)
-    if (pastedData.toUpperCase().startsWith("INV-")) {
-      pastedData = pastedData.slice(4);
-    }
-    
-    // Validate pasted code string matches regex
-    const regex = alphanumeric ? /^[a-zA-Z0-9]+$/ : /^[0-9]+$/;
-    if (!regex.test(pastedData)) return;
-
-    const code = alphanumeric ? pastedData.slice(0, length).toUpperCase() : pastedData.slice(0, length);
-    onChange(code);
-
-    // Focus last input index of pasted code
-    const targetIdx = Math.min(code.length, length - 1);
-    inputsRef.current[targetIdx]?.focus();
-
-    if (code.length === length && onComplete) {
-      onComplete(code);
-    }
-  };
-
-  const processPastedText = (text: string) => {
-    let pastedData = text.trim();
-    
-    // If it starts with INV- or inv-, remove it (for invitation token support)
-    if (pastedData.toUpperCase().startsWith("INV-")) {
-      pastedData = pastedData.slice(4);
-    }
-    
-    // Validate pasted code string matches regex
-    const regex = alphanumeric ? /^[a-zA-Z0-9]+$/ : /^[0-9]+$/;
-    if (!regex.test(pastedData)) {
-      setError("Invalid code format");
-      setTimeout(() => setError(""), 3000);
-      return;
-    }
-
-    const code = alphanumeric ? pastedData.slice(0, length).toUpperCase() : pastedData.slice(0, length);
-    onChange(code);
-
-    // Focus last input index of pasted code
-    const targetIdx = Math.min(code.length, length - 1);
-    inputsRef.current[targetIdx]?.focus();
-
-    // Show success feedback
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-
-    if (code.length === length && onComplete) {
-      onComplete(code);
-    }
-  };
-
-  const handleClipboardPaste = async () => {
+  const pasteFromClipboard = async (): Promise<void> => {
     try {
-      let text: string;
-
+      let text = '';
       if (isNative) {
-        // Use the Capacitor Clipboard plugin on Android/iOS — avoids permission errors
-        const { Clipboard: CapClipboard } = await import("@capacitor/clipboard");
-        const result = await CapClipboard.read();
-        text = result.value ?? "";
+        const { Clipboard: CapClipboard } = await import('@capacitor/clipboard');
+        text = (await CapClipboard.read()).value ?? '';
       } else {
-        // Web fallback — requires HTTPS and clipboard-read permission
         text = await navigator.clipboard.readText();
       }
-
-      processPastedText(text);
-    } catch (err) {
-      console.error("Failed to read clipboard:", err);
-      setError("Could not read clipboard. Try typing or long-pressing to paste.");
-      setTimeout(() => setError(""), 4000);
+      if (!clean(text)) {
+        setNote({ tone: 'err', text: 'The copied text is not a code.' });
+      } else {
+        fillFrom(0, text);
+        setNote({ tone: 'ok', text: 'Pasted' });
+      }
+    } catch {
+      setNote({ tone: 'err', text: 'Could not read what you copied. Long-press a box to paste.' });
     }
+    window.setTimeout(() => setNote(null), NOTE_MS);
   };
 
   return (
     <div className="w-full">
-      {label && (
-        <label className="block text-sm font-medium text-slate-300 mb-2 text-center">
-          {label}
-        </label>
-      )}
-      <div className="flex justify-center gap-2 sm:gap-2.5" role="group" aria-label="Verification Code Input">
-        {Array.from({ length }).map((_, index) => {
-          const char = value[index] || "";
-          return (
+      <div className="flex w-full items-center justify-center gap-1.5 sm:gap-2" role="group" aria-label={label}>
+        {chars.map((ch, i) => (
+          <React.Fragment key={i}>
+            {groupAfter && i === groupAfter && (
+              <span className="shrink-0 w-2 sm:w-3 h-0.5 rounded-full bg-app-text-muted/40" aria-hidden />
+            )}
             <input
-              key={index}
               ref={(el) => {
-                if (el) inputsRef.current[index] = el;
+                boxes.current[i] = el;
               }}
               type="text"
-              inputMode={alphanumeric ? "text" : "numeric"}
-              pattern={alphanumeric ? "[a-zA-Z0-9]*" : "[0-9]*"}
-              maxLength={1}
-              value={char}
-              onChange={(e) => handleChange(index, e.target.value)}
-              onKeyDown={(e) => handleKeyDown(index, e)}
-              onPaste={handlePaste}
+              inputMode={alphanumeric ? 'text' : 'numeric'}
+              autoCapitalize={alphanumeric ? 'characters' : 'off'}
+              autoComplete={i === 0 ? 'one-time-code' : 'off'}
+              autoCorrect="off"
+              spellCheck={false}
+              value={ch}
               disabled={disabled}
-              className="w-10 h-12 sm:w-11 sm:h-13 text-center text-lg sm:text-xl font-bold bg-slate-950 border border-slate-800 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 rounded-xl text-slate-100 outline-none transition-all disabled:opacity-50"
-              aria-label={`Code Digit ${index + 1}`}
+              aria-label={`${label}, character ${i + 1} of ${length}`}
+              aria-invalid={invalid || undefined}
+              onFocus={(e) => e.currentTarget.select()}
+              onChange={(e) => {
+                const typed = e.target.value;
+                if (!typed) return;
+                // One key adds one character; autofill or a keyboard paste brings several.
+                fillFrom(i, typed.length > 1 && typed.startsWith(ch) ? typed.slice(ch.length) : typed);
+              }}
+              onKeyDown={(e) => onKeyDown(i, e)}
+              onPaste={(e) => {
+                e.preventDefault();
+                fillFrom(i, e.clipboardData.getData('text'));
+              }}
+              className={`min-w-0 flex-1 max-w-12 h-14 sm:h-[3.75rem] rounded-xl border-[1.5px] bg-app-card text-center font-mono text-xl sm:text-2xl font-semibold text-app-text outline-none transition-colors disabled:opacity-50 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/25 ${boxBorder(ch)}`}
             />
-          );
-        })}
+          </React.Fragment>
+        ))}
       </div>
-      {error && (
-        <p className="text-red-400 text-xs text-center mt-2">{error}</p>
-      )}
-      {/* Paste button: only shown on native Android/iOS builds, never on web browsers */}
       {isNative && (
-        <div className="flex justify-center mt-3">
+        <div className="mt-3 flex justify-center">
           <button
             type="button"
-            onClick={handleClipboardPaste}
+            onClick={() => void pasteFromClipboard()}
             disabled={disabled}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 disabled:bg-slate-900 disabled:opacity-50 text-slate-200 rounded-lg text-sm font-medium transition-all border border-slate-700 hover:border-amber-500/50 disabled:cursor-not-allowed"
-            title="Paste from clipboard"
+            className="inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-medium text-app-text-muted hover:text-app-text disabled:opacity-50"
           >
-            {copied ? <ClipboardCheck size={16} className="text-green-400" /> : <Clipboard size={16} />}
-            {copied ? "Pasted" : "Paste code"}
+            {note?.tone === 'ok' ? <ClipboardCheck size={16} className="text-emerald-600" aria-hidden /> : <Clipboard size={16} aria-hidden />}
+            Paste code
           </button>
         </div>
       )}
+      {note?.tone === 'err' && <p className="mt-2 text-center text-sm text-red-600" role="alert">{note.text}</p>}
     </div>
   );
 }

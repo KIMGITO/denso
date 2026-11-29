@@ -74,6 +74,7 @@ async function sendOne(run: Run, row: OutboxRow): Promise<void> {
     subject: email.subject,
     html: email.html,
     fromName: row.payload?.shop?.name,
+    kind: row.kind,
     replyTo: row.payload?.shop?.email,
     headers: Object.keys(headers).length ? headers : undefined,
     idempotencyKey: `outbox-${row.id}`,

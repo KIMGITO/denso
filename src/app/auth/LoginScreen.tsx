@@ -1,27 +1,32 @@
-// Sign-in screen.
+// Sign-in screen. After signing in, a code kept from the Join tab is used, and someone in more
+// than one branch picks one.
+import React from 'react';
+import { Mail } from 'lucide-react';
 import { useAppStore } from '../../stores/appStore';
 import { useAuthStore } from '../../stores/authStore';
-import { Mail } from 'lucide-react';
 import { AuthOtpService } from '../../services/authOtpService';
+import { applyPendingCode } from '../../services/joinCodes';
 import PasswordInput from '../../components/shared/PasswordInput';
-import type { AuthFlow } from './useAuthFlow';
+import { Field, TextInput } from '../../components/shared/Input';
+import { Actions, FinePrint, PrimaryButton, StepTitle, TextButton } from './AuthKit';
+import { RESEND_WAIT_SECONDS, type AuthFlow } from './useAuthFlow';
 
-/** Sign in with email or phone and password. */
 export function LoginScreen({
   auth,
   onOpenBranchChooser,
 }: {
-  auth: AuthFlow;
-  onOpenBranchChooser: () => void;
-}) {
+  readonly auth: AuthFlow;
+  readonly onOpenBranchChooser: () => void;
+}): React.JSX.Element {
   const { loginOnline } = useAppStore();
   const {
-    setAuthViewTab,
+    go,
     loginEmail,
     setLoginEmail,
     loginPassword,
     setLoginPassword,
     setVerifyEmail,
+    setVerifyCountdown,
     setForgotEmail,
     setAuthTermsOpen,
     authLoading,
@@ -29,140 +34,80 @@ export function LoginScreen({
     setAuthError,
     setAuthSuccess,
   } = auth;
-  return (
-    <form
-      onSubmit={async (e) => {
-        e.preventDefault();
-        if (!loginEmail.trim() || !loginPassword) {
-          setAuthError(
-            'Email/phone and password are required.',
-          );
-          return;
-        }
-        setAuthLoading(true);
-        setAuthError('');
-        setAuthSuccess('');
-        const res = await loginOnline(
-          loginEmail,
-          loginPassword,
-        );
-        setAuthLoading(false);
-        if (res.success) {
-          const current = useAuthStore.getState().currentUser;
-          const currentMems = useAuthStore
-            .getState()
-            .memberships.filter(
-              (m) =>
-                m.userId === current?.id &&
-                m.status === 'Active',
-            );
-          if (currentMems.length > 1) {
-            onOpenBranchChooser();
-          }
-        } else {
-          if (res.emailConfirmRequired) {
-            setVerifyEmail(loginEmail);
-            setAuthViewTab('verify');
-            setAuthSuccess(
-              'Your email is not confirmed yet. Enter the code we sent you.',
-            );
 
-            // Attempt automatic resend of confirmation OTP
-            try {
-              const otpRes = await AuthOtpService.sendSignupCode(
-                loginEmail.trim(),
-                loginEmail.split('@')[0],
-              );
-              if (!otpRes.success) throw new Error(otpRes.error);
-              setAuthSuccess(
-                `Your email is not confirmed yet. We sent a new code to ${loginEmail}.`,
-              );
-            } catch (err: any) {
-              console.error('Auto OTP send failed:', err);
-            }
-          } else {
-            setAuthError(res.error || 'Failed to log in.');
-          }
-        }
-      }}
-      className="space-y-4 text-xs"
-    >
-      <div className="space-y-1">
-        <label className="text-[10px] text-slate-500 font-bold block">
-          Email Address *
-        </label>
-        <div className="relative">
-          <input
-            type="text"
-            placeholder="e.g. owner@yourshop.co.ke"
+  const submit = async (e: React.FormEvent): Promise<void> => {
+    e.preventDefault();
+    if (!loginEmail.trim() || !loginPassword) {
+      setAuthError('Enter your email and password.');
+      return;
+    }
+    setAuthLoading(true);
+    setAuthError('');
+    setAuthSuccess('');
+    const res = await loginOnline(loginEmail, loginPassword);
+    if (res.success) {
+      await applyPendingCode();
+      setAuthLoading(false);
+      const { currentUser, memberships } = useAuthStore.getState();
+      if (memberships.filter((m) => m.userId === currentUser?.id && m.status === 'Active').length > 1) onOpenBranchChooser();
+      return;
+    }
+    setAuthLoading(false);
+    if (!res.emailConfirmRequired) {
+      setAuthError(res.error || 'That email and password do not match.');
+      return;
+    }
+    // Not confirmed yet: send a new code and go to the code screen.
+    setVerifyEmail(loginEmail.trim());
+    go('verify');
+    const sent = await AuthOtpService.sendSignupCode(loginEmail.trim(), loginEmail.split('@')[0]);
+    if (sent.success) {
+      setVerifyCountdown(RESEND_WAIT_SECONDS);
+      setAuthSuccess(`Your email is not confirmed yet. We sent a code to ${loginEmail.trim()}.`);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="flex flex-1 flex-col gap-5" noValidate>
+      <StepTitle title="Welcome back">Sign in with the email you used for your account.</StepTitle>
+
+      <div className="flex flex-col gap-4">
+        <Field label="Email">
+          <TextInput
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            autoCapitalize="off"
+            icon={<Mail aria-hidden />}
+            placeholder="you@example.com"
             value={loginEmail}
             onChange={(e) => setLoginEmail(e.target.value)}
-            className="w-full bg-slate-50 text-slate-900 pl-8 pr-3 py-2.5 rounded-xl border border-slate-200 focus:border-amber-500 focus:outline-none"
           />
-          <Mail
-            size={13}
-            className="absolute left-3 top-3.5 text-slate-500"
-          />
-        </div>
-      </div>
-
-      <div className="space-y-1">
-        <div className="flex justify-end items-center">
-
-          <button
-            type="button"
+        </Field>
+        <div className="flex flex-col">
+          <PasswordInput label="Password" required={false} placeholder="Your password" value={loginPassword} onChange={setLoginPassword} autoComplete="current-password" />
+          <TextButton
+            align="end"
             onClick={() => {
-              setAuthError('');
-              setAuthSuccess('');
               setForgotEmail(loginEmail);
-              setAuthViewTab('forgot-password');
+              go('forgot-password');
             }}
-            className="text-[10px] text-amber-600 hover:text-amber-700 font-bold transition cursor-pointer bg-transparent border-none outline-none"
           >
-            Forgot Password?
-          </button>
+            Forgot password?
+          </TextButton>
         </div>
-      <PasswordInput label="Secure Password" placeholder='••••••••' value={loginPassword} onChange={setLoginPassword} />
-
-
       </div>
 
-      <button
-        type="submit"
-        disabled={authLoading}
-        className="w-full py-3 bg-amber-500 hover:bg-amber-600 disabled:bg-slate-200 disabled:text-slate-400 text-slate-950 font-semibold rounded-xl transition flex items-center justify-center gap-2 cursor-pointer mt-2"
-      >
-        {authLoading
-          ? 'Authenticating Session...'
-          : 'Secure Login Session'}
-      </button>
-
-      <p className="text-center text-[10px] text-slate-500 leading-normal">
-        By signing in you agree to the{' '}
-        <button
-          type="button"
-          onClick={() => setAuthTermsOpen(true)}
-          className="text-amber-600 hover:text-amber-700 font-semibold underline underline-offset-2 cursor-pointer bg-transparent border-none p-0"
-        >
-          Terms of Use
-        </button>
-        .
-      </p>
-
-      <div className="text-center mt-3 pt-1 border-t border-slate-200">
-        <button
-          type="button"
-          onClick={() => {
-            setAuthError('');
-            setAuthSuccess('');
-            setVerifyEmail(loginEmail);
-            setAuthViewTab('verify');
-          }}
-          className="text-[10px] text-amber-600 hover:text-amber-700 font-bold transition cursor-pointer bg-transparent border-none outline-none"
-        >
-          Have an unverified account? Verify here
-        </button>
-      </div>
+      <Actions>
+        <PrimaryButton busy={authLoading} busyText="Signing in…">Sign in</PrimaryButton>
+        <FinePrint>
+          By signing in you agree to the{' '}
+          <button type="button" onClick={() => setAuthTermsOpen(true)} className="font-medium text-amber-700 underline underline-offset-2">
+            Terms of Use
+          </button>
+          .
+        </FinePrint>
+      </Actions>
     </form>
   );
 }

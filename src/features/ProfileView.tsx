@@ -4,8 +4,10 @@ import { useAppStore } from "../stores/appStore";
 import { 
   User, Mail, Phone, Lock, Eye, EyeOff, ShieldCheck, 
   CheckCircle2, AlertCircle,  Upload, Image as ImageIcon,
-  LogOut, HelpCircle, RefreshCw,
+  LogOut, HelpCircle, RefreshCw, Users,
 } from "lucide-react";
+import { FormSheet } from "../components/shared/FormSheet";
+import JoinWithCode from "../components/signup/JoinWithCode";
 import { hasRolePermission, planPermissions } from "../utils/permissions";
 import { normalizePhone, validatePhone } from "../utils/phoneUtils";
 import UnifiedUploader from "../components/shared/UnifiedUploader";
@@ -21,6 +23,7 @@ interface ProfileViewProps {
 export default function ProfileView({ onRestartTour, onOpenConsole }: ProfileViewProps = {}) {
   const { currentEmployee, updateProfile, showToast, logout } = useAppStore();
   
+  const [joinOpen, setJoinOpen] = useState(false);
   const [name, setName] = useState(currentEmployee?.name || "");
   const [email] = useState(currentEmployee?.email || ""); // Protected email, no setEmail needed
   const [phone, setPhone] = useState(currentEmployee?.phone || "");
@@ -175,6 +178,19 @@ export default function ProfileView({ onRestartTour, onOpenConsole }: ProfileVie
               >
                 Platform console
               </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setJoinOpen(true)}
+              className="w-full h-11 border border-app-border hover:bg-app-bg text-app-text rounded-xl text-sm font-medium flex items-center justify-center gap-2 transition duration-200 cursor-pointer"
+            >
+              <Users size={16} className="text-amber-600" aria-hidden />
+              <span>Join another business</span>
+            </button>
+            {joinOpen && (
+              <FormSheet title="Join another business" subtitle="Same account, same password." onClose={() => setJoinOpen(false)}>
+                <JoinWithCode showTitle={false} onDone={(r) => { if (r.status === 'joined') setJoinOpen(false); }} />
+              </FormSheet>
             )}
             <button
               type="button"

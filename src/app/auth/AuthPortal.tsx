@@ -1,19 +1,33 @@
-// Sign-in and onboarding screens (always light): sign in, create account, verify email,
-// set up a business, join a team, reset password, and the branch chooser.
+// Sign-in and onboarding screens (always light). On a phone the screen is the page: brand row,
+// the three tabs (Sign in / New account / Join), the screen's title and fields, and its button at
+// the bottom within thumb reach. From a tablet up the same thing sits in a centred card.
+import React from 'react';
+import { Clock, ShieldCheck } from 'lucide-react';
 import { useAppStore } from '../../stores/appStore';
 import { setConsoleOpen } from '../../utils/platformConsole';
-import { ShieldCheck, AlertCircle, CheckCircle2, Clock } from 'lucide-react';
-import { motion } from 'motion/react';
 import { TermsDialog } from '../../components/legal/TermsDialog';
 import StartScreen from '../../components/signup/StartScreen';
-import type { AuthFlow } from './useAuthFlow';
+import { Segmented } from '../../components/shared/Choice';
+import type { AuthFlow, AuthViewTab } from './useAuthFlow';
 import { BranchChooser } from './BranchChooser';
 import { LoginScreen } from './LoginScreen';
 import { RegisterScreen } from './RegisterScreen';
 import { VerifyEmailScreen } from './VerifyEmailScreen';
 import { CreateBusinessScreen } from './CreateBusinessScreen';
-import { JoinTeamScreen } from './JoinTeamScreen';
+import { JoinAccountScreen, JoinCodeScreen } from './JoinTeamScreen';
 import { ForgotPasswordScreen, VerifyResetCodeScreen, ResetPasswordScreen } from './PasswordResetScreens';
+import { Actions, Notice, PrimaryButton, StepTitle } from './AuthKit';
+
+type EntryTab = 'login' | 'register' | 'join';
+const ENTRY_TABS: ReadonlyArray<{ id: EntryTab; label: string }> = [
+  { id: 'login', label: 'Sign in' },
+  { id: 'register', label: 'New account' },
+  { id: 'join', label: 'Join' },
+];
+const isEntryTab = (t: AuthViewTab): t is EntryTab => ENTRY_TABS.some((e) => e.id === t);
+
+/** Screens that need the wider card (plans, the start choices). */
+const WIDE: readonly AuthViewTab[] = ['start', 'create-biz'];
 
 export function AuthPortal({
   auth,
@@ -23,237 +37,106 @@ export function AuthPortal({
   onOpenBranchChooser,
   onCloseBranchChooser,
 }: {
-  auth: AuthFlow;
+  readonly auth: AuthFlow;
   /** Someone in more than one branch picks one before any screen opens. */
-  showBranchChooser: boolean;
+  readonly showBranchChooser: boolean;
   /** Company names for the chooser's headings, by tenant id. */
-  companyNames: Record<string, string>;
-  isPlatformAdmin: boolean;
-  onOpenBranchChooser: () => void;
-  onCloseBranchChooser: () => void;
-}) {
+  readonly companyNames: Record<string, string>;
+  readonly isPlatformAdmin: boolean;
+  readonly onOpenBranchChooser: () => void;
+  readonly onCloseBranchChooser: () => void;
+}): React.JSX.Element {
   const { currentUser, canCreateBusiness, logout } = useAppStore();
-  const {
-    authViewTab,
-    setAuthViewTab,
-    setAdminPlanCode,
-    authTermsOpen,
-    setAuthTermsOpen,
-    setInviteEmail,
-    authError,
-    setAuthError,
-    authSuccess,
-    setAuthSuccess,
-  } = auth;
-  return (
-    <motion.div
-      key="auth-portal"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="flex-1 min-h-0 flex flex-col items-center px-4 md:px-8 pt-[calc(1rem+var(--inset-top))] pb-[calc(1rem+var(--inset-bottom))] md:pt-[calc(2rem+var(--inset-top))] md:pb-[calc(2rem+var(--inset-bottom))] bg-slate-100 text-slate-900 overflow-y-auto select-none relative"
-    >
+  const { authViewTab, go, setAdminPlanCode, authTermsOpen, setAuthTermsOpen, authError, authSuccess } = auth;
+  const wide = WIDE.includes(authViewTab) && !showBranchChooser;
 
-      <div className={`w-full ${authViewTab === 'start' || authViewTab === 'no-business' ? 'max-w-3xl' : 'max-w-lg'} bg-white border border-slate-200 rounded-3xl shadow-sm p-6 md:p-8 space-y-6 animate-fade-in relative`}>
-        {/* Brand Header */}
-        <div className="text-center space-y-2">
-          <div className="mx-auto w-14 h-14 bg-white border border-amber-500/30 rounded-2xl flex items-center justify-center overflow-hidden">
-            <img src="/denso.svg" alt="Denso" className="w-full h-full object-cover" />
+  const screen = (): React.ReactNode => {
+    if (showBranchChooser && currentUser) {
+      return (
+        <BranchChooser
+          currentUser={currentUser}
+          companyNames={companyNames}
+          isPlatformAdmin={isPlatformAdmin}
+          onCloseBranchChooser={onCloseBranchChooser}
+        />
+      );
+    }
+    const screens: Record<AuthViewTab, () => React.ReactNode> = {
+      'login': () => <LoginScreen auth={auth} onOpenBranchChooser={onOpenBranchChooser} />,
+      'register': () => <RegisterScreen auth={auth} />,
+      'join': () => <JoinCodeScreen auth={auth} />,
+      'join-account': () => <JoinAccountScreen auth={auth} />,
+      'verify': () => <VerifyEmailScreen auth={auth} />,
+      'create-biz': () => canCreateBusiness ? <CreateBusinessScreen auth={auth} /> : null,
+      'forgot-password': () => <ForgotPasswordScreen auth={auth} />,
+      'verify-reset-code': () => <VerifyResetCodeScreen auth={auth} />,
+      'reset-password': () => <ResetPasswordScreen auth={auth} />,
+      'session-expired': () => (
+          <div className="flex flex-1 flex-col gap-5">
+            <Clock size={28} className="text-amber-600" aria-hidden />
+            <StepTitle title="You were signed out">Sign in again to carry on.</StepTitle>
+            <Actions>
+              <PrimaryButton type="button" onClick={() => go('login')}>Sign in</PrimaryButton>
+            </Actions>
           </div>
-          <h1 className="text-xl font-bold font-display tracking-tight text-amber-600">
-            Denso
-          </h1>
-          <p className="text-[10.5px] text-slate-500 font-bold">
-            Sales, stock and money for your shop
-          </p>
-        </div>
-
-        {/* WORKSPACE SWITCHER OVERLAY */}
-        {showBranchChooser && currentUser ? (
-          <BranchChooser
-            currentUser={currentUser}
-            companyNames={companyNames}
-            isPlatformAdmin={isPlatformAdmin}
-            onCloseBranchChooser={onCloseBranchChooser}
+        ),
+      'unauthorized': () => (
+          <div className="flex flex-1 flex-col gap-5">
+            <ShieldCheck size={28} className="text-red-600" aria-hidden />
+            <StepTitle title="No access">Your account is not allowed to open this business.</StepTitle>
+            <Actions>
+              <PrimaryButton
+                type="button"
+                onClick={async () => {
+                  await logout();
+                  go('login');
+                }}
+              >
+                Sign out
+              </PrimaryButton>
+            </Actions>
+          </div>
+        ),
+      'start': () => currentUser ? (
+          <StartScreen
+            onCreateBusiness={(planCode) => {
+              setAdminPlanCode(planCode);
+              go('create-biz');
+            }}
+            onSignOut={() => logout()}
+            onOpenConsole={isPlatformAdmin ? () => setConsoleOpen(true) : undefined}
           />
-        ) : (
-          <>
-            {/* Error & Success Alerts */}
-            {authError && (
-              <div className="p-3 bg-red-500/10 border border-red-500/25 text-red-600 rounded-2xl text-[11px] leading-relaxed font-semibold flex items-start gap-2 animate-fade-in">
-                <AlertCircle size={14} className="shrink-0 mt-0.5" />
-                <span>{authError}</span>
-              </div>
-            )}
+        ) : null,
+    };
+    return screens[authViewTab]();
+  };
 
-            {authSuccess && (
-              <div className="p-3 bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 rounded-2xl text-[11px] leading-relaxed font-semibold flex items-start gap-2 animate-fade-in">
-                <CheckCircle2 size={14} className="shrink-0 mt-0.5" />
-                <span>{authSuccess}</span>
-              </div>
-            )}
+  return (
+    <div className="light-scope flex-1 min-h-0 overflow-y-auto bg-app-card text-app-text sm:bg-slate-100 select-none">
+      <div
+        className={`mx-auto flex min-h-full w-full flex-col gap-6 px-4 pt-[calc(1rem+var(--inset-top))] pb-[calc(1.5rem+var(--inset-bottom))] sm:min-h-0 sm:my-10 sm:rounded-3xl sm:border sm:border-slate-200 sm:bg-white sm:px-8 sm:py-8 sm:shadow-sm ${
+          wide ? 'max-w-3xl' : 'max-w-md'
+        }`}
+      >
+        <header className="flex items-center gap-2.5">
+          <img src="/denso.svg" alt="" className="h-9 w-9 rounded-xl border border-amber-500/30 object-cover" />
+          <span className="font-display text-lg font-semibold tracking-tight text-app-text">Denso</span>
+        </header>
 
-            {/* Navigation Tabs (Only shown if owner exists and not in verifying or business creation steps) */}
-            {!currentUser &&
-              authViewTab !== 'verify' &&
-              authViewTab !== 'create-biz' &&
-              authViewTab !== 'no-business' &&
-              authViewTab !== 'start' && (
-                <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthViewTab('login');
-                      setAuthError('');
-                      setAuthSuccess('');
-                    }}
-                    className={`py-2 text-[10px] font-semibold rounded-xl transition ${
-                      authViewTab === 'login'
-                        ? 'bg-amber-500 text-slate-950 shadow-md'
-                        : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
-                    }`}
-                  >
-                    Sign in
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthViewTab('register');
-                      setAuthError('');
-                      setAuthSuccess('');
-                    }}
-                    className={`py-2 text-[10px] font-semibold rounded-xl transition ${
-                      authViewTab === 'register'
-                        ? 'bg-amber-500 text-slate-950 shadow-md'
-                        : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
-                    }`}
-                  >
-                    Create account
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthViewTab('accept-invite');
-                      setAuthError('');
-                      setAuthSuccess('');
-                    }}
-                    className={`py-2 text-[10px] font-semibold rounded-xl transition ${
-                      authViewTab === 'accept-invite'
-                        ? 'bg-amber-500 text-slate-950 shadow-md'
-                        : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
-                    }`}
-                  >
-                    Join Team
-                  </button>
-                </div>
-              )}
-
-            {/* TAB CONTENT: LOGIN */}
-            {authViewTab === 'login' && <LoginScreen auth={auth} onOpenBranchChooser={onOpenBranchChooser} />}
-
-            {/* TAB CONTENT: OWNER ONBOARDING (REGISTER) */}
-            {authViewTab === 'register' && <RegisterScreen auth={auth} />}
-
-            {/* TAB CONTENT: OWNER ONBOARDING (STAGE 2: EMAIL VERIFICATION PENDING) */}
-            {authViewTab === 'verify' && <VerifyEmailScreen auth={auth} />}
-
-            {/* TAB CONTENT: OWNER ONBOARDING (STAGE 3: CREATE BUSINESS) */}
-            {authViewTab === 'create-biz' && canCreateBusiness && <CreateBusinessScreen auth={auth} />}
-
-            {/* TAB CONTENT: JOIN TEAM (ACCEPT INVITATION) */}
-            {authViewTab === 'accept-invite' && <JoinTeamScreen auth={auth} />}
-
-            {/* TAB CONTENT: FORGOT PASSWORD */}
-            {authViewTab === 'forgot-password' && <ForgotPasswordScreen auth={auth} />}
-
-            {/* TAB CONTENT: VERIFY RESET CODE */}
-            {authViewTab === 'verify-reset-code' && <VerifyResetCodeScreen auth={auth} />}
-
-            {/* TAB CONTENT: RESET PASSWORD */}
-            {authViewTab === 'reset-password' && <ResetPasswordScreen auth={auth} />}
-
-            {/* TAB CONTENT: SESSION EXPIRED */}
-            {authViewTab === 'session-expired' && (
-              <div className="space-y-4 text-xs animate-fade-in text-center py-4">
-                <div className="mx-auto w-12 h-12 bg-red-500/10 border border-red-500/25 rounded-2xl flex items-center justify-center text-red-600 animate-bounce">
-                  <Clock size={24} />
-                </div>
-                <div className="space-y-1">
-                  <h3 className="text-xs font-semibold text-red-600">
-                    Session Expired
-                  </h3>
-                  <p className="text-[10.5px] text-slate-500 leading-normal">
-                    You were signed out. Please sign in again.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthViewTab('login');
-                    setAuthError('');
-                    setAuthSuccess('');
-                  }}
-                  className="w-full py-3 bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold rounded-xl transition mt-2 cursor-pointer"
-                >
-                  Return to Login
-                </button>
-              </div>
-            )}
-
-            {/* TAB CONTENT: SIGNED IN BUT NOT IN ANY BUSINESS: start one or join one */}
-            {(authViewTab === 'start' || authViewTab === 'no-business') && currentUser && (
-              <div className="light-scope animate-fade-in">
-                <StartScreen
-                  onCreateBusiness={(planCode) => {
-                    setAuthError('');
-                    setAuthSuccess('');
-                    setAdminPlanCode(planCode);
-                    setAuthViewTab('create-biz');
-                  }}
-                  onEnterInviteCode={() => {
-                    setInviteEmail(currentUser.email);
-                    setAuthError('');
-                    setAuthSuccess('');
-                    setAuthViewTab('accept-invite');
-                  }}
-                  onSignOut={() => logout()}
-                  onOpenConsole={isPlatformAdmin ? () => setConsoleOpen(true) : undefined}
-                />
-              </div>
-            )}
-
-            {/* TAB CONTENT: UNAUTHORIZED */}
-            {authViewTab === 'unauthorized' && (
-              <div className="space-y-4 text-xs animate-fade-in text-center py-4">
-                <div className="mx-auto w-12 h-12 bg-red-500/10 border border-red-500/25 rounded-2xl flex items-center justify-center text-red-600">
-                  <ShieldCheck size={24} />
-                </div>
-                <div className="space-y-1">
-                  <h3 className="text-xs font-semibold text-red-600">
-                    No access
-                  </h3>
-                  <p className="text-[10.5px] text-slate-500 leading-normal">
-                    Your account is not allowed to open this business.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    logout();
-                    setAuthViewTab('login');
-                    setAuthError('');
-                    setAuthSuccess('');
-                  }}
-                  className="w-full py-3 bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold rounded-xl transition mt-2 cursor-pointer"
-                >
-                  Return to Login / Sign Out
-                </button>
-              </div>
-            )}
-          </>
+        {!currentUser && isEntryTab(authViewTab) && (
+          <Segmented size="lg" ariaLabel="Sign in or join" value={authViewTab} onChange={(t) => go(t)} options={[...ENTRY_TABS]} />
         )}
+
+        {(authError || authSuccess) && (
+          <div className="flex flex-col gap-2" aria-live="polite">
+            {authError && <Notice tone="error">{authError}</Notice>}
+            {authSuccess && <Notice tone="success">{authSuccess}</Notice>}
+          </div>
+        )}
+
+        <main className="flex flex-1 flex-col">{screen()}</main>
       </div>
       <TermsDialog open={authTermsOpen} onClose={() => setAuthTermsOpen(false)} />
-    </motion.div>
+    </div>
   );
 }
