@@ -8,7 +8,7 @@ All the owner's account settings (Supabase passwords and MFA, backups, GitHub sa
 
 ## Sign-in, joining and reset codes; mobile auth screens (2026-11-29)
 
-Migration `20261219001_auth_codes.sql`: one-time 8-letter business codes (invitation + join code) in one box, hashed invitation and email codes, join code revoked once its person is answered, "Request already sent", inviting existing accounts. Uncommitted.
+Migration `20261219001_auth_codes.sql`: one-time 8-letter business codes (invitation + join code) in one box, hashed invitation and email codes, join code revoked once its person is answered, "Request already sent", inviting existing accounts. Committed ddb2654 + b612f62; app v1.10.1 released and web deployed 2026-11-29 (before step 1, so new invitations fail until it runs).
 
 1. [ ] Apply the database change: `bash scripts/db-push.sh`, then `bash scripts/check-live-grants.sh`. It should list no problems.
 2. [ ] Deploy the email function: `npx supabase functions deploy send-email`. An invitation from Workers should arrive with the code shown as ABCD-EFGH.
