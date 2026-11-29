@@ -5,7 +5,9 @@ import { productPaths } from '../seo';
 import { navigate } from '../router';
 import { usePanels, useRecent, useStorefront } from '../store';
 import { hasStorePicker } from '../stores';
-import { formatPrice, Notice, pageClass, perUnit, primaryButton, ProductImage, roundQty, TrustStrip } from '../ui';
+import { formatPrice, Notice, pageClass, perUnit, primaryButton, ProductImage, roundQty, StockNote, TrustStrip } from '../ui';
+import { maxQuantity } from '../cartRules';
+import { useCart } from '../store';
 import Breadcrumbs from './Breadcrumbs';
 import { OfferRibbon, PriceLine, SaveButton, useAddToCart } from './ProductCard';
 import ProductCarousel from './ProductCarousel';
@@ -24,7 +26,7 @@ function Accordion({ title, children, open = false }: { title: string; children:
   );
 }
 
-function QuantityPicker({ value, onChange, unit }: { value: number; onChange: (value: number) => void; unit: string }) {
+function QuantityPicker({ value, onChange, unit, max }: { value: number; onChange: (value: number) => void; unit: string; max: number }) {
   return (
     <div className="flex h-12 items-center rounded-full border border-line bg-white">
       <button aria-label="Less" onClick={() => onChange(Math.max(0.5, value - (value > 1 ? 1 : 0.5)))} className="grid size-12 place-items-center">
@@ -36,17 +38,17 @@ function QuantityPicker({ value, onChange, unit }: { value: number; onChange: (v
           type="number"
           inputMode="decimal"
           min="0.5"
-          max="1000"
+          max={max}
           step="0.5"
           value={value}
           onChange={(e) => {
             const next = roundQty(Number(e.target.value));
-            if (next > 0 && next <= 1000) onChange(next);
+            if (next > 0) onChange(Math.min(next, max));
           }}
           className="h-full w-14 bg-transparent text-center text-base font-semibold"
         />
       </label>
-      <button aria-label="More" onClick={() => onChange(value + 1)} className="grid size-12 place-items-center">
+      <button aria-label="More" disabled={value + 1 > max} onClick={() => onChange(value + 1)} className="grid size-12 place-items-center disabled:opacity-40">
         <Plus size={17} aria-hidden />
       </button>
     </div>
@@ -110,6 +112,7 @@ export default function ProductPage({ path }: { path: string }) {
   const view = useRecent((s) => s.view);
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
+  const inCart = useCart((s) => s.lines.find((l) => l.productId === product?.id)?.quantity ?? 0);
 
   const paths = productPaths(products);
   const product = products.find((p) => paths.get(p.id) === path);
@@ -138,13 +141,17 @@ export default function ProductPage({ path }: { path: string }) {
   const related = products.filter((p) => p.category === product.category && p.id !== product.id && p.inStock).slice(0, 12);
   const others = products.filter((p) => p.category !== product.category && p.inStock).slice(0, 12);
   const recent = recentIds.filter((id) => id !== product.id).map((id) => products.find((p) => p.id === id)).filter((p) => p !== undefined).slice(0, 12);
-  const lineTotal = product.price * quantity;
+  // What is left after what this customer already has in the cart.
+  const roomLeft = Math.max(0, maxQuantity(product) - inCart);
+  const shown = Math.max(0.5, Math.min(quantity, roomLeft));
+  const lineTotal = product.price * shown;
   const handleAdd = () => {
-    addToCart(product, quantity);
+    if (roomLeft <= 0) return;
+    addToCart(product, shown);
     setAdded(true);
   };
   const buyNow = () => {
-    addToCart(product, quantity);
+    if (roomLeft > 0) addToCart(product, shown);
     navigate('/cart');
   };
 
@@ -196,19 +203,20 @@ export default function ProductPage({ path }: { path: string }) {
               <span className={`size-2 rounded-full ${product.inStock ? 'bg-emerald-600' : 'bg-red-600'}`} />
               {product.inStock ? 'In stock, ready to order' : 'Out of stock right now'}
             </p>
+            <StockNote product={product} className="mt-2" />
             <ProductPromo productId={product.id} category={product.category} />
             {product.description && <p className="mt-5 text-lg leading-relaxed text-muted">{product.description}</p>}
 
             {product.inStock ? (
               <div className="mt-7 space-y-3">
                 <div className="flex flex-wrap items-center gap-3">
-                  <QuantityPicker value={quantity} onChange={setQuantity} unit={product.unit} />
+                  <QuantityPicker value={shown} onChange={setQuantity} unit={product.unit} max={Math.max(0.5, roomLeft)} />
                   <p className="text-muted">Total <span className="font-semibold text-ink">{formatPrice(business.currency, lineTotal)}</span></p>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <button onClick={handleAdd} className="btn btn-primary min-h-12">
+                  <button onClick={handleAdd} disabled={roomLeft <= 0} className="btn btn-primary min-h-12">
                     {added ? <Check size={18} aria-hidden /> : <ShoppingBag size={18} aria-hidden />}
-                    {added ? 'Added. Add more?' : 'Add to cart'}
+                    {roomLeft <= 0 ? 'All we have is in your cart' : added ? 'Added. Add more?' : 'Add to cart'}
                   </button>
                   <button onClick={buyNow} className="btn btn-dark min-h-12">Buy now</button>
                 </div>
@@ -227,7 +235,7 @@ export default function ProductPage({ path }: { path: string }) {
                 ['Category', product.category],
                 ['Sold per', perUnit(product.unit)],
                 ['Availability', product.inStock ? 'In stock' : 'Out of stock'],
-                ['Sold by', business.name],
+                ['Get it by', settings.deliveryEnabled ? 'Delivery or pickup' : 'Pickup'],
               ].map(([label, value]) => (
                 <div key={label} className="bg-white px-4 py-3">
                   <dt className="text-muted">{label}</dt>

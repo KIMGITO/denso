@@ -6,6 +6,43 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Website: stock hold, sign-ups in the app, automatic customer emails, redesign (2026-11-29)
+
+Stock: the website could sell stock the shop didn't have. Placing an order now holds its items for 30 minutes; other customers can only buy what is left, and two checkouts at the same moment can't both take the last items. Unpaid orders are cancelled after their hold ends (points and promo codes come back). An order with a payment prompt still open is never cancelled, so its money still becomes a sale. The cart, product page and cards stop at the amount left and show "Only N left" (`20261218001_website_stock_hold.sql`).
+
+Sign-ups: a website sign-up now creates the customer in the database straight away (before the email is confirmed), so it shows in the app's Customers list at once (`20261218002_website_signup_customer.sql`).
+
+Emails: customers get emails for order placed, payment received (receipt), payment failed, being prepared, out for delivery (rider's name), ready for pickup, completed, cancelled, and "How was your order? Rate us" a day after completion. They also get a welcome email after confirming their address. Marketing > a live campaign > Email customers sends it only to customers who agreed to offers, with one-click unsubscribe. Emails queue in `email_outbox` and are sent every minute by the `email-drain` function through Resend, with retries. The Telegram watchdog reports failures (`20261218003_email_outbox.sql`).
+
+Website look: one spacing and width system for every page. Banners are calmer, product cards are even, the account area has a side menu, the footer is a dark band, and no text is smaller than 12px.
+
+1. [ ] Apply the database changes: `bash scripts/db-push.sh`, then `bash scripts/check-live-grants.sh`. It should print no problems.
+2. [ ] Deploy the website: `npm run website:deploy`. Open a product with little stock: the + button should stop at the amount left, with "Only N left" under it.
+3. [ ] **You:** make a free Resend account at resend.com, add your domain (e.g. kaykays.com) under Domains, and add the DNS records it shows (SPF, DKIM, DMARC) at your domain host. Wait until Resend says "Verified".
+4. [ ] **You:** create an API key in Resend, then run `npx supabase secrets set RESEND_API_KEY=re_... SENDER_EMAIL="orders@kaykays.com" PUBLIC_WEBSITE_URL=https://kaykays.com EMAIL_UNSUB_SECRET=<any 40 random characters>`.
+5. [ ] Deploy the functions: `npx supabase functions deploy email-drain --no-verify-jwt`, `npx supabase functions deploy email-unsubscribe --no-verify-jwt`, `npx supabase functions deploy send-email --no-verify-jwt`.
+6. [ ] Check the Vault has `project_url` and `service_role_key` (the payment sweep uses them already), then run `SELECT public.run_email_drain();` in the SQL editor. No warning should appear.
+7. [ ] **You:** sign up on the website with a new email, but don't open the confirmation email yet. The customer should already be in the app's Customers list. Confirm the email: a welcome email should arrive within 2 minutes.
+8. [ ] **You:** order on the website and pay with M-Pesa. "We got your order" and then "Payment received" emails should arrive. Mark the order Preparing, then Ready or Out for delivery, then Completed, in Online Store: an email should arrive for each step.
+9. [ ] **You:** order again and don't pay. After 30 minutes the order should show Cancelled, a "Your order was cancelled" email should arrive, and the items should be back on sale on the website.
+10. [ ] **You:** in Marketing, open a live campaign > Email customers > Send, with only your own test customer opted in to offers. The email should arrive with an "Unsubscribe from offers" link. Click it and press Unsubscribe: that customer's offers setting should turn off.
+11. [ ] **You (optional):** in Supabase > Authentication > SMTP, use Resend (host smtp.resend.com, port 465, user `resend`, password = the API key), so sign-up confirmation emails also come from your own address.
+
+## Sandbox payments only from the app's test, join-code picture and QR scan, Unclaimed screen fixes (2026-11-29)
+
+Sandbox payments: Safaricom's sandbox short codes are shared by every Daraja developer, so once our till address was registered, other developers' test payments landed in our till as real money. Now, on a sandbox connection, till-callback keeps only payments the app started: the in-app test, or a "Through Safaricom" test, whose account reference carries a short signed tag (`shared/sandboxTag.ts`, valid 10 to 20 minutes) that is removed before saving. Anything else is acknowledged to Safaricom and dropped (logged as `c2b_callback_ignored`). Live (production) connections are unchanged.
+
+Join code: Workers > Join code has Share picture and Save picture: one image with the business name, the QR and the code. "Join a business" (after sign-in) has Scan the QR code (camera, or choose a picture such as the one shared on WhatsApp). The sign-in invitation form also has Scan a QR code: a 6-character invitation is checked at once; an 8-letter join code is kept and filled in after they sign in.
+
+Unclaimed payments: the screen leaves room for the bottom bar; the payment sheet sits below the phone's status bar and clears its bottom bar; the header list shows top centre on phones. Closing a payment goes to POS; after a confirmed claim that uses the whole payment, it goes to POS when nothing else is waiting, else back to the list.
+
+1. [ ] Deploy the functions: `npx supabase functions deploy till-callback --no-verify-jwt` and `npx supabase functions deploy mpesa-payments`.
+2. [ ] Release the app (web deploy and the next version) so phones get the new screens.
+3. [ ] **You:** on the sandbox till, wait 15 minutes without testing. No new payment should appear in Unclaimed payments.
+4. [ ] **You:** M-Pesa settings > Test till payment, both "In the app" and "Through Safaricom". Each should arrive once in Unclaimed payments; with an account number typed, it shows without the tag.
+5. [ ] **You:** Workers > Join code > Share picture, send it to a second phone on WhatsApp. On that phone, sign in, tap Join a business > Scan the QR code > Choose a picture. The code fills in; Ask to join should reach Workers.
+6. [ ] **You:** on a phone, tap the inbox icon in the header: the list sits top centre within the screen. Open a payment, give the whole amount to a sale, Confirm. With no other open payment it should land on POS; tapping X on a payment also lands on POS.
+
 ## Money first at the till, hold a sale, visitor cookies, Statistics redesign (2026-11-28)
 
 Money first: a till sale used to be saved as paid the moment it was rung up. One tap on M-Pesa, Airtel or Bank (POS, Quick Sale, a quote sold from the Sales Log, a regular order marked delivered) moved the money balance, posted the books, took the stock and printed a "Paid" receipt with no proof the money had arrived. Now those methods need the payment's code (M-Pesa or Airtel code, bank reference) before anything is saved. The database refuses the sale without it (`20261217001_sale_payment_proof.sql`), and a code pays one sale only. An M-Pesa code already in the till queue is matched to the sale and must cover it. Removing the sale gives the payment back to the queue. Cash and Card are unchanged (cash is in hand; a card already needs an approved charge). Online orders are unchanged (they settle only on the provider's callback). Receipts show the code; older sales without one print "Payment code: Not recorded". The after-sale "Send M-Pesa prompt" button is gone from POS and Quick Sale, since the money is now proven before the sale.

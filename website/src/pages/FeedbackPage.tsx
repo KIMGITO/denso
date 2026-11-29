@@ -65,8 +65,8 @@ export default function FeedbackPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Feedback" title="Tell Us What You Think" body="Your feedback helps us serve you better." />
-      <div className="mx-auto w-full max-w-2xl px-4 pb-14 pt-4 sm:px-6">
+      <PageHeader eyebrow="Feedback" title="Tell Us What You Think" body="Your feedback helps us serve you better." width="w-prose" />
+      <div className="site-gutter w-prose page-pad">
       {state === 'sent' ? (
         <div role="status" className="mt-8 rounded-xl border border-line bg-white p-8 text-center">
           <CheckCircle2 size={40} className="mx-auto text-emerald-700" aria-hidden />

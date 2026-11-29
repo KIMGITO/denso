@@ -4,6 +4,7 @@
 //   1. cd website && VITE_SUPABASE_URL=https://fixture.test VITE_SUPABASE_ANON_KEY=fixture \
 //        VITE_WEBSITE_SLUG=fixture npx vite --port 5199 --strictPort
 //   2. node scripts/website-shots.mjs [out-dir] [shop ...]       (default: every shop below)
+//      SHOT_PATHS=/,/shop,/about,/cart node scripts/website-shots.mjs ...   (default: the home page)
 //
 // Every network request is answered here: the storefront call gets the fixture, pictures are
 // drawn as SVG, Google Fonts is allowed, anything else is refused and listed at the end. Nothing
@@ -127,19 +128,23 @@ const facts = `JSON.stringify({
   font: getComputedStyle(document.querySelector('h1') || document.body).fontFamily.slice(0, 40),
 })`;
 
+const PATHS = (process.env.SHOT_PATHS || '/').split(',').map((p) => p.trim()).filter(Boolean);
+const pathLabel = (p) => (p === '/' ? '' : `-${p.replace(/^\//, '').replace(/[^a-z0-9]+/gi, '_')}`);
+
 for (const id of args.length ? args : Object.keys(SHOPS)) {
   current = id;
+  for (const path of PATHS)
   for (const [label, width, mobile] of [['desktop', 1280, false], ['phone', 390, true]]) {
     await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile });
-    await send('Page.navigate', { url: 'http://localhost:5199/' });
+    await send('Page.navigate', { url: `http://localhost:5199${path}` });
     await new Promise((r) => setTimeout(r, 5000));
     const height = Math.min((await send('Runtime.evaluate', { expression: 'document.documentElement.scrollHeight', returnByValue: true })).result.result.value, 9000);
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
     await new Promise((r) => setTimeout(r, 1200));
     const shot = await send('Page.captureScreenshot', { format: 'jpeg', quality: 70 });
-    writeFileSync(join(OUT, `${id}-${label}.jpg`), Buffer.from(shot.result.data, 'base64'));
+    writeFileSync(join(OUT, `${id}${pathLabel(path)}-${label}.jpg`), Buffer.from(shot.result.data, 'base64'));
     const info = await send('Runtime.evaluate', { returnByValue: true, expression: facts });
-    console.log(id, label, height, info.result.result.value);
+    console.log(id, path, label, height, info.result.result.value);
   }
 }
 console.log('screenshots in', OUT);

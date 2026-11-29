@@ -1,13 +1,14 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Gift, Lock, MapPin, Minus, Plus, ShoppingBag, Store, Tag, Trash2, Truck, X } from 'lucide-react';
-import { acceptsCards, checkPromoCode, CartLine, fetchRewards, friendlyError, locationOf, LocationDraft, placeOrder, Product, PromoCheck, Rewards, takesAirtel, updateProfile } from '../api';
+import { acceptsCards, checkPromoCode, CartLine, fetchAvailability, fetchRewards, friendlyError, locationOf, LocationDraft, placeOrder, Product, PromoCheck, Rewards, takesAirtel, updateProfile } from '../api';
 import { displayPhone, formatLocation } from '../customerProfile';
 import DeliveryLocationFields from './DeliveryLocationFields';
 import { navigate } from '../router';
 import { productPaths } from '../seo';
-import { useAuth, useCart, usePanels, usePromo, useStorefront } from '../store';
+import { useAuth, useCart, usePanels, usePromo, useSite, useStorefront } from '../store';
+import { maxQuantity } from '../cartRules';
 import { hasStorePicker } from '../stores';
-import { cardClass, ErrorText, fieldClass, formatPrice, Notice, pageClass, perUnit, primaryButton, ProductImage, promotionLabel, roundQty, TrustStrip } from '../ui';
+import { cardClass, ErrorText, fieldClass, formatPrice, Notice, pageClass, perUnit, primaryButton, ProductImage, promotionLabel, roundQty, StockNote, TrustStrip } from '../ui';
 import { AuthForms, FinishAccountForm } from './AuthForms';
 
 /** Where to send the shopper after a sign-in that leaves the page (Google returns to /account). */
@@ -138,14 +139,32 @@ function DeliveryEstimate() {
   );
 }
 
+/** Every minute while the cart is open: how much is left, so the cart never asks for more. */
+const AVAILABILITY_REFRESH_MS = 60_000;
+
+function useFreshAvailability(ids: string[]) {
+  const apply = useSite((s) => s.applyAvailability);
+  const key = ids.join(',');
+  useEffect(() => {
+    if (!key) return;
+    let live = true;
+    const load = () => fetchAvailability(key.split(',')).then((f) => { if (live) apply(f); }).catch(() => undefined);
+    load();
+    const timer = window.setInterval(load, AVAILABILITY_REFRESH_MS);
+    return () => { live = false; window.clearInterval(timer); };
+  }, [key, apply]);
+}
+
 export default function CartPage() {
   const site = useStorefront();
   const { products, business, settings } = site;
-  const { setQuantity, remove } = useCart();
+  const { setQuantity, remove, reduced, clearReduced } = useCart();
   const rows = useCartRows();
   const paths = productPaths(products);
   const subtotal = subtotalOf(rows);
   const { result: promo } = usePromoCheck(subtotal);
+
+  useFreshAvailability(rows.map((r) => r.product.id));
 
   if (rows.length === 0) {
     return (
@@ -159,12 +178,18 @@ export default function CartPage() {
   const shortBy = Number(settings.minOrder) - subtotal;
 
   return (
-    <div className={pageClass}>
+    <div className={`${pageClass} w-standard`}>
       <CheckoutSteps step={1} />
       <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
         <h1 className="display-lg">Your Cart</h1>
         <a href="/shop" className="flex items-center gap-1.5 py-2 font-medium text-muted hover:text-ink"><ArrowLeft size={17} aria-hidden /> Continue shopping</a>
       </div>
+      {reduced.length > 0 && (
+        <div role="status" className="mt-6 flex items-start justify-between gap-3 rounded-lg bg-amber-50 p-3 text-sm">
+          <p>We lowered {reduced.length === 1 ? 'one item' : `${reduced.length} items`} to what we have left.</p>
+          <button type="button" onClick={clearReduced} className="shrink-0 font-medium underline">OK</button>
+        </div>
+      )}
       <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
         <ul className="space-y-4">
           {rows.map(({ line, product }) => (
@@ -177,7 +202,8 @@ export default function CartPage() {
                   <div className="min-w-0">
                     <h2 className="truncate text-lg font-medium"><a href={paths.get(product.id)} className="hover:underline">{product.name}</a></h2>
                     <p className="text-sm text-muted">{formatPrice(business.currency, product.price)} / {perUnit(product.unit)}</p>
-                    {!product.inStock && <p className="text-sm font-medium text-red-700">Out of stock. Remove it to order.</p>}
+                    {!product.inStock && <p className="text-sm font-medium text-red-700">Sold out. Remove it to order.</p>}
+                    <StockNote product={product} />
                   </div>
                   <button onClick={() => remove(product.id)} aria-label={`Remove ${product.name}`} className="grid size-11 shrink-0 place-items-center text-muted hover:text-red-700">
                     <Trash2 size={19} aria-hidden />
@@ -198,17 +224,17 @@ export default function CartPage() {
                         type="number"
                         inputMode="decimal"
                         min="0.5"
-                        max="1000"
+                        max={maxQuantity(product)}
                         step="0.5"
                         value={line.quantity}
                         onChange={(e) => {
                           const value = roundQty(Number(e.target.value));
-                          if (value > 0 && value <= 1000) setQuantity(product.id, value);
+                          if (value > 0) setQuantity(product.id, value);
                         }}
                         className="h-11 w-14 bg-transparent text-center text-base font-semibold"
                       />
                     </label>
-                    <button aria-label={`More ${product.name}`} onClick={() => setQuantity(product.id, line.quantity + 1)} className="grid size-11 place-items-center">
+                    <button aria-label={`More ${product.name}`} disabled={line.quantity + 1 > maxQuantity(product)} onClick={() => setQuantity(product.id, line.quantity + 1)} className="grid size-11 place-items-center disabled:opacity-40">
                       <Plus size={17} aria-hidden />
                     </button>
                   </div>
@@ -299,8 +325,8 @@ export function CheckoutPage() {
   if (!session) {
     return (
       <>
-        <div className="site-gutter pt-6"><CheckoutSteps step={2} /></div>
-        <p className="site-gutter mt-4 text-muted">Sign in or create a free account to finish your order. Your cart is saved.</p>
+        <div className="site-gutter w-standard pt-6"><CheckoutSteps step={2} /></div>
+        <p className="site-gutter w-standard mt-4 text-muted">Sign in or create a free account to finish your order. Your cart is saved.</p>
         <AuthForms />
       </>
     );
@@ -353,7 +379,7 @@ export function CheckoutPage() {
   };
 
   return (
-    <div className={pageClass}>
+    <div className={`${pageClass} w-standard`}>
       <CheckoutSteps step={2} />
       <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
         <h1 className="display-lg">Checkout</h1>

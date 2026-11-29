@@ -5,11 +5,12 @@ import { pictureSet, shopPictures, textSeed } from './shopPictures';
 import { useSite } from './store';
 import { HERO_DRAW_ORDER, HeroBox, heroBoxes, heroBoxStyle } from './heroSlides';
 import { formatPrice, qtyNumber, roundQty } from './numbers';
+import { lowStockLeft } from './cartRules';
 
 export const primaryButton = 'btn btn-primary';
 export const secondaryButton = 'btn btn-secondary';
 export const fieldClass = 'field';
-export const pageClass = 'site-gutter py-6 sm:py-10';
+export const pageClass = 'site-gutter page-pad';
 export const cardClass = 'card';
 
 
@@ -130,6 +131,13 @@ export function RevealList({ children, className = '' }: { children: ReactNode; 
   return <ul ref={ref} className={`reveal-list ${className}`}>{children}</ul>;
 }
 
+/** "Only 3 left" under a quantity control, when few are left after other customers' holds. */
+export function StockNote({ product, className = '' }: { product: Pick<Product, 'available' | 'inStock' | 'unit'>; className?: string }) {
+  const left = lowStockLeft(product);
+  if (left === null) return null;
+  return <p role="status" className={`text-sm font-medium text-ember ${className}`}>Only {qtyNumber(left)} left</p>;
+}
+
 export function ErrorText({ children }: { children: ReactNode }) {
   if (!children) return null;
   return (
@@ -245,25 +253,27 @@ export function ProductDisplay({ images, positions, title, eager = false, classN
  * Pages may pass `images`; otherwise the shop's own product photos are used (picked by the title),
  * and a shop without product photos gets a banner with words only.
  */
-export function PageHeader({ eyebrow, title, body, images, children }: {
+export function PageHeader({ eyebrow, title, body, images, width = '', children }: {
   eyebrow?: string;
   title: string;
   body?: string;
+  /** Pictures for the display on the right. Without them the header is words only. */
   images?: readonly string[];
+  /** The page's width class (w-standard, w-prose), so the header lines up with the page below. */
+  width?: string;
   children?: ReactNode;
 }) {
-  const products = useSite((s) => s.site?.products);
-  const pictures = images ?? pictureSet(shopPictures(products), textSeed(title), 3);
+  const pictures = images ?? [];
   return (
-    <section className="site-gutter pt-3 sm:pt-6">
-      <div className="soft-panel relative isolate grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 overflow-hidden rounded-2xl px-4 py-6 sm:gap-6 sm:px-12 sm:py-8 lg:px-16">
+    <section className={`site-gutter ${width} pt-[var(--page-pad-top)]`}>
+      <div className="soft-panel relative isolate grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 overflow-hidden rounded-[var(--radius-xl)] px-5 py-6 sm:gap-8 sm:px-10 sm:py-9">
         <div className="min-w-0">
           {children}
-          {eyebrow && <p className="eyebrow rise-in mt-3 max-sm:hidden">{eyebrow}</p>}
-          <h1 className="display-xl rise-in mt-1.5 max-w-[22ch] font-semibold max-sm:text-[1.375rem] max-sm:leading-tight">{title}</h1>
-          {body && <p className="rise-in-late mt-2 max-w-xl text-muted max-sm:hidden sm:text-[0.9375rem]">{body}</p>}
+          {eyebrow && <p className="eyebrow rise-in mt-3">{eyebrow}</p>}
+          <h1 className="display-lg rise-in mt-1 max-w-[24ch] font-semibold">{title}</h1>
+          {body && <p className="rise-in-late mt-2 max-w-xl text-muted">{body}</p>}
         </div>
-        {pictures.length > 0 && <ProductDisplay images={pictures} title="" eager className="rise-in-late w-[5.5rem] min-[400px]:w-[6.5rem] sm:w-[11rem] lg:w-[14rem]" />}
+        {pictures.length > 0 && <ProductDisplay images={pictures} title="" eager className="rise-in-late w-[5.5rem] sm:w-[9rem] lg:w-[11rem]" />}
       </div>
     </section>
   );

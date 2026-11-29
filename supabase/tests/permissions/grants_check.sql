@@ -13,7 +13,7 @@ SELECT problem FROM (
           'accept_invitation_with_token', 'assert_business_member', 'check_owner_exists',
           'check_promo_code', 'check_request_session', 'fn_audit_actor_name',
           'fn_can_write_storage_folder', 'fn_storage_folder_permission', 'gen_random_bytes',
-          'get_invitation_by_token', 'get_preview_campaigns', 'get_preview_storefront', 'get_public_campaigns', 'get_product_ideas', 'get_public_plans', 'get_public_storefront',
+          'get_invitation_by_token', 'get_preview_campaigns', 'get_preview_storefront', 'get_product_availability', 'get_public_campaigns', 'get_product_ideas', 'get_public_plans', 'get_public_storefront',
           'get_user_business_ids', 'is_owner_or_admin', 'record_website_view', 'record_website_visit', 'report_crash', 'resolve_website_host', 'session_is_live',
           'submit_website_feedback', 'track_ad_events', 'uuid_generate_v4', 'vat_allowed',
           'website_accepts_airtel', 'website_accepts_cards')
@@ -27,6 +27,9 @@ SELECT problem FROM (
                          'confirm_airtel_payment', 'fn_post_money_asset', 'acc_apply',
                          'find_auth_user_by_phone', 'find_account_by_auth_phone',
                          'fn_create_customer_account', 'fn_build_online_order',
+                         'fn_held_quantities', 'fn_product_available', 'fn_expire_order_holds',
+                         'fn_email_enqueue', 'fn_email_claim_batch', 'fn_email_mark', 'fn_unsubscribe_promotions',
+                         'fn_email_order_payload', 'fn_campaign_email_audience', 'run_email_drain',
                          'check_rate_limit', 'log_security_event', 'purge_security_data',
                          'request_ip', 'ops_watchdog_checks', 'ops_watchdog_core_checks')
            OR p.proname LIKE 'otp\_%')
@@ -60,7 +63,9 @@ SELECT problem FROM (
                             'marketing_ad_daily', 'marketing_conversions', 'canva_oauth_states',
                             -- Server-only Daraja plumbing: a payment arriving for a business on an
                             -- ended plan must still be stored (money rule 1).
-                            'daraja_callbacks', 'mpesa_callback_tokens')
+                            'daraja_callbacks', 'mpesa_callback_tokens',
+                            -- A receipt or order email must still go out for a shop on an ended plan.
+                            'email_outbox')
       AND NOT EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgrelid = c.oid AND t.tgname = 'trg_zz_plan_read_only')
 ) problems
 ORDER BY 1;

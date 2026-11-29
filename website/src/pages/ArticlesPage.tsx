@@ -36,7 +36,7 @@ export default function ArticlesPage({ slug }: { slug?: string }) {
       );
     }
     return (
-      <article className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
+      <article className="site-gutter w-prose page-pad">
         <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Guides', href: '/articles' }, { label: article.title }]} />
         <p className="eyebrow mt-4">{article.category}</p>
         <h1 className="display-lg mt-2"><DisplayText>{article.title}</DisplayText></h1>

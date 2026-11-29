@@ -143,13 +143,13 @@ function IdeaCard({ idea, onVoted }: { idea: ProductIdea; onVoted: (idea: Produc
           >
             <ThumbsUp size={18} fill={idea.voted ? 'currentColor' : 'none'} aria-hidden />
             <span className="text-base font-semibold leading-none">{idea.votes}</span>
-            <span className="text-[0.6875rem] leading-none">{idea.voted ? 'Voted' : 'Vote'}</span>
+            <span className="text-xs leading-none">{idea.voted ? 'Voted' : 'Vote'}</span>
           </button>
         ) : (
           <span className="flex w-16 flex-col items-center gap-0.5 rounded-lg border border-line bg-shell py-2 text-muted">
             <ThumbsUp size={18} aria-hidden />
             <span className="text-base font-semibold leading-none text-ink">{idea.votes}</span>
-            <span className="text-[0.6875rem] leading-none">{idea.votes === 1 ? 'vote' : 'votes'}</span>
+            <span className="text-xs leading-none">{idea.votes === 1 ? 'vote' : 'votes'}</span>
           </span>
         )}
       </div>

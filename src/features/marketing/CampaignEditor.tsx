@@ -23,6 +23,7 @@ import {
 import { CAMPAIGN_TYPES, OBJECTIVES, PLACEMENTS, FORMATS, type CtaKind } from '../../../website/src/ads/rules';
 import AdPreview from './AdPreview';
 import CreativeForm from './CreativeForm';
+import CampaignEmailCard from './CampaignEmailCard';
 import { MediaThumb } from './MediaPicker';
 import {
   cardClass, count, dangerClass, ErrorBox, EVENT_LABELS, hintClass, inputClass, labelClass, percent, primaryClass, ScreenHeading,
@@ -367,6 +368,10 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
               <h3 className="mb-2 flex items-center gap-2 font-semibold text-app-text"><Eye size={16} /> Preview</h3>
               <AdPreview campaign={{ name: draft.name, tone: draft.tone, discount_label: draft.discount_label ?? null, cta_label: draft.cta_label ?? null }} creatives={creatives} media={media} shopName={shopName} />
             </section>
+          )}
+
+          {campaign && canManage && (
+            <CampaignEmailCard campaignId={campaign.id} live={campaign.state === 'live'} tz={tz} />
           )}
 
           {campaign && report.data && (

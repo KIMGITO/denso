@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Session } from '@supabase/supabase-js';
-import { Account, CartLine, createAccount, fetchAccount, friendlyError, saveOffersChoice, Storefront, supabase } from './api';
+import { Account, CartLine, createAccount, fetchAccount, friendlyError, Product, saveOffersChoice, Storefront, supabase } from './api';
+import { capQuantity } from './cartRules';
 
 const safeStorage = createJSONStorage(() => ({
   getItem: (key) => { try { return localStorage.getItem(key); } catch { return null; } },
@@ -11,6 +12,9 @@ const safeStorage = createJSONStorage(() => ({
 
 interface CartState {
   lines: CartLine[];
+  /** Products whose amount was lowered to what is left, for a one-time note in the cart. */
+  reduced: string[];
+  clearReduced: () => void;
   add: (productId: string, quantity?: number) => void;
   setQuantity: (productId: string, quantity: number) => void;
   remove: (productId: string) => void;
@@ -21,25 +25,59 @@ export const useCart = create<CartState>()(
   persist(
     (set) => ({
       lines: [],
+      reduced: [],
+      clearReduced: () => set({ reduced: [] }),
+      // Never more than what is left (cartRules); 0 left means nothing is added.
       add: (productId, quantity = 1) =>
         set((s) => {
+          const product = productById(productId);
           const existing = s.lines.find((l) => l.productId === productId);
+          const next = capQuantity(product, (existing?.quantity ?? 0) + quantity);
+          if (next <= 0) return s;
           return {
             lines: existing
-              ? s.lines.map((l) => (l.productId === productId ? { ...l, quantity: l.quantity + quantity } : l))
-              : [...s.lines, { productId, quantity }],
+              ? s.lines.map((l) => (l.productId === productId ? { ...l, quantity: next } : l))
+              : [...s.lines, { productId, quantity: next }],
           };
         }),
       setQuantity: (productId, quantity) =>
-        set((s) => ({ lines: s.lines.map((l) => (l.productId === productId ? { ...l, quantity } : l)) })),
+        set((s) => {
+          const next = capQuantity(productById(productId), quantity);
+          if (next <= 0) return s;
+          return { lines: s.lines.map((l) => (l.productId === productId ? { ...l, quantity: next } : l)) };
+        }),
       remove: (productId) => set((s) => ({ lines: s.lines.filter((l) => l.productId !== productId) })),
-      clear: () => set({ lines: [] }),
+      clear: () => set({ lines: [], reduced: [] }),
     }),
-    { name: 'kaykays-cart', storage: safeStorage },
+    { name: 'kaykays-cart', storage: safeStorage, partialize: (s) => ({ lines: s.lines }) },
   ),
 );
 
-export const useSite = create<{ site: Storefront | null; setSite: (site: Storefront) => void }>((set) => ({
+interface SiteState {
+  site: Storefront | null;
+  setSite: (site: Storefront) => void;
+  /** Fresh "how much is left" figures (fetchAvailability) for some products. */
+  applyAvailability: (figures: Record<string, { available: number; inStock: boolean }>) => void;
+}
+
+/** Lowers cart lines to what is left; lines with nothing left stay, so the cart can say so. */
+function fitCartTo(products: Product[]) {
+  const byId = new Map(products.map((p) => [p.id, p]));
+  const { lines, reduced } = useCart.getState();
+  const lowered: string[] = [];
+  const next = lines.map((l) => {
+    const product = byId.get(l.productId);
+    const capped = capQuantity(product, l.quantity);
+    if (capped > 0 && capped < l.quantity) {
+      lowered.push(l.productId);
+      return { ...l, quantity: capped };
+    }
+    return l;
+  });
+  if (lowered.length) useCart.setState({ lines: next, reduced: [...new Set([...reduced, ...lowered])] });
+}
+
+export const useSite = create<SiteState>((set, get) => ({
   site: null,
   setSite: (site) => {
     // A saved cart can name products this shop no longer has (another branch, or products added
@@ -49,8 +87,20 @@ export const useSite = create<{ site: Storefront | null; setSite: (site: Storefr
     const kept = lines.filter((l) => ids.has(l.productId));
     if (kept.length !== lines.length) useCart.setState({ lines: kept });
     set({ site });
+    fitCartTo(site.products);
+  },
+  applyAvailability: (figures) => {
+    const site = get().site;
+    if (!site || !Object.keys(figures).length) return;
+    const products = site.products.map((p) => (figures[p.id] ? { ...p, ...figures[p.id] } : p));
+    set({ site: { ...site, products } });
+    fitCartTo(products);
   },
 }));
+
+function productById(id: string): Product | undefined {
+  return useSite.getState().site?.products.find((p) => p.id === id);
+}
 
 /** The storefront is loaded before any page renders. */
 export const useStorefront = () => useSite((s) => s.site!);

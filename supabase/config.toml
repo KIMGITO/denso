@@ -429,6 +429,14 @@ verify_jwt = false
 [functions.ops-alert]
 verify_jwt = false
 
+# Called by pg_cron with the Vault service key (may be sb_secret_); it checks the key itself.
+[functions.email-drain]
+verify_jwt = false
+
+# Opened from an advert email by someone not signed in; the link's signed token is the check.
+[functions.email-unsubscribe]
+verify_jwt = false
+
 [edge_runtime]
 enabled = true
 # Supported request policies: `oneshot`, `per_worker`.

@@ -85,7 +85,7 @@ function PolicyBody({ text, children }: { text: string; children?: ReactNode }) 
   // Only a page with a contents list gets the two-column layout; otherwise the text took the narrow column.
   const withContents = headings.length > 3;
   return (
-    <div className={withContents ? 'lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12' : ''}>
+    <div className={withContents ? 'lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12' : 'mx-auto max-w-3xl'}>
       {withContents && (
         <nav aria-label="On this page" className="mb-8 lg:mb-0">
           <div className="rounded-xl border border-line bg-white p-4 lg:sticky lg:top-36">
@@ -116,7 +116,7 @@ function PolicyBody({ text, children }: { text: string; children?: ReactNode }) 
 function RelatedPages({ current }: { current: InfoPageDef }) {
   const pages = INFO_PAGES.filter((p) => p.id !== current.id && (p.group === current.group || current.group === 'company'));
   return (
-    <nav aria-label="Related pages" className="mt-12">
+    <nav aria-label="Related pages" className="mx-auto mt-12 max-w-3xl">
       <h2 className="eyebrow">{current.group === 'legal' ? 'Other policies' : 'More help'}</h2>
       <ul className="mt-3 pill-row gap-2">
         {pages.map((p) => <li key={p.id}><a href={p.path} className="chip">{p.label}</a></li>)}
@@ -131,10 +131,10 @@ export default function InfoPage({ page }: { page: InfoPageDef }) {
 
   return (
     <>
-      <PageHeader eyebrow={page.eyebrow} title={page.title} body={page.summary}>
+      <PageHeader eyebrow={page.eyebrow} title={page.title} body={page.summary} width="w-standard">
         <Breadcrumbs items={[{ label: 'Home', href: '/' }, ...(page.group === 'legal' ? [{ label: 'Policies', href: '/sitemap#policies' }] : []), { label: page.label }]} />
       </PageHeader>
-      <div className={pageClass}>
+      <div className={`${pageClass} w-standard`}>
         {page.id === 'help' ? (
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
             <Faq text={text} />

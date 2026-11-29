@@ -111,31 +111,42 @@ export default function AccountPage({ route }: { route: string[] }) {
   if (!account) return <FinishAccountForm />;
 
   return (
-    <div className={pageClass}>
-      <h1 className="text-4xl font-semibold">Hello, {account.name.split(' ')[0]}</h1>
-      <nav aria-label="Account" className="-mx-4 mt-6 flex gap-2 overflow-x-auto border-b border-line px-4 pb-3 sm:mx-0 sm:px-0">
+    <div className={`${pageClass} w-standard`}>
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p className="text-sm text-muted">My account</p>
+          <h1 className="display-lg">Hello, {account.name.split(' ')[0]}</h1>
+        </div>
+        <button onClick={() => supabase.auth.signOut()} className="hidden min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-muted hover:bg-sand hover:text-ink lg:inline-flex">
+          <LogOut size={16} aria-hidden /> Sign out
+        </button>
+      </div>
+      {/* Phones: a row of tabs. Wide screens: a menu on the left and the tab beside it. */}
+      <div className="mt-6 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-10">
+      <nav aria-label="Account" className="pill-row -mx-[var(--gutter)] gap-2 border-b border-line px-[var(--gutter)] pb-3 lg:sticky lg:top-36 lg:mx-0 lg:block lg:space-y-1 lg:rounded-xl lg:border lg:bg-white lg:p-2">
         {TABS.map(({ id, label, icon: Icon }) => (
           <a
             key={id}
             href={`/account/${id}`}
             aria-current={tab === id ? 'page' : undefined}
-            className={`flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3.5 font-medium ${
-              tab === id ? 'bg-amber-100 text-ink' : 'text-muted hover:text-ink'
+            className={`flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg px-3.5 text-sm font-medium lg:w-full ${
+              tab === id ? 'bg-sand text-ink' : 'text-muted hover:bg-shell hover:text-ink'
             }`}
           >
-            <Icon size={18} aria-hidden /> {label}
+            <Icon size={18} aria-hidden className={tab === id ? 'text-ember' : ''} /> <span className="lg:flex-1">{label}</span>
             {id === 'messages' && unread > 0 && (
               <span className="grid size-5 place-items-center rounded-full bg-brand-deep text-xs font-semibold text-white">{unread}</span>
             )}
           </a>
         ))}
       </nav>
-      <div className="mt-6">
+      <div className="mt-6 min-w-0 lg:mt-0">
         {tab === 'orders' && <OrdersTab orderId={route[1]} />}
         {tab === 'schedules' && <SchedulesTab />}
         {tab === 'messages' && <MessagesTab onRead={() => setUnread(0)} />}
         {tab === 'rewards' && <RewardsTab />}
         {tab === 'profile' && <ProfileTab />}
+      </div>
       </div>
     </div>
   );

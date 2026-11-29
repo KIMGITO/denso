@@ -1,0 +1,121 @@
+// Sends one email: Resend first (RESEND_API_KEY), then SMTP (SMTP_HOST/PORT/USER/PASS) if Resend
+// isn't set or fails. SENDER_EMAIL is the address mail comes from, e.g. "orders@kaykays.com" or
+// "Kaykays <orders@kaykays.com>"; a fromName replaces its display name.
+import nodemailer from "npm:nodemailer@6.9.13";
+
+const DEFAULT_SMTP_PORT = 587;
+/** SMTP over TLS from the first byte; other ports upgrade with STARTTLS. */
+const SMTP_TLS_PORT = 465;
+const FROM_NAME_MAX = 70;
+const IDEMPOTENCY_KEY_MAX = 256;
+const PROVIDER_TIMEOUT_MS = 15000;
+const FALLBACK_SENDER = "noreply@kaykays.com";
+
+export interface MailMessage {
+  to: string;
+  subject: string;
+  html: string;
+  /** Shown as the sender's name, e.g. the shop's name. */
+  fromName?: string;
+  replyTo?: string;
+  headers?: Record<string, string>;
+  /** Resend drops a second send with the same key (24 h), so a retry can't send twice. */
+  idempotencyKey?: string;
+}
+
+export interface MailResult {
+  ok: boolean;
+  /** The provider's message id. */
+  id?: string;
+  error?: string;
+  /** No provider is configured at all. */
+  notConfigured?: boolean;
+}
+
+/** The bare address in SENDER_EMAIL ("Name <a@b>" or "a@b"). */
+export function senderAddress(): string {
+  const raw = Deno.env.get("SENDER_EMAIL") || Deno.env.get("SMTP_USER") || FALLBACK_SENDER;
+  // The address inside angle brackets: matches "Shop <a@b.com>" (gives "a@b.com"), not "a@b.com".
+  // https://regex101.com/?regex=%3C(%5B%5E%3E%5D%2B)%3E&testString=Shop%20%3Ca%40b.com%3E
+  const m = raw.match(/<([^>]+)>/);
+  return (m ? m[1] : raw).trim();
+}
+
+/** A display name made safe for a From header. */
+function fromHeader(name: string | undefined): string {
+  const raw = Deno.env.get("SENDER_EMAIL") || Deno.env.get("SMTP_USER") || FALLBACK_SENDER;
+  // Characters that could break or inject a header: matches the "\n" and "<" in "Shop\n<x>",
+  // nothing in "Mama Mboga".
+  // https://regex101.com/?regex=%5B%5Cr%5Cn%22%3C%3E%5C%5C%5D&testString=Shop%0A%3Cx%3E
+  const clean = (name || "").replace(/[\r\n"<>\\]/g, "").trim().slice(0, FROM_NAME_MAX);
+  if (!clean) return raw;
+  return `"${clean}" <${senderAddress()}>`;
+}
+
+export async function sendMail(msg: MailMessage): Promise<MailResult> {
+  const resendKey = Deno.env.get("RESEND_API_KEY") || "";
+  const smtpHost = Deno.env.get("SMTP_HOST") || "";
+  const smtpUser = Deno.env.get("SMTP_USER") || "";
+  const smtpPass = Deno.env.get("SMTP_PASS") || "";
+  const smtpPort = Number(Deno.env.get("SMTP_PORT")) || DEFAULT_SMTP_PORT;
+  const hasSmtp = !!(smtpHost && smtpUser && smtpPass);
+  if (!resendKey && !hasSmtp) return { ok: false, notConfigured: true, error: "No email provider is set up." };
+
+  const from = fromHeader(msg.fromName);
+  let lastError = "";
+
+  if (resendKey) {
+    try {
+      const headers: Record<string, string> = {
+        "Authorization": `Bearer ${resendKey}`,
+        "Content-Type": "application/json",
+      };
+      if (msg.idempotencyKey) headers["Idempotency-Key"] = msg.idempotencyKey.slice(0, IDEMPOTENCY_KEY_MAX);
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          from,
+          to: [msg.to],
+          subject: msg.subject,
+          html: msg.html,
+          ...(msg.replyTo ? { reply_to: msg.replyTo } : {}),
+          ...(msg.headers ? { headers: msg.headers } : {}),
+        }),
+        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) return { ok: true, id: json.id };
+      lastError = `Resend ${res.status}: ${json.message || json.name || "error"}`;
+      console.warn("[mailer] Resend refused:", lastError);
+    } catch (err) {
+      lastError = `Resend: ${(err as Error).message}`;
+      console.warn("[mailer] Resend transport error:", lastError);
+    }
+  }
+
+  if (hasSmtp) {
+    try {
+      const transporter = nodemailer.createTransport({
+        host: smtpHost,
+        port: smtpPort,
+        secure: smtpPort === SMTP_TLS_PORT,
+        auth: { user: smtpUser, pass: smtpPass },
+      });
+      const info = await transporter.sendMail({
+        from,
+        to: msg.to,
+        subject: msg.subject,
+        html: msg.html,
+        replyTo: msg.replyTo,
+        headers: msg.headers,
+      });
+      return { ok: true, id: info.messageId };
+    } catch (err) {
+      lastError = `SMTP: ${(err as Error).message}`;
+      console.warn("[mailer] SMTP error:", lastError);
+    }
+  }
+
+  return { ok: false, error: lastError || "The email could not be sent." };
+}

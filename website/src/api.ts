@@ -64,6 +64,9 @@ export interface Product {
   description: string | null;
   image: string | null;
   inStock: boolean;
+  /** How much customers can still buy: stock less other customers' 30-minute holds, shown up
+   *  to 100 (20261218001). Missing on an older database: then there is no cap. */
+  available?: number | null;
   /** The "was" price, only when higher than the price (20261114006). */
   wasPrice?: number | null;
 }
@@ -536,6 +539,20 @@ export async function fetchStorefront(slug = storeSlug()): Promise<Storefront | 
     previewSecret = null;
   }
   return rpc<Storefront | null>('get_public_storefront', { p_slug: slug });
+}
+
+/** What is left of these products right now (up to 50), for the cart. {} on an older database. */
+export async function fetchAvailability(ids: string[]): Promise<Record<string, { available: number; inStock: boolean }>> {
+  if (!ids.length) return {};
+  try {
+    return await rpc<Record<string, { available: number; inStock: boolean }>>('get_product_availability', {
+      p_slug: storeSlug(), p_ids: ids.slice(0, 50),
+    });
+  } catch (err) {
+    const code = (err as { code?: string }).code;
+    if (code === 'PGRST202' || code === '42883') return {};
+    throw err;
+  }
 }
 
 /**

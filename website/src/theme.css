@@ -67,6 +67,31 @@
   --shadow-soft: 0 1px 2px rgb(35 22 14 / 0.04), 0 10px 28px -14px rgb(35 22 14 / 0.2);
 }
 
+/*
+ * Layout tokens (2026-11-29 redesign). One spacing scale, one gutter, four page widths. Presets
+ * change the rhythm through --section-space (engine/tokens.ts density); nothing else hard-codes it.
+ */
+:root {
+  --gutter: 1rem;
+  --w-wide: 82rem;
+  --w-standard: 72rem;
+  --w-narrow: 34rem;
+  --w-prose: 46rem;
+  --page-pad-top: 1.25rem;
+  --page-pad-bottom: 2.5rem;
+  --card-pad: 1rem;
+  --surface: #ffffff;
+  --elev-1: 0 1px 2px rgb(20 12 6 / 0.05), 0 4px 14px -6px rgb(20 12 6 / 0.12);
+  --elev-2: 0 18px 48px -12px rgb(20 12 6 / 0.28);
+  --tabbar-h: 3.75rem;
+}
+@media (min-width: 40rem) {
+  :root { --gutter: 1.5rem; --page-pad-top: 2rem; --page-pad-bottom: 3.5rem; --card-pad: 1.5rem; }
+}
+@media (min-width: 80rem) {
+  :root { --gutter: 2rem; }
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -77,7 +102,7 @@
 
   body {
     font-family: var(--font-sans);
-    font-size: 0.9375rem;
+    font-size: 1rem;
     background-color: var(--color-cream);
     color: var(--color-ink);
     line-height: 1.6;
@@ -104,10 +129,14 @@
     outline-offset: 2px;
   }
 
+  @media (min-width: 40rem) {
+    body { font-size: 0.9375rem; }
+  }
+
   /* Space for the phone tab bar, so it never covers the end of a page. */
   @media (max-width: 63.99rem) {
     body {
-      padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+      padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
     }
   }
 }
@@ -287,7 +316,7 @@
 
   .field:focus {
     border-color: var(--color-ember);
-    box-shadow: 0 0 0 3px rgb(194 87 26 / 0.15);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ember) 18%, transparent);
     outline: none;
   }
 
@@ -298,7 +327,24 @@
   .card {
     border: 1px solid var(--color-line);
     border-radius: var(--radius-lg);
-    background: #fff;
+    background: var(--surface);
+  }
+
+  /* The one panel: a white card with the page's padding. Every boxed block uses it. */
+  .panel {
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    padding: var(--card-pad);
+  }
+  /* A quiet tinted block (help boxes, banners) with the same padding as .panel. */
+  .panel-tint {
+    border-radius: var(--radius-xl);
+    background: var(--color-sand);
+    padding: calc(var(--card-pad) * 1.25) var(--card-pad);
+  }
+  @media (min-width: 40rem) {
+    .panel-tint { padding: calc(var(--card-pad) * 1.5) calc(var(--card-pad) * 1.75); }
   }
 
   .chip {
@@ -330,8 +376,8 @@
   }
 
   .eyebrow {
-    font-size: 0.8125rem;
-    font-weight: 600;
+    font-size: 0.875rem;
+    font-weight: 500;
     color: var(--color-ember);
   }
 
@@ -349,33 +395,35 @@
     font-size: clamp(1.125rem, 1.02rem + 0.5vw, 1.5rem);
   }
 
+  /* The page container: one gutter, centred. Narrower pages add a .w-* width. */
   .site-gutter {
     margin-inline: auto;
     width: 100%;
-    max-width: 82rem;
-    padding-inline: 1rem;
+    max-width: var(--w-wide);
+    padding-inline: var(--gutter);
+  }
+  .site-gutter.w-standard { max-width: calc(var(--w-standard) + 2 * var(--gutter)); }
+  .site-gutter.w-prose { max-width: calc(var(--w-prose) + 2 * var(--gutter)); }
+  .site-gutter.w-narrow { max-width: calc(var(--w-narrow) + 2 * var(--gutter)); }
+
+  /* The top and bottom of every inner page. */
+  .page-pad {
+    padding-top: var(--page-pad-top);
+    padding-bottom: var(--page-pad-bottom);
   }
 
-  @media (min-width: 40rem) {
-    .site-gutter {
-      padding-inline: 1.5rem;
-    }
-  }
+  /* Space between the blocks of a page: one value, from the shop's density. */
+  .stack > * + * { margin-top: calc(var(--section-space, 2.25rem) * 0.75); }
+  @media (min-width: 40rem) { .stack > * + * { margin-top: var(--section-space, 2.25rem); } }
 
-  @media (min-width: 80rem) {
-    .site-gutter {
-      padding-inline: 2rem;
-    }
-  }
-
-  /* Vertical rhythm between home page sections: one value, so spacing is even everywhere. */
+  /* Vertical rhythm between home page sections, from the density token (engine/tokens.ts). */
   .section-space {
-    padding-block: 2.5rem;
+    padding-block: calc(var(--section-space, 2.25rem) * 0.9);
   }
 
   @media (min-width: 40rem) {
     .section-space {
-      padding-block: 4rem;
+      padding-block: var(--section-space-lg, 3.5rem);
     }
   }
 
@@ -394,11 +442,9 @@
     color: var(--color-cream);
   }
 
-  /* The soft sand panel behind the hero and page banners, with a faint doodle pattern. */
+  /* The soft sand panel behind the hero and page banners: a flat tint, nothing busy. */
   .soft-panel {
     background-color: var(--color-sand);
-    background-image: radial-gradient(circle at 1px 1px, rgb(154 67 19 / 0.09) 1.2px, transparent 0);
-    background-size: 22px 22px;
   }
 
   /* Centred section title with a short muted line under it. */
@@ -416,7 +462,7 @@
   }
 
   .card-lift:hover img {
-    transform: scale(1.04);
+    transform: scale(1.02);
   }
 
   /* Accordions built from <details>. */
@@ -496,7 +542,7 @@
 
   /* Small responses */
   .btn:hover:not(:disabled) {
-    transform: translateY(-1px);
+    transform: none;
   }
 
   .btn:active:not(:disabled) {
@@ -508,8 +554,7 @@
   }
 
   .card-lift:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 16px 34px -20px rgb(35 22 14 / 0.4);
+    box-shadow: var(--elev-1);
   }
 
   .plus-button {

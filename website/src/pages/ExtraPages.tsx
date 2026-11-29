@@ -69,10 +69,10 @@ export function TrackPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Customer care" title="Track Your Order" body="See where your order is, from payment to your door.">
+      <PageHeader eyebrow="Customer care" title="Track Your Order" body="See where your order is, from payment to your door." width="w-prose">
         <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Track an order' }]} />
       </PageHeader>
-      <div className={`${pageClass} max-w-3xl`}>
+      <div className={`${pageClass} w-prose`}>
         {!ready ? (
           <Loading />
         ) : !account ? (
@@ -222,7 +222,7 @@ export function OrderConfirmedPage({ orderId }: { orderId: string }) {
   if (!ready || (account && order === undefined)) return <Loading />;
   if (!account) {
     return (
-      <div className={`${pageClass} max-w-xl text-center`}>
+      <div className={`${pageClass} w-narrow text-center`}>
         <h1 className="display-md">Sign in to see your order</h1>
         <a href="/account" className={`${primaryButton} mt-6`}>Sign in</a>
       </div>
@@ -230,7 +230,7 @@ export function OrderConfirmedPage({ orderId }: { orderId: string }) {
   }
   if (!order) {
     return (
-      <div className={`${pageClass} max-w-xl text-center`}>
+      <div className={`${pageClass} w-narrow text-center`}>
         <h1 className="display-md">We can't find that order</h1>
         <a href="/account/orders" className={`${primaryButton} mt-6`}>My orders</a>
       </div>
@@ -243,7 +243,7 @@ export function OrderConfirmedPage({ orderId }: { orderId: string }) {
     : ['We prepare your order now', 'We message you when it is ready to collect', settings.openingHours ? `Collect it during opening hours: ${settings.openingHours.replace(/\s*\n\s*/g, '; ')}` : 'Collect it from our shop'];
 
   return (
-    <div className={`${pageClass} max-w-3xl`}>
+    <div className={`${pageClass} w-prose`}>
       <CheckoutSteps step={paid ? 4 : 3} />
       <div className="mt-8 text-center">
         <span className={`mx-auto grid size-16 place-items-center rounded-full ${paid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}`}>

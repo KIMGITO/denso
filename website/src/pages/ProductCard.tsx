@@ -3,7 +3,8 @@ import { Product } from '../api';
 import { percentOff } from '../adCards';
 import { productPaths } from '../seo';
 import { useCart, useSaved, useStorefront, useToast } from '../store';
-import { formatPrice, perUnit, ProductImage } from '../ui';
+import { formatPrice, perUnit, ProductImage, StockNote } from '../ui';
+import { maxQuantity } from '../cartRules';
 
 export function SaveButton({ productId, name, className = '' }: { productId: string; name: string; className?: string }) {
   const saved = useSaved((s) => s.ids.includes(productId));
@@ -36,24 +37,24 @@ export function OfferRibbon({ product, className = '' }: { product: Pick<Product
   const off = percentOff(product.price, product.wasPrice);
   if (!off) return null;
   return (
-    <span className={`absolute left-0 z-10 flex flex-col rounded-r-full bg-accent py-1 pl-2 pr-3 text-[0.6875rem] font-semibold leading-tight text-on-accent sm:text-xs ${className}`}>
-      {off}%<span className="font-normal">Off</span>
+    <span className={`absolute left-2.5 z-10 rounded-full bg-accent px-2.5 py-1 text-xs font-semibold leading-none text-on-accent ${className}`}>
+      {off}% off
     </span>
   );
 }
 
-/** Price with the old price struck through and the saving, as on the card and product page. */
+/** Price with the old price struck through; the large one (product page) also says the saving. */
 export function PriceLine({ product, currency, large = false }: { product: Pick<Product, 'price' | 'wasPrice'>; currency: string; large?: boolean }) {
   const off = percentOff(product.price, product.wasPrice);
   return (
-    <p className={`flex flex-wrap items-baseline gap-x-2 leading-tight ${large ? 'gap-y-1' : ''}`}>
-      <span className={`font-semibold text-leaf ${large ? 'text-3xl' : 'text-sm sm:text-base'}`}>{formatPrice(currency, product.price)}</span>
+    <p className={`flex flex-wrap items-baseline gap-x-2 leading-tight tabular-nums ${large ? 'gap-y-1' : ''}`}>
+      <span className={`font-semibold text-ink ${large ? 'text-3xl' : 'text-base'}`}>{formatPrice(currency, product.price)}</span>
       {off > 0 && (
         <>
-          <span className={`text-muted line-through ${large ? 'text-lg' : 'text-[0.6875rem] sm:text-xs'}`}>
+          <span className={`text-muted line-through ${large ? 'text-lg' : 'text-xs'}`}>
             <span className="sr-only">was </span>{formatPrice(currency, product.wasPrice!)}
           </span>
-          <span className={`font-semibold text-ember ${large ? 'text-sm' : 'text-[0.6875rem] sm:text-xs'}`}>{off}% Off</span>
+          {large && <span className="text-sm font-semibold text-ember">{off}% off</span>}
         </>
       )}
     </p>
@@ -78,7 +79,7 @@ export function CartStepper({ product, size = 'sm' }: { product: Product; size?:
         type="button"
         aria-label={`Add ${product.name} to cart`}
         onClick={() => addToCart(product)}
-        className={`${height} w-full rounded-full border border-ember bg-white text-xs font-semibold text-ember transition hover:bg-ember hover:text-white sm:text-[0.8125rem]`}
+        className={`${height} w-full rounded-[var(--btn-radius,999px)] border border-ember bg-transparent text-sm font-semibold text-ember transition hover:bg-ember hover:text-[var(--color-on-ember)]`}
       >
         Add
       </button>
@@ -86,12 +87,12 @@ export function CartStepper({ product, size = 'sm' }: { product: Product; size?:
   }
   const less = () => (line.quantity <= 1 ? remove(product.id) : setQuantity(product.id, line.quantity - 1));
   return (
-    <div className={`${height} flex w-full items-center justify-between rounded-full bg-ember text-white`} role="group" aria-label={`${product.name} in cart`}>
+    <div className={`${height} flex w-full items-center justify-between rounded-[var(--btn-radius,999px)] bg-ember text-[var(--color-on-ember)]`} role="group" aria-label={`${product.name} in cart`}>
       <button type="button" onClick={less} aria-label={line.quantity <= 1 ? `Remove ${product.name}` : `Less ${product.name}`} className="grid h-full w-9 place-items-center rounded-l-full hover:bg-brand-deep sm:w-10">
         <Minus size={15} aria-hidden />
       </button>
       <span className="min-w-6 text-center text-sm font-semibold" aria-live="polite">{line.quantity}</span>
-      <button type="button" onClick={() => setQuantity(product.id, Math.min(1000, line.quantity + 1))} aria-label={`More ${product.name}`} className="grid h-full w-9 place-items-center rounded-r-full hover:bg-brand-deep sm:w-10">
+      <button type="button" disabled={line.quantity + 1 > maxQuantity(product)} onClick={() => setQuantity(product.id, line.quantity + 1)} aria-label={`More ${product.name}`} className="grid h-full w-9 place-items-center rounded-r-full hover:bg-brand-deep disabled:opacity-40 sm:w-10">
         <Plus size={15} aria-hidden />
       </button>
     </div>
@@ -105,40 +106,41 @@ export default function ProductCard({ product, as = 'li' }: { product: Product; 
   const average = ratings.length ? ratings.reduce((sum, r) => sum + r.rating, 0) / ratings.length : 0;
   const Tag = as;
 
-  // A bordered shop card: offer ribbon, product on white, price (with the old one struck through),
-  // name, then a full-width "Add" pill that turns into a stepper.
+  // A white card: picture, name, size, price, then a full-width "Add" that turns into a stepper.
+  // Every card in a row has the same parts in the same places, so rows line up.
   return (
-    <Tag className="group relative flex min-w-0 flex-col rounded-lg border border-line bg-white p-2 transition hover:border-ember/40 hover:shadow-soft sm:p-3">
-      <OfferRibbon product={product} className="top-3 sm:top-4" />
-      <SaveButton productId={product.id} name={product.name} className="absolute right-2 top-2 z-10 size-9 border border-line shadow-none sm:right-3 sm:top-3" />
-      <a href={href} className="product-media relative block overflow-hidden rounded-md bg-white" tabIndex={-1} aria-hidden>
-        <span className="block size-full transition duration-500 group-hover:scale-[1.04]">
+    <Tag className="group relative flex min-w-0 flex-col overflow-hidden rounded-[var(--radius-lg)] border border-line bg-[var(--surface)] transition hover:border-[color-mix(in_srgb,var(--color-ink)_22%,transparent)] hover:shadow-[var(--elev-1)]">
+      <OfferRibbon product={product} className="top-3" />
+      <SaveButton productId={product.id} name={product.name} className="absolute right-2.5 top-2.5 z-10 size-9 border border-line shadow-none" />
+      <a href={href} className="product-media relative block overflow-hidden bg-shell" tabIndex={-1} aria-hidden>
+        <span className="block size-full transition duration-300 group-hover:scale-[1.02]">
           <ProductImage product={product} width={460} fit="brand" />
         </span>
         {!product.inStock && (
-          <span className="absolute inset-x-0 bottom-1 mx-auto w-fit rounded-full bg-ink/90 px-2.5 py-0.5 text-[0.6875rem] font-medium text-cream">Sold out</span>
+          <span className="absolute inset-x-0 bottom-2 mx-auto w-fit rounded-full bg-ink/85 px-2.5 py-0.5 text-xs font-medium text-cream">Sold out</span>
         )}
       </a>
-      <div className="flex flex-1 flex-col pt-2">
-        <PriceLine product={product} currency={business.currency} />
-        <h3 className="mt-1 line-clamp-2 min-h-[2.6em] text-xs font-medium leading-snug first-letter:uppercase sm:text-sm">
+      <div className="flex flex-1 flex-col gap-1 p-3 sm:p-3.5">
+        <h3 className="line-clamp-2 min-h-[2.6em] text-sm font-medium leading-snug first-letter:uppercase">
           <a href={href} className="hover:text-ember">{product.name}</a>
         </h3>
-        <div className="mt-0.5 flex items-center justify-between gap-1 text-[0.6875rem] text-muted">
+        <div className="flex items-center justify-between gap-1 text-xs text-muted">
           <span className="truncate">per {perUnit(product.unit)}</span>
           {ratings.length > 0 && (
             <span className="flex shrink-0 items-center gap-0.5">
-              <Star size={11} className="text-star" fill="currentColor" strokeWidth={0} aria-hidden />
+              <Star size={12} className="text-star" fill="currentColor" strokeWidth={0} aria-hidden />
               {average.toFixed(1)}
               <span className="sr-only"> out of 5 from {ratings.length} {ratings.length === 1 ? 'review' : 'reviews'}</span>
             </span>
           )}
         </div>
-        <div className="mt-auto pt-2.5">
+        <div className="mt-1"><PriceLine product={product} currency={business.currency} /></div>
+        <div className="mt-auto pt-2">
+          <div className="min-h-5"><StockNote product={product} className="text-xs" /></div>
           {product.inStock ? (
             <CartStepper product={product} />
           ) : (
-            <a href={href} className="grid h-10 place-items-center rounded-full border border-line text-xs text-muted sm:h-9">Details</a>
+            <a href={href} className="grid h-10 place-items-center rounded-[var(--btn-radius,999px)] border border-line text-sm text-muted sm:h-9">Details</a>
           )}
         </div>
       </div>

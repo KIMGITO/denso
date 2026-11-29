@@ -196,6 +196,12 @@ export const duplicateCampaign = (id: string) => rpc<string>('marketing_campaign
 export const saveCreative = (campaignId: string, draft: CreativeDraft) => rpc<string>('marketing_creative_save', { p_campaign_id: campaignId, p_creative: draft });
 export const removeCreative = (id: string) => rpc<void>('marketing_creative_remove', { p_creative_id: id });
 
+/** Advert emails for a campaign (20261218003): who would get it, and how many went. */
+export interface CampaignEmailInfo { audience: number; queued: number; sent: number; emailedAt: string | null }
+export const campaignEmailInfo = (id: string) => rpc<CampaignEmailInfo>('staff_campaign_email_info', { p_campaign_id: id });
+/** Emails the campaign to every customer who agreed to offers. Run again, it only adds new ones. */
+export const emailCampaign = (id: string) => rpc<number>('staff_queue_campaign_email', { p_campaign_id: id });
+
 export const overview = (businessId: string, days = 30) => rpc<Overview>('marketing_overview', { p_business_id: businessId, p_days: days });
 export const campaignReport = (id: string) => rpc<CampaignReport>('marketing_campaign_report', { p_campaign_id: id });
 

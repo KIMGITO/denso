@@ -219,7 +219,7 @@ function StoreButton({ compact = false }: { compact?: boolean }) {
     <button onClick={() => open('store')} className="flex min-w-0 items-center gap-2 rounded-md px-2 py-1 text-left transition hover:bg-shell" aria-label={`Shopping at ${site.business.name}. Change store`}>
       <MapPin size={22} strokeWidth={1.6} className="shrink-0 text-ember" aria-hidden />
       <span className="min-w-0 leading-tight">
-        <span className="block text-[0.6875rem] text-muted">Shopping at</span>
+        <span className="block text-xs text-muted">Shopping at</span>
         <span className="flex items-center gap-1 text-sm font-medium"><span className="truncate">{site.business.name}</span> <ChevronDown size={14} className="shrink-0" aria-hidden /></span>
       </span>
     </button>
@@ -238,7 +238,7 @@ function Header({ section, path }: { section: string; path: string }) {
   const points = usePointsBadge();
   const multiStore = hasStorePicker(site);
   const showPhoneSearch = ['', 'products', 'saved', 'articles'].includes(section);
-  const badge = 'absolute -right-1.5 -top-1.5 grid min-w-[1.125rem] place-items-center rounded-full bg-ember px-1 text-[0.625rem] font-semibold leading-[1.125rem] text-white';
+  const badge = 'absolute -right-1.5 -top-1.5 grid min-w-[1.125rem] place-items-center rounded-full bg-ember px-1 text-xs font-semibold leading-[1.125rem] text-white';
 
   const navLink = (active: boolean) =>
     `whitespace-nowrap py-3 text-sm font-medium transition hover:text-ember ${active ? 'text-ember' : 'text-ink'}`;
@@ -248,7 +248,7 @@ function Header({ section, path }: { section: string; path: string }) {
   const myArea = account ? (site.deliveryZones.find((z) => z.id === account.delivery_zone_id)?.name || account.delivery_address || '') : '';
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-line bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-[backdrop-filter]:bg-white/85">
       {/* Top row: logo, store, a big search, account and cart. */}
       <div className="site-gutter flex h-14 items-center gap-2 sm:h-16 sm:gap-4 lg:h-[4.75rem] lg:gap-6">
         <button onClick={() => open('menu')} aria-label="Open menu" className={`${iconButton} -ml-2.5 shrink-0 lg:hidden`}>
@@ -263,7 +263,7 @@ function Header({ section, path }: { section: string; path: string }) {
             <a href={settings.deliveryEnabled && account ? '/account/profile' : '/delivery'} className="flex min-w-0 items-center gap-2 rounded-md px-2 py-1 hover:bg-shell">
               <MapPin size={22} strokeWidth={1.6} className="shrink-0 text-ember" aria-hidden />
               <span className="min-w-0 leading-tight">
-                <span className="block text-[0.6875rem] text-muted">{settings.deliveryEnabled ? 'Delivered to' : 'Pick up at'}</span>
+                <span className="block whitespace-nowrap text-xs text-muted">{settings.deliveryEnabled ? 'Deliver to' : 'Pick up at'}</span>
                 <span className="block truncate text-sm font-medium">{settings.deliveryEnabled ? myArea || (account ? 'Add your location' : 'Your area') : 'Our shop'}</span>
               </span>
             </a>
@@ -287,7 +287,7 @@ function Header({ section, path }: { section: string; path: string }) {
               {count > 0 && <span key={count} className={`count-pop ${badge}`}>{count}</span>}
             </span>
             <span className="hidden text-left leading-tight lg:block">
-              <span className="block text-[0.6875rem] text-muted">Cart</span>
+              <span className="block text-xs text-muted">Cart</span>
               <span className="block text-sm font-semibold">{formatPrice(business.currency, total)}</span>
             </span>
           </button>
@@ -481,7 +481,7 @@ function StorePicker() {
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2 font-semibold">
                       {store.name}
-                      {store.slug === current && <span className="rounded-full bg-leaf/10 px-2 py-0.5 text-[0.6875rem] font-semibold text-leaf">Current</span>}
+                      {store.slug === current && <span className="rounded-full bg-leaf/10 px-2 py-0.5 text-xs font-semibold text-leaf">Current</span>}
                     </span>
                     {store.address && <span className="mt-0.5 flex items-start gap-1.5 text-sm text-muted"><MapPin size={14} className="mt-0.5 shrink-0" aria-hidden /> {store.address}</span>}
                     {store.openingHours && <span className="mt-0.5 flex items-start gap-1.5 text-sm text-muted"><Clock size={14} className="mt-0.5 shrink-0" aria-hidden /> <span className="whitespace-pre-line">{store.openingHours}</span></span>}
@@ -680,12 +680,12 @@ function TabBar({ section }: { section: string }) {
   const open = usePanels((s) => s.open);
   const panel = usePanels((s) => s.panel);
   const points = usePointsBadge();
-  const item = 'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-semibold';
+  const item = 'flex min-h-[var(--tabbar-h)] flex-1 flex-col items-center justify-center gap-1 text-xs font-medium';
   const tone = (active: boolean) => (active ? 'text-ember' : 'text-muted');
   const showPoints = pointsOn(site);
 
   return (
-    <nav aria-label="Shortcuts" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_rgb(111_111_111/0.1)] backdrop-blur lg:hidden">
+    <nav aria-label="Shortcuts" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
       <div className="mx-auto flex max-w-lg">
         <a href="/" aria-current={section === '' ? 'page' : undefined} className={`${item} ${tone(section === '')}`}>
           <Home size={22} strokeWidth={section === '' ? 2.1 : 1.7} aria-hidden /> Home
@@ -714,7 +714,7 @@ function TabBar({ section }: { section: string }) {
           <span className="relative">
             <ShoppingBag size={22} strokeWidth={1.7} aria-hidden />
             {count > 0 && (
-              <span key={count} className="count-pop absolute -right-2.5 -top-1.5 grid min-w-[1.125rem] place-items-center rounded-full bg-ember px-1 text-[0.625rem] font-semibold leading-[1.125rem] text-white">
+              <span key={count} className="count-pop absolute -right-2.5 -top-1.5 grid min-w-[1.125rem] place-items-center rounded-full bg-ember px-1 text-xs font-semibold leading-[1.125rem] text-white">
                 {count}
               </span>
             )}
@@ -759,10 +759,9 @@ function StorageNotice() {
   if (answer !== null && !onCookiesPage) return null;
   const choose = (a: 'yes' | 'no') => setStatsConsent(a);
   return (
-    <div role="dialog" aria-label="Cookies" className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-xl rounded-lg border border-line bg-white p-3.5 shadow-2xl lg:bottom-6 lg:left-6 lg:right-auto lg:mx-0">
-      <p className="text-xs leading-relaxed text-muted sm:text-sm">
-        We save your cart and sign-in on this device. With your OK we also use statistics cookies to see
-        how visitors use the shop, never for adverts.{' '}
+    <div role="dialog" aria-label="Cookies" className="fixed inset-x-3 bottom-[calc(var(--tabbar-h)+0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-xl border border-line bg-white p-4 shadow-[var(--elev-2)] lg:bottom-6 lg:left-6 lg:right-auto lg:mx-0">
+      <p className="text-sm leading-relaxed text-muted">
+        We keep your cart and sign-in on this device. May we also count visits to improve the shop? Never for adverts.{' '}
         <a href="/cookies" className="font-medium text-ink underline">Learn more</a>
         {answer && <span className="block pt-1 text-ink">Your choice: {answer === 'yes' ? 'statistics allowed' : 'needed only'}.</span>}
       </p>
@@ -776,10 +775,10 @@ function StorageNotice() {
 
 function FooterLinks({ title, links }: { title: string; links: { href: string; label: string }[] }) {
   const list = (
-    <ul className="space-y-0.5 pb-3 lg:mt-3 lg:pb-0">
+    <ul className="space-y-1 pb-4 lg:mt-4 lg:pb-0">
       {links.map((link) => (
         <li key={link.href}>
-          <a href={link.href} className="inline-block py-1 text-sm capitalize text-muted transition hover:text-ember">{link.label}</a>
+          <a href={link.href} className="inline-block py-1 text-sm capitalize text-white/70 transition hover:text-white">{link.label}</a>
         </li>
       ))}
     </ul>
@@ -787,14 +786,14 @@ function FooterLinks({ title, links }: { title: string; links: { href: string; l
   return (
     <nav aria-label={title}>
       {/* Folds up on phones so the footer stays short; always open on wide screens. */}
-      <details className="accordion border-b border-line lg:hidden">
-        <summary className="flex min-h-12 items-center justify-between py-2 text-sm font-medium">
-          {title} <ChevronDown size={17} className="accordion-icon text-muted" aria-hidden />
+      <details className="accordion border-b border-white/15 lg:hidden">
+        <summary className="flex min-h-12 items-center justify-between py-2 text-sm font-medium text-white">
+          {title} <ChevronDown size={17} className="accordion-icon text-white/60" aria-hidden />
         </summary>
         {list}
       </details>
       <div className="hidden lg:block">
-        <h3 className="text-[0.9375rem] font-medium">{title}</h3>
+        <h3 className="text-sm font-semibold text-white">{title}</h3>
         {list}
       </div>
     </nav>
@@ -806,94 +805,69 @@ function FooterRating() {
   const count = reviews.length;
   const average = count ? reviews.reduce((sum, r) => sum + r.rating, 0) / count : 0;
   return (
-    <a href="/reviews" className="inline-flex items-center gap-2 text-sm text-muted hover:text-ink">
+    <a href="/reviews" className="inline-flex items-center gap-2 text-sm text-white/70 hover:text-white">
       <span className="flex text-star" aria-hidden>
         {[1, 2, 3, 4, 5].map((n) => <Star key={n} size={14} fill={n <= Math.round(average) ? 'currentColor' : 'none'} strokeWidth={1.5} />)}
       </span>
-      {count ? <span><strong className="font-medium text-ink">{average.toFixed(1)}</strong> from {count} {count === 1 ? 'review' : 'reviews'}</span> : 'Be the first to review us'}
+      {count ? <span><strong className="font-medium text-white">{average.toFixed(1)}</strong> from {count} {count === 1 ? 'review' : 'reviews'}</span> : 'Be the first to review us'}
     </a>
   );
 }
 
-/** A light footer: offers sign-up, the shop, contact details, then the link lists and legal line. */
+/** The footer: a dark band with the shop and how to reach it, the link lists, then the legal line. */
 function Footer() {
   const site = useStorefront();
   const { business, settings } = site;
   const account = useAuth((s) => s.account);
   const categories = useCategories().slice(0, 5);
   const whatsapp = settings.whatsapp || business.contactPhone;
-  const round = 'grid size-9 place-items-center rounded-full border border-line bg-white text-ember transition hover:border-ember hover:bg-ember hover:text-white';
-  const contactIcon = 'grid size-9 shrink-0 place-items-center rounded-full bg-tint-peach text-ember';
+  const contactLine = 'flex items-start gap-3 text-sm text-white/75';
 
   return (
-    <footer className="mt-12 border-t border-line bg-shell sm:mt-16">
+    <footer className="mt-auto bg-hero text-white">
       <div className="site-gutter">
-        <div className="grid gap-8 py-10 sm:py-12 lg:grid-cols-3 lg:gap-12">
-          <div className="lg:order-2 lg:text-center">
-            <a href="/" className="inline-flex items-center gap-2.5">
-              <img src={business.logoUrl || '/logo.png'} alt="" width="40" height="40" className="size-10 rounded-full object-cover" />
-              <span className="text-2xl font-semibold text-ember">{business.name}</span>
+        <div className="grid gap-10 py-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,3fr)] lg:gap-16 lg:py-16">
+          <div className="space-y-5">
+            <a href="/" className="inline-flex items-center gap-3">
+              <img src={business.logoUrl || '/logo.png'} alt="" width="40" height="40" className="size-10 rounded-full bg-white object-cover" />
+              <span className="text-xl font-semibold">{business.name}</span>
             </a>
-            <p className="mt-3 text-sm leading-relaxed text-muted max-sm:line-clamp-2 lg:mx-auto lg:max-w-xs">
-              {business.description || 'Order online and pay with M-Pesa.'}
-            </p>
-            <div className="mt-4 flex gap-2 lg:justify-center">
+            <p className="max-w-sm text-sm leading-relaxed text-white/70">{business.description || 'Order online and pay with M-Pesa.'}</p>
+            <ul className="space-y-2.5">
               {business.contactPhone && (
-                <a href={`tel:${business.contactPhone.replace(/\s/g, '')}`} aria-label="Call us" className={round}><Phone size={15} aria-hidden /></a>
+                <li><a href={`tel:${business.contactPhone.replace(/\s/g, '')}`} className={`${contactLine} hover:text-white`}><Phone size={16} className="mt-0.5 shrink-0" aria-hidden /> {business.contactPhone}</a></li>
               )}
               {whatsapp && (
-                <a href={whatsappLink(whatsapp)} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp us" className={round}><MessageCircle size={15} aria-hidden /></a>
+                <li><a href={whatsappLink(whatsapp)} target="_blank" rel="noopener noreferrer" className={`${contactLine} hover:text-white`}><MessageCircle size={16} className="mt-0.5 shrink-0" aria-hidden /> WhatsApp us</a></li>
               )}
               {business.contactEmail && (
-                <a href={`mailto:${business.contactEmail}`} aria-label="Email us" className={round}><Mail size={15} aria-hidden /></a>
+                <li><a href={`mailto:${business.contactEmail}`} className={`${contactLine} hover:text-white`}><Mail size={16} className="mt-0.5 shrink-0" aria-hidden /> <span className="min-w-0 break-all">{business.contactEmail}</span></a></li>
               )}
-            </div>
-            <div className="mt-4"><FooterRating /></div>
+              {business.address && <li className={contactLine}><MapPin size={16} className="mt-0.5 shrink-0" aria-hidden /> {business.address}</li>}
+              {settings.openingHours && <li className={contactLine}><Clock size={16} className="mt-0.5 shrink-0" aria-hidden /> <span className="whitespace-pre-line">{settings.openingHours}</span></li>}
+            </ul>
+            <FooterRating />
           </div>
 
-          <div className="lg:order-1">
-            <h3 className="text-[0.9375rem] font-medium">Our offers</h3>
-            <p className="mt-2 max-w-xs text-sm text-muted max-sm:hidden">Hear about offers first. Switch messages off any time.</p>
-            <a href="/account/profile" className="btn btn-primary mt-4">
-              <Bell size={15} aria-hidden /> {account ? 'Choose messages' : 'Sign up for offers'}
-            </a>
+          <div className="grid lg:grid-cols-4 lg:gap-8">
+            <FooterLinks
+              title="Shop"
+              links={[{ href: '/shop', label: 'All products' }, ...categories.map((c) => ({ href: `/shop?category=${encodeURIComponent(c)}`, label: c })), { href: '/saved', label: 'Saved items' }]}
+            />
+            <FooterLinks title="Customer care" links={HELP_LINKS} />
+            <FooterLinks title="My account" links={[{ href: '/account', label: account ? 'My account' : 'Sign in / Register' }, ...ACCOUNT_LINKS.slice(0, 4)]} />
+            <FooterLinks title="Company" links={COMPANY_LINKS} />
           </div>
-
-          <ul className="space-y-3 text-sm text-muted lg:order-3">
-            {business.contactPhone && (
-              <li className="flex items-center gap-3"><span className={contactIcon}><Phone size={15} aria-hidden /></span> Call us: {business.contactPhone}</li>
-            )}
-            {business.address && (
-              <li className="flex items-center gap-3"><span className={contactIcon}><MapPin size={15} aria-hidden /></span> {business.address}</li>
-            )}
-            {business.contactEmail && (
-              <li className="flex items-center gap-3"><span className={contactIcon}><Mail size={15} aria-hidden /></span> <span className="min-w-0 break-all">{business.contactEmail}</span></li>
-            )}
-            {settings.openingHours && (
-              <li className="flex items-center gap-3"><span className={contactIcon}><Clock size={15} aria-hidden /></span> <span className="whitespace-pre-line">{settings.openingHours}</span></li>
-            )}
-          </ul>
         </div>
 
-        <div className="grid border-t border-line lg:grid-cols-4 lg:gap-8 lg:py-10">
-          <FooterLinks
-            title="Shop"
-            links={[{ href: '/shop', label: 'All products' }, ...categories.map((c) => ({ href: `/shop?category=${encodeURIComponent(c)}`, label: c })), { href: '/saved', label: 'Saved items' }, { href: '/cart', label: 'Cart' }]}
-          />
-          <FooterLinks title="Customer care" links={HELP_LINKS} />
-          <FooterLinks title="My account" links={[{ href: '/account', label: account ? 'My account' : 'Sign in / Register' }, ...ACCOUNT_LINKS.slice(0, 4)]} />
-          <FooterLinks title="Company" links={COMPANY_LINKS} />
-        </div>
-
-        <div className="flex flex-col gap-3 border-t border-line py-5 text-xs text-muted lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <div className="flex flex-col gap-4 border-t border-white/15 py-6 text-xs text-white/60 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
             <span>© {new Date().getFullYear()} {business.name}</span>
-            {LEGAL_LINKS.map((link) => <a key={link.href} href={link.href} className="py-1 hover:text-ink">{link.label}</a>)}
-            <a href="/sitemap" className="py-1 hover:text-ink">Site map</a>
+            {LEGAL_LINKS.map((link) => <a key={link.href} href={link.href} className="py-1 hover:text-white">{link.label}</a>)}
             <span className="py-1" title="Website version">v{__SITE_VERSION__}</span>
             {site.site?.poweredBy && (site.site.platformName || site.site.platformUrl) && (
               site.site.platformUrl ? (
-                <a href={site.site.platformUrl} target="_blank" rel="noopener" className="py-1 hover:text-ink">
+                <a href={site.site.platformUrl} target="_blank" rel="noopener" className="py-1 hover:text-white">
                   Powered by {site.site.platformName || site.site.platformUrl.replace(/^https:\/\//, '')}
                 </a>
               ) : (
@@ -903,9 +877,9 @@ function Footer() {
           </div>
           <div className="flex items-center gap-3">
             <span className="flex items-center gap-1.5"><Lock size={13} aria-hidden /> Secure payments</span>
-            <span className="rounded bg-white px-2 py-0.5 text-xs font-semibold text-[#2f8a3b] ring-1 ring-line">M-Pesa</span>
-            {takesAirtel(site) && <span className="rounded bg-white px-2 py-0.5 text-xs font-semibold text-[#e40000] ring-1 ring-line">Airtel Money</span>}
-            <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Back to top" className="grid size-9 place-items-center rounded-full border border-line bg-white hover:border-ink">
+            <span className="rounded bg-white px-2 py-0.5 text-xs font-semibold text-[#2f8a3b]">M-Pesa</span>
+            {takesAirtel(site) && <span className="rounded bg-white px-2 py-0.5 text-xs font-semibold text-[#e40000]">Airtel Money</span>}
+            <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Back to top" className="grid size-9 place-items-center rounded-full border border-white/25 hover:border-white">
               <ArrowUp size={15} aria-hidden />
             </button>
           </div>

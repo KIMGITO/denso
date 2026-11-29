@@ -1,6 +1,6 @@
 import { FormEvent, ReactNode, useEffect, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
-import { authErrorMessage, createAccount, friendlyError, isProviderEnabled, saveOffersChoice, supabase } from '../api';
+import { authErrorMessage, createAccount, friendlyError, isProviderEnabled, saveOffersChoice, storeSlug, supabase } from '../api';
 import { shopPictures } from '../shopPictures';
 import { useAuth, useStorefront } from '../store';
 import { ErrorText, fieldClass, primaryButton, secondaryButton } from '../ui';
@@ -148,7 +148,9 @@ export function AuthForms() {
           options: {
             // Not "phone": the staff signup trigger copies that key into public.users, where it must be unique,
             // and customers may share a number, such as one family M-Pesa line.
-            data: { name, customer_phone: phone, account_type: 'customer', offers },
+            // shop_slug lets the database make the customer at sign-up (20261218002), so they appear
+            // in the shop's Customers list even if they confirm their email on another device.
+            data: { name, customer_phone: phone, account_type: 'customer', offers, shop_slug: storeSlug() },
             emailRedirectTo: `${window.location.origin}/account`,
           },
         });
@@ -160,7 +162,7 @@ export function AuthForms() {
         } else if (!data.session) {
           setDone('Please check your email and tap the link to confirm your account.');
         }
-        // With a session, the auth listener creates the account from the sign-up details.
+        // The database has made the account; with a session the auth listener loads it.
       } else {
         const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/account` });
         if (resetError) {
