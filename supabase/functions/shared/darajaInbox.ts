@@ -36,6 +36,11 @@ export interface CallbackSpec {
   nack(status: number, desc: string): Response;
   /** The id that makes a payload processable (CheckoutRequestID / TransID). */
   key(payload: any): unknown;
+  /**
+   * Optional gate run before anything is stored: returns the payload to keep (possibly
+   * cleaned) or null to acknowledge and drop it (sandbox payments the app didn't start).
+   */
+  screen?(admin: any, businessId: string, kind: CallbackKind, payload: any): Promise<any | null>;
   /** Fields for the per-callback log line. */
   logFields(payload: any): Record<string, unknown>;
 }
@@ -78,7 +83,17 @@ export async function handleDarajaCallback(req: Request, spec: CallbackSpec): Pr
 
   const read = await readCallback(req, spec.source);
   if (read instanceof Response) return read;
-  const { payload, parsed } = read;
+  const { parsed } = read;
+  let payload = read.payload;
+
+  if (parsed && spec.screen) {
+    const kept = await spec.screen(admin, businessId, kind, payload);
+    if (kept === null) {
+      darajaLog(`${spec.logPrefix}_ignored`, { kind, business: businessId, ...spec.logFields(payload) }, "log");
+      return spec.ack();
+    }
+    payload = kept;
+  }
 
   let stored: Stored;
   try {

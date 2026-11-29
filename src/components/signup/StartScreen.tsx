@@ -8,7 +8,9 @@
 // Businesses are never listed or searchable: only a code or an invitation leads to one.
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Building, Clock, KeyRound, LogOut, Mail, RefreshCw, Store, Users, XCircle } from 'lucide-react';
+import { Building, Clock, KeyRound, LogOut, Mail, QrCode, RefreshCw, Store, Users, XCircle } from 'lucide-react';
+import QrScanner from '../shared/QrScanner';
+import { joinCodeFrom } from '../../utils/joinCodeImage';
 import { getSupabase } from '../../services/supabaseClient';
 import { useAuthStore } from '../../stores/authStore';
 import { usePlanStore } from '../../stores/planStore';
@@ -79,6 +81,7 @@ export default function StartScreen({ onCreateBusiness, onEnterInviteCode, onSig
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const [code, setCode] = useState(savedJoinCode);
+  const [scanning, setScanning] = useState(false);
   // Phone Back steps out of a plan list or the join form to the start choices.
   useOverlay(view !== 'home', () => { setMessage(null); setView('home'); }, 'screen');
   const catalogue = usePlanStore((s) => s.catalogue);
@@ -235,6 +238,25 @@ export default function StartScreen({ onCreateBusiness, onEnterInviteCode, onSig
             maxLength={12}
           />
         </Field>
+        <button type="button" className={btnQuiet} onClick={() => setScanning(true)}>
+          <span className="inline-flex items-center gap-1.5"><QrCode size={14} aria-hidden /> Scan the QR code</span>
+        </button>
+        {scanning && (
+          <QrScanner
+            title="Scan the join code"
+            onClose={() => setScanning(false)}
+            onResult={(text) => {
+              setScanning(false);
+              const found = joinCodeFrom(text);
+              if (found) {
+                setCode(`${found.slice(0, 4)}-${found.slice(4)}`);
+                setMessage({ tone: 'ok', text: 'Code found. Tap Ask to join.' });
+              } else {
+                setMessage({ tone: 'err', text: 'That QR code is not a join code.' });
+              }
+            }}
+          />
+        )}
         {note}
         <button
           type="button"

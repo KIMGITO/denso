@@ -5,7 +5,9 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Check, Copy, KeyRound, RefreshCw, UserCheck, X } from 'lucide-react';
+import { Check, Copy, Download, KeyRound, RefreshCw, Share2, UserCheck, X } from 'lucide-react';
+import { joinCodeImage, sharePicture } from '../../utils/joinCodeImage';
+import { useBusinessStore } from '../../stores/businessStore';
 import { getSupabase } from '../../services/supabaseClient';
 import { useAuthStore } from '../../stores/authStore';
 import { getDynamicRoles } from '../../utils/permissions';
@@ -42,6 +44,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString('en-KE', { day: 'n
 
 export default function JoinCodePanel({ businessId }: { businessId: string }) {
   const myRole = useAuthStore((s) => s.currentEmployee?.role);
+  const businessName = useBusinessStore((s) => s.businesses.find((b) => b.id === businessId)?.name ?? '');
   const [code, setCode] = useState<JoinCode | null>(null);
   const [qr, setQr] = useState<string | null>(null);
   const [days, setDays] = useState<'1' | '7' | '30'>('7');
@@ -103,6 +106,28 @@ export default function JoinCodePanel({ businessId }: { businessId: string }) {
 
   const supabase = getSupabase();
 
+  /** The code + QR as one picture, to save or send on WhatsApp. */
+  const picture = async (mode: 'share' | 'save') => {
+    if (!code) return;
+    try {
+      const blob = await joinCodeImage({
+        code: code.code,
+        qrText: joinLink(code.code) ?? showJoinCode(code.code),
+        businessName,
+        until: day(code.expires_at),
+      });
+      const res = await sharePicture(
+        blob,
+        `join-code-${code.code}.png`,
+        mode,
+        `Join ${businessName || 'us'}: open the app, sign in, tap Join a business and scan the picture or type ${showJoinCode(code.code)}.`,
+      );
+      if (res === 'saved') useNotificationStore.getState().showToast('Picture saved', '', undefined, 'success');
+    } catch (err) {
+      setError(toUserMessage(err, 'Could not make the picture. Please try again.'));
+    }
+  };
+
   return (
     <div className="bg-app-card border border-app-border rounded-2xl p-4 shadow-sm flex flex-col gap-3">
       <div className="border-b border-app-border/40 pb-2.5">
@@ -132,6 +157,20 @@ export default function JoinCodePanel({ businessId }: { businessId: string }) {
                 }}
               >
                 <Copy size={12} aria-hidden /> Copy
+              </button>
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-app-text px-2.5 py-1.5 rounded-lg border border-app-border hover:bg-app-bg"
+                onClick={() => picture('share')}
+              >
+                <Share2 size={12} aria-hidden /> Share picture
+              </button>
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-app-text px-2.5 py-1.5 rounded-lg border border-app-border hover:bg-app-bg"
+                onClick={() => picture('save')}
+              >
+                <Download size={12} aria-hidden /> Save picture
               </button>
               <button
                 type="button"

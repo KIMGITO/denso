@@ -9,6 +9,7 @@ import { useOverlay } from "../hooks/useOverlay";
 import { X, SlidersHorizontal, History, Flag, Link2, User, Undo2, AlertTriangle } from "lucide-react";
 import { useAppStore } from "../stores/appStore";
 import { useUnclaimedPaymentsStore } from "../stores/unclaimedPaymentsStore";
+import { useUiStore } from "../stores/uiStore";
 import { useCustomerStore } from "../stores/customerStore";
 import { MpesaRepository } from "../services/repositories";
 import {
@@ -145,8 +146,8 @@ export default function UnclaimedPaymentsView() {
   );
 
   return (
-    <div className="h-full overflow-y-auto">
-      <div className="max-w-7xl mx-auto px-4 py-4 space-y-3">
+    <div className="h-full overflow-y-auto overscroll-contain pb-nav">
+      <div className="max-w-7xl mx-auto px-4 pt-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 className="text-base font-semibold text-app-text">Unclaimed Payments</h1>
@@ -264,7 +265,21 @@ export default function UnclaimedPaymentsView() {
         )}
       </div>
 
-      {selected && <PaymentDetails key={selected.id} p={selected} onClose={() => setSelectedId(null)} />}
+      {selected && (
+        <PaymentDetails
+          key={selected.id}
+          p={selected}
+          // Closing the claim always goes back to the till.
+          onClose={() => { setSelectedId(null); useUiStore.getState().setActiveTab("pos"); }}
+          // Fully claimed: back to the till when nothing else is waiting, else to the list.
+          onClaimed={() => {
+            const others = useUnclaimedPaymentsStore.getState().payments
+              .filter((x) => x.id !== selected.id && OPEN_TILL_STATUSES.includes(x.status));
+            setSelectedId(null);
+            if (others.length === 0) useUiStore.getState().setActiveTab("pos");
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -284,7 +299,7 @@ function Row({ k, v, mono }: { k: string; v: React.ReactNode; mono?: boolean }) 
 
 const btn = "min-h-9 px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40";
 
-function PaymentDetails({ p, onClose }: { p: TillPayment; onClose: () => void }) {
+function PaymentDetails({ p, onClose, onClaimed }: { p: TillPayment; onClose: () => void; onClaimed: () => void }) {
   const { showToast, currentEmployee } = useAppStore();
   const by = currentEmployee?.name || "Staff";
   const customers = useCustomerStore((s) => s.customers);
@@ -326,12 +341,14 @@ function PaymentDetails({ p, onClose }: { p: TillPayment; onClose: () => void })
     MpesaRepository.tillPaymentHistory(p.id).then(setHist).catch(() => setHist(null));
   }, [p.status, p.allocated]);
 
-  const run = async (fn: () => Promise<unknown>, done: string) => {
+  /** claimed: true when this uses up all that was left on the payment. */
+  const run = async (fn: () => Promise<unknown>, done: string, claimed = false) => {
     setBusy(true);
     try {
       await fn();
       showToast("Unclaimed payments", done, undefined, "success");
       setPick(null); setConfirming(false); setNote(""); setAmount(null);
+      if (claimed) onClaimed();
     } catch (err) {
       showToast("Unclaimed payments", toUserMessage(err, "Could not save. Please try again."), undefined, "error");
     } finally {
@@ -357,7 +374,7 @@ function PaymentDetails({ p, onClose }: { p: TillPayment; onClose: () => void })
       <div className="fixed inset-0 z-[9000] bg-black/30 lg:bg-black/10" onClick={onClose} />
       <aside
         role="dialog" aria-label={`Payment ${p.transId}`}
-        className="fixed z-[9001] inset-0 lg:left-auto lg:w-[30rem] bg-app-card lg:border-l border-app-border flex flex-col pt-[var(--inset-top)]"
+        className="fixed z-[9001] inset-x-0 bottom-0 top-[calc(var(--inset-top)+0.75rem)] rounded-t-3xl lg:rounded-none lg:top-0 lg:left-auto lg:w-[30rem] lg:pt-[var(--inset-top)] bg-app-card border-t lg:border-t-0 lg:border-l border-app-border flex flex-col pl-[var(--inset-left)] pr-[var(--inset-right)] shadow-2xl"
       >
         <div className="px-4 py-3 border-b border-app-border flex items-start justify-between gap-2">
           <div className="min-w-0">
@@ -371,7 +388,7 @@ function PaymentDetails({ p, onClose }: { p: TillPayment; onClose: () => void })
           <button onClick={onClose} aria-label="Close" className="size-9 grid place-items-center rounded-lg hover:bg-app-bg cursor-pointer"><X size={18} /></button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 py-3 space-y-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-[calc(1rem+var(--inset-bottom))] space-y-4">
           <div className="divide-y divide-app-border/50">
             <Row k="Sender" v={p.payerName || "Unknown"} />
             <Row k="Phone" v={p.msisdn || "None"} />
@@ -445,7 +462,7 @@ function PaymentDetails({ p, onClose }: { p: TillPayment; onClose: () => void })
                       <div className="grid grid-cols-2 gap-2">
                         <button onClick={() => setConfirming(false)} className={`${btn} border border-app-border text-app-text`}>Back</button>
                         <button disabled={busy}
-                          onClick={() => run(() => MpesaRepository.allocateTillPayment(p.id, pick.saleId, amount || 0, by), `${formatMoney(amount || 0)} given to ${pick.reference}.`)}
+                          onClick={() => run(() => MpesaRepository.allocateTillPayment(p.id, pick.saleId, amount || 0, by), `${formatMoney(amount || 0)} given to ${pick.reference}.`, roundMoney(remainingHere - (amount || 0)) <= 0)}
                           className={`${btn} bg-emerald-600 text-white`}>Confirm</button>
                       </div>
                     </div>
@@ -475,7 +492,7 @@ function PaymentDetails({ p, onClose }: { p: TillPayment; onClose: () => void })
                 <div className="grid grid-cols-2 gap-2">
                   <button onClick={() => setConfirming(false)} className={`${btn} border border-app-border text-app-text`}>Back</button>
                   <button disabled={busy}
-                    onClick={() => run(() => MpesaRepository.handleTillPayment(p.id, "customer", { customerId, note: note.trim() || undefined, handledBy: by }), `${formatMoney(remainingHere)} recorded for ${cust?.name}.`)}
+                    onClick={() => run(() => MpesaRepository.handleTillPayment(p.id, "customer", { customerId, note: note.trim() || undefined, handledBy: by }), `${formatMoney(remainingHere)} recorded for ${cust?.name}.`, true)}
                     className={`${btn} bg-emerald-600 text-white`}>Confirm</button>
                 </div>
               )}

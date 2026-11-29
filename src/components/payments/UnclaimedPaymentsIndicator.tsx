@@ -2,6 +2,7 @@
 // (POS and Quick Sale included) to staff who can match payments. Opens a small list of the
 // latest ones; never pops up by itself, so it can't interrupt a checkout.
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useOverlay } from "../../hooks/useOverlay";
 import { Inbox } from "lucide-react";
 import { useAuthStore } from "../../stores/authStore";
@@ -24,6 +25,15 @@ export default function UnclaimedPaymentsIndicator() {
   const [open, setOpen] = useState(false);
   useOverlay(open, () => setOpen(false), "dropdown");
   const box = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  // Phones: the header is too narrow to hang a list off the button, so it shows top centre.
+  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia("(width < 40rem)").matches);
+  useEffect(() => {
+    const mq = window.matchMedia("(width < 40rem)");
+    const on = () => setNarrow(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
 
   useEffect(() => {
     if (allowed) useUnclaimedPaymentsStore.getState().start();
@@ -31,7 +41,10 @@ export default function UnclaimedPaymentsIndicator() {
 
   useEffect(() => {
     if (!open) return;
-    const close = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const close = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (!box.current?.contains(t) && !panel.current?.contains(t)) setOpen(false);
+    };
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
   }, [open]);
@@ -63,8 +76,14 @@ export default function UnclaimedPaymentsIndicator() {
           </span>
         )}
       </button>
-      {open && (
-        <div className="absolute right-0 top-full mt-1.5 w-[min(22rem,calc(100vw-2rem))] bg-app-card border border-app-border rounded-lg shadow-lg z-50 overflow-hidden">
+      {open && (() => {
+        const list = (
+        <div
+          ref={panel}
+          className={narrow
+            ? "fixed left-1/2 -translate-x-1/2 top-[calc(var(--inset-top)+3.75rem)] w-[calc(100vw-1.5rem)] max-w-[22rem] bg-app-card text-app-text border border-app-border rounded-2xl shadow-2xl z-[9500] overflow-hidden"
+            : "absolute right-0 top-full mt-1.5 w-[22rem] bg-app-card border border-app-border rounded-lg shadow-lg z-50 overflow-hidden"}
+        >
           <div className="px-3 py-2 border-b border-app-border flex items-center justify-between">
             <span className="text-xs font-semibold text-app-text">Unclaimed payments</span>
             <span className="text-[11px] text-app-text-muted">{count} open</span>
@@ -72,7 +91,7 @@ export default function UnclaimedPaymentsIndicator() {
           {latest.length === 0 ? (
             <p className="px-3 py-4 text-xs text-app-text-muted">Every till payment is sorted.</p>
           ) : (
-            <ul className="max-h-80 overflow-y-auto divide-y divide-app-border/50">
+            <ul className="max-h-[min(20rem,60dvh)] overflow-y-auto divide-y divide-app-border/50">
               {latest.map((p) => (
                 <li key={p.id}>
                   <button onClick={() => go(p.id)} className="w-full text-left px-3 py-2 hover:bg-app-bg cursor-pointer">
@@ -95,7 +114,9 @@ export default function UnclaimedPaymentsIndicator() {
             View all
           </button>
         </div>
-      )}
+        );
+        return narrow ? createPortal(list, document.body) : list;
+      })()}
     </div>
   );
 }

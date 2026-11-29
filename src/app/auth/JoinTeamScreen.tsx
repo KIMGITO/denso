@@ -2,7 +2,11 @@
 import { useAppStore } from '../../stores/appStore';
 import { passwordProblem, PASSWORD_HINT } from '../../utils/passwordRule';
 import { OtpInput } from '../../components/OtpInput';
-import { Key, User, Mail, Phone } from 'lucide-react';
+import { useState } from 'react';
+import { Key, User, Mail, Phone, QrCode } from 'lucide-react';
+import QrScanner from '../../components/shared/QrScanner';
+import { joinCodeFrom } from '../../utils/joinCodeImage';
+import { JOIN_CODE_KEY } from '../../components/signup/StartScreen';
 import PasswordInput from '../../components/shared/PasswordInput';
 import type { AuthFlow } from './useAuthFlow';
 
@@ -39,6 +43,51 @@ export function JoinTeamScreen({
     setAuthError,
     setAuthSuccess,
   } = auth;
+  const [scanning, setScanning] = useState(false);
+
+  /** A scanned invitation code is checked at once; a join code waits until they sign in. */
+  const onScanned = async (text: string) => {
+    setScanning(false);
+    setAuthError('');
+    setAuthSuccess('');
+    const join = joinCodeFrom(text);
+    if (join) {
+      try {
+        sessionStorage.setItem(JOIN_CODE_KEY, join);
+      } catch {
+        /* they type it after signing in */
+      }
+      setAuthSuccess(`That is a join code (${join.slice(0, 4)}-${join.slice(4)}). Sign in or create an account; the code is filled in for you.`);
+      setAuthViewTab('login');
+      return;
+    }
+    let raw = text.trim();
+    try {
+      raw = new URL(raw).searchParams.get('invite') ?? raw;
+    } catch {
+      /* not a link */
+    }
+    const code = raw.replace(/^INV-/i, '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    if (code.length !== 6) {
+      setAuthError('That QR code is not an invitation or join code.');
+      return;
+    }
+    setInviteTokenInput(code);
+    setAuthLoading(true);
+    const res = await verifyInvitation(code);
+    setAuthLoading(false);
+    if (res.success && res.invitation) {
+      setValidatedInvite(res.invitation);
+      setInviteVerified(true);
+      setInviteName(res.invitation.name);
+      setInviteEmail(res.invitation.email);
+      setInvitePhone(res.invitation.phone || '');
+      setAuthSuccess(`You're invited as ${res.invitation.role}. Fill in your details to join.`);
+    } else {
+      setAuthError(res.error || 'That invitation code is not valid.');
+    }
+  };
+
   return (
     <div className="space-y-4 text-xs animate-fade-in">
       {currentUser && (
@@ -151,6 +200,19 @@ export function JoinTeamScreen({
               6 letters and numbers, e.g. A1B2C3
             </span>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setScanning(true)}
+            disabled={authLoading}
+            className="w-full py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center justify-center gap-1.5"
+          >
+            <QrCode size={14} aria-hidden /> Scan a QR code
+          </button>
+          <p className="text-[11px] text-slate-500 text-center">
+            Got an 8-letter join code (ABCD-EFGH) instead? Sign in or create an account first, then tap Join a business. Scanning it here keeps it for you.
+          </p>
+          {scanning && <QrScanner title="Scan the code" onClose={() => setScanning(false)} onResult={onScanned} />}
 
           <button
             type="submit"

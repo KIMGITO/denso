@@ -21,6 +21,7 @@ import {
   requirePermission,
   enforceRateLimit,
 } from "../shared/cors.ts";
+import { tagBillRef } from "../shared/sandboxTag.ts";
 import { accessToken, c2bSimulate, DarajaError, darajaKeys, darajaLog, isStkAmount, STK_MAX_AMOUNT, stkCallbackUrl, stkPush } from "../customer-checkout/daraja.ts";
 import { toMsisdn } from "./phone.ts";
 import { pingCallbackUrl, registerTill, settlePrompt, tillCallbackUrls } from "./settle.ts";
@@ -209,7 +210,8 @@ Deno.serve(async (req) => {
         // wins, so register right before the test payment.
         const reg = await registerTill(admin, keys, till, await staffName());
         if (!reg.ok) return errorResponse(`Safaricom didn't accept the registration: ${reg.detail}`, 502, "REGISTER_REJECTED");
-        const sim = await c2bSimulate(keys, till, amount, billRef || "TEST");
+        // Tagged so till-callback knows this app started it (shared/sandboxTag.ts).
+        const sim = await c2bSimulate(keys, till, amount, await tagBillRef(keys.callbackToken, billRef));
         if (!sim.ok) return errorResponse(`Safaricom didn't send the test payment: ${sim.detail}`, 502, "SIMULATE_REJECTED");
         return jsonResponse({ success: true, detail: sim.detail });
       }

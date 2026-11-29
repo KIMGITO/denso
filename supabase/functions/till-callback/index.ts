@@ -9,6 +9,8 @@
 // Every callback is stored before it is processed (shared/darajaInbox.ts).
 
 import { handleDarajaCallback } from "../shared/darajaInbox.ts";
+import { untagBillRef } from "../shared/sandboxTag.ts";
+import { darajaKeys } from "../customer-checkout/daraja.ts";
 
 // Daraja C2B acknowledgement: ResultCode "0" accepts (validation and confirmation).
 const reply = (status: number, resultCode: string, desc: string) =>
@@ -24,6 +26,14 @@ Deno.serve((req) => handleDarajaCallback(req, {
   ack: () => reply(200, "0", "Accepted"),
   nack: (status, desc) => reply(status, "1", desc),
   key: (p) => p?.TransID,
+  // Sandbox: only payments this app started (see shared/sandboxTag.ts); others are dropped.
+  screen: async (admin, businessId, _kind, p) => {
+    const keys = await darajaKeys(admin, businessId);
+    if (!keys || keys.environment === "production") return p;
+    if (p?._test) return p;
+    const ref = await untagBillRef(keys.callbackToken, p?.BillRefNumber);
+    return ref === null ? null : { ...p, BillRefNumber: ref, _test: { via: "safaricom" } };
+  },
   logFields: (p) => ({
     transId: p.TransID, transType: p.TransactionType ?? null,
     amount: p.TransAmount ?? null, shortCode: p.BusinessShortCode ?? null, billRef: p.BillRefNumber ?? null,
