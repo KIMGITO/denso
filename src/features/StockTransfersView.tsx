@@ -279,7 +279,7 @@ export default function StockTransfersView() {
                 <p className="text-xs text-app-text-muted">Not a sale!</p>
               </div>
             </div>
-            <div className="flex gap-2 flex-wrap justify-between ">
+            <div className="flex w-full sm:w-auto gap-2 justify-between ">
               {canRequest && (
                 <button
                   data-shortcut="transfer-request"

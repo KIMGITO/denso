@@ -37,9 +37,12 @@ export interface CodeCheck {
 
 export interface CodeUse {
   kind: 'invite' | 'join';
-  status: 'joined' | 'requested' | 'already_sent';
+  /** already_member: an invitation to a business they are already in; it is used up and their role there is unchanged. */
+  status: 'joined' | 'requested' | 'already_sent' | 'already_member';
   business_name: string;
   business_id?: string;
+  /** Their role there (already_member). */
+  role?: string;
 }
 
 /** Letters and numbers only, upper case: "abcd-efgh" -> "ABCDEFGH". */
@@ -115,6 +118,7 @@ export const useCode = (code: string): Promise<Answer<CodeUse>> => call<CodeUse>
 export function codeUseMessage(u: CodeUse): string {
   if (u.status === 'joined') return `You joined ${u.business_name}.`;
   if (u.status === 'already_sent') return `Request already sent to ${u.business_name}. Wait for approval.`;
+  if (u.status === 'already_member') return `You're already in ${u.business_name}${u.role ? ` as ${u.role}` : ''}. Nothing was changed.`;
   return `Request sent to ${u.business_name}. You can open it once a manager lets you in.`;
 }
 
@@ -129,7 +133,8 @@ export async function applyPendingCode(): Promise<Answer<CodeUse> | null> {
   clearPendingCode();
   const toast = useNotificationStore.getState().showToast;
   if (res.ok) {
-    toast(res.data.status === 'joined' ? 'Joined' : 'Request sent', codeUseMessage(res.data), undefined, res.data.status === 'joined' ? 'success' : 'info');
+    const titles: Record<CodeUse['status'], string> = { joined: 'Joined', requested: 'Request sent', already_sent: 'Request sent', already_member: 'Already a member' };
+    toast(titles[res.data.status], codeUseMessage(res.data), undefined, res.data.status === 'joined' ? 'success' : 'info');
     if (res.data.status === 'joined') await useAuthStore.getState().refreshSession();
   } else {
     toast('Code not used', res.error, undefined, 'error');

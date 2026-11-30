@@ -507,21 +507,7 @@ export default function ProductionBOMView() {
   </div>
 </div>
 
-      {/* Search Bar (list mode only) */}
-      {viewMode === 'list' && (
-        <div className="px-4 py-2 border-b border-app-border">
-          <div className="relative">
-            <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-            <input
-              type="text"
-              placeholder="Search BOMs or batches..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-app-bg border border-app-border text-app-text pl-8 pr-3 py-2 rounded-lg text-xs focus:outline-none focus:border-amber-500/50"
-            />
-          </div>
-        </div>
-      )}
+    
 
       {/* Content Area */}
       <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-6 pb-nav">

@@ -145,8 +145,6 @@ const pages: Shortcut[] = [
 
   // Page actions pressed through data-shortcut buttons
   // Payment Prompts
-  { id: "prompt-mpesa", keys: "M", key: "m", target: "prompt-mpesa", action: "Switch to M-Pesa", scope: "prompt", permissions: ["payments.mpesa"] },
-  { id: "prompt-airtel", keys: "A", key: "a", target: "prompt-airtel", action: "Switch to Airtel Money", scope: "prompt", permissions: ["payments.airtel"] },
   { id: "prompt-new", keys: "N", key: "n", target: "prompt-new", action: "New prompt (after one is sent)", scope: "prompt", permissions: ["payments.mpesa", "payments.airtel"] },
   { id: "prompt-again", keys: "R", key: "r", target: "prompt-again", action: "Send the prompt again", scope: "prompt", permissions: ["payments.mpesa", "payments.airtel"] },
   { id: "inventory-new", keys: "N", key: "n", target: "new", action: "Add a product", scope: "inventory", permissions: ["products.create"] },

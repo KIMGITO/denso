@@ -143,41 +143,86 @@ export default function PlanUsageCard() {
         </p>
       )}
 
-      {included.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-semibold text-app-text">Included</span>
-          <div className="flex flex-wrap gap-1.5">
-            {included.map((m) => (
-              <span key={m.key} className="inline-flex items-center gap-1 text-[11px] text-app-text bg-app-bg border border-app-border px-2 py-0.5 rounded-lg">
-                <CheckCircle2 size={11} className="text-emerald-500" aria-hidden />
-                {m.name}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
-      {locked.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-semibold text-app-text">Not in this plan</span>
-          <ul className="flex flex-col gap-1">
-            {locked.map((m) => {
-              const on = planWithModule(m.key);
-              return (
-                <li key={m.key} className="flex items-start gap-1.5 text-[11px] text-app-text-muted">
-                  <Lock size={11} className="mt-0.5 shrink-0" aria-hidden />
-                  <span>
-                    <span className="text-app-text">{m.name}</span>
-                    {on ? ` is on ${on.name}` : ""}
-                    {m.addable && catalogue.some((p) => p.addons_allowed) ? `, or an add-on on ${catalogue.find((p) => p.addons_allowed)?.name}` : ""}
-                    .
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
+  {/* Included modules */}
+  {included.length > 0 && (
+    <div className="min-w-0">
+      <div className="flex items-center justify-between pb-2 border-b border-app-border">
+        <span className="text-xs font-semibold text-app-text">
+          Included
+        </span>
+        <span className="text-[11px] text-app-text-muted tabular-nums">
+          {included.length} modules
+        </span>
+      </div>
+
+      <ul className="divide-y divide-app-border">
+        {included.map((m) => (
+          <li
+            key={m.key}
+            className="flex items-center gap-2 py-2 text-xs"
+          >
+            <CheckCircle2
+              size={14}
+              className="text-emerald-500 shrink-0"
+              aria-hidden
+            />
+            <span className="text-app-text min-w-0">{m.name}</span>
+            <span className="ml-auto text-[10px] text-emerald-600 shrink-0">
+              Included
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )}
+
+  {/* Locked modules */}
+  {locked.length > 0 && (
+    <div className="min-w-0">
+      <div className="flex items-center justify-between pb-2 border-b border-app-border">
+        <span className="text-xs font-semibold text-app-text">
+          Not in this plan
+        </span>
+        <span className="text-[11px] text-app-text-muted tabular-nums">
+          {locked.length} modules
+        </span>
+      </div>
+
+      <ul className="divide-y divide-app-border">
+        {locked.map((m) => {
+          const on = planWithModule(m.key);
+          const addon = catalogue.find((p) => p.addons_allowed);
+
+          return (
+            <li
+              key={m.key}
+              className="flex items-start gap-2 py-2 text-xs"
+            >
+              <Lock
+                size={13}
+                className="mt-0.5 text-app-text-muted shrink-0"
+                aria-hidden
+              />
+
+              <div className="min-w-0 flex-1">
+                <div className="text-app-text font-medium">{m.name}</div>
+                <div className="text-[11px] text-app-text-muted mt-0.5">
+                  {on
+                    ? `Available on ${on.name}`
+                    : m.addable && addon
+                      ? `Available as an add-on on ${addon.name}`
+                      : "Not available"}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  )}
+</div>
 
       {request?.status === "pending" && (
         <div className="rounded-2xl border border-amber-500/40 bg-amber-500/5 p-3 flex flex-col gap-1 text-[11px]">

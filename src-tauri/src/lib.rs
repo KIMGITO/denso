@@ -1,5 +1,25 @@
 mod bg_removal;
 
+/// Writes a picture or document the app made into the user's Downloads folder and returns
+/// the full path. Only a plain file name is accepted, so nothing can be written elsewhere.
+#[tauri::command]
+fn save_download(app: tauri::AppHandle, file_name: String, data: Vec<u8>) -> Result<String, String> {
+  use tauri::Manager;
+  let name = file_name.trim();
+  if name.is_empty()
+    || name.len() > 120
+    || name.starts_with('.')
+    || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.')
+  {
+    return Err("That file name isn't allowed.".into());
+  }
+  let dir = app.path().download_dir().map_err(|e| e.to_string())?;
+  std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+  let path = dir.join(name);
+  std::fs::write(&path, data).map_err(|e| format!("Could not save the file: {e}"))?;
+  Ok(path.to_string_lossy().into_owned())
+}
+
 #[tauri::command]
 fn open_url(url: String) -> Result<(), String> {
   // Only plain links that the OS should hand to a browser, mail or phone app. Anything
@@ -136,6 +156,7 @@ pub fn run() {
     .plugin(tauri_plugin_notification::init())
     .invoke_handler(tauri::generate_handler![
       open_url,
+      save_download,
       network_printer::printer_scan_network,
       network_printer::printer_probe,
       network_printer::printer_send,

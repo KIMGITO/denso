@@ -31,7 +31,7 @@ export function TopBar({
   onReload: () => Promise<void>;
   unreadNotificationsCount: number;
 }) {
-  const { isOnline, activeTab, setActiveTab } = useAppStore();
+  const { isOnline, activeTab, setActiveTab, currentEmployee } = useAppStore();
   // Waiting offline sales show in the strip under the bar.
   const offlineSalesCount = useTransactionStore((s) => s.offlineSales.length);
   // Networks this person can send payment prompts with; shows the quick prompt button.
@@ -110,18 +110,28 @@ export function TopBar({
               )}
             </div>
 
-            {/* Desktop dummy spacer for balanced layout */}
-            <div className="hidden md:block shrink-0" />
-
-            {/* Global Unified Search Bar */}
+            {/* Search: a wide pill in the middle of the bar */}
             <div
               id="global-search-container"
-              className="flex-1 max-w-sm hidden md:block"
+              className="flex-1 min-w-0 hidden md:flex justify-center"
             >
-              <GlobalSearch
-                onNavigateTab={(tab) => setActiveTab(tab)}
-              />
+              <div className="w-full max-w-xl">
+                <GlobalSearch
+                  onNavigateTab={(tab) => setActiveTab(tab)}
+                />
+              </div>
             </div>
+            {isOnline && (
+              <button
+                onClick={() => setShowMobileSearch(true)}
+                className="md:hidden flex-1 min-w-0 flex items-center gap-2 px-3.5 py-2 bg-app-bg border border-app-border text-app-text-muted hover:text-app-text rounded-full transition cursor-pointer"
+                title="Search App"
+                aria-label="Search"
+              >
+                <Search size={15} className="shrink-0" />
+                <span className="text-xs truncate">Search</span>
+              </button>
+            )}
 
             {/* Offline: says so in the red bar; work keeps going and syncs when back online */}
             {!isOnline && (
@@ -139,14 +149,17 @@ export function TopBar({
 
             {/* Top Right Action Items */}
             <div className="flex items-center gap-1.5 shrink-0">
-              {/* Search icon for mobile only */}
-              <button
-                onClick={() => setShowMobileSearch(true)}
-                className="p-2 md:hidden bg-app-bg border border-app-border text-app-text hover:bg-app-card rounded-xl transition cursor-pointer"
-                title="Search App"
-              >
-                <Search size={16} />
-              </button>
+              {/* Offline the red message takes the middle; search stays as an icon */}
+              {!isOnline && (
+                <button
+                  onClick={() => setShowMobileSearch(true)}
+                  className="p-2 md:hidden bg-app-bg border border-app-border text-app-text hover:bg-app-card rounded-xl transition cursor-pointer"
+                  title="Search App"
+                  aria-label="Search"
+                >
+                  <Search size={16} />
+                </button>
+              )}
 
               {/* Reload on big screens; phones pull down instead */}
               <button
@@ -207,6 +220,30 @@ export function TopBar({
                 )}
               </button>
 
+              {/* Profile, same size as the buttons beside it */}
+              {currentEmployee && (
+                <button
+                  id="header-profile"
+                  onClick={() => setActiveTab('profile')}
+                  className={`p-0.5 rounded-xl border transition cursor-pointer shrink-0 ${
+                    activeTab === 'profile'
+                      ? 'border-amber-500 bg-amber-500/10'
+                      : 'border-app-border bg-app-bg hover:border-amber-500/50'
+                  }`}
+                  title="My profile"
+                  aria-label="My profile"
+                >
+                  <img
+                    src={
+                      currentEmployee.avatar ||
+                      "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%23f59e0b'%3E%3Ccircle cx='50' cy='35' r='20'/%3E%3Cpath d='M20,80 C20,60 80,60 80,80'/%3E%3C/svg%3E"
+                    }
+                    alt=""
+                    className="w-7 h-7 rounded-lg object-cover block"
+                    referrerPolicy="no-referrer"
+                  />
+                </button>
+              )}
             </div>
           </>
         )}

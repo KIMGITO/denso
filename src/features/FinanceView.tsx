@@ -120,12 +120,17 @@ function Card({ title, subtitle, children, className = '' }: { title: string; su
   );
 }
 
-function Tile({ label, value, note, tone }: { label: string; value: string; note?: string; tone?: 'bad' | 'good' }) {
+function Tile({ label, value, note, tone, className = '', onPick }: { label: string; value: string; note?: string; tone?: 'bad' | 'good'; className?: string; onPick?: () => void }) {
   return (
-    <div className="bg-app-card rounded-2xl p-3.5 shadow-xs min-w-0">
+    <div
+      className={`bg-app-card rounded-2xl p-3.5 shadow-xs min-w-0 ${onPick ? 'cursor-pointer lg:cursor-auto' : ''} ${className}`}
+      onClick={onPick}
+      role={onPick ? 'button' : undefined}
+    >
       <div className="text-xs text-app-text-muted">{label}</div>
       <div className={`text-lg font-bold tabular-nums mt-0.5 break-words ${tone === 'bad' ? 'text-red-600 dark:text-red-400' : 'text-app-text'}`}>{value}</div>
       {note && <div className="text-[11px] text-app-text-muted mt-0.5">{note}</div>}
+      {onPick && <div className="lg:hidden text-[11px] text-amber-600 dark:text-amber-400 mt-1">Same figure, tap to show in the middle</div>}
     </div>
   );
 }
@@ -252,6 +257,8 @@ export default function FinanceView({ embedded, period, reloadKey = 0 }: {
   const [feed, setFeed] = useState('all');
   const [feedShown, setFeedShown] = useState(40);
   const [expShown, setExpShown] = useState(10);
+  /** On phones, which of several tiles with the same top figure goes full width in the middle. */
+  const [pickedWide, setPickedWide] = useState<string | null>(null);
 
   const range = useMemo(() => getRange(rangeKey, kenyaNow(), customStart, customEnd), [rangeKey, customStart, customEnd]);
 
@@ -371,12 +378,39 @@ export default function FinanceView({ embedded, period, reloadKey = 0 }: {
             </div>
 
             {/* Key figures */}
+            {/* On phones: 2, 1, 2. The biggest figure takes the full-width middle row;
+                on large screens all five sit in one row in their usual order. */}
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-              <Tile label="Money received" value={formatKsh(moneyInTotal)} note="Paid sales, debt repaid, top-ups" />
-              <Tile label="Sold on credit" value={formatKsh(r.sales.creditOwed)} note={`${r.sales.creditCount} credit sales`} />
-              <Tile label="Owed to you now" value={formatKsh(r.debts.outstanding)} note={`${r.debts.debtors} customers`} tone={r.debts.outstanding > 0 ? 'bad' : undefined} />
-              <Tile label="Customers' wallet money" value={formatKsh(r.wallets.held)} note={`You hold it for ${r.wallets.customers} customers`} />
-              <Tile label="Unused points" value={formatKsh(r.points.outstandingValue)} note={`${Math.round(r.points.outstandingPoints).toLocaleString()} points could come off future sales`} />
+              {(() => {
+                const tiles: { key: string; amount: number; props: React.ComponentProps<typeof Tile> }[] = [
+                  { key: 'in', amount: moneyInTotal, props: { label: 'Money received', value: formatKsh(moneyInTotal), note: 'Paid sales, debt repaid, top-ups' } },
+                  { key: 'credit', amount: r.sales.creditOwed, props: { label: 'Sold on credit', value: formatKsh(r.sales.creditOwed), note: `${r.sales.creditCount} credit sales` } },
+                  { key: 'owed', amount: r.debts.outstanding, props: { label: 'Owed to you now', value: formatKsh(r.debts.outstanding), note: `${r.debts.debtors} customers`, tone: r.debts.outstanding > 0 ? 'bad' : undefined } },
+                  { key: 'wallet', amount: r.wallets.held, props: { label: "Customers' wallet money", value: formatKsh(r.wallets.held), note: `You hold it for ${r.wallets.customers} customers` } },
+                  { key: 'points', amount: r.points.outstandingValue, props: { label: 'Unused points', value: formatKsh(r.points.outstandingValue), note: `${Math.round(r.points.outstandingPoints).toLocaleString()} points could come off future sales` } },
+                ];
+                // Ties for the top figure: the one the user tapped, else the first in the list.
+                const top = Math.max(...tiles.map((t) => Math.abs(t.amount)));
+                const tied = tiles.map((t, i) => i).filter((i) => Math.abs(tiles[i].amount) === top);
+                const pickedIdx = tiles.findIndex((t) => t.key === pickedWide);
+                const big = tied.includes(pickedIdx) ? pickedIdx : tied[0];
+                const ORDER = ['order-1', 'order-2', 'order-3', 'order-4', 'order-5'];
+                const others = tiles.map((_, i) => i).filter((i) => i !== big);
+                const phoneLayout = [others[0], others[1], big, others[2], others[3]];
+                return tiles.map((t, i) => {
+                  const pos = phoneLayout.indexOf(i);
+                  const wide = i === big ? 'col-span-2 lg:col-span-1 text-center lg:text-left' : '';
+                  const canPick = top > 0 && i !== big && tied.includes(i);
+                  return (
+                    <Tile
+                      key={t.key}
+                      {...t.props}
+                      className={`${ORDER[pos]} lg:order-none ${wide}`}
+                      onPick={canPick ? () => setPickedWide(t.key) : undefined}
+                    />
+                  );
+                });
+              })()}
             </div>
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -517,7 +551,7 @@ export default function FinanceView({ embedded, period, reloadKey = 0 }: {
 
             {/* Everything that happened */}
             <Card title="What happened" subtitle="Every sale, payment, expense and points use.">
-              <div className="flex gap-1.5 flex-wrap mb-3">
+              <div className="flex gap-1.5 overflow-x-auto scrollbar-none min-w-0 max-w-full mb-3">
                 {FEED_FILTERS.map((f) => (
                   <button
                     key={f.id}
@@ -526,7 +560,7 @@ export default function FinanceView({ embedded, period, reloadKey = 0 }: {
                       setFeedShown(40);
                     }}
                     aria-pressed={feed === f.id}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer ${feed === f.id ? 'bg-amber-500 text-slate-950' : 'bg-app-bg text-app-text border border-app-border'}`}
+                    className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer ${feed === f.id ? 'bg-amber-500 text-slate-950' : 'bg-app-bg text-app-text border border-app-border'}`}
                   >
                     {f.label}
                   </button>

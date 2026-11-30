@@ -1,6 +1,7 @@
 // src/features/PaymentPromptView.tsx
 // Payment Prompts: send an M-Pesa or Airtel Money prompt to a customer's phone in a few taps,
-// then follow it live until it is paid or fails. Recent prompts from both networks sit beside
+// then follow it live until it is paid or fails. The network comes from the number
+// (MobileMoneyPhoneField); nobody picks M-Pesa or Airtel by hand. Recent prompts from both networks sit beside
 // it, and tapping one follows it again.
 //
 // A paid prompt is recorded as a payment by itself (a customer's pays their debt first, then
@@ -10,7 +11,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NumberInput } from '../components/shared/Input';
 import {
-  CheckCircle2, Clock, Loader2, RefreshCw, RotateCcw, Send, Smartphone, XCircle, Plus, AlertTriangle, Settings2,
+  CheckCircle2, Clock, Loader2, RefreshCw, RotateCcw, Send, Smartphone, XCircle, Plus, Settings2,
 } from 'lucide-react';
 import { create } from 'zustand';
 import type { PaymentPrompt, PromptProvider } from '../types';
@@ -23,19 +24,22 @@ import { usePaymentMethods } from '../hooks/usePaymentMethods';
 import { hasRolePermission } from '../utils/permissions';
 import { formatCurrency } from '../utils/helpers';
 import { toUserMessage } from '../utils/userError';
-import { networkOf } from '../../supabase/functions/airtel-payments/phone';
+import { providerByPrefix } from '../../supabase/functions/shared/kenyaPhone';
 import SearchableDropdown from '../components/SearchableDropdown';
+import TextInput from '../components/shared/Input';
+import MobileMoneyPhoneField, { promptTarget } from '../components/payments/MobileMoneyPhoneField';
+import ProviderLogo from '../components/payments/ProviderLogo';
+import { usePromptReadiness } from '../hooks/usePromptReadiness';
 
 const WALK_IN = '__walk_in__';
-const LAST_PROVIDER_KEY = 'kkm_prompt_provider_v1';
 
-export const PROVIDERS: Record<PromptProvider, { name: string; method: 'M-Pesa' | 'Airtel Money'; permission: 'payments.mpesa' | 'payments.airtel'; shortcut: string; on: string; ring: string; text: string; example: string }> = {
-  mpesa: { name: 'M-Pesa', shortcut: 'prompt-mpesa', method: 'M-Pesa', permission: 'payments.mpesa', on: 'bg-emerald-600 text-white', ring: 'border-emerald-600', text: 'text-emerald-600', example: '0712 345 678' },
-  airtel: { name: 'Airtel Money', shortcut: 'prompt-airtel', method: 'Airtel Money', permission: 'payments.airtel', on: 'bg-red-600 text-white', ring: 'border-red-600', text: 'text-red-600', example: '0733 123 456' },
+export const PROVIDERS: Record<PromptProvider, { name: string; method: 'M-Pesa' | 'Airtel Money'; permission: 'payments.mpesa' | 'payments.airtel'; on: string; ring: string }> = {
+  mpesa: { name: 'M-Pesa', method: 'M-Pesa', permission: 'payments.mpesa', on: 'bg-emerald-600 text-white', ring: 'border-emerald-600' },
+  airtel: { name: 'Airtel Money', method: 'Airtel Money', permission: 'payments.airtel', on: 'bg-red-600 text-white', ring: 'border-red-600' },
 };
 
 /** Opens this screen with the form filled in, from anywhere in the app. */
-interface PromptPrefill { customerId?: string; phone?: string; amount?: number; note?: string; provider?: PromptProvider }
+interface PromptPrefill { customerId?: string; phone?: string; amount?: number; note?: string }
 const usePromptPrefill = create<{ prefill: PromptPrefill | null; set: (p: PromptPrefill | null) => void }>((set) => ({
   prefill: null,
   set: (prefill) => set({ prefill }),
@@ -53,16 +57,6 @@ export function usePromptProviders(): PromptProvider[] {
   return (Object.keys(PROVIDERS) as PromptProvider[]).filter(
     (p) => methods.includes(PROVIDERS[p].method) && hasRolePermission(role, PROVIDERS[p].permission),
   );
-}
-
-function readLastProvider(): PromptProvider | null {
-  try {
-    const v = localStorage.getItem(LAST_PROVIDER_KEY);
-    return v === 'mpesa' || v === 'airtel' ? v : null;
-  } catch { return null; }
-}
-function saveLastProvider(p: PromptProvider) {
-  try { localStorage.setItem(LAST_PROVIDER_KEY, p); } catch { /* private window */ }
 }
 
 function when(iso: string): string {
@@ -109,11 +103,7 @@ function StatusPill({ p }: { p: PaymentPrompt }) {
 }
 
 function ProviderBadge({ provider }: { provider: PromptProvider }) {
-  return (
-    <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${provider === 'airtel' ? 'bg-red-500/10 text-red-600' : 'bg-emerald-500/10 text-emerald-700'}`}>
-      {provider === 'airtel' ? 'Airtel' : 'M-Pesa'}
-    </span>
-  );
+  return <ProviderLogo provider={provider} size="sm" />;
 }
 
 // Safaricom's callback decides the result. Prompts stay on the phone about a minute, and the
@@ -184,7 +174,9 @@ function Tracker({ prompt, customerName, onAgain, onNew }: {
       </div>
       <div className="text-3xl sm:text-4xl font-bold text-app-text tabular-nums mt-1">{formatCurrency(prompt.amount)}</div>
       <div className="text-base font-semibold text-app-text mt-1 break-words">{customerName}</div>
-      <div className="text-sm text-app-text-muted">{prettyPhone(prompt.phone)} · {p.name}</div>
+      <div className="text-sm text-app-text-muted flex items-center justify-center gap-2">
+        <ProviderLogo provider={prompt.provider} size="sm" /> {prettyPhone(prompt.phone)} · {p.name}
+      </div>
 
       {outcome === 'paid' && prompt.receiptNumber && (
         <div className="mt-3 inline-flex items-center gap-2 rounded-xl bg-app-bg border border-app-border px-3 py-1.5 text-sm">
@@ -192,7 +184,10 @@ function Tracker({ prompt, customerName, onAgain, onNew }: {
         </div>
       )}
       {outcome === 'paid' && (
-        <p className="text-xs text-app-text-muted mt-2">{prompt.customerId ? `Recorded on ${customerName}'s account (debt first, then wallet).` : 'Recorded as a walk-in payment.'}</p>
+        <p className="text-xs text-app-text-muted mt-2">
+          {prompt.forTill ? 'Paid at the till: the sale saved with this code takes it.'
+            : prompt.customerId ? `Recorded on ${customerName}'s account (debt first, then wallet).` : 'Recorded as a walk-in payment.'}
+        </p>
       )}
       {pending && (
         <p className="text-sm text-app-text-muted mt-3">
@@ -236,7 +231,8 @@ export default function PaymentPromptView() {
   const mayMpesa = hasRolePermission(role, 'payments.mpesa');
   const mayAirtel = hasRolePermission(role, 'payments.airtel');
 
-  const [provider, setProvider] = useState<PromptProvider>(() => readLastProvider() || 'mpesa');
+  const readiness = usePromptReadiness();
+  const [movedTo, setMovedTo] = useState<PromptProvider | null>(null);
   const [payer, setPayer] = useState(WALK_IN);
   const [phone, setPhone] = useState('');
   const [amount, setAmount] = useState('');
@@ -247,11 +243,6 @@ export default function PaymentPromptView() {
   const [filter, setFilter] = useState<'all' | 'Pending' | 'Completed' | 'Failed'>('all');
   const phoneRef = useRef<HTMLInputElement>(null);
 
-  // Stay on a provider this person may use.
-  useEffect(() => {
-    if (providers.length > 0 && !providers.includes(provider)) setProvider(providers[0]);
-  }, [providers.join(','), provider]); // eslint-disable-line react-hooks/exhaustive-deps
-
   // Filled in from elsewhere (a customer's page).
   const prefill = usePromptPrefill((s) => s.prefill);
   useEffect(() => {
@@ -261,7 +252,7 @@ export default function PaymentPromptView() {
     setPhone(prefill.phone || customers.find((c) => c.id === prefill.customerId)?.phone || '');
     setAmount(prefill.amount ? String(Math.ceil(prefill.amount)) : '');
     setNote(prefill.note || '');
-    if (prefill.provider) setProvider(prefill.provider);
+    setMovedTo(null);
     usePromptPrefill.getState().set(null);
   }, [prefill]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -286,29 +277,26 @@ export default function PaymentPromptView() {
   );
   const nameOf = (p: PaymentPrompt) => (p.customerId ? customerById.get(p.customerId)?.name || 'Customer' : 'Walk-in');
 
-  const chooseProvider = (p: PromptProvider) => {
-    setProvider(p);
-    saveLastProvider(p);
-  };
-
   const choosePayer = (id: string) => {
     setPayer(id);
     const customer = customerById.get(id);
-    if (customer?.phone) setPhone(customer.phone);
+    if (customer?.phone) { setPhone(customer.phone); setMovedTo(null); }
     if (customer && !amount && Number(customer.debtBalance || 0) > 0) setAmount(String(Math.ceil(Number(customer.debtBalance))));
   };
 
-  const network = networkOf(phone);
-  const suggested: PromptProvider | null = network === 'airtel' ? 'airtel' : network === 'safaricom' ? 'mpesa' : null;
+  // The network comes from the number; null while it is incomplete, invalid or can't be prompted.
+  const target = promptTarget(phone, movedTo, readiness);
   const customer = payer !== WALK_IN ? customerById.get(payer) : undefined;
   const debt = Number(customer?.debtBalance || 0);
   const amountNum = Number(amount);
-  const canSend = providers.includes(provider) && phone.trim().length >= 9 && Number.isInteger(amountNum) && amountNum >= 1 && !sending;
+  const canSend = !!target && Number.isInteger(amountNum) && amountNum >= 1 && !sending;
 
-  const send = async (override?: { provider: PromptProvider; phone: string; amount: number; customerId?: string; description?: string }) => {
+  const send = async (override?: { provider: PromptProvider; phone: string; amount: number; customerId?: string; description?: string; ported?: boolean }) => {
+    if (!override && !target) return;
     const req = override || {
-      provider,
-      phone,
+      provider: target!.provider,
+      phone: target!.msisdn,
+      ported: target!.ported,
       amount: amountNum,
       customerId: payer === WALK_IN ? undefined : payer,
       description: note.trim() || undefined,
@@ -333,6 +321,7 @@ export default function PaymentPromptView() {
     setFollowId(null);
     setPayer(WALK_IN);
     setPhone('');
+    setMovedTo(null);
     setTimeout(() => phoneRef.current?.focus(), 50);
   };
 
@@ -370,36 +359,14 @@ export default function PaymentPromptView() {
     <div className="h-full overflow-y-auto">
       <div className="max-w-6xl mx-auto px-4 py-4 sm:py-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
         <div className="flex flex-col gap-4 min-w-0">
-          {/* Provider switch */}
-          <div className="grid grid-cols-2 gap-1 bg-app-bg p-1 rounded-2xl border border-app-border" role="radiogroup" aria-label="Network">
-            {(Object.keys(PROVIDERS) as PromptProvider[]).map((p) => {
-              const available = providers.includes(p);
-              const on = provider === p;
-              return (
-                <button
-                  key={p}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  disabled={!available}
-                  data-shortcut={PROVIDERS[p].shortcut}
-                  onClick={() => chooseProvider(p)}
-                  className={`min-h-12 rounded-xl text-sm font-semibold transition flex flex-col items-center justify-center cursor-pointer disabled:cursor-not-allowed ${on ? PROVIDERS[p].on + ' shadow' : 'text-app-text hover:bg-app-card'} ${!available ? 'opacity-40' : ''}`}
-                >
-                  <span>{PROVIDERS[p].name}</span>
-                  {!available && <span className="text-[10px] font-semibold">Off or not set up</span>}
-                </button>
-              );
-            })}
-          </div>
-
           {followed ? (
             <Tracker
               prompt={followed}
               customerName={nameOf(followed)}
               onNew={newPrompt}
               onAgain={() => void send({
-                provider: providers.includes(followed.provider) ? followed.provider : provider,
+                provider: followed.provider,
+                ported: providerByPrefix(followed.phone) !== followed.provider,
                 phone: followed.phone,
                 amount: followed.amount,
                 customerId: followed.customerId,
@@ -412,7 +379,7 @@ export default function PaymentPromptView() {
             </section>
           ) : (
             <form
-              className={`bg-app-card border-2 ${PROVIDERS[provider].ring} rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col gap-3`}
+              className={`bg-app-card border-2 ${target ? PROVIDERS[target.provider].ring : 'border-app-border'} rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col gap-3`}
               onSubmit={(e) => { e.preventDefault(); if (canSend) void send(); }}
             >
               <label className="flex flex-col gap-1">
@@ -426,27 +393,18 @@ export default function PaymentPromptView() {
                 />
               </label>
 
-              <label className="flex flex-col gap-1">
-                <span className="text-xs font-semibold text-app-text-muted">{PROVIDERS[provider].name} number</span>
-                <input
-                  ref={phoneRef}
-                  type="tel"
-                  inputMode="tel"
-                  autoFocus
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder={PROVIDERS[provider].example}
-                  className="w-full bg-app-bg text-app-text border border-app-border rounded-xl px-3 py-3 text-lg font-semibold tracking-wide focus:outline-none focus:border-amber-500"
-                />
-                {suggested && suggested !== provider && providers.includes(suggested) && (
-                  <button type="button" onClick={() => chooseProvider(suggested)} className={`self-start text-xs font-semibold ${PROVIDERS[suggested].text} hover:underline cursor-pointer`}>
-                    This looks like {suggested === 'airtel' ? 'an Airtel' : 'a Safaricom'} number. Use {PROVIDERS[suggested].name} →
-                  </button>
-                )}
-                {network === 'telkom' && (
-                  <span className="text-xs text-amber-700 dark:text-amber-400 flex items-center gap-1"><AlertTriangle size={12} /> This looks like a Telkom number; it may not get the prompt.</span>
-                )}
-              </label>
+              <MobileMoneyPhoneField
+                id="prompt-phone"
+                inputRef={phoneRef}
+                autoFocus
+                large
+                phone={phone}
+                onPhoneChange={setPhone}
+                movedTo={movedTo}
+                onMovedToChange={setMovedTo}
+                readiness={readiness}
+                label="Phone number to prompt"
+              />
 
               <label className="flex flex-col gap-1">
                 <span className="text-xs font-semibold text-app-text-muted">Amount (KSh, whole shillings)</span>
@@ -468,16 +426,16 @@ export default function PaymentPromptView() {
 
               <label className="flex flex-col gap-1">
                 <span className="text-xs font-semibold text-app-text-muted">Note (optional)</span>
-                <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. October balance" className="w-full bg-app-bg text-app-text border border-app-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-500" />
+                <TextInput value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. October balance" />
               </label>
 
               <button
                 type="submit"
                 disabled={!canSend}
-                className={`min-h-12 rounded-xl text-base font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 ${PROVIDERS[provider].on}`}
+                className={`min-h-12 rounded-xl text-base font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 ${target ? PROVIDERS[target.provider].on : 'bg-app-bg text-app-text-muted border border-app-border'}`}
               >
                 {sending ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
-                {sending ? 'Sending…' : `Send ${PROVIDERS[provider].name} prompt${amountNum > 0 ? ` · ${formatCurrency(amountNum)}` : ''}`}
+                {sending ? 'Sending…' : `Send ${target ? `${PROVIDERS[target.provider].name} ` : ''}prompt${amountNum > 0 ? ` · ${formatCurrency(amountNum)}` : ''}`}
               </button>
               <p className="text-[11px] text-app-text-muted">
                 Recorded as a payment once they approve: a customer's pays their debt first, then tops up their wallet.

@@ -9,7 +9,11 @@
 export const n = (v: unknown) => Number(v) || 0;
 const r0 = (v: number) => Math.round(v);
 const pct = (now: number, before: number) => (before ? Math.round(((now - before) / Math.abs(before)) * 100) : null);
-export const ksh = (v: number) => `KSh ${r0(v).toLocaleString("en-KE")}`;
+// Money always shows 2 decimal places (owner's number rule): KSh 1,250.50.
+const MONEY_DECIMALS = 2;
+const CENTS = 100;
+const KSH_FORMAT = new Intl.NumberFormat("en-KE", { minimumFractionDigits: MONEY_DECIMALS, maximumFractionDigits: MONEY_DECIMALS });
+export const ksh = (v: number): string => `KSh ${KSH_FORMAT.format(Math.round((Number(v) || 0) * CENTS) / CENTS)}`;
 export const day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Africa/Nairobi" });
 
 interface Acc { code: string; name: string; type: string; key: string | null; debit: number; credit: number; closing: number }

@@ -2,8 +2,9 @@
 // every other screen grouped and searchable, and the edge handle on the Assistant page.
 import { useAppStore } from '../stores/appStore';
 import type { ActiveBusiness, ThemeMode } from './types';
-import { useCartStore } from '../stores/cartStore';
-import { useUnclaimedPaymentsStore } from '../stores/unclaimedPaymentsStore';
+import { useNavPendingCounts } from '../hooks/useNavPendingCounts';
+import { sumPending } from '../utils/navBadges';
+import CountBadge from '../components/shared/CountBadge';
 import { Search, X, Sun, Moon, ChevronRight, Menu } from 'lucide-react';
 import { arrangeMobileNav, MORE_TAB_ID } from '../utils/mobileNav';
 import { canOpenScreen, SCREEN_BY_ID, SCREEN_GROUPS, screenOrder } from '../utils/screens';
@@ -21,6 +22,7 @@ export function MobileNav({
   setMoreQuery,
   themeMode,
   setThemeMode,
+  unreadNotificationsCount = 0,
 }: {
   activeBusiness: ActiveBusiness;
   /** Shown: the person's choice (showNav) and no keyboard open. */
@@ -32,11 +34,11 @@ export function MobileNav({
   setMoreQuery: (query: string) => void;
   themeMode: ThemeMode;
   setThemeMode: (mode: ThemeMode) => void;
+  /** Unread notifications (from App), so the phone bar and side menu agree. */
+  unreadNotificationsCount?: number;
 }) {
   const { currentEmployee, activeTab, setActiveTab, showNav, setShowNav } = useAppStore();
-  const cart = useCartStore((s) => s.cart);
-  const cartItemsCount = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const unclaimedCount = useUnclaimedPaymentsStore((s) => s.unclaimedCount);
+  const pending = useNavPendingCounts(currentEmployee?.role, unreadNotificationsCount);
   const moreDragControls = useDragControls();
   return (
     <>
@@ -77,6 +79,8 @@ export function MobileNav({
         );
         const overflowTabs = overflow.map((id) => byId.get(id)!);
         const isOverflowActive = overflow.includes(activeTab as string);
+        // More adds the real counts of the screens inside it only (not the bar's own tabs).
+        const moreCount = sumPending(pending, overflow);
         const avatarSrc =
           currentEmployee.avatar ||
           "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%23f59e0b'%3E%3Ccircle cx='50' cy='35' r='20'/%3E%3Cpath d='M20,80 C20,60 80,60 80,80'/%3E%3C/svg%3E";
@@ -158,16 +162,11 @@ export function MobileNav({
                         <Icon size={isCenterSell ? 20 : 18} />
                       )}
 
-                      {id === 'pos' && cartItemsCount > 0 && (
-                        <span className="absolute -top-1.5 -right-2 bg-amber-500 text-slate-950 font-semibold rounded-full w-3.5 h-3.5 text-[11px] flex items-center justify-center shadow-xs ">
-                          {cartItemsCount}
-                        </span>
-                      )}
-                      {id === 'unclaimed-payments' && unclaimedCount > 0 && (
-                        <span className="absolute -top-1 -right-1 bg-amber-500 text-slate-950 font-bold rounded-full w-4 h-4 text-[10px] flex items-center justify-center shadow-xs z-20">
-                          {unclaimedCount}
-                        </span>
-                      )}
+                      <CountBadge
+                        count={isMore ? moreCount : pending[id] ?? 0}
+                        className="absolute -top-1.5 -right-2.5 z-20"
+                        label={isMore ? `${moreCount} waiting in More` : undefined}
+                      />
                     </div>
                     <span className="nav-label text-[11px] mt-0.5 tracking-tight truncate max-w-full">
                       {tab.label}
@@ -343,6 +342,7 @@ export function MobileNav({
                                             <span className="block text-xs text-app-text-muted truncate">{screen.description}</span>
                                           )}
                                         </span>
+                                        <CountBadge count={pending[tab.id] ?? 0} />
                                         <ChevronRight size={16} className="shrink-0 text-app-text-muted" aria-hidden="true" />
                                       </button>
                                     </li>

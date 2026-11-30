@@ -441,6 +441,7 @@ export default function HomeDashboard() {
     openComplaintsCount: 0,
   };
   // Used when the assistant can't be reached: the same layout, from this device's figures.
+  const advisorPeriod = useMemo(() => ({ start: nairobiDay(range.start), end: nairobiDay(range.end) }), [range.start.getTime(), range.end.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps
   const aiFallback = (): Advice => ({
     headline: `${RANGE_LABELS[rangeKey]}: sales of ${formatKsh(total.sales)} from ${total.orders} order${total.orders === 1 ? "" : "s"}, estimated profit ${formatKsh(total.profit)}.`,
     health: total.profit < 0 || stock.outOfStock.length > 0 ? "act" : stock.lowStock.length > 0 || owing.length > 0 ? "watch" : "good",
@@ -527,6 +528,15 @@ export default function HomeDashboard() {
         )}
       </header>
 
+      {/* The advisor first: what is going well, what is weak, what to do and why */}
+      <AiAdvisory
+        businessId={activeBusinessId}
+        metrics={aiMetrics}
+        period={advisorPeriod}
+        fallback={aiFallback}
+        ready={!isSyncing && branchState !== "loading"}
+      />
+
       {/* 1. Charts: the main trend, then the rest side by side (swipe on phones) */}
       <section aria-label="Trends" className="space-y-4">
         <Panel def={chart("trend")} onOpen={() => open("trend")} playback={playback} showSubtitle>
@@ -610,9 +620,6 @@ export default function HomeDashboard() {
             )}
           </Card>
         </Rail>
-        <div className="rounded-2xl border border-app-border bg-app-card p-4 sm:p-5">
-          <AiAdvisory businessId={activeBusinessId} metrics={aiMetrics} period={{ start: nairobiDay(range.start), end: nairobiDay(range.end) }} fallback={aiFallback} />
-        </div>
       </section>
 
       {viewer !== null && charts[viewer] && (

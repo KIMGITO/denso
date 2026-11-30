@@ -13,6 +13,8 @@ import { normalizeReceiptSettings } from "../services/receipt/ReceiptSettings";
 import { buildReceiptContent } from "../services/receipt/ReceiptGenerator";
 import { EmailService } from "../services/emailService";
 import { toUserMessage, AppError } from "../utils/userError";
+import { formErrorOf } from "../utils/fieldErrors";
+import { mapTeamMember } from "../services/team";
 import { scrubPersonalData } from "../services/crashReporter";
 import { NotificationRepository } from "../services/notifications/notificationRepository";
 import { hasRolePermission, SYSTEM_ROLES, ALL_PERMISSIONS, SUPPORT_PERMISSIONS } from "../utils/permissions";
@@ -22,10 +24,13 @@ import { useAuthStore } from "../stores/authStore";
 import { defaultKeepId, phoneKey, previewMerge } from "../services/customerMerge";
 import { allPages, liveList } from "../services/repositories";
 import { arrangeMobileNav, MAX_BOTTOM_TABS, MORE_TAB_ID } from "../utils/mobileNav";
+import { badgeLabel, sumPending } from "../utils/navBadges";
+import { isTransferPending } from "../stores/transferPendingStore";
 import { toMsisdn } from "../../supabase/functions/mpesa-payments/phone";
 import { cardDetails, fromSubunits, keyEnvironment, newReference, signatureMatches, toSubunits, transactionOutcome } from "../../supabase/functions/card-payments/paystack";
 import { MONEY_METHODS, enabledMethods, isMoneyMethod, methodLabel, normalizeReference } from "../utils/paymentMethods";
 import { networkOf, toAirtelMsisdn } from "../../supabase/functions/airtel-payments/phone";
+import { detectProvider, normalizeKenyanPhone, promptRefusal } from "../../supabase/functions/shared/kenyaPhone";
 import { newReference as airtelReference, outcomeOf as airtelOutcome } from "../../supabase/functions/airtel-payments/airtel";
 import { createHmac } from "node:crypto";
 import { pointsEarned, POINTS_PER_KSH, DEBT_PAYMENT_POINTS_PER_KSH } from "../services/loyalty/tillPoints";
@@ -253,6 +258,49 @@ runTest("toUserMessage hides technical text and keeps friendly text", () => {
   }
 });
 
+runTest("formErrorOf puts a failed worker save on the right box (20261220001)", () => {
+  const cases: Array<[unknown, string | null, string]> = [
+    // The database named the box and wrote the words.
+    [{ code: "23505", hint: "field:phone", message: "This phone number is already used by Carl Cashier on your team." }, "phone", "This phone number is already used by Carl Cashier on your team."],
+    [{ code: "P0001", hint: "field:name", message: "Enter their name." }, "name", "Enter their name."],
+    [{ code: "42501", hint: "field:role", message: "You can't change your own role." }, "role", "You can't change your own role."],
+    // A rule the database refused without a hint (a direct write, two saves at once).
+    [{ code: "23P01", message: 'conflicting key value violates exclusion constraint "employees_business_employee_number_excl"' }, "employee_number", "That employee number is already given to someone else."],
+    [{ code: "23505", message: 'duplicate key value violates unique constraint "business_memberships_business_id_user_id_key"' }, "email", "They are already in this business."],
+    [{ code: "23505", message: 'duplicate key value violates unique constraint "x_key"' }, null, "Something here is already in use. Check the details and try again."],
+    // Not about one box.
+    [{ code: "42501", message: "You don't have permission to change other workers." }, null, "You don't have permission to do that."],
+    [{ code: "P0001", message: "That team member was not found. They may have been removed." }, null, "That team member was not found. They may have been removed."],
+  ];
+  for (const [input, field, message] of cases) {
+    const got = formErrorOf(input);
+    if (got.field !== field || got.message !== message || got.offline) {
+      throw new Error(`Expected ${field}/"${message}", got ${got.field}/"${got.message}" offline=${got.offline}`);
+    }
+  }
+  const offline = formErrorOf(new TypeError("Failed to fetch"));
+  if (!offline.offline || offline.field !== null || !offline.message.includes("still here")) {
+    throw new Error(`A network failure must say nothing was saved and the form is kept: ${offline.message}`);
+  }
+  // toUserMessage trusts field-hinted words too (no more "This record already exists.").
+  const said = toUserMessage({ code: "23505", hint: "field:employee_number", message: "Employee number M-1 is already given to Mo." });
+  if (said !== "Employee number M-1 is already given to Mo.") throw new Error(said);
+});
+
+runTest("mapTeamMember keeps the person's id and the business's record apart", () => {
+  const emp = mapTeamMember({
+    employee_id: "e1", user_id: "u1", business_id: "b1", name: "Mo (Main)", email: "mo@t.test", phone: "+254700000500",
+    avatar: null, role: "Manager", employee_number: "M-001", job_title: "Shift lead", department: null,
+    employment_status: "On leave", work_schedule: null, started_on: "2026-11-01", pay: { salary: "25000.50", pay_period: "Monthly" },
+  });
+  if (emp.id !== "u1" || emp.employeeRecordId !== "e1") throw new Error("ids mixed up");
+  if (emp.pay?.salary !== 25000.5 || emp.pay.payPeriod !== "Monthly") throw new Error("pay not read");
+  if (emp.employmentStatus !== "On leave" || emp.jobTitle !== "Shift lead" || emp.department !== "") throw new Error("details not read");
+  const noPay = mapTeamMember({ employee_id: "e2", user_id: "u2", business_id: "b1", name: null, email: null, phone: null, avatar: null,
+    role: "Cashier", employee_number: null, job_title: null, department: null, employment_status: null, work_schedule: null, started_on: null, pay: null });
+  if (noPay.pay !== null || noPay.name !== "Team member" || noPay.employmentStatus !== "Active") throw new Error("defaults wrong");
+});
+
 runTest("scrubPersonalData removes personal details from crash reports", () => {
   const scrubbed = scrubPersonalData(
     "failed for jane@x.co +254 712 345 678 id 4f8c9b24-9b21-4f1e-8e81-cf1b54a7c29e token eyJabc.def.ghi"
@@ -393,28 +441,6 @@ runTest("AI chat: edited draft re-checks, replies split into text, tasks and que
   if (parseAssistantReply('[ASK: {"question":"Broken", "options": [}]').questions.length !== 0) throw new Error("Broken JSON should be skipped");
 });
 
-runTest("Hugging Face Default Provider & Token Rotation Logic", () => {
-  // Test default provider selection
-  const defaultProvider = "huggingface";
-  const defaultModel = "Qwen/Qwen2.5-72B-Instruct";
-  
-  if (defaultProvider !== "huggingface" || !defaultModel.includes("Qwen")) {
-    throw new Error(`Expected huggingface default, got provider=${defaultProvider}, model=${defaultModel}`);
-  }
-
-  // Test token env scanner simulation
-  const envKeys = ["HF_TOKEN_A", "HF_TOKEN_B", "HF_TOKEN", "HUGGINGFACE_TOKEN"];
-  const mockEnv: Record<string, string> = {
-    HF_TOKEN_A: "hf_token_a_12345",
-    HF_TOKEN_B: "hf_token_b_67890",
-  };
-
-  const tokens = envKeys.map(k => mockEnv[k]).filter(Boolean);
-  if (tokens.length !== 2 || tokens[0] !== "hf_token_a_12345") {
-    throw new Error(`Expected 2 tokens collected from pool, got ${tokens.length}`);
-  }
-});
-
 runTest("USSD menu registers, orders and checks balances", () => {
   const ctx: UssdContext = {
     shopName: "KayKay's",
@@ -537,6 +563,22 @@ runTest("Mobile nav keeps at most 5 slots, Settings off the bar, Sell centred fo
     if (overflow.length > 0 && !primary.includes(MORE_TAB_ID)) throw new Error(`${role}: overflow without More`);
     if (role === "Cashier" && primary[2] !== "sell") throw new Error(`Cashier middle slot is ${primary[2]}`);
   }
+});
+
+runTest("Nav badges: hidden at 0, 1-9 as is, 9+ above, More sums real counts of its own tabs", () => {
+  const eqv = (a: unknown, b: unknown, m: string) => { if (a !== b) throw new Error(`${m}: ${String(a)} !== ${String(b)}`); };
+  eqv(badgeLabel(0), null, "zero hidden"); eqv(badgeLabel(-2), null, "negative hidden"); eqv(badgeLabel(undefined), null, "missing hidden");
+  eqv(badgeLabel(1), "1", "one"); eqv(badgeLabel(9), "9", "nine"); eqv(badgeLabel(10), "9+", "ten"); eqv(badgeLabel(123), "9+", "many");
+  const counts = { sales: 1, "unclaimed-payments": 3, "stock-transfers": 0, deliveries: 2, pos: 7 };
+  const more = ["sales", "unclaimed-payments", "stock-transfers", "deliveries"];
+  eqv(sumPending(counts, more), 6, "More adds its tabs only (POS on the bar not counted)");
+  eqv(badgeLabel(sumPending({ sales: 5, "unclaimed-payments": 3, deliveries: 4 }, more)), "9+", "More caps at 9+ from real counts");
+  eqv(sumPending(counts, ["sales", "sales"]), 1, "a tab listed twice counts once");
+  eqv(sumPending({ sales: 9, x: 9 }, ["sales", "x"]), 18, "sum uses real counts, not shown labels");
+  eqv(isTransferPending({ status: "in_transit", direction: "in" }), true, "stock to receive");
+  eqv(isTransferPending({ status: "requested", direction: "out" }), true, "request asked of us");
+  eqv(isTransferPending({ status: "in_transit", direction: "out" }), false, "our own stock on the way");
+  eqv(isTransferPending({ status: "received", direction: "in" }), false, "received is done");
 });
 
 runTest("M-Pesa prompts accept Kenyan numbers in any common format", () => {
@@ -1486,6 +1528,44 @@ runTest("Payment methods switch on and off, and the till never ends up with none
     if (SYSTEM_ROLES[role].permissions.includes("payments.configure")) throw new Error(`${role} shouldn't switch methods by default`);
   }
   if (!hasRolePermission("Owner", "payments.configure") || !hasRolePermission("Admin", "payments.configure")) throw new Error("owners and admins switch methods");
+});
+
+runTest("Mobile money provider is detected from a Kenyan number", () => {
+  // Every accepted format becomes 254XXXXXXXXX.
+  for (const raw of ["0712345678", "0712 345 678", "254712345678", "+254712345678", "+254 712-345-678", "712345678"]) {
+    if (normalizeKenyanPhone(raw) !== "254712345678") throw new Error(`format ${raw}`);
+  }
+  if (normalizeKenyanPhone("0110123456") !== "254110123456") throw new Error("01 numbers");
+  for (const bad of ["0612345678", "07123456789", "071234567", "2547123456789", "0712abc678", "+1 415 555 0100", ""]) {
+    if (normalizeKenyanPhone(bad) !== null) throw new Error(`refused ${bad}`);
+  }
+  // Known numbers per network.
+  const provider = (n: string): string | null => { const d = detectProvider(n); return d.kind === "provider" ? d.provider : d.kind; };
+  for (const n of ["0700000000", "0722123456", "0729999999", "0740123456", "0746123456", "0748123456", "0757123456", "0769123456", "0790123456", "0799123456", "0110123456", "0115123456", "254712345678", "+254 722 000 111"]) {
+    if (provider(n) !== "mpesa") throw new Error(`Safaricom ${n}`);
+  }
+  for (const n of ["0730123456", "0739123456", "0750123456", "0756123456", "0762123456", "0780123456", "0789123456", "0100123456", "0102123456", "+254733123456"]) {
+    if (provider(n) !== "airtel") throw new Error(`Airtel ${n}`);
+  }
+  // Not every 07 / 01 number is one network.
+  if (provider("0771123456") !== "no-provider" || provider("0764123456") !== "no-provider" || provider("0747123456") !== "no-provider") throw new Error("Telkom, Equitel, Faiba have no prompt");
+  if (provider("0744123456") !== "no-provider" || provider("0103123456") !== "no-provider") throw new Error("unknown ranges are not guessed");
+  // Typing: nothing shown until whole; whole but wrong is invalid.
+  if (provider("") !== "empty" || provider("0712") !== "empty" || provider("2547") !== "empty") throw new Error("half-typed shows nothing");
+  if (provider("0812345678") !== "invalid" || provider("07123456789") !== "invalid" || provider("07x") !== "invalid") throw new Error("wrong numbers invalid");
+  // Ported: the chosen network wins, and is marked.
+  const moved = detectProvider("0712345678", "airtel");
+  if (moved.kind !== "provider" || moved.provider !== "airtel" || !moved.ported) throw new Error("ported to Airtel");
+  const same = detectProvider("0712345678", "mpesa");
+  if (same.kind !== "provider" || same.ported) throw new Error("same network isn't ported");
+  if (detectProvider("0612345678", "airtel").kind !== "invalid") throw new Error("ported never fixes an invalid number");
+  // Server check.
+  if (promptRefusal("0712345678", "mpesa", false) !== null || promptRefusal("0733123456", "airtel", false) !== null) throw new Error("right network passes");
+  if (!promptRefusal("0733123456", "mpesa", false)?.includes("Airtel")) throw new Error("Airtel number refused for M-Pesa");
+  if (!promptRefusal("0712345678", "airtel", false)?.includes("Safaricom")) throw new Error("Safaricom number refused for Airtel");
+  if (promptRefusal("0712345678", "airtel", true) !== null) throw new Error("ported number allowed");
+  if (!promptRefusal("0771123456", "mpesa", false)?.includes("Telkom")) throw new Error("Telkom refused");
+  if (!promptRefusal("12345", "mpesa", true)?.includes("Kenyan mobile")) throw new Error("invalid refused even when ported");
 });
 
 runTest("Airtel numbers, networks and answers are read correctly", () => {

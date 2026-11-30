@@ -15,8 +15,11 @@ async function rpc<T = any>(fn: string, args: Record<string, unknown>): Promise<
 const n = (v: unknown) => (v === null || v === undefined || v === '' ? 0 : Number(v) || 0);
 const nOrNull = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number(v));
 
-/** Roles a limit can be set for. Owners and admins never need approval. */
-export const LIMIT_ROLES = ['Manager', 'Inventory Manager', 'Inventory Staff', 'Sales Staff', 'Production Staff', 'Cashier', 'Staff'] as const;
+/**
+ * Roles a limit can be set for: the staff roles people can be given (Workers), minus Owner/Admin
+ * (never need approval) and Supplier (never buys for the shop). Same list as fn_limit_roles().
+ */
+export const LIMIT_ROLES = ['Manager', 'Cashier', 'Rider'] as const;
 
 // ---------------------------------------------------------------- reorder
 
@@ -232,6 +235,18 @@ export const saveBuyingSettings = (businessId: string, tolerancePct: number, saf
     p_safety_days: safetyDays,
     p_limits: limits.filter((l) => l.max !== null && Number.isFinite(l.max)),
   });
+
+export interface LimitRole { role: string; people: number; canOrder: boolean; canApprove: boolean; max: number | null }
+export interface Approver { name: string; role: string; max: number | null }
+
+/** Each limit role (how many people, can it order or approve here) and everyone who approves. */
+export async function loadLimitRoles(businessId: string): Promise<{ roles: LimitRole[]; approvers: Approver[] }> {
+  const r = await rpc('buying_limit_roles', { p_business_id: toUuid(businessId) });
+  return {
+    roles: (r?.roles || []).map((x: any) => ({ role: x.role, people: n(x.people), canOrder: !!x.canOrder, canApprove: !!x.canApprove, max: nOrNull(x.max) })),
+    approvers: (r?.approvers || []).map((x: any) => ({ name: x.name, role: x.role, max: nOrNull(x.max) })),
+  };
+}
 
 // ---------------------------------------------------------------- approval
 

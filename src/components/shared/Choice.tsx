@@ -61,8 +61,22 @@ export function Segmented<T extends string>({ options, value, onChange, size = '
   );
 }
 
-/** Cards with an icon: a picture for each choice. Two across on phones. */
-export function ChoiceGrid<T extends string>({ options, value, onChange, columns = 'grid-cols-2 sm:grid-cols-4', compact, ariaLabel }: {
+/** Keeps the chosen item of a sideways-scrolling row in view. */
+function useKeepChosenInView(value: string, enabled = true) {
+  const rowRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    const row = rowRef.current;
+    const el = row?.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (!row || !el || row.scrollWidth <= row.clientWidth) return;
+    const left = el.offsetLeft - row.offsetLeft;
+    if (left < row.scrollLeft || left + el.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollTo({ left: Math.max(0, left - 24), behavior: 'smooth' });
+  }, [value, enabled]);
+  return rowRef;
+}
+
+/** Cards with an icon: a picture for each choice. Two across on phones, or one sideways-scrolling row with `scroll`. */
+export function ChoiceGrid<T extends string>({ options, value, onChange, columns = 'grid-cols-2 sm:grid-cols-4', compact, scroll, ariaLabel }: {
   options: ChoiceOption<T>[];
   value: T;
   onChange: (v: T) => void;
@@ -70,10 +84,18 @@ export function ChoiceGrid<T extends string>({ options, value, onChange, columns
   columns?: string;
   /** Icon above a one-line label, for five or more small choices in one row. */
   compact?: boolean;
+  /** One row that scrolls sideways instead of wrapping (keeps long forms short). `columns` is ignored. */
+  scroll?: boolean;
   ariaLabel?: string;
 }) {
+  const rowRef = useKeepChosenInView(value, !!scroll);
   return (
-    <div role="radiogroup" aria-label={ariaLabel} className={`grid ${columns} gap-2`}>
+    <div
+      ref={rowRef}
+      role="radiogroup"
+      aria-label={ariaLabel}
+      className={scroll ? 'flex gap-2 overflow-x-auto scrollbar-none snap-x -mx-1 px-1 py-1' : `grid ${columns} gap-2`}
+    >
       {options.map((o) => {
         const on = o.id === value;
         const tone = o.tone ?? 'bg-amber-500/15 text-amber-600 dark:text-amber-400';
@@ -85,7 +107,7 @@ export function ChoiceGrid<T extends string>({ options, value, onChange, columns
             aria-checked={on}
             disabled={o.disabled}
             onClick={() => onChange(o.id)}
-            className={`relative min-w-0 rounded-xl ring-1 transition cursor-pointer text-left disabled:opacity-40 disabled:cursor-not-allowed ${
+            className={`relative ${scroll ? 'shrink-0 snap-start w-[9.5rem]' : 'min-w-0'} rounded-xl ring-1 transition cursor-pointer text-left disabled:opacity-40 disabled:cursor-not-allowed ${
               on ? 'ring-2 ring-amber-500 bg-amber-500/5' : 'ring-app-border bg-app-bg hover:ring-amber-500/40'
             } ${compact ? 'flex flex-col items-center gap-1 px-1 py-2.5 text-center' : 'flex items-center gap-2.5 p-2.5'}`}
           >
@@ -112,14 +134,7 @@ export function FilterChips<T extends string>({ options, value, onChange, ariaLa
   ariaLabel?: string;
   className?: string;
 }) {
-  const rowRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const row = rowRef.current;
-    const el = row?.querySelector<HTMLElement>('[aria-checked="true"]');
-    if (!row || !el || row.scrollWidth <= row.clientWidth) return;
-    const left = el.offsetLeft - row.offsetLeft;
-    if (left < row.scrollLeft || left + el.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollTo({ left: Math.max(0, left - 24), behavior: 'smooth' });
-  }, [value]);
+  const rowRef = useKeepChosenInView(value);
   return (
     <div ref={rowRef} role="radiogroup" aria-label={ariaLabel} className={`flex items-center gap-1.5 overflow-x-auto scrollbar-none -mx-3 px-3 sm:mx-0 sm:px-0 ${className}`}>
       {options.map((o) => {

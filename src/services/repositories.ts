@@ -1454,6 +1454,8 @@ export class MpesaRepository {
     amount: number;
     customerId?: string;
     description?: string;
+    ported?: boolean;
+    forTill?: boolean;
   }): Promise<string> {
     const data = await this.call("request", params);
     return data.checkoutRequestId;
@@ -1711,6 +1713,8 @@ export class AirtelRepository {
     amount: number;
     customerId?: string;
     description?: string;
+    ported?: boolean;
+    forTill?: boolean;
   }): Promise<string> {
     const data = await this.call("request", params);
     return data.id;
@@ -1754,6 +1758,7 @@ function mpesaPrompt(r: any): PaymentPrompt {
     requestedBy: r.requested_by || undefined,
     paymentId: r.payment_id || undefined,
     saleId: r.transaction_id || undefined,
+    forTill: r.for_till === true,
     createdAt: r.created_at,
     updatedAt: r.updated_at || undefined,
   };
@@ -1774,6 +1779,8 @@ function airtelPrompt(r: any): PaymentPrompt {
     description: r.description || undefined,
     requestedBy: r.requested_by || undefined,
     paymentId: r.payment_id || undefined,
+    saleId: r.sale_id || undefined,
+    forTill: r.for_till === true,
     createdAt: r.created_at,
     updatedAt: r.updated_at || undefined,
   };
@@ -1826,13 +1833,17 @@ export class PromptRepository {
     return () => { alive = false; clearInterval(timer); supabase.removeChannel(channel); };
   }
 
-  /** Sends a prompt with either network. Returns the new prompt's row id. */
+  /**
+   * Sends a prompt with either network. Returns the new prompt's row id. The network comes from
+   * the number (shared/kenyaPhone.ts); `ported` says staff chose the other one because the
+   * number moved, and the server re-checks it. `forTill`: for the till sale being rung up.
+   */
   public static async send(
     provider: PromptProvider,
-    params: { phone: string; amount: number; customerId?: string; description?: string; saleId?: string },
+    params: { phone: string; amount: number; customerId?: string; description?: string; saleId?: string; ported?: boolean; forTill?: boolean },
   ): Promise<string> {
     if (provider === "airtel") {
-      if (params.saleId) throw new Error("Prompts for a sale are M-Pesa only for now.");
+      if (params.saleId) throw new Error("Prompts for a saved sale are M-Pesa only.");
       return AirtelRepository.requestPayment(params);
     }
     const data = await SupabaseService.callEdgeFunction("mpesa-payments", {
@@ -1841,6 +1852,16 @@ export class PromptRepository {
       ...params,
     });
     return data.id;
+  }
+
+  /** One prompt, fresh from the database (a till waiting for its payment). */
+  public static async get(provider: PromptProvider, id: string): Promise<PaymentPrompt | null> {
+    const table = provider === "airtel" ? "airtel_transactions" : "mpesa_transactions";
+    const { data, error } = await getSupabase().from(table).select("*")
+      .eq("business_id", getActiveBusinessId()).eq("id", id).maybeSingle();
+    if (error) { triggerNetworkFailureEvent(); throw error; }
+    if (!data) return null;
+    return provider === "airtel" ? airtelPrompt(data) : mpesaPrompt(data);
   }
 
   /** Asks the network now instead of waiting for its callback. */

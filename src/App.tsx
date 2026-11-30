@@ -65,6 +65,7 @@ export default function App() {
     businesses,
     activeBusinessId,
     currentUser,
+    memberships,
     isInitializing,
     initializationError,
     performInitialization,
@@ -127,11 +128,13 @@ export default function App() {
       logoUrl: '/icon.png',
     };
 
-  const assignableBranchesCount = currentEmployee
-    ? hasRolePermission(currentEmployee.role, 'settings.view')
-      ? businesses.length
-      : (currentEmployee.assignedBranches || []).length || 1
-    : 1;
+  // The switcher opens when there is somewhere to switch to: any other business this person
+  // works in (whatever their role here), or, for branch managers, the company's other branches.
+  const myWorkspaceCount = currentUser
+    ? memberships.filter((m) => m.userId === currentUser.id && m.status === 'Active').length
+    : 0;
+  const branchesHere = currentEmployee && hasRolePermission(currentEmployee.role, 'settings.view') ? businesses.length : 1;
+  const assignableBranchesCount = Math.max(myWorkspaceCount, branchesHere);
 
   const [permissionVersion, setPermissionVersion] = useState(0);
 
@@ -344,7 +347,7 @@ export default function App() {
             </div>
           ) : showConsole ? (
             /* PLATFORM CONSOLE: platform admins only, no business screens */
-            <motion.div key="platform-console" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex-1 min-h-0 flex flex-col overflow-y-auto overscroll-contain">
+            <motion.div key="platform-console" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex-1 min-h-0 flex flex-col overflow-hidden">
               <PlatformConsoleView
                 themeMode={themeMode}
                 onToggleTheme={() => setThemeMode(themeMode === 'light' ? 'dark' : 'light')}
@@ -431,6 +434,7 @@ export default function App() {
                   setMoreQuery={setMoreQuery}
                   themeMode={themeMode}
                   setThemeMode={setThemeMode}
+                  unreadNotificationsCount={unreadNotificationsCount}
                 />
               </div>
             </motion.div>

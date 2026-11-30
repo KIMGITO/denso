@@ -46,6 +46,7 @@ import { formatLocation } from '../../website/src/customerProfile';
 import { ReceiptSheet } from '../components/receipts/ReceiptSheet';
 import { ReceiptService } from '../services/receipt/ReceiptService';
 import PaymentCodeField from '../components/payments/PaymentCodeField';
+import TillPromptPanel from '../components/payments/TillPromptPanel';
 import { needsPaymentCode, paymentCodeProblem } from '../utils/paymentProof';
 import CardChargeSheet, { type CardChargeResult, describeCard } from '../components/payments/CardChargeSheet';
 import { CardRepository } from '../services/repositories';
@@ -1062,6 +1063,13 @@ export default function POSView() {
                       value={paymentRef}
                       onChange={(v) => { setPaymentRef(v); setCheckoutError(null); }}
                       showError={showRefError}
+                    />
+                  )}
+                  {(paymentMethod === 'M-Pesa' || paymentMethod === 'Airtel Money') && cart.length > 0 && (
+                    <TillPromptPanel
+                      amount={finalTotal}
+                      defaultPhone={selectedCustomer?.phone ?? ''}
+                      onPaid={(method, code) => { setPaymentMethod(method); setPaymentRef(code); setCheckoutError(null); }}
                     />
                   )}
 

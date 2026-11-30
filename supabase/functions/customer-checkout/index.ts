@@ -11,17 +11,10 @@ import { settlePrompt } from "../mpesa-payments/settle.ts";
 import { MAX_AIRTEL_AMOUNT, newReference, pushPayment } from "../airtel-payments/airtel.ts";
 import { keysFor, refreshPrompt } from "../airtel-payments/settle.ts";
 import { toAirtelMsisdn } from "../airtel-payments/phone.ts";
+import { networkOf, normalizeKenyanPhone as toDarajaPhone, promptRefusal } from "../shared/kenyaPhone.ts";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Daraja's PartyA format: 2547XXXXXXXX or 2541XXXXXXXX. */
-function toDarajaPhone(phone: string): string | null {
-  const digits = String(phone ?? "").replace(/\D/g, "");
-  if (/^254[17]\d{8}$/.test(digits)) return digits;
-  if (/^0[17]\d{8}$/.test(digits)) return `254${digits.slice(1)}`;
-  if (/^[17]\d{8}$/.test(digits)) return `254${digits}`;
-  return null;
-}
 
 Deno.serve(async (req) => {
   const corsResp = handleCors(req);
@@ -37,7 +30,9 @@ Deno.serve(async (req) => {
     const { data: { user } } = await admin.auth.getUser(token);
     if (!user) return errorResponse("Please sign in again.", 401, "AUTH_REQUIRED");
 
-    const { action, orderId, phone, method } = await req.json().catch(() => ({}));
+    const { action, orderId, phone, method, ported: portedFlag } = await req.json().catch(() => ({}));
+    // The customer said their number moved network: the prefix no longer decides (kenyaPhone.ts).
+    const ported = portedFlag === true;
     if (typeof orderId !== "string" || !UUID_PATTERN.test(orderId)) {
       return errorResponse("Order not found.", 400);
     }
@@ -48,6 +43,8 @@ Deno.serve(async (req) => {
 
       const msisdn = toAirtelMsisdn(phone);
       if (!msisdn) return errorResponse("Please enter a valid Airtel number, like 0733 123 456.", 400, "BAD_PHONE");
+      const wrongNetwork = promptRefusal(msisdn, "airtel", ported);
+      if (wrongNetwork) return errorResponse(wrongNetwork, 400, "WRONG_NETWORK");
 
       const { data: order, error } = await admin.rpc("begin_order_payment", { p_order_id: orderId, p_user_id: user.id });
       if (error) {
@@ -91,6 +88,8 @@ Deno.serve(async (req) => {
         online_order_id: orderId,
         description: `Online order #${order.orderNumber}`,
         requested_by: "Website",
+        network_hint: networkOf(msisdn),
+        ported,
       }).select("id").single();
       if (insertError) throw insertError;
 
@@ -116,6 +115,8 @@ Deno.serve(async (req) => {
       if (!darajaPhone) {
         return errorResponse("Please enter a valid M-Pesa number, like 0712 345 678.", 400);
       }
+      const wrongNetwork = promptRefusal(darajaPhone, "mpesa", ported);
+      if (wrongNetwork) return errorResponse(wrongNetwork, 400, "WRONG_NETWORK");
 
       const { data: order, error } = await admin.rpc("begin_order_payment", {
         p_order_id: orderId,
@@ -158,6 +159,10 @@ Deno.serve(async (req) => {
         p_phone: darajaPhone,
       });
       if (recordError) throw recordError;
+      // Audit: which network the number looked like, and whether the customer said it moved.
+      await admin.from("mpesa_transactions")
+        .update({ network_hint: networkOf(darajaPhone), ported })
+        .eq("checkout_request_id", push.checkoutRequestId);
 
       return jsonResponse({ success: true });
     }

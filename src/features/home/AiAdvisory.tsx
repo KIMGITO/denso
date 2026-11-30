@@ -1,24 +1,33 @@
 // src/features/home/AiAdvisory.tsx
-// Business advice for the chosen period. The bi-analyze function reads the books (profit,
-// cash, who owes, bills due, VAT, stock) and these sales figures, works out the scorecard
-// in code, and has the AI explain it and list what to do this week.
+// The business advisor at the top of Home, under the assistant's name (VITE_AI_NAME, "Kim").
+// The bi-analyze function reads the books (profit, cash, who owes, bills due, VAT, stock) and
+// the rest of the app (sales per worker, shifts, deliveries, website orders, feedback,
+// unmatched mobile money), works out the scorecard in code, and has the AI explain it:
+// strengths, weak spots, what to do this week and why.
+// It runs by itself when Home opens and keeps the answer for a few hours per period, so the
+// owner sees advice without asking and the business isn't charged for every visit.
 // The `metrics` keys are the ones that function reads; keep them as they are.
 
-import React, { useState } from "react";
-import { useModule } from "../../stores/planStore";
-import { ArrowRight, CheckCircle, Square, Lightbulb } from "lucide-react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { usePlan, useModule } from "../../stores/planStore";
+import { ArrowRight, CheckCircle, Square, Lightbulb, RefreshCw, TrendingUp, TrendingDown, Lock } from "lucide-react";
 import { SupabaseService } from "../../services/supabaseService";
 import { useUiStore } from "../../stores/uiStore";
 import { canOpenScreen } from "../../utils/screens";
+import { hasRolePermission } from "../../utils/permissions";
 import { useAuthStore } from "../../stores/authStore";
-import { formatMoney } from '../../utils/money';
+import { formatMoney } from "../../utils/money";
+import { TextInput } from "../../components/shared/Input";
 
 export interface AdviceAction { title: string; why: string; screen: string; amount: number }
+export interface AdvicePoint { title: string; why: string }
 export interface Advice {
   headline: string;
   health: "good" | "watch" | "act";
   healthReason: string;
   answer?: string;
+  strengths?: AdvicePoint[];
+  weaknesses?: AdvicePoint[];
   whatHappened: string[];
   cash: string;
   actions: AdviceAction[];
@@ -34,7 +43,22 @@ const HEALTH = {
   act: { label: "Act this week", cls: "bg-red-500/15 text-red-700 dark:text-red-300" },
 };
 
-const ksh = (v: number) => formatMoney(v);
+/** Advice is kept this long per business and period before it is read again. */
+const KEEP_HOURS = 6;
+const MS_PER_HOUR = 3_600_000;
+const KEEP_MS = KEEP_HOURS * MS_PER_HOUR;
+/** Wait for the period to settle (tapping through periods) before asking. */
+const SETTLE_MS = 1500;
+
+type Screen = Parameters<ReturnType<typeof useUiStore.getState>["setActiveTab"]>[0];
+const openScreen = (screen: string): void => useUiStore.getState().setActiveTab(screen as Screen);
+
+const TONE_CLASS: Record<string, string> = {
+  bad: "text-red-600 dark:text-red-400",
+  good: "text-emerald-700 dark:text-emerald-400",
+};
+
+const AI_NAME: string = import.meta.env?.VITE_AI_NAME || "Kim";
 
 type AiAdvisoryProps = {
   businessId: string | null;
@@ -42,77 +66,159 @@ type AiAdvisoryProps = {
   /** The period on screen, as YYYY-MM-DD in Nairobi. */
   period: { start: string; end: string };
   fallback: () => Advice;
+  /** True once Home's figures have loaded, so the advice isn't built from empty numbers. */
+  ready: boolean;
 };
 
-/** Shown only when the plan includes AI and insights. */
-export default function AiAdvisory(props: AiAdvisoryProps) {
-  const ai = useModule("ai");
-  return ai ? <AiAdvisoryInner {...props} /> : null;
+const cacheKey = (businessId: string, p: { start: string; end: string }) => `advisor:${businessId}:${p.start}:${p.end}`;
+
+function readCache(key: string): { at: number; advice: Advice } | null {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const saved = JSON.parse(raw);
+    return saved?.advice?.headline && Date.now() - Number(saved.at) < KEEP_MS ? saved : null;
+  } catch {
+    return null;
+  }
 }
 
-function AiAdvisoryInner({ businessId, metrics, period, fallback }: AiAdvisoryProps) {
-  const aiName = import.meta.env?.VITE_AI_NAME || "Kim";
+function writeCache(key: string, advice: Advice): void {
+  try {
+    localStorage.setItem(key, JSON.stringify({ at: Date.now(), advice }));
+  } catch {
+    /* storage full or blocked: the advice just isn't kept */
+  }
+}
+
+/** Who may read the advice: the same check the function makes. */
+function useCanSeeAdvice(): boolean {
+  const role = useAuthStore((s) => s.currentEmployee?.role);
+  usePlan(); // re-check when the plan arrives
+  return !!role && (hasRolePermission(role, "ai.insights") || hasRolePermission(role, "reports.view"));
+}
+
+export default function AiAdvisory(props: AiAdvisoryProps) {
+  const ai = useModule("ai");
+  const plan = usePlan();
+  const role = useAuthStore((s) => s.currentEmployee?.role);
+  const canSee = useCanSeeAdvice();
+  const isOwner = role === "Owner" || role === "Admin" || role === "Administrator";
+
+  if (ai && canSee) return <Shell><AiAdvisoryInner {...props} /></Shell>;
+  // The plan has no AI: tell the owner where the advisor is instead of hiding it silently.
+  if (!ai && plan && isOwner) return <Shell><Locked /></Shell>;
+  return null;
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  return <section aria-label={`${AI_NAME}, business advisor`} className="rounded-2xl border border-app-border bg-app-card p-4 sm:p-5">{children}</section>;
+}
+
+function Title({ sub, right }: { sub: string; right?: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center gap-3 min-w-0">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-500/10 text-brand-500"><Lightbulb size={18} /></span>
+        <div className="min-w-0">
+          <h2 className="text-[17px] font-semibold tracking-tight text-app-text">{AI_NAME}</h2>
+          <p className="text-xs text-app-text-muted truncate">{sub}</p>
+        </div>
+      </div>
+      {right}
+    </div>
+  );
+}
+
+function Locked() {
+  const role = useAuthStore((s) => s.currentEmployee?.role);
+  const canPlans = !!role && canOpenScreen(role, "business-management");
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <Title sub="Your business advisor: strengths, weak spots and what to do next." />
+      <div className="flex items-center gap-2 text-xs text-app-text-muted">
+        <Lock size={13} /> Needs AI on your plan
+        {canPlans && (
+          <button type="button" onClick={() => openScreen("business-management")} className="ml-1 inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium text-app-text ring-1 ring-app-border hover:bg-app-bg cursor-pointer">
+            See plans <ArrowRight size={12} />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function AiAdvisoryInner({ businessId, metrics, period, fallback, ready }: AiAdvisoryProps) {
   const role = useAuthStore((s) => s.currentEmployee?.role);
   const [advice, setAdvice] = useState<Advice | null>(null);
   const [busy, setBusy] = useState(false);
   const [offline, setOffline] = useState(false);
   const [question, setQuestion] = useState("");
   const [done, setDone] = useState<Record<string, boolean>>({});
+  // The latest figures, read when the request goes out (not when the period changed).
+  const latest = useRef({ metrics, fallback });
+  latest.current = { metrics, fallback };
 
-  const analyse = async () => {
+  const analyse = useCallback(async (ask: string | null) => {
+    if (!businessId) return;
     setBusy(true);
     try {
-      let res: any = await SupabaseService.callEdgeFunction("bi-analyze", { businessId, metrics, period, customQuestion: question.trim() || null });
-      if (res && typeof res.json === "function") res = await res.json();
+      const raw: unknown = await SupabaseService.callEdgeFunction("bi-analyze", { businessId, metrics: latest.current.metrics, period, customQuestion: ask });
+      const res = (raw instanceof Response ? await raw.json() : raw) as { success?: boolean; error?: string; analysis?: Advice } | null;
       if (!res?.success || !res.analysis?.headline) throw new Error(res?.error || "No advice returned");
-      setAdvice(res.analysis as Advice);
+      const fresh = res.analysis;
+      setAdvice(fresh);
       setOffline(false);
+      // Only plain advice is kept; an answer to a question is for this visit.
+      if (!ask) writeCache(cacheKey(businessId, period), fresh);
     } catch (err) {
       console.warn("bi-analyze unavailable, showing a summary built from local figures", err);
-      setAdvice(fallback());
+      setAdvice(latest.current.fallback());
       setOffline(true);
     } finally {
       setBusy(false);
       setDone({});
     }
-  };
+  }, [businessId, period.start, period.end]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Open Home → advice is there: from the kept copy, or read once the figures have loaded.
+  useEffect(() => {
+    if (!businessId) return;
+    const kept = readCache(cacheKey(businessId, period));
+    if (kept) {
+      setAdvice(kept.advice);
+      setOffline(false);
+      return;
+    }
+    setAdvice(null);
+    if (!ready) return;
+    const t = window.setTimeout(() => void analyse(null), SETTLE_MS);
+    return () => window.clearTimeout(t);
+  }, [businessId, period.start, period.end, ready, analyse]);
 
   const go = (screen: string) => {
-    if (role && canOpenScreen(role, screen)) useUiStore.getState().setActiveTab(screen as any);
+    if (role && canOpenScreen(role, screen)) openScreen(screen);
   };
   const doneCount = advice ? advice.actions.filter((a) => done[a.title]).length : 0;
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-500/10 text-brand-500"><Lightbulb size={18} /></span>
-          <div className="min-w-0">
-            <h3 className="text-[15px] font-semibold text-app-text">{aiName}'s advice</h3>
-            <p className="text-xs text-app-text-muted">Advice from this period's figures.</p>
-          </div>
-        </div>
-      </div>
+      <Title
+        sub="Your business advisor. Reads sales, money, stock, staff and customers."
+        right={
+          <button type="button" onClick={() => void analyse(null)} disabled={busy} aria-label="Read the figures again" title="Read the figures again" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-app-text-muted hover:bg-app-bg hover:text-app-text cursor-pointer disabled:opacity-50">
+            <RefreshCw size={16} className={busy ? "animate-spin" : ""} />
+          </button>
+        }
+      />
 
-      <form
-        className="mt-3 flex flex-col sm:flex-row gap-2"
-        onSubmit={(e) => { e.preventDefault(); if (!busy) void analyse(); }}
-      >
-        <input
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          maxLength={300}
-          placeholder="Ask something (optional), e.g. Why did profit drop?"
-          className="flex-1 min-w-0 rounded-full bg-app-bg px-4 py-2 text-sm text-app-text ring-1 ring-app-border focus:outline-none focus:ring-brand-500"
-        />
-        <button type="submit" disabled={busy} className="shrink-0 rounded-full bg-brand-500 px-4 py-2 text-xs font-semibold text-slate-950 cursor-pointer disabled:opacity-50">
-          {busy ? "Reading the books…" : advice ? "Ask again" : "Get advice"}
-        </button>
-      </form>
+      {!advice && (
+        <p className="mt-4 text-sm text-app-text-muted">{busy || ready ? `${AI_NAME} is reading the figures…` : "Loading the figures…"}</p>
+      )}
 
       {advice && (
-        <div className={`mt-5 space-y-5 transition-opacity ${busy ? "opacity-50" : ""}`}>
-          {offline && <p className="text-xs text-app-text-muted">{aiName} could not be reached. This summary is from the figures above.</p>}
+        <div className={`mt-4 space-y-5 transition-opacity ${busy ? "opacity-50" : ""}`}>
+          {offline && <p className="text-xs text-app-text-muted">{AI_NAME} could not be reached. This summary is from the figures on this screen.</p>}
           {!offline && advice.fromBooks === false && <p className="text-xs text-app-text-muted">From sales and stock only.</p>}
 
           {/* The verdict */}
@@ -128,7 +234,7 @@ function AiAdvisoryInner({ businessId, metrics, period, fallback }: AiAdvisoryPr
 
           {advice.answer && (
             <div className="rounded-xl bg-brand-500/5 ring-1 ring-brand-500/20 p-3">
-              <h4 className="text-xs font-semibold text-app-text-muted">Your question</h4>
+              <h3 className="text-xs font-semibold text-app-text-muted">Your question</h3>
               <p className="mt-1 text-sm leading-relaxed text-app-text">{advice.answer}</p>
             </div>
           )}
@@ -139,17 +245,25 @@ function AiAdvisoryInner({ businessId, metrics, period, fallback }: AiAdvisoryPr
               {advice.scorecard.map((s) => (
                 <div key={s.label} className="rounded-xl bg-app-bg p-3 min-w-0">
                   <div className="text-[11px] text-app-text-muted truncate">{s.label}</div>
-                  <div className={`text-sm font-semibold tabular-nums truncate ${s.tone === "bad" ? "text-red-600 dark:text-red-400" : s.tone === "good" ? "text-emerald-700 dark:text-emerald-400" : "text-app-text"}`}>{s.value}</div>
+                  <div className={`text-sm font-semibold tabular-nums truncate ${TONE_CLASS[s.tone ?? ""] ?? "text-app-text"}`}>{s.value}</div>
                   {s.note && <div className="text-[10px] text-app-text-muted truncate">{s.note}</div>}
                 </div>
               ))}
             </div>
           )}
 
+          {/* Strengths and weak spots, side by side */}
+          {(!!advice.strengths?.length || !!advice.weaknesses?.length) && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Points title="Going well" icon={<TrendingUp size={14} />} tone="var(--good)" items={advice.strengths || []} />
+              <Points title="Weak spots" icon={<TrendingDown size={14} />} tone="var(--bad, #dc2626)" items={advice.weaknesses || []} />
+            </div>
+          )}
+
           {/* What to do, most valuable first */}
           {!!advice.actions.length && (
             <div>
-              <h4 className="text-xs font-semibold text-app-text-muted">Do this week ({doneCount}/{advice.actions.length})</h4>
+              <h3 className="text-xs font-semibold text-app-text-muted">Do this week ({doneCount}/{advice.actions.length})</h3>
               <ul className="mt-2 space-y-1.5">
                 {advice.actions.map((a) => (
                   <li key={a.title} className="flex items-start gap-2 rounded-xl px-2 py-2 hover:bg-app-bg">
@@ -159,7 +273,7 @@ function AiAdvisoryInner({ businessId, metrics, period, fallback }: AiAdvisoryPr
                     <div className="min-w-0 flex-1">
                       <p className={`text-sm font-medium ${done[a.title] ? "line-through text-app-text-muted" : "text-app-text"}`}>
                         {a.title}
-                        {a.amount > 0 && <span className="ml-1.5 text-xs font-semibold text-brand-500 tabular-nums">{ksh(a.amount)}</span>}
+                        {a.amount > 0 && <span className="ml-1.5 text-xs font-semibold text-brand-500 tabular-nums">{formatMoney(a.amount)}</span>}
                       </p>
                       {a.why && <p className="text-xs text-app-text-muted leading-snug">{a.why}</p>}
                     </div>
@@ -177,7 +291,7 @@ function AiAdvisoryInner({ businessId, metrics, period, fallback }: AiAdvisoryPr
           <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
             {!!advice.whatHappened.length && (
               <div>
-                <h4 className="text-xs font-semibold text-app-text-muted">What happened</h4>
+                <h3 className="text-xs font-semibold text-app-text-muted">Why: what happened</h3>
                 <ul className="mt-2 space-y-1.5 text-sm text-app-text list-disc pl-4">
                   {advice.whatHappened.map((t, i) => <li key={i} className="leading-snug">{t}</li>)}
                 </ul>
@@ -186,13 +300,13 @@ function AiAdvisoryInner({ businessId, metrics, period, fallback }: AiAdvisoryPr
             <div className="space-y-5">
               {advice.cash && (
                 <div>
-                  <h4 className="text-xs font-semibold text-app-text-muted">Cash</h4>
+                  <h3 className="text-xs font-semibold text-app-text-muted">Cash</h3>
                   <p className="mt-2 text-sm leading-relaxed text-app-text">{advice.cash}</p>
                 </div>
               )}
               {!!advice.watchOuts.length && (
                 <div>
-                  <h4 className="text-xs font-semibold text-app-text-muted">Watch out</h4>
+                  <h3 className="text-xs font-semibold text-app-text-muted">Watch out</h3>
                   <ul className="mt-2 space-y-1.5 text-sm text-app-text list-disc pl-4">
                     {advice.watchOuts.map((t, i) => <li key={i} className="leading-snug">{t}</li>)}
                   </ul>
@@ -202,6 +316,40 @@ function AiAdvisoryInner({ businessId, metrics, period, fallback }: AiAdvisoryPr
           </div>
         </div>
       )}
+
+      <form
+        className="mt-5 flex flex-col sm:flex-row gap-2"
+        onSubmit={(e) => { e.preventDefault(); if (!busy && question.trim()) void analyse(question.trim()); }}
+      >
+        <TextInput
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          maxLength={300}
+          placeholder={`Ask ${AI_NAME}, e.g. Why did profit drop?`}
+          className="flex-1 min-w-0"
+          aria-label={`Ask ${AI_NAME}`}
+        />
+        <button type="submit" disabled={busy || !question.trim()} className="shrink-0 rounded-full bg-brand-500 px-4 py-2 text-xs font-semibold text-slate-950 cursor-pointer disabled:opacity-50">
+          {busy ? "Reading…" : "Ask"}
+        </button>
+      </form>
+    </div>
+  );
+}
+
+function Points({ title, icon, tone, items }: { title: string; icon: React.ReactNode; tone: string; items: AdvicePoint[] }) {
+  if (!items.length) return null;
+  return (
+    <div className="rounded-xl p-3" style={{ background: `color-mix(in srgb, ${tone} 8%, var(--app-card))`, border: `1px solid color-mix(in srgb, ${tone} 25%, transparent)` }}>
+      <h3 className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: tone }}>{icon}{title}</h3>
+      <ul className="mt-2 space-y-2">
+        {items.map((p) => (
+          <li key={p.title}>
+            <p className="text-sm font-medium text-app-text leading-snug">{p.title}</p>
+            {p.why && <p className="text-xs text-app-text-muted leading-snug">{p.why}</p>}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

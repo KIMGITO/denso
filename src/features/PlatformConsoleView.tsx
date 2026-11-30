@@ -28,6 +28,7 @@ import { openAsSupport } from '../utils/supportAccess';
 import { CYCLE_TEXT, StatusPill, btnMain, btnQuiet, btnDanger, btnStop, card, day, num, useCall, when, ActionBar, ConfirmButton, Note, Tabs, StorageUsage, actionTone, TONE_DOT } from './console/common';
 import AboutView from './AboutView';
 import ConsoleHome from './console/ConsoleHome';
+import { AiSection, CompanyAi } from './console/ConsoleAi';
 import { ModuleRequests, SupportMessages } from './console/ConsoleInbox';
 import ConsoleMoney, { CompanyPayments, RecordPaymentSheet, RunningCostsSection } from './console/ConsoleMoney';
 
@@ -617,56 +618,6 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
   );
 }
 
-/** Own-key plans (Perpetual): the platform sets the company's provider, model and key. */
-const AI_PROVIDER_IDS = ['huggingface', 'gemini', 'openai', 'anthropic', 'deepseek', 'groq', 'openrouter'] as const;
-function CompanyAi({ tenantId }: { tenantId: string }) {
-  const { call, busy } = useCall();
-  const [cur, setCur] = useState<{ provider: string; model: string; has_key: boolean; key_end: string | null } | null>(null);
-  const [provider, setProvider] = useState('huggingface');
-  const [model, setModel] = useState('');
-  const [key, setKey] = useState('');
-  const load = useCallback(async () => {
-    const r = await call<typeof cur>('platform_company_ai', { p_tenant_id: tenantId });
-    setCur(r && typeof r === 'object' ? r : null);
-    if (r && typeof r === 'object') {
-      setProvider(r.provider);
-      setModel(r.model);
-    }
-  }, [call, tenantId]);
-  useEffect(() => {
-    load();
-  }, [load]);
-  const save = async () => {
-    if (await call('platform_set_company_ai', { p_tenant_id: tenantId, p_provider: provider, p_model: model.trim(), p_api_key: key.trim() || null }, 'AI set up for this company.')) {
-      setKey('');
-      load();
-    }
-  };
-  return (
-    <section className="space-y-3 border-t border-app-border pt-4">
-      <h4 className="font-semibold">Their own AI account</h4>
-      <p className="text-xs text-app-text-muted">This plan uses the company's own AI account. You set it up here; the company only switches uses on or off.</p>
-      <Field label="Provider" group>
-        <div className="flex flex-wrap gap-1.5">
-          {AI_PROVIDER_IDS.map((id) => (
-            <button key={id} type="button" onClick={() => setProvider(id)}
-              className={`rounded-xl px-2.5 py-1 text-[11px] font-semibold ring-1 ${provider === id ? 'bg-amber-500 text-slate-950 ring-amber-500' : 'bg-app-bg ring-app-border'}`}>
-              {id}
-            </button>
-          ))}
-        </div>
-      </Field>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Model"><TextInput value={model} onChange={(e) => setModel(e.target.value)} /></Field>
-        <Field label="Their key" hint={cur?.has_key ? `A key ending ${cur.key_end ?? '...'} is saved; leave empty to keep it` : 'No key saved yet'}>
-          <TextInput type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} />
-        </Field>
-      </div>
-      <button type="button" disabled={busy || !model.trim()} className={btnQuiet} onClick={save}>Save AI set-up</button>
-    </section>
-  );
-}
-
 const ACTION_TEXT: Record<string, string> = {
   plan_set: 'Plan set',
   payment_recorded: 'Payment recorded',
@@ -1029,49 +980,6 @@ function SettingsSection() {
 // ============================================================================================
 // AI
 // ============================================================================================
-interface AiSettings {
-  provider: string;
-  model: string;
-  temperature: number;
-  max_tokens: number;
-  top_p: number;
-  top_k: number;
-  enabled: boolean;
-}
-
-function AiSection() {
-  const { call, busy } = useCall();
-  const [s, setS] = useState<AiSettings | null>(null);
-  useEffect(() => {
-    getSupabase().from('platform_ai_settings').select('*').maybeSingle().then(({ data }) => setS(data as AiSettings));
-  }, []);
-  if (!s) return <p className="text-sm text-app-text-muted">Loading...</p>;
-  const put = (p: Partial<AiSettings>) => setS({ ...s, ...p });
-  const save = async () => {
-    const r = await call<AiSettings>('platform_update_ai_settings', { p_settings: s }, 'AI settings saved.');
-    if (r) setS(r);
-  };
-  return (
-    <div className={`${card} space-y-3`}>
-      <Switch checked={s.enabled} onChange={(v) => put({ enabled: v })} label="AI on for every company" description="Off stops the assistant and insights everywhere (own-key plans too)." />
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Provider"><TextInput value={s.provider} onChange={(e) => put({ provider: e.target.value })} /></Field>
-        <Field label="Model"><TextInput value={s.model} onChange={(e) => put({ model: e.target.value })} /></Field>
-      </div>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Field label="Temperature"><NumberInput value={s.temperature} onChange={(v) => put({ temperature: v ?? 0.7 })} min={0} max={2} /></Field>
-        <Field label="Longest answer (tokens)"><NumberInput value={s.max_tokens} onChange={(v) => put({ max_tokens: v ?? 2048 })} decimals={0} min={64} max={32768} /></Field>
-        <Field label="Top p"><NumberInput value={s.top_p} onChange={(v) => put({ top_p: v ?? 0.95 })} min={0.01} max={1} /></Field>
-        <Field label="Top k"><NumberInput value={s.top_k} onChange={(v) => put({ top_k: v ?? 40 })} decimals={0} min={0} /></Field>
-      </div>
-      <p className="text-[11px] text-app-text-muted">The keys stay as server secrets; they are never typed here. Daily caps are set per plan, or per company under Companies.</p>
-      <ActionBar>
-        <ConfirmButton tone={s.enabled ? 'save' : 'danger'} label="Save AI settings" disabled={busy} question="Save AI settings?" details={s.enabled ? 'Applies to every company.' : 'AI will be OFF for every company.'} onConfirm={save} />
-      </ActionBar>
-    </div>
-  );
-}
-
 // ============================================================================================
 // Activity
 // ============================================================================================
@@ -1220,8 +1128,8 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose 
   })();
 
   return (
-    <div className="min-h-full bg-app-bg text-app-text flex flex-col">
-      <header className="sticky top-0 z-20 bg-app-card/95 backdrop-blur border-b border-app-border px-[2px] pb-2.5" style={{ paddingTop: 'calc(0.625rem + var(--inset-top))' }}>
+    <div className="h-full min-h-0 bg-app-bg text-app-text flex flex-col overflow-hidden">
+      <header className="shrink-0 z-20 bg-app-card/95 backdrop-blur border-b border-app-border px-[2px] pb-2.5" style={{ paddingTop: 'calc(0.625rem + var(--inset-top))' }}>
         <div className="flex items-center gap-3">
           <button type="button" onClick={onClose} className="p-2 -ml-2 rounded-lg text-app-text-muted hover:bg-app-bg cursor-pointer" aria-label="Leave the console" title="Leave the console">
             <ArrowLeft size={18} />
@@ -1234,7 +1142,7 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose 
           <button type="button" onClick={() => void logout()} className="p-2 rounded-lg text-app-text-muted hover:bg-app-bg cursor-pointer" aria-label="Sign out" title="Sign out"><LogOut size={18} /></button>
         </div>
       </header>
-      <main className="flex-1 w-full px-[2px] pt-[2px] pb-[calc(var(--mobile-nav-room)+0.5rem)] md:pb-[calc(var(--inset-bottom)+24px)]">
+      <main className="flex-1 min-h-0 w-full overflow-y-auto overscroll-contain px-[2px] pt-[2px] pb-[calc(var(--mobile-nav-room)+0.5rem)] md:pb-[calc(var(--inset-bottom)+24px)]">
         <SectionNav<Section>
           sections={SECTIONS}
           active={section}
@@ -1243,6 +1151,7 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose 
           onPhoneOpenChange={setPhoneOpen}
           searchPlaceholder="Search the console"
           collapseKey="kkm_console_nav_collapsed"
+          navClassName="md:max-h-[calc(100dvh-var(--inset-top)-var(--inset-bottom)-5rem)] md:overflow-y-auto md:overscroll-contain"
         >
           {body}
         </SectionNav>

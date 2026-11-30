@@ -1,21 +1,30 @@
-import { CopyRef } from "../components/shared/CopyRef";
+import { CopyRef } from '../components/shared/CopyRef';
 import { confirmDelete } from '../components/DeleteImpact';
-import { toUserMessage } from "../utils/userError";
+import { toUserMessage } from '../utils/userError';
 import { customerName } from '../utils/stringUtils';
 import { SheetLayer } from '../components/shared/SheetLayer';
-import { FormSheet, primaryBtn, secondaryBtn } from '../components/shared/FormSheet';
+import {
+  FormSheet,
+  primaryBtn,
+  secondaryBtn,
+} from '../components/shared/FormSheet';
 import { useBusinessStore } from '../stores/businessStore';
 import { useUiStore } from '../stores/uiStore';
 import { InvoiceSheet } from '../components/invoices/InvoiceSheet';
 import { usePointsEnabled } from '../services/loyalty/pointValue';
-import { listInvoices, IssuedInvoice, setInvoiceArchived, deleteInvoice } from '../services/invoice/invoiceData';
+import {
+  listInvoices,
+  IssuedInvoice,
+  setInvoiceArchived,
+  deleteInvoice,
+} from '../services/invoice/invoiceData';
 import { SwipeRow } from '../components/shared/SwipeRow';
 import type { InvoiceDocument } from '../services/invoice/types';
 import { formatInvoiceDate } from '../services/invoice/invoiceDraft';
-import React, { useState, useEffect } from "react";
-import { useOverlay } from "../hooks/useOverlay";
-import { useAppStore } from "../stores/appStore";
-import { useCustomerStore } from "../stores/customerStore";
+import React, { useState, useEffect } from 'react';
+import { useOverlay } from '../hooks/useOverlay';
+import { useAppStore } from '../stores/appStore';
+import { useCustomerStore } from '../stores/customerStore';
 import {
   UserPlus,
   Search,
@@ -46,28 +55,53 @@ import {
   PanelLeftOpen,
   Archive,
   ArchiveRestore,
-} from "lucide-react";
-import { motion, AnimatePresence } from "motion/react";
-import CustomerDetailsFields, { CustomerDetailsDraft, DetailsErrors, checkDetails, detailsOf, detailsToCustomer, emptyDetails, useDeliveryZones } from "../components/CustomerDetailsFields";
-import { hasRolePermission } from "../utils/permissions";
-import { formatCurrency, formatDate } from "../utils/helpers";
-import SearchableDropdown from "../components/SearchableDropdown";
-import { Tabs } from "../components/TabOptions";
-import { titleCase, searchMatch, getFirstName } from "../utils/stringUtils";
-import { formatLocation, normalizePhone } from "../../website/src/customerProfile";
-import { formatReceiptNumber } from "../utils/idUtils";
-import { SupabaseService } from "../services/supabaseService";
-import { ReceiptShareService } from "../services/receipt/ReceiptShareService";
-import { ReceiptSheet } from "../components/receipts/ReceiptSheet";
-import { Transaction, DebtPayment, CustomerLedgerEntry, CUSTOMER_TYPE_LABELS, PAYMENT_TERMS_LABELS, DELIVERY_FREQUENCY_LABELS, type MoneyMethod } from "../types";
-import { usePaymentMethods } from "../hooks/usePaymentMethods";
-import { openPaymentPrompt, usePromptProviders } from "./PaymentPromptView";
-import CustomerGroupFields, { CustomerGroupValues } from "../components/CustomerGroupFields";
-import DuplicateCustomers from "../components/DuplicateCustomers";
-import { findDuplicateCustomers, phoneKey, eraseCustomer } from "../services/customerMerge";
-import CustomerRewards from "../components/CustomerRewards";
-import CustomerReferralCard from "../components/loyalty/CustomerReferralCard";
-import CustomerRegularOrders from "../components/regular/CustomerRegularOrders";
+} from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import CustomerDetailsFields, {
+  CustomerDetailsDraft,
+  DetailsErrors,
+  checkDetails,
+  detailsOf,
+  detailsToCustomer,
+  emptyDetails,
+  useDeliveryZones,
+} from '../components/CustomerDetailsFields';
+import { hasRolePermission } from '../utils/permissions';
+import { formatCurrency, formatDate } from '../utils/helpers';
+import SearchableDropdown from '../components/SearchableDropdown';
+import { Tabs } from '../components/TabOptions';
+import { titleCase, searchMatch, getFirstName } from '../utils/stringUtils';
+import {
+  formatLocation,
+  normalizePhone,
+} from '../../website/src/customerProfile';
+import { formatReceiptNumber } from '../utils/idUtils';
+import { SupabaseService } from '../services/supabaseService';
+import { ReceiptShareService } from '../services/receipt/ReceiptShareService';
+import { ReceiptSheet } from '../components/receipts/ReceiptSheet';
+import {
+  Transaction,
+  DebtPayment,
+  CustomerLedgerEntry,
+  CUSTOMER_TYPE_LABELS,
+  PAYMENT_TERMS_LABELS,
+  DELIVERY_FREQUENCY_LABELS,
+  type MoneyMethod,
+} from '../types';
+import { usePaymentMethods } from '../hooks/usePaymentMethods';
+import { openPaymentPrompt, usePromptProviders } from './PaymentPromptView';
+import CustomerGroupFields, {
+  CustomerGroupValues,
+} from '../components/CustomerGroupFields';
+import DuplicateCustomers from '../components/DuplicateCustomers';
+import {
+  findDuplicateCustomers,
+  phoneKey,
+  eraseCustomer,
+} from '../services/customerMerge';
+import CustomerRewards from '../components/CustomerRewards';
+import CustomerReferralCard from '../components/loyalty/CustomerReferralCard';
+import CustomerRegularOrders from '../components/regular/CustomerRegularOrders';
 import { appDialog } from '../components/AppDialog';
 import { GroupPicker } from '../components/messaging/GroupPicker';
 import { groupMatcher } from '../services/messaging/customerGroups';
@@ -76,17 +110,18 @@ import { Field, NumberInput } from '../components/shared/Input';
 import { moneyNumber } from '../utils/money';
 
 // Dynamically synthesize retro-modern digital workspace sounds using Web Audio API
-const playSfx = (type: "send" | "receive" | "save") => {
+const playSfx = (type: 'send' | 'receive' | 'save') => {
   try {
-    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+    const AudioContextClass =
+      window.AudioContext || (window as any).webkitAudioContext;
     if (!AudioContextClass) return;
     const ctx = new AudioContextClass();
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    
-    if (type === "send") {
+
+    if (type === 'send') {
       // Light digital pop
-      osc.type = "sine";
+      osc.type = 'sine';
       osc.frequency.setValueAtTime(580, ctx.currentTime);
       osc.frequency.exponentialRampToValueAtTime(1100, ctx.currentTime + 0.12);
       gain.gain.setValueAtTime(0.08, ctx.currentTime);
@@ -95,9 +130,9 @@ const playSfx = (type: "send" | "receive" | "save") => {
       gain.connect(ctx.destination);
       osc.start();
       osc.stop(ctx.currentTime + 0.12);
-    } else if (type === "receive") {
+    } else if (type === 'receive') {
       // High-pitched notification chime
-      osc.type = "triangle";
+      osc.type = 'triangle';
       osc.frequency.setValueAtTime(950, ctx.currentTime);
       osc.frequency.exponentialRampToValueAtTime(750, ctx.currentTime + 0.18);
       gain.gain.setValueAtTime(0.1, ctx.currentTime);
@@ -106,9 +141,9 @@ const playSfx = (type: "send" | "receive" | "save") => {
       gain.connect(ctx.destination);
       osc.start();
       osc.stop(ctx.currentTime + 0.18);
-    } else if (type === "save") {
+    } else if (type === 'save') {
       // Warm twin success notes
-      osc.type = "sine";
+      osc.type = 'sine';
       osc.frequency.setValueAtTime(450, ctx.currentTime);
       osc.frequency.setValueAtTime(900, ctx.currentTime + 0.08);
       gain.gain.setValueAtTime(0.06, ctx.currentTime);
@@ -119,7 +154,10 @@ const playSfx = (type: "send" | "receive" | "save") => {
       osc.stop(ctx.currentTime + 0.22);
     }
   } catch (e) {
-    console.warn("Web Audio API not supported or suspended by browser policies.", e);
+    console.warn(
+      'Web Audio API not supported or suspended by browser policies.',
+      e,
+    );
   }
 };
 
@@ -135,45 +173,62 @@ const customerGroupLabels = (c: {
 
 export default function CustomersView() {
   const [receiptTx, setReceiptTx] = useState<Transaction | null>(null);
-  const { 
-    customers, addCustomer, currentEmployee, 
-    updateCustomer, deleteCustomer, products,
-    selectedCustomerId, setSelectedCustomerId, 
+  const {
+    customers,
+    addCustomer,
+    currentEmployee,
+    updateCustomer,
+    deleteCustomer,
+    products,
+    selectedCustomerId,
+    setSelectedCustomerId,
     transactions,
     debtPayments,
-    showToast,activeBusinessId,
-    payCustomerDebt, depositCustomerWallet, spendCustomerWallet, adjustCustomerDebt
+    showToast,
+    activeBusinessId,
+    payCustomerDebt,
+    depositCustomerWallet,
+    spendCustomerWallet,
+    adjustCustomerDebt,
   } = useAppStore();
   // The phone's back button closes a customer's details before leaving the screen.
   useOverlay(!!selectedCustomerId, () => setSelectedCustomerId(null), 'screen');
   const pointsOn = usePointsEnabled(activeBusinessId); // off: points are hidden here
   // Variables, groups and buying history for messages and group filters.
   const { ctx: messageCtx } = useMessageContext(activeBusinessId);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState('');
   const [groupFilter, setGroupFilter] = useState<string[]>([]);
   const [newGroups, setNewGroups] = useState<CustomerGroupValues>({
-    customerType: "individual",
-    paymentTerms: "pay_now",
-    deliveryFrequency: "none",
+    customerType: 'individual',
+    paymentTerms: 'pay_now',
+    deliveryFrequency: 'none',
     notifyService: true,
     notifyPromotions: false,
   });
   const [editGroups, setEditGroups] = useState<CustomerGroupValues>({
-    customerType: "individual",
-    paymentTerms: "pay_now",
-    deliveryFrequency: "none",
+    customerType: 'individual',
+    paymentTerms: 'pay_now',
+    deliveryFrequency: 'none',
     notifyService: true,
     notifyPromotions: false,
   });
   const [isAdding, setIsAdding] = useState(false);
-  const [activeDetailTab, setActiveDetailTab] = useState<"money" | "overview" | "history" | "invoice" | "message" | "ledger">("money");
+  const [activeDetailTab, setActiveDetailTab] = useState<
+    'money' | 'overview' | 'history' | 'invoice' | 'message' | 'ledger'
+  >('money');
   // Invoices: a new one for this customer, or one issued earlier.
-  const [invoiceFor, setInvoiceFor] = useState<typeof customers[number] | null>(null);
+  const [invoiceFor, setInvoiceFor] = useState<
+    (typeof customers)[number] | null
+  >(null);
   const [openInvoice, setOpenInvoice] = useState<InvoiceDocument | null>(null);
   const [invoices, setInvoices] = useState<IssuedInvoice[]>([]);
-  const [invoicesState, setInvoicesState] = useState<'idle' | 'loading' | 'error'>('idle');
+  const [invoicesState, setInvoicesState] = useState<
+    'idle' | 'loading' | 'error'
+  >('idle');
   const [invoicesError, setInvoicesError] = useState('');
-  const [invoiceView, setInvoiceView] = useState<'active' | 'archived'>('active');
+  const [invoiceView, setInvoiceView] = useState<'active' | 'archived'>(
+    'active',
+  );
   const [payMethod, setPayMethod] = useState<MoneyMethod>('M-Pesa');
   // Only the methods this business has switched on.
   const payMethods = usePaymentMethods();
@@ -186,27 +241,36 @@ export default function CustomersView() {
   const [loadingLedger, setLoadingLedger] = useState(false);
 
   // Customer History & Event Log State
-  const [historyFilter, setHistoryFilter] = useState<'all' | 'sales' | 'credit' | 'wallet'>('all');
+  const [historyFilter, setHistoryFilter] = useState<
+    'all' | 'sales' | 'credit' | 'wallet'
+  >('all');
   const [historySearch, setHistorySearch] = useState('');
-  const [historyDateRange, setHistoryDateRange] = useState<'all' | '7days' | '30days'>('all');
-  const [customerDebtPayments, setCustomerDebtPayments] = useState<DebtPayment[]>([]);
+  const [historyDateRange, setHistoryDateRange] = useState<
+    'all' | '7days' | '30days'
+  >('all');
+  const [customerDebtPayments, setCustomerDebtPayments] = useState<
+    DebtPayment[]
+  >([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [expandedTxId, setExpandedTxId] = useState<string | null>(null);
 
   // Local state for profile edits within detail panel
-  const [editDetails, setEditDetails] = useState<CustomerDetailsDraft>(emptyDetails);
+  const [editDetails, setEditDetails] =
+    useState<CustomerDetailsDraft>(emptyDetails);
   const [editErrors, setEditErrors] = useState<DetailsErrors>({});
-  const [editTier, setEditTier] = useState<"Bronze" | "Silver" | "Gold">("Bronze");
+  const [editTier, setEditTier] = useState<'Bronze' | 'Silver' | 'Gold'>(
+    'Bronze',
+  );
   const [editPoints, setEditPoints] = useState(0);
-  const [editDescription, setEditDescription] = useState("");
+  const [editDescription, setEditDescription] = useState('');
 
   // Local state for manual balance adjustments
   const [adjustAmt, setAdjustAmt] = useState<number>(0);
 
   // Local state for manual message typing
-  const [messageText, setMessageText] = useState("");
+  const [messageText, setMessageText] = useState('');
 
-  const [successMsg, setSuccessMsg] = useState("");
+  const [successMsg, setSuccessMsg] = useState('');
 
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isAddingDebt, setIsAddingDebt] = useState(false);
@@ -216,16 +280,19 @@ export default function CustomersView() {
   const [isDeletingCustomer, setIsDeletingCustomer] = useState(false);
 
   useEffect(() => {
-    if (selectedCustomerId && (activeDetailTab === "ledger" || activeDetailTab === "history")) {
+    if (
+      selectedCustomerId &&
+      (activeDetailTab === 'ledger' || activeDetailTab === 'history')
+    ) {
       setLoadingLedger(true);
       setLoadingHistory(true);
       Promise.all([
-        SupabaseService.fetchCustomerLedger(selectedCustomerId).catch(err => {
-          console.warn("Failed to fetch customer ledger:", err);
+        SupabaseService.fetchCustomerLedger(selectedCustomerId).catch((err) => {
+          console.warn('Failed to fetch customer ledger:', err);
           return [];
         }),
-        SupabaseService.fetchDebtPayments(selectedCustomerId).catch(err => {
-          console.warn("Failed to fetch debt payments:", err);
+        SupabaseService.fetchDebtPayments(selectedCustomerId).catch((err) => {
+          console.warn('Failed to fetch debt payments:', err);
           return [];
         }),
       ])
@@ -233,8 +300,13 @@ export default function CustomersView() {
           setLedgerEntries(entries || []);
           setCustomerDebtPayments(payments || []);
         })
-        .catch(err => {
-          showToast("Something went wrong", toUserMessage(err, "Could not load history."), undefined, "error");
+        .catch((err) => {
+          showToast(
+            'Something went wrong',
+            toUserMessage(err, 'Could not load history.'),
+            undefined,
+            'error',
+          );
         })
         .finally(() => {
           setLoadingLedger(false);
@@ -244,13 +316,27 @@ export default function CustomersView() {
   }, [activeDetailTab, selectedCustomerId]);
 
   // Centralized permission validations
-  const canViewCustomers = currentEmployee ? hasRolePermission(currentEmployee.role, "customers.view") : false;
-  const canAdjustPoints = currentEmployee ? hasRolePermission(currentEmployee.role, "loyalty.adjust") : false;
-  const canCreateCustomers = currentEmployee ? hasRolePermission(currentEmployee.role, "customers.create") : false;
-  const canDeleteCustomers = currentEmployee ? hasRolePermission(currentEmployee.role, "customers.delete") : false;
-  const canEraseCustomers = currentEmployee ? hasRolePermission(currentEmployee.role, "customers.erase") : false;
-  const canMergeCustomers = currentEmployee ? hasRolePermission(currentEmployee.role, "customers.manage") : false;
-  const canInvoice = currentEmployee ? hasRolePermission(currentEmployee.role, "customers.debts") : false;
+  const canViewCustomers = currentEmployee
+    ? hasRolePermission(currentEmployee.role, 'customers.view')
+    : false;
+  const canAdjustPoints = currentEmployee
+    ? hasRolePermission(currentEmployee.role, 'loyalty.adjust')
+    : false;
+  const canCreateCustomers = currentEmployee
+    ? hasRolePermission(currentEmployee.role, 'customers.create')
+    : false;
+  const canDeleteCustomers = currentEmployee
+    ? hasRolePermission(currentEmployee.role, 'customers.delete')
+    : false;
+  const canEraseCustomers = currentEmployee
+    ? hasRolePermission(currentEmployee.role, 'customers.erase')
+    : false;
+  const canMergeCustomers = currentEmployee
+    ? hasRolePermission(currentEmployee.role, 'customers.manage')
+    : false;
+  const canInvoice = currentEmployee
+    ? hasRolePermission(currentEmployee.role, 'customers.debts')
+    : false;
   const [showDuplicates, setShowDuplicates] = useState(false);
   // The points report shows in the right panel instead of a customer.
   // Wide screens: the customer list can fold away to give the customer more room (remembered).
@@ -280,15 +366,18 @@ export default function CustomersView() {
     if (!canMergeCustomers || !activeBusinessId) return;
     findDuplicateCustomers(activeBusinessId)
       .then((groups) => setDuplicateCount(groups.length))
-      .catch((err) => console.error("Could not check for duplicate customers:", err));
+      .catch((err) =>
+        console.error('Could not check for duplicate customers:', err),
+      );
   }, [canMergeCustomers, activeBusinessId]);
 
   useEffect(refreshDuplicateCount, [refreshDuplicateCount, customers.length]);
 
   // New customer: full name and phone are needed; everything else can be added now or later.
-  const [newDetails, setNewDetails] = useState<CustomerDetailsDraft>(emptyDetails);
+  const [newDetails, setNewDetails] =
+    useState<CustomerDetailsDraft>(emptyDetails);
   const [newErrors, setNewErrors] = useState<DetailsErrors>({});
-  const [newDescription, setNewDescription] = useState("");
+  const [newDescription, setNewDescription] = useState('');
   const [newMore, setNewMore] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const zones = useDeliveryZones(activeBusinessId);
@@ -296,9 +385,15 @@ export default function CustomersView() {
   const resetForm = () => {
     setNewDetails(emptyDetails());
     setNewErrors({});
-    setNewDescription("");
+    setNewDescription('');
     setNewMore(false);
-    setNewGroups({ customerType: "individual", paymentTerms: "pay_now", deliveryFrequency: "none", notifyService: true, notifyPromotions: false });
+    setNewGroups({
+      customerType: 'individual',
+      paymentTerms: 'pay_now',
+      deliveryFrequency: 'none',
+      notifyService: true,
+      notifyPromotions: false,
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -312,25 +407,37 @@ export default function CustomersView() {
       await addCustomer({
         ...details,
         loyaltyPoints: 0,
-        tier: "Bronze",
+        tier: 'Bronze',
         description: newDescription,
         ...newGroups,
       } as any);
       setIsAdding(false);
       resetForm();
-      showToast("Customer added", details.name!, undefined, "success");
+      showToast('Customer added', details.name!, undefined, 'success');
     } catch (err: any) {
-      showToast("Not added", toUserMessage(err, "Could not add the customer."), undefined, "error");
+      showToast(
+        'Not added',
+        toUserMessage(err, 'Could not add the customer.'),
+        undefined,
+        'error',
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const selectedCustomer = customers.find(c => c.id === selectedCustomerId);
-  const shopName = useBusinessStore((st) => st.businesses.find((b) => b.id === st.activeBusinessId)?.name) || 'us';
+  const selectedCustomer = customers.find((c) => c.id === selectedCustomerId);
+  const shopName =
+    useBusinessStore(
+      (st) => st.businesses.find((b) => b.id === st.activeBusinessId)?.name,
+    ) || 'us';
 
-  const enteredPhoneKey = phoneKey(normalizePhone(newDetails.phone, newDetails.countryCode) ?? '');
-  const samePhoneCustomer = enteredPhoneKey ? customers.find((c) => phoneKey(c.phone) === enteredPhoneKey) : undefined;
+  const enteredPhoneKey = phoneKey(
+    normalizePhone(newDetails.phone, newDetails.countryCode) ?? '',
+  );
+  const samePhoneCustomer = enteredPhoneKey
+    ? customers.find((c) => phoneKey(c.phone) === enteredPhoneKey)
+    : undefined;
 
   // Unified History Event Timeline Builder
   const historyEvents = React.useMemo(() => {
@@ -352,13 +459,19 @@ export default function CustomersView() {
     }> = [];
 
     // 1. Sales Done (Transactions)
-    const custTxs = transactions.filter((t) => t.customerId === selectedCustomerId);
+    const custTxs = transactions.filter(
+      (t) => t.customerId === selectedCustomerId,
+    );
     custTxs.forEach((tx) => {
-      const isCredit = tx.paymentMethod === 'Credit_Debt' || tx.paymentMethod === 'Credit' || (tx.paymentMethod as string) === 'Account';
+      const isCredit =
+        tx.paymentMethod === 'Credit_Debt' ||
+        tx.paymentMethod === 'Credit' ||
+        (tx.paymentMethod as string) === 'Account';
       const isWallet = (tx.paymentMethod as string) === 'Wallet';
 
       let statusLabel = `Paid (${tx.paymentMethod || 'Cash'})`;
-      let statusStyle = 'bg-emerald-500/10 text-emerald-500 border-emerald-500/30';
+      let statusStyle =
+        'bg-emerald-500/10 text-emerald-500 border-emerald-500/30';
 
       if (isCredit) {
         statusLabel = 'Credit Debt (Unpaid)';
@@ -395,7 +508,9 @@ export default function CustomersView() {
     (debtPayments || [])
       .filter((dp) => dp.customerId === selectedCustomerId)
       .forEach((dp) => mergedPaymentsMap.set(dp.id, dp));
-    (customerDebtPayments || []).forEach((dp) => mergedPaymentsMap.set(dp.id, dp));
+    (customerDebtPayments || []).forEach((dp) =>
+      mergedPaymentsMap.set(dp.id, dp),
+    );
 
     mergedPaymentsMap.forEach((dp) => {
       events.push({
@@ -406,7 +521,8 @@ export default function CustomersView() {
         subtitle: `Paid via ${dp.paymentMethod || 'Cash'}`,
         amount: dp.amountPaid,
         paymentStatusLabel: 'Debt Repayment Received',
-        paymentStatusStyle: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/30',
+        paymentStatusStyle:
+          'bg-emerald-500/10 text-emerald-500 border-emerald-500/30',
         paymentMethod: dp.paymentMethod,
         rawPayment: dp,
       });
@@ -414,20 +530,27 @@ export default function CustomersView() {
 
     // 3. Wallet & Balance Ledger Events
     (ledgerEntries || []).forEach((entry: CustomerLedgerEntry) => {
-      if (entry.type === 'wallet_topup' || entry.type === 'wallet_usage' || entry.type === 'debt_adjustment'
-          || entry.type === 'referral_reward' || entry.type === 'referral_reversal') {
+      if (
+        entry.type === 'wallet_topup' ||
+        entry.type === 'wallet_usage' ||
+        entry.type === 'debt_adjustment' ||
+        entry.type === 'referral_reward' ||
+        entry.type === 'referral_reversal'
+      ) {
         let title = 'Wallet & Balance Adjustment';
         let statusStyle = 'bg-blue-500/10 text-blue-400 border-blue-500/30';
 
         if (entry.type === 'wallet_topup') {
           title = 'Wallet Deposit / Top-Up';
-          statusStyle = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30';
+          statusStyle =
+            'bg-emerald-500/10 text-emerald-400 border-emerald-500/30';
         } else if (entry.type === 'wallet_usage') {
           title = 'Wallet Balance Spent';
           statusStyle = 'bg-purple-500/10 text-purple-400 border-purple-500/30';
         } else if (entry.type === 'referral_reward') {
           title = 'Referral Reward (wallet credit)';
-          statusStyle = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30';
+          statusStyle =
+            'bg-emerald-500/10 text-emerald-400 border-emerald-500/30';
         } else if (entry.type === 'referral_reversal') {
           title = 'Referral Reward Taken Back';
           statusStyle = 'bg-red-500/10 text-red-400 border-red-500/30';
@@ -438,7 +561,9 @@ export default function CustomersView() {
           eventType: 'wallet_ledger',
           timestamp: entry.created_at || new Date().toISOString(),
           title,
-          subtitle: entry.recordedBy ? `Recorded by ${entry.recordedBy}` : undefined,
+          subtitle: entry.recordedBy
+            ? `Recorded by ${entry.recordedBy}`
+            : undefined,
           amount: entry.amount,
           paymentStatusLabel: titleCase(entry.type.replace('_', ' ')),
           paymentStatusStyle: statusStyle,
@@ -448,18 +573,29 @@ export default function CustomersView() {
     });
 
     // Sort newest first
-    events.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+    events.sort(
+      (a, b) =>
+        new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+    );
 
     return events;
-  }, [selectedCustomerId, transactions, debtPayments, customerDebtPayments, ledgerEntries]);
+  }, [
+    selectedCustomerId,
+    transactions,
+    debtPayments,
+    customerDebtPayments,
+    ledgerEntries,
+  ]);
 
   // Filtered timeline based on category, date range, and search
   const filteredHistoryEvents = React.useMemo(() => {
     return historyEvents.filter((ev) => {
       // Category filter
       if (historyFilter === 'sales' && ev.eventType !== 'sale') return false;
-      if (historyFilter === 'credit' && ev.eventType !== 'credit_payment') return false;
-      if (historyFilter === 'wallet' && ev.eventType !== 'wallet_ledger') return false;
+      if (historyFilter === 'credit' && ev.eventType !== 'credit_payment')
+        return false;
+      if (historyFilter === 'wallet' && ev.eventType !== 'wallet_ledger')
+        return false;
 
       // Date Range filter
       if (historyDateRange !== 'all') {
@@ -479,16 +615,25 @@ export default function CustomersView() {
         let matchesProduct = false;
         if (ev.rawSale && ev.rawSale.items) {
           matchesProduct = ev.rawSale.items.some((it: any) =>
-            it.product?.name?.toLowerCase().includes(q)
+            it.product?.name?.toLowerCase().includes(q),
           );
         }
 
         let matchesNote = false;
-        if (ev.rawSale?.note) matchesNote = ev.rawSale.note.toLowerCase().includes(q);
-        if (ev.rawPayment?.note) matchesNote = ev.rawPayment.note.toLowerCase().includes(q);
-        if (ev.rawLedger?.note) matchesNote = ev.rawLedger.note.toLowerCase().includes(q);
+        if (ev.rawSale?.note)
+          matchesNote = ev.rawSale.note.toLowerCase().includes(q);
+        if (ev.rawPayment?.note)
+          matchesNote = ev.rawPayment.note.toLowerCase().includes(q);
+        if (ev.rawLedger?.note)
+          matchesNote = ev.rawLedger.note.toLowerCase().includes(q);
 
-        if (!matchesTitle && !matchesSubtitle && !matchesMethod && !matchesProduct && !matchesNote) {
+        if (
+          !matchesTitle &&
+          !matchesSubtitle &&
+          !matchesMethod &&
+          !matchesProduct &&
+          !matchesNote
+        ) {
           return false;
         }
       }
@@ -500,14 +645,26 @@ export default function CustomersView() {
   // History Statistics metrics
   const historyStats = React.useMemo(() => {
     const saleEvents = historyEvents.filter((e) => e.eventType === 'sale');
-    const creditPaymentEvents = historyEvents.filter((e) => e.eventType === 'credit_payment');
+    const creditPaymentEvents = historyEvents.filter(
+      (e) => e.eventType === 'credit_payment',
+    );
 
-    const totalSalesAmt = saleEvents.reduce((acc, curr) => acc + (curr.amount || 0), 0);
+    const totalSalesAmt = saleEvents.reduce(
+      (acc, curr) => acc + (curr.amount || 0),
+      0,
+    );
     const creditSalesAmt = saleEvents
-      .filter((e) => e.rawSale?.paymentMethod === 'Credit_Debt' || e.rawSale?.paymentMethod === 'Credit')
+      .filter(
+        (e) =>
+          e.rawSale?.paymentMethod === 'Credit_Debt' ||
+          e.rawSale?.paymentMethod === 'Credit',
+      )
       .reduce((acc, curr) => acc + (curr.amount || 0), 0);
 
-    const totalRepaymentsAmt = creditPaymentEvents.reduce((acc, curr) => acc + (curr.amount || 0), 0);
+    const totalRepaymentsAmt = creditPaymentEvents.reduce(
+      (acc, curr) => acc + (curr.amount || 0),
+      0,
+    );
 
     return {
       salesCount: saleEvents.length,
@@ -517,25 +674,23 @@ export default function CustomersView() {
     };
   }, [historyEvents]);
 
-
   useEffect(() => {
     if (selectedCustomer) {
       setEditDetails(detailsOf(selectedCustomer));
       setEditErrors({});
       setEditTier(selectedCustomer.tier);
       setEditPoints(selectedCustomer.loyaltyPoints);
-      setEditDescription(selectedCustomer.description || "");
+      setEditDescription(selectedCustomer.description || '');
       setEditGroups({
-        customerType: selectedCustomer.customerType ?? "individual",
-        paymentTerms: selectedCustomer.paymentTerms ?? "pay_now",
-        deliveryFrequency: selectedCustomer.deliveryFrequency ?? "none",
+        customerType: selectedCustomer.customerType ?? 'individual',
+        paymentTerms: selectedCustomer.paymentTerms ?? 'pay_now',
+        deliveryFrequency: selectedCustomer.deliveryFrequency ?? 'none',
         notifyService: selectedCustomer.notifyService ?? true,
         notifyPromotions: selectedCustomer.notifyPromotions ?? false,
       });
       setAdjustAmt(0);
-      setMessageText("");
-      setSuccessMsg("");
-
+      setMessageText('');
+      setSuccessMsg('');
     }
   }, [selectedCustomerId, selectedCustomer]);
 
@@ -544,13 +699,13 @@ export default function CustomersView() {
   // An account entry found by search: open its customer (the effect below opens their history),
   // or switch to history straight away when that customer is already open.
   useEffect(() => {
-    if (searchTarget?.kind !== "ledger") return;
+    if (searchTarget?.kind !== 'ledger') return;
     if (searchTarget.customerId !== selectedCustomerId) {
       setSelectedCustomerId(searchTarget.customerId);
       return;
     }
-    setActiveDetailTab("history");
-    setHistoryFilter("all");
+    setActiveDetailTab('history');
+    setHistoryFilter('all');
     useUiStore.getState().setSearchTarget(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchTarget]);
@@ -559,12 +714,16 @@ export default function CustomersView() {
   // An account entry found by search (LDG-…) opens their history, where search highlights it.
   useEffect(() => {
     const target = useUiStore.getState().searchTarget;
-    if (target?.kind === "ledger" && target.customerId === selectedCustomerId) {
-      setActiveDetailTab("history");
-      setHistoryFilter("all");
+    if (target?.kind === 'ledger' && target.customerId === selectedCustomerId) {
+      setActiveDetailTab('history');
+      setHistoryFilter('all');
       useUiStore.getState().setSearchTarget(null);
     } else {
-      setActiveDetailTab(target?.kind === "invoice" && target.customerId === selectedCustomerId ? "invoice" : "money");
+      setActiveDetailTab(
+        target?.kind === 'invoice' && target.customerId === selectedCustomerId
+          ? 'invoice'
+          : 'money',
+      );
     }
     setInvoices([]);
     setInvoicesState('idle');
@@ -590,7 +749,11 @@ export default function CustomersView() {
   }, [activeDetailTab, loadInvoices]);
 
   useEffect(() => {
-    if (searchTarget?.kind !== 'invoice' || searchTarget.customerId !== selectedCustomerId) return;
+    if (
+      searchTarget?.kind !== 'invoice' ||
+      searchTarget.customerId !== selectedCustomerId
+    )
+      return;
     if (activeDetailTab !== 'invoice') {
       setActiveDetailTab('invoice');
       return;
@@ -604,17 +767,36 @@ export default function CustomersView() {
     if (found.archivedAt) setInvoiceView('archived');
     setOpenInvoice(found.document);
     useUiStore.getState().setSearchTarget(null);
-  }, [searchTarget, selectedCustomerId, activeDetailTab, invoices, invoicesState]);
+  }, [
+    searchTarget,
+    selectedCustomerId,
+    activeDetailTab,
+    invoices,
+    invoicesState,
+  ]);
 
   const removeCustomer = async (cust: { id: string; name: string }) => {
-    if (!(await confirmDelete({ kind: 'customer', id: cust.id, name: cust.name }))) return;
+    if (
+      !(await confirmDelete({ kind: 'customer', id: cust.id, name: cust.name }))
+    )
+      return;
     setIsDeletingCustomer(true);
     try {
       await deleteCustomer(cust.id);
       if (selectedCustomerId === cust.id) setSelectedCustomerId(null);
-      showToast('Customer deleted', `${cust.name} was deleted.`, undefined, 'success');
+      showToast(
+        'Customer deleted',
+        `${cust.name} was deleted.`,
+        undefined,
+        'success',
+      );
     } catch (err: any) {
-      showToast('Not deleted', toUserMessage(err, "Could not delete the customer."), undefined, 'error');
+      showToast(
+        'Not deleted',
+        toUserMessage(err, 'Could not delete the customer.'),
+        undefined,
+        'error',
+      );
     } finally {
       setIsDeletingCustomer(false);
     }
@@ -624,19 +806,33 @@ export default function CustomersView() {
     if (
       !(await appDialog.confirm({
         title: `Erase ${cust.name}'s details?`,
-        message: 'Their name, phone, email, delivery details and website account are removed for good. Their sales stay, as tax law requires, under "Erased customer".',
+        message:
+          'Their name, phone, email, delivery details and website account are removed for good. Their sales stay, as tax law requires, under "Erased customer".',
         confirmLabel: 'Erase',
         destructive: true,
       }))
-    ) return;
+    )
+      return;
     setIsDeletingCustomer(true);
     try {
       await eraseCustomer(cust.id);
-      useCustomerStore.getState().setCustomers(customers.filter((x) => x.id !== cust.id));
+      useCustomerStore
+        .getState()
+        .setCustomers(customers.filter((x) => x.id !== cust.id));
       if (selectedCustomerId === cust.id) setSelectedCustomerId(null);
-      showToast('Details erased', 'The customer\'s personal details were removed.', undefined, 'success');
+      showToast(
+        'Details erased',
+        "The customer's personal details were removed.",
+        undefined,
+        'success',
+      );
     } catch (err: any) {
-      showToast('Not erased', toUserMessage(err, 'Could not erase the customer\'s details.'), undefined, 'error');
+      showToast(
+        'Not erased',
+        toUserMessage(err, "Could not erase the customer's details."),
+        undefined,
+        'error',
+      );
     } finally {
       setIsDeletingCustomer(false);
     }
@@ -645,13 +841,31 @@ export default function CustomersView() {
   const toggleInvoiceArchived = async (inv: IssuedInvoice) => {
     const archive = !inv.archivedAt;
     const stamp = archive ? new Date().toISOString() : null;
-    setInvoices((list) => list.map((i) => (i.id === inv.id ? { ...i, archivedAt: stamp } : i)));
+    setInvoices((list) =>
+      list.map((i) => (i.id === inv.id ? { ...i, archivedAt: stamp } : i)),
+    );
     try {
       await setInvoiceArchived(inv.id, archive);
-      showToast(archive ? 'Invoice archived' : 'Invoice restored', archive ? `${inv.invoiceNo} is under Archived.` : `${inv.invoiceNo} is back in the list.`, undefined, 'success');
+      showToast(
+        archive ? 'Invoice archived' : 'Invoice restored',
+        archive
+          ? `${inv.invoiceNo} is under Archived.`
+          : `${inv.invoiceNo} is back in the list.`,
+        undefined,
+        'success',
+      );
     } catch (err) {
-      setInvoices((list) => list.map((i) => (i.id === inv.id ? { ...i, archivedAt: inv.archivedAt } : i)));
-      showToast('Invoices', toUserMessage(err, 'Could not change that invoice.'), undefined, 'error');
+      setInvoices((list) =>
+        list.map((i) =>
+          i.id === inv.id ? { ...i, archivedAt: inv.archivedAt } : i,
+        ),
+      );
+      showToast(
+        'Invoices',
+        toUserMessage(err, 'Could not change that invoice.'),
+        undefined,
+        'error',
+      );
     }
   };
 
@@ -666,35 +880,61 @@ export default function CustomersView() {
     try {
       await deleteInvoice(inv.id);
       setInvoices((list) => list.filter((i) => i.id !== inv.id));
-      showToast('Invoice deleted', `${inv.invoiceNo} was deleted.`, undefined, 'success');
+      showToast(
+        'Invoice deleted',
+        `${inv.invoiceNo} was deleted.`,
+        undefined,
+        'success',
+      );
     } catch (err) {
-      showToast('Invoices', toUserMessage(err, 'Could not delete that invoice.'), undefined, 'error');
+      showToast(
+        'Invoices',
+        toUserMessage(err, 'Could not delete that invoice.'),
+        undefined,
+        'error',
+      );
     }
   };
 
   // Groups such as "Owes money" and "Gold" (see customerGroups.ts).
-  const matchesGroup = React.useMemo(() => groupMatcher(groupFilter, messageCtx), [groupFilter, messageCtx]);
+  const matchesGroup = React.useMemo(
+    () => groupMatcher(groupFilter, messageCtx),
+    [groupFilter, messageCtx],
+  );
 
-  const filteredCustomers = customers.filter(c => matchesGroup(c) && (
-    searchMatch(c.name, searchQuery) || 
-    searchMatch(c.phone, searchQuery) ||
-    searchMatch(c.email, searchQuery) ||
-    searchMatch(c.tier, searchQuery)
-  ));
+  const filteredCustomers = customers.filter(
+    (c) =>
+      matchesGroup(c) &&
+      (searchMatch(c.name, searchQuery) ||
+        searchMatch(c.phone, searchQuery) ||
+        searchMatch(c.email, searchQuery) ||
+        searchMatch(c.tier, searchQuery)),
+  );
   // Generate automated debt breakdown text for WhatsApp
   const getDebtBreakdownMessage = (cust: typeof selectedCustomer) => {
-    if (!cust) return "";
-    const debtTx = transactions.filter(t => t.customerId === cust.id && (t.paymentMethod === 'Credit_Debt' || t.paymentMethod === 'Credit'));
-    
-    let itemSummary = "";
+    if (!cust) return '';
+    const debtTx = transactions.filter(
+      (t) =>
+        t.customerId === cust.id &&
+        (t.paymentMethod === 'Credit_Debt' || t.paymentMethod === 'Credit'),
+    );
+
+    let itemSummary = '';
     let totalTax = 0;
     let totalDelivery = 0;
-    const itemMap = new Map<string, { name: string; qty: number; price: number }>();
+    const itemMap = new Map<
+      string,
+      { name: string; qty: number; price: number }
+    >();
 
-    debtTx.forEach(tx => {
-      tx.items.forEach(item => {
+    debtTx.forEach((tx) => {
+      tx.items.forEach((item) => {
         const key = item.product.id;
-        const current = itemMap.get(key) || { name: item.product.name, qty: 0, price: item.product.price };
+        const current = itemMap.get(key) || {
+          name: item.product.name,
+          qty: 0,
+          price: item.product.price,
+        };
         current.qty += item.quantity;
         itemMap.set(key, current);
       });
@@ -705,12 +945,14 @@ export default function CustomersView() {
     });
 
     itemMap.forEach((val) => {
-      itemSummary += `• ${val.name} x ${val.qty} (${formatCurrency(val.price * val.qty)})\n`;
+      itemSummary += `• ${val.name} x ${val.qty} (${formatCurrency(
+        val.price * val.qty,
+      )})\n`;
     });
 
     let msg = `Hi *${getFirstName(cust.name)}*,\n\n`;
     msg += `This is a friendly statement regarding your outstanding balance of *${formatCurrency(
-      cust.debtBalance || 0
+      cust.debtBalance || 0,
     )}* at ${shopName}.\n\n`;
     if (itemSummary) {
       msg += `*Included Products:*\n${itemSummary}\n`;
@@ -733,7 +975,9 @@ export default function CustomersView() {
           <div>
             <h4 className="font-semibold text-sm">No access</h4>
             <p className="text-[11px] text-app-text-muted mt-1 leading-relaxed">
-              Your operator account role (<strong>{currentEmployee?.role || "Guest"}</strong>) can't open customers.
+              Your operator account role (
+              <strong>{currentEmployee?.role || 'Guest'}</strong>) can't open
+              customers.
             </p>
           </div>
         </div>
@@ -757,7 +1001,12 @@ export default function CustomersView() {
       setTimeout(() => setSuccessMsg(''), 3000);
       showToast(done.title, done.text, undefined, 'success');
     } catch (err) {
-      showToast('Not saved', toUserMessage(err, 'That did not go through. Try again.'), undefined, 'error');
+      showToast(
+        'Not saved',
+        toUserMessage(err, 'That did not go through. Try again.'),
+        undefined,
+        'error',
+      );
     } finally {
       setFlag(false);
     }
@@ -770,11 +1019,20 @@ export default function CustomersView() {
       ? 'bg-slate-500/15 text-slate-600 dark:text-slate-300'
       : 'bg-orange-500/15 text-orange-600 dark:text-orange-400';
   const initials = (name: string) =>
-    name.trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('') || '?';
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w.charAt(0).toUpperCase())
+      .join('') || '?';
   const openTab = (tab: typeof activeDetailTab) => {
     setActiveDetailTab(tab);
     setSuccessMsg('');
-    requestAnimationFrame(() => document.getElementById('customer-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    requestAnimationFrame(() =>
+      document
+        .getElementById('customer-tabs')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    );
   };
 
   return (
@@ -789,9 +1047,12 @@ export default function CustomersView() {
         <div className="px-4 pt-4 pb-3 shrink-0 space-y-2.5">
           <div className="flex items-center gap-2">
             <div className="min-w-0 flex-1">
-              <h2 className="text-lg font-semibold text-app-text leading-tight">Customers</h2>
+              <h2 className="text-lg font-semibold text-app-text leading-tight">
+                Customers
+              </h2>
               <span className="text-xs text-app-text-muted">
-                {filteredCustomers.length} {filteredCustomers.length === 1 ? 'customer' : 'customers'}
+                {filteredCustomers.length}{' '}
+                {filteredCustomers.length === 1 ? 'customer' : 'customers'}
               </span>
             </div>
             <button
@@ -836,7 +1097,10 @@ export default function CustomersView() {
         {/* Search and filter */}
         <div className="px-3 pb-3 shrink-0 flex flex-col gap-2">
           <div className="relative">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-app-text-muted" />
+            <Search
+              size={16}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-app-text-muted"
+            />
             <input
               type="search"
               placeholder="Name, phone or account no."
@@ -851,9 +1115,13 @@ export default function CustomersView() {
         <div className="flex-1 min-h-0 overflow-y-auto pb-nav">
           {filteredCustomers.length === 0 ? (
             <div className="px-6 py-16 text-center">
-              <p className="text-sm font-medium text-app-text">No customers found</p>
+              <p className="text-sm font-medium text-app-text">
+                No customers found
+              </p>
               <p className="text-xs text-app-text-muted mt-1">
-                {searchQuery || groupFilter.length ? 'Try another search or group.' : 'Add your first customer with the Add button.'}
+                {searchQuery || groupFilter.length
+                  ? 'Try another search or group.'
+                  : 'Add your first customer with the Add button.'}
               </p>
             </div>
           ) : (
@@ -861,53 +1129,100 @@ export default function CustomersView() {
               {filteredCustomers.map((c) => {
                 const isSelected = selectedCustomerId === c.id;
                 const debt = c.debtBalance || 0;
-                const offline = (c as any).sync_status && (c as any).sync_status !== 'synced';
+                const offline =
+                  (c as any).sync_status && (c as any).sync_status !== 'synced';
                 return (
                   <SwipeRow
                     key={c.id}
                     searchId={`cust-${c.id}`}
                     title={customerName(c.name)}
-                    subtitle={`${c.phone}${debt > 0 ? ` · owes ${formatCurrency(debt)}` : ''}`}
-                    actions={[{ label: 'Delete', icon: <Trash2 size={18} />, tone: 'red', hidden: !canDeleteCustomers, disabled: isDeletingCustomer, onClick: () => removeCustomer(c) }]}
+                    subtitle={`${c.phone}${
+                      debt > 0 ? ` · owes ${formatCurrency(debt)}` : ''
+                    }`}
+                    actions={[
+                      {
+                        label: 'Delete',
+                        icon: <Trash2 size={18} />,
+                        tone: 'red',
+                        hidden: !canDeleteCustomers,
+                        disabled: isDeletingCustomer,
+                        onClick: () => removeCustomer(c),
+                      },
+                    ]}
                     more={[
-                      { label: 'Open', icon: <ChevronRight size={16} />, onClick: () => openCustomer(c.id) },
-                      { label: 'Make invoice', icon: <FileText size={16} />, hidden: !canInvoice || debt <= 0, onClick: () => setInvoiceFor(c) },
-                      { label: 'Delete customer', icon: <Trash2 size={16} />, tone: 'red', hidden: !canDeleteCustomers, disabled: isDeletingCustomer, onClick: () => removeCustomer(c) },
+                      {
+                        label: 'Open',
+                        icon: <ChevronRight size={16} />,
+                        onClick: () => openCustomer(c.id),
+                      },
+                      {
+                        label: 'Make invoice',
+                        icon: <FileText size={16} />,
+                        hidden: !canInvoice || debt <= 0,
+                        onClick: () => setInvoiceFor(c),
+                      },
+                      {
+                        label: 'Delete customer',
+                        icon: <Trash2 size={16} />,
+                        tone: 'red',
+                        hidden: !canDeleteCustomers,
+                        disabled: isDeletingCustomer,
+                        onClick: () => removeCustomer(c),
+                      },
                     ]}
                   >
-                  <button
-                    onClick={() => openCustomer(c.id)}
-                    className={`w-full text-left flex items-center gap-3 px-4 py-3 cursor-pointer ${
-                      isSelected ? 'bg-amber-500/10' : 'hover:bg-app-bg'
-                    }`}
-                  >
-                      <span className={`grid place-items-center size-10 rounded-full shrink-0 text-sm font-semibold ${tierTone(c.tier)}`}>
+                    <button
+                      onClick={() => openCustomer(c.id)}
+                      className={`w-full text-left flex items-center gap-3 px-4 py-3 cursor-pointer ${
+                        isSelected ? 'bg-amber-500/10' : 'hover:bg-app-bg'
+                      }`}
+                    >
+                      <span
+                        className={`grid place-items-center size-10 rounded-full shrink-0 text-sm font-semibold ${tierTone(
+                          c.tier,
+                        )}`}
+                      >
                         {initials(c.name)}
                       </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-1.5 min-w-0">
-                        <span className="text-sm font-medium text-app-text truncate">{customerName(c.name)}</span>
-                        {offline && <span className="shrink-0 size-1.5 rounded-full bg-amber-500" title="Not synced yet" />}
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          <span className="text-sm font-medium text-app-text truncate">
+                            {customerName(c.name)}
+                          </span>
+                          {offline && (
+                            <span
+                              className="shrink-0 size-1.5 rounded-full bg-amber-500"
+                              title="Not synced yet"
+                            />
+                          )}
+                        </span>
+                        <span className="block text-xs text-app-text-muted truncate">
+                          {c.phone}
+                          {c.tier ? ` · ${c.tier}` : ''}
+                        </span>
                       </span>
-                      <span className="block text-xs text-app-text-muted truncate">
-                        {c.phone}
-                        {c.tier ? ` · ${c.tier}` : ''}
+                      <span className="text-right shrink-0">
+                        {debt > 0 ? (
+                          <>
+                            <span className="block text-sm font-semibold text-red-600 dark:text-red-400 tabular-nums">
+                              {formatCurrency(debt)}
+                            </span>
+                            <span className="block text-[11px] text-app-text-muted">
+                              owes
+                            </span>
+                          </>
+                        ) : pointsOn ? (
+                          <>
+                            <span className="block text-sm font-semibold text-app-text tabular-nums">
+                              {(c.loyaltyPoints || 0).toLocaleString()}
+                            </span>
+                            <span className="block text-[11px] text-app-text-muted">
+                              points
+                            </span>
+                          </>
+                        ) : null}
                       </span>
-                    </span>
-                    <span className="text-right shrink-0">
-                      {debt > 0 ? (
-                        <>
-                          <span className="block text-sm font-semibold text-red-600 dark:text-red-400 tabular-nums">{formatCurrency(debt)}</span>
-                          <span className="block text-[11px] text-app-text-muted">owes</span>
-                        </>
-                      ) : pointsOn ? (
-                        <>
-                          <span className="block text-sm font-semibold text-app-text tabular-nums">{(c.loyaltyPoints || 0).toLocaleString()}</span>
-                          <span className="block text-[11px] text-app-text-muted">points</span>
-                        </>
-                      ) : null}
-                    </span>
-                  </button>
+                    </button>
                   </SwipeRow>
                 );
               })}
@@ -944,1115 +1259,1706 @@ export default function CustomersView() {
               >
                 <ArrowLeft size={20} />
               </button>
-              <span className="text-sm font-semibold text-app-text truncate">{customerName(selectedCustomer.name)}</span>
+              <span className="text-sm font-semibold text-app-text truncate">
+                {customerName(selectedCustomer.name)}
+              </span>
             </div>
 
-            <div className={`px-3 pb-nav lg:px-5 lg:pb-6 max-w-5xl mx-auto w-full ${listCollapsed ? 'lg:pt-14' : 'lg:pt-4'}`}>
-            {/* Who they are */}
-            <aside className="bg-app-card rounded-2xl p-3 mb-3 lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-4 lg:items-start">
-              <div className="min-w-0">
-              <div className="flex items-start gap-3">
-                <span className={`grid place-items-center size-10 rounded-full shrink-0 text-sm font-semibold ${tierTone(selectedCustomer.tier)}`}>
-                  {initials(selectedCustomer.name)}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 justify-between flex-wrap">
-                    <h2 className="text-base font-semibold text-app-text truncate">{customerName(selectedCustomer.name)}</h2>
-                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium flex items-center gap-1 ${tierTone(selectedCustomer.tier)}`}>
-                      <Award size={11} />
-                      {selectedCustomer.tier}
+            <div
+              className={`px-3 pb-nav lg:px-5 lg:pb-6 max-w-5xl mx-auto w-full ${
+                listCollapsed ? 'lg:pt-14' : 'lg:pt-4'
+              }`}
+            >
+              {/* Who they are */}
+              <aside className="bg-app-card rounded-2xl p-3 mb-3 lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-4 lg:items-start">
+                <div className="min-w-0">
+                  <div className="flex items-start gap-3">
+                    <span
+                      className={`grid place-items-center size-10 rounded-full shrink-0 text-sm font-semibold ${tierTone(
+                        selectedCustomer.tier,
+                      )}`}
+                    >
+                      {initials(selectedCustomer.name)}
                     </span>
-                  </div>
-                  <p className="text-xs text-app-text-muted mt-0.5">
-                    {selectedCustomer.phone}
-                    {selectedCustomer.accountNumber ? ` · Acc. ${selectedCustomer.accountNumber}` : ''}
-                  </p>
-                  {(() => {
-                    const where = formatLocation({
-                      zoneName: zones.find((z) => z.id === selectedCustomer.deliveryZoneId)?.name,
-                      address: selectedCustomer.deliveryAddress,
-                      building: selectedCustomer.deliveryBuilding,
-                      landmark: selectedCustomer.deliveryLandmark,
-                    });
-                    return where ? (
-                      <p className="flex items-start gap-1 text-xs text-app-text-muted mt-0.5">
-                        <MapPin size={12} className="mt-0.5 shrink-0" /> <span className="min-w-0">{where}</span>
-                      </p>
-                    ) : null;
-                  })()}
-                  {customerGroupLabels(selectedCustomer).length > 0 && (
-                    <div className="flex flex-wrap gap-1 mt-1.5">
-                      {customerGroupLabels(selectedCustomer).map((label) => (
-                        <span key={label} className="px-2 py-0.5 rounded-full bg-app-bg text-[11px] text-app-text-muted">
-                          {label}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 justify-between flex-wrap">
+                        <h2 className="text-base font-semibold text-app-text truncate">
+                          {customerName(selectedCustomer.name)}
+                        </h2>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-medium flex items-center gap-1 ${tierTone(
+                            selectedCustomer.tier,
+                          )}`}
+                        >
+                          <Award size={11} />
+                          {selectedCustomer.tier}
                         </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <button
-                  onClick={() => setSelectedCustomerId(null)}
-                  className="hidden lg:flex p-1.5 rounded-lg text-app-text-muted hover:text-app-text hover:bg-app-bg cursor-pointer"
-                  title="Close"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-
-              {/* Balances */}
-              <div className={`grid ${pointsOn ? 'grid-cols-3' : 'grid-cols-2'} gap-1.5 mt-3`}>
-                {pointsOn && (
-                  <div className="rounded-lg bg-app-bg px-2.5 py-1.5">
-                    <div className="text-[11px] text-app-text-muted">Points</div>
-                    <div className="text-sm font-semibold text-amber-600 dark:text-amber-400 tabular-nums flex items-center gap-1">
-                      <Star size={12} className="fill-current" />
-                      {(selectedCustomer.loyaltyPoints || 0).toLocaleString()}
-                    </div>
-                  </div>
-                )}
-                 <div className={`rounded-lg px-2.5 py-1.5 ${(selectedCustomer.walletBalance || 0) > 0 ? 'bg-emerald-500/10' : 'bg-app-bg'}`}>
-                  <div className="text-[11px] text-app-text-muted">Wallet (KSh)</div>
-                  <div className={`text-sm font-semibold tabular-nums leading-tight break-all ${(selectedCustomer.walletBalance || 0) > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-app-text'}`}>
-                    {(selectedCustomer.walletBalance || 0).toLocaleString('en-KE', { maximumFractionDigits: 2 })}
-                  </div>
-                </div>
-                <div className={`rounded-lg px-2.5 py-1.5 ${(selectedCustomer.debtBalance || 0) > 0 ? 'bg-red-500/10' : 'bg-app-bg'}`}>
-                  <div className="text-[11px] text-app-text-muted">Owes (KSh)</div>
-                  <div className={`text-sm font-semibold tabular-nums leading-tight break-all ${(selectedCustomer.debtBalance || 0) > 0 ? 'text-red-600 dark:text-red-400' : 'text-app-text'}`}>
-                    {(selectedCustomer.debtBalance || 0).toLocaleString('en-KE', { maximumFractionDigits: 2 })}
-                  </div>
-                </div>
-               
-              </div>
-
-              {/* Quick actions: what people come here to do */}
-              <div className="grid grid-cols-4 gap-1.5 mt-2">
-                <a
-                  href={`tel:${selectedCustomer.phone}`}
-                  className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-lg bg-app-bg py-1.5 px-1 text-app-text hover:bg-app-border/50"
-                >
-                  <Phone size={15} />
-                  <span className="text-[11px] font-medium">Call</span>
-                </a>
-                <button onClick={() => openTab('message')} className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-lg bg-app-bg py-1.5 px-1 text-app-text hover:bg-app-border/50 cursor-pointer">
-                  <Send size={15} />
-                  <span className="text-[11px] font-medium">Message</span>
-                </button>
-                <button onClick={() => openTab('money')} className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-lg bg-app-bg py-1.5 px-1 text-app-text hover:bg-app-border/50 cursor-pointer">
-                  <Wallet size={15} />
-                  <span className="text-[11px] font-medium">Pay / top up</span>
-                </button>
-                <button
-                  onClick={() => (canInvoice && (selectedCustomer.debtBalance || 0) > 0 ? setInvoiceFor(selectedCustomer) : openTab('invoice'))}
-                  className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-lg bg-app-bg py-1.5 px-1 text-app-text hover:bg-app-border/50 cursor-pointer"
-                >
-                  <FileText size={15} />
-                  <span className="text-[11px] font-medium">Invoice</span>
-                </button>
-              </div>
-
-              </div>
-              <div className="mt-2 lg:mt-0">
-                <CustomerRewards customer={selectedCustomer} formatCurrency={formatCurrency} />
-                <CustomerReferralCard customer={selectedCustomer} />
-                <CustomerRegularOrders customer={selectedCustomer} />
-              </div>
-            </aside>
-
-            {/* Sections */}
-            <section id="customer-tabs" className="bg-app-card rounded-2xl px-3 pb-4 sm:px-4 scroll-mt-14">
-              {/* Pinned while the section scrolls: under the phone's top bar, at the top on wider screens */}
-              <div className="sticky top-14 lg:top-0 z-10 bg-app-card -mx-3 sm:-mx-4 px-3 sm:px-4 pt-3 mb-3 rounded-t-2xl">
-                <Tabs<typeof activeDetailTab>
-                  tabs={[
-                    { id: 'money', label: 'Money' },
-                    { id: 'invoice', label: 'Invoices' },
-                    { id: 'history', label: 'History' },
-                    { id: 'ledger', label: 'Ledger' },
-                    { id: 'message', label: 'Message' },
-                    { id: 'overview', label: 'Profile' },
-                  ]}
-                  activeTab={activeDetailTab}
-                  onChange={(tab) => {
-                    setActiveDetailTab(tab);
-                    setSuccessMsg('');
-                  }}
-                  className="!pb-2.5"
-                />
-              </div>
-
-              {/* Scrollable Viewport */}
-              <div>
-                {/* MONEY TAB: debt payments, wallet, debt added by hand */}
-                {activeDetailTab === 'money' && (() => {
-                  const debt = selectedCustomer.debtBalance || 0;
-                  const wallet = selectedCustomer.walletBalance || 0;
-                  const amount = adjustAmt;
-                  const cashier = currentEmployee?.name || 'System';
-                  const card = 'rounded-2xl ring-1 ring-app-border p-4';
-                  const action = 'w-full py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
-                  return (
-                    <div className="flex flex-col gap-3">
-                      <div className="rounded-2xl bg-app-bg p-4">
-                        <label htmlFor="money-amount" className="block text-xs font-medium text-app-text-muted mb-1">Amount (KSh)</label>
-                        <NumberInput
-                          id="money-amount"
-                          min={0}
-                          placeholder="0"
-                          value={amount === 0 ? '' : amount}
-                          onChange={(v) => setAdjustAmt(Math.max(0, (v ?? NaN) || 0))}
-                          className="w-full" inputClassName="font-semibold tabular-nums"
-                        />
-                        <label htmlFor="money-note" className="block text-xs font-medium text-app-text-muted mt-3 mb-1">Note (optional)</label>
-                        <input
-                          id="money-note"
-                          type="text"
-                          value={adjustNote}
-                          onChange={(e) => setAdjustNote(e.target.value)}
-                          placeholder="M-Pesa code, reason…"
-                          className="w-full bg-app-card rounded-xl px-3 py-2.5 text-sm text-app-text focus:outline-none focus:ring-2 focus:ring-amber-500"
-                        />
                       </div>
-
-                      <div className="grid gap-3 lg:grid-cols-2">
-                        <div className={card}>
-                          <div className="flex items-baseline justify-between gap-2">
-                            <h4 className="text-sm font-semibold">Debt payment</h4>
-                            <span className={`text-sm font-semibold tabular-nums ${debt > 0 ? 'text-red-600 dark:text-red-400' : 'text-app-text-muted'}`}>Owes {formatCurrency(debt)}</span>
-                          </div>
-                          <p className="text-xs text-app-text-muted mt-0.5">Money paid towards what they owe.</p>
-                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3" role="radiogroup" aria-label="Paid by">
-                            {payMethods.map((m) => (
-                              <button
-                                key={m}
-                                type="button"
-                                role="radio"
-                                aria-checked={payMethod === m}
-                                onClick={() => setPayMethod(m)}
-                                className={`py-2 rounded-xl text-sm font-medium cursor-pointer ring-1 ${payMethod === m ? 'bg-amber-500/10 ring-amber-500 text-amber-700 dark:text-amber-400' : 'ring-app-border text-app-text-muted'}`}
+                      <p className="text-xs text-app-text-muted mt-0.5">
+                        {selectedCustomer.phone}
+                        {selectedCustomer.accountNumber
+                          ? ` · Acc. ${selectedCustomer.accountNumber}`
+                          : ''}
+                      </p>
+                      {(() => {
+                        const where = formatLocation({
+                          zoneName: zones.find(
+                            (z) => z.id === selectedCustomer.deliveryZoneId,
+                          )?.name,
+                          address: selectedCustomer.deliveryAddress,
+                          building: selectedCustomer.deliveryBuilding,
+                          landmark: selectedCustomer.deliveryLandmark,
+                        });
+                        return where ? (
+                          <p className="flex items-start gap-1 text-xs text-app-text-muted mt-0.5">
+                            <MapPin size={12} className="mt-0.5 shrink-0" />{' '}
+                            <span className="min-w-0">{where}</span>
+                          </p>
+                        ) : null;
+                      })()}
+                      {customerGroupLabels(selectedCustomer).length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-1.5">
+                          {customerGroupLabels(selectedCustomer).map(
+                            (label) => (
+                              <span
+                                key={label}
+                                className="px-2 py-0.5 rounded-full bg-app-bg text-[11px] text-app-text-muted"
                               >
-                                {m}
-                              </button>
-                            ))}
-                          </div>
-                          {promptProviders.length > 0 && (
-                            <button
-                              type="button"
-                              onClick={() => openPaymentPrompt({ customerId: selectedCustomer.id, phone: selectedCustomer.phone, amount: amount > 0 ? amount : debt, provider: payMethod === 'Airtel Money' ? 'airtel' : payMethod === 'M-Pesa' ? 'mpesa' : undefined })}
-                              className="mt-2 mr-3 text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
-                            >
-                              Send a payment prompt to their phone →
-                            </button>
+                                {label}
+                              </span>
+                            ),
                           )}
-                          {debt > 0 && amount !== debt && (
-                            <button type="button" onClick={() => setAdjustAmt(debt)} className="mt-2 text-xs font-medium text-amber-600 dark:text-amber-400 hover:underline cursor-pointer">
-                              Pay all {formatCurrency(debt)}
-                            </button>
-                          )}
-                          {amount > debt && debt > 0 && <p className="mt-2 text-xs text-red-600 dark:text-red-400">That is more than they owe.</p>}
-                          <button
-                            type="button"
-                            disabled={amount <= 0 || debt <= 0 || amount > debt || isPayingDebt}
-                            onClick={() =>
-                              runMoney(setIsPayingDebt, () => payCustomerDebt(selectedCustomer.id, amount, payMethod, cashier, adjustNote, `pay-${Date.now()}`), {
-                                banner: 'Payment recorded.',
-                                title: 'Payment recorded',
-                                text: `${formatCurrency(amount)} by ${payMethod} from ${selectedCustomer.name}.`,
-                              })
-                            }
-                            className={`${action} mt-3 bg-emerald-600 hover:bg-emerald-700 text-white`}
-                          >
-                            {isPayingDebt ? <RefreshCw size={15} className="animate-spin" /> : <Check size={15} />} Record payment
-                          </button>
                         </div>
-
-                        <div className={card}>
-                          <div className="flex items-baseline justify-between gap-2">
-                            <h4 className="text-sm font-semibold">Wallet</h4>
-                            <span className="text-sm font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">{formatCurrency(wallet)}</span>
-                          </div>
-                          <p className="text-xs text-app-text-muted mt-0.5">Money kept for their next purchases.</p>
-                          <div className="grid grid-cols-2 gap-2 mt-3">
-                            <button
-                              type="button"
-                              disabled={amount <= 0 || isDepositingWallet}
-                              onClick={() =>
-                                runMoney(setIsDepositingWallet, () => depositCustomerWallet(selectedCustomer.id, amount, cashier, adjustNote, `dep-${Date.now()}`), {
-                                  banner: 'Added to the wallet.',
-                                  title: 'Wallet topped up',
-                                  text: `${formatCurrency(amount)} added for ${selectedCustomer.name}.`,
-                                })
-                              }
-                              className={`${action} bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20`}
-                            >
-                              {isDepositingWallet ? <RefreshCw size={15} className="animate-spin" /> : null} Add
-                            </button>
-                            <button
-                              type="button"
-                              disabled={amount <= 0 || wallet < amount || isSpendingWallet}
-                              onClick={() =>
-                                runMoney(setIsSpendingWallet, () => spendCustomerWallet(selectedCustomer.id, amount, cashier, adjustNote, `spend-${Date.now()}`), {
-                                  banner: 'Taken from the wallet.',
-                                  title: 'Wallet used',
-                                  text: `${formatCurrency(amount)} used from ${selectedCustomer.name}'s wallet.`,
-                                })
-                              }
-                              className={`${action} bg-app-bg hover:bg-app-border/50 text-app-text`}
-                            >
-                              {isSpendingWallet ? <RefreshCw size={15} className="animate-spin" /> : null} Use
-                            </button>
-                          </div>
-                          {amount > wallet && amount > 0 && <p className="mt-2 text-xs text-app-text-muted">The wallet has less than this, so it can only be added.</p>}
-                        </div>
-                      </div>
-
-                      <div className={card}>
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                          <div className="min-w-0 flex-1">
-                            <h4 className="text-sm font-semibold">Add to their debt</h4>
-                            <p className="text-xs text-app-text-muted mt-0.5">For an old balance owed outside a sale.</p>
-                          </div>
-                          <button
-                            type="button"
-                            disabled={amount <= 0 || isAddingDebt}
-                            onClick={() =>
-                              runMoney(setIsAddingDebt, () => adjustCustomerDebt(selectedCustomer.id, amount, 'add', cashier, adjustNote, `debt-${Date.now()}`), {
-                                banner: 'Added to their debt.',
-                                title: 'Debt added',
-                                text: `${formatCurrency(amount)} added to what ${selectedCustomer.name} owes.`,
-                              })
-                            }
-                            className={`${action} sm:w-auto sm:px-4 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20`}
-                          >
-                            {isAddingDebt ? <RefreshCw size={15} className="animate-spin" /> : null} Add to debt
-                          </button>
-                        </div>
-                      </div>
+                      )}
                     </div>
-                  );
-                })()}
-
-                {/* 1. OVERVIEW & PROFILE TAB */}
-                {activeDetailTab === 'overview' && (
-                  <div className="flex flex-col gap-4 text-xs">
-                    {/* Basic Info editing */}
-                    <div className="flex flex-col gap-3 bg-app-bg p-4 border border-app-border rounded-2xl">
-                      <h4 className="text-sm font-semibold text-app-text">
-                        Details
-                      </h4>
-
-                      <CustomerDetailsFields value={editDetails} onChange={setEditDetails} errors={editErrors} zones={zones} />
-
-                      <CustomerGroupFields
-                        values={editGroups}
-                        onChange={(key, value) => setEditGroups((prev) => ({ ...prev, [key]: value }))}
-                      />
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div className="flex flex-col gap-1">
-                          <label className="text-xs font-medium text-app-text-muted">
-                            Points
-                          </label>
-                          <NumberInput
-                            value={editPoints}
-                            disabled={!canAdjustPoints}
-                            onChange={(v) =>
-                              setEditPoints((v == null ? NaN : Math.trunc(v)) || 0)
-                            }
-                            className="" inputClassName="tabular-nums"
-                          />
-                        </div>
-
-                        <div className="flex flex-col gap-1">
-                          <label className="text-xs font-medium text-app-text-muted">
-                            Tier
-                          </label>
-                          <SearchableDropdown
-                            items={[
-                              { id: 'Bronze', label: 'Bronze Tier Club' },
-                              { id: 'Silver', label: 'Silver Tier Club' },
-                              { id: 'Gold', label: 'Gold Tier Club' },
-                            ]}
-                            selectedValue={editTier}
-                            onChange={(val) => setEditTier(val as any)}
-                            placeholder="Select badge..."
-                          />
-                        </div>
-                      </div>
-
-                <div className="flex flex-col gap-1">
-                        <label className="text-xs font-medium text-app-text-muted">
-                          Notes
-                        </label>
-                        <textarea
-                          rows={3}
-                          value={editDescription}
-                          onChange={(e) => setEditDescription(e.target.value)}
-                          className="bg-app-card border border-app-border rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:border-amber-500 font-sans font-medium"
-                          placeholder="Add customer descriptions or notes..."
-                        />
-                      </div>
-
-                      <button
-                        type="button"
-                        disabled={isSavingProfile}
-                        onClick={async () => {
-                          const errs = checkDetails(editDetails);
-                          setEditErrors(errs);
-                          if (Object.keys(errs).length) return;
-                          setIsSavingProfile(true);
-                          try {
-                            await updateCustomer({
-                              ...selectedCustomer,
-                              ...detailsToCustomer(editDetails),
-                              tier: editTier,
-                              loyaltyPoints: editPoints,
-                              description: editDescription,
-                              ...editGroups,
-                            });
-                            playSfx('save');
-                            showToast('Saved', editDetails.name.trim(), undefined, 'success');
-                          } catch (err: any) {
-                            showToast(
-                              'Not saved',
-                              toUserMessage(err, "Could not save the customer."),
-                              undefined,
-                              'error',
-                            );
-                          } finally {
-                            setIsSavingProfile(false);
-                          }
-                        }}
-                        className="w-full mt-2.5 py-2.5 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-semibold rounded-xl text-sm transition cursor-pointer flex items-center justify-center gap-1.5"
-                      >
-                        {isSavingProfile ? (
-                          <>
-                            <RefreshCw size={13} className="animate-spin" />
-                            <span>Saving…</span>
-                          </>
-                        ) : (
-                          'Save changes'
-                        )}
-                      </button>
-                    </div>
-
-                    {/* Dangerous Action: Delete Profile */}
-                    {canDeleteCustomers && (
-                      <div className="bg-red-500/5 p-4 border border-red-500/15 rounded-2xl flex flex-col gap-2 mt-2">
-                        <div>
-                          <h4 className="text-[10px] font-semibold text-red-500 font-display">
-                            Delete customer
-                          </h4>
-                          <p className="text-[11px] text-app-text-muted mt-0.5 font-bold">
-                            Points, wallet and history are lost.
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          disabled={isDeletingCustomer}
-                          onClick={() => removeCustomer(selectedCustomer)}
-                          className="w-full py-2 bg-red-500 hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-1 transition cursor-pointer"
-                        >
-                          {isDeletingCustomer ? (
-                            <>
-                              <RefreshCw size={13} className="animate-spin" />
-                              <span>Deleting…</span>
-                            </>
-                          ) : (
-                            <>
-                              <Trash2 size={13} />
-                              <span>Delete customer</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    )}
-
-                    {/* The customer asks for their data to be erased (Data Protection Act 2019) */}
-                    {canEraseCustomers && (
-                      <div className="bg-red-500/5 p-4 border border-red-500/15 rounded-2xl flex flex-col gap-2">
-                        <div>
-                          <h4 className="text-sm font-semibold text-red-500">Erase personal details</h4>
-                          <p className="text-xs text-app-text-muted mt-0.5">
-                            When the customer asks. Sales are kept for tax. Settle debt and wallet first.
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          disabled={isDeletingCustomer}
-                          onClick={() => erasePersonalDetails(selectedCustomer)}
-                          className="w-full py-2 border border-red-500 text-red-500 hover:bg-red-500/10 disabled:opacity-50 disabled:cursor-not-allowed font-semibold rounded-xl text-xs flex items-center justify-center gap-1 transition cursor-pointer"
-                        >
-                          <Trash2 size={13} />
-                          <span>Erase personal details</span>
-                        </button>
-                      </div>
-                    )}
+                    <button
+                      onClick={() => setSelectedCustomerId(null)}
+                      className="hidden lg:flex p-1.5 rounded-lg text-app-text-muted hover:text-app-text hover:bg-app-bg cursor-pointer"
+                      title="Close"
+                    >
+                      <X size={16} />
+                    </button>
                   </div>
-                )}
 
-                {/* 5. CUSTOMER LEDGER TAB */}
-                {activeDetailTab === 'ledger' && (
-                  <div className="flex flex-col gap-2.5 text-xs">
-                    <div className="flex items-center justify-between border-b border-app-border/40 pb-1.5 mb-1">
-                      <h4 className="text-sm font-semibold text-app-text">
-                        Wallet and debt record
-                      </h4>
-                      <button
-                        onClick={async () => {
-                          setLoadingLedger(true);
-                          try {
-                            const entries =
-                              await SupabaseService.fetchCustomerLedger(
-                                selectedCustomer.id,
-                              );
-                            setLedgerEntries(entries);
-                          } finally {
-                            setLoadingLedger(false);
-                          }
-                        }}
-                        className="text-[11px] font-semibold text-amber-500 hover:underline transition cursor-pointer"
+                  {/* Balances */}
+                  <div
+                    className={`grid ${
+                      pointsOn ? 'grid-cols-3' : 'grid-cols-2'
+                    } gap-1.5 mt-3`}
+                  >
+                    <div
+                      className={`rounded-lg px-2.5 py-1.5 ${
+                        (selectedCustomer.walletBalance || 0) > 0
+                          ? 'bg-emerald-500/10'
+                          : 'bg-app-bg'
+                      }`}
+                    >
+                      <div className="text-[11px] text-app-text-muted">
+                        Wallet (KSh)
+                      </div>
+                      <div
+                        className={`text-sm font-semibold tabular-nums leading-tight break-all ${
+                          (selectedCustomer.walletBalance || 0) > 0
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-app-text'
+                        }`}
                       >
-                        Refresh
-                      </button>
+                        {(selectedCustomer.walletBalance || 0).toLocaleString(
+                          'en-KE',
+                          { maximumFractionDigits: 2 },
+                        )}
+                      </div>
                     </div>
-
-                    {loadingLedger ? (
-                      <div className="py-8 text-center text-xs text-app-text-muted font-bold flex items-center justify-center gap-2">
-                        <RefreshCw
-                          size={12}
-                          className="animate-spin text-amber-500"
-                        />
-                        <span>Loading ledger history...</span>
+                    {pointsOn && (
+                      <div className="rounded-lg bg-app-bg px-2.5 py-1.5">
+                        <div className="text-[11px] text-app-text-muted">
+                          Points
+                        </div>
+                        <div className="text-sm font-semibold text-amber-600 dark:text-amber-400 tabular-nums flex items-center gap-1">
+                          <Star size={12} className="fill-current" />
+                          {(
+                            selectedCustomer.loyaltyPoints || 0
+                          ).toLocaleString()}
+                        </div>
                       </div>
-                    ) : ledgerEntries.length === 0 ? (
-                      <div className="p-8 text-center text-xs text-app-text-muted bg-app-bg border border-app-border rounded-2xl font-bold">
-                        No ledger transactions recorded yet for this customer.
+                    )}
+                    <div
+                      className={`rounded-lg px-2.5 py-1.5 ${
+                        (selectedCustomer.debtBalance || 0) > 0
+                          ? 'bg-red-500/10'
+                          : 'bg-app-bg'
+                      }`}
+                    >
+                      <div className="text-[11px] text-app-text-muted">
+                        Owes (KSh)
                       </div>
-                    ) : (
-                      <div className="flex flex-col gap-2">
-                        {ledgerEntries.map((entry) => {
-                          let typeLabel = entry.type;
-                          let typeColor = 'text-app-text';
-                          let amountSign = '';
+                      <div
+                        className={`text-sm font-semibold tabular-nums leading-tight break-all ${
+                          (selectedCustomer.debtBalance || 0) > 0
+                            ? 'text-red-600 dark:text-red-400'
+                            : 'text-app-text'
+                        }`}
+                      >
+                        {(selectedCustomer.debtBalance || 0).toLocaleString(
+                          'en-KE',
+                          { maximumFractionDigits: 2 },
+                        )}
+                      </div>
+                    </div>
+                  </div>
 
-                          switch (entry.type) {
-                            case 'wallet_topup':
-                              typeLabel = 'Wallet Top-up';
-                              typeColor = 'text-emerald-500';
-                              amountSign = '+';
-                              break;
-                            case 'wallet_usage':
-                              typeLabel = 'Wallet Spending';
-                              typeColor = 'text-amber-500';
-                              amountSign = '-';
-                              break;
-                            case 'debt_creation':
-                              typeLabel = 'Debt Incurred';
-                              typeColor = 'text-red-500';
-                              amountSign = '+';
-                              break;
-                            case 'debt_payment':
-                              typeLabel = 'Debt Payment';
-                              typeColor = 'text-emerald-500';
-                              amountSign = '-';
-                              break;
-                            case 'debt_adjustment':
-                              typeLabel = 'Debt Adjustment';
-                              typeColor = 'text-blue-500';
-                              break;
-                            case 'refund':
-                              typeLabel = 'Refund';
-                              typeColor = 'text-purple-500';
-                              amountSign = '+';
-                              break;
-                            case 'referral_reward':
-                              typeLabel = 'Referral Reward';
-                              typeColor = 'text-emerald-500';
-                              amountSign = '+';
-                              break;
-                            case 'referral_reversal':
-                              typeLabel = 'Referral Reward Taken Back';
-                              typeColor = 'text-red-500';
-                              amountSign = '-';
-                              break;
-                          }
+                  {/* Quick actions: what people come here to do */}
+                  <div className="grid grid-cols-4 gap-1.5 mt-2">
+                    <a
+                      href={`tel:${selectedCustomer.phone}`}
+                      className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-lg bg-app-bg py-1.5 px-1 text-app-text hover:bg-app-border/50"
+                    >
+                      <Phone size={15} />
+                      <span className="text-[11px] font-medium">Call</span>
+                    </a>
+                    <button
+                      onClick={() => openTab('message')}
+                      className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-lg bg-app-bg py-1.5 px-1 text-app-text hover:bg-app-border/50 cursor-pointer"
+                    >
+                      <Send size={15} />
+                      <span className="text-[11px] font-medium">Message</span>
+                    </button>
+                    <button
+                      onClick={() => openTab('money')}
+                      className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-lg bg-app-bg py-1.5 px-1 text-app-text hover:bg-app-border/50 cursor-pointer"
+                    >
+                      <Wallet size={15} />
+                      <span className="text-[11px] font-medium">
+                        Pay / top up
+                      </span>
+                    </button>
+                    <button
+                      onClick={() =>
+                        canInvoice && (selectedCustomer.debtBalance || 0) > 0
+                          ? setInvoiceFor(selectedCustomer)
+                          : openTab('invoice')
+                      }
+                      className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-lg bg-app-bg py-1.5 px-1 text-app-text hover:bg-app-border/50 cursor-pointer"
+                    >
+                      <FileText size={15} />
+                      <span className="text-[11px] font-medium">Invoice</span>
+                    </button>
+                  </div>
+                </div>
+                <div className="mt-2 lg:mt-0">
+                  <CustomerRewards
+                    customer={selectedCustomer}
+                    formatCurrency={formatCurrency}
+                  />
+                  <CustomerReferralCard customer={selectedCustomer} />
+                  <CustomerRegularOrders customer={selectedCustomer} />
+                </div>
+              </aside>
 
-                          return (
-                            <div
-                              key={entry.id}
-                              className="bg-app-bg p-3 border border-app-border rounded-2xl flex flex-col gap-1 shadow-xs"
+              {/* Sections */}
+              <section
+                id="customer-tabs"
+                className="bg-app-card rounded-2xl px-3 pb-4 sm:px-4 scroll-mt-14"
+              >
+                {/* Pinned while the section scrolls: under the phone's top bar, at the top on wider screens */}
+                <div className="sticky top-14 lg:top-0 z-10 bg-app-card -mx-3 sm:-mx-4 px-3 sm:px-4 pt-3 mb-3 rounded-t-2xl">
+                  <Tabs<typeof activeDetailTab>
+                    tabs={[
+                      { id: 'overview', label: 'Profile' },
+                      { id: 'ledger', label: 'Ledger' },
+                      { id: 'history', label: 'History' },
+                    ]}
+                    activeTab={activeDetailTab}
+                    onChange={(tab) => {
+                      setActiveDetailTab(tab);
+                      setSuccessMsg('');
+                    }}
+                    className="!pb-2.5"
+                  />
+                </div>
+
+                {/* Scrollable Viewport */}
+                <div>
+                  {/* MONEY TAB: debt payments, wallet, debt added by hand */}
+                  {activeDetailTab === 'money' &&
+                    (() => {
+                      const debt = selectedCustomer.debtBalance || 0;
+                      const wallet = selectedCustomer.walletBalance || 0;
+                      const amount = adjustAmt;
+                      const cashier = currentEmployee?.name || 'System';
+                      const card = 'rounded-2xl ring-1 ring-app-border p-4';
+                      const action =
+                        'w-full py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
+                      return (
+                        <div className="flex flex-col gap-3">
+                          <div className="rounded-2xl bg-app-bg p-4">
+                            <label
+                              htmlFor="money-amount"
+                              className="block text-xs font-medium text-app-text-muted mb-1"
                             >
-                              <div className="flex justify-between items-center text-[10.5px]">
-                                <span className={`font-semibold ${typeColor}`}>
-                                  {typeLabel}
-                                </span>
-                                <span className="text-app-text-muted text-[11px] font-bold">
-                                  {entry.created_at
-                                    ? new Date(
-                                        entry.created_at,
-                                      ).toLocaleString()
-                                    : ''}
-                                </span>
-                              </div>
+                              Amount (KSh)
+                            </label>
+                            <NumberInput
+                              id="money-amount"
+                              min={0}
+                              placeholder="0"
+                              value={amount === 0 ? '' : amount}
+                              onChange={(v) =>
+                                setAdjustAmt(Math.max(0, (v ?? NaN) || 0))
+                              }
+                              className="w-full"
+                              inputClassName="font-semibold tabular-nums"
+                            />
+                            <label
+                              htmlFor="money-note"
+                              className="block text-xs font-medium text-app-text-muted mt-3 mb-1"
+                            >
+                              Note (optional)
+                            </label>
+                            <input
+                              id="money-note"
+                              type="text"
+                              value={adjustNote}
+                              onChange={(e) => setAdjustNote(e.target.value)}
+                              placeholder="M-Pesa code, reason…"
+                              className="w-full bg-app-card rounded-xl px-3 py-2.5 text-sm text-app-text focus:outline-none focus:ring-2 focus:ring-amber-500"
+                            />
+                          </div>
 
-                              <div className="flex justify-between items-center font-bold text-xs mt-1">
-                                <span className="text-app-text-muted">
-                                  Amount:
-                                </span>
+                          <div className="grid gap-3 lg:grid-cols-2">
+                            <div className={card}>
+                              <div className="flex items-baseline justify-between gap-2">
+                                <h4 className="text-sm font-semibold">
+                                  Debt payment
+                                </h4>
                                 <span
-                                  className={`font-mono font-semibold ${typeColor}`}
+                                  className={`text-sm font-semibold tabular-nums ${
+                                    debt > 0
+                                      ? 'text-red-600 dark:text-red-400'
+                                      : 'text-app-text-muted'
+                                  }`}
                                 >
-                                  {amountSign}KSh{' '}
-                                  {moneyNumber(entry.amount)}
+                                  Owes {formatCurrency(debt)}
                                 </span>
                               </div>
-
-                              <div className="grid grid-cols-2 gap-2 text-[10px] text-app-text-muted border-t border-app-border/40 pt-1.5 mt-1 font-bold">
-                                <div>
-                                  Wallet: KSh{' '}
-                                  {moneyNumber(entry.walletBalance)}
-                                </div>
-                                <div className="text-right">
-                                  Debt: {formatCurrency(entry.debtBalance)}
-                                </div>
+                              <p className="text-xs text-app-text-muted mt-0.5">
+                                Money paid towards what they owe.
+                              </p>
+                              <div
+                                className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3"
+                                role="radiogroup"
+                                aria-label="Paid by"
+                              >
+                                {payMethods.map((m) => (
+                                  <button
+                                    key={m}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={payMethod === m}
+                                    onClick={() => setPayMethod(m)}
+                                    className={`py-2 rounded-xl text-sm font-medium cursor-pointer ring-1 ${
+                                      payMethod === m
+                                        ? 'bg-amber-500/10 ring-amber-500 text-amber-700 dark:text-amber-400'
+                                        : 'ring-app-border text-app-text-muted'
+                                    }`}
+                                  >
+                                    {m}
+                                  </button>
+                                ))}
                               </div>
-
-                              {entry.note && (
-                                <div className="text-[10px] text-app-text-muted bg-app-card border border-app-border/40 p-1.5 rounded-lg mt-1 font-medium italic">
-                                  Note: {entry.note}
-                                </div>
+                              {promptProviders.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openPaymentPrompt({
+                                      customerId: selectedCustomer.id,
+                                      phone: selectedCustomer.phone,
+                                      amount: amount > 0 ? amount : debt,
+                                    })
+                                  }
+                                  className="mt-2 mr-3 text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                                >
+                                  Send a payment prompt to their phone →
+                                </button>
                               )}
-                              {entry.recordedBy && (
-                                <div className="text-[11px] text-app-text-muted text-right font-bold mt-0.5">
-                                  Recorded By: {entry.recordedBy}
-                                </div>
+                              {debt > 0 && amount !== debt && (
+                                <button
+                                  type="button"
+                                  onClick={() => setAdjustAmt(debt)}
+                                  className="mt-2 text-xs font-medium text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                                >
+                                  Pay all {formatCurrency(debt)}
+                                </button>
+                              )}
+                              {amount > debt && debt > 0 && (
+                                <p className="mt-2 text-xs text-red-600 dark:text-red-400">
+                                  That is more than they owe.
+                                </p>
+                              )}
+                              <button
+                                type="button"
+                                disabled={
+                                  amount <= 0 ||
+                                  debt <= 0 ||
+                                  amount > debt ||
+                                  isPayingDebt
+                                }
+                                onClick={() =>
+                                  runMoney(
+                                    setIsPayingDebt,
+                                    () =>
+                                      payCustomerDebt(
+                                        selectedCustomer.id,
+                                        amount,
+                                        payMethod,
+                                        cashier,
+                                        adjustNote,
+                                        `pay-${Date.now()}`,
+                                      ),
+                                    {
+                                      banner: 'Payment recorded.',
+                                      title: 'Payment recorded',
+                                      text: `${formatCurrency(
+                                        amount,
+                                      )} by ${payMethod} from ${
+                                        selectedCustomer.name
+                                      }.`,
+                                    },
+                                  )
+                                }
+                                className={`${action} mt-3 bg-emerald-600 hover:bg-emerald-700 text-white`}
+                              >
+                                {isPayingDebt ? (
+                                  <RefreshCw
+                                    size={15}
+                                    className="animate-spin"
+                                  />
+                                ) : (
+                                  <Check size={15} />
+                                )}{' '}
+                                Record payment
+                              </button>
+                            </div>
+
+                            <div className={card}>
+                              <div className="flex items-baseline justify-between gap-2">
+                                <h4 className="text-sm font-semibold">
+                                  Wallet
+                                </h4>
+                                <span className="text-sm font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                                  {formatCurrency(wallet)}
+                                </span>
+                              </div>
+                              <p className="text-xs text-app-text-muted mt-0.5">
+                                Money kept for their next purchases.
+                              </p>
+                              <div className="grid grid-cols-2 gap-2 mt-3">
+                                <button
+                                  type="button"
+                                  disabled={amount <= 0 || isDepositingWallet}
+                                  onClick={() =>
+                                    runMoney(
+                                      setIsDepositingWallet,
+                                      () =>
+                                        depositCustomerWallet(
+                                          selectedCustomer.id,
+                                          amount,
+                                          cashier,
+                                          adjustNote,
+                                          `dep-${Date.now()}`,
+                                        ),
+                                      {
+                                        banner: 'Added to the wallet.',
+                                        title: 'Wallet topped up',
+                                        text: `${formatCurrency(
+                                          amount,
+                                        )} added for ${selectedCustomer.name}.`,
+                                      },
+                                    )
+                                  }
+                                  className={`${action} bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20`}
+                                >
+                                  {isDepositingWallet ? (
+                                    <RefreshCw
+                                      size={15}
+                                      className="animate-spin"
+                                    />
+                                  ) : null}{' '}
+                                  Add
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={
+                                    amount <= 0 ||
+                                    wallet < amount ||
+                                    isSpendingWallet
+                                  }
+                                  onClick={() =>
+                                    runMoney(
+                                      setIsSpendingWallet,
+                                      () =>
+                                        spendCustomerWallet(
+                                          selectedCustomer.id,
+                                          amount,
+                                          cashier,
+                                          adjustNote,
+                                          `spend-${Date.now()}`,
+                                        ),
+                                      {
+                                        banner: 'Taken from the wallet.',
+                                        title: 'Wallet used',
+                                        text: `${formatCurrency(
+                                          amount,
+                                        )} used from ${
+                                          selectedCustomer.name
+                                        }'s wallet.`,
+                                      },
+                                    )
+                                  }
+                                  className={`${action} bg-app-bg hover:bg-app-border/50 text-app-text`}
+                                >
+                                  {isSpendingWallet ? (
+                                    <RefreshCw
+                                      size={15}
+                                      className="animate-spin"
+                                    />
+                                  ) : null}{' '}
+                                  Use
+                                </button>
+                              </div>
+                              {amount > wallet && amount > 0 && (
+                                <p className="mt-2 text-xs text-app-text-muted">
+                                  The wallet has less than this, so it can only
+                                  be added.
+                                </p>
                               )}
                             </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                )}
+                          </div>
 
-                {/* 2. CUSTOMER HISTORY & EVENT LOG TAB */}
-                {activeDetailTab === 'history' && (
-                  <div className="flex flex-col gap-4 text-xs">
-                    {/* Summary Metric Header */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                      <div className="bg-app-bg p-3 border border-app-border rounded-2xl flex flex-col gap-1">
-                        <span className="text-xs text-app-text-muted">Total Sales Done</span>
-                        <span className="text-sm font-semibold font-mono text-amber-500">{formatCurrency(historyStats.totalSalesAmt)}</span>
-                        <span className="text-[11px] font-semibold text-app-text-muted">{historyStats.salesCount} transaction{historyStats.salesCount === 1 ? '' : 's'}</span>
+                          <div className={card}>
+                            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                              <div className="min-w-0 flex-1">
+                                <h4 className="text-sm font-semibold">
+                                  Add to their debt
+                                </h4>
+                                <p className="text-xs text-app-text-muted mt-0.5">
+                                  For an old balance owed outside a sale.
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                disabled={amount <= 0 || isAddingDebt}
+                                onClick={() =>
+                                  runMoney(
+                                    setIsAddingDebt,
+                                    () =>
+                                      adjustCustomerDebt(
+                                        selectedCustomer.id,
+                                        amount,
+                                        'add',
+                                        cashier,
+                                        adjustNote,
+                                        `debt-${Date.now()}`,
+                                      ),
+                                    {
+                                      banner: 'Added to their debt.',
+                                      title: 'Debt added',
+                                      text: `${formatCurrency(
+                                        amount,
+                                      )} added to what ${
+                                        selectedCustomer.name
+                                      } owes.`,
+                                    },
+                                  )
+                                }
+                                className={`${action} sm:w-auto sm:px-4 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20`}
+                              >
+                                {isAddingDebt ? (
+                                  <RefreshCw
+                                    size={15}
+                                    className="animate-spin"
+                                  />
+                                ) : null}{' '}
+                                Add to debt
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })()}
+
+                  {/* 1. OVERVIEW & PROFILE TAB */}
+                  {activeDetailTab === 'overview' && (
+                    <div className="flex flex-col gap-4 text-xs">
+                      {/* Basic Info editing */}
+                      <div className="flex flex-col gap-3 bg-app-bg p-4 border border-app-border rounded-2xl">
+                        <h4 className="text-sm font-semibold text-app-text">
+                          Details
+                        </h4>
+
+                        <CustomerDetailsFields
+                          value={editDetails}
+                          onChange={setEditDetails}
+                          errors={editErrors}
+                          zones={zones}
+                        />
+
+                        <CustomerGroupFields
+                          values={editGroups}
+                          onChange={(key, value) =>
+                            setEditGroups((prev) => ({ ...prev, [key]: value }))
+                          }
+                        />
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="flex flex-col gap-1">
+                            <label className="text-xs font-medium text-app-text-muted">
+                              Points
+                            </label>
+                            <NumberInput
+                              value={editPoints}
+                              disabled={!canAdjustPoints}
+                              onChange={(v) =>
+                                setEditPoints(
+                                  (v == null ? NaN : Math.trunc(v)) || 0,
+                                )
+                              }
+                              className=""
+                              inputClassName="tabular-nums"
+                            />
+                          </div>
+
+                          <div className="flex flex-col gap-1">
+                            <label className="text-xs font-medium text-app-text-muted">
+                              Tier
+                            </label>
+                            <SearchableDropdown
+                              items={[
+                                { id: 'Bronze', label: 'Bronze Tier Club' },
+                                { id: 'Silver', label: 'Silver Tier Club' },
+                                { id: 'Gold', label: 'Gold Tier Club' },
+                              ]}
+                              selectedValue={editTier}
+                              onChange={(val) => setEditTier(val as any)}
+                              placeholder="Select badge..."
+                            />
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col gap-1">
+                          <label className="text-xs font-medium text-app-text-muted">
+                            Notes
+                          </label>
+                          <textarea
+                            rows={3}
+                            value={editDescription}
+                            onChange={(e) => setEditDescription(e.target.value)}
+                            className="bg-app-card border border-app-border rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:border-amber-500 font-sans font-medium"
+                            placeholder="Add customer descriptions or notes..."
+                          />
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={isSavingProfile}
+                          onClick={async () => {
+                            const errs = checkDetails(editDetails);
+                            setEditErrors(errs);
+                            if (Object.keys(errs).length) return;
+                            setIsSavingProfile(true);
+                            try {
+                              await updateCustomer({
+                                ...selectedCustomer,
+                                ...detailsToCustomer(editDetails),
+                                tier: editTier,
+                                loyaltyPoints: editPoints,
+                                description: editDescription,
+                                ...editGroups,
+                              });
+                              playSfx('save');
+                              showToast(
+                                'Saved',
+                                editDetails.name.trim(),
+                                undefined,
+                                'success',
+                              );
+                            } catch (err: any) {
+                              showToast(
+                                'Not saved',
+                                toUserMessage(
+                                  err,
+                                  'Could not save the customer.',
+                                ),
+                                undefined,
+                                'error',
+                              );
+                            } finally {
+                              setIsSavingProfile(false);
+                            }
+                          }}
+                          className="w-full mt-2.5 py-2.5 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-semibold rounded-xl text-sm transition cursor-pointer flex items-center justify-center gap-1.5"
+                        >
+                          {isSavingProfile ? (
+                            <>
+                              <RefreshCw size={13} className="animate-spin" />
+                              <span>Saving…</span>
+                            </>
+                          ) : (
+                            'Save changes'
+                          )}
+                        </button>
                       </div>
-                      <div className="bg-app-bg p-3 border border-app-border rounded-2xl flex flex-col gap-1">
-                        <span className="text-xs text-app-text-muted">Credit Sales (Unpaid)</span>
-                        <span className="text-sm font-semibold font-mono text-red-500">{formatCurrency(historyStats.creditSalesAmt)}</span>
-                        <span className="text-[11px] font-semibold text-app-text-muted">Purchases on Credit</span>
+
+                      {/* Dangerous Action: Delete Profile */}
+                      {canDeleteCustomers && (
+                        <div className="bg-red-500/5 p-4 border border-red-500/15 rounded-2xl flex flex-col gap-2 mt-2">
+                          <div>
+                            <h4 className="text-[10px] font-semibold text-red-500 font-display">
+                              Delete customer
+                            </h4>
+                            <p className="text-[11px] text-app-text-muted mt-0.5 font-bold">
+                              Points, wallet and history are lost.
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={isDeletingCustomer}
+                            onClick={() => removeCustomer(selectedCustomer)}
+                            className="w-full py-2 bg-red-500 hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-1 transition cursor-pointer"
+                          >
+                            {isDeletingCustomer ? (
+                              <>
+                                <RefreshCw size={13} className="animate-spin" />
+                                <span>Deleting…</span>
+                              </>
+                            ) : (
+                              <>
+                                <Trash2 size={13} />
+                                <span>Delete customer</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      )}
+
+                      {/* The customer asks for their data to be erased (Data Protection Act 2019) */}
+                      {canEraseCustomers && (
+                        <div className="bg-red-500/5 p-4 border border-red-500/15 rounded-2xl flex flex-col gap-2">
+                          <div>
+                            <h4 className="text-sm font-semibold text-red-500">
+                              Erase personal details
+                            </h4>
+                            <p className="text-xs text-app-text-muted mt-0.5">
+                              When the customer asks. Sales are kept for tax.
+                              Settle debt and wallet first.
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={isDeletingCustomer}
+                            onClick={() =>
+                              erasePersonalDetails(selectedCustomer)
+                            }
+                            className="w-full py-2 border border-red-500 text-red-500 hover:bg-red-500/10 disabled:opacity-50 disabled:cursor-not-allowed font-semibold rounded-xl text-xs flex items-center justify-center gap-1 transition cursor-pointer"
+                          >
+                            <Trash2 size={13} />
+                            <span>Erase personal details</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* 5. CUSTOMER LEDGER TAB */}
+                  {activeDetailTab === 'ledger' && (
+                    <div className="flex flex-col gap-2.5 text-xs">
+                      <div className="flex items-center justify-between border-b border-app-border/40 pb-1.5 mb-1">
+                        <h4 className="text-sm font-semibold text-app-text">
+                          Wallet and debt record
+                        </h4>
+                        <button
+                          onClick={async () => {
+                            setLoadingLedger(true);
+                            try {
+                              const entries =
+                                await SupabaseService.fetchCustomerLedger(
+                                  selectedCustomer.id,
+                                );
+                              setLedgerEntries(entries);
+                            } finally {
+                              setLoadingLedger(false);
+                            }
+                          }}
+                          className="text-[11px] font-semibold text-amber-500 hover:underline transition cursor-pointer"
+                        >
+                          Refresh
+                        </button>
                       </div>
-                      <div className="bg-app-bg p-3 border border-app-border rounded-2xl flex flex-col gap-1">
-                        <span className="text-xs text-app-text-muted">Credit Repayments</span>
-                        <span className="text-sm font-semibold font-mono text-emerald-500">{formatCurrency(historyStats.totalRepaymentsAmt)}</span>
-                        <span className="text-[11px] font-semibold text-app-text-muted">Paid for Debt</span>
-                      </div>
-                      <div className="bg-app-bg p-3 border border-app-border rounded-2xl flex flex-col gap-1">
-                        <span className="text-xs text-app-text-muted">Current Debt / Wallet</span>
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-xs font-semibold font-mono text-red-500">D: {formatCurrency(selectedCustomer.debtBalance || 0)}</span>
-                          <span className="text-[10px] text-app-text-muted">|</span>
-                          <span className="text-xs font-semibold font-mono text-emerald-500">W: {formatCurrency(selectedCustomer.walletBalance || 0)}</span>
+
+                      {loadingLedger ? (
+                        <div className="py-8 text-center text-xs text-app-text-muted font-bold flex items-center justify-center gap-2">
+                          <RefreshCw
+                            size={12}
+                            className="animate-spin text-amber-500"
+                          />
+                          <span>Loading ledger history...</span>
+                        </div>
+                      ) : ledgerEntries.length === 0 ? (
+                        <div className="p-8 text-center text-xs text-app-text-muted bg-app-bg border border-app-border rounded-2xl font-bold">
+                          No ledger transactions recorded yet for this customer.
+                        </div>
+                      ) : (
+                        <div className="flex flex-col gap-2">
+                          {ledgerEntries.map((entry) => {
+                            let typeLabel = entry.type;
+                            let typeColor = 'text-app-text';
+                            let amountSign = '';
+
+                            switch (entry.type) {
+                              case 'wallet_topup':
+                                typeLabel = 'Wallet Top-up';
+                                typeColor = 'text-emerald-500';
+                                amountSign = '+';
+                                break;
+                              case 'wallet_usage':
+                                typeLabel = 'Wallet Spending';
+                                typeColor = 'text-amber-500';
+                                amountSign = '-';
+                                break;
+                              case 'debt_creation':
+                                typeLabel = 'Debt Incurred';
+                                typeColor = 'text-red-500';
+                                amountSign = '+';
+                                break;
+                              case 'debt_payment':
+                                typeLabel = 'Debt Payment';
+                                typeColor = 'text-emerald-500';
+                                amountSign = '-';
+                                break;
+                              case 'debt_adjustment':
+                                typeLabel = 'Debt Adjustment';
+                                typeColor = 'text-blue-500';
+                                break;
+                              case 'refund':
+                                typeLabel = 'Refund';
+                                typeColor = 'text-purple-500';
+                                amountSign = '+';
+                                break;
+                              case 'referral_reward':
+                                typeLabel = 'Referral Reward';
+                                typeColor = 'text-emerald-500';
+                                amountSign = '+';
+                                break;
+                              case 'referral_reversal':
+                                typeLabel = 'Referral Reward Taken Back';
+                                typeColor = 'text-red-500';
+                                amountSign = '-';
+                                break;
+                            }
+
+                            return (
+                              <div
+                                key={entry.id}
+                                className="bg-app-bg p-3 border border-app-border rounded-2xl flex flex-col gap-1 shadow-xs"
+                              >
+                                <div className="flex justify-between items-center text-[10.5px]">
+                                  <span
+                                    className={`font-semibold ${typeColor}`}
+                                  >
+                                    {typeLabel}
+                                  </span>
+                                  <span className="text-app-text-muted text-[11px] font-bold">
+                                    {entry.created_at
+                                      ? new Date(
+                                          entry.created_at,
+                                        ).toLocaleString()
+                                      : ''}
+                                  </span>
+                                </div>
+
+                                <div className="flex justify-between items-center font-bold text-xs mt-1">
+                                  <span className="text-app-text-muted">
+                                    Amount:
+                                  </span>
+                                  <span
+                                    className={`font-mono font-semibold ${typeColor}`}
+                                  >
+                                    {amountSign}KSh {moneyNumber(entry.amount)}
+                                  </span>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-2 text-[10px] text-app-text-muted border-t border-app-border/40 pt-1.5 mt-1 font-bold">
+                                  <div>
+                                    Wallet: KSh{' '}
+                                    {moneyNumber(entry.walletBalance)}
+                                  </div>
+                                  <div className="text-right">
+                                    Debt: {formatCurrency(entry.debtBalance)}
+                                  </div>
+                                </div>
+
+                                {entry.note && (
+                                  <div className="text-[10px] text-app-text-muted bg-app-card border border-app-border/40 p-1.5 rounded-lg mt-1 font-medium italic">
+                                    Note: {entry.note}
+                                  </div>
+                                )}
+                                {entry.recordedBy && (
+                                  <div className="text-[11px] text-app-text-muted text-right font-bold mt-0.5">
+                                    Recorded By: {entry.recordedBy}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* 2. CUSTOMER HISTORY & EVENT LOG TAB */}
+                  {activeDetailTab === 'history' && (
+                    <div className="flex flex-col gap-4 text-xs">
+                      {/* Summary Metric Header */}
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <div className="bg-app-bg p-3 border border-app-border rounded-2xl flex flex-col gap-1">
+                          <span className="text-xs text-app-text-muted">
+                            Total Sales Done
+                          </span>
+                          <span className="text-sm font-semibold font-mono text-amber-500">
+                            {formatCurrency(historyStats.totalSalesAmt)}
+                          </span>
+                          <span className="text-[11px] font-semibold text-app-text-muted">
+                            {historyStats.salesCount} transaction
+                            {historyStats.salesCount === 1 ? '' : 's'}
+                          </span>
+                        </div>
+                        <div className="bg-app-bg p-3 border border-app-border rounded-2xl flex flex-col gap-1">
+                          <span className="text-xs text-app-text-muted">
+                            Credit Sales (Unpaid)
+                          </span>
+                          <span className="text-sm font-semibold font-mono text-red-500">
+                            {formatCurrency(historyStats.creditSalesAmt)}
+                          </span>
+                          <span className="text-[11px] font-semibold text-app-text-muted">
+                            Purchases on Credit
+                          </span>
+                        </div>
+                        <div className="bg-app-bg p-3 border border-app-border rounded-2xl flex flex-col gap-1">
+                          <span className="text-xs text-app-text-muted">
+                            Credit Repayments
+                          </span>
+                          <span className="text-sm font-semibold font-mono text-emerald-500">
+                            {formatCurrency(historyStats.totalRepaymentsAmt)}
+                          </span>
+                          <span className="text-[11px] font-semibold text-app-text-muted">
+                            Paid for Debt
+                          </span>
+                        </div>
+                        <div className="bg-app-bg p-3 border border-app-border rounded-2xl flex flex-col gap-1">
+                          <span className="text-xs text-app-text-muted">
+                            Current Debt / Wallet
+                          </span>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-xs font-semibold font-mono text-red-500">
+                              D:{' '}
+                              {formatCurrency(
+                                selectedCustomer.debtBalance || 0,
+                              )}
+                            </span>
+                            <span className="text-[10px] text-app-text-muted">
+                              |
+                            </span>
+                            <span className="text-xs font-semibold font-mono text-emerald-500">
+                              W:{' '}
+                              {formatCurrency(
+                                selectedCustomer.walletBalance || 0,
+                              )}
+                            </span>
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    {/* Search & Filter Controls */}
-                    <div className="bg-app-bg p-3 border border-app-border rounded-2xl flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between">
-                      {/* Category Filter Chips */}
-                      <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
+                      {/* Search & Filter Controls */}
+                      <div className="bg-app-bg p-3 border border-app-border rounded-2xl flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between">
+                        {/* Category Filter Chips */}
+                        <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
+                          {[
+                            { id: 'all', label: 'All Events' },
+                            { id: 'sales', label: 'Sales & Purchases' },
+                            { id: 'credit', label: 'Credit Repayments' },
+                            { id: 'wallet', label: 'Wallet & Ledger' },
+                          ].map((f) => (
+                            <button
+                              key={f.id}
+                              onClick={() => setHistoryFilter(f.id as any)}
+                              className={`px-3 py-1.5 rounded-xl text-[10px] font-semibold transition cursor-pointer border shrink-0 ${
+                                historyFilter === f.id
+                                  ? 'bg-amber-500 text-black border-amber-500 font-semibold'
+                                  : 'bg-app-card border-app-border/60 text-app-text-muted hover:text-app-text'
+                              }`}
+                            >
+                              {f.label}
+                            </button>
+                          ))}
+                        </div>
+
+                        {/* Date Range & Search Input */}
+                        <div className="flex items-center gap-2">
+                          <SearchableDropdown
+                            className="sm:w-36"
+                            items={[
+                              { id: 'all', label: 'All Time' },
+                              { id: '7days', label: 'Last 7 Days' },
+                              { id: '30days', label: 'Last 30 Days' },
+                            ]}
+                            selectedValue={historyDateRange}
+                            onChange={(value) =>
+                              setHistoryDateRange(
+                                value as typeof historyDateRange,
+                              )
+                            }
+                            placeholder="Date range"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Event Timeline List */}
+                      {loadingHistory ? (
+                        <div className="p-8 text-center text-xs text-app-text-muted bg-app-bg border border-app-border rounded-2xl font-bold flex items-center justify-center gap-2">
+                          <RefreshCw className="w-4 h-4 animate-spin text-amber-500" />
+                          Loading history events...
+                        </div>
+                      ) : filteredHistoryEvents.length === 0 ? (
+                        <div className="p-8 text-center text-xs text-app-text-muted bg-app-bg border border-app-border rounded-2xl font-bold">
+                          {historySearch ||
+                          historyFilter !== 'all' ||
+                          historyDateRange !== 'all'
+                            ? 'No history events match your selected filters.'
+                            : 'No history events recorded yet for this customer.'}
+                        </div>
+                      ) : (
+                        <div className="flex flex-col gap-3">
+                          {filteredHistoryEvents.map((ev) => {
+                            const evDateStr = new Date(
+                              ev.timestamp,
+                            ).toLocaleString(undefined, {
+                              year: 'numeric',
+                              month: 'short',
+                              day: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            });
+
+                            // RENDER SALE EVENT
+                            if (ev.eventType === 'sale' && ev.rawSale) {
+                              const tx: Transaction = ev.rawSale;
+                              const isExpanded = expandedTxId === tx.id;
+
+                              return (
+                                <div
+                                  key={ev.id}
+                                  className="bg-app-bg p-4 border border-app-border rounded-2xl flex flex-col gap-3 shadow-xs hover:border-app-border/80 transition"
+                                >
+                                  {/* Event Header */}
+                                  <div className="flex flex-wrap justify-between items-start gap-2">
+                                    <div className="flex items-center gap-2.5">
+                                      <div className="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shrink-0">
+                                        <ShoppingBag className="w-4 h-4" />
+                                      </div>
+                                      <div>
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                          <span className="font-semibold text-app-text text-xs">
+                                            {ev.title}
+                                          </span>
+                                          <span
+                                            className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${ev.paymentStatusStyle}`}
+                                          >
+                                            {ev.paymentStatusLabel}
+                                          </span>
+                                        </div>
+                                        <div className="flex items-center gap-2 text-[10px] text-app-text-muted font-mono mt-0.5">
+                                          <span>{ev.subtitle}</span>
+                                          <span>•</span>
+                                          <span>{evDateStr}</span>
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-sm font-semibold font-mono text-amber-500">
+                                        {formatCurrency(tx.finalTotal)}
+                                      </span>
+                                      <button
+                                        onClick={() =>
+                                          setExpandedTxId(
+                                            isExpanded ? null : tx.id,
+                                          )
+                                        }
+                                        className="p-1 text-app-text-muted hover:text-app-text rounded-lg hover:bg-app-card transition cursor-pointer"
+                                        title={
+                                          isExpanded
+                                            ? 'Collapse products'
+                                            : 'Expand products details'
+                                        }
+                                      >
+                                        {isExpanded ? (
+                                          <ChevronUp className="w-4 h-4" />
+                                        ) : (
+                                          <ChevronDown className="w-4 h-4" />
+                                        )}
+                                      </button>
+                                    </div>
+                                  </div>
+
+                                  {/* Products Itemized Table */}
+                                  {isExpanded && (
+                                    <div className="bg-app-card border border-app-border/60 rounded-xl p-3 flex flex-col gap-2">
+                                      <div className="text-[11px] font-semibold text-app-text-muted border-b border-app-border/40 pb-1 flex justify-between">
+                                        <span>
+                                          Products Purchased (
+                                          {tx.items?.length || 0})
+                                        </span>
+                                        <span>Amount</span>
+                                      </div>
+
+                                      <div className="flex flex-col gap-1.5">
+                                        {tx.items?.map((item, idx) => {
+                                          const lineTotal =
+                                            (item.product?.price || 0) *
+                                            item.quantity;
+                                          return (
+                                            <div
+                                              key={idx}
+                                              className="flex justify-between items-center text-[11px]"
+                                            >
+                                              <div className="flex items-center gap-1.5">
+                                                <span className="font-bold text-app-text">
+                                                  {item.product?.name || 'Item'}
+                                                </span>
+                                                <span className="text-[10px] font-semibold text-amber-500 bg-amber-500/10 px-1.5 py-0.2 rounded-md">
+                                                  x{item.quantity}
+                                                </span>
+                                                <span className="text-[10px] text-app-text-muted font-mono">
+                                                  @{' '}
+                                                  {formatCurrency(
+                                                    item.product?.price || 0,
+                                                  )}
+                                                </span>
+                                              </div>
+                                              <span className="font-mono font-bold text-app-text">
+                                                {formatCurrency(lineTotal)}
+                                              </span>
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
+
+                                      {/* Financial Details (subtotal, tax, discount, delivery) */}
+                                      <div className="border-t border-app-border/40 pt-2 mt-1 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] font-semibold text-app-text-muted">
+                                        <div>
+                                          Subtotal:{' '}
+                                          <span className="font-mono text-app-text">
+                                            {formatCurrency(tx.total)}
+                                          </span>
+                                        </div>
+                                        {tx.discount > 0 && (
+                                          <div>
+                                            Discount:{' '}
+                                            <span className="font-mono text-emerald-500">
+                                              -{formatCurrency(tx.discount)}
+                                            </span>
+                                          </div>
+                                        )}
+                                        {tx.tax > 0 && (
+                                          <div>
+                                            Tax:{' '}
+                                            <span className="font-mono text-app-text">
+                                              {formatCurrency(tx.tax)}
+                                            </span>
+                                          </div>
+                                        )}
+                                        {tx.isDelivery && (
+                                          <div>
+                                            Delivery:{' '}
+                                            <span className="font-mono text-blue-400">
+                                              {formatCurrency(
+                                                tx.deliveryFee || 0,
+                                              )}
+                                            </span>
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {/* Footer details: Payment Status & Staff & Receipt Share */}
+                                  <div className="flex flex-wrap justify-between items-center text-[10px] text-app-text-muted font-semibold pt-0.5">
+                                    <div className="flex items-center gap-3">
+                                      <span>
+                                        Method:{' '}
+                                        <strong className="text-app-text font-semibold">
+                                          {tx.paymentMethod}
+                                        </strong>
+                                      </span>
+                                      <span>
+                                        Staff:{' '}
+                                        <strong className="text-app-text font-semibold">
+                                          {tx.staffName || 'Cashier'}
+                                        </strong>
+                                      </span>
+                                      {tx.riderName && (
+                                        <span>
+                                          Rider:{' '}
+                                          <strong className="text-blue-400 font-semibold">
+                                            {tx.riderName}
+                                          </strong>
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    <button
+                                      onClick={() => setReceiptTx(tx)}
+                                      className="flex items-center gap-1 text-[10px] font-semibold text-amber-500 hover:text-amber-400 transition cursor-pointer"
+                                    >
+                                      <Share2 className="w-3 h-3" />
+                                      <span>Receipt</span>
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            }
+
+                            // RENDER CREDIT / DEBT REPAYMENT EVENT
+                            if (
+                              ev.eventType === 'credit_payment' &&
+                              ev.rawPayment
+                            ) {
+                              const dp: DebtPayment = ev.rawPayment;
+                              return (
+                                <div
+                                  key={ev.id}
+                                  className="bg-app-bg p-4 border border-emerald-500/30 rounded-2xl flex flex-col gap-2.5 shadow-xs"
+                                >
+                                  <div className="flex flex-wrap justify-between items-start gap-2">
+                                    <div className="flex items-center gap-2.5">
+                                      <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 shrink-0">
+                                        <CreditCard className="w-4 h-4" />
+                                      </div>
+                                      <div>
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                          <span className="font-semibold text-app-text text-xs">
+                                            {ev.title}
+                                          </span>
+                                          <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/30">
+                                            Credit Payment
+                                          </span>
+                                        </div>
+                                        <div className="text-[10px] text-app-text-muted font-mono mt-0.5">
+                                          {evDateStr} • Paid via{' '}
+                                          {dp.paymentMethod || 'Cash'}
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    <div className="text-right">
+                                      <span className="text-sm font-semibold font-mono text-emerald-500">
+                                        + {formatCurrency(dp.amountPaid)}
+                                      </span>
+                                      <div className="text-[11px] font-bold text-app-text-muted font-mono">
+                                        Remaining Debt:{' '}
+                                        {formatCurrency(dp.remainingDebt)}
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  {(dp.note || dp.recordedBy) && (
+                                    <div className="bg-app-card border border-app-border/40 rounded-xl p-2 flex justify-between items-center text-[10px] text-app-text-muted font-medium">
+                                      {dp.note && (
+                                        <span>
+                                          Note:{' '}
+                                          <i className="text-app-text font-normal">
+                                            {dp.note}
+                                          </i>
+                                        </span>
+                                      )}
+                                      {dp.recordedBy && (
+                                        <span className="ml-auto font-bold text-app-text-muted">
+                                          Recorded By: {dp.recordedBy}
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            }
+
+                            // RENDER WALLET / LEDGER ADJUSTMENT EVENT
+                            if (
+                              ev.eventType === 'wallet_ledger' &&
+                              ev.rawLedger
+                            ) {
+                              const entry: CustomerLedgerEntry = ev.rawLedger;
+                              const isDeposit =
+                                entry.type === 'wallet_topup' ||
+                                entry.type === 'referral_reward';
+                              const isSpent =
+                                entry.type === 'wallet_usage' ||
+                                entry.type === 'referral_reversal';
+
+                              return (
+                                <div
+                                  key={ev.id}
+                                  data-search-id={ev.id}
+                                  className="bg-app-bg p-4 border border-app-border rounded-2xl flex flex-col gap-2.5 shadow-xs"
+                                >
+                                  <div className="flex flex-wrap justify-between items-start gap-2">
+                                    <div className="flex items-center gap-2.5">
+                                      <div
+                                        className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                                          isDeposit
+                                            ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-500'
+                                            : isSpent
+                                            ? 'bg-purple-500/10 border border-purple-500/20 text-purple-400'
+                                            : 'bg-blue-500/10 border border-blue-500/20 text-blue-400'
+                                        }`}
+                                      >
+                                        <Wallet className="w-4 h-4" />
+                                      </div>
+                                      <div>
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                          <span className="font-semibold text-app-text text-xs">
+                                            {ev.title}
+                                          </span>
+                                          <span
+                                            className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${ev.paymentStatusStyle}`}
+                                          >
+                                            {ev.paymentStatusLabel}
+                                          </span>
+                                        </div>
+                                        <div className="flex items-center gap-1.5 text-[10px] text-app-text-muted font-mono mt-0.5">
+                                          {evDateStr}
+                                          {entry.refNo && (
+                                            <CopyRef
+                                              value={entry.refNo}
+                                              label="account entry"
+                                            />
+                                          )}
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    <div className="text-right">
+                                      <span
+                                        className={`text-sm font-semibold font-mono ${
+                                          isDeposit
+                                            ? 'text-emerald-500'
+                                            : isSpent
+                                            ? 'text-purple-400'
+                                            : 'text-blue-400'
+                                        }`}
+                                      >
+                                        {isDeposit ? '+' : isSpent ? '-' : ''}{' '}
+                                        {formatCurrency(entry.amount)}
+                                      </span>
+                                      <div className="text-[11px] font-bold text-app-text-muted font-mono">
+                                        Wallet:{' '}
+                                        {formatCurrency(entry.walletBalance)} |
+                                        Debt:{' '}
+                                        {formatCurrency(entry.debtBalance)}
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  {(entry.note || entry.recordedBy) && (
+                                    <div className="bg-app-card border border-app-border/40 rounded-xl p-2 flex justify-between items-center text-[10px] text-app-text-muted font-medium">
+                                      {entry.note && (
+                                        <span>
+                                          Note:{' '}
+                                          <i className="text-app-text font-normal">
+                                            {entry.note}
+                                          </i>
+                                        </span>
+                                      )}
+                                      {entry.recordedBy && (
+                                        <span className="ml-auto font-bold text-app-text-muted">
+                                          Recorded By: {entry.recordedBy}
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            }
+
+                            return null;
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* 3. SEND MESSAGE TAB: pick a ready text (or type), then send */}
+                  {activeDetailTab === 'message' && (
+                    <div className="bg-app-bg p-3 sm:p-4 rounded-2xl flex flex-col gap-3">
+                      <div className="flex flex-wrap gap-1.5">
                         {[
-                          { id: 'all', label: 'All Events' },
-                          { id: 'sales', label: 'Sales & Purchases' },
-                          { id: 'credit', label: 'Credit Repayments' },
-                          { id: 'wallet', label: 'Wallet & Ledger' },
-                        ].map((f) => (
+                          ...((selectedCustomer.debtBalance || 0) > 0
+                            ? [
+                                {
+                                  label: 'Payment reminder',
+                                  text: `Hi ${getFirstName(
+                                    selectedCustomer.name,
+                                  )}, this is a reminder that your balance at ${shopName} is ${formatCurrency(
+                                    selectedCustomer.debtBalance || 0,
+                                  )}. Please pay when you can. Thank you!`,
+                                },
+                                {
+                                  label: 'What they owe, item by item',
+                                  text: getDebtBreakdownMessage(
+                                    selectedCustomer,
+                                  ),
+                                },
+                              ]
+                            : []),
+                          {
+                            label: 'Thank you',
+                            text: `Hi ${getFirstName(
+                              selectedCustomer.name,
+                            )}, thank you for shopping at ${shopName}. We appreciate you!`,
+                          },
+                          ...(pointsOn
+                            ? [
+                                {
+                                  label: 'Points',
+                                  text: `Hi ${getFirstName(
+                                    selectedCustomer.name,
+                                  )}, you have ${
+                                    selectedCustomer.loyaltyPoints || 0
+                                  } loyalty points at ${shopName}.`,
+                                },
+                              ]
+                            : []),
+                          ...((selectedCustomer.walletBalance || 0) > 0
+                            ? [
+                                {
+                                  label: 'Wallet',
+                                  text: `Hi ${getFirstName(
+                                    selectedCustomer.name,
+                                  )}, your wallet balance at ${shopName} is ${formatCurrency(
+                                    selectedCustomer.walletBalance || 0,
+                                  )}.`,
+                                },
+                              ]
+                            : []),
+                        ].map((t) => (
                           <button
-                            key={f.id}
-                            onClick={() => setHistoryFilter(f.id as any)}
-                            className={`px-3 py-1.5 rounded-xl text-[10px] font-semibold transition cursor-pointer border shrink-0 ${
-                              historyFilter === f.id
-                                ? 'bg-amber-500 text-black border-amber-500 font-semibold'
-                                : 'bg-app-card border-app-border/60 text-app-text-muted hover:text-app-text'
-                            }`}
+                            key={t.label}
+                            type="button"
+                            onClick={() => setMessageText(t.text)}
+                            className="rounded-full px-3 py-1.5 bg-app-card ring-1 ring-app-border hover:ring-amber-500/50 text-xs font-medium text-app-text cursor-pointer"
                           >
-                            {f.label}
+                            {t.label}
                           </button>
                         ))}
                       </div>
 
-                      {/* Date Range & Search Input */}
-                      <div className="flex items-center gap-2">
-                        <SearchableDropdown
-                          className="sm:w-36"
-                          items={[
-                            { id: 'all', label: 'All Time' },
-                            { id: '7days', label: 'Last 7 Days' },
-                            { id: '30days', label: 'Last 30 Days' },
-                          ]}
-                          selectedValue={historyDateRange}
-                          onChange={(value) => setHistoryDateRange(value as typeof historyDateRange)}
-                          placeholder="Date range"
-                        />
+                      <textarea
+                        rows={6}
+                        value={messageText}
+                        onChange={(e) => setMessageText(e.target.value)}
+                        aria-label="Message"
+                        placeholder="Pick one above or type a message"
+                        className="bg-app-card ring-1 ring-app-border rounded-xl px-3.5 py-3 text-sm text-app-text focus:outline-none focus:ring-amber-500 leading-relaxed"
+                      />
 
-                      </div>
-                    </div>
-
-                    {/* Event Timeline List */}
-                    {loadingHistory ? (
-                      <div className="p-8 text-center text-xs text-app-text-muted bg-app-bg border border-app-border rounded-2xl font-bold flex items-center justify-center gap-2">
-                        <RefreshCw className="w-4 h-4 animate-spin text-amber-500" />
-                        Loading history events...
-                      </div>
-                    ) : filteredHistoryEvents.length === 0 ? (
-                      <div className="p-8 text-center text-xs text-app-text-muted bg-app-bg border border-app-border rounded-2xl font-bold">
-                        {historySearch || historyFilter !== 'all' || historyDateRange !== 'all'
-                          ? 'No history events match your selected filters.'
-                          : 'No history events recorded yet for this customer.'}
-                      </div>
-                    ) : (
-                      <div className="flex flex-col gap-3">
-                        {filteredHistoryEvents.map((ev) => {
-                          const evDateStr = new Date(ev.timestamp).toLocaleString(undefined, {
-                            year: 'numeric',
-                            month: 'short',
-                            day: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          });
-
-                          // RENDER SALE EVENT
-                          if (ev.eventType === 'sale' && ev.rawSale) {
-                            const tx: Transaction = ev.rawSale;
-                            const isExpanded = expandedTxId === tx.id;
-
-                            return (
-                              <div
-                                key={ev.id}
-                                className="bg-app-bg p-4 border border-app-border rounded-2xl flex flex-col gap-3 shadow-xs hover:border-app-border/80 transition"
-                              >
-                                {/* Event Header */}
-                                <div className="flex flex-wrap justify-between items-start gap-2">
-                                  <div className="flex items-center gap-2.5">
-                                    <div className="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shrink-0">
-                                      <ShoppingBag className="w-4 h-4" />
-                                    </div>
-                                    <div>
-                                      <div className="flex items-center gap-2 flex-wrap">
-                                        <span className="font-semibold text-app-text text-xs">{ev.title}</span>
-                                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${ev.paymentStatusStyle}`}>
-                                          {ev.paymentStatusLabel}
-                                        </span>
-                                      </div>
-                                      <div className="flex items-center gap-2 text-[10px] text-app-text-muted font-mono mt-0.5">
-                                        <span>{ev.subtitle}</span>
-                                        <span>•</span>
-                                        <span>{evDateStr}</span>
-                                      </div>
-                                    </div>
-                                  </div>
-
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-sm font-semibold font-mono text-amber-500">
-                                      {formatCurrency(tx.finalTotal)}
-                                    </span>
-                                    <button
-                                      onClick={() => setExpandedTxId(isExpanded ? null : tx.id)}
-                                      className="p-1 text-app-text-muted hover:text-app-text rounded-lg hover:bg-app-card transition cursor-pointer"
-                                      title={isExpanded ? 'Collapse products' : 'Expand products details'}
-                                    >
-                                      {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                                    </button>
-                                  </div>
-                                </div>
-
-                                {/* Products Itemized Table */}
-                                {isExpanded && (
-                                <div className="bg-app-card border border-app-border/60 rounded-xl p-3 flex flex-col gap-2">
-                                  <div className="text-[11px] font-semibold text-app-text-muted border-b border-app-border/40 pb-1 flex justify-between">
-                                    <span>Products Purchased ({tx.items?.length || 0})</span>
-                                    <span>Amount</span>
-                                  </div>
-
-                                  <div className="flex flex-col gap-1.5">
-                                    {tx.items?.map((item, idx) => {
-                                      const lineTotal = (item.product?.price || 0) * item.quantity;
-                                      return (
-                                        <div key={idx} className="flex justify-between items-center text-[11px]">
-                                          <div className="flex items-center gap-1.5">
-                                            <span className="font-bold text-app-text">{item.product?.name || 'Item'}</span>
-                                            <span className="text-[10px] font-semibold text-amber-500 bg-amber-500/10 px-1.5 py-0.2 rounded-md">
-                                              x{item.quantity}
-                                            </span>
-                                            <span className="text-[10px] text-app-text-muted font-mono">
-                                              @ {formatCurrency(item.product?.price || 0)}
-                                            </span>
-                                          </div>
-                                          <span className="font-mono font-bold text-app-text">{formatCurrency(lineTotal)}</span>
-                                        </div>
-                                      );
-                                    })}
-                                  </div>
-
-                                  {/* Financial Details (subtotal, tax, discount, delivery) */}
-                                  <div className="border-t border-app-border/40 pt-2 mt-1 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] font-semibold text-app-text-muted">
-                                    <div>Subtotal: <span className="font-mono text-app-text">{formatCurrency(tx.total)}</span></div>
-                                    {tx.discount > 0 && <div>Discount: <span className="font-mono text-emerald-500">-{formatCurrency(tx.discount)}</span></div>}
-                                    {tx.tax > 0 && <div>Tax: <span className="font-mono text-app-text">{formatCurrency(tx.tax)}</span></div>}
-                                    {tx.isDelivery && <div>Delivery: <span className="font-mono text-blue-400">{formatCurrency(tx.deliveryFee || 0)}</span></div>}
-                                  </div>
-                                </div>
-                                )}
-
-                                {/* Footer details: Payment Status & Staff & Receipt Share */}
-                                <div className="flex flex-wrap justify-between items-center text-[10px] text-app-text-muted font-semibold pt-0.5">
-                                  <div className="flex items-center gap-3">
-                                    <span>Method: <strong className="text-app-text font-semibold">{tx.paymentMethod}</strong></span>
-                                    <span>Staff: <strong className="text-app-text font-semibold">{tx.staffName || 'Cashier'}</strong></span>
-                                    {tx.riderName && <span>Rider: <strong className="text-blue-400 font-semibold">{tx.riderName}</strong></span>}
-                                  </div>
-
-                                  <button
-                                    onClick={() => setReceiptTx(tx)}
-                                    className="flex items-center gap-1 text-[10px] font-semibold text-amber-500 hover:text-amber-400 transition cursor-pointer"
-                                  >
-                                    <Share2 className="w-3 h-3" />
-                                    <span>Receipt</span>
-                                  </button>
-                                </div>
-                              </div>
-                            );
-                          }
-
-                          // RENDER CREDIT / DEBT REPAYMENT EVENT
-                          if (ev.eventType === 'credit_payment' && ev.rawPayment) {
-                            const dp: DebtPayment = ev.rawPayment;
-                            return (
-                              <div
-                                key={ev.id}
-                                className="bg-app-bg p-4 border border-emerald-500/30 rounded-2xl flex flex-col gap-2.5 shadow-xs"
-                              >
-                                <div className="flex flex-wrap justify-between items-start gap-2">
-                                  <div className="flex items-center gap-2.5">
-                                    <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 shrink-0">
-                                      <CreditCard className="w-4 h-4" />
-                                    </div>
-                                    <div>
-                                      <div className="flex items-center gap-2 flex-wrap">
-                                        <span className="font-semibold text-app-text text-xs">{ev.title}</span>
-                                        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/30">
-                                          Credit Payment
-                                        </span>
-                                      </div>
-                                      <div className="text-[10px] text-app-text-muted font-mono mt-0.5">
-                                        {evDateStr} • Paid via {dp.paymentMethod || 'Cash'}
-                                      </div>
-                                    </div>
-                                  </div>
-
-                                  <div className="text-right">
-                                    <span className="text-sm font-semibold font-mono text-emerald-500">
-                                      + {formatCurrency(dp.amountPaid)}
-                                    </span>
-                                    <div className="text-[11px] font-bold text-app-text-muted font-mono">
-                                      Remaining Debt: {formatCurrency(dp.remainingDebt)}
-                                    </div>
-                                  </div>
-                                </div>
-
-                                {(dp.note || dp.recordedBy) && (
-                                  <div className="bg-app-card border border-app-border/40 rounded-xl p-2 flex justify-between items-center text-[10px] text-app-text-muted font-medium">
-                                    {dp.note && <span>Note: <i className="text-app-text font-normal">{dp.note}</i></span>}
-                                    {dp.recordedBy && <span className="ml-auto font-bold text-app-text-muted">Recorded By: {dp.recordedBy}</span>}
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          }
-
-                          // RENDER WALLET / LEDGER ADJUSTMENT EVENT
-                          if (ev.eventType === 'wallet_ledger' && ev.rawLedger) {
-                            const entry: CustomerLedgerEntry = ev.rawLedger;
-                            const isDeposit = entry.type === 'wallet_topup' || entry.type === 'referral_reward';
-                            const isSpent = entry.type === 'wallet_usage' || entry.type === 'referral_reversal';
-
-                            return (
-                              <div
-                                key={ev.id}
-                                data-search-id={ev.id}
-                                className="bg-app-bg p-4 border border-app-border rounded-2xl flex flex-col gap-2.5 shadow-xs"
-                              >
-                                <div className="flex flex-wrap justify-between items-start gap-2">
-                                  <div className="flex items-center gap-2.5">
-                                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                                      isDeposit ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-500' :
-                                      isSpent ? 'bg-purple-500/10 border border-purple-500/20 text-purple-400' :
-                                      'bg-blue-500/10 border border-blue-500/20 text-blue-400'
-                                    }`}>
-                                      <Wallet className="w-4 h-4" />
-                                    </div>
-                                    <div>
-                                      <div className="flex items-center gap-2 flex-wrap">
-                                        <span className="font-semibold text-app-text text-xs">{ev.title}</span>
-                                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${ev.paymentStatusStyle}`}>
-                                          {ev.paymentStatusLabel}
-                                        </span>
-                                      </div>
-                                      <div className="flex items-center gap-1.5 text-[10px] text-app-text-muted font-mono mt-0.5">
-                                        {evDateStr}
-                                        {entry.refNo && <CopyRef value={entry.refNo} label="account entry" />}
-                                      </div>
-                                    </div>
-                                  </div>
-
-                                  <div className="text-right">
-                                    <span className={`text-sm font-semibold font-mono ${isDeposit ? 'text-emerald-500' : isSpent ? 'text-purple-400' : 'text-blue-400'}`}>
-                                      {isDeposit ? '+' : isSpent ? '-' : ''} {formatCurrency(entry.amount)}
-                                    </span>
-                                    <div className="text-[11px] font-bold text-app-text-muted font-mono">
-                                      Wallet: {formatCurrency(entry.walletBalance)} | Debt: {formatCurrency(entry.debtBalance)}
-                                    </div>
-                                  </div>
-                                </div>
-
-                                {(entry.note || entry.recordedBy) && (
-                                  <div className="bg-app-card border border-app-border/40 rounded-xl p-2 flex justify-between items-center text-[10px] text-app-text-muted font-medium">
-                                    {entry.note && <span>Note: <i className="text-app-text font-normal">{entry.note}</i></span>}
-                                    {entry.recordedBy && <span className="ml-auto font-bold text-app-text-muted">Recorded By: {entry.recordedBy}</span>}
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          }
-
-                          return null;
-                        })}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* 3. SEND MESSAGE TAB: pick a ready text (or type), then send */}
-                {activeDetailTab === 'message' && (
-                  <div className="bg-app-bg p-3 sm:p-4 rounded-2xl flex flex-col gap-3">
-                    <div className="flex flex-wrap gap-1.5">
-                      {[
-                        ...((selectedCustomer.debtBalance || 0) > 0
-                          ? [
-                              {
-                                label: 'Payment reminder',
-                                text: `Hi ${getFirstName(selectedCustomer.name)}, this is a reminder that your balance at ${shopName} is ${formatCurrency(
-                                  selectedCustomer.debtBalance || 0,
-                                )}. Please pay when you can. Thank you!`,
-                              },
-                              { label: 'What they owe, item by item', text: getDebtBreakdownMessage(selectedCustomer) },
-                            ]
-                          : []),
-                        {
-                          label: 'Thank you',
-                          text: `Hi ${getFirstName(selectedCustomer.name)}, thank you for shopping at ${shopName}. We appreciate you!`,
-                        },
-                        ...(pointsOn
-                          ? [{ label: 'Points', text: `Hi ${getFirstName(selectedCustomer.name)}, you have ${selectedCustomer.loyaltyPoints || 0} loyalty points at ${shopName}.` }]
-                          : []),
-                        ...((selectedCustomer.walletBalance || 0) > 0
-                          ? [
-                              {
-                                label: 'Wallet',
-                                text: `Hi ${getFirstName(selectedCustomer.name)}, your wallet balance at ${shopName} is ${formatCurrency(
-                                  selectedCustomer.walletBalance || 0,
-                                )}.`,
-                              },
-                            ]
-                          : []),
-                      ].map((t) => (
+                      <div className="grid grid-cols-2 gap-2">
                         <button
-                          key={t.label}
                           type="button"
-                          onClick={() => setMessageText(t.text)}
-                          className="rounded-full px-3 py-1.5 bg-app-card ring-1 ring-app-border hover:ring-amber-500/50 text-xs font-medium text-app-text cursor-pointer"
+                          disabled={
+                            !messageText.trim() || !selectedCustomer.phone
+                          }
+                          onClick={() =>
+                            ReceiptShareService.shareTextViaWhatsApp(
+                              selectedCustomer.phone,
+                              messageText,
+                            )
+                          }
+                          className="h-11 bg-[#25D366] text-white hover:bg-[#20ba59] font-semibold rounded-xl text-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
                         >
-                          {t.label}
+                          <Send size={15} /> WhatsApp
                         </button>
-                      ))}
+                        <button
+                          type="button"
+                          disabled={
+                            !messageText.trim() || !selectedCustomer.email
+                          }
+                          onClick={() =>
+                            ReceiptShareService.shareTextViaEmail(
+                              selectedCustomer.email,
+                              `Your account at ${shopName}`,
+                              messageText,
+                            )
+                          }
+                          className="h-11 bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold rounded-xl text-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
+                        >
+                          <Mail size={15} /> Email
+                        </button>
+                      </div>
                     </div>
+                  )}
 
-                    <textarea
-                      rows={6}
-                      value={messageText}
-                      onChange={(e) => setMessageText(e.target.value)}
-                      aria-label="Message"
-                      placeholder="Pick one above or type a message"
-                      className="bg-app-card ring-1 ring-app-border rounded-xl px-3.5 py-3 text-sm text-app-text focus:outline-none focus:ring-amber-500 leading-relaxed"
-                    />
-
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        disabled={!messageText.trim() || !selectedCustomer.phone}
-                        onClick={() => ReceiptShareService.shareTextViaWhatsApp(selectedCustomer.phone, messageText)}
-                        className="h-11 bg-[#25D366] text-white hover:bg-[#20ba59] font-semibold rounded-xl text-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
-                      >
-                        <Send size={15} /> WhatsApp
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!messageText.trim() || !selectedCustomer.email}
-                        onClick={() => ReceiptShareService.shareTextViaEmail(selectedCustomer.email, `Your account at ${shopName}`, messageText)}
-                        className="h-11 bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold rounded-xl text-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
-                      >
-                        <Mail size={15} /> Email
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* 4. INVOICES TAB */}
-                {activeDetailTab === 'invoice' && (
-                  <div className="flex flex-col gap-4">
-                    <div className="rounded-2xl bg-app-bg p-4 flex flex-col sm:flex-row sm:items-center gap-3">
-                      <div className="min-w-0 flex-1">
-                        <div className="text-xs text-app-text-muted">Owes now</div>
-                        <div className={`text-xl font-semibold tabular-nums ${(selectedCustomer.debtBalance || 0) > 0 ? 'text-red-600 dark:text-red-400' : ''}`}>
-                          {formatCurrency(selectedCustomer.debtBalance || 0)}
+                  {/* 4. INVOICES TAB */}
+                  {activeDetailTab === 'invoice' && (
+                    <div className="flex flex-col gap-4">
+                      <div className="rounded-2xl bg-app-bg p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs text-app-text-muted">
+                            Owes now
+                          </div>
+                          <div
+                            className={`text-xl font-semibold tabular-nums ${
+                              (selectedCustomer.debtBalance || 0) > 0
+                                ? 'text-red-600 dark:text-red-400'
+                                : ''
+                            }`}
+                          >
+                            {formatCurrency(selectedCustomer.debtBalance || 0)}
+                          </div>
+                          <p className="text-xs text-app-text-muted mt-0.5">
+                            {(selectedCustomer.debtBalance || 0) > 0
+                              ? 'An invoice lists every unpaid credit sale, delivery and balance, and gets the next invoice number.'
+                              : 'Nothing is owed, so there is nothing to invoice.'}
+                          </p>
                         </div>
-                        <p className="text-xs text-app-text-muted mt-0.5">
-                          {(selectedCustomer.debtBalance || 0) > 0
-                            ? 'An invoice lists every unpaid credit sale, delivery and balance, and gets the next invoice number.'
-                            : 'Nothing is owed, so there is nothing to invoice.'}
-                        </p>
+                        {canInvoice && (
+                          <button
+                            type="button"
+                            disabled={(selectedCustomer.debtBalance || 0) <= 0}
+                            onClick={() => setInvoiceFor(selectedCustomer)}
+                            className="shrink-0 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                          >
+                            <FileText size={16} /> Make invoice
+                          </button>
+                        )}
                       </div>
-                      {canInvoice && (
-                        <button
-                          type="button"
-                          disabled={(selectedCustomer.debtBalance || 0) <= 0}
-                          onClick={() => setInvoiceFor(selectedCustomer)}
-                          className="shrink-0 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                        >
-                          <FileText size={16} /> Make invoice
-                        </button>
-                      )}
-                    </div>
 
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <h4 className="text-sm font-semibold">{invoiceView === 'archived' ? 'Archived invoices' : 'Invoices sent'}</h4>
-                        <div className="flex items-center gap-3">
-                          {(invoiceView === 'archived' || invoices.some((i) => i.archivedAt)) && (
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <h4 className="text-sm font-semibold">
+                            {invoiceView === 'archived'
+                              ? 'Archived invoices'
+                              : 'Invoices sent'}
+                          </h4>
+                          <div className="flex items-center gap-3">
+                            {(invoiceView === 'archived' ||
+                              invoices.some((i) => i.archivedAt)) && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setInvoiceView(
+                                    invoiceView === 'archived'
+                                      ? 'active'
+                                      : 'archived',
+                                  )
+                                }
+                                className="text-xs font-medium text-app-text-muted hover:text-app-text flex items-center gap-1 cursor-pointer"
+                              >
+                                {invoiceView === 'archived' ? (
+                                  <>
+                                    <ArrowLeft size={13} /> Back
+                                  </>
+                                ) : (
+                                  <>
+                                    <Archive size={13} /> Archived (
+                                    {
+                                      invoices.filter((i) => i.archivedAt)
+                                        .length
+                                    }
+                                    )
+                                  </>
+                                )}
+                              </button>
+                            )}
                             <button
                               type="button"
-                              onClick={() => setInvoiceView(invoiceView === 'archived' ? 'active' : 'archived')}
-                              className="text-xs font-medium text-app-text-muted hover:text-app-text flex items-center gap-1 cursor-pointer"
+                              onClick={loadInvoices}
+                              className="text-xs font-medium text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
                             >
-                              {invoiceView === 'archived' ? <><ArrowLeft size={13} /> Back</> : <><Archive size={13} /> Archived ({invoices.filter((i) => i.archivedAt).length})</>}
+                              Refresh
                             </button>
-                          )}
-                          <button type="button" onClick={loadInvoices} className="text-xs font-medium text-amber-600 dark:text-amber-400 hover:underline cursor-pointer">
-                            Refresh
-                          </button>
+                          </div>
                         </div>
-                      </div>
-                      {(() => {
-                        const shown = invoices.filter((i) => (invoiceView === 'archived' ? !!i.archivedAt : !i.archivedAt));
-                        if (invoicesState === 'loading') return <div className="py-8 flex justify-center text-app-text-muted"><RefreshCw size={16} className="animate-spin" /></div>;
-                        if (invoicesState === 'error') return <p className="p-4 rounded-2xl bg-app-bg text-sm text-app-text-muted">{invoicesError}</p>;
-                        if (shown.length === 0) {
-                          return (
-                            <p className="p-4 rounded-2xl bg-app-bg text-sm text-app-text-muted">
-                              {invoiceView === 'archived' ? 'No archived invoices.' : invoices.length > 0 ? 'Every invoice is archived.' : 'No invoices yet.'}
-                            </p>
+                        {(() => {
+                          const shown = invoices.filter((i) =>
+                            invoiceView === 'archived'
+                              ? !!i.archivedAt
+                              : !i.archivedAt,
                           );
-                        }
-                        return (
-                          <>
-                            <ul className="rounded-2xl bg-app-bg divide-y divide-app-border/60 overflow-hidden">
-                              {shown.map((inv) => {
-                                const archived = !!inv.archivedAt;
-                                const archiveAction = {
-                                  label: archived ? 'Restore' : 'Archive',
-                                  icon: archived ? <ArchiveRestore size={18} /> : <Archive size={18} />,
-                                  tone: 'sky' as const,
-                                  hidden: !canInvoice,
-                                  onClick: () => toggleInvoiceArchived(inv),
-                                };
-                                const deleteAction = {
-                                  label: 'Delete',
-                                  icon: <Trash2 size={18} />,
-                                  tone: 'red' as const,
-                                  hidden: !canInvoice,
-                                  onClick: () => removeInvoice(inv),
-                                };
-                                return (
-                                  <SwipeRow
-                                    key={inv.id}
-                                    as="li"
-                                    surfaceClassName="bg-app-bg"
-                                    title={`Invoice ${inv.invoiceNo}`}
-                                    subtitle={`${formatInvoiceDate(inv.issuedAt)} · ${formatCurrency(inv.balanceDue)}`}
-                                    actions={[archiveAction, deleteAction]}
-                                    more={[
-                                      { label: 'Open and share', icon: <FileText size={16} />, onClick: () => setOpenInvoice(inv.document) },
-                                      { ...archiveAction, icon: archived ? <ArchiveRestore size={16} /> : <Archive size={16} /> },
-                                      { ...deleteAction, icon: <Trash2 size={16} /> },
-                                    ]}
-                                  >
-                                    <div className="flex items-center group">
-                                      <button
-                                        type="button"
-                                        onClick={() => setOpenInvoice(inv.document)}
-                                        className="flex-1 min-w-0 flex items-center gap-3 px-4 py-3 text-left hover:bg-app-card cursor-pointer"
-                                      >
-                                        <span className="size-9 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 grid place-items-center shrink-0"><FileText size={16} /></span>
-                                        <span className="min-w-0 flex-1">
-                                          <span className="block text-sm font-medium">{inv.invoiceNo}</span>
-                                          <span className="block text-xs text-app-text-muted truncate">
-                                            {formatInvoiceDate(inv.issuedAt)}{inv.createdBy ? ` · by ${inv.createdBy}` : ''}
+                          if (invoicesState === 'loading')
+                            return (
+                              <div className="py-8 flex justify-center text-app-text-muted">
+                                <RefreshCw size={16} className="animate-spin" />
+                              </div>
+                            );
+                          if (invoicesState === 'error')
+                            return (
+                              <p className="p-4 rounded-2xl bg-app-bg text-sm text-app-text-muted">
+                                {invoicesError}
+                              </p>
+                            );
+                          if (shown.length === 0) {
+                            return (
+                              <p className="p-4 rounded-2xl bg-app-bg text-sm text-app-text-muted">
+                                {invoiceView === 'archived'
+                                  ? 'No archived invoices.'
+                                  : invoices.length > 0
+                                  ? 'Every invoice is archived.'
+                                  : 'No invoices yet.'}
+                              </p>
+                            );
+                          }
+                          return (
+                            <>
+                              <ul className="rounded-2xl bg-app-bg divide-y divide-app-border/60 overflow-hidden">
+                                {shown.map((inv) => {
+                                  const archived = !!inv.archivedAt;
+                                  const archiveAction = {
+                                    label: archived ? 'Restore' : 'Archive',
+                                    icon: archived ? (
+                                      <ArchiveRestore size={18} />
+                                    ) : (
+                                      <Archive size={18} />
+                                    ),
+                                    tone: 'sky' as const,
+                                    hidden: !canInvoice,
+                                    onClick: () => toggleInvoiceArchived(inv),
+                                  };
+                                  const deleteAction = {
+                                    label: 'Delete',
+                                    icon: <Trash2 size={18} />,
+                                    tone: 'red' as const,
+                                    hidden: !canInvoice,
+                                    onClick: () => removeInvoice(inv),
+                                  };
+                                  return (
+                                    <SwipeRow
+                                      key={inv.id}
+                                      as="li"
+                                      surfaceClassName="bg-app-bg"
+                                      title={`Invoice ${inv.invoiceNo}`}
+                                      subtitle={`${formatInvoiceDate(
+                                        inv.issuedAt,
+                                      )} · ${formatCurrency(inv.balanceDue)}`}
+                                      actions={[archiveAction, deleteAction]}
+                                      more={[
+                                        {
+                                          label: 'Open and share',
+                                          icon: <FileText size={16} />,
+                                          onClick: () =>
+                                            setOpenInvoice(inv.document),
+                                        },
+                                        {
+                                          ...archiveAction,
+                                          icon: archived ? (
+                                            <ArchiveRestore size={16} />
+                                          ) : (
+                                            <Archive size={16} />
+                                          ),
+                                        },
+                                        {
+                                          ...deleteAction,
+                                          icon: <Trash2 size={16} />,
+                                        },
+                                      ]}
+                                    >
+                                      <div className="flex items-center group">
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setOpenInvoice(inv.document)
+                                          }
+                                          className="flex-1 min-w-0 flex items-center gap-3 px-4 py-3 text-left hover:bg-app-card cursor-pointer"
+                                        >
+                                          <span className="size-9 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 grid place-items-center shrink-0">
+                                            <FileText size={16} />
                                           </span>
-                                        </span>
-                                        <span className="text-sm font-semibold tabular-nums shrink-0">{formatCurrency(inv.balanceDue)}</span>
-                                      </button>
-                                      {canInvoice && (
-                                        // Desktop: buttons on hover. Phones swipe or hold instead.
-                                        <div className="hidden md:flex items-center gap-0.5 pr-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                                          <button type="button" onClick={() => toggleInvoiceArchived(inv)} title={archived ? 'Restore' : 'Archive'} aria-label={archived ? 'Restore invoice' : 'Archive invoice'} className="p-1.5 rounded-lg text-app-text-muted hover:text-sky-600 hover:bg-app-card cursor-pointer">
-                                            {archived ? <ArchiveRestore size={15} /> : <Archive size={15} />}
-                                          </button>
-                                          <button type="button" onClick={() => removeInvoice(inv)} title="Delete" aria-label="Delete invoice" className="p-1.5 rounded-lg text-app-text-muted hover:text-red-500 hover:bg-app-card cursor-pointer">
-                                            <Trash2 size={15} />
-                                          </button>
-                                        </div>
-                                      )}
-                                    </div>
-                                  </SwipeRow>
-                                );
-                              })}
-                            </ul>
-                            {canInvoice && <p className="mt-2 text-center text-[11px] text-app-text-muted md:hidden">Swipe an invoice left to archive or delete · hold for more</p>}
-                          </>
-                        );
-                      })()}
+                                          <span className="min-w-0 flex-1">
+                                            <span className="block text-sm font-medium">
+                                              {inv.invoiceNo}
+                                            </span>
+                                            <span className="block text-xs text-app-text-muted truncate">
+                                              {formatInvoiceDate(inv.issuedAt)}
+                                              {inv.createdBy
+                                                ? ` · by ${inv.createdBy}`
+                                                : ''}
+                                            </span>
+                                          </span>
+                                          <span className="text-sm font-semibold tabular-nums shrink-0">
+                                            {formatCurrency(inv.balanceDue)}
+                                          </span>
+                                        </button>
+                                        {canInvoice && (
+                                          // Desktop: buttons on hover. Phones swipe or hold instead.
+                                          <div className="hidden md:flex items-center gap-0.5 pr-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                toggleInvoiceArchived(inv)
+                                              }
+                                              title={
+                                                archived ? 'Restore' : 'Archive'
+                                              }
+                                              aria-label={
+                                                archived
+                                                  ? 'Restore invoice'
+                                                  : 'Archive invoice'
+                                              }
+                                              className="p-1.5 rounded-lg text-app-text-muted hover:text-sky-600 hover:bg-app-card cursor-pointer"
+                                            >
+                                              {archived ? (
+                                                <ArchiveRestore size={15} />
+                                              ) : (
+                                                <Archive size={15} />
+                                              )}
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() => removeInvoice(inv)}
+                                              title="Delete"
+                                              aria-label="Delete invoice"
+                                              className="p-1.5 rounded-lg text-app-text-muted hover:text-red-500 hover:bg-app-card cursor-pointer"
+                                            >
+                                              <Trash2 size={15} />
+                                            </button>
+                                          </div>
+                                        )}
+                                      </div>
+                                    </SwipeRow>
+                                  );
+                                })}
+                              </ul>
+                              {canInvoice && (
+                                <p className="mt-2 text-center text-[11px] text-app-text-muted md:hidden">
+                                  Swipe an invoice left to archive or delete ·
+                                  hold for more
+                                </p>
+                              )}
+                            </>
+                          );
+                        })()}
+                      </div>
                     </div>
+                  )}
+                </div>
+
+                {/* Confirmation after an action */}
+                {successMsg && (
+                  <div className="mt-3 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 px-3 py-2.5 rounded-xl flex items-center gap-2 text-sm font-medium">
+                    <CheckCircle2 size={16} className="shrink-0" />
+                    <span>{successMsg}</span>
                   </div>
                 )}
-</div>
-
-              {/* Confirmation after an action */}
-              {successMsg && (
-                <div className="mt-3 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 px-3 py-2.5 rounded-xl flex items-center gap-2 text-sm font-medium">
-                  <CheckCircle2 size={16} className="shrink-0" />
-                  <span>{successMsg}</span>
-                </div>
-              )}
-            </section>
+              </section>
             </div>
           </div>
         ) : (
@@ -2061,7 +2967,9 @@ export default function CustomersView() {
               <div className="p-3 bg-amber-500/10 text-amber-500 rounded-full">
                 <Award size={24} />
               </div>
-              <h3 className="text-base font-semibold text-app-text">Pick a customer</h3>
+              <h3 className="text-base font-semibold text-app-text">
+                Pick a customer
+              </h3>
               <p className="text-sm leading-relaxed">
                 Debt, payments, invoices and purchases.
               </p>
@@ -2100,7 +3008,12 @@ export default function CustomersView() {
               >
                 Cancel
               </button>
-              <button type="submit" form="new-customer-form" disabled={isSubmitting} className={`${primaryBtn} flex-1 sm:flex-none`}>
+              <button
+                type="submit"
+                form="new-customer-form"
+                disabled={isSubmitting}
+                className={`${primaryBtn} flex-1 sm:flex-none`}
+              >
                 {isSubmitting ? (
                   <>
                     <RefreshCw size={14} className="animate-spin" />
@@ -2113,27 +3026,37 @@ export default function CustomersView() {
             </>
           }
         >
-          <form id="new-customer-form" onSubmit={handleSubmit} noValidate className="flex flex-col gap-3">
+          <form
+            id="new-customer-form"
+            onSubmit={handleSubmit}
+            noValidate
+            className="flex flex-col gap-3"
+          >
             <CustomerDetailsFields
               value={newDetails}
               onChange={setNewDetails}
               errors={newErrors}
               zones={zones}
-              phoneExtra={samePhoneCustomer && (
-                <div className="mt-1.5 flex items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-app-text">
-                  <span>{titleCase(samePhoneCustomer.name)} already has this number.</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsAdding(false);
-                      setSelectedCustomerId(samePhoneCustomer.id);
-                    }}
-                    className="shrink-0 font-semibold text-amber-600 dark:text-amber-400 underline cursor-pointer"
-                  >
-                    Open
-                  </button>
-                </div>
-              )}
+              phoneExtra={
+                samePhoneCustomer && (
+                  <div className="mt-1.5 flex items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-app-text">
+                    <span>
+                      {titleCase(samePhoneCustomer.name)} already has this
+                      number.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsAdding(false);
+                        setSelectedCustomerId(samePhoneCustomer.id);
+                      }}
+                      className="shrink-0 font-semibold text-amber-600 dark:text-amber-400 underline cursor-pointer"
+                    >
+                      Open
+                    </button>
+                  </div>
+                )
+              }
             />
 
             <button
@@ -2143,13 +3066,20 @@ export default function CustomersView() {
               className="flex items-center justify-between rounded-xl border border-app-border px-3 py-2.5 text-sm font-medium text-app-text cursor-pointer"
             >
               Type, payment terms and notes
-              <ChevronDown size={16} className={`transition-transform ${newMore ? 'rotate-180' : ''}`} />
+              <ChevronDown
+                size={16}
+                className={`transition-transform ${
+                  newMore ? 'rotate-180' : ''
+                }`}
+              />
             </button>
             {newMore && (
               <>
                 <CustomerGroupFields
                   values={newGroups}
-                  onChange={(key, value) => setNewGroups((prev) => ({ ...prev, [key]: value }))}
+                  onChange={(key, value) =>
+                    setNewGroups((prev) => ({ ...prev, [key]: value }))
+                  }
                 />
                 <Field label="Notes">
                   <textarea
@@ -2166,7 +3096,10 @@ export default function CustomersView() {
         </FormSheet>
       )}
 
-      <ReceiptSheet transaction={receiptTx} onClose={() => setReceiptTx(null)} />
+      <ReceiptSheet
+        transaction={receiptTx}
+        onClose={() => setReceiptTx(null)}
+      />
     </div>
   );
 }

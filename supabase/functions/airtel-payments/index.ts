@@ -18,6 +18,7 @@ import {
 import { MAX_AIRTEL_AMOUNT, accessToken, newReference, pushPayment, type AirtelKeys } from "./airtel.ts";
 import { keysFor, refreshPrompt } from "./settle.ts";
 import { toAirtelMsisdn } from "./phone.ts";
+import { networkOf, promptRefusal } from "../shared/kenyaPhone.ts";
 
 function adminClient() {
   return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
@@ -140,6 +141,14 @@ Deno.serve(async (req) => {
 
       const msisdn = toAirtelMsisdn(body.phone);
       if (!msisdn) return errorResponse("Enter an Airtel number like 0733 123 456.", 400);
+      // The app detects the network from the number, but the server decides (kenyaPhone.ts).
+      const ported = body.ported === true;
+      const wrongNetwork = promptRefusal(msisdn, "airtel", ported);
+      if (wrongNetwork) return errorResponse(wrongNetwork, 400, "WRONG_NETWORK");
+      // A till prompt pays a sale that isn't saved yet: when paid it is held for the sale that
+      // carries its code, never recorded twice (20261219002).
+      const forTill = body.forTill === true;
+      if (forTill && body.customerId) return errorResponse("A till prompt is for the sale being rung up only.", 400);
       const amount = Number(body.amount);
       if (!Number.isInteger(amount) || amount < 1 || amount > MAX_AIRTEL_AMOUNT) {
         return errorResponse(`Airtel Money takes whole shillings from 1 to ${MAX_AIRTEL_AMOUNT.toLocaleString()}.`, 400);
@@ -167,6 +176,9 @@ Deno.serve(async (req) => {
         customer_id: customerId,
         description,
         requested_by: await staffName(),
+        for_till: forTill,
+        network_hint: networkOf(msisdn),
+        ported,
       }).select("id, reference").single();
       if (error) throw error;
 

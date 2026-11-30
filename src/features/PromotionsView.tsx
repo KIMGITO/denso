@@ -851,7 +851,7 @@ function PromotionEditor({ businessId, promotion, onClose, onSaved }: {
       <Group title="Type" icon={<BadgePercent />}>
         <ChoiceGrid
           ariaLabel="Type"
-          columns="grid-cols-2 sm:grid-cols-4"
+          scroll
           options={PROMO_TYPES.map((pt) => ({ id: pt.id, label: TYPE_LOOK[pt.id].short, icon: TYPE_LOOK[pt.id].icon, tone: TYPE_LOOK[pt.id].tone }))}
           value={t}
           onChange={(v) => set({ promoType: v })}

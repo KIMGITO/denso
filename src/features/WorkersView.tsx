@@ -7,7 +7,12 @@ import SearchableDropdown from "../components/SearchableDropdown";
 import { normalizePhone, validatePhone, SUPPORTED_COUNTRIES } from "../utils/phoneUtils";
 import { titleCase, searchMatch, formatName } from "../utils/stringUtils";
 import UnifiedUploader from "../components/shared/UnifiedUploader";
-import { EmployeeRole, Invitation } from "../types";
+import { EmployeeRole, Invitation, type Employee, type EmploymentStatus, type PayPeriod } from "../types";
+import { Field, TextInput, NumberInput, SearchInput } from "../components/shared/Input";
+import { Segmented } from "../components/shared/Choice";
+import { formErrorOf } from "../utils/fieldErrors";
+import { formatMoney } from "../utils/money";
+import type { TeamMemberChanges } from "../services/team";
 import { hasRolePermission, getDynamicRoles } from "../utils/permissions";
 import { appDialog } from '../components/AppDialog';
 import { confirmDelete } from '../components/DeleteImpact';
@@ -27,12 +32,14 @@ const PRESET_AVATARS = [
   { id: "preset-6", name: "Alex", url: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&q=80&w=150" }
 ];
 
+const PAY_PER: Record<PayPeriod, string> = { Hourly: 'hour', Daily: 'day', Weekly: 'week', Monthly: 'month' };
+
 export default function WorkersView() {
   const { 
     employees, 
     createWorker, 
     deleteWorker, 
-    updateProfile, 
+    saveTeamMember, 
     businesses, 
     currentEmployee,
     invitations,
@@ -54,11 +61,33 @@ export default function WorkersView() {
   const [searchQuery, setSearchQuery] = useState("");
 
 
-  // Edit employee state (for role updates)
+  // Edit employee state
   const [editingEmployeeId, setEditingEmployeeId] = useState<string | null>(null);
+  // The business's own record of the person (20261220001): kept per business.
+  const [employeeNumber, setEmployeeNumber] = useState("");
+  const [jobTitle, setJobTitle] = useState("");
+  const [department, setDepartment] = useState("");
+  const [employmentStatus, setEmploymentStatus] = useState<EmploymentStatus>("Active");
+  const [workSchedule, setWorkSchedule] = useState("");
+  const [startedOn, setStartedOn] = useState("");
+  const [salary, setSalary] = useState<number | null>(null);
+  const [payPeriod, setPayPeriod] = useState<PayPeriod>("Monthly");
+  /** The worker as loaded into the form, to send only what changed (pay, role). */
+  const [editingOriginal, setEditingOriginal] = useState<Employee | null>(null);
+  /** Box name -> what is wrong with it, from the last failed save. */
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const clearFieldError = (field: string) =>
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
   const formBoxRef = useRef<HTMLDivElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Set at once on the first tap (state only updates on the next render, so a double tap could pass).
+  const submittingRef = useRef(false);
   const [isDeletingWorker, setIsDeletingWorker] = useState(false);
   const [isRevokingInvite, setIsRevokingInvite] = useState(false);
 
@@ -69,6 +98,10 @@ export default function WorkersView() {
   const canInviteSuppliers = currentEmployee ? hasRolePermission(currentEmployee.role, "suppliers.portal") : false;
   const handlesSuppliers = canAddSuppliers || canInviteSuppliers;
   const canRemoveStaff = currentEmployee ? hasRolePermission(currentEmployee.role, "staff.remove") : false;
+  // Pay is private: Owner/Admin, or a role given staff.pay on the Roles screen (checked in the database too).
+  const canSeePay = currentEmployee ? hasRolePermission(currentEmployee.role, "staff.pay") : false;
+  const editingSelf = !!editingEmployeeId && editingEmployeeId === currentEmployee?.id;
+  const canEditEmployment = !!editingEmployeeId && canUpdateStaff;
   const canDeleteInvite = currentEmployee ? hasRolePermission(currentEmployee.role, "invitations.delete") : false;
   // The roles this app has: built-in ones plus custom roles made on the Roles page.
   // Only Owners and Admins can make someone an Owner or Admin.
@@ -133,7 +166,8 @@ export default function WorkersView() {
   const notify = (kind: 'success' | 'error', text: string) => {
     if (kind === 'success') setSuccessMsg(text);
     else setErrorMsg(text);
-    showToast(kind === 'success' ? text : "Couldn't save", kind === 'success' ? '' : text, undefined, kind);
+    if (kind === 'success') showToast(text, '', undefined, 'success');
+    else showToast("Couldn't save", text, undefined, 'error');
   };
 
   const activeBusinessName =
@@ -213,12 +247,22 @@ export default function WorkersView() {
                                   }
                                 };
 
-  const handleStartEdit = (emp: any) => {
+  const handleStartEdit = (emp: Employee) => {
     setEditingEmployeeId(emp.id);
+    setEditingOriginal(emp);
     setName(emp.name);
     setEmail(emp.email);
     setRole(emp.role);
     setSelectedAvatar(emp.avatar);
+    setEmployeeNumber(emp.employeeNumber || "");
+    setJobTitle(emp.jobTitle || "");
+    setDepartment(emp.department || "");
+    setEmploymentStatus(emp.employmentStatus && emp.employmentStatus !== "Left" ? emp.employmentStatus : "Active");
+    setWorkSchedule(emp.workSchedule || "");
+    setStartedOn(emp.startedOn || "");
+    setSalary(emp.pay?.salary ?? null);
+    setPayPeriod(emp.pay?.payPeriod || "Monthly");
+    setFieldErrors({});
     setSuccessMsg("");
     setErrorMsg("");
 
@@ -241,6 +285,16 @@ export default function WorkersView() {
 
   const handleCancelEdit = () => {
     setEditingEmployeeId(null);
+    setEditingOriginal(null);
+    setEmployeeNumber("");
+    setJobTitle("");
+    setDepartment("");
+    setEmploymentStatus("Active");
+    setWorkSchedule("");
+    setStartedOn("");
+    setSalary(null);
+    setPayPeriod("Monthly");
+    setFieldErrors({});
     setName("");
     setEmail("");
     setPhone("");
@@ -253,26 +307,36 @@ export default function WorkersView() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSubmitting) return;
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setIsSubmitting(true);
     setSuccessMsg("");
     setErrorMsg("");
+    setFieldErrors({});
 
-    if (!name.trim() || (!email.trim() && !isSupplier) || !phone.trim()) {
-      notify('error', isSupplier ? "Fill in the name and phone number." : "Fill in the name, email and phone number.");
+    const missing: Record<string, string> = {};
+    if (!name.trim()) missing.name = "Enter their name.";
+    if (!email.trim() && !isSupplier && !editingEmployeeId) missing.email = "Enter their email.";
+    // A worker's phone may be empty (someone who joined with a code); a new invitation needs one.
+    if (!phone.trim() && !editingEmployeeId) missing.phone = "Enter their phone number.";
+    const stop = (message: string, fields: Record<string, string> = {}) => {
+      setFieldErrors(fields);
+      notify('error', message);
+      submittingRef.current = false;
       setIsSubmitting(false);
+    };
+    if (Object.keys(missing).length > 0) {
+      stop(isSupplier ? "Fill in the name and phone number." : "Fill in the name, email and phone number.", missing);
       return;
     }
     if (isSupplier && supplierId === 'new' && !supplierSupplies.trim()) {
-      notify('error', "Say what they supply, e.g. Flour, Packaging.");
-      setIsSubmitting(false);
+      stop("Say what they supply, e.g. Flour, Packaging.");
       return;
     }
 
-    const fullPhone = normalizePhone(phone, selectedCountryCode);
-    if (!validatePhone(fullPhone)) {
-      notify('error', "Check the phone number for the selected country.");
-      setIsSubmitting(false);
+    const fullPhone = phone.trim() ? normalizePhone(phone, selectedCountryCode) : '';
+    if (fullPhone && !validatePhone(fullPhone)) {
+      stop("Check the phone number for the selected country.", { phone: "Check the phone number for the selected country." });
       return;
     }
 
@@ -304,17 +368,27 @@ export default function WorkersView() {
         return;
       }
       if (editingEmployeeId) {
-        // Modify active worker profile
-        await updateProfile(editingEmployeeId, {
-          name: name.trim(),
-          email: email.trim(),
-          phone: fullPhone,
-          role: role,
-          avatar: selectedAvatar
-        });
+        // One call saves this business's record of them (not their account, not other
+        // businesses). Only what this person may change is sent.
+        const changes: Record<string, unknown> = { name: name.trim(), phone: fullPhone };
+        if (selectedAvatar && selectedAvatar !== editingOriginal?.avatar) changes.avatar = selectedAvatar;
+        if (!editingSelf && role !== editingOriginal?.role) changes.role = role;
+        if (canEditEmployment) {
+          Object.assign(changes, {
+            employee_number: employeeNumber.trim(),
+            job_title: jobTitle.trim(),
+            department: department.trim(),
+            employment_status: employmentStatus,
+            work_schedule: workSchedule.trim(),
+            started_on: startedOn,
+          });
+        }
+        const payChanged = salary !== (editingOriginal?.pay?.salary ?? null) || payPeriod !== (editingOriginal?.pay?.payPeriod || "Monthly");
+        if (canSeePay && canEditEmployment && payChanged) Object.assign(changes, { salary, pay_period: payPeriod });
 
+        const saved = await saveTeamMember(editingEmployeeId, changes as TeamMemberChanges);
         handleCancelEdit();
-        notify('success', `Saved ${titleCase(name)}'s details.`);
+        notify('success', `Saved ${titleCase(saved.name)}'s details.`);
       } else {
         // Send secure invitation
         const res = await inviteUser(name.trim(), email.trim(), fullPhone, role);
@@ -326,12 +400,22 @@ export default function WorkersView() {
           setSelectedCountryCode("+254");
           setRole("Cashier");
         } else {
-          notify('error', res.error || "The invitation couldn't be sent.");
+          const said = res.error || "The invitation couldn't be sent.";
+          // "They are already in this business", "already has an open invitation": about the email.
+          if (/already/i.test(said)) setFieldErrors({ email: said });
+          notify('error', said);
         }
       }
-    } catch (err: any) {
-      notify('error', toUserMessage(err, "Something went wrong. Please try again."));
+    } catch (err: unknown) {
+      // Nothing typed is lost and the form stays open; the wrong box is marked and focused.
+      const failure = formErrorOf(err, "Couldn't save. Please try again.");
+      if (failure.field) {
+        setFieldErrors({ [failure.field]: failure.message });
+        requestAnimationFrame(() => document.getElementById(`worker-${failure.field}`)?.focus());
+      }
+      notify('error', failure.message);
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -386,52 +470,43 @@ export default function WorkersView() {
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
-                {/* Full Name */}
-                <div className="space-y-1">
-                  <label className="text-[10px] text-app-text-muted font-bold block">
-                    Full Name *
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="text"
-                      ref={nameInputRef}
-                      placeholder="e.g. Kipchoge Keino"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      className="w-full bg-app-bg text-app-text pl-8 pr-3 py-2.5 rounded-xl border border-app-border focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500/20"
-                    />
-                    <User
-                      size={13}
-                      className="absolute left-3 top-3.5 text-app-text-muted"
-                    />
-                  </div>
-                </div>
+                <Field label="Full name *" error={fieldErrors.name}>
+                  <TextInput
+                    id="worker-name"
+                    ref={nameInputRef}
+                    icon={<User />}
+                    placeholder="e.g. Kipchoge Keino"
+                    value={name}
+                    maxLength={120}
+                    invalid={!!fieldErrors.name}
+                    onChange={(e) => { setName(e.target.value); clearFieldError('name'); }}
+                  />
+                </Field>
 
-                {/* Email Address */}
-                <div className="space-y-1">
-                  <label className="text-[10px] text-app-text-muted font-bold block">
-                    {isSupplier ? 'Email (to sign in; leave empty to only add them)' : 'Email Address *'}
-                  </label>
-                  <div className="relative">
-                    <input
+                {editingEmployeeId ? (
+                  // The sign-in email belongs to their account (and their other businesses); only they change it.
+                  <Field label="Sign-in email" hint="Only they can change it, from their own account.">
+                    <TextInput id="worker-email" icon={<Mail />} value={email} readOnly disabled />
+                  </Field>
+                ) : (
+                  <Field
+                    label={isSupplier ? 'Email (to sign in; leave empty to only add them)' : 'Email *'}
+                    error={fieldErrors.email}
+                    hint={isSupplier ? undefined : 'Someone who already uses the app joins with the same account.'}
+                  >
+                    <TextInput
+                      id="worker-email"
                       type="email"
+                      icon={<Mail />}
                       placeholder="e.g. kid@yourshop.co.ke"
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full bg-app-bg text-app-text pl-8 pr-3 py-2.5 rounded-xl border border-app-border focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500/20"
+                      invalid={!!fieldErrors.email}
+                      onChange={(e) => { setEmail(e.target.value); clearFieldError('email'); }}
                     />
-                    <Mail
-                      size={13}
-                      className="absolute left-3 top-3.5 text-app-text-muted"
-                    />
-                  </div>
-                </div>
+                  </Field>
+                )}
 
-                {/* Phone Number */}
-                <div className="space-y-1">
-                  <label className="text-[10px] text-app-text-muted font-bold block">
-                    Phone Number *
-                  </label>
+                <Field label={editingEmployeeId ? 'Phone number' : 'Phone number *'} error={fieldErrors.phone} group>
                   <div className="grid grid-cols-5 gap-2">
                     <SearchableDropdown
                       items={SUPPORTED_COUNTRIES.map((c) => ({
@@ -439,44 +514,137 @@ export default function WorkersView() {
                         label: ` ${c.flag} ${c.code}`,
                       }))}
                       selectedValue={selectedCountryCode}
-                      onChange={(val) => setSelectedCountryCode(val)}
+                      onChange={(val) => { setSelectedCountryCode(val); clearFieldError('phone'); }}
                       placeholder="Code"
                       className="w-28 shrink-0 col-span-2"
                     />
-                    <div className="relative col-span-3 flex-1">
-                      <input
-                        type="tel"
-                        placeholder="e.g. 712345678"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        className="w-full bg-app-bg text-app-text pl-8 pr-3 py-2.5 rounded-xl border border-app-border focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500/20 text-xs font-bold"
-                      />
-                      <Phone
-                        size={13}
-                        className="absolute left-3 top-3.5 text-app-text-muted"
-                      />
-                    </div>
+                    <TextInput
+                      id="worker-phone"
+                      type="tel"
+                      icon={<Phone />}
+                      placeholder="e.g. 712345678"
+                      value={phone}
+                      invalid={!!fieldErrors.phone}
+                      onChange={(e) => { setPhone(e.target.value); clearFieldError('phone'); }}
+                      className="col-span-3"
+                    />
                   </div>
-                  <span className="text-[11px] text-app-text-muted block mt-1">
-                    Stored E.164: {normalizePhone(phone, selectedCountryCode)}
-                  </span>
-                </div>
+                </Field>
 
-                {/* System Role Selection */}
-                <div className="space-y-1">
-                  <label className="text-[10px] text-app-text-muted font-bold block">
-                    Role *
-                  </label>
-                  <SearchableDropdown
-                    items={roleOptions}
-                    selectedValue={role}
-                    onChange={(val) => setRole(val as EmployeeRole)}
-                    placeholder="Choose a role"
-                  />
-                  {selectedRoleInfo?.description && (
-                    <p className="text-[11px] text-app-text-muted leading-snug">{selectedRoleInfo.description}</p>
-                  )}
-                </div>
+                {!editingSelf && (
+                  <Field label="Role *" error={fieldErrors.role} group>
+                    <SearchableDropdown
+                      items={roleOptions}
+                      selectedValue={role}
+                      onChange={(val) => { setRole(val as EmployeeRole); clearFieldError('role'); }}
+                      placeholder="Choose a role"
+                    />
+                    {selectedRoleInfo?.description && (
+                      <p className="text-[11px] text-app-text-muted leading-snug mt-1">{selectedRoleInfo.description}</p>
+                    )}
+                  </Field>
+                )}
+
+                {canEditEmployment && !isSupplier && (
+                  <div className="space-y-3 pt-3 border-t border-app-border/40">
+                    <p className="text-[11px] text-app-text-muted">
+                      Work details for {activeBusinessName} only. Other businesses they work for keep their own.
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Field label="Employee number" error={fieldErrors.employee_number}>
+                        <TextInput
+                          id="worker-employee_number"
+                          value={employeeNumber}
+                          maxLength={30}
+                          placeholder="e.g. EMP-014"
+                          invalid={!!fieldErrors.employee_number}
+                          onChange={(e) => { setEmployeeNumber(e.target.value); clearFieldError('employee_number'); }}
+                        />
+                      </Field>
+                      <Field label="Started on" error={fieldErrors.started_on}>
+                        <TextInput
+                          id="worker-started_on"
+                          type="date"
+                          value={startedOn}
+                          invalid={!!fieldErrors.started_on}
+                          inputClassName="[color-scheme:light] dark:[color-scheme:dark]"
+                          onChange={(e) => { setStartedOn(e.target.value); clearFieldError('started_on'); }}
+                        />
+                      </Field>
+                      <Field label="Job title" error={fieldErrors.job_title}>
+                        <TextInput
+                          id="worker-job_title"
+                          value={jobTitle}
+                          maxLength={80}
+                          placeholder="e.g. Shift lead"
+                          invalid={!!fieldErrors.job_title}
+                          onChange={(e) => { setJobTitle(e.target.value); clearFieldError('job_title'); }}
+                        />
+                      </Field>
+                      <Field label="Department" error={fieldErrors.department}>
+                        <TextInput
+                          id="worker-department"
+                          value={department}
+                          maxLength={80}
+                          placeholder="e.g. Front counter"
+                          invalid={!!fieldErrors.department}
+                          onChange={(e) => { setDepartment(e.target.value); clearFieldError('department'); }}
+                        />
+                      </Field>
+                    </div>
+                    <Field label="Status" error={fieldErrors.employment_status} group>
+                      <Segmented<EmploymentStatus>
+                        options={[
+                          { id: 'Active', label: 'Active' },
+                          { id: 'On leave', label: 'On leave' },
+                          { id: 'Suspended', label: 'Suspended' },
+                        ]}
+                        value={employmentStatus}
+                        onChange={(v) => { setEmploymentStatus(v); clearFieldError('employment_status'); }}
+                        size="sm"
+                        ariaLabel="Employment status"
+                      />
+                    </Field>
+                    <Field label="Work schedule" error={fieldErrors.work_schedule}>
+                      <TextInput
+                        id="worker-work_schedule"
+                        value={workSchedule}
+                        maxLength={500}
+                        placeholder="e.g. Mon to Fri, 8am to 5pm"
+                        invalid={!!fieldErrors.work_schedule}
+                        onChange={(e) => { setWorkSchedule(e.target.value); clearFieldError('work_schedule'); }}
+                      />
+                    </Field>
+                    {canSeePay && (
+                      <div className="grid grid-cols-2 gap-2">
+                        <Field label="Pay" error={fieldErrors.salary} hint="Seen only by people allowed to see pay.">
+                          <NumberInput
+                            id="worker-salary"
+                            prefix="KSh"
+                            value={salary}
+                            min={0}
+                            decimals={2}
+                            invalid={!!fieldErrors.salary}
+                            onChange={(v) => { setSalary(v); clearFieldError('salary'); }}
+                          />
+                        </Field>
+                        <Field label="Per" error={fieldErrors.pay_period} group>
+                          <SearchableDropdown
+                            items={[
+                              { id: 'Monthly', label: 'Month' },
+                              { id: 'Weekly', label: 'Week' },
+                              { id: 'Daily', label: 'Day' },
+                              { id: 'Hourly', label: 'Hour' },
+                            ]}
+                            selectedValue={payPeriod}
+                            onChange={(v) => { setPayPeriod(v as PayPeriod); clearFieldError('pay_period'); }}
+                            placeholder="Per"
+                          />
+                        </Field>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {isSupplier && (
                   <div className="space-y-3 p-3 rounded-xl bg-app-bg border border-app-border">
@@ -493,13 +661,11 @@ export default function WorkersView() {
                       <>
                         <div className="space-y-1">
                           <label className="text-[10px] text-app-text-muted font-bold block">Company (optional)</label>
-                          <input value={supplierCompany} onChange={(e) => setSupplierCompany(e.target.value)} placeholder="e.g. Mwangi Distributors" maxLength={80}
-                            className="w-full bg-app-card text-app-text px-3 py-2.5 rounded-xl border border-app-border focus:border-amber-500 focus:outline-none" />
+                          <TextInput value={supplierCompany} onChange={(e) => setSupplierCompany(e.target.value)} placeholder="e.g. Mwangi Distributors" maxLength={80} />
                         </div>
                         <div className="space-y-1">
                           <label className="text-[10px] text-app-text-muted font-bold block">What they supply *</label>
-                          <input value={supplierSupplies} onChange={(e) => setSupplierSupplies(e.target.value)} placeholder="e.g. Flour, Packaging, Sugar" maxLength={80}
-                            className="w-full bg-app-card text-app-text px-3 py-2.5 rounded-xl border border-app-border focus:border-amber-500 focus:outline-none" />
+                          <TextInput value={supplierSupplies} onChange={(e) => setSupplierSupplies(e.target.value)} placeholder="e.g. Flour, Packaging, Sugar" maxLength={80} />
                         </div>
                       </>
                     )}
@@ -604,28 +770,13 @@ export default function WorkersView() {
                 <Shield size={14} className="text-amber-500" /> Team ({employees.length})
               </h3>
 
-              {/* Local Search input */}
-              <div className="relative max-w-xs w-full sm:w-60">
-                <Search
-                  size={12}
-                  className="absolute left-3 top-1/2 transform -translate-y-1/2 text-app-text-muted"
-                />
-                <input
-                  type="text"
-                  placeholder="Search staff, email, phone, role..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-app-bg text-[10px] font-semibold pl-8 pr-8 py-1.5 rounded-xl border border-app-border focus:border-amber-500 focus:outline-none text-app-text transition"
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-1/2 transform -translate-y-1/2 text-app-text-muted hover:text-app-text"
-                  >
-                    <X size={12} />
-                  </button>
-                )}
-              </div>
+              <SearchInput
+                value={searchQuery}
+                onChange={setSearchQuery}
+                placeholder="Search name, number, title, role"
+                size="sm"
+                className="max-w-xs w-full sm:w-60"
+              />
             </div>
 
             <div className="space-y-2.5 max-h-[350px] overflow-y-auto pr-1">
@@ -635,7 +786,10 @@ export default function WorkersView() {
                     searchMatch(emp.name, searchQuery) ||
                     searchMatch(emp.role, searchQuery) ||
                     searchMatch(emp.email, searchQuery) ||
-                    searchMatch(emp.phone, searchQuery)
+                    searchMatch(emp.phone, searchQuery) ||
+                    searchMatch(emp.employeeNumber || '', searchQuery) ||
+                    searchMatch(emp.jobTitle || '', searchQuery) ||
+                    searchMatch(emp.department || '', searchQuery)
                   );
                 })
                 .map((emp) => {
@@ -701,6 +855,17 @@ export default function WorkersView() {
                           </h4>
 
                           <div className="flex flex-col gap-0.5 mt-1 text-[11px] text-app-text-muted font-semibold">
+                            {(emp.jobTitle || emp.employeeNumber || emp.department) && (
+                              <span className="text-app-text">
+                                {[emp.jobTitle, emp.department, emp.employeeNumber && `No. ${emp.employeeNumber}`].filter(Boolean).join(' · ')}
+                              </span>
+                            )}
+                            {emp.employmentStatus && emp.employmentStatus !== 'Active' && (
+                              <span className="text-amber-600 dark:text-amber-400">{emp.employmentStatus}</span>
+                            )}
+                            {emp.pay?.salary != null && (
+                              <span>Pay {formatMoney(emp.pay.salary)} per {PAY_PER[emp.pay.payPeriod]}</span>
+                            )}
                             <span className="flex items-center gap-1">
                               <Mail size={8} /> {emp.email}
                             </span>

@@ -3,8 +3,8 @@
 import { useAppStore } from '../stores/appStore';
 import type { ActiveBusiness, ThemeMode } from './types';
 import React from 'react';
-import { useCartStore } from '../stores/cartStore';
-import { useUnclaimedPaymentsStore } from '../stores/unclaimedPaymentsStore';
+import { useNavPendingCounts } from '../hooks/useNavPendingCounts';
+import CountBadge from '../components/shared/CountBadge';
 import { Zap, Boxes, Receipt, Users, Bot, Sun, Moon, HelpCircle, ChevronLeft, ChevronRight, Key, User, Clock, ShoppingCart, Heart, Settings, MessageSquare, Home, Building, Globe, Megaphone, ShoppingBag, BadgePercent, Coins, FlaskConical, Truck, Activity, Info, Wallet, History, ArrowRightLeft, PieChart, ClipboardList, Send, FileBarChart, CalendarClock } from 'lucide-react';
 import { canOpenScreen, SCREEN_BY_ID, screenOrder, type ScreenId } from '../utils/screens';
 import { GO_TO_KEYS, goToLabel } from '../utils/shortcuts';
@@ -35,9 +35,7 @@ export function Sidebar({
   unreadNotificationsCount: number;
 }) {
   const { currentEmployee, activeTab, setActiveTab, showToast } = useAppStore();
-  const cart = useCartStore((s) => s.cart);
-  const cartItemsCount = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const unclaimedCount = useUnclaimedPaymentsStore((s) => s.unclaimedCount);
+  const pending = useNavPendingCounts(currentEmployee?.role, unreadNotificationsCount);
   return (
     <>
       {/* SIDEBAR NAVIGATION FOR LARGE SCREENS & TABLETS */}
@@ -465,8 +463,7 @@ export function Sidebar({
                       </div>
                       {/* Its keyboard shortcut, greyed on the right: G then this letter */}
                       {GO_TO_KEYS[tab.id as ScreenId] &&
-                        !(tab.id === 'pos' && cartItemsCount > 0) &&
-                        !(tab.id === 'notifications' && unreadNotificationsCount > 0) && (
+                        !(pending[tab.id] > 0) && (
                         <kbd
                           className="shrink-0 font-mono text-[11px] font-semibold text-app-text-muted/70 tracking-wider"
                           title={`Press ${goToLabel(tab.id as ScreenId)}`}
@@ -483,42 +480,10 @@ export function Sidebar({
                     </div>
                   )}
 
-                  {tab.id === 'pos' && cartItemsCount > 0 && (
-                    <span
-                      className={`absolute bg-amber-500 text-slate-950 font-semibold rounded-full flex items-center justify-center shadow-xs ${
-                        isSidebarCollapsed
-                          ? 'top-1.5 right-1.5 w-4.5 h-4.5 text-[11px]'
-                          : 'right-3.5 top-1/2 -translate-y-1/2 min-w-[20px] h-5 px-1.5 text-[10px]'
-                      }`}
-                    >
-                      {cartItemsCount}
-                    </span>
-                  )}
-
-                  {tab.id === 'unclaimed-payments' && unclaimedCount > 0 && (
-                    <span
-                      className={`absolute bg-amber-500 text-slate-950 font-bold rounded-full flex items-center justify-center shadow-xs ${
-                        isSidebarCollapsed
-                          ? 'top-1.5 right-1.5 w-4 h-4 text-[10px]'
-                          : 'right-4 top-1/2 -translate-y-1/2 min-w-[20px] h-5 px-1.5 text-[10px] z-20'
-                      }`}
-                    >
-                      {unclaimedCount}
-                    </span>
-                  )}
-
-                  {tab.id === 'notifications' &&
-                    unreadNotificationsCount > 0 && (
-                      <span
-                        className={`absolute bg-amber-500 text-slate-950 font-semibold rounded-full flex items-center justify-center shadow-xs ${
-                          isSidebarCollapsed
-                            ? 'top-1.5 right-1.5 w-4.5 h-4.5 text-[11px]'
-                            : 'right-3.5 top-1/2 -translate-y-1/2 min-w-[20px] h-5 px-1.5 text-[10px]'
-                        }`}
-                      >
-                        {unreadNotificationsCount}
-                      </span>
-                    )}
+                  <CountBadge
+                    count={pending[tab.id] ?? 0}
+                    className={`absolute z-20 ${isSidebarCollapsed ? 'top-1 right-1' : 'right-3.5 top-1/2 -translate-y-1/2'}`}
+                  />
 
                   {isActive && (
                     <div className="absolute left-0 top-3 bottom-3 w-1 bg-amber-500 rounded-r" />

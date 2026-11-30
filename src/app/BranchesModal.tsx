@@ -9,21 +9,16 @@ import { hasRolePermission } from '../utils/permissions';
 import { confirmDelete } from '../components/DeleteImpact';
 import { Edit, Check, Trash2, Camera } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { SwipeRow } from '../components/shared/SwipeRow';
-import { markBranchChosen } from '../utils/branchChoice';
-import { WorkspaceLogo } from './WorkspaceLogo';
+import { WorkspaceSwitcher } from '../components/workspace/WorkspaceSwitcher';
 
 
 export function BranchesModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const {
-    activeBusinessId,
-    setActiveBusinessId,
     businesses,
     addBusiness,
     updateBusiness,
     deleteBusiness,
     currentEmployee,
-    currentUser,
     showToast,
   } = useAppStore();
   const showBusinessDropdown = open;
@@ -81,10 +76,10 @@ export function BranchesModal({ open, onClose }: { open: boolean; onClose: () =>
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3 mb-3.5 shrink-0">
                 <div>
                   <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                    Choose a branch
+                    Your businesses
                   </h3>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 font-bold mt-0.5">
-                    Switch or configure your branches (Max 5)
+                    Switch without signing out. Your role is shown for each.
                   </p>
                 </div>
                 <button
@@ -102,26 +97,13 @@ export function BranchesModal({ open, onClose }: { open: boolean; onClose: () =>
               {/* List of Branches */}
               {!isCreatingBusiness && !editingBizId ? (
                 <div className="flex flex-col gap-2 max-h-[320px] overflow-y-auto pr-1">
-                  {businesses
-                    .filter((biz) => {
-                      if (!currentEmployee) return false;
-                      if (
-                        hasRolePermission(
-                          currentEmployee.role,
-                          'settings.view',
-                        )
-                      ) {
-                        return true;
-                      }
-                      const assigned = currentEmployee.assignedBranches || [];
-                      if (assigned.length === 0) {
-                        return biz.id === 'biz-1';
-                      }
-                      return assigned.includes(biz.id);
-                    })
-                    .map((biz) => {
-                      const isActive = biz.id === activeBusinessId;
-                      const canManageBranch = hasRolePermission(currentEmployee?.role ?? '', 'settings.view');
+                  <WorkspaceSwitcher
+                    onSwitched={() => setShowBusinessDropdown(false)}
+                    renderExtra={(ws) => {
+                      // Branch settings follow my role in THAT business, never the open one's.
+                      const biz = businesses.find((b) => b.id === ws.businessId);
+                      if (!biz || !hasRolePermission(ws.role, 'settings.view')) return null;
+                      const sameCompany = businesses.filter((b) => b.tenantId === biz.tenantId);
                       const editBranch = () => {
                         setEditingBizId(biz.id);
                         setEditBizName(biz.name);
@@ -134,83 +116,32 @@ export function BranchesModal({ open, onClose }: { open: boolean; onClose: () =>
                           await deleteBusiness(biz.id);
                         }
                       };
-                      const canRemoveBranch = canManageBranch && businesses.length > 1;
                       return (
-                        <SwipeRow
-                          key={biz.id}
-                          title={biz.name}
-                          subtitle={biz.address || biz.description || undefined}
-                          surfaceClassName="bg-slate-50 dark:bg-slate-950"
-                          actions={[{ label: 'Close', icon: <Trash2 size={18} />, tone: 'red', hidden: !canRemoveBranch, onClick: removeBranch }]}
-                          more={[
-                            { label: isActive ? 'Current branch' : 'Switch to this branch', icon: <Check size={16} />, disabled: isActive, onClick: () => { setActiveBusinessId(biz.id); markBranchChosen(biz.id, currentUser?.id); setShowBusinessDropdown(false); } },
-                            { label: 'Edit branch', icon: <Edit size={16} />, hidden: !canManageBranch, onClick: editBranch },
-                            { label: 'Close branch', icon: <Trash2 size={16} />, tone: 'red', hidden: !canRemoveBranch, onClick: removeBranch },
-                          ]}
-                          className={`rounded-2xl border transition-all ${
-                            isActive ? 'border-amber-500' : 'border-slate-200 dark:border-slate-800 hover:border-amber-500/25'
-                          }`}
-                          contentClassName={`p-3 flex items-center justify-between gap-3 ${
-                            isActive ? 'bg-[linear-gradient(rgba(245,158,11,0.1),rgba(245,158,11,0.1))]' : ''
-                          }`}
-                        >
-                          <div
-                            onClick={() => {
-                              setActiveBusinessId(biz.id);
-                              markBranchChosen(biz.id, currentUser?.id);
-                              setShowBusinessDropdown(false);
-                            }}
-                            className="flex-1 flex items-center gap-3 cursor-pointer min-w-0"
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={editBranch}
+                            className="p-1.5 hover:bg-app-bg rounded-lg border border-app-border transition"
+                            title={`Edit ${biz.name}`}
+                            aria-label={`Edit ${biz.name}`}
                           >
-                            <WorkspaceLogo
-                              logoUrl={biz.logoUrl}
-                              name={biz.name}
-                            />
-                            <div className="min-w-0 flex-1">
-                              <h4 className="text-xs font-semibold text-slate-900 dark:text-slate-50 truncate">
-                                {biz.name}
-                              </h4>
-                              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                                {biz.description || 'Branch'}
-                              </p>
-                              {biz.address && (
-                                <span className="text-[11px] text-amber-500 font-semibold block mt-1">
-                                  {biz.address}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Quick Edit/Delete Actions for Owner */}
-                          {hasRolePermission(
-                            currentEmployee?.role ?? '',
-                            'settings.view',
-                          ) && (
-                            <div className="flex items-center gap-1 shrink-0">
-                              <button
-                                onClick={editBranch}
-                                className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 rounded-lg border border-slate-200 dark:border-slate-800/80 transition text-xs flex items-center justify-center"
-                                title="Edit branch settings"
-                              >
-                                <Edit size={11} className="text-slate-500" />
-                              </button>
-                              {businesses.length > 1 && (
-                                <button
-                                  onClick={removeBranch}
-                                  className="p-1.5 hover:bg-red-500/10 text-red-500 rounded-lg border border-red-500/20 transition text-xs flex items-center justify-center"
-                                  title="Close branch"
-                                >
-                                  <Trash2
-                                    size={11}
-                                    className="text-red-500"
-                                  />
-                                </button>
-                              )}
-                            </div>
+                            <Edit size={11} className="text-app-text-muted" />
+                          </button>
+                          {sameCompany.length > 1 && hasRolePermission(ws.role, 'business.delete') && (
+                            <button
+                              type="button"
+                              onClick={removeBranch}
+                              className="p-1.5 hover:bg-red-500/10 rounded-lg border border-red-500/20 transition"
+                              title={`Close ${biz.name}`}
+                              aria-label={`Close ${biz.name}`}
+                            >
+                              <Trash2 size={11} className="text-red-500" />
+                            </button>
                           )}
-                        </SwipeRow>
+                        </div>
                       );
-                    })}
+                    }}
+                  />
 
                   {businesses.length < 5 &&
                     hasRolePermission(

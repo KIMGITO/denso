@@ -751,8 +751,9 @@ export async function fetchOrder(id: string): Promise<Order | null> {
 export type PhoneMethod = 'mpesa' | 'airtel';
 
 /** Sends a payment prompt to the phone: M-Pesa (STK push) or Airtel Money. */
-export const startPayment = (orderId: string, phone: string, method: PhoneMethod = 'mpesa') =>
-  callFunction<{ success: boolean }>('customer-checkout', { action: 'pay', orderId, phone, method });
+/** `ported`: the customer said the number moved network; the server re-checks the prefix otherwise. */
+export const startPayment = (orderId: string, phone: string, method: PhoneMethod = 'mpesa', ported = false) =>
+  callFunction<{ success: boolean }>('customer-checkout', { action: 'pay', orderId, phone, method, ported });
 
 export const checkPayment = (orderId: string) =>
   callFunction<{ status: OrderStatus }>('customer-checkout', { action: 'check', orderId });

@@ -193,6 +193,31 @@ export interface Employee {
   tasks: { id: string; text: string; completed: boolean }[];
   avatar: string;
   assignedBranches?: string[];
+  /** The business's own worker record (employees.id). `id` above is the person (users.id). */
+  employeeRecordId?: string;
+  employeeNumber?: string;
+  jobTitle?: string;
+  department?: string;
+  employmentStatus?: EmploymentStatus;
+  workSchedule?: string;
+  /** yyyy-mm-dd */
+  startedOn?: string;
+  /** Only for people allowed to see pay (staff.pay); undefined otherwise. */
+  pay?: { salary: number | null; payPeriod: PayPeriod } | null;
+}
+
+export type EmploymentStatus = 'Active' | 'On leave' | 'Suspended' | 'Left';
+export type PayPeriod = 'Hourly' | 'Daily' | 'Weekly' | 'Monthly';
+
+/** A business (branch) the signed-in person belongs to, with their role there (my_workspaces). */
+export interface Workspace {
+  businessId: string;
+  name: string;
+  logoUrl: string | null;
+  tenantId: string | null;
+  company: string | null;
+  role: EmployeeRole;
+  jobTitle: string | null;
 }
 
 export interface Shift {
@@ -687,6 +712,8 @@ export interface PaymentPrompt {
   paymentId?: string;
   /** The sale this prompt was sent for; when paid it proves that sale's money (no new payment). */
   saleId?: string;
+  /** Sent from the till before the sale was saved: the sale claims it by its code (20261219002). */
+  forTill?: boolean;
   createdAt: string;
   updatedAt?: string;
 }

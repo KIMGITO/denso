@@ -463,7 +463,7 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
 
         {tab === 'purchases' && (
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex bg-app-card rounded-xl p-1 ring-1 ring-app-border">
+            <div className="flex w-full sm:w-auto bg-app-card rounded-xl p-1 ring-1 ring-app-border">
               {([['open', 'Open'], ['received', 'Received'], ['cancelled', 'Cancelled'], ['all', 'All']] as [StatusFilter, string][]).map(([id, label]) => (
                 <button
                   key={id}

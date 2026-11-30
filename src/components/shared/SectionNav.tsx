@@ -22,6 +22,8 @@ interface SectionNavProps<T extends string> {
   /** Phones: whether the open section shows instead of the list. Pass both to control it (a bottom bar). */
   phoneOpen?: boolean;
   onPhoneOpenChange?: (open: boolean) => void;
+  /** Extra classes for the list column (e.g. its own scroll on wide screens). */
+  navClassName?: string;
   children: React.ReactNode;
 }
 
@@ -47,6 +49,7 @@ export function SectionNav<T extends string>({
   collapseKey,
   phoneOpen,
   onPhoneOpenChange,
+  navClassName = '',
   children,
 }: SectionNavProps<T>) {
   const [query, setQuery] = useState('');
@@ -85,7 +88,7 @@ export function SectionNav<T extends string>({
     <div className="flex w-full flex-col gap-5 md:flex-row md:items-start">
       <nav
         aria-label="Sections"
-        className={`w-full shrink-0 md:sticky md:top-0 transition-[width] duration-200 ${c ? 'md:w-14' : 'md:w-64'} ${openOnPhone ? 'hidden md:block' : ''}`}
+        className={`w-full shrink-0 md:sticky md:top-0 transition-[width] duration-200 ${c ? 'md:w-14' : 'md:w-64'} ${openOnPhone ? 'hidden md:block' : ''} ${navClassName}`}
       >
         <div className={`mb-4 flex items-center gap-1.5 ${c ? 'md:flex-col md:mb-2' : ''}`}>
           <label className={`relative block flex-1 ${c ? 'md:hidden' : ''}`}>

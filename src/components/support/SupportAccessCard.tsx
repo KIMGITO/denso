@@ -77,7 +77,8 @@ export default function SupportAccessCard({ businessId }: { businessId: string }
           <Field label="What do you need help with? (optional)">
             <TextInput value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} placeholder="Add my products and opening stock" />
           </Field>
-          <button
+          <div className="w-full flex justify-end">
+            <button
             type="button"
             disabled={busy}
             onClick={() => call("support_allow", { p_hours: Number(hours), p_reason: reason.trim() || null }, "Support can open this branch")}
@@ -85,6 +86,7 @@ export default function SupportAccessCard({ businessId }: { businessId: string }
           >
             Allow support
           </button>
+          </div>
         </div>
       )}
     </div>

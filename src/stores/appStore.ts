@@ -68,6 +68,10 @@ export const useAppStore = () => {
     deleteWorker: auth.deleteWorker,
     setupNewWorkerPin: auth.setupNewWorkerPin,
     updateProfile: auth.updateProfile,
+    saveTeamMember: auth.saveTeamMember,
+    reloadTeam: auth.reloadTeam,
+    leaveBusiness: auth.leaveBusiness,
+    switchingBusinessId: auth.switchingBusinessId,
 
     // Online Auth & Onboarding State & Actions
     users: auth.users,

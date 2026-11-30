@@ -2,7 +2,6 @@
 // sync, plus pull-to-refresh and the reload button (F5 / Ctrl+R on big screens).
 import { useEffect, useRef, useState } from 'react';
 import { useAppStore } from '../stores/appStore';
-import { useAuthStore } from '../stores/authStore';
 import { useBusinessStore } from '../stores/businessStore';
 import { isSupabaseConfigured, getSupabase } from '../services/supabaseClient';
 import { SupabaseService } from '../services/supabaseService';
@@ -44,11 +43,7 @@ export function useDataSync() {
             }
           }
 
-          // 2. Fetch employees
-          const fetchedEmps = await SupabaseService.fetchEmployees();
-          if (fetchedEmps && fetchedEmps.length > 0) {
-            useAuthStore.getState().setEmployees(fetchedEmps);
-          }
+          // 2. The team comes with the session (get_team, open business only), not from here.
 
           // 3. Fetch products and customers for the active business
           const currentBizId = useBusinessStore.getState().activeBusinessId;

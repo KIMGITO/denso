@@ -40,6 +40,7 @@ export type PermissionCode =
   | 'staff.update'
   | 'staff.remove'
   | 'staff.roles'
+  | 'staff.pay'
   | 'users.view'
   | 'users.manage'
   | 'invitations.view'
@@ -408,6 +409,7 @@ export const ALL_PERMISSIONS: PermissionDetails[] = [
   { code: 'staff.update', category: 'Staff & Roles', description: 'Update profile permissions' },
   { code: 'staff.remove', category: 'Staff & Roles', description: 'Revoke staff memberships' },
   { code: 'staff.roles', category: 'Staff & Roles', description: 'Access roles assignment matrix' },
+  { code: 'staff.pay', category: 'Staff & Roles', description: 'See and change workers\' pay' },
   { code: 'users.view', category: 'Staff & Roles', description: 'Browse system user entries' },
   { code: 'users.manage', category: 'Staff & Roles', description: 'Administer system login blocks' },
   { code: 'invitations.view', category: 'Staff & Roles', description: 'Review active email invitations' },
@@ -604,7 +606,18 @@ export function hasRolePermission(role: string, permission: PermissionCode): boo
   if (normRole === 'Support') return SUPPORT_PERMISSIONS.includes(permission);
   if (normRole === 'Admin' || normRole === 'Owner' || normRole === 'Administrator') return true; 
   
-  // 1. Check database loaded permissions first
+  // 1. The signed-in member's own role: exactly what the database enforces (my_permissions),
+  //    so menus, the More sheet and screen guards never disagree with has_permission.
+  try {
+    const mine = useAuthStore.getState().myPermissions;
+    if (mine && mine.role === normRole) {
+      return mine.fullAccess || mine.codes.includes(permission);
+    }
+  } catch {
+    /* not loaded yet: fall through */
+  }
+
+  // 2. Other roles (Roles screen, team lists): saved overrides first
   try {
     const dbPerms = useAuthStore.getState().dbPermissions;
     if (dbPerms && dbPerms.length > 0) {

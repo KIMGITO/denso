@@ -92,39 +92,52 @@ function download(blob: Blob, fileName: string) {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-/**
- * share: phone share sheet (WhatsApp, etc.), or the browser's where it can share files.
- * save: downloads the PNG. On a phone both open the share sheet, which has Save to Files / Gallery
- * (writing to Documents directly needs storage permission on newer Android).
- */
-export async function sharePicture(blob: Blob, fileName: string, mode: 'share' | 'save', text?: string): Promise<'shared' | 'saved' | 'cancelled'> {
+export type PictureResult = { status: 'shared' | 'cancelled' } | { status: 'saved'; where: string };
+
+/** Saves the picture as a file without any share sheet. Returns where it went. */
+async function savePicture(blob: Blob, fileName: string): Promise<string> {
   if (nativePlatformService.isNative()) {
-    const data = await toBase64(blob);
-    const written = await Filesystem.writeFile({
+    // Documents/ needs no storage permission for files the app creates (Android 11+).
+    await Filesystem.writeFile({
       path: fileName,
-      data,
-      directory: Directory.Cache,
+      data: await toBase64(blob),
+      directory: Directory.Documents,
+      recursive: true,
     });
+    return `Documents/${fileName}`;
+  }
+  const tauri = (window as any).__TAURI__;
+  if (tauri?.core?.invoke) {
+    const data = Array.from(new Uint8Array(await blob.arrayBuffer()));
+    return (await tauri.core.invoke('save_download', { fileName, data })) as string;
+  }
+  download(blob, fileName);
+  return 'Downloads';
+}
+
+/** share: share sheet (WhatsApp, etc.). save: writes the PNG straight to a folder, no share sheet. */
+export async function sharePicture(blob: Blob, fileName: string, mode: 'share' | 'save', text?: string): Promise<PictureResult> {
+  if (mode === 'save') return { status: 'saved', where: await savePicture(blob, fileName) };
+  if (nativePlatformService.isNative()) {
+    const written = await Filesystem.writeFile({ path: fileName, data: await toBase64(blob), directory: Directory.Cache });
     try {
-      await Share.share({ title: fileName, text, files: [written.uri], dialogTitle: mode === 'save' ? 'Save join code picture' : 'Share join code' });
-      return 'shared';
+      await Share.share({ title: fileName, text, files: [written.uri], dialogTitle: 'Share join code' });
+      return { status: 'shared' };
     } catch (err: any) {
-      if (/cancel/i.test(String(err?.message))) return 'cancelled';
+      if (/cancel/i.test(String(err?.message))) return { status: 'cancelled' };
       throw err;
     }
   }
-  const isDesktopApp = !!(window as any).__TAURI__;
-  if (mode === 'share' && !isDesktopApp && navigator.canShare) {
-    const file = new File([blob], fileName, { type: 'image/png' });
-    if (navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], text });
-        return 'shared';
-      } catch (err: any) {
-        if (err?.name === 'AbortError') return 'cancelled';
-      }
+  const file = new File([blob], fileName, { type: 'image/png' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], text });
+      return { status: 'shared' };
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return { status: 'cancelled' };
+      throw err;
     }
   }
-  download(blob, fileName);
-  return 'saved';
+  // No share sheet here (most desktops): save it instead and say where.
+  return { status: 'saved', where: await savePicture(blob, fileName) };
 }

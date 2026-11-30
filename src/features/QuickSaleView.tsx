@@ -11,6 +11,7 @@ import { usePaymentMethods } from '../hooks/usePaymentMethods';
 import { ReceiptSheet } from '../components/receipts/ReceiptSheet';
 import { SaleCustomerPicker } from '../components/SaleCustomerPicker';
 import PaymentCodeField from '../components/payments/PaymentCodeField';
+import TillPromptPanel from '../components/payments/TillPromptPanel';
 import { useCartStore } from '../stores/cartStore';
 import { needsPaymentCode, paymentCodeProblem } from '../utils/paymentProof';
 import { ReceiptService } from '../services/receipt/ReceiptService';
@@ -513,6 +514,12 @@ export default function QuickSaleView() {
                   showError={codeTried}
                   autoFocus
                 />
+                {(codeFor === 'M-Pesa' || codeFor === 'Airtel Money') && (
+                  <TillPromptPanel
+                    amount={total}
+                    onPaid={(method, code) => { setCodeFor(method); setCodeDraft(code); }}
+                  />
+                )}
                 <div className="grid grid-cols-3 gap-2">
                   <button type="button" onClick={closeCode} disabled={isPaying}
                     className="py-2.5 rounded-lg ring-1 ring-app-border text-sm text-app-text cursor-pointer disabled:opacity-60">

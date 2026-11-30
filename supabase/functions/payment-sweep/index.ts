@@ -18,6 +18,8 @@ import { PAID_GRACE_SECONDS, registerTill, settlePrompt } from "../mpesa-payment
 
 const MAX_PROMPTS = 50;
 const RENEW_SANDBOX_MINUTES = 4;
+/** How long a paid Airtel till prompt waits for its sale before it is recorded as a walk-in payment. */
+const AIRTEL_TILL_HOLD_MINUTES = 30;
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -34,7 +36,7 @@ Deno.serve(async (req) => {
     return keyCache.get(businessId)!;
   };
 
-  const out = { prompts: 0, settled: 0, renewed: 0, errors: 0, callbacks: null as unknown };
+  const out = { prompts: 0, settled: 0, renewed: 0, airtelTill: 0, errors: 0, callbacks: null as unknown };
 
   // 0. Stored callbacks due for another try.
   const { data: retried, error: retryError } = await admin.rpc("daraja_callback_retry", { p_limit: 100 });
@@ -89,6 +91,16 @@ Deno.serve(async (req) => {
       out.errors++;
       console.error("[payment-sweep] renew", t.business_id, (err as Error).message);
     }
+  }
+
+  // 3. Airtel Money paid at the till that no sale used within 30 minutes: recorded as a
+  //    walk-in payment so the money is never lost (20261219002).
+  const { data: swept, error: sweepError } = await admin.rpc("fn_airtel_till_sweep", { p_minutes: AIRTEL_TILL_HOLD_MINUTES });
+  if (sweepError) {
+    out.errors++;
+    console.error("[payment-sweep] airtel till:", sweepError.message);
+  } else {
+    out.airtelTill = Number(swept ?? 0);
   }
 
   console.log("[payment-sweep]", JSON.stringify(out));

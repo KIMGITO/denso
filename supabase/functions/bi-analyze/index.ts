@@ -17,6 +17,7 @@ import {
 } from "../shared/cors.ts";
 import { loadAISettings, runAI, friendlyAIMessage } from "../shared/ai-runner.ts";
 import { readBooks, n, ksh, day } from "../shared/books.ts";
+import { readAppFacts } from "../shared/appFacts.ts";
 
 // What the AI writes. Short, plain and ordered by what matters most to a small business.
 const adviceSchema = {
@@ -26,6 +27,16 @@ const adviceSchema = {
     health: { type: "string", enum: ["good", "watch", "act"], description: "good = on track; watch = something needs an eye; act = fix something this week." },
     healthReason: { type: "string", description: "One short sentence saying why." },
     answer: { type: "string", description: "A direct answer to the owner's question, or empty when there is none." },
+    strengths: {
+      type: "array",
+      description: "2-3 things going well, each with the figure that shows it.",
+      items: { type: "object", properties: { title: { type: "string" }, why: { type: "string" } }, required: ["title", "why"] },
+    },
+    weaknesses: {
+      type: "array",
+      description: "2-3 weak spots costing money or customers, each with its figure and the likely cause.",
+      items: { type: "object", properties: { title: { type: "string" }, why: { type: "string" } }, required: ["title", "why"] },
+    },
     whatHappened: { type: "array", items: { type: "string" }, description: "2-4 plain sentences explaining the figures: why profit moved, which costs grew, which products drove sales." },
     cash: { type: "string", description: "2-3 sentences on cash: money in hand now, money customers owe us, bills due to suppliers soon, VAT to set aside." },
     actions: {
@@ -36,7 +47,7 @@ const adviceSchema = {
         properties: {
           title: { type: "string", description: "The action in a few words, starting with a verb." },
           why: { type: "string", description: "One sentence with the figure behind it." },
-          screen: { type: "string", enum: ["inventory", "buying", "customers", "finance", "money", "pos", "sales", "workers", "home"], description: "Where in the app to do it." },
+          screen: { type: "string", enum: ["inventory", "buying", "customers", "finance", "money", "pos", "sales", "workers", "feedback", "deliveries", "online-store", "unclaimed-payments", "promotions", "home"], description: "Where in the app to do it." },
           amount: { type: "number", description: "KSh involved (to collect, save or earn); 0 if none." },
         },
         required: ["title", "why", "screen", "amount"],
@@ -44,7 +55,7 @@ const adviceSchema = {
     },
     watchOuts: { type: "array", items: { type: "string" }, description: "1-3 risks to keep an eye on, each with its figure." },
   },
-  required: ["headline", "health", "healthReason", "answer", "whatHappened", "cash", "actions", "watchOuts"],
+  required: ["headline", "health", "healthReason", "answer", "strengths", "weaknesses", "whatHappened", "cash", "actions", "watchOuts"],
 };
 
 function safeParseJson(raw: string): any {
@@ -188,8 +199,17 @@ function safeParseJson(raw: string): any {
 }
 
 
+/** Strengths or weaknesses from the AI, cleaned: at most 3, each with a title. */
+function pairs(list: unknown): { title: string; why: string }[] {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((x: any) => x && x.title)
+    .slice(0, 3)
+    .map((x: any) => ({ title: String(x.title), why: String(x.why || "") }));
+}
+
 /** The figures shown on the card, worked out here so they are always right. */
-function scorecard(books: any, m: any) {
+function scorecard(books: any, m: any, app: any) {
   const rows: { label: string; value: string; note?: string; tone?: "good" | "bad" }[] = [];
   const change = (c: number | null) => (c === null ? undefined : `${c >= 0 ? "+" : ""}${c}% vs before`);
   if (books) {
@@ -208,6 +228,8 @@ function scorecard(books: any, m: any) {
     rows.push({ label: "Orders", value: String(n(m.orderCount)), note: `average ${ksh(n(m.aov))}` });
     rows.push({ label: "Spending", value: ksh(n(m.totalExpenses)) });
   }
+  if (app?.unclaimedMobileMoney?.count) rows.push({ label: "Unmatched mobile money", value: ksh(app.unclaimedMobileMoney.total), note: `${app.unclaimedMobileMoney.count} payment${app.unclaimedMobileMoney.count === 1 ? "" : "s"}`, tone: "bad" });
+  if (app?.customerFeedback?.averageRating != null) rows.push({ label: "Customer rating", value: `${app.customerFeedback.averageRating} / 5`, note: app.customerFeedback.openComplaints ? `${app.customerFeedback.openComplaints} complaint${app.customerFeedback.openComplaints === 1 ? "" : "s"} open` : undefined, tone: app.customerFeedback.openComplaints ? "bad" : undefined });
   if (n(m.lowStockCount) > 0) rows.push({ label: "Low or out of stock", value: String(n(m.lowStockCount)), tone: "bad" });
   return rows;
 }
@@ -258,8 +280,9 @@ Deno.serve(async (req) => {
     const prevStart = day(new Date(Date.parse(`${prevEnd}T12:00:00Z`) - (lengthDays - 1) * 86400000));
 
     const db = createUserClient(req);
-    const [books, bizRow] = await Promise.all([
+    const [books, app, bizRow] = await Promise.all([
       readBooks(db, businessId, start, end, prevStart, prevEnd),
+      readAppFacts(db, businessId, start, end),
       db.from("businesses").select("name, business_type, is_tax_enabled").eq("id", businessId).maybeSingle().then((r: any) => r.data, () => null),
     ]);
     const bizName = bizRow?.name || "this business";
@@ -284,9 +307,17 @@ Deno.serve(async (req) => {
       },
       branches: (m.branches || []).length > 1 ? m.branches : undefined,
       customers: { total: n(m.totalCustomers), new: n(m.newCustomersCount), buyingShare: n(m.retentionRate) },
+      // The rest of the app: staff, deliveries, website, what customers said, unmatched mobile money.
+      salesByStaff: app.salesByStaff,
+      team: app.team,
+      onlineStore: app.onlineStore ?? "no website orders this period",
+      customerFeedback: app.customerFeedback ?? "no feedback recorded this period",
+      websiteReviews: app.websiteReviews ?? undefined,
+      unclaimedMobileMoney: app.unclaimedMobileMoney ?? "none",
     };
+    const aiName = Deno.env.get("VITE_AI_NAME") || "Kim";
 
-    const promptText = `You advise the owner of ${bizName}, a ${bizType} in Kenya. Read these figures for ${start} to ${end} (compared with ${prevStart} to ${prevEnd}) and write practical advice.
+    const promptText = `You are ${aiName}, the business advisor inside the app. You advise the owner of ${bizName}, a ${bizType} in Kenya. Read these figures for ${start} to ${end} (compared with ${prevStart} to ${prevEnd}) and write practical advice.
 
 FIGURES (JSON, amounts in KSh; "books" are the double-entry accounts and are the truth for profit, cash and debts):
 ${JSON.stringify(facts)}
@@ -297,13 +328,14 @@ Rules:
 - Use only the numbers above. Never invent a figure, product, branch or person. Write amounts as "KSh 12,500".
 - Plain English a shopkeeper understands: say "profit", "money customers owe", "bills due", not accounting jargon.
 - Be specific: name the product, the customer, the supplier or the cost line, with its amount.
-- Actions must be things this owner can do this week, most money first: collect a named debt, pay a bill before it is late, reorder a named product, cut a cost that grew, set aside VAT, push a top seller, clear slow stock.
+- Strengths and weaknesses look across the whole business: profit, cash, debts, stock, staff, deliveries, the website and what customers said. Say why each one is happening when the figures show it.
+- Actions must be things this owner can do this week, most money first: collect a named debt, pay a bill before it is late, reorder a named product, cut a cost that grew, set aside VAT, push a top seller, clear slow stock, match unclaimed mobile money, answer open complaints.
 - If sales or profit are zero or there is little data, say so honestly and suggest how to start recording.
 Return raw JSON matching the schema, no markdown.`;
 
     const result = await runAI(settings, {
       systemInstruction:
-        "You are a careful small-business advisor in Kenya. You explain the owner's own figures plainly and suggest the few actions that matter most. You never make up numbers. Reply with raw JSON only.",
+        `You are ${aiName}, a careful small-business advisor in Kenya. You explain the owner's own figures plainly and suggest the few actions that matter most. You never make up numbers. Reply with raw JSON only.`,
       messages: [{ role: "user", content: promptText }],
       responseMimeType: "application/json",
       responseSchema: adviceSchema,
@@ -328,11 +360,13 @@ Return raw JSON matching the schema, no markdown.`;
         health: ["good", "watch", "act"].includes(advice.health) ? advice.health : "watch",
         healthReason: String(advice.healthReason || ""),
         answer: String(advice.answer || ""),
+        strengths: pairs(advice.strengths),
+        weaknesses: pairs(advice.weaknesses),
         whatHappened: Array.isArray(advice.whatHappened) ? advice.whatHappened.map(String).slice(0, 4) : [],
         cash: String(advice.cash || ""),
         actions: actions.map((a: any) => ({ title: String(a.title), why: String(a.why || ""), screen: String(a.screen || "home"), amount: n(a.amount) })),
         watchOuts: Array.isArray(advice.watchOuts) ? advice.watchOuts.map(String).slice(0, 3) : [],
-        scorecard: scorecard(books, m),
+        scorecard: scorecard(books, m, app),
         fromBooks: !!books,
         period: { start, end },
       },

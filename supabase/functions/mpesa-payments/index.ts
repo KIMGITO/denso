@@ -24,6 +24,7 @@ import {
 import { tagBillRef } from "../shared/sandboxTag.ts";
 import { accessToken, c2bSimulate, DarajaError, darajaKeys, darajaLog, isStkAmount, STK_MAX_AMOUNT, stkCallbackUrl, stkPush } from "../customer-checkout/daraja.ts";
 import { toMsisdn } from "./phone.ts";
+import { networkOf, promptRefusal } from "../shared/kenyaPhone.ts";
 import { pingCallbackUrl, registerTill, settlePrompt, tillCallbackUrls } from "./settle.ts";
 
 Deno.serve(async (req) => {
@@ -276,6 +277,14 @@ Deno.serve(async (req) => {
 
       const msisdn = toMsisdn(body.phone);
       if (!msisdn) return errorResponse("Enter a Safaricom number like 0712 345 678.", 400);
+      // The app detects the network from the number, but the server decides (kenyaPhone.ts).
+      const ported = body.ported === true;
+      const wrongNetwork = promptRefusal(msisdn, "mpesa", ported);
+      if (wrongNetwork) return errorResponse(wrongNetwork, 400, "WRONG_NETWORK");
+      // A till prompt pays a sale that isn't saved yet: when paid it waits in the till queue for
+      // the sale to claim its code (20261219002); it never records money by itself.
+      const forTill = body.forTill === true;
+      if (forTill && (body.saleId || body.customerId)) return errorResponse("A till prompt is for the sale being rung up only.", 400);
       const amount = Number(body.amount);
       if (!isStkAmount(amount)) {
         return errorResponse(`M-Pesa takes whole shillings from 1 to ${STK_MAX_AMOUNT.toLocaleString()}.`, 400);
@@ -326,6 +335,9 @@ Deno.serve(async (req) => {
         requested_by: await staffName(),
         // Only this person is told when the money arrives (20261214002).
         requested_user_id: userId,
+        for_till: forTill,
+        network_hint: networkOf(msisdn),
+        ported,
       }).select("id, checkout_request_id").single();
       if (error) {
         // The prompt is on the customer's phone; its callback is kept (daraja_callbacks) even

@@ -130,6 +130,7 @@
         "npm:dotenv@^17.2.3",
         "npm:exceljs@^4.4.0",
         "npm:jspdf@^4.2.1",
+        "npm:jsqr@1.4.0",
         "npm:lucide-react@0.546",
         "npm:motion@^12.23.24",
         "npm:qrcode@^1.5.4",

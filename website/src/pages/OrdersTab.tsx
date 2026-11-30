@@ -2,7 +2,9 @@ import React, { FormEvent, useCallback, useEffect, useRef, useState } from 'reac
 import { ArrowLeft, CheckCircle2, CreditCard, RotateCcw, Smartphone } from 'lucide-react';
 import { acceptsAirtel, acceptsCards, cancelOrder, checkCardPayment, checkPayment, fetchOrder, fetchOrders, friendlyError, Order, startCardPayment, startPayment } from '../api';
 import { navigate } from '../router';
-import { networkOf } from '../../../supabase/functions/airtel-payments/phone';
+import { detectProvider, NETWORK_NAMES, normalizeKenyanPhone, PROVIDER_NAMES, providerByPrefix, type PromptProvider } from '../../../supabase/functions/shared/kenyaPhone';
+import mpesaLogo from '../assets/payments/mpesa.png';
+import airtelLogo from '../assets/payments/airtel.png';
 import { CheckoutSteps } from './CartPage';
 import { useAuth, useCart, useStorefront } from '../store';
 import { cardClass, ErrorText, fieldClass, formatDateTime, formatPrice, formatQuantity, Loading, primaryButton, secondaryButton, StatusBadge } from '../ui';
@@ -12,6 +14,15 @@ const PAYABLE = ['pending_payment', 'payment_failed'];
 type Method = 'mpesa' | 'airtel' | 'card';
 const METHOD_NAMES: Record<Method, string> = { mpesa: 'M-Pesa', airtel: 'Airtel Money', card: 'card' };
 const PAYMENT_WAIT_MS = 120_000;
+const LOGOS: Record<PromptProvider, string> = { mpesa: mpesaLogo, airtel: airtelLogo };
+
+function ProviderLogo({ provider, muted = false }: { provider: PromptProvider; muted?: boolean }) {
+  return (
+    <span className="inline-flex h-8 shrink-0 items-center rounded-md bg-white px-1.5 ring-1 ring-black/5">
+      <img src={LOGOS[provider]} alt={PROVIDER_NAMES[provider]} className={`h-full w-auto py-0.5 ${muted ? 'opacity-50 grayscale' : ''}`} />
+    </span>
+  );
+}
 
 /** Paystack sends the customer back with ?reference=… (and trxref). */
 function cardReturnReference(): string | null {
@@ -23,7 +34,9 @@ function cardReturnReference(): string | null {
 function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promise<void> }) {
   const account = useAuth((s) => s.account)!;
   const { currency } = useStorefront().business;
-  const [method, setMethod] = useState<Method>('mpesa');
+  // Mobile money or card. Which mobile money comes from the phone number, never a choice.
+  const [kind, setKind] = useState<'mobile' | 'card'>('mobile');
+  const [movedTo, setMovedTo] = useState<PromptProvider | null>(null);
   const [cardsOn, setCardsOn] = useState(false);
   const [airtelOn, setAirtelOn] = useState(false);
   const [phone, setPhone] = useState(account.phone);
@@ -36,12 +49,19 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
 
   useEffect(() => {
     acceptsCards().then(setCardsOn);
-    acceptsAirtel().then((on) => {
-      setAirtelOn(on);
-      // An Airtel line on the account starts on Airtel Money.
-      if (on && networkOf(account.phone) === 'airtel') setMethod('airtel');
-    });
-  }, [account.phone]);
+    acceptsAirtel().then(setAirtelOn);
+  }, []);
+
+  // The shop always takes M-Pesa online (the server says if it is off); Airtel only when set up.
+  const mobileOn: Record<PromptProvider, boolean> = { mpesa: true, airtel: airtelOn };
+  const detection = detectProvider(phone, movedTo);
+  const mobileProvider = detection.kind === 'provider' ? detection.provider : null;
+  const method: Method = kind === 'card' ? 'card' : mobileProvider ?? 'mpesa';
+  const canPayMobile = detection.kind === 'provider' && mobileOn[detection.provider];
+  const changePhone = (value: string) => {
+    if (movedTo && normalizeKenyanPhone(value) !== normalizeKenyanPhone(phone)) setMovedTo(null);
+    setPhone(value);
+  };
 
   useEffect(() => {
     if (!waiting) return;
@@ -120,7 +140,11 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
         window.location.assign(authorizationUrl);
         return;
       }
-      await startPayment(order.id, phone, method);
+      if (detection.kind !== 'provider' || !canPayMobile) {
+        setError('Enter a phone number that can get a payment prompt.');
+        return;
+      }
+      await startPayment(order.id, detection.msisdn, detection.provider, detection.ported);
       startedAt.current = Date.now();
       setWaiting(true);
     } catch (err) {
@@ -164,21 +188,39 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
     );
   }
 
-  const choice = (value: Method, label: string, icon: React.ReactNode) => (
-    <label className={`flex min-h-12 flex-1 cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2.5 font-medium ${method === value ? 'border-brand-deep bg-white ring-2 ring-brand-deep/30' : 'border-line bg-white/60'}`}>
-      <input type="radio" name="pay-method" value={value} checked={method === value} onChange={() => setMethod(value)} className="sr-only" />
+  const choice = (value: 'mobile' | 'card', label: string, icon: React.ReactNode) => (
+    <label className={`flex min-h-12 flex-1 cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2.5 font-medium ${kind === value ? 'border-brand-deep bg-white ring-2 ring-brand-deep/30' : 'border-line bg-white/60'}`}>
+      <input type="radio" name="pay-method" value={value} checked={kind === value} onChange={() => setKind(value)} className="sr-only" />
       {icon}{label}
     </label>
   );
 
-  // Numbers can be ported, so this is advice only, never a block.
-  const network = networkOf(phone);
-  const networkHint =
-    method === 'mpesa' && network === 'airtel'
-      ? `This looks like an Airtel number.${airtelOn ? ' Choose Airtel Money above to pay from it.' : ' M-Pesa prompts only reach Safaricom lines.'}`
-      : method === 'airtel' && network === 'safaricom'
-        ? 'This looks like a Safaricom number. Choose M-Pesa above to pay from it.'
-        : '';
+  // Numbers can be ported, so the customer can say their number moved network.
+  const byPrefix = providerByPrefix(phone);
+  const moveOptions = (detection.kind === 'provider' || detection.kind === 'no-provider')
+    ? (['mpesa', 'airtel'] as const).filter((p) => p !== byPrefix && p !== movedTo && mobileOn[p])
+    : [];
+  const networkName = (detection.kind === 'provider' || detection.kind === 'no-provider') && detection.network ? NETWORK_NAMES[detection.network] : '';
+  let networkNote: React.ReactNode = null;
+  if (detection.kind === 'invalid') {
+    networkNote = <span className="mt-1.5 block text-sm font-normal text-red-700">That isn't a Kenyan mobile number. Type it as 07…, 01…, 254… or +254….</span>;
+  } else if (detection.kind === 'no-provider' || (detection.kind === 'provider' && !mobileOn[detection.provider])) {
+    const why = detection.kind === 'no-provider'
+      ? `This is ${networkName ? `a ${networkName}` : 'an unknown'} number, and this shop can't send it a payment prompt.`
+      : `This shop isn't taking ${PROVIDER_NAMES[detection.provider]} online right now, so this number can't get a payment prompt.`;
+    networkNote = (
+      <span role="alert" className="mt-1.5 flex items-start gap-2 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm font-normal text-red-800">
+        {detection.kind === 'provider' && <ProviderLogo provider={detection.provider} muted />}
+        <span>{why} Use another phone number{cardsOn ? ', pay by card' : ''}, or pay the shop directly.</span>
+      </span>
+    );
+  } else if (detection.kind === 'provider') {
+    networkNote = (
+      <span className="mt-1.5 block text-sm font-normal text-muted">
+        {PROVIDER_NAMES[detection.provider]} · {detection.ported ? `number moved from ${networkName || 'another network'}` : `${networkName} number`}
+      </span>
+    );
+  }
 
   return (
     <form onSubmit={handlePay} className="space-y-4 rounded-xl bg-amber-50 p-5">
@@ -188,22 +230,40 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
           Not confirmed yet. If you paid, wait a few minutes before paying again.
         </p>
       )}
-      {(cardsOn || airtelOn) && (
+      {cardsOn && (
         <fieldset>
           <legend className="mb-2 font-medium">How would you like to pay?</legend>
           <div className="flex flex-col gap-2 sm:flex-row">
-            {choice('mpesa', 'M-Pesa', <Smartphone size={18} aria-hidden />)}
-            {airtelOn && choice('airtel', 'Airtel Money', <Smartphone size={18} aria-hidden />)}
-            {cardsOn && choice('card', 'Card (Visa, Mastercard)', <CreditCard size={18} aria-hidden />)}
+            {choice('mobile', airtelOn ? 'M-Pesa or Airtel Money' : 'M-Pesa', <Smartphone size={18} aria-hidden />)}
+            {choice('card', 'Card (Visa, Mastercard)', <CreditCard size={18} aria-hidden />)}
           </div>
         </fieldset>
       )}
-      {method !== 'card' ? (
-        <label className="block font-medium">
-          {method === 'airtel' ? 'Airtel Money' : 'M-Pesa'} phone number
-          <input required type="tel" autoComplete="tel" placeholder={method === 'airtel' ? '0733 123 456' : '0712 345 678'} value={phone} onChange={(e) => setPhone(e.target.value)} className={fieldClass} />
-          {networkHint && <span className="mt-1.5 block text-sm font-normal text-amber-900">{networkHint}</span>}
-        </label>
+      {kind === 'mobile' ? (
+        <div>
+          <label className="block font-medium">
+            Phone number to pay from
+            <span className="relative mt-1 block">
+              <input required type="tel" autoComplete="tel" placeholder="0712 345 678" value={phone} onChange={(e) => changePhone(e.target.value)} className={`${fieldClass} ${mobileProvider ? 'pr-24' : ''}`} />
+              {mobileProvider && (
+                <span className="absolute inset-y-0 right-2 flex items-center">
+                  <ProviderLogo provider={mobileProvider} muted={!mobileOn[mobileProvider]} />
+                </span>
+              )}
+            </span>
+          </label>
+          <span aria-live="polite">{networkNote}</span>
+          {movedTo ? (
+            <button type="button" onClick={() => setMovedTo(null)} className="mt-1.5 text-sm font-medium underline">Use the network from the number</button>
+          ) : moveOptions.length > 0 && (
+            <span className="mt-1.5 flex flex-wrap gap-x-3 text-sm">
+              <span className="text-muted">Number moved network?</span>
+              {moveOptions.map((p) => (
+                <button key={p} type="button" onClick={() => setMovedTo(p)} className="font-medium underline">It's on {PROVIDER_NAMES[p]} now</button>
+              ))}
+            </span>
+          )}
+        </div>
       ) : (
         <p className="rounded-lg bg-white px-3.5 py-2.5 text-sm">
           You enter your card on Paystack's secure page, then come back here.
@@ -211,7 +271,7 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
       )}
       <ErrorText>{error}</ErrorText>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <button type="submit" disabled={busy} className={`${primaryButton} sm:flex-1`}>
+        <button type="submit" disabled={busy || (kind === 'mobile' && !canPayMobile)} className={`${primaryButton} sm:flex-1`}>
           {busy ? 'Please wait…' : `Pay ${formatPrice(currency, order.total)} ${method === 'card' ? 'by card' : `with ${METHOD_NAMES[method]}`}`}
         </button>
         <button type="button" disabled={busy} onClick={handleCancel} className={secondaryButton}>Cancel order</button>

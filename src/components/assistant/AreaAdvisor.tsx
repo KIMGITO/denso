@@ -6,7 +6,7 @@
 // of a card in the page, so it stays out of the way on every tab.
 import React, { useState } from 'react';
 import { useModule } from "../../stores/planStore";
-import { ArrowRight, ChevronDown, Send, Lightbulb } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronDown, Send, Lightbulb, RotateCcw } from 'lucide-react';
 import { SupabaseService } from '../../services/supabaseService';
 import { useBusinessStore } from '../../stores/businessStore';
 import { useAuthStore } from '../../stores/authStore';
@@ -16,8 +16,12 @@ import { Segmented } from '../shared/Choice';
 import { TextInput } from '../shared/Input';
 import { FloatingButton } from '../shared/FloatingButton';
 import { FormSheet } from '../shared/FormSheet';
+import { SheetLayer } from '../shared/SheetLayer';
+import { useOverlay } from '../../hooks/useOverlay';
 
 export type AdvisorArea = 'rewards' | 'money' | 'finance';
+/** The screen's own period (dates as YYYY-MM-DD). When given, the advisor uses it instead of its 7/30/90 choice. */
+export interface AdvisorPeriod { start: string; end: string; label: string }
 
 interface Advice {
   headline: string;
@@ -60,7 +64,7 @@ const TONE = {
   act: 'bg-red-500/12 text-red-700 dark:text-red-300',
 };
 
-function AreaAdvisorInner({ area, floating = false }: { area: AdvisorArea; floating?: boolean }) {
+function AreaAdvisorInner({ area, floating = false, period }: { area: AdvisorArea; floating?: boolean; period?: AdvisorPeriod }) {
   const businessId = useBusinessStore((s) => s.activeBusinessId);
   const role = useAuthStore((s) => s.currentEmployee?.role);
   const copy = COPY[area];
@@ -71,6 +75,12 @@ function AreaAdvisorInner({ area, floating = false }: { area: AdvisorArea; float
   const [history, setHistory] = useState<{ q: string; a: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  /** Which period the advice on screen was worked out for, so a new period asks again. */
+  const [adviceFor, setAdviceFor] = useState('');
+  const periodKey = period ? `${period.start}|${period.end}` : String(days);
+  // With the screen's period and a floating button, the advisor opens as its own full screen.
+  const fullScreen = floating && !!period;
+  useOverlay(fullScreen && open, () => setOpen(false), 'screen');
 
   const ask = async (q: string) => {
     if (!businessId || busy) return;
@@ -82,11 +92,12 @@ function AreaAdvisorInner({ area, floating = false }: { area: AdvisorArea; float
     try {
       let res: any = await SupabaseService.callEdgeFunction('area-advisor', {
         businessId, area, question: q.trim() || null, history,
-        period: { start: ymd(start), end: ymd(end) },
+        period: period ? { start: period.start, end: period.end } : { start: ymd(start), end: ymd(end) },
       });
       if (res && typeof res.json === 'function') res = await res.json();
       if (!res?.success || !res.advice?.headline) throw new Error(res?.error || 'No advice came back.');
       setAdvice(res.advice as Advice);
+      setAdviceFor(periodKey);
       if (q.trim()) setHistory((h) => [...h.slice(-2), { q: q.trim(), a: res.advice.answer || res.advice.headline }]);
       setQuestion('');
     } catch (e: any) {
@@ -102,8 +113,26 @@ function AreaAdvisorInner({ area, floating = false }: { area: AdvisorArea; float
 
   if (!businessId) return null;
 
+  const openFull = () => {
+    setOpen(true);
+    // Sum up the chosen period straight away, unless that summary is already on screen.
+    if (adviceFor !== periodKey) {
+      setHistory([]);
+      void ask('');
+    }
+  };
+
   const body = (
     <>
+      {period ? (
+        <div className="flex items-center gap-2">
+          <p className="flex-1 min-w-0 text-sm text-app-text-muted truncate">Summary for <span className="font-semibold text-app-text">{period.label}</span></p>
+          <button onClick={() => ask('')} disabled={busy} aria-label="Refresh summary" title="Refresh summary"
+            className="grid place-items-center size-10 shrink-0 rounded-xl bg-app-card ring-1 ring-app-border text-app-text cursor-pointer disabled:opacity-50">
+            <RotateCcw size={16} className={busy ? 'animate-spin' : ''} />
+          </button>
+        </div>
+      ) : (
       <div className="flex flex-wrap items-center gap-2">
         <Segmented
           ariaLabel="Period"
@@ -117,6 +146,7 @@ function AreaAdvisorInner({ area, floating = false }: { area: AdvisorArea; float
           {advice ? 'Refresh advice' : 'Get advice'}
         </button>
       </div>
+      )}
 
       <form onSubmit={(e) => { e.preventDefault(); if (question.trim()) ask(question); }} className="flex gap-2 min-w-0">
         <TextInput
@@ -133,7 +163,7 @@ function AreaAdvisorInner({ area, floating = false }: { area: AdvisorArea; float
         </button>
       </form>
 
-      {!advice && !busy && (
+      {!advice && !busy && !fullScreen && (
         <div className="flex flex-wrap gap-1.5">
           {copy.ideas.map((i) => (
             <button key={i} onClick={() => ask(i)} className="text-xs rounded-full px-3 py-1.5 bg-app-bg ring-1 ring-app-border text-app-text-muted hover:text-app-text cursor-pointer text-left">
@@ -197,6 +227,40 @@ function AreaAdvisorInner({ area, floating = false }: { area: AdvisorArea; float
     </>
   );
 
+  if (fullScreen) {
+    return (
+      <>
+        <FloatingButton
+          id={`advisor-${area}`}
+          icon={<Lightbulb />}
+          label={`Summary for ${period!.label}`}
+          onClick={openFull}
+          className="bg-amber-500 text-slate-950 hover:bg-amber-600"
+        />
+        {open && (
+          <SheetLayer>
+            <div role="dialog" aria-modal="true" aria-label={copy.title}
+              className="fixed inset-0 z-[9000] flex flex-col bg-app-bg pt-[var(--inset-top)] pb-[var(--inset-bottom)] pl-[var(--inset-left)] pr-[var(--inset-right)]">
+              <header className="flex items-center gap-2 px-3 py-2.5 border-b border-app-border bg-app-card shrink-0">
+                <button onClick={() => setOpen(false)} aria-label="Back to Finances"
+                  className="grid place-items-center size-10 shrink-0 rounded-xl text-app-text hover:bg-app-bg cursor-pointer">
+                  <ArrowLeft size={20} />
+                </button>
+                <div className="min-w-0">
+                  <h1 className="text-base font-semibold text-app-text truncate">{copy.title}</h1>
+                  <p className="text-xs text-app-text-muted truncate">{period!.label}</p>
+                </div>
+              </header>
+              <div className="flex-1 overflow-y-auto overscroll-contain">
+                <div className="max-w-3xl mx-auto px-4 py-4 space-y-3 min-w-0">{body}</div>
+              </div>
+            </div>
+          </SheetLayer>
+        )}
+      </>
+    );
+  }
+
   if (floating) {
     return (
       <>
@@ -237,7 +301,7 @@ function AreaAdvisorInner({ area, floating = false }: { area: AdvisorArea; float
 }
 
 /** Shown only when the plan includes AI and insights. */
-export default function AreaAdvisor(props: { area: AdvisorArea; floating?: boolean }) {
+export default function AreaAdvisor(props: { area: AdvisorArea; floating?: boolean; period?: AdvisorPeriod }) {
   const ai = useModule("ai");
   return ai ? <AreaAdvisorInner {...props} /> : null;
 }

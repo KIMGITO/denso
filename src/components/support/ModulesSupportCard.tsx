@@ -56,8 +56,8 @@ export default function ModulesSupportCard({ businessId }: { businessId: string 
               <div key={m.key} className="flex flex-wrap items-center gap-2 rounded-xl bg-app-bg p-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold">{m.name}</p>
-                  <p className="text-xs text-app-text-muted">{m.addon_monthly_price != null ? `${formatMoney(Number(m.addon_monthly_price))} a month` : 'Price not set yet, cannot be requested'}</p>
-                  {r && <p className={`text-xs font-semibold ${tone(r.status)}`}>{r.status === 'pending' ? 'Waiting for approval' : r.status === 'approved' ? 'Approved' : `Turned down${r.decision_note ? `: ${r.decision_note}` : ''}`}</p>}
+                  <p className="text-xs text-app-text-muted">{m.addon_monthly_price != null ? `${formatMoney(Number(m.addon_monthly_price))} a month` : 'Cannot be requested'}</p>
+                  {r && <p className={`text-xs font-semibold ${tone(r.status)}`}>{r.status === 'pending' ? 'Waiting for approval' : r.status === 'approved' ? 'Approved' : `Declined${r.decision_note ? `: ${r.decision_note}` : ''}`}</p>}
                 </div>
                 {m.addon_monthly_price != null && r?.status !== 'pending' && r?.status !== 'approved' && (
                   <ConfirmButton tone="info" label="Request" question={`Request ${m.name}?`} details="Platform support checks your payment, then turns it on."

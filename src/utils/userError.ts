@@ -40,6 +40,11 @@ function looksTechnical(message: string): boolean {
   return message.length > 200 || TECHNICAL_TEXT.test(message);
 }
 
+// A database field hint. Matches "field:phone"; rejects "plan_limit" and "field:".
+// https://regex101.com/?regex=%5Efield%3A%5Ba-z_%5D%2B%24&testString=field%3Aphone
+const FIELD_HINT = /^field:[a-z_]+$/;
+const MAX_FIELD_MESSAGE = 200;
+
 /** Converts any thrown value into a message that is safe to show to a user. */
 export function toUserMessage(err: unknown, fallback: string = GENERIC_ERROR_MESSAGE): string {
   if (err instanceof AppError) return err.message;
@@ -50,6 +55,9 @@ export function toUserMessage(err: unknown, fallback: string = GENERIC_ERROR_MES
 
   // Plan limits and read-only mode: the database wrote these for the business owner.
   if (/^plan_/.test(hint) && message.trim()) return message;
+  // Field checks (save_team_member and others): written for the person filling in the form,
+  // e.g. "This phone number is already used by Carl on your team." (20261220001).
+  if (FIELD_HINT.test(hint) && message.trim() && message.length <= MAX_FIELD_MESSAGE) return message;
 
   if (POSTGRES_CODE_MESSAGES[code]) return POSTGRES_CODE_MESSAGES[code];
 

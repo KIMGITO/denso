@@ -471,7 +471,7 @@ export default function AccountingView() {
         )}
       </div>
 
-        {(seesBooks || seesSummary) && <AreaAdvisor area="finance" floating />}
+        {(seesBooks || seesSummary) && <AreaAdvisor area="finance" floating period={{ start, end, label: periodWord }} />}
 
       {ledgerFor && businessId && (
         <LedgerSheet

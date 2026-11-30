@@ -27,8 +27,8 @@ import AskSupplierSheet from '../components/buying/AskSupplierSheet';
 import { BillFilters, RidersToPayList, periodStart, type BillPeriod, type BillStatusFilter } from '../components/RidersToPay';
 import {
   approvePurchase, approveStockTransfer, approveSupplierBill, createSuggestedPurchases, loadBuyingOverview, loadReorder,
-  rejectPurchase, requestStockTransfer, saveBuyingSettings, saveReorderSettings, voidSupplierBill, LIMIT_ROLES,
-  type BuyingOverview, type ReorderRow, type SupplierBill, type ToBill,
+  loadLimitRoles, rejectPurchase, requestStockTransfer, saveBuyingSettings, saveReorderSettings, voidSupplierBill, LIMIT_ROLES,
+  type Approver, type BuyingOverview, type LimitRole, type ReorderRow, type SupplierBill, type ToBill,
 } from '../services/buying';
 import { listPurchases, listSuppliers, type PurchaseOrder, type Supplier } from '../services/operations';
 import { getSupabase } from '../services/supabaseClient';
@@ -819,6 +819,20 @@ function SettingsTab({ businessId, overview, onChanged, onToast }: {
   );
   const [busy, setBusy] = useState(false);
   const ro = !s.canEdit;
+  // Who each limit applies to and who approves, read live from the team and Roles.
+  const [info, setInfo] = useState<{ roles: LimitRole[]; approvers: Approver[] } | null>(null);
+  useEffect(() => {
+    let live = true;
+    loadLimitRoles(businessId).then((r) => { if (live) setInfo(r); }).catch(() => { if (live) setInfo(null); });
+    return () => { live = false; };
+  }, [businessId, overview]);
+  const roleHint = (role: string) => {
+    const r = info?.roles.find((x) => x.role === role);
+    if (!r) return undefined;
+    const who = r.people === 1 ? '1 person' : `${r.people} people`;
+    const what = r.canOrder && r.canApprove ? 'orders and approves' : r.canOrder ? 'places orders' : r.canApprove ? 'approves' : "can't order (Roles)";
+    return `${who} · ${what}`;
+  };
 
   const save = async () => {
     setBusy(true);
@@ -835,25 +849,45 @@ function SettingsTab({ businessId, overview, onChanged, onToast }: {
   };
 
   // One line per setting: name on the left, a small box on the right.
-  const row = (label: string, box: React.ReactNode, key?: string) => (
+  const row = (label: string, box: React.ReactNode, key?: string, hint?: string) => (
     <div key={key ?? label} className="flex items-center justify-between gap-3 py-2">
-      <span className="text-sm text-app-text min-w-0">{label}</span>
+      <div className="min-w-0">
+        <p className="text-sm text-app-text">{label}</p>
+        {hint && <p className="text-[11px] text-app-text-muted">{hint}</p>}
+      </div>
       <div className="w-32 shrink-0">{box}</div>
     </div>
   );
 
   return (
     <div className="space-y-3">
-      <Card title="Approval limits (KSh)" subtitle="Orders above need approval. Empty: no limit.">
+      <Card title="Approval limits (KSh)" subtitle="Orders and stock transfers above a role's limit wait for approval. Empty: no limit. Owners and admins have none.">
         <div className="divide-y divide-app-border/60 -my-1">
           {LIMIT_ROLES.map((role) => row(role, (
             <NumberInput decimals={0} min={0} size="sm" disabled={ro} placeholder="No limit" aria-label={`${role} limit`}
               value={limits[role]} inputClassName="text-right tabular-nums"
               onChange={(v) => setLimits((m) => ({ ...m, [role]: (v == null ? '' : String(v)) }))}
             />
-          ), role))}
+          ), role, roleHint(role)))}
         </div>
       </Card>
+      {info && (
+        <Card title="Who approves" subtitle="They are told when an order waits, if its amount is within their limit. The person who placed it can't approve it.">
+          {info.approvers.length === 0 ? <p className="text-sm text-app-text-muted">Nobody yet.</p> : (
+            <ul className="divide-y divide-app-border/60 -my-1">
+              {info.approvers.map((a, i) => (
+                <li key={`${a.name}-${i}`} className="flex items-center justify-between gap-3 py-2">
+                  <div className="min-w-0">
+                    <p className="text-sm text-app-text truncate">{a.name}</p>
+                    <p className="text-[11px] text-app-text-muted">{a.role}</p>
+                  </div>
+                  <span className="text-xs text-app-text-muted tabular-nums shrink-0">{a.max === null ? 'Any amount' : `Up to ${formatCurrency(a.max)}`}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      )}
       <Card title="Bills and reorder">
         <div className="divide-y divide-app-border/60 -my-1">
           {row('Bill difference allowed (%)', (

@@ -26,6 +26,7 @@ import { PermissionCode, ALL_PERMISSIONS } from "../utils/permissions";
 import { markBranchChosen, clearBranchChoice } from "../utils/branchChoice";
 import { toUuid } from "../utils/idUtils";
 import { formatToE164 } from "../utils/phoneUtils";
+import { fetchTeam, saveTeamMember as saveTeamMemberRpc, openWorkspace, leaveBusiness as leaveBusinessRpc, MISSING_FUNCTION, type TeamMemberChanges } from "../services/team";
 
 interface AuthState {
   // Existing state for backwards compatibility
@@ -47,6 +48,14 @@ interface AuthState {
   deleteWorker: (id: string) => Promise<void>;
   setupNewWorkerPin: (emailOrPhone: string, pin: string) => { success: boolean; error?: string; employee?: Employee };
   updateProfile: (id: string, updates: { name: string; email: string; phone: string; pin?: string; avatar?: string; role?: any; assignedBranches?: string[] }) => Promise<void>;
+  /** Saves a worker of the open business in one call and shows the saved record (no reload). */
+  saveTeamMember: (userId: string, changes: TeamMemberChanges) => Promise<Employee>;
+  /** Reloads only the open business's team and invitations (realtime and after removing someone). */
+  reloadTeam: () => Promise<void>;
+  /** Leave a business yourself; your account and other businesses stay. */
+  leaveBusiness: (businessId: string) => Promise<void>;
+  /** The business being opened right now, for the switcher's loading state. */
+  switchingBusinessId: string | null;
   setEmployees: (employees: Employee[]) => void;
 
   // New Online Auth & Onboarding state
@@ -68,7 +77,8 @@ interface AuthState {
   createBusinessWithOwner: (name: string, type: string, country: string, currency: string, logoUrl?: string, description?: string, address?: string, planCode?: string) => Promise<{ success: boolean; error?: string }>;
   loginOnline: (emailOrPhone: string, password?: string) => Promise<{ success: boolean; error?: string; emailConfirmRequired?: boolean }>;
   inviteUser: (name: string, email: string, phone: string, role: EmployeeRole, optionalMessage?: string) => Promise<{ success: boolean; error?: string; invitation?: Invitation }>;
-  switchBusiness: (businessId: string) => void;
+  /** Opens another business after the server confirms the membership. False = refused. */
+  switchBusiness: (businessId: string) => Promise<boolean>;
   revokeInvitation: (id: string) => Promise<void>;
   initializeAuthStateListener: () => (() => void);
   hydrateAuthSessionData: (authUser: any, force?: boolean, quiet?: boolean) => Promise<void>;
@@ -83,6 +93,12 @@ interface AuthState {
   updatePassword: (password: string, recovery?: { email: string; code: string }) => Promise<{ success: boolean; error?: string }>;
   updateEmailDuringVerification: (newEmail: string) => Promise<{ success: boolean; error?: string }>;
   dbPermissions: { role: string; permission: string; granted: boolean }[];
+  /**
+   * The signed-in member's own permissions as the database decides them (my_permissions:
+   * Roles-screen overrides, then the DB defaults), the same rule has_permission enforces.
+   * null until loaded or when the call failed.
+   */
+  myPermissions: { role: string; fullAccess: boolean; codes: string[] } | null;
   loadPermissionsFromDatabase: () => Promise<void>;
   saveRolePermissions: (role: string, permissions: PermissionCode[]) => Promise<void>;
 }
@@ -170,7 +186,34 @@ function startPresenceHeartbeat(businessId: string | null, userId: string): () =
   return () => clearInterval(intervalId);
 }
 
+/** The open business's invitations (the Workers screen lists them). null when unreadable. */
+async function fetchInvitations(bizId: string): Promise<Invitation[] | null> {
+  const { data, error } = await getSupabase().from("invitations").select("*").eq("business_id", bizId);
+  if (error || !data) return null;
+  return data.map((i) => ({
+    id: i.id,
+    businessId: i.business_id,
+    name: i.name,
+    email: i.email || "",
+    phone: i.phone || "",
+    role: i.role,
+    invitationToken: "",
+    expiresAt: i.expires_at,
+    status: i.status,
+    invitedBy: i.invited_by || "",
+  }));
+}
+
+/** The signed-in person as the open business knows them: its own record (name, number, title). */
+function withBusinessRecord(current: Employee | null, team: Employee[] | null): Employee | null {
+  if (!current || !team) return current;
+  const mine = team.find((e) => e.id === current.id);
+  if (!mine) return current;
+  return { ...current, ...mine, activeShiftId: current.activeShiftId, tasks: current.tasks, role: current.role };
+}
+
 export const useAuthStore = create<AuthState>((set, get) => {
+  let teamReloadTimer: ReturnType<typeof setTimeout> | null = null;
   let unsubPerms: (() => void) | null = null;
   let unsubMembership: (() => void) | null = null;
   let unsubPresence: (() => void) | null = null;
@@ -218,9 +261,11 @@ export const useAuthStore = create<AuthState>((set, get) => {
     isHydrating: false,
     initializationError: null,
     dbPermissions: [],
+    myPermissions: null,
 
     // Backward-compatible properties
     employees: [],
+    switchingBusinessId: null,
     currentEmployee: null,
     supplierAccounts: [],
     activeShift: null,
@@ -443,65 +488,56 @@ export const useAuthStore = create<AuthState>((set, get) => {
           activeBizId = null;
         }
 
-        // 4. Hydrate team member lists if active business is resolved
+        // 4. The open business's team (its own worker records) and invitations, together.
         let teamUsers: User[] = [mappedUser];
         let bizMemberships: BusinessMembership[] = mappedMems;
+        let team: Employee[] | null = null;
 
         if (activeBizId) {
-          const { data: teamMems, error: teamMemsErr } = await supabase
-            .from("business_memberships")
-            .select("*")
-            .eq("business_id", activeBizId)
-            .eq("status", "Active");
+          const [teamResult, invites] = await Promise.all([
+            fetchTeam(activeBizId).catch((e) => {
+              console.error("Could not load the team:", e);
+              return null;
+            }),
+            fetchInvitations(activeBizId),
+          ]);
+          team = teamResult;
+          if (invites) set({ invitations: invites });
 
-          if (!teamMemsErr && teamMems) {
-            bizMemberships = teamMems.map(m => ({
-              id: m.id,
-              businessId: m.business_id,
-              userId: m.user_id,
-              role: m.role,
-              status: m.status,
-              joinedAt: m.joined_at
-            }));
-
-            const userIds = teamMems.map(m => m.user_id);
-            const { data: teamUsersData, error: teamUsersErr } = await supabase
-              .from("users")
+          // An older database (no get_team): the team from memberships and account rows.
+          if (!team) {
+            const { data: teamMems, error: teamMemsErr } = await supabase
+              .from("business_memberships")
               .select("*")
-              .in("id", userIds);
+              .eq("business_id", activeBizId)
+              .eq("status", "Active");
 
-            if (!teamUsersErr && teamUsersData) {
-              teamUsers = teamUsersData.map(u => ({
-                id: u.id,
-                name: u.name,
-                email: u.email,
-                phone: u.phone || "",
-                avatar: u.avatar || "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%23f59e0b'%3E%3Ccircle cx='50' cy='35' r='20'/%3E%3Cpath d='M20,80 C20,60 80,60 80,80'/%3E%3C/svg%3E",
-                isVerified: u.is_verified || false
+            if (!teamMemsErr && teamMems) {
+              bizMemberships = teamMems.map(m => ({
+                id: m.id,
+                businessId: m.business_id,
+                userId: m.user_id,
+                role: m.role,
+                status: m.status,
+                joinedAt: m.joined_at
               }));
-            }
-          }
 
-          // Fetch invitations
-          const { data: invitesData } = await supabase
-            .from("invitations")
-            .select("*")
-            .eq("business_id", activeBizId);
-          if (invitesData) {
-            set({
-              invitations: invitesData.map(i => ({
-                id: i.id,
-                businessId: i.business_id,
-                name: i.name,
-                email: i.email || "",
-                phone: i.phone || "",
-                role: i.role,
-                invitationToken: "",
-                expiresAt: i.expires_at,
-                status: i.status,
-                invitedBy: i.invited_by || ""
-              }))
-            });
+              const { data: teamUsersData, error: teamUsersErr } = await supabase
+                .from("users")
+                .select("*")
+                .in("id", teamMems.map(m => m.user_id));
+
+              if (!teamUsersErr && teamUsersData) {
+                teamUsers = teamUsersData.map(u => ({
+                  id: u.id,
+                  name: u.name,
+                  email: u.email,
+                  phone: u.phone || "",
+                  avatar: u.avatar || "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%23f59e0b'%3E%3Ccircle cx='50' cy='35' r='20'/%3E%3Cpath d='M20,80 C20,60 80,60 80,80'/%3E%3C/svg%3E",
+                  isVerified: u.is_verified || false
+                }));
+              }
+            }
           }
         }
 
@@ -526,8 +562,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
           currentBusinessId: activeBizId,
           memberships: mappedMems,
           users: teamUsers,
-          employees: computeEmployeesList(activeBizId, teamUsers, bizMemberships),
-          currentEmployee: computeCurrentEmployee(mappedUser, activeBizId, mappedMems, get().activeShift)
+          employees: team ?? computeEmployeesList(activeBizId, teamUsers, bizMemberships),
+          currentEmployee: withBusinessRecord(computeCurrentEmployee(mappedUser, activeBizId, mappedMems, get().activeShift), team)
         });
 
         // Set local storage for fast session restoration check
@@ -566,8 +602,17 @@ export const useAuthStore = create<AuthState>((set, get) => {
         // promotion, a renamed worker or an accepted invitation shows without signing in again.
         if (unsubMembership) unsubMembership();
         if (mappedUser.id) {
+          // My own memberships (a role changed, added to or removed from a business): full reload.
           const refresh = () => {
             get().refreshSession().catch(console.error);
+          };
+          // Someone else on this business's team changed: reload the team only, not the session.
+          const teamChanged = () => {
+            if (teamReloadTimer) clearTimeout(teamReloadTimer);
+            teamReloadTimer = setTimeout(() => {
+              teamReloadTimer = null;
+              get().reloadTeam().catch(console.error);
+            }, 300);
           };
           let teamChannel = supabase
             .channel(`realtime-team-${mappedUser.id}`)
@@ -575,13 +620,14 @@ export const useAuthStore = create<AuthState>((set, get) => {
               "postgres_changes",
               { event: "*", schema: "public", table: "business_memberships", filter: `user_id=eq.${toUuid(mappedUser.id)}` },
               refresh
-            )
-            .on("postgres_changes", { event: "*", schema: "public", table: "users" }, refresh);
+            );
           if (activeBizId) {
+            // Only this business's rows (the open workspace); the database's row rules apply too.
             const bizFilter = `business_id=eq.${toUuid(activeBizId)}`;
             teamChannel = teamChannel
-              .on("postgres_changes", { event: "*", schema: "public", table: "business_memberships", filter: bizFilter }, refresh)
-              .on("postgres_changes", { event: "*", schema: "public", table: "invitations", filter: bizFilter }, refresh);
+              .on("postgres_changes", { event: "*", schema: "public", table: "business_memberships", filter: bizFilter }, teamChanged)
+              .on("postgres_changes", { event: "*", schema: "public", table: "employees", filter: bizFilter }, teamChanged)
+              .on("postgres_changes", { event: "*", schema: "public", table: "invitations", filter: bizFilter }, teamChanged);
           }
           teamChannel.subscribe();
 
@@ -767,7 +813,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
         employees: [],
         activeShift: null,
         shifts: [],
-        dbPermissions: []
+        dbPermissions: [],
+        myPermissions: null
       });
 
       useNotificationStore.getState().showToast(
@@ -1045,21 +1092,27 @@ export const useAuthStore = create<AuthState>((set, get) => {
     loadPermissionsFromDatabase: async () => {
       const activeBizId = useBusinessStore.getState().activeBusinessId;
       if (!activeBizId) {
-        set({ dbPermissions: [] });
+        set({ dbPermissions: [], myPermissions: null });
         return;
       }
       try {
         const supabase = getSupabase();
-        const { data, error } = await supabase
-          .from("role_permissions")
-          .select("*")
-          .eq("business_id", toUuid(activeBizId));
-        if (error) throw error;
+        const bizUuid = toUuid(activeBizId);
+        const [rows, mine] = await Promise.all([
+          supabase.from("role_permissions").select("*").eq("business_id", bizUuid),
+          supabase.rpc("my_permissions", { p_business_id: bizUuid }),
+        ]);
+        if (rows.error) throw rows.error;
+        if (mine.error) console.warn("Could not load my permissions:", mine.error.message);
+        const me = !mine.error && Array.isArray(mine.data) ? mine.data[0] : null;
 
         // Force react components to re-render by changing currentEmployee reference
         const currentEmp = get().currentEmployee;
-        set({ 
-          dbPermissions: data || [],
+        set({
+          dbPermissions: rows.data || [],
+          myPermissions: me
+            ? { role: String(me.member_role), fullAccess: !!me.full_access, codes: (me.codes as string[]) ?? [] }
+            : null,
           currentEmployee: currentEmp ? { ...currentEmp } : null
         });
       } catch (err) {
@@ -1121,24 +1174,106 @@ export const useAuthStore = create<AuthState>((set, get) => {
     // Switch Active Business Workspace
     switchBusiness: async (businessId) => {
       const user = get().currentUser;
-      if (!user) return;
+      if (!user || get().switchingBusinessId) return false;
+      if (businessId === get().currentBusinessId) {
+        markBranchChosen(businessId, user.id);
+        return true;
+      }
 
-      const allowed =
-        get().memberships.some(m => m.businessId === businessId && m.status === "Active") ||
-        useBusinessStore.getState().businesses.some(b => b.id === businessId);
-      if (!allowed) {
+      // The server says whether this person is in that business now; the app's list can be old
+      // (removed a minute ago on another device). Every table checks membership again anyway.
+      set({ switchingBusinessId: businessId });
+      try {
+        const confirmed = await openWorkspace(businessId);
+        if (confirmed === null) {
+          // An older database without open_workspace: the membership list loaded at sign-in.
+          const known = get().memberships.some((m) => m.businessId === businessId && m.status === "Active");
+          if (!known) throw new Error("You are not a member of this business.");
+        }
+        // Leave nothing of the last business on screen: its team and invitations go now; the
+        // branch-change listeners reset every other store and the session reload brings the role.
+        set({ employees: [], invitations: [] });
+        useBusinessStore.getState().setActiveBusinessId(businessId);
+        markBranchChosen(businessId, user.id);
+        return true;
+      } catch (err) {
         useNotificationStore.getState().showToast(
-          "Access denied",
-          "You are not a member of this business.",
+          "Couldn't open that business",
+          toUserMessage(err, "You are not a member of this business."),
           undefined,
           "error"
         );
+        // The list was out of date: reload it so the business disappears from the switcher.
+        get().refreshSession().catch(console.error);
+        return false;
+      } finally {
+        set({ switchingBusinessId: null });
+      }
+    },
+
+    leaveBusiness: async (businessId) => {
+      await leaveBusinessRpc(businessId);
+      const name = useBusinessStore.getState().businesses.find((b) => b.id === businessId)?.name || "the business";
+      useNotificationStore.getState().showToast("You left " + name, "Your account and other businesses are unchanged.", undefined, "success");
+      if (businessId === get().currentBusinessId) {
+        localStorage.removeItem("kkm_current_business_id_v2");
+        clearBranchChoice();
+      }
+      await get().refreshSession();
+    },
+
+    reloadTeam: async () => {
+      const bizId = get().currentBusinessId;
+      if (!bizId) return;
+      const [team, invites] = await Promise.all([fetchTeam(bizId), fetchInvitations(bizId)]);
+      // Switched business while this was loading: these rows belong to the last one.
+      if (bizId !== get().currentBusinessId) return;
+      if (invites) set({ invitations: invites });
+      if (team === null) {
+        await get().refreshSession();
         return;
       }
+      set((state) => ({ employees: team, currentEmployee: withBusinessRecord(state.currentEmployee, team) }));
+    },
 
-      // The branch-change listener below reloads role, team and notifications for it.
-      useBusinessStore.getState().setActiveBusinessId(businessId);
-      markBranchChosen(businessId, user.id);
+    saveTeamMember: async (userId, changes) => {
+      const bizId = get().currentBusinessId;
+      if (!bizId) throw new Error("Choose a business first.");
+      const saved = await saveTeamMemberRpc(bizId, userId, changes);
+      if (saved === null) {
+        // An older database (no save_team_member): the old call, which saves name, phone,
+        // picture and role only. The page reloads the team afterwards.
+        const { error } = await getSupabase().rpc("update_team_member", {
+          p_business_id: toUuid(bizId),
+          p_user_id: toUuid(userId),
+          p_name: changes.name ?? null,
+          p_phone: changes.phone ? formatToE164(changes.phone) : null,
+          p_avatar: changes.avatar || null,
+          p_role: changes.role || null,
+        });
+        if (error && error.code !== MISSING_FUNCTION) throw error;
+        await get().refreshSession();
+        const after = get().employees.find((e) => e.id === userId);
+        if (!after) throw new Error("Saved, but the team couldn't be reloaded. Pull to refresh.");
+        return after;
+      }
+      // Business switched while saving: the save stands, but this screen shows another team now.
+      if (bizId !== get().currentBusinessId) return saved;
+      set((state) => {
+        const employees = state.employees.some((e) => e.id === userId)
+          ? state.employees.map((e) => (e.id === userId ? { ...e, ...saved, activeShiftId: e.activeShiftId } : e))
+          : [...state.employees, saved];
+        const isMe = state.currentEmployee?.id === userId;
+        return {
+          employees,
+          currentEmployee: isMe ? withBusinessRecord(state.currentEmployee, [saved]) : state.currentEmployee,
+          // My own name, phone and picture are my account's too.
+          currentUser: isMe && state.currentUser
+            ? { ...state.currentUser, name: saved.name, phone: saved.phone, avatar: saved.avatar }
+            : state.currentUser,
+        };
+      });
+      return saved;
     },
 
     // Revoke Invitation
@@ -1153,26 +1288,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
         // Refresh
         const bizId = get().currentBusinessId;
         if (bizId) {
-          const { data: invitesData } = await supabase
-            .from("invitations")
-            .select("*")
-            .eq("business_id", bizId);
-          if (invitesData) {
-            set({
-              invitations: invitesData.map(i => ({
-                id: i.id,
-                businessId: i.business_id,
-                name: i.name,
-                email: i.email || "",
-                phone: i.phone || "",
-                role: i.role,
-                invitationToken: "",
-                expiresAt: i.expires_at,
-                status: i.status,
-                invitedBy: i.invited_by || ""
-              }))
-            });
-          }
+          const invites = await fetchInvitations(bizId);
+          if (invites) set({ invitations: invites });
         }
 
         useNotificationStore.getState().showToast(
@@ -1327,7 +1444,9 @@ export const useAuthStore = create<AuthState>((set, get) => {
           .select("id");
         if (error) throw error;
         if (!data?.length) throw new Error("You don't have permission to remove this person.");
-        await get().refreshSession();
+        // Their record here is closed by the database; their account and other businesses stay.
+        set((state) => ({ employees: state.employees.filter((e) => e.id !== id) }));
+        get().reloadTeam().catch(console.error);
       }
     },
 
@@ -1335,54 +1454,14 @@ export const useAuthStore = create<AuthState>((set, get) => {
       return { success: false, error: "PINs are no longer used. Sign in with your email and password." };
     },
 
+    // My Profile (and older callers): name, phone, picture and role through saveTeamMember.
     updateProfile: async (id, updates) => {
-      const supabase = getSupabase();
-      const bizId = get().currentBusinessId;
-      const previous = { employees: get().employees, currentEmployee: get().currentEmployee };
-
-      // Show the change straight away; put it back if the server refuses.
-      set((state) => ({
-        employees: state.employees.map((emp) =>
-          emp.id === id ? { ...emp, name: updates.name, phone: updates.phone, avatar: updates.avatar || emp.avatar, role: updates.role || emp.role } : emp
-        ),
-        currentEmployee: state.currentEmployee?.id === id
-          ? { ...state.currentEmployee, name: updates.name, phone: updates.phone, avatar: updates.avatar || state.currentEmployee.avatar, role: updates.role || state.currentEmployee.role }
-          : state.currentEmployee
-      }));
-
-      try {
-        const { error } = await supabase.rpc("update_team_member", {
-          p_business_id: bizId ? toUuid(bizId) : null,
-          p_user_id: toUuid(id),
-          p_name: updates.name,
-          p_phone: formatToE164(updates.phone),
-          p_avatar: updates.avatar || null,
-          p_role: updates.role || null,
-        });
-        // PGRST202: the database doesn't have update_team_member yet, so use the old direct writes.
-        if (error && error.code === "PGRST202") {
-          const { error: userErr } = await supabase
-            .from("users")
-            .update({ name: updates.name, phone: formatToE164(updates.phone), avatar: updates.avatar })
-            .eq("id", id);
-          if (userErr) throw userErr;
-          if (updates.role && bizId) {
-            const { error: roleErr } = await supabase
-              .from("business_memberships")
-              .update({ role: updates.role })
-              .eq("business_id", bizId)
-              .eq("user_id", id);
-            if (roleErr) throw roleErr;
-          }
-        } else if (error) {
-          throw error;
-        }
-      } catch (err) {
-        set(previous);
-        throw err;
-      }
-
-      await get().refreshSession();
+      await get().saveTeamMember(id, {
+        name: updates.name,
+        phone: formatToE164(updates.phone),
+        ...(updates.avatar ? { avatar: updates.avatar } : {}),
+        ...(updates.role ? { role: updates.role } : {}),
+      });
     },
 
     setEmployees: (employees) => {},

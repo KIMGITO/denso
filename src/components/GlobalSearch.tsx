@@ -1159,7 +1159,7 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
   };
 
   return (
-    <div ref={searchRef} data-global-search className="relative flex-1 max-w-xl select-none font-sans">
+    <div ref={searchRef} data-global-search className="relative flex-1 w-full max-w-xl select-none font-sans">
       <div className="relative">
         <Search size={14} className="absolute left-3.5 top-1/2 transform -translate-y-1/2 text-app-text-muted" />
         <input
@@ -1172,7 +1172,7 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
           onFocus={() => setIsOpen(true)}
           onChange={(e) => handleSearch(e.target.value)}
           onKeyDown={handleKeyDown}
-          className="w-full bg-app-card text-[11px] font-medium pl-8 pr-8 py-2 rounded-xl border border-app-border focus:border-amber-500 focus:outline-none focus:bg-app-bg text-app-text transition"
+          className="w-full bg-app-card text-[11px] font-medium pl-9 pr-8 py-2 rounded-full border border-app-border focus:border-amber-500 focus:outline-none focus:bg-app-bg text-app-text transition"
         />
         {query && (
           <button
