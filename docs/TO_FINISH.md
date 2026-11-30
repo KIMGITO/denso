@@ -10,8 +10,8 @@ All the owner's account settings (Supabase passwords and MFA, backups, GitHub sa
 
 Console → AI picks any provider (Gemini, OpenAI, Claude, Hugging Face, DeepSeek, Groq, OpenRouter, Mistral, xAI, Together, or any OpenAI-compatible address), the model and the API key (kept server-side, never readable by the app). Hugging Face key rotation (HF_TOKEN_A..E) and the hidden fallback to other providers are removed: one provider, one key. A Test box really calls the AI. "Use today and limits" lists each company's use against its daily cap; a cap now also cuts off own-key plans. Console header stays put and the page and section list scroll inside the screen. Migration `20261222001_platform_ai_any_provider.sql` (dry-run OK on a test DB), not on live. Uncommitted.
 
-1. Apply the database change: `bash scripts/db-push.sh` (or `npx supabase db push`), then `bash scripts/check-live-grants.sh`.
-2. Deploy the functions that use the AI: `for f in ai-config chat bi-analyze area-advisor complaints customer-assistant; do npx supabase functions deploy $f --no-verify-jwt; done`.
+1. [x] Apply the database change: `bash scripts/db-push.sh` (or `npx supabase db push`), then `bash scripts/check-live-grants.sh`. Done 2026-11-30.
+2. [x] Deploy the functions that use the AI: `for f in ai-config chat bi-analyze area-advisor complaints customer-assistant; do npx supabase functions deploy $f --no-verify-jwt; done`. Done 2026-11-30.
 3. **You:** Console → AI: choose the provider, type the model (e.g. `gemini-2.5-flash`), paste the key, press **Test**. It should say "Working" with a reply. Then **Save AI settings**.
 4. **You:** Ask the assistant something in a business. It should answer, and Console → AI → "Use today and limits" should show 1 more for that company.
 5. Optional: remove the old secrets `npx supabase secrets unset HF_TOKEN_A HF_TOKEN_B` once step 3 works.
@@ -20,7 +20,7 @@ Console → AI picks any provider (Gemini, OpenAI, Claude, Hugging Face, DeepSee
 
 Invited staff (Cashier, Manager, Rider) now get their menus, the phone's More sheet and screen locks from `my_permissions` (the database's own answer: Roles-screen choices, then the DB defaults), the same rule `has_permission` enforces. Before, the app used its built-in list or a copy saved on the device, which could differ from what the database allowed. Also fixed a missing `</div>` in `SupportAccessCard.tsx` that stopped the app building. No database change. Uncommitted. The More-sheet complaint was not reproduced on a device.
 
-1. Commit and release the app (web deploy plus the next Android build).
+1. [x] Commit and release the app (web deploy plus the next Android build). Done 2026-11-30 (v1.11.0).
 2. **You:** sign in on a phone as an invited Cashier, tap **More**. The sheet should open listing Customers, Inventory, Payments & Expenses, Petty Cash, My Profile and About.
 3. **You:** on Roles, untick Customers for Cashier and save. On the cashier's phone, Customers should disappear from More within a few seconds. Tick it again afterwards.
 4. If More still does not open in step 2, send a screen recording and the role name shown under the name at the top of More.
@@ -29,8 +29,8 @@ Invited staff (Cashier, Manager, Rider) now get their menus, the phone's More sh
 
 Home now opens with Kim (the AI name from `VITE_AI_NAME`): a verdict, the scorecard from the books, **Going well** and **Weak spots**, what to do this week (with why and an Open button), what happened, cash and watch-outs. It runs by itself once Home's figures load and keeps the answer for 6 hours per business and period; the refresh button reads again, the box asks a question. `bi-analyze` now also reads sales per worker, shifts and hours, website orders by status, customer feedback and ratings, website reviews and unmatched mobile money (`supabase/functions/shared/appFacts.ts`, each read with the person's own access). Owners whose plan has no AI see a "Needs AI on your plan" line instead of nothing. Advice amounts now show 2 decimals (`ksh` in `shared/books.ts`, also used by area-advisor). No database change. Uncommitted.
 
-1. [ ] Deploy the functions: `npx supabase functions deploy bi-analyze --no-verify-jwt` and `npx supabase functions deploy area-advisor --no-verify-jwt`.
-2. [ ] Release the app and deploy the web app.
+1. [x] Deploy the functions: `npx supabase functions deploy bi-analyze --no-verify-jwt` and `npx supabase functions deploy area-advisor --no-verify-jwt`. Done 2026-11-30.
+2. [x] Release the app and deploy the web app. Done 2026-11-30 (v1.11.0).
 3. [ ] Test: as owner, open Home. The Kim card should be first, say "Kim is reading the figures…", then show a verdict with Going well and Weak spots. Switch to This week and back: the first period should show at once (kept copy).
 4. [ ] Test: ask "Who sold the most?" and press Ask. A "Your question" box should answer with a staff name from the sales.
 5. [ ] If the card shows "Kim could not be reached": check Settings → AI is set up for the business and the plan includes AI (Business management → plan).
@@ -39,8 +39,8 @@ Home now opens with Kim (the AI name from `VITE_AI_NAME`): a verdict, the scorec
 
 Buying → Settings now has limits only for Manager, Cashier and Rider (the roles staff can actually be given). Each row shows how many people have that role and whether it can order or approve. A new **Who approves** list shows each approver and their limit. "Purchase needs approval" and "Transfer needs approval" now go only to the people whose own limit covers the amount, never to the person who placed it. Migration `20261221001_buying_approval_roles.sql` (removes limits saved for other roles). Test: `supabase/tests/buying/approval_limits_test.sh` (24 pass). Uncommitted.
 
-1. [ ] Apply the database change: `bash scripts/db-push.sh` (or `npx supabase db push`), then `bash scripts/check-live-grants.sh`.
-2. [ ] Release the app and deploy the web app.
+1. [x] Apply the database change: `bash scripts/db-push.sh` (or `npx supabase db push`), then `bash scripts/check-live-grants.sh`. Done 2026-11-30.
+2. [x] Release the app and deploy the web app. Done 2026-11-30 (v1.11.0).
 3. [ ] Test: as owner, Buying → Settings. Only Manager, Cashier, Rider should show, each with "N people · ...", and Who approves should list you as "Any amount". Set Manager to 1,000 and save.
 4. [ ] Test: as a manager, place a purchase over KSh 1,000. It should say it waits for approval; the owner's phone should get "Purchase needs approval" and the manager should not. The owner approves it in Buying → Approvals.
 
@@ -48,14 +48,14 @@ Buying → Settings now has limits only for Manager, Cashier and Rider (the role
 
 Promotions → New promotion: the Type cards are one row that scrolls sideways (the chosen card stays in view) instead of a tall grid. Shared `ChoiceGrid` has a new `scroll` option. Uncommitted.
 
-1. [ ] Release the app and deploy the web app.
+1. [x] Release the app and deploy the web app. Done 2026-11-30 (v1.11.0).
 2. [ ] Test on the phone: Promotions → New promotion. The Type cards should be one row; swipe it sideways and tap a card at the end. It should stay selected and in view, and the form below should start higher up.
 
 ## Join code download, top bar profile and search pill (2026-11-30)
 
 Join code "Download" now saves the picture straight to a folder (phone: Documents, desktop app: Downloads, browser: its download folder) with no share sheet, then shows "Download complete · Saved to ...". "Share" opens the share sheet only. Top bar: search is a wide pill in the middle (a tappable pill on phones), the bell sits next to a new profile button the same size as the other buttons. New desktop command `save_download` in `src-tauri/src/lib.rs`. Uncommitted.
 
-1. [ ] Release the app and deploy the web app (the desktop save needs the new build).
+1. [x] Release the app and deploy the web app (the desktop save needs the new build). Done 2026-11-30 (v1.11.0).
 2. [ ] Test on the phone: Workers → Join code → Download. A "Download complete · Saved to Documents/join-code-....png" toast should show, no share sheet, and the file should be in Files → Documents. Tap Share: the share sheet should open.
 3. [ ] Test on Windows: Download should show "Saved to C:\Users\...\Downloads\join-code-....png" and the file should be there.
 
@@ -63,8 +63,8 @@ Join code "Download" now saves the picture straight to a folder (phone: Document
 
 Each business now keeps its own worker record (name, phone, picture, employee number, job title, department, status, schedule, start date, and pay in a private table only `staff.pay` can read). Editing a worker no longer changes their account or their other businesses. Saving is one call (`save_team_member`) with no session reload; a failure keeps the form open with the wrong box marked ("This phone number is already used by Carl on your team."). Accepting an invitation never renames an existing account and never changes the role of someone already in the business. Removing someone closes that business's record only (account and other businesses stay); people can leave a business themselves. The switcher (side menu / top bar, and the start-up chooser) lists every business with the role in each, asks the server (`open_workspace`) before switching, and shows Platform administration as its own entry. Migration `20261220001_worker_profiles_workspaces.sql`; DB test `supabase/tests/saas/memberships_test.sh` (94 pass); all 37 DB suites and `npm test` pass. Uncommitted.
 
-1. [ ] Apply the database change: `bash scripts/db-push.sh`, then `bash scripts/check-live-grants.sh`. It should list no problems. If the push prints "employees_business_phone_excl not made", two current workers of one branch share a phone number on live: the app still refuses new duplicates, but tell the developer so the old pair can be fixed and the rule added.
-2. [ ] Release the app and deploy the web app (the switcher, Workers form and join messages are app changes; older apps keep working through `update_team_member`).
+1. [x] Apply the database change: `bash scripts/db-push.sh`, then `bash scripts/check-live-grants.sh`. It should list no problems. If the push prints "employees_business_phone_excl not made", two current workers of one branch share a phone number on live: the app still refuses new duplicates, but tell the developer so the old pair can be fixed and the rule added. Done 2026-11-30.
+2. [x] Release the app and deploy the web app (the switcher, Workers form and join messages are app changes; older apps keep working through `update_team_member`). Done 2026-11-30 (v1.11.0).
 3. [ ] Test saving (desktop): Workers → edit a cashier → give them employee number `T-1` and Save. A green "Saved …" toast should show at once (no reload). Edit a second worker, type `t-1`, Save: the form should stay open with everything you typed, and the Employee number box should say it is already given to the first worker.
 4. [ ] Test a failed connection: edit a worker, turn Wi-Fi off, Save. The message should say nothing was saved and your changes are still there; turn Wi-Fi on and Save again.
 5. [ ] Test pay privacy: as Owner set a worker's pay; sign in as a Cashier: Workers should show no pay for anyone.
@@ -84,8 +84,8 @@ Round count badges (1-9, then "9+", hidden at 0) on POS (held carts), Sales Log 
 
 M-Pesa or Airtel Money now comes from the number typed (07…, 01…, 254…, +254…), with the logo beside it, on Payment Prompts, at the till (POS and Quick Sale: "Prompt the customer's phone") and at website checkout. A network that isn't connected or switched off shows read-only with "pay manually or use another number". "Number moved network?" handles ported numbers. The servers refuse a number on the other network unless it is marked moved. A paid till prompt fills in the method and code; the sale claims the money (M-Pesa through the till queue; Airtel held, recorded as a walk-in payment after 30 minutes if no sale used it). Migration `20261219002_mobile_money_detection.sql`; DB test `supabase/tests/payments/till_prompt_test.sh` (39 pass). Uncommitted.
 
-1. [ ] Apply the database change: `bash scripts/db-push.sh`, then `bash scripts/check-live-grants.sh`. It should list no problems.
-2. [ ] Deploy the functions: `npx supabase functions deploy mpesa-payments airtel-payments customer-checkout payment-sweep`. Payment Prompts should then refuse an Airtel number sent as M-Pesa ("This looks like an Airtel number").
+1. [x] Apply the database change: `bash scripts/db-push.sh`, then `bash scripts/check-live-grants.sh`. It should list no problems. Done 2026-11-30.
+2. [x] Deploy the functions: `npx supabase functions deploy mpesa-payments airtel-payments customer-checkout payment-sweep`. Payment Prompts should then refuse an Airtel number sent as M-Pesa ("This looks like an Airtel number"). Done 2026-11-30.
 3. [ ] Deploy the website (checkout change) and release the app.
 4. [ ] Test on a phone, M-Pesa (sandbox is fine): in POS, ring up a sale as M-Pesa, tap "Prompt the customer's phone", type a Safaricom number. The M-Pesa logo should show; pay the prompt. The code should fill in by itself; Complete sale. Payments → Unclaimed should not list that code.
 5. [ ] Test: type 0771 123 456 (Telkom). A red read-only notice should say there is no prompt for it, and Ask should stay disabled.
