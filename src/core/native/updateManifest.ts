@@ -17,7 +17,7 @@ import { UpdateError, codeForHttp, toUpdateError, withRetry } from "./updateErro
 
 export const RELEASES_REPO = "KIMGITO/kaykays-releases";
 
-export const MANIFEST_SOURCES = [
+export const LIVE_MANIFEST_SOURCES = [
   `https://raw.githubusercontent.com/${RELEASES_REPO}/update-manifest/latest.json`,
   `https://cdn.jsdelivr.net/gh/${RELEASES_REPO}@update-manifest/latest.json`,
   `https://github.com/${RELEASES_REPO}/releases/latest/download/latest.json`,
@@ -25,6 +25,21 @@ export const MANIFEST_SOURCES = [
   "https://raw.githubusercontent.com/KIMGITO/ISMS/update-manifest/latest.json",
   "https://github.com/KIMGITO/ISMS/releases/latest/download/latest.json",
 ] as const;
+
+// The Denso Test app (built from the "test" branch) reads its own branch, so a test build never
+// reaches shops and a live release never replaces the Test app. Test releases are pre-releases,
+// so GitHub's "latest" link never points at them. Must match scripts/apply-channel.mjs (a test checks).
+export const TEST_MANIFEST_SOURCES = [
+  `https://raw.githubusercontent.com/${RELEASES_REPO}/update-manifest-test/latest.json`,
+  `https://cdn.jsdelivr.net/gh/${RELEASES_REPO}@update-manifest-test/latest.json`,
+] as const;
+
+/** "test" only in builds made for the Test app (VITE_UPDATE_CHANNEL=test in CI). */
+export const UPDATE_CHANNEL: "live" | "test" =
+  (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_UPDATE_CHANNEL === "test" ? "test" : "live";
+
+export const MANIFEST_SOURCES: readonly string[] =
+  UPDATE_CHANNEL === "test" ? TEST_MANIFEST_SOURCES : LIVE_MANIFEST_SOURCES;
 
 export interface ReleaseManifest {
   version: string;

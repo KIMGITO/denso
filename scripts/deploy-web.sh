@@ -28,14 +28,33 @@ TARGET="${1:-}"
 WRANGLER="npx --yes wrangler@4.156.0"
 UUID='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 
+output() { if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "$1=$2" >> "$GITHUB_OUTPUT"; fi; }
+fail() { echo "::error::$1"; exit "${2:-1}"; }
+
 case "$TARGET" in
   app)     CONFIG=wrangler.jsonc;         DIR=dist;         LIVE="${APP_URL:-}";     PATHS=() ;;
   website) CONFIG=website/wrangler.jsonc; DIR=website/dist; LIVE="${WEBSITE_URL:-}"; PATHS=(--path /terms --path /privacy) ;;
   *) echo "Usage: $0 app|website"; exit 1 ;;
 esac
 
-output() { if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "$1=$2" >> "$GITHUB_OUTPUT"; fi; }
-fail() { echo "::error::$1"; exit "${2:-1}"; }
+# WEB_CHANNEL=test: the test Workers (kaykays-app-test, kaykays-website-test), workers.dev only,
+# with the test database from the environment or .env.test (never .env, which is live).
+ENV_FILE=.env
+if [ "${WEB_CHANNEL:-live}" = test ]; then
+  CONFIG="${CONFIG%.jsonc}.test.jsonc"; LIVE=""; ENV_FILE=.env.test
+  export VITE_UPDATE_CHANNEL=test
+  # Values already in the environment beat .env in Vite, so a local build can't pick up live.
+  if [ -z "${CI:-}" ]; then
+    [ -f .env.test ] || fail "No .env.test: the test database's settings are needed for a test deploy."
+    for key in VITE_SUPABASE_URL VITE_SUPABASE_ANON_KEY; do
+      val=$(grep -E "^$key=" .env.test | tail -1 | cut -d= -f2-)
+      [ -n "$val" ] || fail "$key is empty in .env.test."
+      export "$key=$val"
+    done
+  fi
+  [ -n "${VITE_SUPABASE_URL:-}" ] && [ "${VITE_SUPABASE_URL:-}" != MISSING ] || fail "No test database URL (TEST_SUPABASE_URL)."
+fi
+
 COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo local)
 MESSAGE="${APP_VERSION:+v$APP_VERSION }$COMMIT $(git log -1 --format=%s 2>/dev/null | cut -c1-60)"
 
@@ -53,7 +72,7 @@ node scripts/prepare-cloudflare.mjs "$DIR" || fail "The build can't go on Cloudf
 # URL and key the website bundle uses. Taken from the environment or .env.
 VARS=()
 if [ "$TARGET" = website ]; then
-  envval() { [ -f .env ] && grep -E "^$1=" .env | tail -1 | cut -d= -f2- | sed -E 's/^["\x27]|["\x27]$//g'; }
+  envval() { [ -f "$ENV_FILE" ] && grep -E "^$1=" "$ENV_FILE" | tail -1 | cut -d= -f2- | sed -E 's/^["\x27]|["\x27]$//g'; }
   VITE_SUPABASE_URL="${VITE_SUPABASE_URL:-$(envval VITE_SUPABASE_URL)}"
   VITE_SUPABASE_ANON_KEY="${VITE_SUPABASE_ANON_KEY:-$(envval VITE_SUPABASE_ANON_KEY)}"
   [ -n "${VITE_SUPABASE_URL:-}" ] && [ -n "${VITE_SUPABASE_ANON_KEY:-}" ] || fail "VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are needed for the website Worker."

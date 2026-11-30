@@ -1,0 +1,16 @@
+// The Denso Test staff web app: same build as wrangler.jsonc, test database, no custom domains.
+// Deployed from the "test" branch (release-and-deploy.yml, WEB_CHANNEL=test scripts/deploy-web.sh app).
+// Address: kaykays-app-test.<your-subdomain>.workers.dev
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "kaykays-app-test",
+  "compatibility_date": "2026-10-29",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "html_handling": "auto-trailing-slash"
+  },
+  "workers_dev": true,
+  "preview_urls": true,
+  "observability": { "enabled": true }
+}

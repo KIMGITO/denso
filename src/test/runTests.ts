@@ -56,7 +56,8 @@ import { classifyCommit, highestBump, nextVersion } from "../../scripts/release-
 import { buildManifest } from "../../scripts/update-manifest.mjs";
 import { compareVersions } from "../utils/semver";
 import { UpdateError, UPDATE_MESSAGES, toUpdateError, withRetry } from "../core/native/updateErrors";
-import { MANIFEST_SOURCES, fetchManifest, parseManifest } from "../core/native/updateManifest";
+import { LIVE_MANIFEST_SOURCES, MANIFEST_SOURCES, TEST_MANIFEST_SOURCES, fetchManifest, parseManifest } from "../core/native/updateManifest";
+import { TEST_ENDPOINTS } from "../../scripts/apply-channel.mjs";
 import { SCREENS, canOpenScreen } from "../utils/screens";
 import { setPlanOverrideForTests, permissionModule, type PlanUsage } from "../stores/planStore";
 import { planPermissions } from "../utils/permissions";
@@ -1451,10 +1452,20 @@ runTest("Update manifest is checked before it is trusted", () => {
 runTest("Phones and desktops read latest.json from the same places", () => {
   const conf = JSON.parse(readFileSync("src-tauri/tauri.conf.json", "utf8"));
   const endpoints: string[] = conf.plugins.updater.endpoints;
-  if (JSON.stringify(endpoints) !== JSON.stringify(MANIFEST_SOURCES)) {
-    throw new Error("tauri.conf.json updater endpoints must match MANIFEST_SOURCES in updateManifest.ts");
+  if (JSON.stringify(endpoints) !== JSON.stringify(LIVE_MANIFEST_SOURCES)) {
+    throw new Error("tauri.conf.json updater endpoints must match LIVE_MANIFEST_SOURCES in updateManifest.ts");
   }
   if (!endpoints[endpoints.length - 1].includes("/releases/latest/download/")) throw new Error("keep the release link as the last fallback");
+  if (JSON.stringify(MANIFEST_SOURCES) !== JSON.stringify(LIVE_MANIFEST_SOURCES)) throw new Error("a normal build must read the live update file");
+});
+
+runTest("The Test app reads only its own update file, on phone and desktop", () => {
+  if (JSON.stringify(TEST_ENDPOINTS) !== JSON.stringify(TEST_MANIFEST_SOURCES)) {
+    throw new Error("scripts/apply-channel.mjs TEST_ENDPOINTS must match TEST_MANIFEST_SOURCES in updateManifest.ts");
+  }
+  if (TEST_MANIFEST_SOURCES.some((u) => !u.includes("update-manifest-test") || u.includes("/releases/latest/"))) {
+    throw new Error("Test sources must only read the update-manifest-test branch");
+  }
 });
 
 await (async () => {

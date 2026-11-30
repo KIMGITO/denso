@@ -76,7 +76,7 @@ Lost or corrupted data: [BACKUP_AND_RECOVERY.md](../BACKUP_AND_RECOVERY.md) sect
 
 | ID | Sev | Finding | Status |
 |---|---|---|---|
-| REL-01 | P2 | Local `npm run dev` uses the live database (`.env` points at the production project), so testing in dev writes real sales, stock and books | Open: needs the staging project (WEB-03), then point `.env` at it |
+| REL-01 | P2 | Local `npm run dev` uses the live database (`.env` points at the production project), so testing in dev writes real sales, stock and books | Fixed 2026-11-30: `npm run dev` uses the test project from `.env.test` (`--mode test`); `npm run dev:live` only on purpose. Test app from the `test` branch (release-and-deploy.yml) |
 | REL-02 | P2 | `main` unprotected (= SEC-09): a force push can rewrite history and every push releases | Owner action |
 | REL-03 | P3 | Migrations were pushed by hand with no gate; live could differ from the files unnoticed | Fixed: `db-push.sh`, `db-checks.yml` |
 

@@ -22,16 +22,27 @@ name: Release and Deploy
 #   MINOR  🚀 feat:
 #   PATCH  🐛 fix:  ⚡ perf:  ♻️ refactor:
 #   NONE   🚧 wip:  📚 docs:  🎨 style:  ✅ test:  🔧 chore:  📦 build:  🤖 ci:  ⏪ revert:
+#
+# The "test" branch builds the Denso Test app instead (CHANNEL=test), on every push:
+#   - its own app id, name and blue icons (scripts/apply-channel.mjs), so it installs next to
+#     the live Denso and never replaces it;
+#   - the test database only (TEST_SUPABASE_URL, TEST_SUPABASE_ANON_KEY; the run stops if they
+#     are missing or point at the live project);
+#   - version <live major>.<live minor + 1>.<run number>, published as a pre-release tagged
+#     test-vX.Y.Z in RELEASES_REPO (never "latest"); no tag in this repo;
+#   - Test apps update from the update-manifest-test branch, live apps never see it;
+#   - web app and website go to the kaykays-app-test / kaykays-website-test Workers.
 
 on:
   push:
     branches:
       - main
+      - test
   workflow_dispatch:
 
-# Releases run one at a time, so two pushes can't claim the same version.
+# Releases run one at a time per branch, so two pushes can't claim the same version.
 concurrency:
-  group: release-and-deploy
+  group: release-and-deploy-${{ github.ref_name }}
   cancel-in-progress: false
 
 permissions:
@@ -50,15 +61,21 @@ env:
   WINDOWS_BUILD_COMMAND: "npx tauri build --bundles msi"
   LINUX_BUILD_COMMAND: "npx tauri build --bundles appimage,deb"
   # Where the builds land.
-  EXE_PATH: "src-tauri/target/release/denso.exe"
+  EXE_PATH: src-tauri/target/release/${{ github.ref_name == 'test' && 'denso-test' || 'denso' }}.exe
   MSI_GLOB: "src-tauri/target/release/bundle/msi/*.msi"
   APPIMAGE_GLOB: "src-tauri/target/release/bundle/appimage/*.AppImage"
   DEB_GLOB: "src-tauri/target/release/bundle/deb/*.deb"
-  RELEASE_NAME_PREFIX: "Denso"
+  RELEASE_NAME_PREFIX: ${{ github.ref_name == 'test' && 'Denso-Test' || 'Denso' }}
   # ────────────────────────────────────────────────────────────────────────────
-  # Build-time settings the app reads.
-  VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || secrets.SUPABASE_URL }}
-  VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY }}
+  # live = shops' app (main); test = the Denso Test app (test branch), see the top of this file.
+  CHANNEL: ${{ github.ref_name == 'test' && 'test' || 'live' }}
+  VITE_UPDATE_CHANNEL: ${{ github.ref_name == 'test' && 'test' || 'live' }}
+  BIN_NAME: ${{ github.ref_name == 'test' && 'denso-test' || 'denso' }}
+  DESKTOP_ID: ${{ github.ref_name == 'test' && 'com.isms.app.test' || 'com.isms.app' }}
+  # Build-time settings the app reads. On test a missing TEST_ secret becomes "MISSING", never
+  # the live value ("a && b || c" would fall through to c), and the version job stops the run.
+  VITE_SUPABASE_URL: ${{ github.ref_name == 'test' && (secrets.TEST_SUPABASE_URL || 'MISSING') || (secrets.VITE_SUPABASE_URL || secrets.SUPABASE_URL) }}
+  VITE_SUPABASE_ANON_KEY: ${{ github.ref_name == 'test' && (secrets.TEST_SUPABASE_ANON_KEY || 'MISSING') || (secrets.VITE_SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY) }}
   VITE_AI_NAME: ${{ secrets.VITE_AI_NAME || 'Kim' }}
   VITE_UNSPLASH_ACCESS_KEY: ${{ secrets.VITE_UNSPLASH_ACCESS_KEY }}
 
@@ -70,9 +87,9 @@ jobs:
     name: Calculate version
     runs-on: ubuntu-24.04
     outputs:
-      bump: ${{ steps.calc.outputs.bump }}
-      version: ${{ steps.calc.outputs.version }}
-      tag: ${{ steps.calc.outputs.tag }}
+      bump: ${{ steps.test.outputs.bump || steps.calc.outputs.bump }}
+      version: ${{ steps.test.outputs.version || steps.calc.outputs.version }}
+      tag: ${{ steps.test.outputs.tag || steps.calc.outputs.tag }}
       previous: ${{ steps.calc.outputs.previous }}
       # Android refuses an update whose code isn't higher than the installed one.
       # Local builds use a timestamp code (under 10,000,000 until the 2040s), so releases always win.
@@ -92,23 +109,51 @@ jobs:
           RELEASE_NOTES_FILE: release-notes.md
         run: node scripts/release-version.mjs
 
+      # Every push to test is a Test app build: one minor ahead of live, patch = run number,
+      # so each build is higher than the one before and the Test app updates to it.
+      - name: Test app version
+        id: test
+        if: env.CHANNEL == 'test'
+        env:
+          PREVIOUS: ${{ steps.calc.outputs.previous }}
+        run: |
+          IFS=. read -r major minor patch <<< "${PREVIOUS#v}"
+          version="${major:-0}.$(( ${minor:-0} + 1 )).${GITHUB_RUN_NUMBER}"
+          { echo "bump=test"; echo "version=$version"; echo "tag=test-v$version"; } >> "$GITHUB_OUTPUT"
+          echo "Test app version: $version"
+
       - name: Android version code
         id: code
         env:
-          VERSION: ${{ steps.calc.outputs.version }}
+          VERSION: ${{ steps.test.outputs.version || steps.calc.outputs.version }}
         run: |
+          if [ "$CHANNEL" = test ]; then
+            # Denso Test is its own Android app, so its codes only have to grow among themselves.
+            echo "android_code=$((30000000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           # Base 20000000 since the restart at 1.0.0 (2026-11-23): the old 7.x codes were
           # 107xxxxx, and Android only installs a higher code over an installed app.
           IFS=. read -r major minor patch <<< "$VERSION"
           echo "android_code=$((20000000 + major * 100000 + minor * 1000 + patch))" >> "$GITHUB_OUTPUT"
 
       - name: Check required secrets
-        if: steps.calc.outputs.bump != 'none'
+        if: (steps.test.outputs.bump || steps.calc.outputs.bump) != 'none'
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          LIVE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || secrets.SUPABASE_URL }}
         run: |
           missing=""
+          if [ "$CHANNEL" = test ]; then
+            [ "$VITE_SUPABASE_URL" = MISSING ] && missing="$missing TEST_SUPABASE_URL"
+            [ "$VITE_SUPABASE_ANON_KEY" = MISSING ] && missing="$missing TEST_SUPABASE_ANON_KEY"
+            # The Test app must never be built against the shops' database.
+            if [ -n "$LIVE_SUPABASE_URL" ] && [ "$VITE_SUPABASE_URL" = "$LIVE_SUPABASE_URL" ]; then
+              echo "::error::TEST_SUPABASE_URL is the live project. Set it to the test project's URL."
+              exit 1
+            fi
+          fi
           [ -z "$VITE_SUPABASE_URL" ] && missing="$missing VITE_SUPABASE_URL"
           [ -z "$VITE_SUPABASE_ANON_KEY" ] && missing="$missing VITE_SUPABASE_ANON_KEY"
           [ -z "$TAURI_SIGNING_PRIVATE_KEY" ] && missing="$missing TAURI_SIGNING_PRIVATE_KEY"
@@ -121,15 +166,15 @@ jobs:
       - name: Summary
         run: |
           {
-            echo "### Version"
+            echo "### Version ($CHANNEL)"
             echo ""
-            echo "Previous: \`${{ steps.calc.outputs.previous || 'none' }}\`  Bump: **${{ steps.calc.outputs.bump }}**  Next: \`${{ steps.calc.outputs.tag }}\`"
+            echo "Previous: \`${{ steps.calc.outputs.previous || 'none' }}\`  Bump: **${{ steps.test.outputs.bump || steps.calc.outputs.bump }}**  Next: \`${{ steps.test.outputs.tag || steps.calc.outputs.tag }}\`"
             echo ""
             cat release-notes.md
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v6
-        if: steps.calc.outputs.bump != 'none'
+        if: (steps.test.outputs.bump || steps.calc.outputs.bump) != 'none'
         with:
           name: release-notes
           path: release-notes.md
@@ -193,6 +238,10 @@ jobs:
 
       - name: Stamp version ${{ env.VERSION }}
         run: node scripts/stamp-version.mjs "$VERSION"
+
+      - name: Make it the Denso Test app
+        if: env.CHANNEL == 'test'
+        run: node scripts/apply-channel.mjs test desktop
 
       # The Rust cache restores src-tauri/target, including the last release's installers.
       # Without this, the old and new installers are both found.
@@ -287,6 +336,9 @@ jobs:
         with:
           name: release-notes
       - run: node scripts/stamp-version.mjs "$VERSION"
+      - name: Make it the Denso Test app
+        if: env.CHANNEL == 'test'
+        run: node scripts/apply-channel.mjs test desktop
       # The Rust cache restores src-tauri/target, including the last release's installers.
       # Without this, the old and new installers are both found.
       - name: Clear installers from earlier builds
@@ -302,11 +354,13 @@ jobs:
           set -euo pipefail
           deb=$(ls $DEB_GLOB | head -1)
           dpkg-deb -c "$deb" | tee /tmp/deb-files.txt
-          grep -qE '(^|[ /])usr/bin/denso$' /tmp/deb-files.txt
-          grep -q 'usr/share/metainfo/com.isms.app.metainfo.xml' /tmp/deb-files.txt
-          grep -q 'usr/share/doc/denso/copyright' /tmp/deb-files.txt
+          grep -qE "(^|[ /])usr/bin/$BIN_NAME\$" /tmp/deb-files.txt
+          grep -q "usr/share/metainfo/$DESKTOP_ID.metainfo.xml" /tmp/deb-files.txt
+          grep -q "usr/share/doc/$BIN_NAME/copyright" /tmp/deb-files.txt
           sudo apt-get install -y -qq appstream >/dev/null
-          appstreamcli validate --no-net --explain src-tauri/linux/com.isms.app.metainfo.xml
+          # The Test app's details file is made by apply-channel.mjs; a nit there doesn't stop a test build.
+          appstreamcli validate --no-net --explain "src-tauri/linux/$DESKTOP_ID.metainfo.xml" \
+            || { [ "$CHANNEL" = test ] && echo "::warning::Test app details file has validation notes (above)."; }
 
       - name: Collect the build
         run: |
@@ -384,6 +438,11 @@ jobs:
           fi
           echo "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
           node -e "const j=JSON.parse(require('fs').readFileSync('android/app/google-services.json','utf8')); if(!j.client.some(c=>c.client_info.android_client_info.package_name==='com.kaykays.app')){console.error('::error::google-services.json has no com.kaykays.app client');process.exit(1)}"
+
+      # After the Firebase file, so the Test app's id can be added to it if Firebase lacks it.
+      - name: Make it the Denso Test app
+        if: env.CHANNEL == 'test'
+        run: node scripts/apply-channel.mjs test android
 
       # Every release must be signed with the same key, or Android refuses the update.
       - name: Decode signing key
@@ -475,7 +534,8 @@ jobs:
     if: needs.version.outputs.bump != 'none'
     runs-on: ubuntu-24.04
     env:
-      VITE_SITE_URL: ${{ secrets.VITE_SITE_URL }}
+      # Empty on test, so the test website asks search engines not to index it.
+      VITE_SITE_URL: ${{ github.ref_name != 'test' && secrets.VITE_SITE_URL || '' }}
       VITE_WEBSITE_SLUG: ${{ secrets.VITE_WEBSITE_SLUG || 'kaykays' }}
       # Same version as the app release (shown in the website footer).
       APP_VERSION: ${{ needs.version.outputs.version }}
@@ -567,6 +627,12 @@ jobs:
         run: |
           set -euo pipefail
           targets="$PUBLIC_REPO"
+          if [ "$CHANNEL" = test ]; then
+            # Test builds only go where apps download from; the code repo gets no test tags.
+            echo "TARGETS=$targets" >> "$GITHUB_ENV"; echo "MANIFEST_BRANCH=update-manifest-test" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          echo "MANIFEST_BRANCH=update-manifest" >> "$GITHUB_ENV"
           if [ "$PUBLIC_REPO" != "$GITHUB_REPOSITORY" ]; then
             if [ "$HAS_RELEASE_TOKEN" != "true" ]; then
               echo "::error::RELEASES_REPO is $PUBLIC_REPO, so the RELEASE_TOKEN secret is needed (a token that can write to both repos). See docs/GOING_PRIVATE.md."
@@ -580,6 +646,7 @@ jobs:
           echo "TARGETS=$targets" >> "$GITHUB_ENV"
 
       - name: Push tag
+        if: env.CHANNEL != 'test'
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -602,6 +669,7 @@ jobs:
       # half-uploaded release. Uploads to GitHub sometimes fail with 5xx; retry them.
       # In the releases repo (no code there) gh makes the tag on its default branch.
       - name: Publish GitHub Release
+        if: env.CHANNEL != 'test'
         run: |
           set -euo pipefail
           for repo in $TARGETS; do
@@ -632,7 +700,26 @@ jobs:
             fi
           done
 
+      # A pre-release, never "latest", so live apps and GitHub's latest link never point at it.
+      - name: Publish the Test app pre-release
+        if: env.CHANNEL == 'test'
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4; do
+            if gh release view "$TAG" --repo "$PUBLIC_REPO" >/dev/null 2>&1; then
+              gh release upload "$TAG" out/* --repo "$PUBLIC_REPO" --clobber \
+                && gh release edit "$TAG" --repo "$PUBLIC_REPO" --draft=false --prerelease --latest=false && break
+            else
+              gh release create "$TAG" out/* --repo "$PUBLIC_REPO" --title "Denso Test $VERSION" \
+                --notes-file notes/release-notes.md --prerelease --latest=false && break
+            fi
+            if [ "$attempt" = 4 ]; then exit 1; fi
+            echo "::warning::Publishing failed (attempt $attempt of 4), retrying in 20s."
+            sleep 20
+          done
+
       # Apps read this branch first (MANIFEST_SOURCES in src/core/native/updateManifest.ts).
+      # The Test app reads update-manifest-test instead (MANIFEST_BRANCH).
       # A one-commit branch with no history, so it stays tiny. It also carries logo.png,
       # which emails link to (send-email), since the code repo may be private.
       - name: Publish latest.json to the update-manifest branch
@@ -644,12 +731,12 @@ jobs:
           commit=$(git commit-tree "$tree" -m "latest.json for $TAG")
           for repo in $TARGETS; do
             for attempt in 1 2 3; do
-              git push --force "https://github.com/$repo.git" "$commit:refs/heads/update-manifest" && break
+              git push --force "https://github.com/$repo.git" "$commit:refs/heads/$MANIFEST_BRANCH" && break
               if [ "$attempt" = 3 ]; then exit 1; fi
               sleep 10
             done
             # jsDelivr caches branches for hours; ask it to fetch the new file now.
-            curl -fsS --retry 3 "https://purge.jsdelivr.net/gh/$repo@update-manifest/latest.json" >/dev/null \
+            curl -fsS --retry 3 "https://purge.jsdelivr.net/gh/$repo@$MANIFEST_BRANCH/latest.json" >/dev/null \
               || echo "::warning::Couldn't refresh jsDelivr's copy for $repo; it catches up on its own within 12 hours."
           done
           echo "MANIFEST_COMMIT=$commit" >> "$GITHUB_ENV"
@@ -657,6 +744,7 @@ jobs:
       # Downloads latest.json and every installer the way installed apps do. If this fails,
       # apps can't update even though the release exists.
       - name: Check that installed apps can update
+        if: env.CHANNEL != 'test'
         run: |
           node scripts/verify-update-manifest.mjs --version "$VERSION" \
             --require "https://raw.githubusercontent.com/$PUBLIC_REPO/$MANIFEST_COMMIT/latest.json" \
@@ -664,6 +752,15 @@ jobs:
             --warn "https://raw.githubusercontent.com/$PUBLIC_REPO/update-manifest/latest.json" \
             --warn "https://cdn.jsdelivr.net/gh/$PUBLIC_REPO@update-manifest/latest.json" \
             --warn "https://github.com/$PUBLIC_REPO/releases/latest/download/latest.json"
+
+      - name: Check that Test apps can update
+        if: env.CHANNEL == 'test'
+        run: |
+          node scripts/verify-update-manifest.mjs --version "$VERSION" \
+            --require "https://raw.githubusercontent.com/$PUBLIC_REPO/$MANIFEST_COMMIT/latest.json" \
+            --require "https://github.com/$PUBLIC_REPO/releases/download/$TAG/latest.json" \
+            --warn "https://raw.githubusercontent.com/$PUBLIC_REPO/update-manifest-test/latest.json" \
+            --warn "https://cdn.jsdelivr.net/gh/$PUBLIC_REPO@update-manifest-test/latest.json"
 
   # ──────────────────────────────────────────
   # 4. Put the web app and website live, blue-green (deploy-web.yml)
@@ -673,7 +770,7 @@ jobs:
   deploy-web:
     name: Deploy web
     needs: [version, release]
-    if: needs.version.outputs.bump != 'none'
+    if: needs.version.outputs.bump != 'none' && github.ref_name != 'test'
     uses: ./.github/workflows/deploy-web.yml
     with:
       target: both
@@ -681,13 +778,52 @@ jobs:
       caller: release
     secrets: inherit
 
+  # The test web app and website: their own Workers (wrangler.test.jsonc), test database,
+  # workers.dev addresses only. Same blue-green script, so it is tested the way live deploys.
+  deploy-web-test:
+    name: Deploy test web ${{ matrix.target }}
+    needs: [version, release]
+    if: needs.version.outputs.bump != 'none' && github.ref_name == 'test'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      # App first: the test website forwards *-app addresses to the kaykays-app-test Worker,
+      # which must exist before the website's first deploy.
+      max-parallel: 1
+      matrix:
+        target: [app, website]
+    env:
+      WEB_CHANNEL: test
+      APP_VERSION: ${{ needs.version.outputs.version }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      VITE_WEBSITE_SLUG: ${{ secrets.VITE_WEBSITE_SLUG || 'kaykays' }}
+      VITE_SITE_URL: ""
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: eval "$INSTALL_COMMAND"
+      - name: Blue-green deploy (test)
+        id: deploy
+        run: bash scripts/deploy-web.sh ${{ matrix.target }}
+      - name: Summary
+        if: always()
+        run: |
+          echo "Test ${{ matrix.target }} - ${{ steps.deploy.outputs.live_url || 'not deployed' }}" >> "$GITHUB_STEP_SUMMARY"
+
   # ──────────────────────────────────────────
   # 5. Tell the developer in Telegram
   # ──────────────────────────────────────────
   # Any failure, and each successful release. Pushes that release nothing stay quiet.
   notify:
     name: Tell Telegram
-    needs: [version, db-checks, security, build-windows, build-linux, build-android, build-website, release, deploy-web]
+    needs: [version, db-checks, security, build-windows, build-linux, build-android, build-website, release, deploy-web, deploy-web-test]
     if: always() && (needs.version.outputs.bump != 'none' || contains(needs.*.result, 'failure'))
     runs-on: ubuntu-24.04
     steps:
@@ -701,6 +837,18 @@ jobs:
           failed=$(echo "$NEEDS" | jq -r 'to_entries | map(select(.value.result == "failure" or .value.result == "cancelled")) | map(.key) | join(", ")')
           release=$(echo "$NEEDS" | jq -r '.release.result')
           web=$(echo "$NEEDS" | jq -r '."deploy-web".result')
+          if [ "$CHANNEL" = test ]; then
+            if [ -n "$failed" ]; then
+              echo "status=failure" >> "$GITHUB_OUTPUT"
+              echo "title=Denso Test build failed: $failed" >> "$GITHUB_OUTPUT"
+              echo "details=Only the Test app and test website are affected. Shops are not." >> "$GITHUB_OUTPUT"
+            else
+              echo "status=success" >> "$GITHUB_OUTPUT"
+              echo "title=Denso Test ${TAG#test-v} is ready" >> "$GITHUB_OUTPUT"
+              echo "details=Test apps are updating; test web app and website switched. Test database only." >> "$GITHUB_OUTPUT"
+            fi
+            exit 0
+          fi
           if [ -n "$failed" ]; then
             echo "status=failure" >> "$GITHUB_OUTPUT"
             if [ "$(echo "$NEEDS" | jq -r '.version.outputs.bump')" = "none" ]; then

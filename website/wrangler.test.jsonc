@@ -1,0 +1,26 @@
+// The test customer website: same Worker code as wrangler.jsonc, test database, no custom
+// domains, and *-app addresses go to the test app Worker. Deployed from the "test" branch
+// (release-and-deploy.yml, WEB_CHANNEL=test scripts/deploy-web.sh website).
+// Address: kaykays-website-test.<your-subdomain>.workers.dev
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "kaykays-website-test",
+  "compatibility_date": "2026-10-29",
+  "main": "./worker/index.ts",
+  "assets": {
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "html_handling": "drop-trailing-slash"
+  },
+  "workers_dev": true,
+  "preview_urls": true,
+  "observability": { "enabled": true },
+  "vars": {
+    "SUPABASE_URL": "",
+    "SUPABASE_ANON_KEY": "",
+    "SINGLE_SHOP_HOSTS": ""
+  },
+  "services": [{ "binding": "APP", "service": "kaykays-app-test" }]
+}

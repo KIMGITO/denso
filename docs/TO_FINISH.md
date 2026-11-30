@@ -6,6 +6,24 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Test environment: test database and the Denso Test app (2026-11-30)
+
+A separate test project (`alydvbkyxylthxmwsibe`, eu-west-1) and a separate app, so new features are tried without touching shops (fixes REL-01, WEB-03). Its keys are in `.env.test` (git-ignored). All migrations and `seed_quick.sql` are loaded (owner on the test DB: `Admin@123`; others in `supabase/SEED_LOGINS.md`).
+
+- `npm run dev` and `npm run website:dev` now use the test DB (`--mode test` reads `.env.test`); `npm run dev:live` / `website:dev:live` for live.
+- Push to the `test` branch builds **Denso Test** (Windows, Linux, Android) in `release-and-deploy.yml`: app id `com.isms.app.test` / `com.kaykays.app.test`, blue TEST icons, installs next to Denso. Published as a pre-release `test-vX.Y.Z` in `KIMGITO/kaykays-releases`; Test apps update from the `update-manifest-test` branch only. Web goes to Workers `kaykays-app-test` and `kaykays-website-test` (`wrangler.test.jsonc`, `website/wrangler.test.jsonc`). The run stops if the TEST_ secrets are missing or point at live.
+- Made by `scripts/apply-channel.mjs test` in CI; icons from `scripts/make-test-icons.py`.
+
+1. [x] Load migrations and test data into the test DB. Done 2026-11-30.
+2. **You:** finish the functions on the test project (only 3 of 28 are there): run the deploy loop from the reply of 2026-11-30, logged in to the account that owns the test project. Check: `curl -s -o /dev/null -w "%{http_code}" -X OPTIONS https://alydvbkyxylthxmwsibe.supabase.co/functions/v1/chat` gives 200.
+3. **You:** test project → Project Settings → API Keys: copy the **secret** key into `.env.test` after `SUPABASE_SERVICE_ROLE_KEY=`.
+4. **You:** add the two GitHub secrets for the Test app (values from `.env.test`): `gh secret set TEST_SUPABASE_URL --body "https://alydvbkyxylthxmwsibe.supabase.co"` and `gh secret set TEST_SUPABASE_ANON_KEY` (paste the publishable key when asked).
+5. Commit and push this change to `main` (a normal live release follows; nothing in it changes the live app's behaviour).
+6. Create the test branch: `git checkout -b test && git push -u origin test`. In GitHub Actions, "Release and Deploy" should run on `test` and Telegram should say "Denso Test 1.12.N is ready".
+7. **You:** install Denso Test once by hand from the pre-release at https://github.com/KIMGITO/kaykays-releases/releases (the `test-v...` one). Sign in with `admin@kaykays.test` / `Test1234!`; it should show "KayKay's Milk". It updates itself after that.
+8. **You:** test project → Authentication → URL Configuration: add the test web addresses printed by step 6 (`https://kaykays-app-test.<subdomain>.workers.dev` and the website one) to Redirect URLs, so sign-in emails link back to the test site.
+9. **You (optional, for push notifications in Denso Test):** Firebase console → the same project → Add app → Android, package `com.kaykays.app.test`. Download the new `google-services.json` (it holds both apps) and run `gh secret set GOOGLE_SERVICES_JSON < google-services.json`. Until then the Test app builds without pushes (the run shows a warning).
+
 ## Console AI: any provider, key in the console, Test, caps; console scroll fix (2026-11-30)
 
 Console → AI picks any provider (Gemini, OpenAI, Claude, Hugging Face, DeepSeek, Groq, OpenRouter, Mistral, xAI, Together, or any OpenAI-compatible address), the model and the API key (kept server-side, never readable by the app). Hugging Face key rotation (HF_TOKEN_A..E) and the hidden fallback to other providers are removed: one provider, one key. A Test box really calls the AI. "Use today and limits" lists each company's use against its daily cap; a cap now also cuts off own-key plans. Console header stays put and the page and section list scroll inside the screen. Migration `20261222001_platform_ai_any_provider.sql` (dry-run OK on a test DB), not on live. Uncommitted.
