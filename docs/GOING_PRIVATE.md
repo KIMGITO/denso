@@ -1,3 +1,5 @@
+> **Superseded 2026-12-01** by [RELEASE_PIPELINE.md](RELEASE_PIPELINE.md): the code repo is now the private `KIMGITO/denso`, live downloads are in `KIMGITO/denso-release`, and Denso Test is private.
+
 # Making the code repo private
 
 `KIMGITO/ISMS` is public today. Installed apps (phones and desktops) look for updates

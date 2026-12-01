@@ -4,6 +4,8 @@
 // "android" entry the app's own updater reads. Run by the release workflow.
 //   node scripts/update-manifest.mjs --version 1.2.3 --tag v1.2.3 --repo owner/name \
 //     --notes release-notes.md --dir out > out/latest.json
+// Denso Test: --base-url https://denso-test-downloads.../f/builds/1.2.3-4/ puts the files under
+// the private download Worker instead of a GitHub release (it signs these links per request).
 
 import { readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -11,8 +13,9 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 /** Builds the manifest from the names of the files in a release. */
-export function buildManifest({ version, tag, repo, notes, files, readText, sha256 }) {
-  const url = (name) => `https://github.com/${repo}/releases/download/${tag}/${encodeURIComponent(name)}`;
+export function buildManifest({ version, tag, repo, notes, files, readText, sha256, baseUrl = "" }) {
+  const url = (name) =>
+    baseUrl ? `${baseUrl}${encodeURIComponent(name)}` : `https://github.com/${repo}/releases/download/${tag}/${encodeURIComponent(name)}`;
   const find = (suffix) => files.find((f) => f.endsWith(suffix));
 
   const platforms = {};
@@ -62,6 +65,7 @@ function main() {
     files: readdirSync(dir),
     readText: (name) => readFileSync(join(dir, name), "utf8"),
     sha256: (name) => createHash("sha256").update(readFileSync(join(dir, name))).digest("hex"),
+    baseUrl: args["base-url"],
   });
   process.stdout.write(JSON.stringify(manifest, null, 2) + "\n");
 }

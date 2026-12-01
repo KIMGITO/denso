@@ -17,8 +17,8 @@ import { fileURLToPath } from "node:url";
 import { computeRelease } from "./release-version.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SEMVER = /^\d+\.\d+\.\d+$/;
-const DEFAULT_REPO = "KIMGITO/ISMS";
+const SEMVER = /^\d+\.\d+\.\d+(-\d+)?$/;
+const DEFAULT_REPO = "KIMGITO/denso";
 
 function git(...args) {
   return execFileSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 60_000 }).trim();
@@ -65,9 +65,9 @@ function fromGit() {
   }
 }
 
-// Published releases live in a public repo (docs/GOING_PRIVATE.md), which stays readable
+// Published releases live in a public repo (docs/RELEASE_PIPELINE.md), which stays readable
 // when the code repo is private; the code repo is only tried after it.
-const RELEASES_REPO = process.env.RELEASES_REPO || "KIMGITO/kaykays-releases";
+const RELEASES_REPO = process.env.RELEASES_REPO || "KIMGITO/denso-release";
 
 async function fromManifest() {
   for (const repo of [...new Set([RELEASES_REPO, repoSlug()])]) {

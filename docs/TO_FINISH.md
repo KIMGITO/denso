@@ -6,6 +6,30 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Test-first release pipeline, private Denso Test (2026-12-01)
+
+Nothing reaches the shops untested. `npm run ship` sends to test only; `npm run promote` moves `main` to the exact tested commit, which then builds for live under the same version (Denso Test 1.13.0-N goes live as Denso 1.13.0). Denso Test installers are private: R2 bucket `denso-test-builds` behind the `denso-test-downloads` Worker, for test staff only. Details: `docs/RELEASE_PIPELINE.md`.
+
+Already done on GitHub (2026-12-01):
+- `ISMS` renamed to `denso` and made private.
+- `kaykays-releases` renamed to `denso-release`, with a new README.
+- All old releases and tags deleted except `v1.12.0`.
+- Test releases and the old update branches deleted.
+- `RELEASES_REPO` set to `KIMGITO/denso-release`.
+
+The old links redirect, and 1.12.0 apps still update. GitHub Actions now applies migrations and deploys every edge function too: to the test project on `test`, and to live on `main`, before anything is published. The code change (workflow, Worker, migration `20261223003_test_app_downloads.sql`, `promote`, `verify_jwt` for six functions in `config.toml`) is not committed yet.
+
+1. **You:** Cloudflare dashboard > R2 Object Storage > enable R2. The free plan includes 10 GB. Cloudflare asks for a payment method on file.
+2. **You:** Cloudflare > My Profile > API Tokens > edit the token stored in the `CLOUDFLARE_API_TOKEN` secret > add **Account > Workers R2 Storage > Edit** > Save. The token value stays the same, so no GitHub change is needed.
+3. **You:** live Supabase account > Account > Access Tokens > generate one named `github-actions`. Then run `gh secret set SUPABASE_ACCESS_TOKEN -R KIMGITO/denso` and paste it. Then run `gh secret set SUPABASE_DB_PASSWORD -R KIMGITO/denso` and paste the live database password (Project Settings > Database).
+4. **You:** do the same on the test project's account (a different Supabase login): `gh secret set TEST_SUPABASE_ACCESS_TOKEN -R KIMGITO/denso` and `gh secret set TEST_SUPABASE_DB_PASSWORD -R KIMGITO/denso`. The test password is the one inside `DATABASE_URL` in `.env.test`.
+5. Send everything to test: `npm run ship`. The run should show "Database and functions (test)" green, with "30 edge functions deployed to test" in its summary, and end with "Denso Test 1.13.0-N is published and private".
+6. Check it is private: open https://denso-test-downloads.kimanthidennis02.workers.dev/latest.json in a browser. It should say "Sign in to Denso Test to get its updates."
+7. **You:** uninstall the old Denso Test on each device. It reads GitHub, which no longer has test builds. Then sign in to the test web app (kaykays-app-test...workers.dev) > About > Updates, and install from the links there. Denso Test then updates itself while you are signed in.
+8. Optional, test system invites: `npx supabase secrets set --project-ref alydvbkyxylthxmwsibe APP_MANIFEST_URL=https://denso-test-downloads.kimanthidennis02.workers.dev/latest.json APP_DOWNLOAD_URL=https://kaykays-app-test.kimanthidennis02.workers.dev`. Invites from the test system then send people to the test web app, not to live downloads.
+9. When Denso Test is good: `npm run promote` and type `live`. The main run should pass "Only tested commits go live", then "Database and functions (live)", and publish v1.13.0 to `denso-release`. A phone on 1.12.0 should update to 1.13.0 by itself.
+10. **You:** watch GitHub > Settings > Billing and plans > Actions minutes for the first month. The private repo gets 2,000 free minutes, about 25 to 30 changes.
+
 ## Email inbox: receive and answer emails, mailboxes by role (2026-12-01)
 
 Emails people send to a business arrive in Admin > Email > Inbox, and staff answer from the same address:

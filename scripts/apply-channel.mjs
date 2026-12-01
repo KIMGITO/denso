@@ -8,7 +8,7 @@
 // What changes (live value -> test value):
 //   desktop  name Denso -> Denso Test, id com.isms.app -> com.isms.app.test, program denso ->
 //            denso-test, its own Windows upgrade code, its own Linux files, update file from
-//            the update-manifest-test branch, blue "TEST" icons (src-tauri/icons-test)
+//            the private denso-test-downloads Worker, blue "TEST" icons (src-tauri/icons-test)
 //   Android  com.kaykays.app -> com.kaykays.app.test, name Denso Test, icons (android/test-res),
 //            google-services.json gets a client for the test id
 // The database the build talks to comes from the TEST_ secrets, set by the workflow.
@@ -17,12 +17,9 @@ import { cpSync, existsSync, readFileSync, readdirSync, writeFileSync } from "no
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const RELEASES_REPO = "KIMGITO/kaykays-releases";
 // Same list as TEST_MANIFEST_SOURCES in src/core/native/updateManifest.ts (a test checks).
-export const TEST_ENDPOINTS = [
-  `https://raw.githubusercontent.com/${RELEASES_REPO}/update-manifest-test/latest.json`,
-  `https://cdn.jsdelivr.net/gh/${RELEASES_REPO}@update-manifest-test/latest.json`,
-];
+// Private: the Worker only answers people signed in to the test system (workers/test-downloads).
+export const TEST_ENDPOINTS = ["https://denso-test-downloads.kimanthidennis02.workers.dev/latest.json"];
 
 export const TEST = {
   name: "Denso Test",

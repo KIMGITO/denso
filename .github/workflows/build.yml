@@ -1,15 +1,13 @@
 name: Build App Installers
 
-# Pull requests are checked and built for Windows, Linux and Android before merging.
-# Pushes to main build only the Android APK. Windows builds and GitHub Releases come
-# from release-and-deploy.yml. A manual run builds everything.
+# Pull requests into test (Dependabot's, or anyone's) are checked and built for Windows, Linux
+# and Android before merging. Pushes build nothing here: every push to test or main is built by
+# release-and-deploy.yml, so a second build would only spend private-repo minutes.
+# A manual run builds everything.
 on:
-  push:
-    branches:
-      - main
   pull_request:
     branches:
-      - main
+      - test
   workflow_dispatch:
 
 env:
@@ -122,7 +120,7 @@ jobs:
             src-tauri/target/release/bundle/appimage/*.AppImage
             src-tauri/target/release/bundle/deb/*.deb
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 1
 
   # ──────────────────────────────────────────
   # JOB 3: ANDROID (APK) BUILD
@@ -218,7 +216,7 @@ jobs:
           name: Android-Artifacts
           path: out/*.apk
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 1
 
   # ──────────────────────────────────────────
   # Tell the developer in Telegram when a check or build breaks

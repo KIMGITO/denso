@@ -4,8 +4,8 @@
 import type { Downloads, Platform } from "./types.ts";
 
 const MANIFEST_URL = Deno.env.get("APP_MANIFEST_URL") ||
-  "https://raw.githubusercontent.com/KIMGITO/kaykays-releases/update-manifest/latest.json";
-const RELEASES_PAGE = Deno.env.get("APP_DOWNLOAD_URL") || "https://github.com/KIMGITO/kaykays-releases/releases/latest";
+  "https://raw.githubusercontent.com/KIMGITO/denso-release/update-manifest/latest.json";
+const RELEASES_PAGE = Deno.env.get("APP_DOWNLOAD_URL") || "https://github.com/KIMGITO/denso-release/releases/latest";
 const FETCH_TIMEOUT_MS = 4000;
 /** Ten minutes. */
 const CACHE_MS = 600_000;

@@ -9,7 +9,7 @@ name: Database checks
 # Runs on pull requests; on pushes to main, release-and-deploy.yml calls it before releasing.
 on:
   pull_request:
-    branches: [main]
+    branches: [test]
   workflow_call:
   workflow_dispatch:
 

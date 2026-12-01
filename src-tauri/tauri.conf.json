@@ -49,7 +49,7 @@
     "publisher": "Denso",
     "license": "Proprietary",
     "licenseFile": "../LICENSE",
-    "homepage": "https://github.com/KIMGITO/ISMS",
+    "homepage": "https://github.com/KIMGITO/denso-release",
     "shortDescription": "Business management: sales, stock, money and staff",
     "longDescription": "Denso runs a shop or small chain: point of sale, stock across branches, debts, expenses, payments, workers and reports, with every figure matching the books. Commercial software by Codensons; downloading is free, use needs a paid plan.",
     "icon": [
@@ -87,11 +87,10 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEVDMzYyRjM0MTIyODc1OEEKUldTS2RTZ1NOQzgyN004WVBUcHpjVStUbW54S0paL0NZNXpWUUI5Mmp5UG5NQ2c0ZUFuOUtLQ3QK",
       "endpoints": [
+        "https://raw.githubusercontent.com/KIMGITO/denso-release/update-manifest/latest.json",
+        "https://cdn.jsdelivr.net/gh/KIMGITO/denso-release@update-manifest/latest.json",
         "https://raw.githubusercontent.com/KIMGITO/kaykays-releases/update-manifest/latest.json",
-        "https://cdn.jsdelivr.net/gh/KIMGITO/kaykays-releases@update-manifest/latest.json",
-        "https://github.com/KIMGITO/kaykays-releases/releases/latest/download/latest.json",
-        "https://raw.githubusercontent.com/KIMGITO/ISMS/update-manifest/latest.json",
-        "https://github.com/KIMGITO/ISMS/releases/latest/download/latest.json"
+        "https://github.com/KIMGITO/denso-release/releases/latest/download/latest.json"
       ],
       "windows": {
         "installMode": "passive"

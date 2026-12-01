@@ -8,31 +8,30 @@
 // Keep this list in the same order as plugins.updater.endpoints in src-tauri/tauri.conf.json
 // (a test checks this).
 //
-// Releases live in RELEASES_REPO, a public repo that holds only installers and latest.json,
-// so the code repo (KIMGITO/ISMS) can be private. Apps built before the move only know the
-// ISMS addresses; those stay last here until every device has updated past the move, and
-// simply fail over once ISMS is private. See docs/GOING_PRIVATE.md.
+// Live releases live in RELEASES_REPO (public, installers and latest.json only); the code
+// repo (KIMGITO/denso) is private. kaykays-releases is that repo's old name: GitHub redirects
+// it, and apps built before the rename (1.12.0 and older) only know it.
+// See docs/RELEASE_PIPELINE.md.
 
 import { UpdateError, codeForHttp, toUpdateError, withRetry } from "./updateErrors";
 
-export const RELEASES_REPO = "KIMGITO/kaykays-releases";
+export const RELEASES_REPO = "KIMGITO/denso-release";
+const OLD_RELEASES_REPO = "KIMGITO/kaykays-releases";
 
 export const LIVE_MANIFEST_SOURCES = [
   `https://raw.githubusercontent.com/${RELEASES_REPO}/update-manifest/latest.json`,
   `https://cdn.jsdelivr.net/gh/${RELEASES_REPO}@update-manifest/latest.json`,
+  // Old name, redirected by GitHub.
+  `https://raw.githubusercontent.com/${OLD_RELEASES_REPO}/update-manifest/latest.json`,
   `https://github.com/${RELEASES_REPO}/releases/latest/download/latest.json`,
-  // Old home, while it is still public.
-  "https://raw.githubusercontent.com/KIMGITO/ISMS/update-manifest/latest.json",
-  "https://github.com/KIMGITO/ISMS/releases/latest/download/latest.json",
 ] as const;
 
-// The Denso Test app (built from the "test" branch) reads its own branch, so a test build never
-// reaches shops and a live release never replaces the Test app. Test releases are pre-releases,
-// so GitHub's "latest" link never points at them. Must match scripts/apply-channel.mjs (a test checks).
-export const TEST_MANIFEST_SOURCES = [
-  `https://raw.githubusercontent.com/${RELEASES_REPO}/update-manifest-test/latest.json`,
-  `https://cdn.jsdelivr.net/gh/${RELEASES_REPO}@update-manifest-test/latest.json`,
-] as const;
+// The Denso Test app never reads GitHub: its builds are private, in an R2 bucket behind the
+// denso-test-downloads Worker (workers/test-downloads), which only answers people signed in
+// to the test system as staff. A test build never reaches shops and a live release never
+// replaces the Test app. Must match scripts/apply-channel.mjs (a test checks).
+export const TEST_DOWNLOADS_URL = "https://denso-test-downloads.kimanthidennis02.workers.dev";
+export const TEST_MANIFEST_SOURCES = [`${TEST_DOWNLOADS_URL}/latest.json`] as const;
 
 /** "test" only in builds made for the Test app (VITE_UPDATE_CHANNEL=test in CI). */
 export const UPDATE_CHANNEL: "live" | "test" =
@@ -47,7 +46,8 @@ export interface ReleaseManifest {
   android?: { url: string; sha256?: string };
 }
 
-const VERSION = /^\d+\.\d+\.\d+$/;
+// X.Y.Z for live; X.Y.Z-N for Denso Test (build N of the coming X.Y.Z release).
+const VERSION = /^\d+\.\d+\.\d+(-\d+)?$/;
 const SHA256 = /^[0-9a-f]{64}$/i;
 
 /** Returns the manifest if it has everything the app needs, otherwise throws BAD_MANIFEST. */

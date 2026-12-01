@@ -11,9 +11,22 @@ import { useUpdateStore } from "../../stores/updateStore";
 import { compareVersions } from "../../utils/semver";
 import { notificationService } from "./NotificationService";
 import { UpdateError, toUpdateError, withRetry, type UpdateStage } from "./updateErrors";
-import { RELEASES_REPO, fetchManifest } from "./updateManifest";
+import { RELEASES_REPO, TEST_DOWNLOADS_URL, UPDATE_CHANNEL, fetchManifest } from "./updateManifest";
+import { getSupabase } from "../../services/supabaseClient";
 
 export const RELEASES_PAGE = `https://github.com/${RELEASES_REPO}/releases`;
+
+/**
+ * Denso Test only: its builds are private, so every check carries the person's sign-in token
+ * (workers/test-downloads asks the test database whether they may have it). Live: no header.
+ */
+async function channelHeaders(): Promise<Record<string, string>> {
+  if (UPDATE_CHANNEL !== "test") return {};
+  const { data } = await getSupabase().auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new UpdateError("SIGN_IN_NEEDED", `not signed in (${TEST_DOWNLOADS_URL})`);
+  return { Authorization: `Bearer ${token}` };
+}
 const FIRST_CHECK_DELAY_MS = 15_000;
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
 /** After an automatic check fails, wait this long before trying again on its own. */
@@ -218,7 +231,8 @@ class UpdateService {
   private async updateDesktop(): Promise<void> {
     const { check } = await import("@tauri-apps/plugin-updater");
     // The updater tries each endpoint in tauri.conf.json in turn; this retries the whole round.
-    const update = await withRetry(() => check({ timeout: MANIFEST_TIMEOUT_MS }), "check");
+    const headers = await channelHeaders();
+    const update = await withRetry(() => check({ timeout: MANIFEST_TIMEOUT_MS, headers }), "check");
     if (!update) {
       store().set({ status: "up-to-date", availableVersion: null });
       return;
@@ -247,10 +261,11 @@ class UpdateService {
   }
 
   private async updateAndroid(automatic: boolean): Promise<void> {
+    const auth = await channelHeaders();
     const manifest = await fetchManifest((url) =>
       CapacitorHttp.get({
         url,
-        headers: { Accept: "application/json", "Cache-Control": "no-cache" },
+        headers: { Accept: "application/json", "Cache-Control": "no-cache", ...auth },
         connectTimeout: MANIFEST_TIMEOUT_MS,
         readTimeout: MANIFEST_TIMEOUT_MS,
       }),

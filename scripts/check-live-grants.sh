@@ -1,16 +1,22 @@
 #!/bin/bash
-# Read-only check of the LIVE database's access rules (supabase/tests/permissions/grants_check.sql).
+# Read-only check of the LIVE (or SUPABASE_TARGET=test) database's access rules (supabase/tests/permissions/grants_check.sql).
 # Needs the Supabase CLI linked to the project (supabase link). Changes nothing.
 # Exit 0 = no problems; 1 = problems listed; 2 = could not run.
 #   bash scripts/check-live-grants.sh
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 cd "$HERE"
-# The CLI's linked project must be live; a link to the test project would push there while saying LIVE.
+# The CLI's linked project must be the one named (SUPABASE_TARGET=live by default, or test).
+TARGET=${SUPABASE_TARGET:-live}
+case "$TARGET" in
+  live) WANT=orhryivuocsjxkwbhfni ;;
+  test) WANT=alydvbkyxylthxmwsibe ;;
+  *) echo "STOPPED: SUPABASE_TARGET must be live or test."; exit 2 ;;
+esac
 LINKED=$(cat supabase/.temp/project-ref 2>/dev/null)
-if [ "$LINKED" != "orhryivuocsjxkwbhfni" ]; then
-  echo "STOPPED: this folder is linked to '${LINKED:-nothing}', not the live project (orhryivuocsjxkwbhfni)."
-  echo "Log in to the live account and link it: npx supabase login, then npx supabase link --project-ref orhryivuocsjxkwbhfni"
+if [ "$LINKED" != "$WANT" ]; then
+  echo "STOPPED: this folder is linked to '${LINKED:-nothing}', not the $TARGET project ($WANT)."
+  echo "Log in to that account and link it: npx supabase login, then npx supabase link --project-ref $WANT"
   exit 2
 fi
 SQL=$(grep -v '^\s*--' "$HERE/supabase/tests/permissions/grants_check.sql" | tr '\n' ' ')

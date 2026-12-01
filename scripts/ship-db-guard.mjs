@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Refuses destructive migrations for `npm run ship` (scripts/ship.sh). Changes nothing.
+// Refuses destructive migrations in automatic pushes (CI's scripts/db-push.sh run). Changes nothing.
 //
 //   node scripts/ship-db-guard.mjs <migration file>...
 //
 // Stricter than check-migrations.mjs: a "-- destructive-ok" line does NOT let a file through.
-// Destructive changes are done by hand, after a backup (bash scripts/db-push.sh for live).
+// Destructive changes are done by hand, after a backup (bash scripts/db-push.sh, outside CI).
 // Exit 0 = safe; 1 = something destructive (listed).
 import { readFileSync } from 'node:fs';
 import { DESTRUCTIVE, SHIP_ONLY, findDestructive } from './lib/destructive-sql.mjs';

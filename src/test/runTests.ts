@@ -764,7 +764,9 @@ runTest("Offline sales queue once per reference and are marked pending", () => {
 })();
 
 runTest("App versions compare numerically", () => {
-  const cases: [string, string, number][] = [["1.10.0", "1.9.9", 1], ["1.0.0", "1.0.0", 0], ["v2.0.0", "1.99.99", 1], ["1.0", "1.0.1", -1]];
+  const cases: [string, string, number][] = [["1.10.0", "1.9.9", 1], ["1.0.0", "1.0.0", 0], ["v2.0.0", "1.99.99", 1], ["1.0", "1.0.1", -1],
+    // Denso Test builds: build number counts, and the release beats its own test builds.
+    ["1.13.0-155", "1.13.0-154", 1], ["1.13.0-9", "1.13.0-10", -1], ["1.13.0", "1.13.0-154", 1], ["1.14.0-1", "1.13.0", 1]];
   for (const [a, b, want] of cases) {
     if (compareVersions(a, b) !== want) throw new Error(`${a} vs ${b} gave ${compareVersions(a, b)}`);
   }
@@ -1463,8 +1465,9 @@ runTest("The Test app reads only its own update file, on phone and desktop", () 
   if (JSON.stringify(TEST_ENDPOINTS) !== JSON.stringify(TEST_MANIFEST_SOURCES)) {
     throw new Error("scripts/apply-channel.mjs TEST_ENDPOINTS must match TEST_MANIFEST_SOURCES in updateManifest.ts");
   }
-  if (TEST_MANIFEST_SOURCES.some((u) => !u.includes("update-manifest-test") || u.includes("/releases/latest/"))) {
-    throw new Error("Test sources must only read the update-manifest-test branch");
+  // Test builds are private: never GitHub (public), only the signed-in download Worker.
+  if (TEST_MANIFEST_SOURCES.some((u) => !u.startsWith("https://denso-test-downloads.") || u.includes("github"))) {
+    throw new Error("Test sources must only read the private denso-test-downloads Worker");
   }
 });
 

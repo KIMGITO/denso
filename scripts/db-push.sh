@@ -17,16 +17,26 @@
 #    step 3 again, which must now find every file on live unchanged.
 # Needs the Supabase CLI linked to the project (supabase link). Exit 0 = pushed (or checks
 # passed with --check); 1 = a check failed, nothing pushed; 2 = pushed, but a check after it failed.
+#
+# CI (release-and-deploy.yml, "Database and functions") runs it with SUPABASE_TARGET=test or
+# live (default live; the linked project must match) and CI_CONFIRM=yes instead of typing yes.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 CHECK_ONLY=""; ARGS=()
 for a in "$@"; do [ "$a" = "--check" ] && CHECK_ONLY=1 || ARGS+=("$a"); done
 stop() { echo; echo "STOPPED: $1"; echo "Nothing was pushed."; exit 1; }
-# The CLI's linked project must be live; a link to the test project would push there while saying LIVE.
+# The CLI's linked project must be the one named; a link to the test project would push there
+# while saying LIVE.
+TARGET=${SUPABASE_TARGET:-live}
+case "$TARGET" in
+  live) WANT=orhryivuocsjxkwbhfni ;;
+  test) WANT=alydvbkyxylthxmwsibe ;;
+  *) echo "STOPPED: SUPABASE_TARGET must be live or test."; exit 1 ;;
+esac
 LINKED=$(cat supabase/.temp/project-ref 2>/dev/null)
-if [ "$LINKED" != "orhryivuocsjxkwbhfni" ]; then
-  echo "STOPPED: this folder is linked to '${LINKED:-nothing}', not the live project (orhryivuocsjxkwbhfni)."
-  echo "Log in to the live account and link it: npx supabase login, then npx supabase link --project-ref orhryivuocsjxkwbhfni"
+if [ "$LINKED" != "$WANT" ]; then
+  echo "STOPPED: this folder is linked to '${LINKED:-nothing}', not the $TARGET project ($WANT)."
+  echo "Log in to that account and link it: npx supabase login, then npx supabase link --project-ref $WANT"
   exit 1
 fi
 
@@ -58,16 +68,20 @@ compare_live() {
   '
 }
 
-echo; echo "== 3. Live database vs these files"
+echo; echo "== 3. ${TARGET^} database vs these files"
 cmp=$(compare_live) || stop "couldn't read the live database. Is the CLI linked (supabase link)?"
 same=$(grep -c ' same' <<<"$cmp"); pending=$(grep ' pending' <<<"$cmp" || true)
-echo "$same already on live and unchanged."
+echo "$same already on $TARGET and unchanged."
 if grep -qE ' (DIFFERS|LIVE-ONLY)' <<<"$cmp"; then
   grep -E ' (DIFFERS|LIVE-ONLY)' <<<"$cmp"
   stop "DIFFERS = live ran an older text of that file (put the change in a new migration, or repair it on purpose: docs/deployment/release-safety.md). LIVE-ONLY = live has a migration this folder lacks (pull it first)."
 fi
-if [ -z "$pending" ]; then echo; echo "Live is up to date. Nothing to push."; exit 0; fi
+if [ -z "$pending" ]; then echo; echo "The $TARGET database is up to date. Nothing to push."; exit 0; fi
 echo "To apply:"; sed 's/^/  /' <<<"$pending"
+# CI pushes expand-only changes: anything that removes or rewrites data is refused there
+# (scripts/ship-db-guard.mjs). By hand, after a backup, check-migrations' destructive-ok rule applies.
+[ "${CI:-}" != true ] || node scripts/ship-db-guard.mjs $(awk '{print "supabase/migrations/" $3}' <<<"$pending") \
+  || stop "a migration removes or rewrites data. Change it to add, not remove (expand first, contract later), or push it by hand after a backup."
 
 echo; echo "== 4. Database tests"
 if [ -n "${SKIP_DB_TESTS:-}" ]; then
@@ -80,15 +94,19 @@ if [ -n "$CHECK_ONLY" ]; then echo; echo "Checks passed (--check). Nothing was p
 
 echo; echo "== 5. Push"
 supabase db push --linked --dry-run "${ARGS[@]}" || stop "the dry run failed."
-read -r -p "Apply these to the LIVE database now? Type yes: " answer
+if [ "${CI:-}" = true ] && [ "${CI_CONFIRM:-}" = yes ]; then
+  answer=yes; echo "CI: applying to the $TARGET database (the release run already passed its checks)."
+else
+  read -r -p "Apply these to the ${TARGET^^} database now? Type yes: " answer
+fi
 [ "$answer" = "yes" ] || stop "not confirmed."
 supabase db push --linked "${ARGS[@]}" || { echo "The push failed part-way. Run: supabase migration list --linked"; exit 2; }
 
 echo; echo "== After the push"
-bash scripts/check-live-grants.sh; grants=$?
+SUPABASE_TARGET=$TARGET bash scripts/check-live-grants.sh; grants=$?
 after=$(compare_live) || { echo "Couldn't re-read live."; exit 2; }
 if grep -qE ' (DIFFERS|LIVE-ONLY|pending)' <<<"$after"; then
   grep -E ' (DIFFERS|LIVE-ONLY|pending)' <<<"$after"; echo "Live doesn't match these files after the push."; exit 2
 fi
 [ $grants -eq 0 ] || exit 2
-echo "Live now has every migration in this folder, unchanged, and its access rules are right."
+echo "The $TARGET database now has every migration in this folder, unchanged, and its access rules are right."

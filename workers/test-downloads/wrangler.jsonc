@@ -1,0 +1,16 @@
+// denso-test-downloads: private home of the Denso Test app (see src/index.js).
+// Deployed by release-and-deploy.yml on the test branch, with the test project's address and
+// anon key passed as --var SUPABASE_URL:... --var SUPABASE_ANON_KEY:... (TEST_ secrets).
+// LINK_KEY is a Worker secret: CI sets a random one the first time.
+// Address: denso-test-downloads.<your-subdomain>.workers.dev (TEST_DOWNLOADS_URL in the app).
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "denso-test-downloads",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-29",
+  "workers_dev": true,
+  "preview_urls": false,
+  "r2_buckets": [{ "binding": "BUILDS", "bucket_name": "denso-test-builds" }],
+  "triggers": { "crons": ["30 3 * * *"] },
+  "observability": { "enabled": true }
+}

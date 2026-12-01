@@ -13,6 +13,8 @@ import { hasRolePermission } from '../utils/permissions';
 import { ReportProblemForm } from '../components/ReportProblemForm';
 import { TermsDialog, TERMS_VERSION_LINE } from '../components/legal/TermsDialog';
 import { Tabs } from '../components/TabOptions';
+import { UPDATE_CHANNEL } from '../core/native/updateManifest';
+import { TestAppDownloads } from './TestAppDownloads';
 
 const PLATFORM_LABEL = {
   windows: 'Windows',
@@ -143,6 +145,7 @@ export default function AboutView() {
           {action.label}
         </button>
       )}
+      {UPDATE_CHANNEL === 'test' && platform === 'web' && <TestAppDownloads />}
     </Group>
   );
 

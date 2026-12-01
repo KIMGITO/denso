@@ -23,14 +23,21 @@ name: Release and Deploy
 #   PATCH  🐛 fix:  ⚡ perf:  ♻️ refactor:
 #   NONE   🚧 wip:  📚 docs:  🎨 style:  ✅ test:  🔧 chore:  📦 build:  🤖 ci:  ⏪ revert:
 #
+# Nothing reaches shops untested (docs/RELEASE_PIPELINE.md):
+#   - every change is pushed to "test" (npm run ship) and builds the Denso Test app;
+#   - "main" only moves by npm run promote, which fast-forwards it to a commit whose test run
+#     passed. A main run on any other commit stops at "Only tested commits go live".
+#
 # The "test" branch builds the Denso Test app instead (CHANNEL=test), on every push:
 #   - its own app id, name and blue icons (scripts/apply-channel.mjs), so it installs next to
 #     the live Denso and never replaces it;
 #   - the test database only (TEST_SUPABASE_URL, TEST_SUPABASE_ANON_KEY; the run stops if they
 #     are missing or point at the live project);
-#   - version <live major>.<live minor + 1>.<run number>, published as a pre-release tagged
-#     test-vX.Y.Z in RELEASES_REPO (never "latest"); no tag in this repo;
-#   - Test apps update from the update-manifest-test branch, live apps never see it;
+#   - version <coming live version>-<run number>, e.g. 1.13.0-154 is build 154 of what goes live
+#     as 1.13.0, worked out from the same commit rules; no tag anywhere;
+#   - PRIVATE: installers go to the R2 bucket denso-test-builds, handed out only by the
+#     denso-test-downloads Worker to people signed in as staff of the test system
+#     (workers/test-downloads). Nothing about the Test app is on GitHub;
 #   - web app and website go to the kaykays-app-test / kaykays-website-test Workers.
 
 on:
@@ -86,6 +93,9 @@ jobs:
   version:
     name: Calculate version
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read # to find this commit's test run
     outputs:
       bump: ${{ steps.test.outputs.bump || steps.calc.outputs.bump }}
       version: ${{ steps.test.outputs.version || steps.calc.outputs.version }}
@@ -103,24 +113,41 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
+      # main only takes commits that already passed as a Denso Test build (npm run promote).
+      - name: Only tested commits go live
+        if: env.CHANNEL == 'live'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release-and-deploy.yml/runs?head_sha=$GITHUB_SHA&branch=test&status=success&per_page=1" --jq .total_count)
+          if [ "${passed:-0}" -lt 1 ]; then
+            echo "::error::Commit ${GITHUB_SHA::7} has no successful Denso Test build. Push it to test (npm run ship), try it in Denso Test, then npm run promote."
+            exit 1
+          fi
+          echo "Commit ${GITHUB_SHA::7} passed as a Denso Test build; going live."
+
       - name: Read commits since the last tag
         id: calc
         env:
           RELEASE_NOTES_FILE: release-notes.md
         run: node scripts/release-version.mjs
 
-      # Every push to test is a Test app build: one minor ahead of live, patch = run number,
-      # so each build is higher than the one before and the Test app updates to it.
+      # Every push to test is a Test app build of the version this commit will go live as, plus
+      # the run number: 1.13.0-154 is build 154 of 1.13.0. Promoting the same commit releases
+      # exactly that 1.13.0 (same tags, same commit rules). Each build is higher than the last.
       - name: Test app version
         id: test
         if: env.CHANNEL == 'test'
         env:
           PREVIOUS: ${{ steps.calc.outputs.previous }}
+          NEXT: ${{ steps.calc.outputs.version }}
+          BUMP: ${{ steps.calc.outputs.bump }}
         run: |
-          IFS=. read -r major minor patch <<< "${PREVIOUS#v}"
-          version="${major:-0}.$(( ${minor:-0} + 1 )).${GITHUB_RUN_NUMBER}"
+          base="$NEXT"
+          if [ "$BUMP" = none ] || [ -z "$base" ]; then base="${PREVIOUS#v}"; fi
+          version="${base:-1.0.0}-${GITHUB_RUN_NUMBER}"
           { echo "bump=test"; echo "version=$version"; echo "tag=test-v$version"; } >> "$GITHUB_OUTPUT"
-          echo "Test app version: $version"
+          echo "Test app version: $version (goes live as ${base:-1.0.0}${BUMP:+, bump $BUMP})"
 
       - name: Android version code
         id: code
@@ -285,12 +312,13 @@ jobs:
           cp "$msi.sig" "out/${RELEASE_NAME_PREFIX}-${VERSION}-windows-x64-setup.msi.sig"
           ls -l out
 
-      - uses: actions/upload-artifact@v6
-        with:
-          name: build-windows
-          path: out/*
-          if-no-files-found: error
-          retention-days: 1
+      # Through R2, not GitHub artifacts (private repo quota); see scripts/ci-stage.mjs.
+      - name: Stage the installers
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/ci-stage.mjs put build-windows out
 
   # ──────────────────────────────────────────
   # 2b. Build Linux (signed AppImage, and .deb)
@@ -384,12 +412,13 @@ jobs:
           cp "${debs[0]}.sig" "out/${RELEASE_NAME_PREFIX}-${VERSION}-linux-amd64.deb.sig"
           ls -l out
 
-      - uses: actions/upload-artifact@v6
-        with:
-          name: build-linux
-          path: out/*
-          if-no-files-found: error
-          retention-days: 1
+      # Through R2, not GitHub artifacts (private repo quota); see scripts/ci-stage.mjs.
+      - name: Stage the installers
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/ci-stage.mjs put build-linux out
 
   # ──────────────────────────────────────────
   # 2c. Build Android (signed APK)
@@ -515,12 +544,13 @@ jobs:
           cp "${apks[0]}" "out/${RELEASE_NAME_PREFIX}-${VERSION}-android.apk"
           ls -l out
 
-      - uses: actions/upload-artifact@v6
-        with:
-          name: build-android
-          path: out/*
-          if-no-files-found: error
-          retention-days: 1
+      # Through R2, not GitHub artifacts (private repo quota); see scripts/ci-stage.mjs.
+      - name: Stage the installers
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/ci-stage.mjs put build-android out
 
   # ──────────────────────────────────────────
   # 2d. Build the customer website (website/, kaykays.com)
@@ -569,12 +599,75 @@ jobs:
           retention-days: 1
 
   # ──────────────────────────────────────────
+  # 2e. Database and edge functions: test project on test, live project on main
+  # ──────────────────────────────────────────
+  # After every build and check passed, before anything is published, so the apps never arrive
+  # ahead of the database they need. Migrations go through scripts/db-push.sh (drift check,
+  # destructive changes refused, grants check after); then every edge function is deployed,
+  # with verify_jwt from supabase/config.toml. Runs even when no app release is due, so a
+  # database-only change still goes out.
+  supabase:
+    name: Database and functions (${{ github.ref_name == 'test' && 'test' || 'live' }})
+    needs: [version, db-checks, security, build-windows, build-linux, build-android, build-website]
+    if: >-
+      always() && needs.version.result == 'success' && needs.db-checks.result == 'success'
+      && needs.security.result == 'success'
+      && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SUPABASE_TARGET: ${{ github.ref_name == 'test' && 'test' || 'live' }}
+      PROJECT_REF: ${{ github.ref_name == 'test' && 'alydvbkyxylthxmwsibe' || 'orhryivuocsjxkwbhfni' }}
+      # The two projects are on different Supabase accounts, so each has its own token. A missing
+      # test secret becomes MISSING, never the live one.
+      SUPABASE_ACCESS_TOKEN: ${{ github.ref_name == 'test' && (secrets.TEST_SUPABASE_ACCESS_TOKEN || 'MISSING') || secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ github.ref_name == 'test' && (secrets.TEST_SUPABASE_DB_PASSWORD || 'MISSING') || secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.109.0
+      - name: Check the secrets
+        run: |
+          prefix=""; [ "$SUPABASE_TARGET" = test ] && prefix="TEST_"
+          missing=""
+          case "$SUPABASE_ACCESS_TOKEN" in ""|MISSING) missing="$missing ${prefix}SUPABASE_ACCESS_TOKEN";; esac
+          case "$SUPABASE_DB_PASSWORD" in ""|MISSING) missing="$missing ${prefix}SUPABASE_DB_PASSWORD";; esac
+          [ -z "$missing" ] || { echo "::error::Set these repository secrets:$missing (docs/RELEASE_PIPELINE.md)"; exit 1; }
+      - name: Link the ${{ github.ref_name == 'test' && 'test' || 'live' }} project
+        run: supabase link --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+      # The Database checks job above ran every DB test on this commit, so they aren't repeated.
+      - name: Apply migrations
+        run: SKIP_DB_TESTS=1 CI_CONFIRM=yes bash scripts/db-push.sh
+      - name: Deploy edge functions
+        run: |
+          set -euo pipefail
+          n=0
+          for dir in supabase/functions/*/; do
+            fn=$(basename "$dir")
+            [ -f "$dir/index.ts" ] || continue   # shared code, not a function
+            for attempt in 1 2 3; do
+              supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --use-api && break
+              [ "$attempt" = 3 ] && { echo "::error::$fn didn't deploy."; exit 1; }
+              sleep 10
+            done
+            n=$((n + 1))
+          done
+          echo "$n edge functions deployed to $SUPABASE_TARGET ($PROJECT_REF)." >> "$GITHUB_STEP_SUMMARY"
+
+  # ──────────────────────────────────────────
   # 3. Tag and publish (only reached when every build succeeded)
   # ──────────────────────────────────────────
   release:
     name: Tag and publish ${{ needs.version.outputs.tag }}
     # The database and security checks gate the tag too: nothing ships while one fails.
-    needs: [version, build-windows, build-linux, build-android, build-website, db-checks, security]
+    needs: [version, build-windows, build-linux, build-android, build-website, db-checks, security, supabase]
+    if: needs.version.outputs.bump != 'none' && needs.supabase.result == 'success'
     runs-on: ubuntu-24.04
     permissions:
       contents: write # push the tag and create the release
@@ -587,6 +680,10 @@ jobs:
       # (e.g. KIMGITO/kaykays-releases) to move releases out of this repo; see docs/GOING_PRIVATE.md.
       PUBLIC_REPO: ${{ vars.RELEASES_REPO || github.repository }}
       HAS_RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN != '' }}
+      # Denso Test's private download Worker (workers/test-downloads); same as TEST_DOWNLOADS_URL
+      # in src/core/native/updateManifest.ts.
+      TEST_DOWNLOADS_URL: https://denso-test-downloads.kimanthidennis02.workers.dev
+      TEST_BUCKET: denso-test-builds
     steps:
       - uses: actions/checkout@v5
         with:
@@ -597,11 +694,11 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - uses: actions/download-artifact@v7
-        with:
-          pattern: build-*
-          path: out
-          merge-multiple: true
+      - name: Fetch the staged installers
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/ci-stage.mjs get out build-windows build-linux build-android
 
       - uses: actions/download-artifact@v7
         with:
@@ -612,8 +709,11 @@ jobs:
       # Download links point at PUBLIC_REPO, where the installers are published.
       - name: Write latest.json
         run: |
+          base=()
+          # Test builds are fetched through the private Worker, which signs these links.
+          [ "$CHANNEL" = test ] && base=(--base-url "$TEST_DOWNLOADS_URL/f/builds/$VERSION/")
           node scripts/update-manifest.mjs \
-            --version "$VERSION" --tag "$TAG" --repo "$PUBLIC_REPO" \
+            --version "$VERSION" --tag "$TAG" --repo "$PUBLIC_REPO" "${base[@]}" \
             --notes notes/release-notes.md --dir out > out/latest.json
           cat out/latest.json
           # The licence terms go out with every release, next to the installers.
@@ -628,8 +728,7 @@ jobs:
           set -euo pipefail
           targets="$PUBLIC_REPO"
           if [ "$CHANNEL" = test ]; then
-            # Test builds only go where apps download from; the code repo gets no test tags.
-            echo "TARGETS=$targets" >> "$GITHUB_ENV"; echo "MANIFEST_BRANCH=update-manifest-test" >> "$GITHUB_ENV"
+            # Test builds never go to GitHub; see "Publish the Test app privately".
             exit 0
           fi
           echo "MANIFEST_BRANCH=update-manifest" >> "$GITHUB_ENV"
@@ -700,32 +799,50 @@ jobs:
             fi
           done
 
-      # A pre-release, never "latest", so live apps and GitHub's latest link never point at it.
-      - name: Publish the Test app pre-release
+      # Private: the bucket has no public access; only the Worker reads it, and the Worker only
+      # serves people signed in as test staff. latest.json goes up last, so Test apps never see
+      # a build whose files aren't all there. The Worker's cron keeps the newest 3 builds.
+      - name: Publish the Test app privately
+        if: env.CHANNEL == 'test'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          W="npx --yes wrangler@4.156.0"
+          $W r2 bucket info "$TEST_BUCKET" >/dev/null 2>&1 || $W r2 bucket create "$TEST_BUCKET"
+          (cd workers/test-downloads && $W deploy \
+            --var "SUPABASE_URL:$VITE_SUPABASE_URL" --var "SUPABASE_ANON_KEY:$VITE_SUPABASE_ANON_KEY")
+          if ! (cd workers/test-downloads && $W secret list --format json 2>/dev/null | grep -q '"LINK_KEY"'); then
+            openssl rand -base64 48 | (cd workers/test-downloads && $W secret put LINK_KEY)
+          fi
+          for f in $(ls out | grep -v '^latest.json$'); do
+            for attempt in 1 2 3; do
+              $W r2 object put "$TEST_BUCKET/builds/$VERSION/$f" --file "out/$f" --remote && break
+              [ "$attempt" = 3 ] && exit 1
+              sleep 10
+            done
+          done
+          $W r2 object put "$TEST_BUCKET/latest.json" --file out/latest.json --content-type application/json --remote
+
+      # Strangers get nothing: no sign-in means 401, a made-up link means no file.
+      - name: Check the Test app is private and published
         if: env.CHANNEL == 'test'
         run: |
           set -euo pipefail
-          for attempt in 1 2 3 4; do
-            if gh release view "$TAG" --repo "$PUBLIC_REPO" >/dev/null 2>&1; then
-              gh release upload "$TAG" out/* --repo "$PUBLIC_REPO" --clobber \
-                && gh release edit "$TAG" --repo "$PUBLIC_REPO" --draft=false --prerelease --latest=false && break
-            else
-              gh release create "$TAG" out/* --repo "$PUBLIC_REPO" --title "Denso Test $VERSION" \
-                --notes-file notes/release-notes.md --prerelease --latest=false && break
-            fi
-            if [ "$attempt" = 4 ]; then exit 1; fi
-            echo "::warning::Publishing failed (attempt $attempt of 4), retrying in 20s."
-            sleep 20
-          done
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$TEST_DOWNLOADS_URL/latest.json")
+          [ "$code" = 401 ] || { echo "::error::latest.json without sign-in answered $code, expected 401."; exit 1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$TEST_DOWNLOADS_URL/f/builds/$VERSION/latest.json?e=9999999999&s=forged")
+          [ "$code" = 403 ] || { echo "::error::A forged download link answered $code, expected 403."; exit 1; }
+          echo "Denso Test $VERSION is published and private." >> "$GITHUB_STEP_SUMMARY"
 
       # Apps read this branch first (MANIFEST_SOURCES in src/core/native/updateManifest.ts).
-      # The Test app reads update-manifest-test instead (MANIFEST_BRANCH).
       # A one-commit branch with no history, so it stays tiny. It also carries logo.png,
       # which emails link to (send-email), since the code repo may be private.
       - name: Publish latest.json to the update-manifest branch
+        if: env.CHANNEL != 'test'
         run: |
           set -euo pipefail
-          # Set here too: on test runs the "Push tag" step (which also sets it) is skipped.
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           blob=$(git hash-object -w out/latest.json)
@@ -756,14 +873,6 @@ jobs:
             --warn "https://cdn.jsdelivr.net/gh/$PUBLIC_REPO@update-manifest/latest.json" \
             --warn "https://github.com/$PUBLIC_REPO/releases/latest/download/latest.json"
 
-      - name: Check that Test apps can update
-        if: env.CHANNEL == 'test'
-        run: |
-          node scripts/verify-update-manifest.mjs --version "$VERSION" \
-            --require "https://raw.githubusercontent.com/$PUBLIC_REPO/$MANIFEST_COMMIT/latest.json" \
-            --require "https://github.com/$PUBLIC_REPO/releases/download/$TAG/latest.json" \
-            --warn "https://raw.githubusercontent.com/$PUBLIC_REPO/update-manifest-test/latest.json" \
-            --warn "https://cdn.jsdelivr.net/gh/$PUBLIC_REPO@update-manifest-test/latest.json"
 
   # ──────────────────────────────────────────
   # 4. Put the web app and website live, blue-green (deploy-web.yml)
@@ -820,13 +929,30 @@ jobs:
         run: |
           echo "Test ${{ matrix.target }} - ${{ steps.deploy.outputs.live_url || 'not deployed' }}" >> "$GITHUB_STEP_SUMMARY"
 
+  # Staged installers are only needed until the release job has them (scripts/ci-stage.mjs).
+  cleanup:
+    name: Remove staged installers
+    needs: [version, build-windows, build-linux, build-android, release]
+    if: always() && needs.version.outputs.bump != 'none'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Delete them from R2
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/ci-stage.mjs drop build-windows build-linux build-android
+
   # ──────────────────────────────────────────
   # 5. Tell the developer in Telegram
   # ──────────────────────────────────────────
   # Any failure, and each successful release. Pushes that release nothing stay quiet.
   notify:
     name: Tell Telegram
-    needs: [version, db-checks, security, build-windows, build-linux, build-android, build-website, release, deploy-web, deploy-web-test]
+    needs: [version, db-checks, security, build-windows, build-linux, build-android, build-website, supabase, release, deploy-web, deploy-web-test]
     if: always() && (needs.version.outputs.bump != 'none' || contains(needs.*.result, 'failure'))
     runs-on: ubuntu-24.04
     steps:

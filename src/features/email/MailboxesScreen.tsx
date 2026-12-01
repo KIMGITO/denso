@@ -95,8 +95,8 @@ function DomainCard({ domain, onSaved }: { domain: string | null; onSaved: () =>
   };
   return (
     <section className={`${cardClass} space-y-3`}>
-      <Field label="Domain that receives mail" hint="The domain whose MX records point to Resend, e.g. kaykays.com. Leave empty to stop receiving.">
-        <TextInput value={value} onChange={(e) => setValue(e.target.value)} placeholder="kaykays.com" inputMode="url" autoCapitalize="none" />
+      <Field label="Domain that receives mail" hint="The domain or subdomain whose MX record points to Resend, e.g. mail.kaykays.com. Leave empty to stop receiving.">
+        <TextInput value={value} onChange={(e) => setValue(e.target.value)} placeholder="mail.kaykays.com" inputMode="url" autoCapitalize="none" />
       </Field>
       {value.trim() !== (domain ?? '') && (
         <button type="button" className={primaryClass} disabled={saving} onClick={save}>{saving ? 'Saving...' : 'Save'}</button>

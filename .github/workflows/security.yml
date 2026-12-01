@@ -6,7 +6,7 @@ name: Security checks
 # before releasing (Phase 7), so a failure blocks the release and that run alerts Telegram.
 on:
   pull_request:
-    branches: [main]
+    branches: [test]
   workflow_call:
   schedule:
     - cron: "0 5 * * 1" # Monday 08:00 Nairobi
