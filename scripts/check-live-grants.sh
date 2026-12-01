@@ -20,11 +20,11 @@ if [ "$LINKED" != "$WANT" ]; then
   exit 2
 fi
 SQL=$(grep -v '^\s*--' "$HERE/supabase/tests/permissions/grants_check.sql" | tr '\n' ' ')
-OUT=$(cd "$HERE" && supabase db query --linked "$SQL" 2>&1) || { echo "Could not query the live database:"; echo "$OUT" | tail -5; exit 2; }
+OUT=$(cd "$HERE" && supabase db query --linked -o json "$SQL" 2>&1) || { echo "Could not query the live database:"; echo "$OUT" | tail -5; exit 2; }
 PROBLEMS=$(printf '%s' "$OUT" | node -e '
 let s = ""; process.stdin.on("data", d => s += d).on("end", () => {
-  const j = JSON.parse(s.slice(s.indexOf("{")));
-  for (const r of j.rows || []) console.log(r.problem);
+  const j = JSON.parse(s.slice(s.search(/[[{]/)));
+  for (const r of (Array.isArray(j) ? j : j.rows) || []) console.log(r.problem);
 });') || { echo "Could not read the result."; exit 2; }
 if [ -z "$PROBLEMS" ]; then echo "Live access rules: no problems."; exit 0; fi
 echo "Live access rules: $(printf '%s\n' "$PROBLEMS" | wc -l) problem(s):"

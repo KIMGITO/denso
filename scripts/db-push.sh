@@ -52,11 +52,13 @@ node scripts/check-migrations.mjs origin/main || stop "fix the migration errors 
 # Prints "<version> same|DIFFERS|pending" per local file and "<version> LIVE-ONLY" per extra live one.
 compare_live() {
   local json
-  json=$(supabase db query --linked "select version, md5(regexp_replace(array_to_string(statements,''), '[[:space:];]', '', 'g')) h from supabase_migrations.schema_migrations order by version" 2>&1) \
+  json=$(supabase db query --linked -o json "select version, md5(regexp_replace(array_to_string(statements,''), '[[:space:];]', '', 'g')) h from supabase_migrations.schema_migrations order by version" 2>&1) \
     || { echo "$json" | tail -3; return 2; }
   LIVE_JSON="$json" node -e '
     const fs = require("fs"), crypto = require("crypto");
-    const s = process.env.LIVE_JSON, live = new Map(JSON.parse(s.slice(s.indexOf("{"))).rows.map(r => [r.version, r.h]));
+    const s = process.env.LIVE_JSON, j = JSON.parse(s.slice(s.search(/[[{]/)));
+    // `-o json` gives a bare array; agent mode wraps it as { rows: [...] }.
+    const live = new Map((Array.isArray(j) ? j : j.rows).map(r => [r.version, r.h]));
     const dir = "supabase/migrations", local = new Set();
     for (const f of fs.readdirSync(dir).filter(f => f.endsWith(".sql")).sort()) {
       const v = f.split("_")[0]; local.add(v);
