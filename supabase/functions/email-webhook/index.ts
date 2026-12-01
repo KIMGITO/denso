@@ -1,12 +1,16 @@
-// Resend's delivery reports: delivered, delayed, bounced, marked as spam, opened, clicked.
+// Resend's delivery reports: delivered, delayed, bounced, marked as spam, opened, clicked; and
+// mail received for the inbox (email.received, inbound.ts).
 // Only these move an email past "sent" (accepted by the provider); nothing is called delivered
 // or opened unless Resend says so. A bounce or spam report blocks the address from then on.
 // Deploy: npx supabase functions deploy email-webhook --no-verify-jwt
 // Resend dashboard -> Webhooks -> add https://<project>.supabase.co/functions/v1/email-webhook
-// with the email.* events; put its signing secret in RESEND_WEBHOOK_SECRET (whsec_...).
+// with the email.* events (email.received too, for the inbox); put its signing secret in
+// RESEND_WEBHOOK_SECRET (whsec_...). Reading received mail uses RESEND_API_KEY, which then needs
+// full access (a sending-only key can't read it).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { jsonResponse } from "../shared/cors.ts";
 import { BodyTooLarge, MAX_CALLBACK_BYTES, readText, safeEqual, tooLarge } from "../shared/guard.ts";
+import { receive, type ReceivedEvent } from "./inbound.ts";
 
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_NOT_ALLOWED = 405;
@@ -19,7 +23,7 @@ const SECRET_PREFIX = "whsec_";
 interface ResendEvent {
   type?: string;
   created_at?: string;
-  data?: { email_id?: string; bounce?: { message?: string; type?: string }; click?: { link?: string } };
+  data?: ReceivedEvent & { bounce?: { message?: string; type?: string }; click?: { link?: string } };
 }
 
 function fromBase64(value: string): Uint8Array<ArrayBuffer> {
@@ -61,6 +65,15 @@ Deno.serve(async (req) => {
   const admin = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "", {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  if (event.type === "email.received") {
+    try {
+      return jsonResponse({ ok: true, result: await receive(admin, event.data ?? {}) });
+    } catch (err) {
+      console.error("[email-webhook] inbound", (err as Error).message);
+      // Resend sends the event again later; a stored email isn't stored twice.
+      return jsonResponse({ error: "Not received." }, HTTP_FAILED);
+    }
+  }
   const { data, error } = await admin.rpc("fn_email_provider_event", {
     p_provider_id: providerId, p_event: event.type, p_event_id: req.headers.get("svix-id"),
     p_at: event.created_at ?? new Date().toISOString(), p_detail: detail,

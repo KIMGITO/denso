@@ -34,6 +34,30 @@ export const MAILBOX_FOR_KIND: Readonly<Record<string, string>> = Object.fromEnt
   Object.entries(MAILBOX_GROUPS).flatMap(([mailbox, kinds]) => kinds.map((kind) => [kind, mailbox])),
 );
 
+/** Mailboxes that receive mail (email_mailboxes in 20261223002; npm test checks they match). */
+export const INBOX_MAILBOXES: Readonly<Record<"business" | "platform", ReadonlyArray<string>>> = {
+  business: ["support", "info", "orders", "payments", "billing", "purchasing", "welcome", "feedback", "offers", "messages", "team"],
+  platform: ["support", "info", "welcome", "billing", "accounts", "security", "team"],
+};
+
+/** The mailbox a reply to this kind of email lands in: the one it came from, else Support. */
+export function inboxMailboxFor(kind: string | undefined, scope: "business" | "platform"): string {
+  const mailbox = kind ? MAILBOX_FOR_KIND[kind] : undefined;
+  return mailbox && INBOX_MAILBOXES[scope].includes(mailbox) ? mailbox : "support";
+}
+
+/**
+ * Where replies go so they arrive in the app: "orders+<business key>@<inbound domain>" for a
+ * business, "orders@<inbound domain>" for the platform. Undefined when receiving is off.
+ */
+export function inboxReplyAddress(kind: string | undefined, inboundDomain: string | undefined, businessKey: string | undefined,
+  scope: "business" | "platform"): string | undefined {
+  if (!inboundDomain) return undefined;
+  if (scope === "business" && !businessKey) return undefined;
+  const mailbox = inboxMailboxFor(kind, scope);
+  return `${mailbox}${businessKey ? `+${businessKey}` : ""}@${inboundDomain}`;
+}
+
 export interface MailAttachment {
   filename: string;
   content: Uint8Array;
@@ -50,6 +74,8 @@ export interface MailMessage {
   fromName?: string;
   /** What the email is about (an outbox kind or a send-email type); picks the mailbox. */
   kind?: string;
+  /** Send from this mailbox instead of the kind's (inbox replies answer from the mailbox written to). */
+  mailbox?: string;
   replyTo?: string;
   headers?: Record<string, string>;
   /** Resend drops a second send with the same key (24 h), so a retry can't send twice. */
@@ -75,9 +101,9 @@ export function senderAddress(): string {
 }
 
 /** The address for this kind of email: its mailbox on the sending domain, else SENDER_EMAIL. */
-export function addressFor(kind: string | undefined): string {
+export function addressFor(kind: string | undefined, own?: string): string {
   const base = senderAddress();
-  const mailbox = kind ? MAILBOX_FOR_KIND[kind] : undefined;
+  const mailbox = own || (kind ? MAILBOX_FOR_KIND[kind] : undefined);
   const at = base.lastIndexOf("@");
   if (!mailbox || at < 0) return base;
   return `${mailbox}@${base.slice(at + 1)}`;
@@ -85,9 +111,9 @@ export function addressFor(kind: string | undefined): string {
 
 /** The From header: the business's name (made header-safe) and the address for this kind. */
 /** SMTP accounts can only send as themselves, so only Resend gets the per-kind mailbox. */
-function fromHeader(name: string | undefined, kind: string | undefined): string {
+function fromHeader(name: string | undefined, kind: string | undefined, mailbox?: string): string {
   const raw = Deno.env.get("SENDER_EMAIL") || Deno.env.get("SMTP_USER") || FALLBACK_SENDER;
-  const address = addressFor(kind);
+  const address = addressFor(kind, mailbox);
   // Characters that could break or inject a header: matches the "\n" and "<" in "Shop\n<x>",
   // nothing in "Mama Mboga".
   // https://regex101.com/?regex=%5B%5Cr%5Cn%22%3C%3E%5C%5C%5D&testString=Shop%0A%3Cx%3E
@@ -113,7 +139,7 @@ export async function sendMail(msg: MailMessage): Promise<MailResult> {
   const hasSmtp = !!(smtpHost && smtpUser && smtpPass);
   if (!resendKey && !hasSmtp) return { ok: false, notConfigured: true, error: "No email provider is set up." };
 
-  const from = fromHeader(msg.fromName, msg.kind);
+  const from = fromHeader(msg.fromName, msg.kind, msg.mailbox);
   const smtpFrom = fromHeader(msg.fromName, undefined);
   let lastError = "";
 

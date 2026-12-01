@@ -1,15 +1,20 @@
-// Email workspace: the emails this business (or, in the Console, the platform) sends, each part
-// on its own screen beside a sidebar (a scrolling row on phones), like Marketing and Website.
+// Email workspace: the emails this business (or, in the Console, the platform) sends and gets,
+// each part on its own screen beside a sidebar (a scrolling row on phones), like Marketing and Website.
+//   Inbox       emails people sent, by mailbox; read and answer them (email.inbox / email.reply)
+//   Mailboxes   the addresses, and which roles read each one
 //   Templates   every email, what it's for, edit its words, preview on desktop and phone
 //   Automation  which automatic emails go, after how long, how often, to which roles
 //   Logs        every email sent or tried, with what happened to it
 //   Settings    sender name, reply-to, footer, and how sending is set up
-// Opening it needs business.update or communication.view; the database checks every change again.
+// The inbox needs email.inbox (only the mailboxes the role is given) or business.update; the rest
+// needs business.update or communication.view. The database checks every read and change again.
 import React, { useState } from 'react';
-import { FileText, History, Settings2, Workflow } from 'lucide-react';
+import { FileText, History, Inbox, Mailbox as MailboxIcon, Settings2, Workflow } from 'lucide-react';
 import { useBusinessStore } from '../../stores/businessStore';
 import { useAuthStore } from '../../stores/authStore';
+import { useEmailInboxStore } from '../../stores/emailInboxStore';
 import { hasRolePermission } from '../../utils/permissions';
+import CountBadge from '../../components/shared/CountBadge';
 import { useLoad, ErrorBox } from '../marketing/shared';
 import { loadEmailKinds } from '../../services/emailAdmin';
 import TemplatesScreen from './TemplatesScreen';
@@ -17,24 +22,45 @@ import TemplateEditor from './TemplateEditor';
 import AutomationScreen from './AutomationScreen';
 import LogsScreen from './LogsScreen';
 import SettingsScreen from './SettingsScreen';
+import InboxScreen from './InboxScreen';
+import MailboxesScreen from './MailboxesScreen';
 
-export type EmailScreenId = 'templates' | 'automation' | 'logs' | 'settings';
+export type EmailScreenId = 'inbox' | 'mailboxes' | 'templates' | 'automation' | 'logs' | 'settings';
 
-const SCREENS: { id: EmailScreenId; label: string; icon: React.ElementType }[] = [
-  { id: 'templates', label: 'Templates', icon: FileText },
-  { id: 'automation', label: 'Automation', icon: Workflow },
-  { id: 'logs', label: 'Logs', icon: History },
-  { id: 'settings', label: 'Settings', icon: Settings2 },
+/** inbox: anyone who reads a mailbox. manage: business.update. admin: the sending screens. */
+type Needs = 'inbox' | 'manage' | 'admin';
+const SCREENS: { id: EmailScreenId; label: string; icon: React.ElementType; needs: Needs }[] = [
+  { id: 'inbox', label: 'Inbox', icon: Inbox, needs: 'inbox' },
+  { id: 'mailboxes', label: 'Mailboxes', icon: MailboxIcon, needs: 'manage' },
+  { id: 'templates', label: 'Templates', icon: FileText, needs: 'admin' },
+  { id: 'automation', label: 'Automation', icon: Workflow, needs: 'admin' },
+  { id: 'logs', label: 'Logs', icon: History, needs: 'admin' },
+  { id: 'settings', label: 'Settings', icon: Settings2, needs: 'admin' },
 ];
 
 /** businessId null: the platform's own emails (Console). */
-export function EmailWorkspace({ businessId, canEdit, embedded = false }: { businessId: string | null; canEdit: boolean; embedded?: boolean }) {
-  const [screen, setScreen] = useState<EmailScreenId>('templates');
+export function EmailWorkspace({ businessId, canEdit, embedded = false, canInbox = true, canAdmin = true, unread = 0 }: {
+  businessId: string | null;
+  canEdit: boolean;
+  embedded?: boolean;
+  /** Reads at least the mailboxes its role is given. */
+  canInbox?: boolean;
+  /** Sees the sending screens (templates, automation, logs, settings). Mailboxes need canEdit. */
+  canAdmin?: boolean;
+  /** The Inbox badge. */
+  unread?: number;
+}) {
+  const allowed: Record<Needs, boolean> = { inbox: canInbox, manage: canEdit, admin: canAdmin };
+  const screens = SCREENS.filter((x) => allowed[x.needs]);
+  const [screen, setScreen] = useState<EmailScreenId>(screens[0]?.id ?? 'inbox');
   const [editing, setEditing] = useState<string | null>(null);
-  const kinds = useLoad(() => loadEmailKinds(businessId), [businessId]);
+  // Someone who only reads the inbox can't load the sending screens' list (the database says no).
+  const kinds = useLoad(() => (canAdmin ? loadEmailKinds(businessId) : Promise.resolve([])), [businessId, canAdmin]);
   const go = (s: EmailScreenId) => { setEditing(null); setScreen(s); };
 
   const body = (() => {
+    if (screen === 'inbox') return <InboxScreen businessId={businessId} onOpenMailboxes={canEdit ? () => go('mailboxes') : undefined} />;
+    if (screen === 'mailboxes') return <MailboxesScreen businessId={businessId} />;
     if (kinds.error) return <ErrorBox message={kinds.error} onRetry={kinds.reload} />;
     if (!kinds.data) return <p className="text-sm text-app-text-muted">Loading emails...</p>;
     const editingKind = editing ? kinds.data.find((k) => k.kind === editing) : undefined;
@@ -50,13 +76,13 @@ export function EmailWorkspace({ businessId, canEdit, embedded = false }: { busi
         />
       );
     }
-    const screens: Record<EmailScreenId, () => React.ReactNode> = {
+    const views: Record<Exclude<EmailScreenId, 'inbox' | 'mailboxes'>, () => React.ReactNode> = {
       templates: () => <TemplatesScreen kinds={kinds.data!} onOpen={setEditing} platform={businessId === null} />,
       automation: () => <AutomationScreen businessId={businessId} kinds={kinds.data!} canEdit={canEdit} onSaved={kinds.reload} />,
       logs: () => <LogsScreen businessId={businessId} kinds={kinds.data!} canEdit={canEdit} />,
       settings: () => <SettingsScreen businessId={businessId} canEdit={canEdit} />,
     };
-    return screens[screen]();
+    return views[screen]();
   })();
 
   return (
@@ -64,7 +90,7 @@ export function EmailWorkspace({ businessId, canEdit, embedded = false }: { busi
       <nav aria-label="Email" className="shrink-0 border-b border-app-border lg:w-56 lg:border-b-0 lg:border-r">
         <h1 className="hidden px-4 pb-2 pt-5 font-display text-xl font-bold text-app-text lg:block">{businessId ? 'Email' : 'Platform email'}</h1>
         <ul className="no-scrollbar flex gap-1 overflow-x-auto p-2 lg:flex-col lg:overflow-visible">
-          {SCREENS.map((s) => {
+          {screens.map((s) => {
             const on = s.id === screen;
             const Icon = s.icon;
             return (
@@ -76,6 +102,7 @@ export function EmailWorkspace({ businessId, canEdit, embedded = false }: { busi
                   className={`flex min-h-10 w-full items-center gap-2.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium transition ${on ? 'bg-brand-500/15 text-app-text' : 'text-app-text-muted hover:bg-app-bg hover:text-app-text'}`}
                 >
                   <Icon size={16} className={on ? 'text-brand-500' : ''} /> {s.label}
+                  {s.id === 'inbox' && <CountBadge count={unread} label={`${unread} unread`} className="ml-auto" />}
                 </button>
               </li>
             );
@@ -90,13 +117,21 @@ export function EmailWorkspace({ businessId, canEdit, embedded = false }: { busi
 /** The Email screen in the app: the open business's emails. */
 export default function EmailView() {
   const businessId = useBusinessStore((s) => s.activeBusinessId);
-  const canEdit = useCanEditEmail();
-  if (!businessId) return <p className="p-6 text-sm text-app-text-muted">Choose a business first.</p>;
-  return <EmailWorkspace key={businessId} businessId={businessId} canEdit={canEdit} />;
-}
-
-/** business.update changes emails; communication.view can only read them (the database checks again). */
-function useCanEditEmail(): boolean {
   const role = useAuthStore((s) => s.currentEmployee?.role);
-  return !!role && hasRolePermission(role, 'business.update');
+  const unread = useEmailInboxStore((s) => s.unread);
+  if (!businessId) return <p className="p-6 text-sm text-app-text-muted">Choose a business first.</p>;
+  // business.update changes emails; communication.view only reads them; email.inbox reads the
+  // mailboxes the role is given. The database checks each again.
+  const can = (code: Parameters<typeof hasRolePermission>[1]) => !!role && hasRolePermission(role, code);
+  const canEdit = can('business.update');
+  return (
+    <EmailWorkspace
+      key={businessId}
+      businessId={businessId}
+      canEdit={canEdit}
+      canInbox={canEdit || can('email.inbox')}
+      canAdmin={canEdit || can('communication.view')}
+      unread={unread}
+    />
+  );
 }

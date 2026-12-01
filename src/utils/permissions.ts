@@ -209,6 +209,8 @@ export type PermissionCode =
   | 'notifications.send'
   | 'communication.view'
   | 'communication.send'
+  | 'email.inbox'
+  | 'email.reply'
   | 'audit.view'
   | 'audit.manage'
   | 'files.view'
@@ -422,6 +424,8 @@ export const ALL_PERMISSIONS: PermissionDetails[] = [
   { code: 'notifications.manage', category: 'Notifications & Alerts', description: 'Modify automated alert thresholds' },
   { code: 'communication.view', category: 'Notifications & Alerts', description: 'View the Customer Communication Center' },
   { code: 'communication.send', category: 'Notifications & Alerts', description: 'Send bulk messages to customers' },
+  { code: 'email.inbox', category: 'Notifications & Alerts', description: 'Read the email inbox (only the mailboxes their role is given)' },
+  { code: 'email.reply', category: 'Notifications & Alerts', description: 'Answer emails from those mailboxes' },
 
   // Reports & AI
   { code: 'reports.view', category: 'Reports & AI', description: 'Access dashboard audit ledger' },
@@ -493,7 +497,7 @@ export const SYSTEM_ROLES: Record<string, RoleConfig> = {
       'quotes.view', 'quotes.manage', 'sales_orders.view', 'sales_orders.manage', 'invoices.view', 'invoices.manage', 'refunds.create',
       'payments.view', 'payments.verify', 'payments.cash', 'payments.card',
       'reports.view', 'reports.sales', 'reports.inventory', 'reports.customers', 'reports.profit', 'reports.deliveries',
-      'notifications.view', 'notifications.send', 'communication.view', 'communication.send',
+      'notifications.view', 'notifications.send', 'communication.view', 'communication.send', 'email.inbox', 'email.reply',
       'ai.use', 'ai.insights',
       'files.view', 'assets.view'
     ]
@@ -509,7 +513,7 @@ export const SYSTEM_ROLES: Record<string, RoleConfig> = {
       'customers.view', 'customers.create', 'customers.debts', 'customers.loyalty', 'customers.schedules',
       'orders.view', 'orders.create', 'orders.update', 'orders.assign_rider',
       'payments.cash', 'payments.mpesa', 'payments.airtel', 'payments.card', 'payments.verify', 'pettycash.record',
-      'notifications.view', 'ai.use'
+      'notifications.view', 'email.inbox', 'email.reply', 'ai.use'
     ]
   },
   'Supplier': {

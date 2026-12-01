@@ -11,6 +11,7 @@ export const CATEGORY_LABELS: Record<EmailCategory, string> = {
   stock: 'Stock',
   payments: 'Payments',
   marketing: 'Customers and offers',
+  inbox: 'Inbox replies',
 };
 
 /** What each status means, in the order an email moves through them. */

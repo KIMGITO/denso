@@ -11,8 +11,9 @@ import { accentFor, contrast } from "../../functions/shared/email/theme.ts";
 import type { Doc, Payload } from "../../functions/shared/email/types.ts";
 import SAMPLES from "../../functions/shared/email/samples.json" with { type: "json" };
 
-const MIGRATION = new URL("../../migrations/20261223001_email_system.sql", import.meta.url);
-const sql = await Deno.readTextFile(MIGRATION);
+// The registry: 20261223001, plus the inbox replies of 20261223002.
+const MIGRATIONS = ["20261223001_email_system.sql", "20261223002_email_inbox.sql"];
+const sql = (await Promise.all(MIGRATIONS.map((f) => Deno.readTextFile(new URL(`../../migrations/${f}`, import.meta.url))))).join("\n");
 // One registry row: kind, ..., identity, ..., variables '{a,b}', sort.
 // https://regex101.com/?regex=%5E%20%5C(%27(%5Ba-z_%5D%2B)%27&flags=gm&testString=%20(%27invitation%27%2C%20%27team%27
 const ROW = /^ \('([a-z_]+)', '[a-z]+', '(platform|business)',.*'\{([a-z_,]*)\}', \d+\),?$/gm;
@@ -156,4 +157,33 @@ Deno.test("document PDFs are made from the payload, named by the document number
   many.lines = Array.from({ length: LONG_DOC_LINES }, (_, i) => ({ name: `Line ${i}`, quantity: 1, unitPrice: LINE_PRICE, total: LINE_PRICE }));
   assert(documentPdf(many, { name: "Shop" }).length > MIN_LONG_PDF_BYTES, "a long document runs over pages");
   assertThrows(() => documentPdf({ type: "x", title: "", number: "" } as Doc, {}));
+});
+
+Deno.test("an inbox reply reads like an email: staff's words, the quoted message, no heading", () => {
+  const out = renderEmail(input("inbox_reply", {
+    payload: { ...samples.inbox_reply.payload, body: "Hi <Mary>\n\nIt left at 3pm." },
+  }));
+  assertEquals(out.subject, "Re: Where is my order?");
+  assert(!out.html.includes("<h1"), "no heading");
+  assertStringIncludes(out.html, "Hi &lt;Mary&gt;");
+  assertStringIncludes(out.html, "I ordered this morning");
+  assertStringIncludes(out.text, "Mary Wanjiru");
+  assert(!out.text.startsWith("\n"), "the text part starts with the sender");
+});
+
+Deno.test("replies to business emails come back to the business's mailbox", async () => {
+  const { inboxReplyAddress, inboxMailboxFor, INBOX_MAILBOXES } = await import("../../functions/shared/mailer.ts");
+  assertEquals(inboxReplyAddress("sales_invoice_sent", "in.example", "3fa9c0d1e2", "business"), "billing+3fa9c0d1e2@in.example");
+  assertEquals(inboxReplyAddress("low_stock_digest", "in.example", "3fa9c0d1e2", "business"), "support+3fa9c0d1e2@in.example");
+  assertEquals(inboxReplyAddress("order_placed", undefined, "3fa9c0d1e2", "business"), undefined);
+  assertEquals(inboxReplyAddress("order_placed", "in.example", undefined, "business"), undefined);
+  assertEquals(inboxReplyAddress("password_reset", "in.example", undefined, "platform"), "accounts@in.example");
+  assertEquals(inboxMailboxFor("welcome", "business"), "welcome");
+  // The same mailboxes as the database (email_mailboxes).
+  // One row: matches " ('business', 'support', ..." in the INSERT.
+  // https://regex101.com/?regex=%5E%20%5C(%27(business%7Cplatform)%27%2C%20%27(%5Ba-z%5D%2B)%27&flags=gm&testString=%20(%27business%27%2C%20%27support%27%2C
+  const rows = [...sql.matchAll(/^ \('(business|platform)', '([a-z]+)', '[A-Z]/gm)];
+  for (const scope of ["business", "platform"] as const) {
+    assertEquals(rows.filter((r) => r[1] === scope).map((r) => r[2]), [...INBOX_MAILBOXES[scope]]);
+  }
 });

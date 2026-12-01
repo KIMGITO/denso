@@ -92,6 +92,18 @@ These cover staff and suppliers. The invitation email gives:
 
 The links come from Console settings when they are set. Otherwise they come from the newest release's `latest.json`, with the .exe path derived from the .msi path. If neither can be read, the email links to the releases page. Replacing or revoking an invitation skips the old queued email. The inviter is told when the person joins, and the invitee is told when the invitation is cancelled.
 
+## Inbox (20261223002)
+
+Mail people send to a business, and their answers to its emails, arrive in Email > Inbox. Staff answer from the same mailbox.
+
+- **Addresses.** `<mailbox>+<business key>@<inbound domain>`. The key is `businesses.email_inbox_key`, 10 hex characters. A reply written in the app adds the conversation's token, `orders+<key>.<token>@...`, so the answer joins the right conversation. With no key (`support@<domain>`) it is the platform's inbox. An unknown mailbox name goes to Support; an unknown key is refused.
+- **Reply-To on every email.** When the platform has an inbound domain (`platform_settings.email_inbound_domain`, set in Console > Email > Mailboxes), each business email's Reply-To is its mailbox address (`inboxReplyAddress` in `shared/mailer.ts`). A business can switch this off in Mailboxes; replies then go to its reply-to in Settings. For platform emails, a reply-to the admins typed wins.
+- **Receiving.** Resend sends `email.received` to `email-webhook`, and `inbound.ts` reads the body, headers and attachments from Resend's receiving API (needs a full-access key). `fn_email_inbox_receive` files the email. It finds the conversation by token, then by In-Reply-To/References, then by the same sender and subject in that mailbox within 30 days, and otherwise starts a new one. It links the customer or supplier with that address. Attachments, up to 10 MB each and 25 MB per email, go to the private `email-inbox` bucket.
+- **Who reads what.** `email_mailboxes` lists the mailboxes and their default roles, and `email_mailbox_settings` holds a business's own choice. `fn_email_mailbox_access` checks it all: Owners, Admins and anyone with `business.update` read every mailbox. Others need `email.inbox` and their role on the mailbox; answering also needs `email.reply`. The same check guards the RLS on `email_threads` (used for the live counter), every inbox function, and file links.
+- **Replying.** `email_inbox_reply` queues kind `inbox_reply` (or `platform_inbox_reply`) through `fn_email_queue`, so retries, bounces, delivery reports and Logs all apply. The drain sends it from the conversation's mailbox with In-Reply-To and References.
+- **Unread.** `email_thread_reads` is per person. Opening a conversation marks it read. The menu badge counts open conversations with mail newer than the person's last read, in the mailboxes they read.
+- **Safety.** Mail is shown as plain text first. "Show formatted" draws the HTML in a sandboxed frame with no scripts and no pictures from the internet until asked. "Spam" blocks the sender (`email_inbox_blocks`), and more than 30 emails an hour from one sender are dropped. Mail keeps arriving when a plan has ended (the service key); staff changes then stop (the read-only trigger).
+
 ## Inventory: the 145 emails in the brief
 
 Key:
@@ -298,6 +310,8 @@ Key:
 | 145 | Audit/admin action | Not built: Console > Activity and the audit log |
 
 ## Tests
+
+Inbox: `supabase/tests/email/email_inbox_test.sh` (71 checks: routing, threading, roles, unread, replies, spam, files, flood), `supabase/tests/functions/email_inbound_test.ts`, and two inbox cases in `email_render_test.ts`.
 
 - `bash supabase/tests/email/email_system_test.sh`: 55 database checks, including invitations, documents, isolation, consent, templates, retries, provider events and digests.
 - `cd supabase/functions && deno test -A ../tests/functions/email_render_test.ts ../tests/functions/customer_emails_test.ts`: rendering, variables and PDFs.

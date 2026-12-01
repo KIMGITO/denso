@@ -69,7 +69,7 @@ export function renderHtml(page: Page): string {
 <meta name="x-apple-disable-message-reformatting">
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
-<title>${esc(page.heading)}</title>
+<title>${esc(page.heading || page.brand.name)}</title>
 <style>
   @media (max-width: 620px) {
     .card-pad { padding-left: 20px !important; padding-right: 20px !important; }
@@ -89,7 +89,7 @@ export function renderHtml(page: Page): string {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr><td class="card-pad" style="padding:24px 36px 4px;">${mark(page.brand)}</td></tr>
 <tr><td class="card-pad" style="padding:20px 36px 12px;">
-<h1 style="margin:0 0 16px;${TEXT}font-size:22px;line-height:1.3;font-weight:700;color:${PALETTE.ink};">${esc(page.heading)}</h1>
+${page.heading ? `<h1 style="margin:0 0 16px;${TEXT}font-size:22px;line-height:1.3;font-weight:700;color:${PALETTE.ink};">${esc(page.heading)}</h1>` : ""}
 ${body}
 </td></tr>
 </table>
@@ -109,9 +109,8 @@ export function renderText(page: Page): string {
   return [
     b.name,
     "",
-    page.heading,
-    "=".repeat(Math.min(page.heading.length, UNDERLINE_MAX)),
-    "",
+    // A reply has no heading: the text starts with what staff wrote.
+    ...(page.heading ? [page.heading, "=".repeat(Math.min(page.heading.length, UNDERLINE_MAX)), ""] : []),
     ...page.blocks.map(blockText).filter(Boolean).flatMap((t) => [t, ""]),
     "--",
     [b.name, ...b.contacts].join(" | "),

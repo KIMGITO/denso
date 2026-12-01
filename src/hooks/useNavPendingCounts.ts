@@ -7,10 +7,13 @@
 //   unclaimed-payments till payments still to sort out (realtime, unclaimedPaymentsStore)
 //   stock-transfers    stock to receive + requests asked of this branch (realtime)
 //   notifications      unread notifications; opening one marks it read (existing rule)
+//   email              open email conversations with mail I haven't opened, in my mailboxes (realtime)
 import { useEffect, useMemo, useState } from 'react';
 import { useCartStore } from '../stores/cartStore';
 import { useUnclaimedPaymentsStore } from '../stores/unclaimedPaymentsStore';
 import { useTransferPendingStore } from '../stores/transferPendingStore';
+import { useEmailInboxStore } from '../stores/emailInboxStore';
+import { hasRolePermission } from '../utils/permissions';
 import { useBusinessStore } from '../stores/businessStore';
 import { salesOutbox, type QueuedSale } from '../services/offline/salesOutbox';
 import { canOpenScreen } from '../utils/screens';
@@ -29,6 +32,7 @@ export function useNavPendingCounts(role: string | undefined, unreadNotification
   const held = useCartStore((s) => s.held.length);
   const unclaimed = useUnclaimedPaymentsStore((s) => s.unclaimedCount);
   const transfers = useTransferPendingStore((s) => s.pendingCount);
+  const emailUnread = useEmailInboxStore((s) => s.unread);
   const [queue, setQueue] = useState<QueuedSale[]>([]);
 
   useEffect(() => salesOutbox.subscribe((q) => setQueue([...q])), []);
@@ -42,6 +46,11 @@ export function useNavPendingCounts(role: string | undefined, unreadNotification
   useEffect(() => {
     if (canUnclaimed) useUnclaimedPaymentsStore.getState().start();
   }, [canUnclaimed]);
+  const canInbox = !!role && (hasRolePermission(role, 'email.inbox') || hasRolePermission(role, 'business.update'));
+  useEffect(() => {
+    if (canInbox) useEmailInboxStore.getState().start();
+    else useEmailInboxStore.getState().stop();
+  }, [canInbox]);
 
   return useMemo(
     () => ({
@@ -50,7 +59,8 @@ export function useNavPendingCounts(role: string | undefined, unreadNotification
       'unclaimed-payments': canUnclaimed ? unclaimed : 0,
       'stock-transfers': canTransfers ? transfers : 0,
       notifications: unreadNotifications,
+      email: canInbox ? emailUnread : 0,
     }),
-    [held, queue, branchId, canUnclaimed, unclaimed, canTransfers, transfers, unreadNotifications],
+    [held, queue, branchId, canUnclaimed, unclaimed, canTransfers, transfers, unreadNotifications, canInbox, emailUnread],
   );
 }

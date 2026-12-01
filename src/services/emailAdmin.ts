@@ -4,7 +4,7 @@
 import { getSupabase } from './supabaseClient';
 import { toUuid } from '../utils/idUtils';
 
-export type EmailCategory = 'account' | 'team' | 'billing' | 'orders' | 'sales' | 'buying' | 'stock' | 'payments' | 'marketing';
+export type EmailCategory = 'account' | 'team' | 'billing' | 'orders' | 'sales' | 'buying' | 'stock' | 'payments' | 'marketing' | 'inbox';
 
 export interface EmailTexts {
   subject?: string;
@@ -114,8 +114,9 @@ async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
   return data as T;
 }
 
-export const loadEmailKinds = (businessId: string | null) =>
-  rpc<EmailKindInfo[]>('email_admin_overview', { p_business_id: scope(businessId) });
+/** Every email with words to edit or a switch. Inbox replies are written by staff, so they have neither. */
+export const loadEmailKinds = async (businessId: string | null) =>
+  (await rpc<EmailKindInfo[]>('email_admin_overview', { p_business_id: scope(businessId) })).filter((k) => k.category !== 'inbox');
 
 export const saveEmailTemplate = (businessId: string | null, kind: string, texts: EmailTexts) =>
   rpc<void>('email_admin_save_template', { p_business_id: scope(businessId), p_kind: kind, p_fields: texts });

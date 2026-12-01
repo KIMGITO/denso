@@ -20,6 +20,8 @@ export interface Shop {
   replyTo?: string;
   footerNote?: string;
   poweredBy?: boolean;
+  /** Set when replies come to the app's inbox (20261223002). */
+  inboxKey?: string;
 }
 
 /** fn_email_platform: the platform's own look and links. */
@@ -31,6 +33,8 @@ export interface Platform {
   supportEmail?: string;
   appUrl?: string;
   termsUrl?: string;
+  /** The domain Resend receives mail for; unset = receiving is off. */
+  inboundDomain?: string;
   downloads?: { android?: string; windows?: string; linux?: string };
 }
 
@@ -118,6 +122,12 @@ export interface Payload {
   ctaLabel?: string;
   landing?: string;
   link?: string;
+  // inbox replies (20261223002)
+  subject?: string;
+  quoted?: string;
+  quotedBy?: string;
+  quotedAt?: string;
+  inbox?: InboxRouting;
   image?: string;
   imageAlt?: string;
   endsAt?: string;
@@ -209,4 +219,12 @@ export interface Template {
   link?: (c: Ctx) => string | undefined;
   /** Why they got it (footer). */
   why: string;
+}
+
+/** How an inbox reply is sent: from the conversation's mailbox, answers come back to its token. */
+export interface InboxRouting {
+  mailbox?: string;
+  replyTo?: string;
+  inReplyTo?: string;
+  references?: string;
 }

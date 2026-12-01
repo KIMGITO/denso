@@ -1334,5 +1334,33 @@
    },
    "body": "We're closed on Tuesday for the public holiday. Orders placed online will be delivered on Wednesday morning."
   }
+ },
+ "inbox_reply": {
+  "toName": "Mary Wanjiru",
+  "payload": {
+   "shop": {
+    "name": "Example Dairy",
+    "color": "#0F766E",
+    "phone": "0712 345 678",
+    "email": "hello@example.com",
+    "address": "Moi Avenue, Nairobi",
+    "poweredBy": true
+   },
+   "subject": "Re: Where is my order?",
+   "body": "Hello Mary,\n\nYour order left the shop at 3pm and should reach you within the hour.\n\nThank you for waiting.",
+   "quoted": "I ordered this morning and it has not come yet.",
+   "quotedBy": "Mary Wanjiru",
+   "quotedAt": "2026-12-01T10:15:00+03:00"
+  }
+ },
+ "platform_inbox_reply": {
+  "toName": "Peter Otieno",
+  "payload": {
+   "subject": "Re: Help with sign-in",
+   "body": "Hello Peter,\n\nWe have reset your access. Sign in again with your email and the code we send.",
+   "quoted": "I cannot sign in on my new phone.",
+   "quotedBy": "Peter Otieno",
+   "quotedAt": "2026-12-01T09:00:00+03:00"
+  }
  }
 }

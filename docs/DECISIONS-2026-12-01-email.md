@@ -33,3 +33,12 @@ reversed.
 | D20 | Sales orders and sales invoices | The server can email them (`staff_email_document`), but the app has no list screen for them yet, so there is no button. Quotes, credit notes, account invoices, receipts, purchase orders and statements have buttons. | Don't build screens outside this brief. |
 | D21 | Supplier invitations | Sent by the same database trigger as staff invitations (both insert into `invitations`); the client no longer sends invitation emails. | One path, one log, codes never leave the server. |
 | D22 | G key for Email | `G then #` (every letter is taken). | The shortcut test requires one per screen. |
+
+## Inbox (later the same day)
+
+- **One shared receiving domain, plus-addressing per business.** Every business sends from the platform's domain, so replies are routed by the `+key` in the Reply-To instead of a separate domain for each business. A business's own domain can come later.
+- **Recommend a subdomain for receiving.** Pointing the root domain's MX at Resend would take over any mailbox already there (Resend's own advice). From addresses stay the same, and only Reply-To uses the subdomain.
+- **Access is per mailbox and per role, on top of two permissions.** Admins tick roles per mailbox in Mailboxes, and Roles grants `email.inbox` and `email.reply`. Cashiers read Orders only by default, and Team is for Owners and Admins.
+- **Replies go through the outbox,** not a direct send, so they get the same retries, bounce blocking, delivery statuses and Logs as every other email.
+- **Plain text first, sealed HTML on request, remote pictures off.** This protects privacy (no tracking pixels) and keeps the screen readable on phones.
+- **Not built yet:** attachments on replies, assigning a conversation to one person, and push notifications for new mail. The badge and live counter cover "something is waiting".

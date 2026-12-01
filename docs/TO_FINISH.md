@@ -6,6 +6,31 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Email inbox: receive and answer emails, mailboxes by role (2026-12-01)
+
+Emails people send to a business arrive in Admin > Email > Inbox, and staff answer from the same address:
+- **Routing.** Every business email has a Reply-To like `orders+<business key>@<inbound domain>`, so replies land in that business's Orders mailbox.
+- **Mailboxes.** Support, Info, Orders, Payments, Billing, Purchasing, Welcome, Feedback, Offers, Messages and Team, each read by the roles ticked in Email > Mailboxes. Owners and Admins read all of them.
+- **Permissions.** Two new ones: `email.inbox` (read) and `email.reply` (answer). Managers and Cashiers get both by default. Cashiers only read Orders.
+- **Counter.** Unread conversations show on the Email menu item and on Inbox, updating live.
+- **Platform inbox.** Plain `support@<domain>` and similar addresses go to the platform inbox in Console > Email, for platform admins only.
+- **Safety.** Spam blocks the sender, more than 30 emails an hour from one sender are dropped, and attachments are kept in the private `email-inbox` bucket.
+
+Docs: `docs/EMAIL_SYSTEM.md` > Inbox. Migration `20261223002_email_inbox.sql` passes on the test DB (inbox test 71/71, email test 55/55, grants check clean, `npm test` and render tests pass). It needs `20261223001` first. It is not on the test project or live, and is not yet committed.
+
+1. Finish steps 1, 2 and 4 of "Email system" below first (migration 20261223001, functions, webhook secret).
+2. Apply to the test project: `npx supabase db push` while linked to the test project.
+3. Deploy the changed functions to the test project: `npx supabase functions deploy email-drain`, then `npx supabase functions deploy email-webhook --no-verify-jwt`.
+4. **You:** choose the domain that receives mail. Recommended: a subdomain such as `mail.kaykays.com`, so any mail you already get at kaykays.com is not affected. Emails still come from `support@kaykays.com`; only the reply address uses the subdomain. Use the root domain only if nothing else receives mail there.
+5. **You:** Resend > Domains > add the domain (or open the existing one) > Receiving section > turn **Enable Receiving** on. Add the MX record it shows (copy the value from the dashboard) at your DNS provider with the lowest priority number on that name. Click "I've added the record" and wait until it shows Verified.
+6. **You:** Resend > Webhooks > open the `email-webhook` endpoint from step 4 of "Email system" and tick **email.received** as well. Use the same URL and the same secret.
+7. **You:** Resend > API Keys: the key in `RESEND_API_KEY` must have **Full access**, because reading received mail needs it. If it is "Sending access", create a full-access key and run `npx supabase secrets set RESEND_API_KEY=re_...`.
+8. **You:** Console > Email > Mailboxes > "Domain that receives mail": enter the domain from step 4 and Save. Each business's Email > Mailboxes now shows its addresses.
+9. Test: in the test app, open Admin > Email > Mailboxes and copy the Orders address. Send an email to it from your phone. Within a minute it should show in Inbox, and the Email menu should show 1. Reply from the app. The reply should arrive from `orders@...`. Answer it from your phone, and the answer should join the same conversation.
+10. Test permissions: sign in as a Cashier. They should see only Inbox, with only Orders. A Rider should not see Email at all.
+11. Live: `bash scripts/db-push.sh`, then `bash scripts/check-live-grants.sh`. It should print no problems. Then deploy the same 2 functions (the webhook with `--no-verify-jwt`), and repeat steps 6 to 8 for the live project if it uses a different Resend key or webhook.
+12. Release the app (Inbox screens, Mailboxes, menu counter). Older apps keep working; they just don't show the inbox.
+
 ## Email system: registry, outbox statuses, PDFs, Email screens, invitation downloads (2026-12-01)
 
 One email system for the platform and every business:
