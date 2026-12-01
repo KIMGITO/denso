@@ -22,6 +22,13 @@ cd "$(dirname "$0")/.."
 CHECK_ONLY=""; ARGS=()
 for a in "$@"; do [ "$a" = "--check" ] && CHECK_ONLY=1 || ARGS+=("$a"); done
 stop() { echo; echo "STOPPED: $1"; echo "Nothing was pushed."; exit 1; }
+# The CLI's linked project must be live; a link to the test project would push there while saying LIVE.
+LINKED=$(cat supabase/.temp/project-ref 2>/dev/null)
+if [ "$LINKED" != "orhryivuocsjxkwbhfni" ]; then
+  echo "STOPPED: this folder is linked to '${LINKED:-nothing}', not the live project (orhryivuocsjxkwbhfni)."
+  echo "Log in to the live account and link it: npx supabase login, then npx supabase link --project-ref orhryivuocsjxkwbhfni"
+  exit 1
+fi
 
 echo "== 1. Uncommitted migration files"
 dirty=$(git status --porcelain -- supabase/migrations)

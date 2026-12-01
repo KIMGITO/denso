@@ -5,6 +5,14 @@
 #   bash scripts/check-live-grants.sh
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd)
+cd "$HERE"
+# The CLI's linked project must be live; a link to the test project would push there while saying LIVE.
+LINKED=$(cat supabase/.temp/project-ref 2>/dev/null)
+if [ "$LINKED" != "orhryivuocsjxkwbhfni" ]; then
+  echo "STOPPED: this folder is linked to '${LINKED:-nothing}', not the live project (orhryivuocsjxkwbhfni)."
+  echo "Log in to the live account and link it: npx supabase login, then npx supabase link --project-ref orhryivuocsjxkwbhfni"
+  exit 2
+fi
 SQL=$(grep -v '^\s*--' "$HERE/supabase/tests/permissions/grants_check.sql" | tr '\n' ' ')
 OUT=$(cd "$HERE" && supabase db query --linked "$SQL" 2>&1) || { echo "Could not query the live database:"; echo "$OUT" | tail -5; exit 2; }
 PROBLEMS=$(printf '%s' "$OUT" | node -e '

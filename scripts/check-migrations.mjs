@@ -22,6 +22,7 @@
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { findDestructive } from './lib/destructive-sql.mjs';
 
 const DIR = 'supabase/migrations';
 const NAME = /^(\d{11})_[a-z0-9_]+\.sql$/;
@@ -70,18 +71,6 @@ for (const f of baseFiles.keys()) {
   errors.push(`${f}: deleted, but it is on ${base} and may be on live. Undo it in a new migration instead.`);
 }
 
-// SQL without comments, so a comment mentioning DROP doesn't count.
-const code = (sql) => sql.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\n]*/g, ' ');
-const DESTRUCTIVE = [
-  [/\bDROP\s+TABLE\s+(IF\s+EXISTS\s+)?(?!["]?_)/i, 'drops a table'],
-  [/\bDROP\s+COLUMN\b/i, 'drops a column'],
-  [/\bALTER\s+TABLE\b[^;]*?\bRENAME\b/i, 'renames a table or column'],
-  [/\bALTER\s+COLUMN\s+\S+\s+(SET\s+DATA\s+)?TYPE\b/i, "changes a column's type"],
-  // Temp tables in function bodies are named _like_this; GRANT lists also say TRUNCATE.
-  [/(^|;)\s*TRUNCATE\s+(TABLE\s+)?(?!["]?_)/im, 'empties a table'],
-  [/\bDROP\s+(SCHEMA|TYPE|VIEW|MATERIALIZED\s+VIEW)\b/i, 'drops a schema, type or view'],
-];
-
 let checked = 0;
 for (const f of files) {
   const text = readFileSync(join(DIR, f), 'utf8');
@@ -94,9 +83,7 @@ for (const f of files) {
     errors.push(`${f}: sorts before ${newestOnBase}, which is already on ${base}. Give it a newer version number.`);
   }
   const ok = /--\s*destructive-ok:\s*\S/i.test(text);
-  const body = code(text);
-  for (const [re, what] of DESTRUCTIVE) {
-    if (!re.test(body)) continue;
+  for (const what of findDestructive(text)) {
     if (ok) warnings.push(`${f}: ${what} (marked destructive-ok).`);
     else errors.push(`${f}: ${what}. Older app versions may still use it. Expand first, contract later; if it is safe, add a line "-- destructive-ok: <why>".`);
   }
