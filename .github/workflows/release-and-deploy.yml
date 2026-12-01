@@ -725,6 +725,9 @@ jobs:
       - name: Publish latest.json to the update-manifest branch
         run: |
           set -euo pipefail
+          # Set here too: on test runs the "Push tag" step (which also sets it) is skipped.
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           blob=$(git hash-object -w out/latest.json)
           logo=$(git hash-object -w public/logo.png)
           tree=$(printf '100644 blob %s\tlatest.json\n100644 blob %s\tlogo.png\n' "$blob" "$logo" | git mktree)
