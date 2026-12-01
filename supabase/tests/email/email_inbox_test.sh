@@ -16,7 +16,11 @@ sql "delete from email_inbox_blocks; delete from email_mailbox_settings; delete 
 delete from email_outbox where kind in ('inbox_reply','platform_inbox_reply');
 set session_replication_role = replica; delete from platform_admins where auth_user_id = 'a0000000-0000-0000-0000-000000000000'; set session_replication_role = origin;
 update platform_settings set email_inbound_domain = null;
-update customers set email = 'alice@t.test' where id = (select id from customers where business_id = '$B1' and email = 'yes@t.test');" >/dev/null
+-- Its own customer and supplier: each test file gets a fresh database in run-db-tests.sh.
+insert into customers (id, business_id, name, phone, email)
+values ('c1e00000-0000-0000-0000-000000000000', '$B1', 'Alice Buyer', '+254700000123', 'alice@t.test') on conflict (id) do nothing;
+insert into suppliers (id, business_id, name, phone, product_supplied, email)
+values ('$SUP', '$B1', 'Dairy Supplies', '+254700000456', 'Milk', 'orders@dairy.test') on conflict (id) do nothing;" >/dev/null
 KEY=$(sql "select email_inbox_key from businesses where id='$B1'")
 KEY2=$(sql "select email_inbox_key from businesses where id='$B2'")
 eq "every business has a 10-character inbox key" "${#KEY}" "10"

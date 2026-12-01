@@ -19,8 +19,8 @@ Already done on GitHub (2026-12-01):
 
 The old links redirect, and 1.12.0 apps still update. GitHub Actions now applies migrations and deploys every edge function too: to the test project on `test`, and to live on `main`, before anything is published. The code change (workflow, Worker, migration `20261223003_test_app_downloads.sql`, `promote`, `verify_jwt` for six functions in `config.toml`) is not committed yet.
 
-1. **You:** Cloudflare dashboard > R2 Object Storage > enable R2. The free plan includes 10 GB. Cloudflare asks for a payment method on file.
-2. **You:** Cloudflare > My Profile > API Tokens > edit the token stored in the `CLOUDFLARE_API_TOKEN` secret > add **Account > Workers R2 Storage > Edit** > Save. The token value stays the same, so no GitHub change is needed.
+1. [x] **You:** Cloudflare dashboard > R2 Object Storage > enable R2. Done 2026-12-01 (run 46647412690 staged installers in R2). The free plan includes 10 GB. Cloudflare asks for a payment method on file.
+2. [x] Done 2026-12-01. **You:** Cloudflare > My Profile > API Tokens > edit the token stored in the `CLOUDFLARE_API_TOKEN` secret > add **Account > Workers R2 Storage > Edit** > Save. The token value stays the same, so no GitHub change is needed.
 3. **You:** live Supabase account > Account > Access Tokens > generate one named `github-actions`. Then run `gh secret set SUPABASE_ACCESS_TOKEN -R KIMGITO/denso` and paste it. Then run `gh secret set SUPABASE_DB_PASSWORD -R KIMGITO/denso` and paste the live database password (Project Settings > Database).
 4. **You:** do the same on the test project's account (a different Supabase login): `gh secret set TEST_SUPABASE_ACCESS_TOKEN -R KIMGITO/denso` and `gh secret set TEST_SUPABASE_DB_PASSWORD -R KIMGITO/denso`. The test password is the one inside `DATABASE_URL` in `.env.test`.
 5. Send everything to test: `npm run ship`. The run should show "Database and functions (test)" green, with "30 edge functions deployed to test" in its summary, and end with "Denso Test 1.13.0-N is published and private".
