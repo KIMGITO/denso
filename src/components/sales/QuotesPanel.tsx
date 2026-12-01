@@ -1,7 +1,7 @@
 // Sales Log → Quotes: every quote made from the POS cart. Sell in POS fills the cart at the
 // quoted prices; the sale then marks the quote sold. Share again, decline or delete from here.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { FileText, MessageCircle, Search, Share2, ShoppingCart, Trash2, X } from 'lucide-react';
+import { FileText, Mail, MessageCircle, Search, Share2, ShoppingCart, Trash2, X } from 'lucide-react';
 import { useBusinessStore, onBranchChange } from '../../stores/businessStore';
 import { useAuthStore } from '../../stores/authStore';
 import { useInventoryStore } from '../../stores/inventoryStore';
@@ -18,6 +18,7 @@ import { appDialog } from '../AppDialog';
 import { deleteQuote, loadSalesDocs, quoteState, setQuoteStatus, QUOTE_WORD, type Quote } from '../../services/salesDocs';
 import { shareQuotePdf, shareQuoteWhatsApp } from '../../services/quoteShare';
 import type { CartItem } from '../../types';
+import { EmailDocumentSheet } from '../EmailDocumentSheet';
 
 const TONE: Record<string, string> = {
   draft: 'bg-slate-500/15 text-app-text-muted',
@@ -41,6 +42,7 @@ export function QuotesPanel() {
   const [quotes, setQuotes] = useState<Quote[] | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [query, setQuery] = useState('');
+  const [emailing, setEmailing] = useState<Quote | null>(null);
 
   const load = useCallback(() => {
     if (!businessId) return;
@@ -179,6 +181,7 @@ export function QuotesPanel() {
                   { label: 'Sell in POS', icon: <ShoppingCart size={16} />, hidden: !open || !sells, onClick: () => sellInPos(q) },
                   { label: 'Share PDF', icon: <Share2 size={16} />, onClick: () => void pdf(q) },
                   { label: 'Send on WhatsApp', icon: <MessageCircle size={16} />, onClick: () => void whatsapp(q) },
+                  { label: 'Email with PDF', icon: <Mail size={16} />, hidden: !manages, onClick: () => setEmailing(q) },
                   { label: 'Customer said no', icon: <X size={16} />, hidden: !open || !manages, onClick: () => void decline(q) },
                   { label: 'Delete quote', icon: <Trash2 size={16} />, tone: 'red', hidden: !manages || state === 'accepted', onClick: () => void remove(q) },
                 ]}
@@ -211,6 +214,16 @@ export function QuotesPanel() {
             );
           })}
         </div>
+      )}
+      {emailing && (
+        <EmailDocumentSheet
+          type="quote"
+          id={emailing.id}
+          title={`quote ${emailing.number}`}
+          defaultTo={customers.find((c) => c.id === emailing.customerId)?.email}
+          onClose={() => setEmailing(null)}
+          onSent={load}
+        />
       )}
     </div>
   );

@@ -8,7 +8,6 @@ import { isSupabaseConfigured, getSupabase, onSessionRevoked } from "../services
 import { SupabaseService } from "../services/supabaseService";
 import { allowedBusinessIdsForHost } from "../utils/tenantHost";
 import { getApiUrl, safeFetch } from "../utils/apiUtils";
-import { EmailService } from "../services/emailService";
 import { AuthOtpService } from "../services/authOtpService";
 import { toUserMessage } from "../utils/userError";
 import { nativePlatformService } from "../core/native/NativePlatformService";
@@ -1031,29 +1030,13 @@ export const useAuthStore = create<AuthState>((set, get) => {
           p_name: name.trim(),
           p_email: email.trim(),
           p_phone: phone.trim() ? formatToE164(phone) : null,
-          p_role: role
+          p_role: role,
+          p_message: optionalMessage?.trim() || null
         });
         if (error) throw error;
+        // The email (code, downloads, the message) is queued by the database when the invitation
+        // is saved and sent within a minute; its progress shows in Email > Logs.
         const inviteCode: string = made.code;
-        const invite = { id: made.id as string };
-
-        // Dispatch invitation email using EmailService Edge Function
-        const businessName = useBusinessStore.getState().businesses.find(b => b.id === bizId)?.name || "Denso";
-        try {
-          await EmailService.sendInvitation(
-            email.trim(),
-            inviteCode,
-            name.trim(),
-            businessName,
-            role,
-            optionalMessage
-          );
-        } catch (err: any) {
-          console.error("EmailService invitation dispatch failed:", err);
-          // Delete the invitation from database so we don't have dangling records
-          await supabase.from("invitations").delete().eq("id", invite.id);
-          throw new Error(toUserMessage(err, "The invitation email could not be sent, so the invitation was cancelled."));
-        }
 
         // Hydrate invitations in store
         const { data: invites } = await supabase.from("invitations").select("*").eq("business_id", bizId);
@@ -1077,12 +1060,12 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
         useNotificationStore.getState().showToast(
           "Invitation sent",
-          `Code ${inviteCode.slice(0, 4)}-${inviteCode.slice(4)} sent to ${email}.`,
+          `Code ${inviteCode.slice(0, 4)}-${inviteCode.slice(4)} is on its way to ${email}.`,
           undefined,
           "success"
         );
 
-        const made_ = get().invitations.find((i) => i.id === invite.id);
+        const made_ = get().invitations.find((i) => i.id === made.id);
         return { success: true, invitation: made_ ? { ...made_, invitationToken: inviteCode } : undefined };
       } catch (err: any) {
         return { success: false, error: toUserMessage(err, "Failed to issue invitation.") };

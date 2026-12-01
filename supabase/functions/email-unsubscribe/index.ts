@@ -6,7 +6,7 @@
 // Order emails are not affected; customers change those on the website under Profile.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { clientIp, enforceRateLimit } from "../shared/cors.ts";
-import { esc } from "../shared/emailLayout.ts";
+import { esc } from "../shared/email/format.ts";
 import { readUnsubscribeToken } from "../shared/unsubscribeToken.ts";
 
 const HTTP = { ok: 200, badRequest: 400, notAllowed: 405, failed: 500 } as const;

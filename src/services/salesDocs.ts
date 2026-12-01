@@ -476,19 +476,19 @@ export async function loadSaleRefund(transactionId: string): Promise<SaleRefundI
 }
 
 /** Credit notes made from till sales, keyed by sale, for the Sales Log. */
-export async function loadSaleCreditNotes(businessId: string): Promise<Map<string, { number: string; total: number; edit: boolean }[]>> {
+export async function loadSaleCreditNotes(businessId: string): Promise<Map<string, { id: string; number: string; total: number; edit: boolean }[]>> {
   const { data, error } = await getSupabase()
     .from('credit_notes')
-    .select('number, total, transaction_id, reason')
+    .select('id, number, total, transaction_id, reason')
     .eq('business_id', toUuid(businessId))
     .not('transaction_id', 'is', null)
     .order('created_at', { ascending: false })
     .limit(1000);
   if (error) throw error;
-  const map = new Map<string, { number: string; total: number; edit: boolean }[]>();
+  const map = new Map<string, { id: string; number: string; total: number; edit: boolean }[]>();
   for (const r of data || []) {
     const list = map.get(r.transaction_id) || [];
-    list.push({ number: r.number, total: n(r.total), edit: r.reason === EDIT_REFUND_REASON });
+    list.push({ id: r.id, number: r.number, total: n(r.total), edit: r.reason === EDIT_REFUND_REASON });
     map.set(r.transaction_id, list);
   }
   return map;

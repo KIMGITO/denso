@@ -88,6 +88,8 @@ export interface InvoiceDocument {
   /** Set once issued: "INV-0003". */
   invoiceNo?: string;
   number?: number;
+  /** The stored invoice row, once issued (not saved inside the document). */
+  recordId?: string;
   issuedAt: string;
   dueAt: string;
   period?: InvoicePeriod;

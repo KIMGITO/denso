@@ -125,11 +125,8 @@ Deno.serve(async (req) => {
       const { error: confirmErr } = await supabase.rpc("otp_confirm_signup", { p_email: email });
       if (confirmErr) throw confirmErr;
 
-      const { data: found } = await supabase.rpc("otp_lookup_user", { p_email: email });
-      const account = Array.isArray(found) ? found[0] : found;
-      dispatchEmail(email, "welcome", { name: account?.user_name || "User" }).catch((e) =>
-        console.error("[auth-otp] welcome email failed:", e)
-      );
+      // The "account ready" email is queued by the database when the email is confirmed
+      // (users.verified_email, 20261223001), so it isn't sent from here.
       return jsonResponse({ success: true });
     }
 

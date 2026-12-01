@@ -5,10 +5,10 @@ import type { ActiveBusiness, ThemeMode } from './types';
 import React from 'react';
 import { useNavPendingCounts } from '../hooks/useNavPendingCounts';
 import CountBadge from '../components/shared/CountBadge';
-import { Zap, Boxes, Receipt, Users, Bot, Sun, Moon, HelpCircle, ChevronLeft, ChevronRight, Key, User, Clock, ShoppingCart, Heart, Settings, MessageSquare, Home, Building, Globe, Megaphone, ShoppingBag, BadgePercent, Coins, FlaskConical, Truck, Activity, Info, Wallet, History, ArrowRightLeft, PieChart, ClipboardList, Send, FileBarChart, CalendarClock } from 'lucide-react';
+import { Zap, Boxes, Receipt, Users, Bot, Sun, Moon, HelpCircle, ChevronLeft, ChevronRight, Key, User, Clock, ShoppingCart, Heart, Settings, MessageSquare, Home, Building, Globe, Megaphone, ShoppingBag, BadgePercent, Coins, FlaskConical, Truck, Activity, Mail, Info, Wallet, History, ArrowRightLeft, PieChart, ClipboardList, Send, FileBarChart, CalendarClock } from 'lucide-react';
 import { canOpenScreen, SCREEN_BY_ID, screenOrder, type ScreenId } from '../utils/screens';
 import { GO_TO_KEYS, goToLabel } from '../utils/shortcuts';
-import { MONEY_PERMISSIONS, BUYING_PERMISSIONS, FINANCE_PERMISSIONS, PROMPT_PERMISSIONS, TRANSFER_PERMISSIONS, STOCK_REPORT_PERMISSIONS, PROMOTION_PERMISSIONS, MARKETING_PERMISSIONS, REGULAR_ORDER_PERMISSIONS } from './navConfig';
+import { MONEY_PERMISSIONS, BUYING_PERMISSIONS, FINANCE_PERMISSIONS, PROMPT_PERMISSIONS, TRANSFER_PERMISSIONS, STOCK_REPORT_PERMISSIONS, PROMOTION_PERMISSIONS, MARKETING_PERMISSIONS, REGULAR_ORDER_PERMISSIONS, EMAIL_PERMISSIONS } from './navConfig';
 
 
 export function Sidebar({
@@ -373,6 +373,11 @@ export function Sidebar({
               id: 'production',
               icon: FlaskConical,
               permission: 'bom.view' as const,
+            },
+            {
+              id: 'email',
+              icon: Mail,
+              permission: EMAIL_PERMISSIONS,
             },
             {
               id: 'audit',

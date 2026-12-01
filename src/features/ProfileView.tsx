@@ -12,6 +12,7 @@ import { hasRolePermission, planPermissions } from "../utils/permissions";
 import { normalizePhone, validatePhone } from "../utils/phoneUtils";
 import UnifiedUploader from "../components/shared/UnifiedUploader";
 import { formatName } from "../utils/stringUtils";
+import MyEmailsCard from "./email/MyEmailsCard";
 
 
 interface ProfileViewProps {
@@ -301,6 +302,8 @@ export default function ProfileView({ onRestartTour, onOpenConsole }: ProfileVie
           Start tour
         </button>
       </div>
+
+      <MyEmailsCard />
 
       {/* Permissions Privilege Audit List - Collapsed by Default */}
       <div className="bg-app-card border border-app-border rounded-2xl p-4 shadow-sm space-y-3">

@@ -357,7 +357,7 @@ export default function WorkersView() {
           return;
         }
         if (email.trim() && canInviteSuppliers) {
-          const code = await inviteSupplierUser(id, name.trim(), email.trim(), activeBusinessName);
+          const code = await inviteSupplierUser(id, name.trim(), email.trim());
           notify("success", `Invitation sent to ${email.trim()} (code ${showCode(code)}, works once). They will see only ${company}'s orders and payments.`);
         } else {
           notify('success', `${company} added to your suppliers. Add an email later to let them sign in.`);

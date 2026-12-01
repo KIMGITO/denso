@@ -19,6 +19,7 @@ import {
   Inbox,
   Info,
   Key,
+  Mail,
   Megaphone,
   MessageSquare,
   PieChart,
@@ -44,6 +45,7 @@ export const TRANSFER_PERMISSIONS = SCREEN_BY_ID.get('stock-transfers')!.permiss
 export const STOCK_REPORT_PERMISSIONS = SCREEN_BY_ID.get('stock-report')!.permissions;
 export const PROMOTION_PERMISSIONS = SCREEN_BY_ID.get('promotions')!.permissions;
 export const MARKETING_PERMISSIONS = SCREEN_BY_ID.get('marketing')!.permissions;
+export const EMAIL_PERMISSIONS = SCREEN_BY_ID.get('email')!.permissions;
 export const REGULAR_ORDER_PERMISSIONS = SCREEN_BY_ID.get('regular-orders')!.permissions;
 
 // Screens slide in like iOS: a short push with iOS easing, the old one eases out.
@@ -86,6 +88,7 @@ export const MOBILE_TABS = [
   { id: 'petty-cash', label: 'Petty Cash', icon: Coins, permission: 'pettycash.record' },
   { id: 'finance', label: 'Finance', icon: PieChart, permission: FINANCE_PERMISSIONS },
   { id: 'production', label: 'BOM', icon: FlaskConical, permission: 'bom.view' },
+  { id: 'email', label: 'Email', icon: Mail, permission: EMAIL_PERMISSIONS },
   { id: 'audit', label: 'Audit Log', icon: Activity, permission: 'audit.view' },
   { id: 'settings', label: 'Settings', icon: Settings, permission: 'settings.view' },
   { id: 'about', label: 'About', icon: Info, permission: 'about' },

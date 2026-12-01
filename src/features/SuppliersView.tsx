@@ -39,6 +39,7 @@ import {
 import { BillSheet, ReasonSheet, ReceiveSheet, ReturnSheet } from '../components/buying/BuyingSheets';
 import { SupplierAccessSheet } from '../components/buying/SupplierAccessSheet';
 import { ReceiptShareService } from '../services/receipt/ReceiptShareService';
+import { EmailDocumentSheet } from '../components/EmailDocumentSheet';
 import { useUiStore } from '../stores/uiStore';
 import { canOpenScreen } from '../utils/screens';
 import { NumberInput } from '../components/shared/Input';
@@ -223,6 +224,7 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
   // ---------------------------------------------------------------- purchase form
   const [editingPurchase, setEditingPurchase] = useState<{ id?: string; draft: PurchaseDraft } | null>(null);
   const [viewingId, setViewingId] = useState<string | null>(null);
+  const [emailingPo, setEmailingPo] = useState<PurchaseOrder | null>(null);
   const viewing = purchases.find((p) => p.id === viewingId) || null;
   const setViewing = (p: PurchaseOrder | null) => setViewingId(p?.id ?? null);
   const [details, setDetails] = useState<PurchaseDetails | null>(null);
@@ -797,6 +799,9 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
               {details && details.unbilledValue > 0 && canBill && (
                 <button className={secondaryBtn} onClick={() => setBilling(viewing)}><FileText size={15} /> Enter their bill</button>
               )}
+              {(viewing.status === 'Ordered' || viewing.status === 'Part received') && (canEditPurchase || canCreatePurchase) && (
+                <button className={secondaryBtn} disabled={busy} onClick={() => setEmailingPo(viewing)}><Mail size={15} /> Email order</button>
+              )}
               {(viewing.status === 'Ordered' || viewing.status === 'Part received') && canReceive && (
                 <button className={primaryBtn} disabled={busy} onClick={() => receive(viewing)}><PackageCheck size={15} /> Receive</button>
               )}
@@ -975,6 +980,15 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
         />
       )}
 
+      {emailingPo && (
+        <EmailDocumentSheet
+          type="purchase_order"
+          id={emailingPo.id}
+          title={`order ${purchaseRef(emailingPo)}`}
+          defaultTo={suppliers.find((x) => x.id === emailingPo.supplierId)?.email}
+          onClose={() => setEmailingPo(null)}
+        />
+      )}
       {returning && businessId && (
         <ReturnSheet
           businessId={businessId}

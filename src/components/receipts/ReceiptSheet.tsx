@@ -18,6 +18,7 @@ import { PrinterPicker } from './PrinterPicker';
 import { Switch } from '../shared/Switch';
 import { SaleCustomerPicker } from '../SaleCustomerPicker';
 import { REFUND_EVENT } from '../../services/salesDocs';
+import { emailDocument } from '../../services/emailAdmin';
 
 interface Props {
   transaction: Transaction | null;
@@ -174,6 +175,13 @@ export function ReceiptSheet({ transaction: given, onClose, startPrinting, onRef
     run('email', async () => {
       const to = email.trim();
       if (to && !EMAIL.test(to)) throw new Error('Enter a valid email address.');
+      // A saved sale is emailed by the server: the PDF is made from the sale itself and attached,
+      // and the send shows in Email > Logs. Offline or unsaved, the device's mail app opens instead.
+      if (to && navigator.onLine && kraService.isSavedSale(transaction!.id)) {
+        const r = await emailDocument('receipt', transaction!.id, to);
+        if (r.status === 'skipped') throw new Error(r.message || 'This address does not take emails.');
+        return r.message;
+      }
       const how = await ReceiptShareService.email(receipt!.content, receipt!.settings, to);
       return how === 'text_only' ? 'PDF saved. Attach it to the email that just opened.' : undefined;
     });

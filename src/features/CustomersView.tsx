@@ -108,6 +108,8 @@ import { groupMatcher } from '../services/messaging/customerGroups';
 import { useMessageContext } from '../hooks/useMessageContext';
 import { Field, NumberInput } from '../components/shared/Input';
 import { moneyNumber } from '../utils/money';
+import { EmailDocumentSheet } from '../components/EmailDocumentSheet';
+import { NO_EMAIL_PLACEHOLDER } from '../services/customerMerge';
 
 // Dynamically synthesize retro-modern digital workspace sounds using Web Audio API
 const playSfx = (type: 'send' | 'receive' | 'save') => {
@@ -221,6 +223,8 @@ export default function CustomersView() {
     (typeof customers)[number] | null
   >(null);
   const [openInvoice, setOpenInvoice] = useState<InvoiceDocument | null>(null);
+  // Account statement by email: the last 90 days of the account and its balance, PDF attached.
+  const [statementFor, setStatementFor] = useState<(typeof customers)[number] | null>(null);
   const [invoices, setInvoices] = useState<IssuedInvoice[]>([]);
   const [invoicesState, setInvoicesState] = useState<
     'idle' | 'loading' | 'error'
@@ -1160,6 +1164,12 @@ export default function CustomersView() {
                         icon: <FileText size={16} />,
                         hidden: !canInvoice || debt <= 0,
                         onClick: () => setInvoiceFor(c),
+                      },
+                      {
+                        label: 'Email statement',
+                        icon: <Mail size={16} />,
+                        hidden: !canInvoice,
+                        onClick: () => setStatementFor(c),
                       },
                       {
                         label: 'Delete customer',
@@ -2740,6 +2750,15 @@ export default function CustomersView() {
                             <FileText size={16} /> Make invoice
                           </button>
                         )}
+                        {canInvoice && (
+                          <button
+                            type="button"
+                            onClick={() => setStatementFor(selectedCustomer)}
+                            className="shrink-0 px-4 py-2.5 rounded-xl ring-1 ring-app-border hover:bg-app-bg text-app-text text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                          >
+                            <Mail size={16} /> Email statement
+                          </button>
+                        )}
                       </div>
 
                       <div>
@@ -2978,6 +2997,15 @@ export default function CustomersView() {
         )}
       </div>
 
+      {statementFor && (
+        <EmailDocumentSheet
+          type="statement"
+          id={statementFor.id}
+          title={`statement for ${statementFor.name}`}
+          defaultTo={statementFor.email && statementFor.email !== NO_EMAIL_PLACEHOLDER ? statementFor.email : ''}
+          onClose={() => setStatementFor(null)}
+        />
+      )}
       <InvoiceSheet
         customer={invoiceFor}
         issued={openInvoice}

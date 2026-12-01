@@ -47,7 +47,7 @@ export function SupplierAccessSheet({ supplier, businessName, canManage, onClose
 
   const sendNewCode = async (i: { name: string; email: string }) => {
     try {
-      const code = await inviteSupplierUser(supplier.id, i.name, i.email, businessName);
+      const code = await inviteSupplierUser(supplier.id, i.name, i.email);
       setFresh((f) => ({ ...f, [i.email.toLowerCase()]: code }));
       await load();
     } catch (e) {

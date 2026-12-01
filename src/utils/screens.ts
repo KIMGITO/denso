@@ -9,7 +9,7 @@ export type ScreenId =
   | "home" | "dashboard" | "sell" | "pos" | "inventory" | "sales" | "customers" | "feedback"
   | "online-store" | "website" | "deliveries" | "workers" | "permissions" | "ai" | "profile"
   | "business-management" | "money" | "prompt" | "unclaimed-payments" | "petty-cash" | "finance" | "production" | "settings" | "notifications" | "about" | "stock-history" | "stock-transfers" | "stock-report"
-  | "suppliers" | "audit" | "accounting" | "buying" | "promotions" | "regular-orders" | "marketing";
+  | "suppliers" | "audit" | "accounting" | "buying" | "promotions" | "regular-orders" | "marketing" | "email";
 
 // Grouped by what the business is doing, not by how the code is split (2026-11-23,
 // ISMS Technical Documentation Ch 11.13). Everyday work first, administration near the end.
@@ -63,6 +63,7 @@ export const SCREENS: AppScreen[] = [
   { id: "dashboard", group: "Team", title: "Shift", description: "Clock in and out", keywords: ["shift", "clock in", "clock out", "punch", "timesheet", "alarm", "reminder", "schedule"], permissions: ["dashboard.view"] },
   { id: "workers", group: "Team", title: "Workers", description: "Staff, invitations and schedules", keywords: ["staff", "employees", "team", "invite"], permissions: ["staff.view"] },
   { id: "permissions", group: "Admin", title: "Roles", description: "What each role can see and do", keywords: ["permissions", "roles", "access", "security"], permissions: ["staff.roles"] },
+  { id: "email", group: "Admin", title: "Email", description: "Templates, automatic emails and delivery logs", keywords: ["email", "emails", "templates", "invoice email", "receipt email", "automation", "notifications", "logs", "delivery", "bounced", "sender", "reply-to", "unsubscribe"], permissions: ["business.update", "communication.view"] },
   { id: "audit", group: "Admin", title: "Audit Log", description: "Who changed what", keywords: ["audit", "log", "history", "changes", "who changed", "activity", "security"], permissions: ["audit.view"] },
   { id: "business-management", group: "Admin", title: "Business Management", description: "Branches, details and logo", keywords: ["business", "branches", "branding", "logo", "tax"], permissions: ["business.update"] },
   { id: "settings", group: "Admin", title: "Settings", description: "Receipts, messages, backups", keywords: ["settings", "sms", "whatsapp", "backup", "printer", "receipts"], permissions: ["settings.view"] },

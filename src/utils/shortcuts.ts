@@ -61,6 +61,7 @@ export const GO_TO_KEYS: Partial<Record<ScreenId, string>> = {
   dashboard: "k", // clocK in (Shift)
   workers: "w",
   permissions: "r", // Roles
+  email: "#", // the mail (every letter is taken)
   audit: "x",
   ai: "a", // Assistant
   feedback: "v", // reViews

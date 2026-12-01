@@ -21,6 +21,7 @@ import { InvoiceShareService } from '../../services/invoice/InvoiceShareService'
 import { InvoicePaper } from './InvoicePaper';
 import { InvoiceLookControls } from './InvoiceLookControls';
 import { NumberInput } from '../shared/Input';
+import { emailDocument } from '../../services/emailAdmin';
 
 interface Props {
   /** Make a new invoice for this customer. */
@@ -222,6 +223,14 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
       return;
     }
     run('email', async () => {
+      // An issued invoice is emailed by the server with its stored PDF figures attached; the send
+      // shows in Email > Logs. Before issuing, or offline, the device's mail app opens instead.
+      if (doc.recordId && navigator.onLine) {
+        const r = await emailDocument('debt_invoice', doc.recordId, email.trim());
+        if (r.status === 'skipped') throw new Error(r.message || 'This address does not take emails.');
+        showToast('Email', r.message || `Sending to ${r.to}.`, undefined, 'success');
+        return;
+      }
       const how = await InvoiceShareService.email(doc, email.trim());
       if (how === 'text_only') showToast('Email', 'The PDF was saved. Attach it to the email that opened.', undefined, 'info');
     });

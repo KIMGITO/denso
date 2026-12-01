@@ -1,287 +1,150 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+// Emails that must go straight away, not through the queue:
+//   * verification_code / password_reset: from auth-otp only (service key). The code is in this
+//     request and is never stored; the log row (fn_email_log_direct) has no code.
+//   * customer_message: a bulk message staff send (communication.send), with the customer's
+//     opt-out checked.
+// Invitations and the account-ready email are queued by the database now (20261223001); an older
+// app that still asks for them here gets "queued" back and nothing is sent twice.
+// Deploy: npx supabase functions deploy send-email --no-verify-jwt
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { contactAllowed, enforceRateLimit, requirePermission } from "../shared/cors.ts";
 import { safeEqual } from "../shared/guard.ts";
-import { button, codeBox, esc, layout, p } from "../shared/emailLayout.ts";
 import { sendMail } from "../shared/mailer.ts";
+import { renderEmail } from "../shared/email/render.ts";
+import type { Platform, Shop } from "../shared/email/types.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-/**
- * Strips legacy prefixes like "INV-" from verification and invitation codes
- */
-function cleanCodeValue(codeVal: any): string {
-  if (!codeVal) return "";
-  let str = String(codeVal).trim();
-  if (str.toUpperCase().startsWith("INV-")) {
-    str = str.slice(4);
-  }
-  return str.toUpperCase();
+const HTTP_OK = 200;
+const HTTP_BAD_REQUEST = 400;
+const HTTP_UNAUTHORIZED = 401;
+const HTTP_FORBIDDEN = 403;
+const HTTP_FAILED = 500;
+const HTTP_UNAVAILABLE = 503;
+const MESSAGE_MAX = 5000;
+const MAIL_LIMIT_PER_HOUR = 30;
+const HOUR_S = 3600;
+/** Codes are 6 digits (20261219001). */
+// Six digits: matches "482913", rejects "48291" and "abc123".
+// https://regex101.com/?regex=%5E%5Cd%7B6%7D%24&testString=482913
+const CODE = /^\d{6}$/;
+// A plain email address: matches "a@b.co", rejects "a@b" and "a b@c.d".
+// https://regex101.com/?regex=%5E%5B%5E%40%5Cs%5D%2B%40%5B%5E%40%5Cs%5D%2B%5C.%5B%5E%40%5Cs%5D%2B%24&testString=a%40b.co
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+// The "Bearer " prefix: matches "Bearer " in "Bearer abc", nothing in "abc".
+// https://regex101.com/?regex=%5EBearer%5Cs%2B&flags=i&testString=Bearer%20abc
+const BEARER = /^Bearer\s+/i;
+
+const QUEUED_ELSEWHERE = new Set(["invitation", "welcome"]);
+const CODE_KINDS: Readonly<Record<string, string>> = { verification_code: "verification_code", signup: "verification_code", password_reset: "password_reset" };
+
+interface Body {
+  to?: string;
+  type?: string;
+  businessId?: string;
+  purpose?: string;
+  variables?: Record<string, unknown>;
 }
 
-/**
- * Modern Responsive Branded Email Template Builder
- */
-// ---------------------------------------------------------------------------
-// Email templates
-// ---------------------------------------------------------------------------
-// The logo is drawn with HTML (a coloured square and a letter), not a picture: nothing
-// to attach or download, so it shows in every mail app, even with images turned off.
-const APP_DOWNLOAD_URL = Deno.env.get("APP_DOWNLOAD_URL") || "https://github.com/KIMGITO/kaykays-releases/releases/latest";
-// The web app (optional): an invitation then also has a "Join in the browser" link with the code.
-const WEB_APP_URL = (Deno.env.get("WEB_APP_URL") || "").replace(/\/+$/, "");
+const reply = (data: Record<string, unknown>, status: number = HTTP_OK): Response =>
+  new Response(JSON.stringify(data), { headers: { ...corsHeaders, "Content-Type": "application/json" }, status });
 
-/** "ABCDEFGH" -> "ABCD-EFGH" (8-letter business codes are easier to read in two halves). */
-const showCode = (code: string) => (code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code);
-
-/** The database keeps only this fingerprint of an invitation code (fn_code_hash, 20261219001). */
-async function codeHash(code: string): Promise<string> {
-  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code)));
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-function getEmailTemplate(
-  type: string,
-  vars: Record<string, any>,
-): { subject: string; html: string } {
-  const appName = String(vars.brandName || "Denso");
-  const color = /^#[0-9a-f]{3,8}$/i.test(String(vars.primaryColor || "")) ? String(vars.primaryColor) : "#f59e0b";
-  const code = cleanCodeValue(vars.code || vars.token || vars.otp || vars.verificationCode);
-  const name = String(vars.name || "").trim();
-  const hello = name ? `Hello ${esc(name)},` : "Hello,";
-  const build = (subject: string, preheader: string, heading: string, body: string) => ({
-    subject,
-    html: layout({ appName, color, preheader, heading, body }),
+function adminClient(): SupabaseClient {
+  return createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "", {
+    auth: { persistSession: false, autoRefreshToken: false },
   });
+}
 
-  switch (type) {
-    case "verification_code":
-    case "signup":
-      return build(
-        `Your ${appName} code: ${code}`,
-        `Your code is ${code}. It works for 10 minutes.`,
-        "Confirm your email",
-        p(hello) + p("Enter this code in the app to finish setting up your account:") +
-          codeBox(code, color) +
-          p("It works for <strong>10 minutes</strong>. If you didn't ask for it, you can ignore this email."),
-      );
+async function log(admin: SupabaseClient, kind: string, businessId: string | null, to: string, subject: string, ok: boolean, providerId?: string, error?: string): Promise<void> {
+  const { error: logError } = await admin.rpc("fn_email_log_direct", {
+    p_kind: kind, p_business_id: businessId, p_to: to, p_subject: subject, p_ok: ok,
+    p_provider_id: providerId ?? null, p_error: error ?? null,
+  });
+  if (logError) console.warn("[send-email] log failed:", logError.message);
+}
 
-    case "password_reset":
-      return build(
-        `Reset your ${appName} password`,
-        `Your reset code is ${code}. It works for 10 minutes.`,
-        "Reset your password",
-        p(hello) + p("Enter this code in the app to choose a new password:") +
-          codeBox(code, color) +
-          p("It works for <strong>10 minutes</strong>. If you didn't ask to reset your password, ignore this email; your password stays the same."),
-      );
-
-    case "invitation": {
-      const business = String(vars.businessName || appName);
-      const role = String(vars.role || "").trim();
-      const note = String(vars.optionalMessage || "").trim();
-      return build(
-        `You're invited to join ${business}`,
-        `Your invitation code is ${showCode(code)}.`,
-        `Join ${business}`,
-        p(hello) +
-          p(`You've been invited to join <strong>${esc(business)}</strong> on ${esc(appName)}${role ? ` as <strong>${esc(role)}</strong>` : ""}.`) +
-          (note ? `<p style="margin:0 0 12px;padding:10px 14px;background:#f8fafc;border-left:3px solid ${color};border-radius:4px;">${esc(note)}</p>` : "") +
-          p("Your invitation code:") +
-          codeBox(showCode(code), color) +
-          p(`To join: open the ${esc(appName)} app, tap <strong>Join</strong> and enter the code. Then create your account with this email address, or sign in if you already have one. The code works once.`) +
-          (WEB_APP_URL ? button(`${WEB_APP_URL}/?invite=${encodeURIComponent(code)}`, "Join in the browser", color) : "") +
-          p("Don't have the app yet?") +
-          button(APP_DOWNLOAD_URL, `Download ${appName}`, color) +
-          p(`<span style="font-size:13px;color:#64748b;">The invitation expires in 3 days.</span>`),
-      );
-    }
-
-    case "customer_message": {
-      const body = esc(vars.body).replace(/\n/g, "<br>");
-      const from = String(vars.businessName || appName);
-      return build(`A message from ${from}`, String(vars.body || "").slice(0, 90), `A message from ${from}`, p(body));
-    }
-
-    default: {
-      const message = String(vars.message || vars.body || "").trim();
-      return build(
-        String(vars.subject || `${appName} notification`),
-        message.slice(0, 90),
-        String(vars.title || "You have a new notification"),
-        p(message ? esc(message).replace(/\n/g, "<br>") : `There's something new for you in ${esc(appName)}. Open the app to see it.`),
-      );
-    }
-  }
+/** Builds, sends and logs one email. */
+async function deliver(admin: SupabaseClient, kind: string, to: string, businessId: string | null, payload: Record<string, unknown>, toName: string): Promise<Response> {
+  const [{ data: platform }, { data: shop }] = await Promise.all([
+    admin.rpc("fn_email_platform"),
+    businessId ? admin.rpc("fn_email_shop", { p_business_id: businessId }) : Promise.resolve({ data: null }),
+  ]);
+  const { data: override } = await admin.from("email_template_overrides").select("subject, preheader, heading, intro, button_label, note")
+    .eq("kind", kind).filter("business_id", businessId ? "eq" : "is", businessId ?? null).maybeSingle();
+  const email = renderEmail({
+    kind,
+    identity: businessId ? "business" : "platform",
+    payload,
+    toName,
+    shop: shop as Shop | null,
+    platform: platform as Platform | null,
+    override,
+    links: { downloads: { android: "", windows: "", linux: "", page: "" } },
+  });
+  const sent = await sendMail({
+    to, subject: email.subject, html: email.html, text: email.text, fromName: email.fromName, replyTo: email.replyTo, kind,
+  });
+  await log(admin, kind, businessId, to, email.subject, sent.ok, sent.id, sent.error);
+  if (sent.ok) return reply({ success: true, messageId: sent.id });
+  console.error("[send-email] not sent:", sent.error);
+  return reply({ success: false, error: "Email could not be sent. Please try again later." }, HTTP_UNAVAILABLE);
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  let body: Body;
+  try {
+    body = await req.json();
+  } catch {
+    return reply({ success: false, error: "Invalid JSON payload" }, HTTP_BAD_REQUEST);
   }
+  const type = String(body.type || "");
+  const to = String(body.to || "").trim().toLowerCase();
+  const vars = body.variables ?? {};
+  if (QUEUED_ELSEWHERE.has(type)) return reply({ success: true, queued: true });
+  if (!EMAIL.test(to)) return reply({ success: false, error: "Recipient 'to' email is required" }, HTTP_BAD_REQUEST);
+
+  const bearer = (req.headers.get("Authorization") || "").replace(BEARER, "").trim();
+  const isBackend = safeEqual(bearer, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
+  const admin = adminClient();
 
   try {
-    let body: any;
-    try {
-      body = await req.json();
-    } catch {
-      return new Response(
-        JSON.stringify({ success: false, error: "Invalid JSON payload" }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400 }
-      );
+    if (CODE_KINDS[type]) {
+      // Only auth-otp can send codes, so nobody can mail a code they chose.
+      if (!isBackend) return reply({ success: false, error: "This email can't be sent from here." }, HTTP_FORBIDDEN);
+      const code = String(vars.code ?? "");
+      if (!CODE.test(code)) return reply({ success: false, error: "The code is missing." }, HTTP_BAD_REQUEST);
+      return await deliver(admin, CODE_KINDS[type], to, null, { code }, String(vars.name ?? ""));
     }
 
-    const { to, type, businessId, purpose } = body;
-    let variables: Record<string, any> = body.variables ?? {};
-
-    // Backend callers use the service role key. App users must be active members of a business,
-    // and OTP emails can only come from auth-otp, so nobody can email a code they chose themselves.
-    const supabaseUrlForAuth = Deno.env.get("SUPABASE_URL") || "";
-    const bearer = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
-    const isBackendCaller = safeEqual(bearer, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
-    if (!isBackendCaller) {
-      const denied = (status: number, error: string) =>
-        new Response(JSON.stringify({ success: false, error }), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-          status,
+    if (type === "customer_message") {
+      const businessId = String(body.businessId || "");
+      if (!businessId) return reply({ success: false, error: "Choose a shop first." }, HTTP_BAD_REQUEST);
+      if (!isBackend) {
+        const user = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_ANON_KEY") ?? "", {
+          global: { headers: { Authorization: `Bearer ${bearer}` } },
+          auth: { persistSession: false, autoRefreshToken: false },
         });
-      if (["verification_code", "password_reset", "welcome"].includes(type)) {
-        return denied(403, "This email can't be sent from here.");
-      }
-      const userClient = createClient(supabaseUrlForAuth, Deno.env.get("SUPABASE_ANON_KEY") || "", {
-        global: { headers: { Authorization: `Bearer ${bearer}` } },
-        auth: { persistSession: false, autoRefreshToken: false },
-      });
-      const { data: { user } } = await userClient.auth.getUser();
-      if (!user) return denied(401, "Your session has expired. Please log in again.");
-      const { data: memberships } = await userClient
-        .from("business_memberships")
-        .select("id")
-        .eq("user_id", user.id)
-        .eq("status", "Active")
-        .limit(1);
-      if (!memberships?.length) return denied(403, "You don't have permission to send email.");
-
-      const limited = await enforceRateLimit(`mail:${user.id}`, 30, 3600);
-      if (limited) return limited;
-
-      // App users can only send the two emails the app sends, and never choose the subject,
-      // sender name or colours, so this can't be used to send look-alike mail to anyone.
-      const admin = createClient(supabaseUrlForAuth, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "", {
-        auth: { persistSession: false, autoRefreshToken: false },
-      });
-      const recipient = String(to || "").trim().toLowerCase();
-      if (type === "invitation") {
-        // Only a real, open invitation for this address, from a shop the sender belongs to.
-        // The shop name and role come from the invitation, not from the request.
-        const code = cleanCodeValue(variables.code).replace(/[^A-Z0-9]/g, "");
-        if (!/^[A-Z0-9]{6,8}$/.test(code)) return denied(400, "The invitation code is missing.");
-        const { data: invite } = await admin
-          .from("invitations")
-          .select("business_id, email, role, status, expires_at, businesses(name)")
-          .eq("invitation_token", await codeHash(code))
-          .eq("status", "Pending")
-          .gt("expires_at", new Date().toISOString())
-          .maybeSingle();
-        if (!invite || String(invite.email || "").trim().toLowerCase() !== recipient) {
-          return denied(403, "That invitation was not found.");
-        }
-        const isMember = await userClient
-          .from("business_memberships").select("id")
-          .eq("user_id", user.id).eq("business_id", invite.business_id).eq("status", "Active").limit(1);
-        if (!isMember.data?.length) return denied(403, "You don't have permission to send email.");
-        variables = {
-          code,
-          name: String(variables.name || "").slice(0, 120),
-          businessName: (invite as any).businesses?.name || "",
-          role: invite.role || "",
-          optionalMessage: String(variables.optionalMessage || "").slice(0, 500),
-        };
-      } else if (type === "customer_message") {
-        if (!businessId) return denied(400, "Choose a shop first.");
-        const forbidden = await requirePermission(req, String(businessId), "communication.send");
+        const { data: { user: me } } = await user.auth.getUser();
+        if (!me) return reply({ success: false, error: "Your session has expired. Please log in again." }, HTTP_UNAUTHORIZED);
+        const forbidden = await requirePermission(req, businessId, "communication.send");
         if (forbidden) return forbidden;
-        const { data: shop } = await admin.from("businesses").select("name").eq("id", businessId).maybeSingle();
-        variables = { body: String(variables.body || "").slice(0, 5000), businessName: shop?.name || "" };
-      } else {
-        return denied(403, "This email can't be sent from here.");
+        const limited = await enforceRateLimit(`mail:${me.id}`, MAIL_LIMIT_PER_HOUR, HOUR_S);
+        if (limited) return limited;
       }
+      if (!(await contactAllowed(businessId, null, to, body.purpose))) return reply({ success: false, optedOut: true });
+      return await deliver(admin, "customer_message", to, businessId,
+        { body: String(vars.body ?? "").slice(0, MESSAGE_MAX) }, String(vars.name ?? ""));
     }
 
-    if (!to) {
-      return new Response(
-        JSON.stringify({ success: false, error: "Recipient 'to' email is required" }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400 }
-      );
-    }
-
-    const cleanTo = String(to).trim().toLowerCase();
-
-    if (businessId && !(await contactAllowed(businessId, null, cleanTo, purpose))) {
-      return new Response(
-        JSON.stringify({ success: false, optedOut: true }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }
-      );
-    }
-
-    // Validate user existence and confirmation status
-    if (type === "verification_code" || type === "password_reset") {
-      let userExists = false;
-
-      if (body.user || type === "password_reset") {
-        userExists = true;
-      } else {
-        const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
-        const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-        if (supabaseUrl && serviceRoleKey) {
-          const supabase = createClient(supabaseUrl, serviceRoleKey);
-
-          // Fast direct check on the public.users table instead of listUsers()
-          const { data: dbUser } = await supabase
-            .from("users")
-            .select("id")
-            .ilike("email", cleanTo)
-            .maybeSingle();
-
-          if (dbUser) userExists = true;
-        }
-      }
-
-      if (!userExists) {
-        return new Response(
-          JSON.stringify({ success: true, message: "User does not exist. Email aborted gracefully." }),
-          { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }
-        );
-      }
-    }
-
-    const email = getEmailTemplate(type, { ...variables, to: cleanTo });
-    // The business sends its own invitations and messages; account codes come from the app.
-    const fromName = String(variables.businessName || variables.brandName || "").trim() || undefined;
-    const sent = await sendMail({ to: cleanTo, subject: email.subject, html: email.html, fromName, kind: type });
-    if (sent.ok) {
-      return new Response(
-        JSON.stringify({ success: true, messageId: sent.id }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }
-      );
-    }
-
-    // No provider configured or every provider failed
-    console.error("[send-email] No email provider delivered the message:", sent.error);
-    return new Response(
-      JSON.stringify({ success: false, error: "Email could not be sent. Please try again later." }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 503 }
-    );
-
-  } catch (err: any) {
-    console.error("[send-email] Unhandled error:", err);
-    return new Response(
-      JSON.stringify({ success: false, error: "Email could not be sent. Please try again later." }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 500 }
-    );
+    return reply({ success: false, error: "This email can't be sent from here." }, HTTP_FORBIDDEN);
+  } catch (err) {
+    console.error("[send-email] failed:", (err as Error).message);
+    return reply({ success: false, error: "Email could not be sent. Please try again later." }, HTTP_FAILED);
   }
 });

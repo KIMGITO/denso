@@ -1,0 +1,212 @@
+// What a template is given and what it returns. Payloads are built in the database
+// (20261223001: fn_email_doc, the triggers and the schedule), so their fields are read loosely.
+import type { Block } from "./blocks.ts";
+import type { Brand } from "./layout.ts";
+
+type Amount = number | string;
+
+/** fn_email_shop: the business an email is from. */
+export interface Shop {
+  id?: string;
+  name?: string;
+  color?: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+  host?: string;
+  slug?: string;
+  logo?: string;
+  senderName?: string;
+  replyTo?: string;
+  footerNote?: string;
+  poweredBy?: boolean;
+}
+
+/** fn_email_platform: the platform's own look and links. */
+export interface Platform {
+  name?: string;
+  senderName?: string;
+  replyTo?: string;
+  footerNote?: string;
+  supportEmail?: string;
+  appUrl?: string;
+  termsUrl?: string;
+  downloads?: { android?: string; windows?: string; linux?: string };
+}
+
+/** An order line (website orders) or a stock line (low-stock list). */
+export interface PayloadItem {
+  name?: string;
+  unit?: string;
+  quantity?: Amount;
+  unitPrice?: Amount;
+  lineTotal?: Amount;
+  stock?: Amount;
+  min?: Amount;
+}
+
+/** Everything the database puts in an email's payload, by kind. */
+export interface Payload {
+  shop?: Shop;
+  platform?: Platform;
+  doc?: Doc;
+  /** Erased once the email is finished (invitation codes). */
+  secret?: { code?: string };
+  // codes sent straight away (send-email)
+  code?: string;
+  expiryMinutes?: number;
+  // team
+  inviter?: string;
+  role?: string;
+  expiresAt?: string;
+  supplier?: string;
+  existingAccount?: boolean;
+  message?: string;
+  sentBy?: string;
+  member?: string;
+  oldRole?: string;
+  newRole?: string;
+  // account and security
+  userEmail?: string;
+  at?: string;
+  newEmail?: string;
+  userAgent?: string;
+  ip?: string;
+  // subscription
+  planName?: string;
+  paidUntil?: string;
+  oldPlan?: string;
+  change?: string;
+  daysLeft?: number;
+  trialEnd?: string;
+  // money
+  amount?: Amount;
+  balance?: Amount;
+  method?: string;
+  reference?: string;
+  supplierName?: string;
+  purchaseRef?: string;
+  requestedBy?: string;
+  reason?: string;
+  // digests
+  items?: ReadonlyArray<PayloadItem>;
+  total?: Amount;
+  out?: number;
+  count?: number;
+  // website orders (20261218003)
+  orderNumber?: Amount;
+  status?: string;
+  fulfilment?: string;
+  address?: string;
+  zone?: string;
+  subtotal?: Amount;
+  deliveryFee?: Amount;
+  discount?: Amount;
+  pointsUsed?: number;
+  promoCode?: string;
+  paymentMethod?: string;
+  paymentReference?: string;
+  receiptNumber?: string;
+  rider?: string;
+  cancelReason?: string;
+  holdEndsAt?: string;
+  createdAt?: string;
+  // adverts and messages
+  headline?: string;
+  body?: string;
+  discountLabel?: string;
+  ctaLabel?: string;
+  landing?: string;
+  link?: string;
+  image?: string;
+  imageAlt?: string;
+  endsAt?: string;
+}
+
+export interface DocLine {
+  name?: string;
+  unit?: string;
+  quantity?: number | string;
+  unitPrice?: number | string;
+  total?: number | string;
+  date?: string;
+  balanceAfter?: number | string;
+}
+
+/** fn_email_doc's "doc": one document, read from its own record. */
+export interface Doc {
+  type: string;
+  title: string;
+  number: string;
+  date?: string;
+  party?: { label?: string; name?: string; phone?: string; email?: string };
+  details?: ReadonlyArray<[string, string]>;
+  lines?: ReadonlyArray<DocLine>;
+  totals?: ReadonlyArray<{ label: string; amount: number | string }>;
+  total?: number | string;
+  paid?: number | string | null;
+  balance?: number | string | null;
+  status?: string;
+  notes?: string;
+  filename?: string;
+  dueDate?: string;
+  validUntil?: string;
+  expectedDate?: string;
+  period?: string;
+  statement?: boolean;
+  opening?: number | string;
+  /** Subscription receipts. */
+  planName?: string;
+  periodEnd?: string;
+}
+
+export interface Downloads {
+  android: string;
+  windows: string;
+  linux: string;
+  /** All releases, for anything else. */
+  page: string;
+}
+
+export interface Links {
+  /** The business's website (business emails), e.g. "https://shop.example". */
+  site?: string;
+  /** The web app, e.g. "https://app.example". */
+  app?: string;
+  downloads: Downloads;
+  unsubscribe?: string;
+}
+
+export interface Ctx {
+  kind: string;
+  p: Payload;
+  doc: Doc | null;
+  brand: Brand;
+  /** The business the email is about (or the platform name). */
+  businessName: string;
+  platformName: string;
+  recipient: { name: string; first: string };
+  links: Links;
+}
+
+/** The editable words of an email. intro may hold paragraphs separated by a blank line. */
+export interface TemplateText {
+  subject: string;
+  preheader: string;
+  heading: string;
+  intro: string;
+  button?: string;
+  note?: string;
+}
+
+export interface Template {
+  text: TemplateText;
+  /** This kind's own {{variables}} (names must match email_kinds.variables). */
+  vars?: (c: Ctx) => Record<string, string>;
+  /** Fixed content after the intro: figures, tables, codes. Not editable. */
+  body?: (c: Ctx) => Block[];
+  /** Where the button goes; no link, no button. */
+  link?: (c: Ctx) => string | undefined;
+  /** Why they got it (footer). */
+  why: string;
+}

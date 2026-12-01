@@ -1,85 +1,173 @@
-// Sends the customer emails waiting in email_outbox (migration 20261218003).
-// Called every minute by pg_cron (run_email_drain) with the service key; nobody else may call it.
+// Sends the emails waiting in email_outbox (20261218003, 20261223001).
+// Called every minute by pg_cron (run_email_drain), and at once when an invitation or security
+// email is queued, with the service key; nobody else may call it.
 // Deploy: npx supabase functions deploy email-drain --no-verify-jwt
 //
-// For each claimed row: check the customer still allows it, build the email, send it (Resend,
-// then SMTP), and record the result. Failures are retried by the database with a growing wait.
+// For each claimed row: check the recipient still allows it, build the email (the business's or
+// platform's text, variables from the record), make the PDF when the kind has one, send it
+// (Resend, then SMTP) and record the result. "sent" means the provider ACCEPTED it; delivery,
+// bounces and opens come later from email-webhook. A failure the next try could fix is retried
+// by the database with a growing wait; one it can't (a bad template, a PDF that can't be drawn)
+// fails at once. An email never claims an attachment it doesn't carry.
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { contactAllowed, jsonResponse } from "../shared/cors.ts";
 import { isServiceKey } from "../shared/guard.ts";
-import { sendMail } from "../shared/mailer.ts";
-import { buildCustomerEmail, type OutboxRow } from "../shared/customerEmails.ts";
+import { type MailAttachment, sendMail } from "../shared/mailer.ts";
 import { makeUnsubscribeToken } from "../shared/unsubscribeToken.ts";
+import { type Override, renderEmail } from "../shared/email/render.ts";
+import { documentFilename, documentPdf } from "../shared/email/pdf.ts";
+import { resolveDownloads } from "../shared/email/downloads.ts";
+import { TemplateError } from "../shared/email/variables.ts";
+import type { Doc, Downloads, Links, Payload, Platform, Shop } from "../shared/email/types.ts";
 
 const BATCH = 25;
-/** Resend's free plan sends 100 a day; adverts stop at this so order emails always fit. */
+/** Resend's free plan sends 100 a day; adverts stop at this so other emails always fit. */
 const DEFAULT_PROMO_CAP = 80;
 /** Stop starting new batches after this, so one run ends before the next minute's. */
 const RUN_BUDGET_MS = 45_000;
 /** Resend allows 2 requests a second. */
 const SEND_GAP_MS = 550;
+/** Resend accepts up to 40 MB per email; documents are far smaller, so anything near this is a fault. */
+const MAX_ATTACHMENT_BYTES = 10_000_000;
+/** Kinds that show the app download links (the only ones that fetch latest.json). */
+const NEEDS_DOWNLOADS = new Set(["invitation", "business_created"]);
 
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FAILED = 500;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+// Trailing slashes: matches the "/" in "https://shop.test/", nothing in "https://shop.test".
+// https://regex101.com/?regex=%5C%2F%2B%24&testString=https%3A%2F%2Fshop.test%2F
+const trimSlash = (url: string): string => url.replace(/\/+$/, "");
 
-function siteFor(row: OutboxRow): string {
-  const host = row.payload?.shop?.host;
-  if (host) return `https://${host}`;
-  // Trailing slashes: matches the "/" in "https://shop.test/", nothing in "https://shop.test".
-  // https://regex101.com/?regex=%5C%2F%2B%24&testString=https%3A%2F%2Fshop.test%2F
-  return (Deno.env.get("PUBLIC_WEBSITE_URL") || "").replace(/\/+$/, "");
+interface OutboxRow {
+  id: string;
+  business_id: string | null;
+  kind: string;
+  purpose: string;
+  to_email: string | null;
+  to_name: string | null;
+  customer_id: string | null;
+  payload: Payload;
+}
+
+interface RenderContext {
+  override: Override | null;
+  identity: "platform" | "business";
+  attachment: "none" | "pdf";
+  platform: Platform | null;
+  shop: Shop | null;
 }
 
 type Status = "sent" | "failed" | "skipped";
-type Admin = SupabaseClient;
+
+/** How many of each outcome this run had (returned to pg_cron for the logs). */
+class Tally {
+  readonly counts: Record<Status, number> = { sent: 0, failed: 0, skipped: 0 };
+  add(status: Status): void {
+    this.counts[status] += 1;
+  }
+}
 
 interface Run {
-  admin: Admin;
+  admin: SupabaseClient;
   url: string;
   promoCap: number;
   started: number;
-  counts: Record<Status, number>;
+  tally: Tally;
 }
 
-async function mark(run: Run, id: string, status: Status, providerId: string | null, error: string | null): Promise<void> {
-  const { error: markError } = await run.admin.rpc("fn_email_mark", {
-    p_id: id, p_status: status, p_provider_id: providerId, p_error: error,
+interface Finish {
+  status: Status;
+  providerId?: string | null;
+  error?: string | null;
+  subject?: string;
+  attachment?: { filename: string; bytes: number } | null;
+  retry?: boolean;
+}
+
+async function finish(run: Run, id: string, f: Finish): Promise<void> {
+  const { error } = await run.admin.rpc("fn_email_finish", {
+    p_id: id, p_status: f.status, p_provider_id: f.providerId ?? null, p_error: f.error ?? null,
+    p_subject: f.subject ?? null, p_attachment: f.attachment ?? null, p_retry: f.retry ?? true,
   });
-  if (markError) console.error("[email-drain] couldn't record", id, markError.message);
-  run.counts[status] += 1;
+  if (error) console.error("[email-drain] couldn't record", id, error.message);
+  run.tally.add(f.status);
+}
+
+const NO_DOWNLOADS: Downloads = { android: "", windows: "", linux: "", page: "" };
+
+async function linksFor(run: Run, row: OutboxRow, ctx: RenderContext): Promise<Links> {
+  const shop = ctx.shop ?? row.payload.shop;
+  const site = shop?.host ? `https://${shop.host}` : trimSlash(Deno.env.get("PUBLIC_WEBSITE_URL") || "");
+  const app = trimSlash(ctx.platform?.appUrl || Deno.env.get("WEB_APP_URL") || "");
+  const downloads = NEEDS_DOWNLOADS.has(row.kind) ? await resolveDownloads(ctx.platform?.downloads) : NO_DOWNLOADS;
+  const unsubscribe = row.purpose === "promotion" && row.customer_id
+    ? `${run.url}/functions/v1/email-unsubscribe?t=${encodeURIComponent(await makeUnsubscribeToken(row.customer_id))}`
+    : undefined;
+  return { site: ctx.identity === "business" ? site || undefined : undefined, app: app || undefined, downloads, unsubscribe };
 }
 
 /** Sends one claimed row and records what happened. */
 async function sendOne(run: Run, row: OutboxRow): Promise<void> {
-  if (!row.to_email) return mark(run, row.id, "skipped", null, "No email address.");
+  if (!row.to_email) return finish(run, row.id, { status: "skipped", error: "No email address." });
   // The customer may have turned these off since the email was queued.
-  if (row.purpose !== "account" && !(await contactAllowed(row.business_id, null, row.to_email, row.purpose))) {
-    return mark(run, row.id, "skipped", null, "The customer turned these emails off.");
+  if (row.business_id && (row.purpose === "service" || row.purpose === "promotion") &&
+      !(await contactAllowed(row.business_id, null, row.to_email, row.purpose))) {
+    return finish(run, row.id, { status: "skipped", error: "The customer turned these emails off." });
   }
-  const site = siteFor(row);
-  if (!site) return mark(run, row.id, "failed", null, "The shop has no website address (set PUBLIC_WEBSITE_URL).");
+  const { data, error } = await run.admin.rpc("fn_email_render_context", { p_id: row.id });
+  if (error || !data) return finish(run, row.id, { status: "failed", error: `Couldn't read the email's settings: ${error?.message ?? "missing"}` });
+  const ctx = data as RenderContext;
+  const links = await linksFor(run, row, ctx);
+
+  let email;
+  try {
+    email = renderEmail({
+      kind: row.kind, identity: ctx.identity, payload: row.payload, toName: row.to_name,
+      shop: ctx.shop, platform: ctx.platform, override: ctx.override, links,
+    });
+  } catch (err) {
+    // A template problem won't fix itself: fail now, with the reason, for the Logs screen.
+    const reason = err instanceof TemplateError ? err.message : `Couldn't build the email: ${(err as Error).message}`;
+    return finish(run, row.id, { status: "failed", error: reason, retry: false });
+  }
+
+  const attachments: MailAttachment[] = [];
+  if (ctx.attachment === "pdf") {
+    const doc = row.payload.doc as Doc | undefined;
+    try {
+      if (!doc) throw new Error("the document is missing");
+      const content = documentPdf(doc, ctx.identity === "business" ? (ctx.shop ?? row.payload.shop ?? {}) : { name: ctx.platform?.name }, ctx.identity);
+      if (content.length > MAX_ATTACHMENT_BYTES) throw new Error("the PDF is too large to attach");
+      attachments.push({ filename: documentFilename(doc), content });
+    } catch (err) {
+      // Never send an email that says "attached" without the file.
+      return finish(run, row.id, { status: "failed", subject: email.subject, error: `The PDF couldn't be made: ${(err as Error).message}`, retry: false });
+    }
+  }
 
   const headers: Record<string, string> = {};
-  let unsubscribe: string | undefined;
-  if (row.purpose === "promotion" && row.customer_id) {
-    unsubscribe = `${run.url}/functions/v1/email-unsubscribe?t=${encodeURIComponent(await makeUnsubscribeToken(row.customer_id))}`;
-    headers["List-Unsubscribe"] = `<${unsubscribe}>`;
+  if (links.unsubscribe) {
+    headers["List-Unsubscribe"] = `<${links.unsubscribe}>`;
     headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
   }
-  const email = buildCustomerEmail(row, { site, unsubscribe });
   const result = await sendMail({
     to: row.to_email,
     subject: email.subject,
     html: email.html,
-    fromName: row.payload?.shop?.name,
+    text: email.text,
+    attachments,
+    fromName: email.fromName,
     kind: row.kind,
-    replyTo: row.payload?.shop?.email,
+    replyTo: email.replyTo,
     headers: Object.keys(headers).length ? headers : undefined,
     idempotencyKey: `outbox-${row.id}`,
   });
-  return mark(run, row.id, result.ok ? "sent" : "failed", result.id ?? null, result.ok ? null : result.error ?? "Not sent.");
+  const attachment = attachments[0] ? { filename: attachments[0].filename, bytes: attachments[0].content.length } : null;
+  return finish(run, row.id, result.ok
+    ? { status: "sent", providerId: result.id ?? null, subject: email.subject, attachment }
+    : { status: "failed", error: result.error ?? "Not sent.", subject: email.subject, retry: !result.notConfigured });
 }
 
 /** Claims and sends batches, one email at a time, until the queue is empty or time is up. */
@@ -90,7 +178,7 @@ async function drain(run: Run): Promise<string | null> {
   const rows = (data ?? []) as OutboxRow[];
   await rows.reduce(async (previous, row) => {
     await previous;
-    await sendOne(run, row).catch((err) => mark(run, row.id, "failed", null, (err as Error).message));
+    await sendOne(run, row).catch((err) => finish(run, row.id, { status: "failed", error: (err as Error).message }));
     await sleep(SEND_GAP_MS);
   }, Promise.resolve());
   return rows.length < BATCH ? null : drain(run);
@@ -107,12 +195,12 @@ Deno.serve(async (req) => {
     url,
     promoCap: Number(Deno.env.get("EMAIL_DAILY_PROMO_CAP")) || DEFAULT_PROMO_CAP,
     started: Date.now(),
-    counts: { sent: 0, failed: 0, skipped: 0 },
+    tally: new Tally(),
   };
   const failure = await drain(run);
   if (failure) {
     console.error("[email-drain] claim failed:", failure);
-    return jsonResponse({ error: "Could not read the email queue.", ...run.counts }, HTTP_FAILED);
+    return jsonResponse({ error: "Could not read the email queue.", ...run.tally.counts }, HTTP_FAILED);
   }
-  return jsonResponse({ ok: true, ...run.counts });
+  return jsonResponse({ ok: true, ...run.tally.counts });
 });

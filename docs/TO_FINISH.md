@@ -6,6 +6,30 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Email system: registry, outbox statuses, PDFs, Email screens, invitation downloads (2026-12-01)
+
+One email system for the platform and every business:
+- **Registry and design.** 48 email kinds in `email_kinds`, all with one design (white card, amber, 600px, plain-text copy).
+- **PDFs.** Made on the server from the saved record, for quotes, invoices, credit notes, receipts, statements, purchase orders and subscription receipts.
+- **Statuses.** Waiting, sending, accepted, delivered, opened, bounced, failed and not sent are kept apart, with Resend webhook events moving them.
+- **Screens.** Admin > Email (Templates, Automation, Logs, Settings) and Console > Email. Profile has "Work emails I get". Email buttons are on documents.
+- **Invitations.** Sent by the database, with Android, Windows (.exe) and Linux downloads.
+
+Docs: `docs/EMAIL_SYSTEM.md` (all 145 emails in the brief and what happened to each) and `docs/DECISIONS-2026-12-01-email.md`.
+
+Migration `20261223001_email_system.sql` passes on the test DB (email test 55/55, permissions 38/38). It is not on the test project or live. Uncommitted.
+
+1. Apply to the test project first: `npx supabase db push` while linked to the test project, then check that Admin > Email opens in `npm run dev`.
+2. Deploy the functions to the test project: `for f in email-drain send-email auth-otp email-admin; do npx supabase functions deploy $f; done`, then `npx supabase functions deploy email-webhook --no-verify-jwt`.
+3. On the test app, invite yourself to a branch. Within a minute an email should arrive with the code and three download buttons. Email > Logs should show it as "Accepted".
+4. **You:** Resend dashboard > Webhooks > Add endpoint: `https://<project>.supabase.co/functions/v1/email-webhook`, with events `email.delivered`, `email.delivery_delayed`, `email.bounced`, `email.complained` and `email.opened`. Copy the signing secret, then run `npx supabase secrets set RESEND_WEBHOOK_SECRET=whsec_...`. Do this once for the test project and once for live. The test invitation in Logs should then move to "Delivered".
+5. Optional: `npx supabase secrets set WEB_APP_URL=https://<app address>` (the sign-in link in emails) and `APP_MANIFEST_URL=<latest.json URL>` if the release manifest moves. Without them, the defaults in `shared/email/downloads.ts` are used.
+6. Check a document on the test app: open a quote and choose more > Email with PDF, sending it to your own address. The PDF figures should match the quote on screen.
+7. Live: `bash scripts/db-push.sh`, then `bash scripts/check-live-grants.sh`. It should print no problems.
+8. Live: deploy the same 5 functions as in step 2 (the webhook with `--no-verify-jwt`).
+9. Release the app. Until then, old apps still call `send-email` for invitations. That call now only says "queued" without sending, so the database trigger sends the one email.
+10. **You:** turn on the emails you want in Admin > Email > Automation. Sale receipts, debt reminders, purchase orders and supplier payments are off by default.
+
 ## Test environment: test database and the Denso Test app (2026-11-30)
 
 A separate test project (`alydvbkyxylthxmwsibe`, eu-west-1) and a separate app, so new features are tried without touching shops (fixes REL-01, WEB-03). Its keys are in `.env.test` (git-ignored). All migrations and `seed_quick.sql` are loaded (owner on the test DB: `Admin@123`; others in `supabase/SEED_LOGINS.md`).
@@ -15,13 +39,14 @@ A separate test project (`alydvbkyxylthxmwsibe`, eu-west-1) and a separate app, 
 - Made by `scripts/apply-channel.mjs test` in CI; icons from `scripts/make-test-icons.py`.
 
 1. [x] Load migrations and test data into the test DB. Done 2026-11-30.
-2. **You:** finish the functions on the test project (only 3 of 28 are there): run the deploy loop from the reply of 2026-11-30, logged in to the account that owns the test project. Check: `curl -s -o /dev/null -w "%{http_code}" -X OPTIONS https://alydvbkyxylthxmwsibe.supabase.co/functions/v1/chat` gives 200.
-3. **You:** test project → Project Settings → API Keys: copy the **secret** key into `.env.test` after `SUPABASE_SERVICE_ROLE_KEY=`.
-4. **You:** add the two GitHub secrets for the Test app (values from `.env.test`): `gh secret set TEST_SUPABASE_URL --body "https://alydvbkyxylthxmwsibe.supabase.co"` and `gh secret set TEST_SUPABASE_ANON_KEY` (paste the publishable key when asked).
-5. Commit and push this change to `main` (a normal live release follows; nothing in it changes the live app's behaviour).
-6. Create the test branch: `git checkout -b test && git push -u origin test`. In GitHub Actions, "Release and Deploy" should run on `test` and Telegram should say "Denso Test 1.12.N is ready".
+2. [x] Functions on the test project: all there (checked 2026-12-01). Was: finish the functions on the test project (only 3 of 28 are there): run the deploy loop from the reply of 2026-11-30, logged in to the account that owns the test project. Check: `curl -s -o /dev/null -w "%{http_code}" -X OPTIONS https://alydvbkyxylthxmwsibe.supabase.co/functions/v1/chat` gives 200.
+3. [x] Service key in `.env.test`; test DB Vault has `project_url` + `service_role_key`; test function secrets copied from live: FIREBASE_SERVICE_ACCOUNT, RESEND_API_KEY, SMTP_*, VITE_AI_NAME (2026-12-01). Telegram not copied (keep test alerts out of the live chat). Was: copy the **secret** key into `.env.test` after `SUPABASE_SERVICE_ROLE_KEY=`.
+4. [x] (set 2026-12-01) add the two GitHub secrets for the Test app (values from `.env.test`): `gh secret set TEST_SUPABASE_URL --body "https://alydvbkyxylthxmwsibe.supabase.co"` and `gh secret set TEST_SUPABASE_ANON_KEY` (paste the publishable key when asked).
+5. [x] Commit and push this change to `main` (a normal live release follows; nothing in it changes the live app's behaviour).
+6. [x] (test-v1.13.154 built 2026-12-01) Create the test branch: `git checkout -b test && git push -u origin test`. In GitHub Actions, "Release and Deploy" should run on `test` and Telegram should say "Denso Test 1.12.N is ready".
 7. **You:** install Denso Test once by hand from the pre-release at https://github.com/KIMGITO/kaykays-releases/releases (the `test-v...` one). Sign in with `admin@kaykays.test` / `Test1234!`; it should show "KayKay's Milk". It updates itself after that.
-8. **You:** test project → Authentication → URL Configuration: add the test web addresses printed by step 6 (`https://kaykays-app-test.<subdomain>.workers.dev` and the website one) to Redirect URLs, so sign-in emails link back to the test site.
+8. **You:** relink the CLI to live before any live push: `npx supabase login` (live account), then `npx supabase link --project-ref orhryivuocsjxkwbhfni`. Until then `db-push.sh`, `check-live-grants.sh` and `npm run ship` (live) stop with "not linked to the live project".
+8b. **You:** test project → Authentication → URL Configuration: add the test web addresses printed by step 6 (`https://kaykays-app-test.<subdomain>.workers.dev` and the website one) to Redirect URLs, so sign-in emails link back to the test site.
 9. **You (optional, for push notifications in Denso Test):** Firebase console → the same project → Add app → Android, package `com.kaykays.app.test`. Download the new `google-services.json` (it holds both apps) and run `gh secret set GOOGLE_SERVICES_JSON < google-services.json`. Until then the Test app builds without pushes (the run shows a warning).
 
 ## Console AI: any provider, key in the console, Test, caps; console scroll fix (2026-11-30)

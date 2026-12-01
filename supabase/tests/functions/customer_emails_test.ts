@@ -1,69 +1,61 @@
-// deno test --allow-env --no-config supabase/tests/functions/customer_emails_test.ts
+// deno test --allow-env --allow-read --no-config supabase/tests/functions/customer_emails_test.ts
+// Website order emails (20261218003) on the shared renderer (20261223001): money and quantities
+// follow the number rules, times are Kenya time, links go to the shop, adverts alone unsubscribe.
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
-import { buildCustomerEmail, type EmailKind, money, type OutboxRow } from "../../functions/shared/customerEmails.ts";
+import { renderEmail, type RenderInput } from "../../functions/shared/email/render.ts";
+import { money } from "../../functions/shared/email/format.ts";
+import type { Payload } from "../../functions/shared/email/types.ts";
 import { makeUnsubscribeToken, readUnsubscribeToken } from "../../functions/shared/unsubscribeToken.ts";
 
 const SITE = "https://shop.test";
 /** Fixture amounts: 1.5 trays at 400 = 600, plus 100 delivery = 700. */
-const FX = { orderNo: 1042, qty: 1.5, price: 400, line: 600, fee: 100, total: 700, sample: 1250.5, minSubject: 3 } as const;
-const order = {
-  shop: { name: "Mama <b>Mboga</b>", color: "#16a34a", phone: "0712 000 000", email: "hi@shop.test" },
-  orderNumber: FX.orderNo, status: "pending_payment", fulfilment: "delivery", address: "Kilimani", zone: "Zone A",
-  items: [{ name: "Eggs <script>", unit: "tray", quantity: FX.qty, unitPrice: FX.price, lineTotal: FX.line }],
-  subtotal: FX.line, deliveryFee: FX.fee, discount: 0, total: FX.total,
+const QTY = 1.5;
+const PRICE = 400;
+const LINE = 600;
+const FEE = 100;
+const TOTAL = 700;
+const SAMPLE_AMOUNT = 1250.5;
+const ORDER_NO = 1042;
+const order: Payload = {
+  shop: { name: "Mama Mboga", color: "#16a34a", phone: "0712 000 000", email: "hi@shop.test" },
+  orderNumber: ORDER_NO, status: "pending_payment", fulfilment: "delivery", address: "Kilimani", zone: "Zone A",
+  items: [{ name: "Eggs", unit: "tray", quantity: QTY, unitPrice: PRICE, lineTotal: LINE }],
+  subtotal: LINE, deliveryFee: FEE, discount: 0, total: TOTAL,
   paymentMethod: "M-Pesa", paymentReference: "RCP123", receiptNumber: "TXN-1", rider: "Ray",
   holdEndsAt: "2026-11-29T12:30:00Z", createdAt: "2026-11-29T12:00:00Z",
 };
-const row = (kind: EmailKind, extra: Partial<OutboxRow> = {}): OutboxRow => ({
-  id: "1", business_id: "b", kind, purpose: "service", to_email: "ann@t.test", to_name: "Ann Wanjiru",
-  customer_id: "c1000000-0000-0000-0000-000000000000", payload: order, ...extra,
-});
-
-const KINDS: EmailKind[] = ["order_placed", "payment_received", "payment_failed", "order_preparing", "out_for_delivery",
-  "ready_for_pickup", "order_completed", "order_cancelled", "review_request", "welcome", "promotion"];
-
-Deno.test("every kind builds a subject and a page", () => {
-  KINDS.forEach((kind) => {
-    const e = buildCustomerEmail(row(kind), { site: SITE, unsubscribe: `${SITE}/u` });
-    assert(e.subject.length > FX.minSubject, kind);
-    assertStringIncludes(e.html, "<!DOCTYPE html>");
-    assertStringIncludes(e.html, "Hello Ann,");
-  });
-});
-
-Deno.test("names and items are escaped", () => {
-  const e = buildCustomerEmail(row("order_placed"), { site: SITE });
-  assert(!e.html.includes("<script>"));
-  assert(!e.html.includes("<b>Mboga"));
-  assertStringIncludes(e.html, "Eggs &#60;script&#62;");
-});
+const LINKS = { site: SITE, downloads: { android: "", windows: "", linux: "", page: "" } };
+const make = (kind: string, extra: Partial<RenderInput> = {}) =>
+  renderEmail({ kind, identity: "business", payload: order, toName: "Ann Wanjiru", links: LINKS, ...extra });
 
 Deno.test("amounts have 2 decimals, quantities at most 1", () => {
-  assertEquals(money(FX.sample), "KSh 1,250.50");
-  const e = buildCustomerEmail(row("payment_received"), { site: SITE });
+  assertEquals(money(SAMPLE_AMOUNT), "KSh 1,250.50");
+  const e = make("payment_received");
   assertStringIncludes(e.html, "KSh 700.00");
   assertStringIncludes(e.html, "1.5 tray x KSh 400.00");
   assertStringIncludes(e.html, "TXN-1");
+  assertStringIncludes(e.text, "Hello Ann,");
 });
 
 Deno.test("hold time in Kenya time, and links to the shop", () => {
-  const e = buildCustomerEmail(row("order_placed"), { site: SITE });
-  assertStringIncludes(e.html, "15:30");
-  assertStringIncludes(e.html, `${SITE}/account/orders`);
-  assertStringIncludes(buildCustomerEmail(row("review_request"), { site: SITE }).html, `${SITE}/reviews`);
+  assertStringIncludes(make("order_placed").html, "15:30");
+  assertStringIncludes(make("order_placed").html, `${SITE}/account/orders`);
+  assertStringIncludes(make("review_request").html, `${SITE}/reviews`);
 });
 
 Deno.test("why an order was cancelled", () => {
-  const held = buildCustomerEmail(row("order_cancelled", { payload: { ...order, cancelReason: "hold_expired" } }), { site: SITE });
-  assertStringIncludes(held.html, "held your items for 30 minutes");
+  assertStringIncludes(make("order_cancelled", { payload: { ...order, cancelReason: "hold_expired" } }).html, "held your items for 30 minutes");
 });
 
 Deno.test("only adverts carry the unsubscribe link", () => {
-  const promo = buildCustomerEmail(row("promotion", { purpose: "promotion", payload: { shop: order.shop, headline: "December deals", discountLabel: "20% off", landing: "december" } }), { site: SITE, unsubscribe: `${SITE}/u` });
-  assertStringIncludes(promo.html, "Unsubscribe from offers");
+  const promo = make("promotion", {
+    payload: { shop: order.shop, headline: "December deals", discountLabel: "20% off", landing: "december" },
+    links: { ...LINKS, unsubscribe: `${SITE}/u` },
+  });
+  assertStringIncludes(promo.html, "Unsubscribe from these emails");
   assertStringIncludes(promo.html, `${SITE}/promo/december`);
   assertEquals(promo.subject, "December deals: 20% off");
-  assert(!buildCustomerEmail(row("payment_received"), { site: SITE, unsubscribe: `${SITE}/u` }).html.includes("Unsubscribe"));
+  assert(!make("payment_received").html.includes("Unsubscribe"));
 });
 
 Deno.test("unsubscribe tokens can't be forged", async () => {

@@ -3,7 +3,6 @@
 // deliveries and statement (20261119003_supplier_portal.sql). Every call is checked in the
 // database against their supplier account; nothing here can reach staff data.
 import { getSupabase } from './supabaseClient';
-import { EmailService } from './emailService';
 
 export interface SupplierAccount {
   accountId: string;
@@ -92,16 +91,11 @@ export const loadSupplierAccess = (supplierId: string) => call<SupplierAccess>('
 export const removeSupplierAccess = (ids: { accountId?: string; invitationId?: string }) =>
   call<void>('remove_supplier_access', { p_account_id: ids.accountId ?? null, p_invitation_id: ids.invitationId ?? null });
 
-/** Invites someone at a supplier and emails them the code. Returns the code (shown, in case the email is slow). */
-export async function inviteSupplierUser(supplierId: string, name: string, email: string, businessName: string): Promise<string> {
+/** Invites someone at a supplier. The database queues the email with the code when the invitation
+ *  is saved; the code is returned too, to show in case the email is slow. */
+export async function inviteSupplierUser(supplierId: string, name: string, email: string): Promise<string> {
   const r = await call<{ id: string; code: string; supplierName: string }>('invite_supplier_user', {
     p_supplier_id: supplierId, p_name: name, p_email: email,
   });
-  try {
-    await EmailService.sendInvitation(email.trim(), r.code, name.trim() || r.supplierName, businessName, 'Supplier',
-      `Sign in to see the orders ${businessName} places with ${r.supplierName}, send your prices and follow your payments.`);
-  } catch {
-    // The code still works; staff can share it by WhatsApp or SMS.
-  }
   return r.code;
 }

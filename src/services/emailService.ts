@@ -33,26 +33,6 @@ export class EmailService {
   }
 
   /**
-   * Dispatches an invitation email to a new team member
-   */
-  public static async sendInvitation(
-    to: string,
-    code: string,
-    name: string,
-    businessName: string,
-    role: string,
-    optionalMessage?: string
-  ) {
-    return this.sendEmail("invitation", to, {
-      code,
-      name,
-      businessName,
-      role,
-      optionalMessage
-    });
-  }
-
-  /**
    * Dispatches a custom AI demand warning or optimization report
    */
   public static async sendAiInsight(to: string, name: string, insightText: string, confidenceScore: number) {

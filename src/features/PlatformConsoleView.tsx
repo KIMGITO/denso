@@ -9,7 +9,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity, ArrowLeft, Bot, Info, Building2, CheckCircle2, ClipboardList, Coins, ExternalLink, Home, LayoutGrid,
-  LifeBuoy, LogOut, Moon, Plus, Receipt, Settings2, Sun, Tags, Wallet, XCircle,
+  LifeBuoy, LogOut, Mail, Moon, Plus, Receipt, Settings2, Sun, Tags, Wallet, XCircle,
 } from 'lucide-react';
 import { getSupabase } from '../services/supabaseClient';
 import { useAuthStore } from '../stores/authStore';
@@ -28,11 +28,12 @@ import { openAsSupport } from '../utils/supportAccess';
 import { CYCLE_TEXT, StatusPill, btnMain, btnQuiet, btnDanger, btnStop, card, day, num, useCall, when, ActionBar, ConfirmButton, Note, Tabs, StorageUsage, actionTone, TONE_DOT } from './console/common';
 import AboutView from './AboutView';
 import ConsoleHome from './console/ConsoleHome';
+import { EmailWorkspace } from './email/EmailView';
 import { AiSection, CompanyAi } from './console/ConsoleAi';
 import { ModuleRequests, SupportMessages } from './console/ConsoleInbox';
 import ConsoleMoney, { CompanyPayments, RecordPaymentSheet, RunningCostsSection } from './console/ConsoleMoney';
 
-type Section = 'home' | 'requests' | 'modules' | 'messages' | 'companies' | 'money' | 'support' | 'plans' | 'costs' | 'running_costs' | 'settings' | 'ai' | 'activity' | 'about';
+type Section = 'home' | 'requests' | 'modules' | 'messages' | 'companies' | 'money' | 'support' | 'plans' | 'costs' | 'running_costs' | 'settings' | 'email' | 'ai' | 'activity' | 'about';
 
 const SECTIONS: NavSection<Section>[] = [
   { id: 'home', group: 'Platform', label: 'Home', description: 'Money, growth, break-even, use', icon: Home, keywords: 'overview charts statistics' },
@@ -46,6 +47,7 @@ const SECTIONS: NavSection<Section>[] = [
   { id: 'running_costs', group: 'Prices', label: 'Our running costs', description: 'What the platform costs us; break-even', icon: Receipt, keywords: 'expenses break even supabase' },
   { id: 'costs', group: 'Prices', label: 'Costs paid to others', description: 'Estimates the plan page shows', icon: Coins, keywords: 'safaricom sms card domain' },
   { id: 'settings', group: 'Setup', label: 'Platform settings', description: 'Name, domain, trial, VAT, terms', icon: Settings2, keywords: 'domain trial vat terms app url' },
+  { id: 'email', group: 'Setup', label: 'Email', description: 'Platform emails, sending and logs', icon: Mail, keywords: 'email template invitation resend bounce log' },
   { id: 'ai', group: 'Setup', label: 'AI', description: 'Provider and model for every company', icon: Bot },
   { id: 'activity', group: 'Setup', label: 'Activity', description: 'What platform admins changed', icon: Activity, keywords: 'audit log' },
   { id: 'about', group: 'Setup', label: 'About this app', description: 'Version and app updates', icon: Info, keywords: 'update version upgrade install download release' },
@@ -1121,6 +1123,7 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose 
       case 'plans': return <PlansSection plans={plans} modules={modules} reload={loadCatalogue} />;
       case 'costs': return <CostsSection modules={modules} />;
       case 'settings': return <SettingsSection />;
+      case 'email': return <EmailWorkspace businessId={null} canEdit embedded />;
       case 'ai': return <AiSection />;
       case 'activity': return <ActivitySection />;
       case 'about': return <AboutView />;

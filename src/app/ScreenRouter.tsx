@@ -25,6 +25,7 @@ import ProductionBOMView from '../features/ProductionBOMView';
 import OnlineStoreView from '../features/OnlineStoreView';
 import WebsiteView from '../features/website/WebsiteView';
 import MarketingView from '../features/marketing/MarketingView';
+import EmailView from '../features/email/EmailView';
 import RiderDeliveriesView from '../features/RiderDeliveriesView';
 import RegularOrdersView from '../features/RegularOrdersView';
 import PettyCashView from '../features/PettyCashView';
@@ -38,7 +39,7 @@ import PromotionsView from '../features/PromotionsView';
 import SecurityGuard from '../components/SecurityGuard';
 import { motion, AnimatePresence } from 'motion/react';
 import { ErrorBoundary } from '../components/ErrorBoundary';
-import { MONEY_PERMISSIONS, BUYING_PERMISSIONS, FINANCE_PERMISSIONS, PROMPT_PERMISSIONS, TRANSFER_PERMISSIONS, STOCK_REPORT_PERMISSIONS, PROMOTION_PERMISSIONS, MARKETING_PERMISSIONS, REGULAR_ORDER_PERMISSIONS, SCREEN_MOTION } from './navConfig';
+import { MONEY_PERMISSIONS, BUYING_PERMISSIONS, FINANCE_PERMISSIONS, PROMPT_PERMISSIONS, TRANSFER_PERMISSIONS, STOCK_REPORT_PERMISSIONS, PROMOTION_PERMISSIONS, MARKETING_PERMISSIONS, REGULAR_ORDER_PERMISSIONS, EMAIL_PERMISSIONS, SCREEN_MOTION } from './navConfig';
 
 
 export function ScreenRouter({
@@ -391,6 +392,13 @@ export function ScreenRouter({
             >
               <SecurityGuard permission="bom.view">
                 <ProductionBOMView />
+              </SecurityGuard>
+            </motion.div>
+          )}
+          {activeTab === 'email' && (
+            <motion.div key="email-view" {...SCREEN_MOTION} className="absolute inset-0">
+              <SecurityGuard permission={EMAIL_PERMISSIONS as any}>
+                <EmailView />
               </SecurityGuard>
             </motion.div>
           )}

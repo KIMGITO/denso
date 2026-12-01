@@ -14,29 +14,38 @@ const PROVIDER_TIMEOUT_MS = 15000;
 const FALLBACK_SENDER = "noreply@kaykays.com";
 
 /** The mailbox (part before the @) each kind of email comes from. Any name works on a verified domain. */
-export const MAILBOX_FOR_KIND: Readonly<Record<string, string>> = {
-  order_placed: "orders",
-  order_preparing: "orders",
-  out_for_delivery: "orders",
-  ready_for_pickup: "orders",
-  order_completed: "orders",
-  order_cancelled: "orders",
-  payment_received: "payments",
-  payment_failed: "payments",
-  review_request: "feedback",
-  welcome: "welcome",
-  promotion: "offers",
-  verification_code: "accounts",
-  signup: "accounts",
-  password_reset: "accounts",
-  invitation: "team",
-  customer_message: "messages",
+const MAILBOX_GROUPS: Readonly<Record<string, ReadonlyArray<string>>> = {
+  orders: ["order_placed", "order_preparing", "out_for_delivery", "ready_for_pickup", "order_completed", "order_cancelled", "sales_order_sent"],
+  payments: ["payment_received", "payment_failed", "sale_receipt", "debt_payment_received", "debt_reminder", "supplier_payment_sent"],
+  billing: ["quote_sent", "sales_invoice_sent", "debt_invoice_sent", "credit_note_sent", "customer_statement", "subscription_payment_received",
+            "subscription_plan_changed", "subscription_renewal_reminder", "subscription_expired", "trial_ending", "subscription_suspended",
+            "subscription_reactivated"],
+  purchasing: ["purchase_order", "purchase_approval_requested", "purchase_approved", "purchase_rejected"],
+  alerts: ["low_stock_digest", "unclaimed_payments_digest"],
+  feedback: ["review_request"],
+  welcome: ["welcome", "business_created"],
+  offers: ["promotion"],
+  accounts: ["verification_code", "signup", "password_reset", "account_created"],
+  security: ["password_changed", "email_changed", "new_device_login", "role_changed", "member_removed"],
+  team: ["invitation", "invitation_accepted", "invitation_revoked", "member_joined"],
+  messages: ["customer_message"],
 };
+export const MAILBOX_FOR_KIND: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(MAILBOX_GROUPS).flatMap(([mailbox, kinds]) => kinds.map((kind) => [kind, mailbox])),
+);
+
+export interface MailAttachment {
+  filename: string;
+  content: Uint8Array;
+}
 
 export interface MailMessage {
   to: string;
   subject: string;
   html: string;
+  /** The plain-text part (mail apps that don't show HTML, and spam filters, read it). */
+  text?: string;
+  attachments?: ReadonlyArray<MailAttachment>;
   /** Shown as the sender's name, e.g. the shop's name. */
   fromName?: string;
   /** What the email is about (an outbox kind or a send-email type); picks the mailbox. */
@@ -87,6 +96,14 @@ function fromHeader(name: string | undefined, kind: string | undefined): string 
   return `"${clean}" <${address}>`;
 }
 
+/** Bytes as base64, in chunks so large files don't overflow the call stack. */
+const B64_CHUNK = 0x8000;
+function toBase64(bytes: Uint8Array): string {
+  const parts = Array.from({ length: Math.ceil(bytes.length / B64_CHUNK) }, (_, i) =>
+    String.fromCharCode(...bytes.subarray(i * B64_CHUNK, (i + 1) * B64_CHUNK)));
+  return btoa(parts.join(""));
+}
+
 export async function sendMail(msg: MailMessage): Promise<MailResult> {
   const resendKey = Deno.env.get("RESEND_API_KEY") || "";
   const smtpHost = Deno.env.get("SMTP_HOST") || "";
@@ -115,6 +132,10 @@ export async function sendMail(msg: MailMessage): Promise<MailResult> {
           to: [msg.to],
           subject: msg.subject,
           html: msg.html,
+          ...(msg.text ? { text: msg.text } : {}),
+          ...(msg.attachments?.length
+            ? { attachments: msg.attachments.map((a) => ({ filename: a.filename, content: toBase64(a.content) })) }
+            : {}),
           ...(msg.replyTo ? { reply_to: msg.replyTo } : {}),
           ...(msg.headers ? { headers: msg.headers } : {}),
         }),
@@ -143,6 +164,8 @@ export async function sendMail(msg: MailMessage): Promise<MailResult> {
         to: msg.to,
         subject: msg.subject,
         html: msg.html,
+        text: msg.text,
+        attachments: msg.attachments?.map((a) => ({ filename: a.filename, content: a.content })),
         replyTo: msg.replyTo,
         headers: msg.headers,
       });

@@ -112,7 +112,7 @@ export async function issueInvoice(args: {
   const row = Array.isArray(data) ? data[0] : data;
   if (!row?.invoice_no) throw new Error("The server did not return an invoice number.");
   // The stored copy gets its number back from the row when it is listed (listInvoices).
-  return { ...doc, number: row.number, invoiceNo: row.invoice_no };
+  return { ...doc, number: row.number, invoiceNo: row.invoice_no, recordId: row.id };
 }
 
 export interface IssuedInvoice {
@@ -150,7 +150,7 @@ export async function listInvoices(customerId: string): Promise<IssuedInvoice[]>
     balanceDue: Number(r.balance_due) || 0,
     createdBy: r.created_by || undefined,
     archivedAt: r.archived_at || null,
-    document: { ...(r.document as InvoiceDocument), number: r.number, invoiceNo: r.invoice_no },
+    document: { ...(r.document as InvoiceDocument), number: r.number, invoiceNo: r.invoice_no, recordId: r.id },
   }));
 }
 

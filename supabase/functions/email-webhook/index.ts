@@ -1,0 +1,74 @@
+// Resend's delivery reports: delivered, delayed, bounced, marked as spam, opened, clicked.
+// Only these move an email past "sent" (accepted by the provider); nothing is called delivered
+// or opened unless Resend says so. A bounce or spam report blocks the address from then on.
+// Deploy: npx supabase functions deploy email-webhook --no-verify-jwt
+// Resend dashboard -> Webhooks -> add https://<project>.supabase.co/functions/v1/email-webhook
+// with the email.* events; put its signing secret in RESEND_WEBHOOK_SECRET (whsec_...).
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { jsonResponse } from "../shared/cors.ts";
+import { BodyTooLarge, MAX_CALLBACK_BYTES, readText, safeEqual, tooLarge } from "../shared/guard.ts";
+
+const HTTP_UNAUTHORIZED = 401;
+const HTTP_NOT_ALLOWED = 405;
+const HTTP_FAILED = 500;
+/** Reports older than this are refused (replays). */
+const TOLERANCE_S = 300;
+const MS_PER_S = 1000;
+const SECRET_PREFIX = "whsec_";
+
+interface ResendEvent {
+  type?: string;
+  created_at?: string;
+  data?: { email_id?: string; bounce?: { message?: string; type?: string }; click?: { link?: string } };
+}
+
+function fromBase64(value: string): Uint8Array<ArrayBuffer> {
+  return Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
+}
+
+/** Svix signature: base64 HMAC-SHA256 of "id.timestamp.body" with the decoded secret. */
+async function verified(req: Request, body: string): Promise<boolean> {
+  const secret = Deno.env.get("RESEND_WEBHOOK_SECRET") ?? "";
+  const id = req.headers.get("svix-id") ?? "";
+  const timestamp = req.headers.get("svix-timestamp") ?? "";
+  const signatures = req.headers.get("svix-signature") ?? "";
+  if (!secret.startsWith(SECRET_PREFIX) || !id || !timestamp || !signatures) return false;
+  if (Math.abs(Date.now() / MS_PER_S - Number(timestamp)) > TOLERANCE_S) return false;
+  const key = await crypto.subtle.importKey("raw", fromBase64(secret.slice(SECRET_PREFIX.length)),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${id}.${timestamp}.${body}`)));
+  const expected = btoa(String.fromCharCode(...mac));
+  // "v1,<sig> v1,<sig2>": any one matching is enough (secrets can be rotated).
+  return signatures.split(" ").map((s) => s.split(",")[1] ?? "").some((sig) => safeEqual(sig, expected));
+}
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return jsonResponse({ error: "Not allowed." }, HTTP_NOT_ALLOWED);
+  let body: string;
+  try {
+    body = await readText(req, MAX_CALLBACK_BYTES);
+  } catch (err) {
+    if (err instanceof BodyTooLarge) return tooLarge();
+    throw err;
+  }
+  if (!(await verified(req, body))) return jsonResponse({ error: "Not allowed." }, HTTP_UNAUTHORIZED);
+
+  const event = JSON.parse(body) as ResendEvent;
+  const providerId = event.data?.email_id;
+  if (!providerId || !event.type) return jsonResponse({ ok: true, ignored: true });
+  const detail = event.data?.bounce?.message ?? event.data?.bounce?.type ?? event.data?.click?.link ?? null;
+
+  const admin = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "", {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data, error } = await admin.rpc("fn_email_provider_event", {
+    p_provider_id: providerId, p_event: event.type, p_event_id: req.headers.get("svix-id"),
+    p_at: event.created_at ?? new Date().toISOString(), p_detail: detail,
+  });
+  if (error) {
+    console.error("[email-webhook]", error.message);
+    // Resend retries on a failure, so a database hiccup isn't lost.
+    return jsonResponse({ error: "Not recorded." }, HTTP_FAILED);
+  }
+  return jsonResponse({ ok: true, result: data });
+});

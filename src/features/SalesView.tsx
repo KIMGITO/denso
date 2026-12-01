@@ -6,7 +6,7 @@ import { useOverlay } from "../hooks/useOverlay";
 import { useUiStore } from "../stores/uiStore";
 import { useAppStore } from "../stores/appStore";
 import { Transaction } from "../types";
-import { ReceiptText, FileText, ShieldAlert, ChevronDown, ChevronUp, Undo2, History, X, Pencil } from "lucide-react";
+import { ReceiptText, FileText, ShieldAlert, ChevronDown, ChevronUp, Undo2, History, X, Pencil, Mail } from "lucide-react";
 import { SheetLayer } from "../components/shared/SheetLayer";
 import { listSaleEdits, describeChanges, describeAction, type AuditEntry } from "../services/operations";
 import { hasRolePermission } from "../utils/permissions";
@@ -16,11 +16,13 @@ import { titleCase } from "../utils/stringUtils";
 import { ReceiptSheet } from "../components/receipts/ReceiptSheet";
 import { SwipeRow } from "../components/shared/SwipeRow";
 import { useBusinessStore } from "../stores/businessStore";
+import { useCustomerStore } from "../stores/customerStore";
 import { RefundSheet } from "../components/sales/RefundSheet";
 import { loadSaleCreditNotes, REFUND_EVENT } from "../services/salesDocs";
 import { Tabs } from "../components/TabOptions";
 import QuotesPanel from "../components/sales/QuotesPanel";
 import { CopyRef } from "../components/shared/CopyRef";
+import { EmailDocumentSheet } from "../components/EmailDocumentSheet";
 
 interface DaySection {
   key: string; // "today", "yesterday" or the day as YYYY-MM-DD
@@ -94,7 +96,8 @@ export default function SalesView() {
   // Edit = take the whole sale back, then redo it in the till (RefundSheet in edit mode).
   const [refundMode, setRefundMode] = useState<'refund' | 'edit'>('refund');
   const startRefund = (tx: Transaction, mode: 'refund' | 'edit') => { setRefundMode(mode); setRefunding(tx); };
-  const [refunds, setRefunds] = useState<Map<string, { number: string; total: number; edit: boolean }[]>>(new Map());
+  const [refunds, setRefunds] = useState<Map<string, { id: string; number: string; total: number; edit: boolean }[]>>(new Map());
+  const [emailingNote, setEmailingNote] = useState<{ id: string; number: string; customerId?: string | null } | null>(null);
   const loadRefunds = React.useCallback(() => {
     if (!businessId) return;
     loadSaleCreditNotes(businessId).then(setRefunds).catch(() => undefined);
@@ -247,6 +250,8 @@ export default function SalesView() {
           { label: 'Open receipt (print or share)', icon: <ReceiptText size={16} />, onClick: () => handleSelectTx(tx) },
           { label: 'Edit sale (redo in the till)', icon: <Pencil size={16} />, hidden: !canRefund(tx), onClick: () => startRefund(tx, 'edit') },
           { label: 'Refund (credit note)', icon: <Undo2 size={16} />, hidden: !canRefund(tx), onClick: () => startRefund(tx, 'refund') },
+          ...(hasRolePermission(role, "invoices.manage") ? (refunds.get(tx.id) || []).filter((r) => !r.edit).map((r) => (
+            { label: `Email credit note ${r.number}`, icon: <Mail size={16} />, onClick: () => setEmailingNote({ id: r.id, number: r.number, customerId: tx.customerId }) })) : []),
           { label: `Changes made to this sale (${edits.get(tx.id)?.length ?? 0})`, icon: <History size={16} />, hidden: !edits.get(tx.id)?.length, onClick: () => setEditsOf(tx) },
         ]}
         className="rounded-2xl border border-app-border shadow-2xs hover:border-amber-500 transition animate-fadeIn"
@@ -404,6 +409,11 @@ export default function SalesView() {
         onRefund={selectedTx && canRefund(selectedTx) ? () => { startRefund(selectedTx, 'refund'); setSelectedTx(null); } : undefined}
         onEdit={selectedTx && canRefund(selectedTx) ? () => { startRefund(selectedTx, 'edit'); setSelectedTx(null); } : undefined}
       />
+      {emailingNote && (
+        <EmailDocumentSheet type="credit_note" id={emailingNote.id} title={`credit note ${emailingNote.number}`}
+          defaultTo={useCustomerStore.getState().customers.find((c) => c.id === emailingNote.customerId)?.email}
+          onClose={() => setEmailingNote(null)} />
+      )}
       {refunding && <RefundSheet transactionId={refunding.id} mode={refundMode} onClose={() => setRefunding(null)} onDone={() => loadRefunds()} />}
       {editsOf && (
         <SaleEditsSheet sale={editsOf} entries={edits.get(editsOf.id) ?? []} onClose={() => setEditsOf(null)} />

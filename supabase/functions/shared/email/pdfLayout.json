@@ -1,0 +1,15 @@
+{
+  "page": { "width": 210, "height": 297, "margin": 18, "bottom": 22, "footerFromBottom": 8 },
+  "size": { "title": 20, "name": 14, "body": 10, "small": 8.5, "figure": 13 },
+  "gap": { "line": 5, "row": 7, "block": 9, "rule": 0.3, "accent": 1.6, "inset": 2, "headerLines": 3, "nameWidthCut": 36, "detailLabelOffset": 18 },
+  "col": { "detailsRight": 128, "labelsRight": 151 },
+  "lineHeight": 4.4,
+  "color": {
+    "ink": [22, 25, 29],
+    "muted": [107, 114, 128],
+    "rule": [228, 230, 234],
+    "wash": [247, 248, 250],
+    "good": [6, 118, 71],
+    "warn": [180, 35, 24]
+  }
+}
