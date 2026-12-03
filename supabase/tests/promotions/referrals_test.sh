@@ -139,10 +139,10 @@ has "website: no phone numbers of others" "$(echo $MY | grep -c 0722)" "0"
 has "website: invited count (Mo + Lou waiting)" "$MY" '"invited": 2'
 
 echo "--- dashboard"
-D=$(as mgr "select referral_dashboard('$B1', current_date - 1, current_date)")
+D=$(as mgr "select referral_dashboard('$B1', (now() AT TIME ZONE 'Africa/Nairobi')::date - 1, (now() AT TIME ZONE 'Africa/Nairobi')::date)")
 has "dashboard: costs include wallet" "$D" '"wallet": 230'
 has "dashboard: top referrers" "$D" '"topReferrers"'
-has "cashier can't see dashboard" "$(as cash "select referral_dashboard('$B1', current_date, current_date)")" "permission"
+has "cashier can't see dashboard" "$(as cash "select referral_dashboard('$B1', (now() AT TIME ZONE 'Africa/Nairobi')::date, (now() AT TIME ZONE 'Africa/Nairobi')::date)")" "permission"
 eq  "books still balance at the end" "$(sql "select sum(debit)-sum(credit) from acc_lines where business_id='$B1'")" "0.00"
 eq  "no posting errors at the end" "$(sql "select count(*) from acc_post_errors where business_id='$B1'")" "0"
 echo; echo "$PASS passed, $FAIL failed"; [ $FAIL -eq 0 ]

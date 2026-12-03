@@ -20,7 +20,7 @@ echo "--- permissions"
 has "rider can't create"  "$(as rider "select save_promotion('$B1', NULL, '{\"name\":\"X\",\"promoType\":\"percentage\",\"value\":5}')")" "permission"
 has "cashier can't create" "$(as cash "select save_promotion('$B1', NULL, '{\"name\":\"X\",\"promoType\":\"percentage\",\"value\":5}')")" "permission"
 has "rider can't apply"   "$(as rider "select promo_check('$B1','X',NULL,'[]',0)")" "permission"
-has "cashier can't see dashboard" "$(as cash "select promotion_dashboard('$B1', current_date, current_date)")" "permission"
+has "cashier can't see dashboard" "$(as cash "select promotion_dashboard('$B1', (now() AT TIME ZONE 'Africa/Nairobi')::date, (now() AT TIME ZONE 'Africa/Nairobi')::date)")" "permission"
 eq  "cashier can't read redemptions (RLS)" "$(as cash "select count(*) from promotion_redemptions")" "0"
 has "cashier can't write promotions directly (RLS)" "$(as cash "insert into website_promo_codes (business_id, code, kind, value) values ('$B1','HACK','amount',1000)")" "row-level security"
 
@@ -130,7 +130,7 @@ ok  "switch off" "$(as mgr "select set_promotion_status(id,'deactivate') from we
 has "inactive refused" "$(check SPEND1000 "$CART")" "switched off"
 ok  "archive" "$(as mgr "select set_promotion_status(id,'archive') from website_promo_codes where code='OLD5'")"
 has "archived refused" "$(check OLD5 "$CART")" "archived"
-D=$(as mgr "select promotion_dashboard('$B1', current_date, current_date)")
+D=$(as mgr "select promotion_dashboard('$B1', (now() AT TIME ZONE 'Africa/Nairobi')::date, (now() AT TIME ZONE 'Africa/Nairobi')::date)")
 eq  "dashboard: uses (MILK10 + VIP; refunded SAVE100 left out)" "$(echo $D | python3 -c "import json,sys;print(json.load(sys.stdin)['totals']['redemptions'])")" "2"
 eq  "dashboard: discount total" "$(echo $D | num "d['totals']['discount']")" "70.00"
 eq  "dashboard: gross vs net" "$(echo $D | num "(d['totals']['grossSales'],d['totals']['netSales'])")" "500.00 430.00"
