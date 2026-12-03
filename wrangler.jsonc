@@ -19,11 +19,13 @@
   "preview_urls": true,
   "observability": { "enabled": true },
 
-  // app.interlockingblockbuilders.co.ke, and <business>-app.interlockingblockbuilders.co.ke
-  // (the app locks to that business, src/utils/tenantHost.ts). One level deep, so the free
+  // app.denso.co.ke, and <business>-app.denso.co.ke (the app locks to that business,
+  // src/utils/tenantHost.ts). The old interlockingblockbuilders.co.ke addresses still answer. One level deep, so the free
   // certificate covers it. The website Worker also forwards *-app addresses here (APP binding).
   // Routes are applied by `wrangler triggers deploy` (scripts/deploy-web.sh step 5).
   "routes": [
+    { "pattern": "app.denso.co.ke", "custom_domain": true },
+    { "pattern": "*-app.denso.co.ke/*", "zone_name": "denso.co.ke" },
     { "pattern": "app.interlockingblockbuilders.co.ke", "custom_domain": true },
     { "pattern": "*-app.interlockingblockbuilders.co.ke/*", "zone_name": "interlockingblockbuilders.co.ke" }
   ]
