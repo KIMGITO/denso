@@ -176,3 +176,12 @@ export function readableIds(text: string | null | undefined): string {
     .replace(/order #?([0-9a-f]{8}[0-9a-f-]{28})/gi, (_m, id: string) => `receipt ${formatReceiptNumber(id)}`)
     .replace(UUID_RE, (id) => getShortId(id));
 }
+
+/**
+ * Text written by the database (journal memos, expense descriptions, search subtitles) keeps its
+ * " · " separator, because applied migrations are never edited. The screens don't show the dot:
+ * it becomes the same spacing the app uses everywhere else.
+ */
+export function dbText<T extends string | null | undefined>(s: T): T {
+  return (typeof s === 'string' ? s.replace(/\s*·\s*/g, '   ') : s) as T;
+}

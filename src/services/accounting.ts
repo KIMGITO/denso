@@ -1,3 +1,4 @@
+import { dbText } from '../utils/stringUtils';
 // Accounting: the double-entry books the database keeps from sales, expenses, petty cash,
 // customer payments, purchases, supplier payments and stock losses
 // (supabase/migrations/20261116003_accounting.sql). This file calls those functions and
@@ -126,14 +127,14 @@ function toEntry(r: any): JournalEntry {
     id: r.id,
     no: n(r.no),
     date: r.date,
-    memo: r.memo || '',
+    memo: dbText(r.memo || ''),
     source: r.source ?? null,
     sourceId: r.sourceId ?? null,
     reversalOf: r.reversalOf ?? null,
     reversed: !!r.reversed,
     by: r.by || '',
     at: r.at,
-    lines: (r.lines || []).map((l: any) => ({ ...l, debit: n(l.debit), credit: n(l.credit) })),
+    lines: (r.lines || []).map((l: any) => ({ ...l, memo: dbText(l.memo), debit: n(l.debit), credit: n(l.credit) })),
   };
 }
 
@@ -192,7 +193,7 @@ export async function loadLedger(accountId: string, start: string, end: string, 
   return {
     opening: n(r.opening),
     total: n(r.total),
-    lines: (r.lines || []).map((l: any): LedgerLine => ({ ...l, no: n(l.no), debit: n(l.debit), credit: n(l.credit), balance: n(l.balance) })),
+    lines: (r.lines || []).map((l: any): LedgerLine => ({ ...l, memo: dbText(l.memo), no: n(l.no), debit: n(l.debit), credit: n(l.credit), balance: n(l.balance) })),
   };
 }
 

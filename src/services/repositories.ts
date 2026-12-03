@@ -5,7 +5,7 @@
 import { AppError } from "../utils/userError";
 import { getSupabase } from "./supabaseClient";
 import { toUuid } from "../utils/idUtils";
-import { customerName } from "../utils/stringUtils";
+import { customerName, dbText } from "../utils/stringUtils";
 import { OPEN_TILL_STATUSES } from "../types";
 import { Product, Transaction, Customer, Expense, ExpenseCategory, InventoryAdjustment, Payment, TillPayment, TillSaleCandidate, TillPaymentEvent, TillAllocation, StkException, MpesaPrompt, PaymentPrompt, PromptProvider } from "../types";
 import { useBusinessStore } from "../stores/businessStore";
@@ -744,7 +744,7 @@ export class ExpenseRepository {
       id: e.id,
       amount: Number(e.amount),
       category: e.category,
-      description: e.description || "",
+      description: dbText(e.description || ""),
       date: e.date,
       staffName: e.staff_name,
       businessId: e.business_id,

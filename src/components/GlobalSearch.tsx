@@ -25,6 +25,7 @@ import { spotlight } from "../utils/searchSpotlight";
 import { listPurchases, listAudit, purchaseRef, describeAction, type PurchaseOrder, type AuditEntry } from "../services/operations";
 import { formatCurrency } from '../utils/helpers';
 import { searchRecords, recordDestination, recordSearchId, describeRecord, RECORD_CATEGORY } from "../services/recordSearch";
+import { dbText } from "../utils/stringUtils";
 
 interface SearchResult {
   id: string;
@@ -273,7 +274,7 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
           found.push({
             id: recordSearchId(hit),
             title: text.title,
-            subtitle: text.subtitle,
+            subtitle: dbText(text.subtitle),
             status: text.status,
             category: RECORD_CATEGORY[hit.kind],
             relevance: hit.rank + 25,
