@@ -40,6 +40,7 @@ import {
   TextInput,
 } from '../components/shared/Input';
 import { Segmented } from '../components/shared/Choice';
+import ReconcilePanel from '../components/payments/ReconcilePanel';
 import { SheetLayer } from '../components/shared/SheetLayer';
 import SearchableDropdown from '../components/SearchableDropdown';
 
@@ -101,7 +102,7 @@ export default function UnclaimedPaymentsView() {
     useUnclaimedPaymentsStore.getState().start();
   }, []);
 
-  const [tab, setTab] = useState<'payments' | 'exceptions'>('payments');
+  const [tab, setTab] = useState<'payments' | 'exceptions' | 'reconcile'>('payments');
   const [search, setSearch] = useState('');
   const [customerQ, setCustomerQ] = useState('');
   const [from, setFrom] = useState<string | null>(null);
@@ -305,7 +306,7 @@ export default function UnclaimedPaymentsView() {
             <Segmented
               size="lg"
               value={tab}
-              onChange={(v) => setTab(v as 'payments' | 'exceptions')}
+              onChange={(v) => setTab(v as 'payments' | 'exceptions' | 'reconcile')}
               options={[
                 { id: 'payments', label: 'Till payments' },
                 {
@@ -313,6 +314,7 @@ export default function UnclaimedPaymentsView() {
                   label: 'Prompt exceptions',
                   count: exceptions.length,
                 },
+                { id: 'reconcile', label: 'Reconcile' },
               ]}
             />
           </div>
@@ -332,7 +334,10 @@ export default function UnclaimedPaymentsView() {
           />
         </div>
 
-        {tab === 'exceptions' ? (
+        {tab === 'reconcile' && (
+          <ReconcilePanel onOpenPayment={(id) => { setTab('payments'); setStatus('all'); setSelectedId(id); }} />
+        )}
+        {tab !== 'reconcile' && (tab === 'exceptions' ? (
           <ExceptionList rows={exceptions} onChanged={loadExceptions} />
         ) : (
           <>
@@ -495,7 +500,7 @@ export default function UnclaimedPaymentsView() {
               </>
             )}
           </>
-        )}
+        ))}
       </div>
 
       {selected && (

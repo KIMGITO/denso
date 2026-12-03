@@ -12,6 +12,8 @@ import { PromptRepository } from '../../services/repositories';
 import { usePromptReadiness } from '../../hooks/usePromptReadiness';
 import { formatCurrency } from '../../utils/helpers';
 import { toUserMessage } from '../../utils/userError';
+import { isNetworkError } from '../../services/offline/salesOutbox';
+import { useTransactionStore } from '../../stores/transactionStore';
 import { PROVIDER_NAMES } from '../../../supabase/functions/shared/kenyaPhone';
 import type { PaymentPrompt, PromptProvider } from '../../types';
 
@@ -31,6 +33,13 @@ type Phase =
   | { readonly kind: 'paid'; readonly provider: PromptProvider; readonly code: string; readonly amount: number }
   | { readonly kind: 'failed'; readonly message: string };
 
+/** What the cashier is told while a prompt is out. Offline is not a failure: the money still lands. */
+function waitingText(provider: PromptProvider, amount: number, late: boolean, isOnline: boolean): string {
+  if (!isOnline) return `Offline. Not a failure: if the customer pays, the money is kept and shows here when you're back. Or type the code from their ${PROVIDER_NAMES[provider]} SMS.`;
+  if (late) return `No code yet. If they paid, type the code from their ${PROVIDER_NAMES[provider]} SMS above.`;
+  return `Prompt sent for ${formatCurrency(amount)}. Waiting for the customer to enter their PIN.`;
+}
+
 export default function TillPromptPanel({ amount, defaultPhone = '', onPaid, className = '' }: {
   /** The sale total. Prompts take whole shillings. */
   readonly amount: number;
@@ -40,6 +49,7 @@ export default function TillPromptPanel({ amount, defaultPhone = '', onPaid, cla
   readonly className?: string;
 }): ReactElement | null {
   const readiness = usePromptReadiness();
+  const isOnline = useTransactionStore((s) => s.isOnline);
   const [open, setOpen] = useState(false);
   const [phone, setPhone] = useState(defaultPhone);
   const [movedTo, setMovedTo] = useState<PromptProvider | null>(null);
@@ -99,7 +109,14 @@ export default function TillPromptPanel({ amount, defaultPhone = '', onPaid, cla
       });
       setPhase({ kind: 'waiting', provider: target.provider, id, amount, started: Date.now() });
     } catch (e) {
-      setPhase({ kind: 'failed', message: toUserMessage(e, 'The prompt could not be sent. Try again.') });
+      // A dropped connection is not a "no": the prompt may have reached the phone. If the
+      // customer pays it, the money waits in the till queue and shows under the code box.
+      setPhase({
+        kind: 'failed',
+        message: isNetworkError(e)
+          ? 'The connection dropped, so we can\'t tell if the prompt reached the phone. Ask the customer before sending again. If they paid, the payment shows under the code box: tap it.'
+          : toUserMessage(e, 'The prompt could not be sent. Try again.'),
+      });
     } finally {
       setBusy(false);
     }
@@ -152,9 +169,7 @@ export default function TillPromptPanel({ amount, defaultPhone = '', onPaid, cla
         <div className="flex flex-col gap-1.5" role="status">
           <p className="flex items-center gap-1.5 text-xs text-app-text-muted">
             <Loader2 size={14} className="animate-spin text-amber-500" aria-hidden="true" />
-            {late
-              ? `No code yet. If they paid, type the code from their ${PROVIDER_NAMES[phase.provider]} SMS above.`
-              : `Prompt sent for ${formatCurrency(phase.amount)}. Waiting for the customer to enter their PIN.`}
+            {waitingText(phase.provider, phase.amount, late, isOnline)}
           </p>
           {phase.amount !== amount && (
             <p className="text-xs text-amber-700 dark:text-amber-400">The total changed after the prompt was sent. Send a new prompt for {formatCurrency(amount)}.</p>

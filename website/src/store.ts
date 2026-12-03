@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Session } from '@supabase/supabase-js';
-import { Account, CartLine, createAccount, fetchAccount, friendlyError, Product, saveOffersChoice, Storefront, supabase } from './api';
+import { Account, CartLine, createAccount, fetchAccount, fetchShopAccess, friendlyError, joinShop, Product, saveOffersChoice, storeSlug, Storefront, supabase, switchMyStore } from './api';
 import { capQuantity } from './cartRules';
 
 const safeStorage = createJSONStorage(() => ({
@@ -113,6 +113,11 @@ interface AuthState {
   refreshAccount: () => Promise<void>;
   /** Why the account couldn't be loaded or created, in words a customer understands. */
   accountError: string;
+  /**
+   * Signed in, but a customer of another company's shop (named here), not this one. The account
+   * is then not loaded on this website: the customer is asked to join this shop instead.
+   */
+  otherShop: string | null;
   setRecovering: (recovering: boolean) => void;
 }
 
@@ -122,14 +127,30 @@ export const useAuth = create<AuthState>((set, get) => ({
   account: null,
   recovering: false,
   accountError: '',
+  otherShop: null,
   setRecovering: (recovering) => set({ recovering }),
   refreshAccount: async () => {
     const { session } = get();
     if (!session) {
-      set({ account: null, accountError: '' });
+      set({ account: null, accountError: '', otherShop: null });
       return;
     }
     try {
+      // A login is global, a customer record belongs to one shop. Never show (or order with)
+      // another company's account on this shop's website.
+      const access = await fetchShopAccess(storeSlug());
+      if (access?.state === 'other') {
+        // Signed in on this shop's website: this shop gets its own customer record, silently.
+        // Nothing tells the customer about any other shop (owner's rule, 2026-12-03).
+        try {
+          await joinShop(storeSlug());
+        } catch (err) {
+          set({ account: null, accountError: '', otherShop: friendlyError(err, 'We couldn\'t open your account here. Please try again.') });
+          return;
+        }
+      }
+      // Already a customer here too (a branch, or a shop joined before): move the account here.
+      if (access?.state === 'branch' || access?.state === 'joined') await switchMyStore(storeSlug());
       let account = await fetchAccount();
       if (!account) {
         // Name and phone are kept in the sign-up metadata until the email is confirmed.
@@ -140,9 +161,9 @@ export const useAuth = create<AuthState>((set, get) => ({
           account = await fetchAccount();
         }
       }
-      set({ account, accountError: '' });
+      set({ account, accountError: '', otherShop: null });
     } catch (err) {
-      set({ account: null, accountError: friendlyError(err, 'We couldn\'t open your account. Please refresh the page and try again.') });
+      set({ account: null, otherShop: null, accountError: friendlyError(err, 'We couldn\'t open your account. Please refresh the page and try again.') });
       throw err;
     }
   },
@@ -162,6 +183,11 @@ export function startAuthListener() {
   supabase.auth.onAuthStateChange((event, session) => {
     if (event === 'PASSWORD_RECOVERY') {
       useAuth.setState({ recovering: true });
+    }
+    // After signing out, Google One Tap must not sign the person straight back in.
+    if (event === 'SIGNED_OUT') {
+      try { localStorage.removeItem('google-signed-in-before'); } catch { /* nothing kept */ }
+      (window as { google?: { accounts?: { id?: { disableAutoSelect?: () => void } } } }).google?.accounts?.id?.disableAutoSelect?.();
     }
     // Supabase warns against awaiting its own calls inside this callback.
     setTimeout(() => applySession(session), 0);
@@ -190,12 +216,15 @@ interface RecentState {
   view: (productId: string) => void;
 }
 
+/** How many recently opened products are remembered. */
+const RECENT_MAX = 8;
+
 /** The last few products opened on this device, newest first. */
 export const useRecent = create<RecentState>()(
   persist(
     (set) => ({
       ids: [],
-      view: (productId) => set((s) => ({ ids: [productId, ...s.ids.filter((id) => id !== productId)].slice(0, 8) })),
+      view: (productId) => set((s) => ({ ids: [productId, ...s.ids.filter((id) => id !== productId)].slice(0, RECENT_MAX) })),
     }),
     { name: 'kaykays-recent', storage: safeStorage },
   ),

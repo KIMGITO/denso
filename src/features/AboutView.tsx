@@ -3,7 +3,7 @@
 // for when the automatic one failed or was missed. Laid out like iOS Settings → About.
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { RefreshCw, CheckCircle2, AlertTriangle, Smartphone, Monitor, Globe, ChevronDown, ChevronRight, FileText } from 'lucide-react';
+import { RefreshCw, CheckCircle2, AlertTriangle, Smartphone, Monitor, Globe, ChevronDown, ChevronRight, FileText, ExternalLink } from 'lucide-react';
 import { useUpdateStore } from '../stores/updateStore';
 import { useBusinessStore } from '../stores/businessStore';
 import { updateService } from '../core/native/UpdateService';
@@ -12,6 +12,8 @@ import { useAuthStore } from '../stores/authStore';
 import { hasRolePermission } from '../utils/permissions';
 import { ReportProblemForm } from '../components/ReportProblemForm';
 import { TermsDialog, TERMS_VERSION_LINE } from '../components/legal/TermsDialog';
+import { LegalLink } from '../components/legal/LegalLink';
+import { DEVELOPER, LEGAL_LINKS } from '../utils/legalLinks';
 import { Tabs } from '../components/TabOptions';
 import { UPDATE_CHANNEL } from '../core/native/updateManifest';
 import { TestAppDownloads } from './TestAppDownloads';
@@ -166,6 +168,24 @@ export default function AboutView() {
         <span className="inline-flex items-center gap-2 text-app-text"><FileText size={15} aria-hidden="true" /> Terms of Use</span>
         <span className="inline-flex items-center gap-1 text-app-text-muted text-xs">{TERMS_VERSION_LINE.replace(/^Version /, 'v')} <ChevronRight size={15} aria-hidden="true" /></span>
       </button>
+      {(['privacy', 'license', 'terms'] as const).map((page) => (
+        <LegalLink
+          key={page}
+          page={page}
+          className="w-full flex items-center justify-between gap-4 px-3 py-3 min-h-12 text-sm text-left cursor-pointer hover:bg-app-bg"
+        >
+          <span className="inline-flex items-center gap-2 text-app-text"><Globe size={15} aria-hidden="true" /> {LEGAL_LINKS[page].label}{page === 'terms' ? ' on the web' : ''}</span>
+          <ExternalLink size={15} className="text-app-text-muted" aria-hidden="true" />
+        </LegalLink>
+      ))}
+    </Group>
+  );
+
+  const developerGroup = (
+    <Group title="Developer" footer="For licences and legal questions. For help using the app, contact your manager.">
+      <Row label="Made by">{DEVELOPER.name}, {DEVELOPER.company}</Row>
+      <Row label="Email">{DEVELOPER.email}</Row>
+      <Row label="Phone">{DEVELOPER.phone}</Row>
     </Group>
   );
 
@@ -225,6 +245,7 @@ export default function AboutView() {
                 {updatesGroup}
                 {helpGroup}
                 {legalGroup}
+                {developerGroup}
               </div>
             )}
             {part === 'shortcuts' && (
@@ -240,6 +261,7 @@ export default function AboutView() {
             {updatesGroup}
             {helpGroup}
             {legalGroup}
+            {developerGroup}
             {shortcutsGroup}
             {reportGroup}
           </div>

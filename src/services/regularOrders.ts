@@ -10,7 +10,7 @@ import { getSupabase } from './supabaseClient';
 import { toUuid } from '../utils/idUtils';
 
 export type RegularStatus = 'requested' | 'active' | 'paused' | 'declined' | 'ended';
-export type LineState = 'due' | 'changed' | 'skipped' | 'delivered';
+export type LineState = 'due' | 'changed' | 'skipped' | 'delivered' | 'paused';
 export type Fulfilment = 'delivery' | 'pickup';
 
 /** Sunday first, like Date.getDay() and the database. */
@@ -49,6 +49,45 @@ export interface RegularOrder {
   updatedAt: string;
   walletBalance: number;
   debtBalance: number;
+  /** 1 = every week, 2 = every 2nd week, ... (counted from the start week). */
+  everyWeeks: number;
+  /** A pause covers today (20261224002). */
+  pausedToday: boolean;
+  /** First day from today no pause covers; null = paused until someone resumes. */
+  resumesOn: string | null;
+  /** Live and coming pauses. */
+  pauses: RegularPause[];
+  /** Next day with something to deliver (within 4 months), or null. */
+  next: { day: string; quantity: number } | null;
+  lastDelivered: string | null;
+}
+
+export type PauseKind = 'indefinite' | 'range' | 'days' | 'dates';
+
+export interface RegularPause {
+  id: string;
+  kind: PauseKind;
+  startsOn: string;
+  /** null = until resumed. */
+  endsOn: string | null;
+  groupId: string | null;
+  reason: string | null;
+  by: string;
+  at: string;
+}
+
+export interface RegularHistoryEntry {
+  id: string;
+  action: string;
+  by: string;
+  at: string;
+  oldStatus: string | null;
+  newStatus: string | null;
+  pauseFrom: string | null;
+  pauseTo: string | null;
+  autoResume: boolean | null;
+  reason: string | null;
+  changes: Record<string, unknown>;
 }
 
 export interface RegularLine {
@@ -110,6 +149,12 @@ export async function loadRegularOrders(businessId: string, from: string, to: st
       pendingDayQty: o.pendingDayQty ? week(o.pendingDayQty) : null,
       walletBalance: num(o.walletBalance),
       debtBalance: num(o.debtBalance),
+      everyWeeks: num(o.everyWeeks) || 1,
+      pausedToday: o.pausedToday === true,
+      resumesOn: o.resumesOn ?? null,
+      pauses: Array.isArray(o.pauses) ? o.pauses : [],
+      next: o.next ? { day: o.next.day, quantity: num(o.next.quantity) } : null,
+      lastDelivered: o.lastDelivered ?? null,
     })),
     lines: (raw.lines || []).map((l: any): RegularLine => ({ ...l, planned: num(l.planned), quantity: num(l.quantity) })),
     stock: (raw.stock || []).map((s: any): StockInfo => ({
@@ -128,7 +173,8 @@ export interface RegularOrderInput {
   note: string;
   startsOn: string | null;
   endsOn: string | null;
-  status: 'active' | 'paused' | 'ended';
+  status: 'active' | 'ended';
+  everyWeeks: number;
 }
 
 export const saveRegularOrder = (businessId: string, o: RegularOrderInput) =>
@@ -144,7 +190,83 @@ export const saveRegularOrder = (businessId: string, o: RegularOrderInput) =>
     p_starts_on: o.startsOn,
     p_ends_on: o.endsOn,
     p_status: o.status,
+    p_every_weeks: o.everyWeeks,
   });
+
+export interface PauseInput {
+  mode: PauseKind;
+  from: string | null;
+  to: string | null;
+  dates: string[];
+  days: number | null;
+  reason: string;
+  message: string;
+}
+
+export interface PauseResult {
+  paused: number;
+  alreadyPaused: number;
+  deliveredInside: number;
+  from: string;
+  to: string | null;
+  text: string | null;
+  tell: { customerId: string; name: string; phone: string | null; inApp: boolean }[];
+}
+
+/** Pauses one or many orders. Recorded days inside the pause stay as they are. */
+export const pauseRegularOrders = (businessId: string, orderIds: string[], p: PauseInput) =>
+  rpc<PauseResult>('pause_regular_orders', {
+    p_business_id: toUuid(businessId),
+    p_order_ids: orderIds.map(toUuid),
+    p_mode: p.mode,
+    p_from: p.from,
+    p_to: p.to,
+    p_dates: p.mode === 'dates' ? p.dates : null,
+    p_days: p.mode === 'days' ? p.days : null,
+    p_reason: p.reason,
+    p_message: p.message,
+  });
+
+export const resumeRegularOrders = (businessId: string, orderIds: string[], from: string | null, note: string) =>
+  rpc<{ resumed: number; notPaused: number; from: string; next: { orderId: string; next: { day: string; quantity: number } | null }[] }>(
+    'resume_regular_orders', { p_business_id: toUuid(businessId), p_order_ids: orderIds.map(toUuid), p_from: from, p_note: note },
+  );
+
+export const removeRegularPause = (businessId: string, pauseId: string, reason: string) =>
+  rpc<void>('remove_regular_order_pause', { p_business_id: toUuid(businessId), p_pause_id: toUuid(pauseId), p_reason: reason });
+
+export const loadRegularHistory = (businessId: string, orderId: string) =>
+  rpc<RegularHistoryEntry[]>('get_regular_order_history', { p_business_id: toUuid(businessId), p_order_id: toUuid(orderId) });
+
+/** How an order stands today, for the status chip and the filters. */
+export type OrderState = 'requested' | 'running' | 'paused' | 'paused_until' | 'ended' | 'declined';
+
+export function orderState(o: Pick<RegularOrder, 'status' | 'pausedToday' | 'resumesOn' | 'endsOn'>, today: string): OrderState {
+  if (o.status === 'requested' || o.status === 'declined') return o.status;
+  if (o.status === 'ended' || (o.endsOn && o.endsOn < today)) return 'ended';
+  if (o.pausedToday) return o.resumesOn ? 'paused_until' : 'paused';
+  return 'running';
+}
+
+export const ORDER_STATE_LABEL: Record<OrderState, string> = {
+  requested: 'Waiting for approval',
+  running: 'Running',
+  paused: 'Paused',
+  paused_until: 'Paused',
+  ended: 'Ended',
+  declined: 'Declined',
+};
+
+/** "Every week", "Every 2 weeks". */
+export const everyText = (n: number) => (n <= 1 ? 'Every week' : `Every ${n} weeks`);
+
+/** Words for a pause: "15 Dec – 5 Jan", "From 15 Dec until resumed", "3 days". */
+export function pauseText(p: Pick<RegularPause, 'startsOn' | 'endsOn'>): string {
+  const d = (x: string) => new Date(`${x}T12:00:00Z`).toLocaleDateString('en-KE', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  if (!p.endsOn) return `From ${d(p.startsOn)} until resumed`;
+  if (p.endsOn === p.startsOn) return d(p.startsOn);
+  return `${d(p.startsOn)} – ${d(p.endsOn)}`;
+}
 
 export const removeRegularOrder = (businessId: string, id: string) =>
   rpc<void>('remove_regular_order', { p_business_id: toUuid(businessId), p_id: toUuid(id) });
@@ -270,8 +392,8 @@ export interface CustomerDay {
   name: string;
   phone: string | null;
   items: { order: RegularOrder; line: RegularLine }[];
-  /** open: something still to deliver; done: all delivered; skipped: nothing to do. */
-  state: 'open' | 'done' | 'skipped';
+  /** open: something still to deliver; done: all delivered; paused: all paused; skipped: nothing to do. */
+  state: 'open' | 'done' | 'skipped' | 'paused';
   /** Value of what is still to deliver (current prices). */
   value: number;
 }
@@ -291,7 +413,7 @@ export function customersForDay(board: Pick<RegularBoard, 'orders' | 'lines'>, d
     }
     c.items.push({ order, line });
   }
-  const rank = { open: 0, done: 1, skipped: 2 } as const;
+  const rank = { open: 0, done: 1, skipped: 2, paused: 3 } as const;
   return [...byCustomer.values()]
     .map((c) => {
       const open = c.items.filter((i) => (i.line.state === 'due' || i.line.state === 'changed') && i.line.quantity > 0);
@@ -299,7 +421,7 @@ export function customersForDay(board: Pick<RegularBoard, 'orders' | 'lines'>, d
       return {
         ...c,
         items: c.items.sort((a, b) => a.order.productName.localeCompare(b.order.productName)),
-        state: open.length > 0 ? 'open' : done ? 'done' : 'skipped',
+        state: open.length > 0 ? 'open' : done ? 'done' : c.items.every((i) => i.line.state === 'paused') ? 'paused' : 'skipped',
         value: open.reduce((s, i) => s + i.line.quantity * i.order.price, 0),
       } as CustomerDay;
     })

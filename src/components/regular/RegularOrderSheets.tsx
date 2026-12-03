@@ -6,7 +6,7 @@ import PaymentCodeField from '../payments/PaymentCodeField';
 import { needsPaymentCode, paymentCodeProblem } from '../../utils/paymentProof';
 import { Check, MessageCircle, Smartphone, Trash2, X } from 'lucide-react';
 import { FormSheet, Field, fieldClass, primaryBtn, secondaryBtn, dangerBtn } from '../shared/FormSheet';
-import { NumberInput } from '../shared/Input';
+import { NumberInput, TextInput } from '../shared/Input';
 import { Segmented } from '../shared/Choice';
 import SearchableDropdown from '../SearchableDropdown';
 import { appDialog } from '../AppDialog';
@@ -91,23 +91,24 @@ export function RegularOrderSheet({ businessId, customerId, customerName, defaul
   const [fulfilment, setFulfilment] = useState<Fulfilment>(order?.pendingFulfilment ?? order?.fulfilment ?? 'delivery');
   const [address, setAddress] = useState(order?.pendingAddress ?? order?.address ?? defaultAddress ?? '');
   const [note, setNote] = useState(order?.pendingNote ?? order?.note ?? '');
-  const [status, setStatus] = useState<'active' | 'paused'>(order?.status === 'paused' ? 'paused' : 'active');
+  const [startsOn, setStartsOn] = useState(order?.startsOn ?? '');
   const [endsOn, setEndsOn] = useState(order?.endsOn ?? '');
+  const [everyWeeks, setEveryWeeks] = useState(String(order?.everyWeeks ?? 1));
   const [busy, setBusy] = useState(false);
   const product = products.find((p) => p.id === productId);
-  const unit = order?.unit ?? product?.unit ?? '';
-  const price = order?.price ?? product?.price ?? 0;
+  const unit = product?.unit ?? order?.unit ?? '';
+  const price = product?.price ?? order?.price ?? 0;
   const fromCustomer = !!order && (order.status === 'requested' || order.pendingDayQty != null);
   const locked = fromCustomer && !canApprove;
 
   const save = async () => {
     if (!productId) return toast('Choose a product', 'Pick what this customer gets.', 'error');
-    if (status === 'active' && weekTotal(dayQty) <= 0) return toast('Enter amounts', 'Put an amount on at least one day.', 'error');
+    if (weekTotal(dayQty) <= 0) return toast('Enter amounts', 'Put an amount on at least one day.', 'error');
     setBusy(true);
     try {
       await saveRegularOrder(businessId, {
         id: order?.id ?? null, customerId, productId, dayQty, fulfilment, address, note,
-        startsOn: null, endsOn: endsOn || null, status,
+        startsOn: startsOn || null, endsOn: endsOn || null, status: 'active', everyWeeks: Number(everyWeeks) || 1,
       });
       toast('Saved', fromCustomer ? 'Confirmed. The customer is told.' : `${customerName}: ${weekText(dayQty, unit)}`);
       onSaved();
@@ -147,7 +148,7 @@ export function RegularOrderSheet({ businessId, customerId, customerName, defaul
       </>}
     >
       {locked && <p className="rounded-xl bg-amber-500/10 p-3 text-sm">The customer asked for this. The owner or a manager confirms it.</p>}
-      {!order && (
+      {(!order || !fromCustomer) && (
         <Field label="Product">
           <SearchableDropdown
             items={products.map((p) => ({ id: p.id, label: p.name, sublabel: `${formatCurrency(p.price)}${p.unit ? ` / ${p.unit}` : ''} · ${qtyText(p.stock)} in stock` }))}
@@ -161,17 +162,22 @@ export function RegularOrderSheet({ businessId, customerId, customerName, defaul
       {price > 0 && weekTotal(dayQty) > 0 && (
         <p className="text-xs text-app-text-muted">About {formatCurrency(weekTotal(dayQty) * price)} a week at today's price.</p>
       )}
+      <Field label="How often">
+        <Segmented<string> options={[{ id: '1', label: 'Every week' }, { id: '2', label: 'Every 2 weeks' }, { id: '3', label: '3 weeks' }, { id: '4', label: '4 weeks' }]}
+          value={everyWeeks} onChange={setEveryWeeks} size="sm" ariaLabel="How often" />
+      </Field>
       <Segmented<Fulfilment> options={[{ id: 'delivery', label: 'We deliver' }, { id: 'pickup', label: 'They collect' }]} value={fulfilment} onChange={setFulfilment} size="sm" ariaLabel="Delivery or pickup" />
       {fulfilment === 'delivery' && (
-        <Field label="Deliver to"><input className={fieldClass} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Place, building, gate" /></Field>
+        <Field label="Deliver to"><TextInput value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Place, building, gate" /></Field>
       )}
-      <Field label="Note (optional)"><input className={fieldClass} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="e.g. leave with the guard" /></Field>
-      {order && !fromCustomer && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Segmented<'active' | 'paused'> options={[{ id: 'active', label: 'Running' }, { id: 'paused', label: 'Paused' }]} value={status} onChange={setStatus} size="sm" ariaLabel="Running or paused" />
-          <Field label="Last day (optional)"><input type="date" className={fieldClass} value={endsOn} onChange={(e) => setEndsOn(e.target.value)} /></Field>
+      <Field label="Delivery instructions (optional)"><TextInput value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="e.g. leave with the guard" /></Field>
+      {!fromCustomer && (
+        <div className="grid gap-3 grid-cols-2">
+          <Field label="First day"><TextInput type="date" value={startsOn} onChange={(e) => setStartsOn(e.target.value)} /></Field>
+          <Field label="Last day (optional)"><TextInput type="date" value={endsOn} min={startsOn || undefined} onChange={(e) => setEndsOn(e.target.value)} /></Field>
         </div>
       )}
+      {order && !fromCustomer && <p className="text-xs text-app-text-muted">To stop deliveries for a while, use Pause on the order. Changes are kept in its history.</p>}
     </FormSheet>
   );
 }

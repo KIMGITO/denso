@@ -2,7 +2,7 @@
 
 ISMS runs a shop from one system: selling at the till, customers and their debts, wallets and
 points, money in and out, stock, buying from suppliers, deliveries, staff shifts and the books.
-It ships as the KayKay's staff app (Windows, Linux, Android and the web) and a customer website.
+It ships as the Denso staff app (Windows, Linux, Android and the web) and a customer website.
 
 Developed by **Dennis Kimanthi Gitonga**, **Codensons**.
 
@@ -10,7 +10,9 @@ Developed by **Dennis Kimanthi Gitonga**, **Codensons**.
 |---|---|
 | Developer | Dennis Kimanthi Gitonga (kimanthidennis02@gmail.com) |
 | Company | Codensons (codensons@gmail.com) |
+| Phone | +254 743 952 173 |
 | Licence | Commercial. See [LICENSE](LICENSE) |
+| Legal pages | [Terms of Use](https://interlockingblockbuilders.co.ke/terms), [Privacy Policy](https://interlockingblockbuilders.co.ke/privacy), [License Agreement](https://interlockingblockbuilders.co.ke/license) |
 
 ## Documentation
 

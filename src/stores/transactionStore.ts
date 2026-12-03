@@ -5,7 +5,7 @@ import { TransactionRepository } from "../services/repositories";
 import { networkService } from "../services/networkService";
 import { SupabaseService } from "../services/supabaseService";
 import { onBranchChange, useBusinessStore } from "./businessStore";
-import { salesOutbox } from "../services/offline/salesOutbox";
+import { salesOutbox, needsAttention } from "../services/offline/salesOutbox";
 
 interface TransactionState {
   transactions: Transaction[];
@@ -79,19 +79,45 @@ export const useTransactionStore = create<TransactionState>((set, get) => {
     syncOfflineSales: async () => {
       if (salesOutbox.count() === 0 || !networkService.isOnline()) return;
       const result = await salesOutbox.flush();
-      if (result.synced.length === 0) return;
 
       // Imported here to keep the stores free of import cycles
       const [{ useNotificationStore }, { kraService }] = await Promise.all([
         import("./notificationStore"),
         import("../services/kra/kraService"),
       ]);
+      const refused = salesOutbox.list().filter(needsAttention).length;
+      if (refused > 0) {
+        // Never silent: the money was taken, the server would not keep the sale.
+        useNotificationStore.getState().showToast(
+          refused === 1 ? "1 offline sale needs attention" : `${refused} offline sales need attention`,
+          "The server refused it. It is kept on this phone: open the red bar at the top to fix or drop it.",
+          undefined,
+          "error",
+        );
+      }
+      if (result.synced.length === 0) return;
+
+      // M-Pesa / Airtel money is counted with the sale, but proven only by the provider's record.
+      let unconfirmed = 0;
+      const mobile = result.synced.filter(({ queued, saved }) =>
+        saved?.id && (queued.paymentMethod === "M-Pesa" || queued.paymentMethod === "Airtel Money"));
+      const biz = mobile[0]?.queued.businessId;
+      if (biz) {
+        try {
+          const status = await SupabaseService.salePaymentStatus(biz, mobile.filter((m) => m.queued.businessId === biz).map((m) => m.saved.id));
+          unconfirmed = Object.values(status).filter((s) => s.status === "awaiting_confirmation" || s.status === "partly_confirmed").length;
+        } catch { /* only the message is less specific */ }
+      }
       const n = result.synced.length;
+      const parts = [
+        result.remaining > 0 ? `${result.remaining} still waiting.` : "Everything is up to date.",
+        unconfirmed > 0 ? `${unconfirmed} mobile money payment${unconfirmed === 1 ? " is" : "s are"} not confirmed by the provider yet: see Payments > Reconcile.` : "",
+      ];
       useNotificationStore.getState().showToast(
         n === 1 ? "Offline sale synced" : `${n} offline sales synced`,
-        result.remaining > 0 ? `${result.remaining} still waiting.` : "Everything is up to date.",
+        parts.filter(Boolean).join(" "),
         undefined,
-        "success",
+        unconfirmed > 0 ? "info" : "success",
       );
       // KRA signing needs the server copy, so it happens now rather than at the till
       for (const { queued, saved } of result.synced) {

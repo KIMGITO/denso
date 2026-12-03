@@ -6,7 +6,7 @@ import { buildTokens, tokensCss } from './engine/tokens';
 import { hoursText } from './engine/brand';
 import type { Storefront } from './api';
 import { shopPictures } from './shopPictures';
-import { metaForRoute, PageMeta, productPaths } from './seo';
+import { categoryPath, categoryPaths, LandingCampaign, metaForRoute, PageMeta, productPaths, RouteExtras } from './seo';
 import { INFO_PAGES, infoPageText } from './infoPages';
 import { Block, parseDocument, plainText } from './richFormat';
 import { formatPrice } from './numbers';
@@ -56,13 +56,20 @@ function headTags(meta: PageMeta, site: Storefront, siteUrl: string, indexable: 
   const image = meta.image?.startsWith('http') ? meta.image : logo?.startsWith('http') ? logo : shopPictures(site.products, 1)[0]?.src;
   const title = escapeHtml(meta.title);
   const description = escapeHtml(meta.description);
+  const socialTitle = escapeHtml(meta.socialTitle || meta.title);
+  const socialDescription = escapeHtml(meta.socialDescription || meta.description);
+  // The codes Search Console and Bing Webmaster Tools give the shop (checked by fn_valid_seo).
+  const google = site.seo?.googleVerification;
+  const bing = site.seo?.bingVerification;
   return [
     `<title>${title}</title>`,
     `<meta name="description" content="${description}" />`,
     `<meta name="robots" content="${meta.noindex || !indexable ? 'noindex, nofollow' : 'index, follow'}" />`,
     url && `<link rel="canonical" href="${escapeHtml(url)}" />`,
-    `<meta property="og:title" content="${title}" />`,
-    `<meta property="og:description" content="${description}" />`,
+    google && `<meta name="google-site-verification" content="${escapeHtml(google)}" />`,
+    bing && `<meta name="msvalidate.01" content="${escapeHtml(bing)}" />`,
+    `<meta property="og:title" content="${socialTitle}" />`,
+    `<meta property="og:description" content="${socialDescription}" />`,
     `<meta property="og:type" content="${meta.type === 'article' ? 'article' : 'website'}" />`,
     `<meta property="og:site_name" content="${escapeHtml(site.business.name)}" />`,
     `<meta property="og:locale" content="en_KE" />`,
@@ -88,7 +95,7 @@ export function pageHtml(
 ): string {
   let html = template
     .replace(/<title>[\s\S]*?<\/title>\s*/, '')
-    .replace(/<meta (name="description"|name="robots"|property="og:[^"]+"|name="twitter:card")[^>]*>\s*/g, '')
+    .replace(/<meta (name="description"|name="robots"|name="google-site-verification"|name="msvalidate\.01"|property="og:[^"]+"|name="twitter:card")[^>]*>\s*/g, '')
     .replace('</head>', `  ${headTags(meta, site, siteUrl, opts.indexable, opts.shop)}\n  </head>`)
     .replace('<div id="root"></div>', `<div id="root">${content}</div>`);
   // The shop's design tokens and fonts, so the first paint is already in its colours.
@@ -123,11 +130,18 @@ const guidesHtml = (links: string) => (links === '<ul></ul>' ? '' : `<h2>Guides<
 export function shopPages(site: Storefront): [string[], string][] {
   const { business, products, articles } = site;
   const paths = productPaths(products);
-  const productLinks = list(products.map((p) => `<li><a href="${paths.get(p.id)}">${escapeHtml(p.name)}</a></li>`));
+  const categories = Array.from(categoryPaths(products));
+  const productLink = (p: Storefront['products'][number]) => `<li><a href="${paths.get(p.id)}">${escapeHtml(p.name)}</a></li>`;
+  const productLinks = list(products.map(productLink));
+  const categoryLinks = list(categories.map(([path, name]) => `<li><a href="${path}">${escapeHtml(name)}</a></li>`));
   const articleLinks = list(articles.map((a) => `<li><a href="/articles/${a.slug}">${escapeHtml(a.title)}</a></li>`));
   return [
     [[], homeHtml(site, productLinks, articleLinks)],
-    [['shop'], `<h1>Shop</h1>${productLinks}`],
+    [['shop'], `<h1>Shop</h1>${categories.length > 1 ? `<h2>Categories</h2>${categoryLinks}` : ''}${productLinks}`],
+    ...categories.map(([path, name]): [string[], string] => [
+      path.split('/').filter(Boolean),
+      `<h1>${escapeHtml(name)}</h1>${list(products.filter((p) => p.category === name).map(productLink))}`,
+    ]),
     [['articles'], `<h1>Guides</h1>${articleLinks}`],
     [['contact'], `<h1>Contact ${escapeHtml(business.name)}</h1><p>${escapeHtml(business.address ?? '')}</p><p>${escapeHtml(business.contactPhone ?? '')}</p>`],
     [['feedback'], `<h1>Share your feedback</h1>`],
@@ -140,7 +154,7 @@ export function shopPages(site: Storefront): [string[], string][] {
     ]),
     ...products.map((p): [string[], string] => [
       (paths.get(p.id) as string).split('/').filter(Boolean),
-      `<h1>${escapeHtml(p.name)}</h1><p>${escapeHtml(p.description ?? '')}</p><p>${escapeHtml(formatPrice(business.currency, p.price))} per ${escapeHtml(p.unit)}</p><p>${p.inStock ? 'In stock' : 'Out of stock'}</p>`,
+      `<h1>${escapeHtml(p.name)}</h1>${p.image?.startsWith('https://') ? `<img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}">` : ''}<p>${escapeHtml(p.description ?? '')}</p><p>${escapeHtml(formatPrice(business.currency, p.price))} per ${escapeHtml(p.unit)}</p><p>${p.inStock ? 'In stock' : 'Out of stock'}</p><p><a href="${categoryPath(p.category)}">More ${escapeHtml(p.category)}</a></p>`,
     ]),
     ...articles.map((a): [string[], string] => [
       ['articles', a.slug],
@@ -152,17 +166,55 @@ export function shopPages(site: Storefront): [string[], string][] {
 /**
  * Only search results are blocked: every query is a new address. Account, cart and the other
  * private pages stay crawlable so search engines can read their noindex tag; a blocked page
- * they never read can still be listed from links to it.
+ * they never read can still be listed from links to it. Scripts, styles and pictures are never
+ * blocked (search engines need them to draw the page).
+ *   indexable false: a build with no address yet; nothing is crawled.
+ *   hidden: the shop asked not to be listed. Crawling stays open so every page's noindex is
+ *   read (a blocked page can still be listed from links), and no sitemap is offered.
  */
-export const robotsTxt = (siteUrl: string, indexable: boolean) =>
-  indexable
-    ? `User-agent: *\nAllow: /\nDisallow: /search\n\nSitemap: ${siteUrl}/sitemap.xml\n`
-    : 'User-agent: *\nDisallow: /\n';
+export const robotsTxt = (siteUrl: string, indexable: boolean, hidden = false) => {
+  if (!indexable) return 'User-agent: *\nDisallow: /\n';
+  if (hidden) return 'User-agent: *\nAllow: /\n';
+  return `User-agent: *\nAllow: /\nDisallow: /search\n\nSitemap: ${siteUrl}/sitemap.xml\n`;
+};
 
-export const sitemapXml = (siteUrl: string, paths: string[]) =>
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths
-    .map((path) => `  <url><loc>${escapeHtml(`${siteUrl}${path}`)}</loc></url>`)
+/** One sitemap address; lastmod (YYYY-MM-DD) only when the date is really known. */
+export interface SitemapEntry {
+  path: string;
+  lastmod?: string | null;
+}
+
+const asEntry = (e: string | SitemapEntry): SitemapEntry => (typeof e === 'string' ? { path: e } : e);
+
+export const sitemapXml = (siteUrl: string, entries: (string | SitemapEntry)[]) =>
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries
+    .map(asEntry)
+    .map(({ path, lastmod }) => `  <url><loc>${escapeHtml(`${siteUrl}${path}`)}</loc>${lastmod ? `<lastmod>${escapeHtml(lastmod)}</lastmod>` : ''}</url>`)
     .join('\n')}\n</urlset>\n`;
+
+/** Search engines take up to 50,000 addresses per sitemap file; a shop above this gets an index. */
+export const SITEMAP_PAGE_SIZE = 45_000;
+
+/**
+ * The sitemap file at `name` ("sitemap.xml" or "sitemap-<n>.xml"), or null when there is none.
+ * Up to SITEMAP_PAGE_SIZE addresses: sitemap.xml lists them. More: sitemap.xml is an index of
+ * sitemap-1.xml, sitemap-2.xml, ...
+ */
+export function sitemapFile(siteUrl: string, entries: SitemapEntry[], name: string): string | null {
+  const pages = Math.ceil(entries.length / SITEMAP_PAGE_SIZE);
+  if (name === 'sitemap.xml') {
+    if (pages <= 1) return sitemapXml(siteUrl, entries);
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Array.from(
+      { length: pages },
+      (_, i) => `  <sitemap><loc>${escapeHtml(`${siteUrl}/sitemap-${i + 1}.xml`)}</loc></sitemap>`,
+    ).join('\n')}\n</sitemapindex>\n`;
+  }
+  // "sitemap-3.xml" → 3. Matches "sitemap-3.xml"; rejects "sitemap-0.xml" and "sitemap-x.xml".
+  // https://regex101.com/?flavor=javascript&regex=%5Esitemap-(%5B1-9%5D%5Cd*)%5C.xml%24&flags=&testString=sitemap-3.xml%0Asitemap-0.xml%0Asitemap-x.xml
+  const n = Number(/^sitemap-([1-9]\d*)\.xml$/.exec(name)?.[1] ?? 0);
+  if (!n || pages <= 1 || n > pages) return null;
+  return sitemapXml(siteUrl, entries.slice((n - 1) * SITEMAP_PAGE_SIZE, n * SITEMAP_PAGE_SIZE));
+}
 
 /** The id of the script tag that carries the shop's data into the page (read by api.ts). */
 export const STOREFRONT_DATA_ID = 'storefront-data';
@@ -178,7 +230,20 @@ const MAX_EMBEDDED = 600_000;
  * the HTTP status (404 for an address with no page). The shop's data rides along in the page so
  * the app draws the shop at once instead of waiting for a second request.
  */
-export function renderRoute(template: string, site: Storefront, siteUrl: string, pathname: string, shop: ShopTag): { html: string; status: number } {
+/**
+ * The links every page ends with (as plain HTML, so crawlers find every section from any page),
+ * and "Powered by" when the shop's plan shows it. Its words and address are the platform's
+ * (platform_settings); a shop can't change where it points.
+ */
+export function footerHtml(site: Storefront, shop?: ShopTag): string {
+  const links: [string, string][] = [['/', 'Home'], ['/shop', 'Shop'], ['/articles', 'Guides'], ['/contact', 'Contact'], ['/sitemap', 'Site map']];
+  const powered = shop?.poweredBy && shop.platformUrl?.startsWith('https://')
+    ? `<p><a href="${escapeHtml(shop.platformUrl)}">Powered by ${escapeHtml(shop.platformName || shop.platformUrl.slice('https://'.length))}</a></p>`
+    : '';
+  return `<footer><nav aria-label="${escapeHtml(site.business.name)}">${list(links.map(([href, label]) => `<li><a href="${href}">${label}</a></li>`))}</nav>${powered}</footer>`;
+}
+
+export function renderRoute(template: string, site: Storefront, siteUrl: string, pathname: string, shop: ShopTag, extras: RouteExtras = {}): { html: string; status: number } {
   let parts: string[];
   try {
     parts = pathname.split('/').filter(Boolean).map((p) => decodeURIComponent(p));
@@ -188,8 +253,9 @@ export function renderRoute(template: string, site: Storefront, siteUrl: string,
   }
   const key = parts.join('/');
   const page = shopPages(site).find(([p]) => p.join('/') === key);
-  const meta = metaForRoute(parts, site, siteUrl);
-  let html = pageHtml(template, meta, site, siteUrl, page?.[1] ?? '', { indexable: true, shop });
+  const meta = metaForRoute(parts, site, siteUrl, extras);
+  const content = `${page?.[1] ?? ''}${footerHtml(site, shop)}`;
+  let html = pageHtml(template, meta, site, siteUrl, content, { indexable: !site.seo?.hideFromSearch, shop });
   const data = safeJson(site);
   if (data.length <= MAX_EMBEDDED) {
     html = html.replace('</body>', `<script id="${STOREFRONT_DATA_ID}" type="application/json">${data}</script>\n  </body>`);
@@ -197,6 +263,20 @@ export function renderRoute(template: string, site: Storefront, siteUrl: string,
   return { html, status: meta.notFound ? 404 : 200 };
 }
 
-/** Paths of every public page (for sitemap.xml). */
-export const publicPaths = (site: Storefront, siteUrl: string) =>
-  shopPages(site).map(([parts]) => metaForRoute(parts, site, siteUrl).path);
+/**
+ * Every page search engines may list, for sitemap.xml: the public pages (none with noindex),
+ * plus each running campaign's own page. Guides carry their publish date; other pages have no
+ * date the shop keeps, so none is made up.
+ */
+export function publicPaths(site: Storefront, siteUrl: string, campaigns: LandingCampaign[] = []): SitemapEntry[] {
+  if (site.seo?.hideFromSearch) return [];
+  const dates = new Map(site.articles.map((a) => [`/articles/${a.slug}`, a.publishedAt?.slice(0, 10) ?? null]));
+  const pages = shopPages(site)
+    .map(([parts]) => metaForRoute(parts, site, siteUrl))
+    .filter((m) => !m.noindex && !m.notFound)
+    .map((m) => ({ path: m.path, lastmod: dates.get(m.path) ?? null }));
+  const offers = campaigns
+    .filter((c) => c.landing)
+    .map((c) => ({ path: `/promotions/${c.landing}` }));
+  return [...pages, ...offers];
+}

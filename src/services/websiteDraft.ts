@@ -6,6 +6,7 @@ import type { HeroSlide } from '../../website/src/heroSlides';
 import type { AdCard } from '../../website/src/adCards';
 import type { HomeSection } from '../../website/src/engine/layout';
 import type { MenuLink } from '../../website/src/engine/navigation';
+import type { ShopSeo } from '../../website/src/api';
 import type { BrandRecord } from './websiteBrand';
 import { getSupabase } from './supabaseClient';
 
@@ -18,7 +19,8 @@ export interface WebsiteDocument {
   pages: Record<string, string>;
   /** Header menu; null = the menu for the shop's industry. */
   navigation: { header: MenuLink[] } | null;
-  seo: { title?: string; description?: string; shareImage?: string } | null;
+  /** Search engine settings (Website > Search engines; checked by fn_valid_seo, 20261226001). */
+  seo: ShopSeo | null;
   contact: { openingHours: string | null; whatsapp: string | null };
 }
 

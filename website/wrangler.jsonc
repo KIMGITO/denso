@@ -20,7 +20,7 @@
     "not_found_handling": "single-page-application",
     "html_handling": "drop-trailing-slash"
   },
-  // kaykays-website.<your-subdomain>.workers.dev
+  // <worker name>.<your-subdomain>.workers.dev (the name is kept so live addresses don't change)
   "workers_dev": true,
   "preview_urls": true,
   "observability": { "enabled": true },
@@ -29,7 +29,7 @@
   "vars": {
     "SUPABASE_URL": "",
     "SUPABASE_ANON_KEY": "",
-    // Comma list of addresses that serve the build's own shop as before, e.g. "kaykays.com,www.kaykays.com".
+    // Comma list of addresses that serve the build's own shop as before, e.g. "shop.example.co.ke,www.shop.example.co.ke".
     "SINGLE_SHOP_HOSTS": ""
   },
 

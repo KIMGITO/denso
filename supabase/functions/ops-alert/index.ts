@@ -3,6 +3,8 @@
 //
 //   GET                      Health check for an uptime monitor: is the database answering?
 //   POST {action:"report"}   An owner or admin reports a problem (About this app → Report a problem).
+//                            Saved first; the Telegram alert's result is kept on the report.
+//   POST {action:"retry"}    Sends a saved report's alert again (anyone who can see the report).
 //   POST {action:"crash"}    A new or growing crash, sent by the crash_reports trigger (service role only).
 //   POST {action:"watchdog"} Problems found or fixed by run_ops_watchdog in the database (service role only).
 //   POST {action:"test"}     Sends a test message (service role only), to check the setup.
@@ -19,9 +21,10 @@ import {
   verifyUserMembership,
   enforceRateLimit,
   requirePermission,
+  createUserClient,
   corsHeaders,
 } from "../shared/cors.ts";
-import { sendAlert, htmlEscape } from "../shared/telegram.ts";
+import { sendAlert, sendAlertResult, htmlEscape } from "../shared/telegram.ts";
 import { BodyTooLarge, readJson, safeEqual, tooLarge } from "../shared/guard.ts";
 
 const SEVERITY: Record<string, { label: string; icon: string }> = {
@@ -128,7 +131,7 @@ async function report(req: Request, body: any): Promise<Response> {
   const businessId = text(body.businessId, 64);
   if (!businessId) return errorResponse("businessId is required.", 400);
 
-  const { userId, role, errorResponse: authError } = await verifyUserMembership(req, businessId);
+  const { userId, errorResponse: authError } = await verifyUserMembership(req, businessId);
   if (authError) return authError;
   if (userId === "service_role") return errorResponse("Sign in to report a problem.", 403, "FORBIDDEN");
   const denied = await requirePermission(req, businessId, "support.report");
@@ -172,21 +175,67 @@ async function report(req: Request, body: any): Promise<Response> {
     return errorResponse("The report couldn't be saved. Please try again.", 500);
   }
 
-  const level = SEVERITY[severity];
-  const sent = await sendAlert({
-    text: `${level.icon} <b>Problem report ${saved.reference}</b> · ${level.label}\n<i>${htmlEscape(summary)}</i>`,
-    fields: [
-      ["Business", await businessName(admin, businessId)],
-      ["Reported by", `${employee?.name ?? "Unknown"} (${role})`],
-      ["App", `${text(body.appVersion, 32) || "?"} on ${text(body.platform, 32) || "?"}`],
-      ["Screen", text(body.screen, 64) || "—"],
-    ],
-    code: details || undefined,
-  });
-  if (sent) await admin.from("problem_reports").update({ alert_sent: true }).eq("id", saved.id);
+  const notified = await notifyReport(admin, saved.id);
+  // Saved either way. An alert that did not go is kept as "failed" and can be sent again
+  // (About this app → Report a problem → Your reports, or the platform console).
+  return jsonResponse({ success: true, reference: saved.reference, notified });
+}
 
-  // Saved either way; the developer also sees unsent reports in the table.
-  return jsonResponse({ success: true, reference: saved.reference, notified: sent });
+/** Sends (or re-sends) a saved report to the developer's Telegram and records how it went. */
+async function notifyReport(admin: ReturnType<typeof adminClient>, reportId: string): Promise<boolean> {
+  const { data: r, error } = await admin
+    .from("problem_reports")
+    .select("id, reference, business_id, reporter, severity, summary, details, screen, platform, app_version, notify_attempts, created_at")
+    .eq("id", reportId)
+    .maybeSingle();
+  if (error || !r) {
+    console.error("[ops-alert] Report to notify not found:", error?.message);
+    return false;
+  }
+  const level = SEVERITY[r.severity] ?? SEVERITY.broken;
+  const result = await sendAlertResult({
+    text: `${level.icon} <b>Problem report ${htmlEscape(r.reference)}</b> · ${level.label}\n<i>${htmlEscape(r.summary)}</i>`,
+    fields: [
+      ["Business", await businessName(admin, r.business_id)],
+      ["Reported by", r.reporter ?? "Unknown"],
+      ["App", `${r.app_version || "?"} on ${r.platform || "?"}`],
+      ["Screen", r.screen || "—"],
+      ["Sent", new Date(r.created_at).toISOString().replace("T", " ").slice(0, 16) + " UTC"],
+    ],
+    code: r.details || undefined,
+  });
+  const now = new Date().toISOString();
+  const { error: upErr } = await admin
+    .from("problem_reports")
+    .update({
+      alert_sent: result.ok,
+      notify_status: result.ok ? "sent" : "failed",
+      notify_attempts: (r.notify_attempts ?? 0) + 1,
+      notify_error: result.ok ? null : (result.error ?? "Not sent").slice(0, 500),
+      notified_at: result.ok ? now : null,
+      last_attempt_at: now,
+    })
+    .eq("id", r.id);
+  if (upErr) console.error("[ops-alert] Recording the alert result failed:", upErr.message);
+  return result.ok;
+}
+
+/** Sends a saved report's alert again. Anyone who can see the report may ask. */
+async function retryReport(req: Request, body: any): Promise<Response> {
+  const reportId = text(body.reportId, 64);
+  if (!reportId) return errorResponse("reportId is required.", 400);
+  const userClient = createUserClient(req);
+  const { data: auth } = await userClient.auth.getUser();
+  if (!auth?.user) return errorResponse("Sign in to send a report again.", 401, "AUTH_REQUIRED");
+  // Row rules decide: the business's support.report holders, or a platform admin.
+  const { data: visible } = await userClient.from("problem_reports").select("id, notify_status").eq("id", reportId).maybeSingle();
+  if (!visible) return errorResponse("Report not found.", 404);
+  if (visible.notify_status === "sent") return jsonResponse({ success: true, notified: true, already: true });
+
+  const limited = await enforceRateLimit(`ops-report-retry:${auth.user.id}`, 20, 3600);
+  if (limited) return limited;
+  const notified = await notifyReport(adminClient(), reportId);
+  return jsonResponse({ success: true, notified });
 }
 
 async function crash(body: any): Promise<Response> {
@@ -240,6 +289,8 @@ Deno.serve(async (req) => {
     switch (body?.action) {
       case "report":
         return await report(req, body);
+      case "retry":
+        return await retryReport(req, body);
       case "crash":
         if (!(await isServiceRole(req))) return errorResponse("Not allowed.", 403);
         return await crash(body);

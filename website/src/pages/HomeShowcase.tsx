@@ -18,6 +18,7 @@ import { NoPicture, perUnit, ProductImage, tintFor } from '../ui';
 import ProductCard, { CartStepper, OfferRibbon, PriceLine } from './ProductCard';
 import { reviewStats, Stars } from './Reviews';
 import { HeroStatement, topCategories } from './HomeSections';
+import { categoryPath } from '../paths';
 
 const reducedMotion = () =>
   typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -107,7 +108,7 @@ export function CategoryPhotos({ title, gap }: { title: string; gap: string }) {
       <ul className={`no-scrollbar -mx-4 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-1 sm:mx-0 sm:mt-5 sm:grid sm:gap-4 sm:overflow-visible sm:px-0 ${columns}`}>
         {categories.map((c) => (
           <li key={c.name} className="w-[42vw] max-w-[13rem] shrink-0 snap-start sm:w-auto sm:max-w-none">
-            <a href={`/shop?category=${encodeURIComponent(c.name)}`} className="group relative block aspect-[4/5] overflow-hidden rounded-xl">
+            <a href={categoryPath(c.name)} className="group relative block aspect-[4/5] overflow-hidden rounded-xl">
               {c.image
                 ? <img src={c.image} alt="" loading="lazy" className={`size-full object-cover transition duration-700 group-hover:scale-105 ${tintFor(c.name)}`} />
                 : <NoPicture text={c.name} />}

@@ -8,7 +8,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Activity, ArrowLeft, Bot, Info, Building2, CheckCircle2, ClipboardList, Coins, ExternalLink, Home, LayoutGrid,
+  Activity, ArrowLeft, Bot, Bug, Info, Building2, CheckCircle2, ClipboardList, Coins, ExternalLink, Home, LayoutGrid,
   LifeBuoy, LogOut, Mail, Moon, Plus, Receipt, Settings2, Sun, Tags, Wallet, XCircle,
 } from 'lucide-react';
 import { getSupabase } from '../services/supabaseClient';
@@ -31,15 +31,17 @@ import ConsoleHome from './console/ConsoleHome';
 import { EmailWorkspace } from './email/EmailView';
 import { AiSection, CompanyAi } from './console/ConsoleAi';
 import { ModuleRequests, SupportMessages } from './console/ConsoleInbox';
+import ProblemReports from './console/ConsoleProblems';
 import ConsoleMoney, { CompanyPayments, RecordPaymentSheet, RunningCostsSection } from './console/ConsoleMoney';
 
-type Section = 'home' | 'requests' | 'modules' | 'messages' | 'companies' | 'money' | 'support' | 'plans' | 'costs' | 'running_costs' | 'settings' | 'email' | 'ai' | 'activity' | 'about';
+type Section = 'home' | 'requests' | 'modules' | 'messages' | 'problems' | 'companies' | 'money' | 'support' | 'plans' | 'costs' | 'running_costs' | 'settings' | 'email' | 'ai' | 'activity' | 'about';
 
 const SECTIONS: NavSection<Section>[] = [
   { id: 'home', group: 'Platform', label: 'Home', description: 'Money, growth, break-even, use', icon: Home, keywords: 'overview charts statistics' },
   { id: 'requests', group: 'Platform', label: 'Requests', description: 'Sign-ups and plan changes to approve', icon: ClipboardList, keywords: 'approve signup payment' },
   { id: 'modules', group: 'Platform', label: 'Module requests', description: 'Modules companies asked for; approve once paid', icon: LayoutGrid, keywords: 'addon module approve' },
   { id: 'messages', group: 'Platform', label: 'Messages', description: 'Support messages from companies', icon: LifeBuoy, keywords: 'chat help support inbox' },
+  { id: 'problems', group: 'Platform', label: 'Problem reports', description: 'Problems companies reported; resend alerts', icon: Bug, keywords: 'bug report problem issue telegram alert' },
   { id: 'companies', group: 'Platform', label: 'Companies', description: 'Plans, add-ons, limits, trials', icon: Building2, keywords: 'tenant business suspend' },
   { id: 'money', group: 'Platform', label: 'Money', description: 'Payments received and who owes', icon: Wallet, keywords: 'payment billing paid owe mpesa cash' },
   { id: 'support', group: 'Platform', label: 'Support', description: 'Branches whose owner let you in', icon: LifeBuoy, keywords: 'help access open branch' },
@@ -898,6 +900,11 @@ interface PlatformSettings {
   payment_instructions: string | null;
   terms_url: string | null;
   contact_text: string | null;
+  /** Old platform domains: every address on them forwards to the same one on the platform domain (20261226001). */
+  legacy_platform_domains: string[];
+  google_site_verification: string | null;
+  bing_site_verification: string | null;
+  directory_enabled: boolean;
 }
 
 function SettingsSection() {
@@ -918,6 +925,8 @@ function SettingsSection() {
         custom_domain_target: s.custom_domain_target ?? '', trial_enabled: s.trial_enabled, trial_days: s.trial_days,
         grace_days: s.grace_days, read_only_days: s.read_only_days, vat_percent: s.vat_percent,
         payment_instructions: s.payment_instructions ?? '', terms_url: s.terms_url ?? '', contact_text: s.contact_text ?? '',
+        legacy_platform_domains: s.legacy_platform_domains ?? [], google_site_verification: s.google_site_verification ?? '',
+        bing_site_verification: s.bing_site_verification ?? '', directory_enabled: !!s.directory_enabled,
       },
     }, 'Settings saved.');
     if (r) setS(r);
@@ -935,6 +944,23 @@ function SettingsSection() {
           <Field label="App address" hint="Where the plans page sends people to sign up"><TextInput {...text('app_url')} placeholder="https://app.example.com" /></Field>
           <Field label="Own-domain target" hint="The CNAME shops point their own domain to"><TextInput {...text('custom_domain_target')} placeholder="customers.example.com" /></Field>
         </div>
+        <Field label="Old platform domains" hint="Comma list. Every address on them forwards (301) to the same one on the platform domain, e.g. kitchen.<old> to kitchen.<domain>. Keep them in Cloudflare until search engines have moved.">
+          <TextInput
+            value={(s.legacy_platform_domains ?? []).join(', ')}
+            onChange={(e) => put({ legacy_platform_domains: e.target.value.split(',').map((d) => d.trim()).filter(Boolean) })}
+            placeholder="old-domain.co.ke"
+          />
+        </Field>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Google verification code" hint="Search Console, HTML tag method: the content value only. On the platform's own pages."><TextInput {...text('google_site_verification')} /></Field>
+          <Field label="Bing verification code" hint="Bing Webmaster Tools, msvalidate.01 content value"><TextInput {...text('bing_site_verification')} /></Field>
+        </div>
+        <Switch
+          checked={!!s.directory_enabled}
+          onChange={(v) => put({ directory_enabled: v })}
+          label="Shop directory at /shops"
+          description="Lists only shops that said yes in Website > Search engines, with a link to each one's own website."
+        />
         {s.platform_domain && (
           <a href={`https://${s.platform_domain}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-amber-600">
             Open the plans page <ExternalLink size={11} aria-hidden />
@@ -1116,6 +1142,7 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose 
       case 'requests': return <RequestsSection />;
       case 'modules': return <ModuleRequests />;
       case 'messages': return <SupportMessages />;
+      case 'problems': return <ProblemReports />;
       case 'companies': return <CompaniesSection plans={plans} modules={modules} openId={companyOpenId} onOpened={() => setCompanyOpenId(null)} />;
       case 'money': return <ConsoleMoney onOpenCompany={(id) => { setCompanyOpenId(id); go('companies'); }} />;
       case 'running_costs': return <RunningCostsSection />;

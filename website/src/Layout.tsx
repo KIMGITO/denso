@@ -14,6 +14,7 @@ import { external, isCurrentLink, menuLinks } from './engine/navigation';
 import { leavePreview } from './api';
 import { useAuth, useCart, usePanels, useSaved, useStorefront, useToast } from './store';
 import { formatPrice, perUnit, ProductImage } from './ui';
+import { categoryPath } from './paths';
 
 const iconButton = 'relative grid size-11 place-items-center rounded-full text-ink transition hover:bg-sand';
 
@@ -382,7 +383,7 @@ function CategoriesDrawer() {
             const picture = products.find((p) => p.category === category && p.image);
             return (
               <li key={category}>
-                <a href={`/shop?category=${encodeURIComponent(category)}`} onClick={close} className="flex min-h-14 items-center gap-3 rounded-md px-2 capitalize hover:bg-shell hover:text-ember">
+                <a href={categoryPath(category)} onClick={close} className="flex min-h-14 items-center gap-3 rounded-md px-2 capitalize hover:bg-shell hover:text-ember">
                   <span className="size-10 shrink-0 overflow-hidden rounded-full border border-line bg-white">
                     <ProductImage product={picture ?? { name: category, image: null, category }} width={120} fit="contain" />
                   </span>
@@ -559,7 +560,7 @@ function MenuDrawer() {
           )}
           <DrawerLinks
             title="Shop"
-            links={[{ href: '/shop', label: 'All products' }, ...categories.map((c) => ({ href: `/shop?category=${encodeURIComponent(c)}`, label: c }))]}
+            links={[{ href: '/shop', label: 'All products' }, ...categories.map((c) => ({ href: categoryPath(c), label: c }))]}
           />
           <DrawerLinks title="My account" links={ACCOUNT_LINKS} />
           <DrawerLinks title="Help" links={HELP_LINKS} />
@@ -852,7 +853,7 @@ function Footer() {
           <div className="grid lg:grid-cols-4 lg:gap-8">
             <FooterLinks
               title="Shop"
-              links={[{ href: '/shop', label: 'All products' }, ...categories.map((c) => ({ href: `/shop?category=${encodeURIComponent(c)}`, label: c })), { href: '/saved', label: 'Saved items' }]}
+              links={[{ href: '/shop', label: 'All products' }, ...categories.map((c) => ({ href: categoryPath(c), label: c })), { href: '/saved', label: 'Saved items' }]}
             />
             <FooterLinks title="Customer care" links={HELP_LINKS} />
             <FooterLinks title="My account" links={[{ href: '/account', label: account ? 'My account' : 'Sign in / Register' }, ...ACCOUNT_LINKS.slice(0, 4)]} />

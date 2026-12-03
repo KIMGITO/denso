@@ -252,7 +252,7 @@ export default function SchedulesTab() {
                 return (
                   <li key={`${d.orderId}:${d.day}`} className="text-sm">
                     <span className="font-medium">{dayName(d.day, data.today)}:</span>{' '}
-                    {o?.productName} {d.state === 'skipped' ? <span className="text-muted">(not coming)</span> : `${qty(d.quantity)} ${o?.unit ?? ''}`}
+                    {o?.productName} {d.state === 'skipped' || d.state === 'paused' ? <span className="text-muted">({d.state === 'paused' ? 'paused' : 'not coming'})</span> : `${qty(d.quantity)} ${o?.unit ?? ''}`}
                     {d.state === 'delivered' && <span className="text-muted"> (delivered)</span>}
                     {d.state === 'changed' && <span className="text-muted"> (changed by the shop)</span>}
                     {d.message && <span className="block text-muted">“{d.message}”</span>}

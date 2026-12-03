@@ -204,6 +204,47 @@ export class SupabaseService {
     }
   }
 
+  /**
+   * Tells the business that the server refused a sale queued on this device (20261224003), so
+   * it shows in Payments > Reconcile and not only on this phone. Safe to repeat.
+   */
+  static async reportSaleSyncIssue(tx: Transaction, error: string): Promise<void> {
+    if (!tx.businessId || !tx.referenceId) return;
+    const { error: err } = await getSupabase().rpc("report_sale_sync_issue", {
+      p_business_id: toUuid(tx.businessId),
+      p_reference_id: tx.referenceId,
+      p_sale: {
+        finalTotal: tx.finalTotal, paymentMethod: tx.paymentMethod, paymentRef: tx.paymentRef ?? null,
+        timestamp: tx.timestamp, staffName: tx.staffName, customerName: tx.customerName ?? null,
+        items: (tx.items || []).map((i) => ({ name: i.product.name, quantity: i.quantity, price: i.product.price })),
+      },
+      p_error: error,
+    });
+    if (err) throw err;
+  }
+
+  /** Drops a refused offline sale, with the reason kept on the server. */
+  static async discardSaleSyncIssue(tx: Transaction, reason: string): Promise<void> {
+    const { error } = await getSupabase().rpc("discard_sale_sync_issue", {
+      p_business_id: toUuid(tx.businessId), p_reference_id: tx.referenceId, p_reason: reason,
+    });
+    if (error) throw error;
+  }
+
+  /**
+   * Whether each sale's money is proven by the provider's record: confirmed, partly_confirmed,
+   * awaiting_confirmation (M-Pesa / Airtel code typed, provider record not seen yet), not_checked
+   * (the till sends no confirmations to check against) or recorded (cash, card, bank, credit).
+   */
+  static async salePaymentStatus(businessId: string, saleIds: string[]): Promise<Record<string, { status: string; proven: number; total: number }>> {
+    if (saleIds.length === 0) return {};
+    const { data, error } = await getSupabase().rpc("sale_payment_status", {
+      p_business_id: toUuid(businessId), p_sale_ids: saleIds.map((id) => toUuid(id)),
+    });
+    if (error) throw error;
+    return (data || {}) as Record<string, { status: string; proven: number; total: number }>;
+  }
+
   // ==========================================
   // ATOMIC CUSTOMER FINANCIAL RPCs
   // ==========================================

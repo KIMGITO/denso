@@ -15,6 +15,8 @@ export type HostAnswer =
       orders_open: boolean;
       platform_name: string | null;
       platform_url: string | null;
+      /** The key file IndexNow reads at /<key>.txt (20261226001; missing on an older database). */
+      indexnow_key?: string;
     };
 
 /** "Shop.Example.com:8787" -> "shop.example.com". */
@@ -58,3 +60,18 @@ export function rpcCacheKey(fn: string, args: Record<string, string>): string {
   const params = new URLSearchParams(Object.entries(args).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
   return `https://rpc.cache/${encodeURIComponent(fn)}?${params}`;
 }
+
+/**
+ * Addresses that may stay on plain http: local ones only. Everything else is sent to https
+ * (Cloudflare's own "Always use HTTPS" does the same for the platform zone; own domains on
+ * Cloudflare for SaaS rely on this).
+ */
+export const needsHttps = (url: URL) =>
+  url.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(cleanHost(url.host));
+
+/**
+ * The sitemap files a shop serves: "sitemap.xml", or "sitemap-<n>.xml" when it is split.
+ * Matches "/sitemap.xml" and "/sitemap-2.xml"; rejects "/sitemap" and "/a/sitemap.xml".
+ * https://regex101.com/?flavor=javascript&regex=%5E%5C%2F(sitemap(-%5B1-9%5D%5Cd*)%3F%5C.xml)%24&flags=&testString=%2Fsitemap.xml%0A%2Fsitemap-2.xml%0A%2Fsitemap%0A%2Fa%2Fsitemap.xml
+ */
+export const sitemapName = (pathname: string) => /^\/(sitemap(-[1-9]\d*)?\.xml)$/.exec(pathname)?.[1] ?? null;

@@ -11,7 +11,7 @@ import { useNotificationStore } from '../../stores/notificationStore';
 import { useBusinessStore } from '../../stores/businessStore';
 import { toUserMessage } from '../../utils/userError';
 import { formatMoney } from '../../utils/money';
-import { NumberInput } from '../../components/shared/Input';
+import { NumberInput, TextInput } from '../../components/shared/Input';
 import { StatGrid, StatTile } from '../../components/shared/StatTile';
 import SearchableDropdown from '../../components/SearchableDropdown';
 import { getSupabase } from '../../services/supabaseClient';
@@ -149,7 +149,7 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
       if (error) throw error;
       const host = (data as any).host as string | null;
       if (!host) throw new Error('This shop has no web address yet.');
-      const path = (data as any).landing ? `/promo/${(data as any).landing}` : '/';
+      const path = (data as any).landing ? `/promotions/${(data as any).landing}` : '/';
       window.open(`https://${host}${path}?adpreview=${(data as any).secret}`, '_blank', 'noopener');
     } catch (e) { showToast('Preview', toUserMessage(e, 'Could not open the preview.'), undefined, 'error'); } finally { setBusy(null); }
   };
@@ -304,10 +304,10 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
                 <SearchableDropdown className="mt-1" placeholder="None" selectedValue={draft.promotion_id ?? ''} onChange={(x) => set('promotion_id', x || null)} items={[{ id: '', label: 'None' }, ...(promos.data ?? []).filter((p) => p.code).map((p) => ({ id: p.id, label: `${p.code} · ${p.name}` }))]} />
               </label>
             </div>
-            <label className={labelClass}>Campaign page address <span className={hintClass}>Optional. Gives the campaign its own page at /promo/…</span>
-              <div className="mt-1 flex items-center gap-1 text-sm text-app-text-muted">/promo/
-                <input className={inputClass} maxLength={50} value={draft.landing_slug ?? ''} onChange={(e) => set('landing_slug', e.target.value.toLowerCase())} onBlur={(e) => set('landing_slug', slugify(e.target.value))} placeholder={slugify(draft.name) || 'black-friday'} />
-              </div>
+            <label className={labelClass}>Campaign page address <span className={hintClass}>{campaign?.published_at && campaign.landing_slug
+                ? 'Fixed: it has been public, and shared links must keep working. Copy the campaign for a new address.'
+                : 'Optional. Gives the campaign its own page. Fixed once published.'}</span>
+              <TextInput className="mt-1" prefix="/promotions/" maxLength={50} readOnly={!!(campaign?.published_at && campaign.landing_slug)} value={draft.landing_slug ?? ''} onChange={(e) => set('landing_slug', e.target.value.toLowerCase())} onBlur={(e) => set('landing_slug', slugify(e.target.value))} placeholder={slugify(draft.name) || 'black-friday'} />
             </label>
           </fieldset>
 

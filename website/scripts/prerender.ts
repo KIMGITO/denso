@@ -3,14 +3,15 @@
 // link previews get the right result without running JavaScript. Also writes robots.txt and
 // sitemap.xml. Content comes from the live storefront, so rebuild after adding products or guides.
 //
-// While VITE_SITE_URL is unset the site asks not to be indexed. Set it to https://kaykays.com
-// and rebuild when the domain goes live.
+// While VITE_SITE_URL is unset the site asks not to be indexed. Set it to the shop's address
+// (such as https://shop.example.co.ke) and rebuild when the domain goes live.
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { config } from 'dotenv';
 import type { Storefront } from '../src/api';
 import { metaForRoute } from '../src/seo';
 import { pageHtml, robotsTxt, shopPages, sitemapXml } from '../src/render';
+import { buildLegalPage, LEGAL_PAGES } from '../src/legalPages';
 
 const root = join(import.meta.dirname, '..');
 const dist = join(root, 'dist');
@@ -40,6 +41,15 @@ async function main() {
   // The clean template the website Worker fills in for every shop (worker/index.ts). Not .html,
   // so the asset server's trailing-slash rules leave it alone.
   copyFileSync(join(dist, 'index.html'), join(dist, 'shell.tpl'));
+
+  // The platform's legal pages, from the files at the repository root (src/legalPages.ts).
+  // The Worker serves them at /terms, /privacy and /license on the platform address.
+  for (const page of LEGAL_PAGES) {
+    const file = join(dist, 'legal', page.slug, 'index.html');
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, buildLegalPage(page.slug, readFileSync(join(root, '..', page.file), 'utf8'), '/legal'));
+  }
+  console.log(`[prerender] Wrote ${LEGAL_PAGES.length} legal pages.`);
 
   const site = await fetchStorefront().catch((err) => {
     console.warn(`[prerender] Skipped pages: ${err.message}`);

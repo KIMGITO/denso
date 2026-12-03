@@ -76,7 +76,7 @@ export interface ShiftReportInput {
   productionBatches: ProductionBatch[];
   billOfMaterials: BillOfMaterials[];
   /** Refunds of till sales (any sale, any day); only this person's, made in the shift, count. */
-  refunds?: { transactionId: string; date: string; total: number; settlement: string; method: string | null; createdBy: string; edit?: boolean }[];
+  refunds?: { transactionId: string; date: string; total: number; settlement: string; method: string | null; refundStatus?: string | null; createdBy: string; edit?: boolean }[];
   now?: number;
 }
 
@@ -240,7 +240,8 @@ export function buildShiftReport(input: ShiftReportInput): ShiftReport {
     // An edit of a sale from an earlier shift: cash still left the drawer, but it is not a refund.
     if (!r.edit) report.refundsTotal += r.total;
     const how = r.settlement === 'refund' ? r.method || 'Cash' : r.settlement === 'wallet' ? 'into wallet' : 'off debt';
-    if (r.settlement === 'refund') {
+    // Money back still owed (no code yet, or the payout failed) has not left the drawer or the till.
+    if (r.settlement === 'refund' && r.refundStatus !== 'pending' && r.refundStatus !== 'failed') {
       if (how === 'Cash') report.cashRefunds += r.total;
       addMoney(how, 'sales', -r.total);
     }

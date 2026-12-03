@@ -12,13 +12,16 @@
 // The page then runs the same app, which reads the shop from <meta name="shop">.
 // Unknown addresses get a plain "nothing here" page that names no business.
 import type { Storefront } from '../src/api';
-import { escapeHtml, publicPaths, renderRoute, robotsTxt, ShopTag, sitemapXml } from '../src/render';
-import { cleanHost, HostAnswer, isAppHost, isFilePath, isSingleShopHost, redirectTo, rpcCacheKey } from './hosts';
-import { plansPageHtml, PublicPlans } from './plansPage';
+import type { LandingCampaign } from '../src/seo';
+import { escapeHtml, publicPaths, renderRoute, robotsTxt, ShopTag, sitemapFile, sitemapXml } from '../src/render';
+import { cleanHost, HostAnswer, isAppHost, isFilePath, isSingleShopHost, needsHttps, redirectTo, rpcCacheKey, sitemapName } from './hosts';
+import { PlatformSite, plansPageHtml, PublicPlans } from './plansPage';
+import { directoryPageHtml, DirectoryShop } from './directoryPage';
+import { isLegalSlug, LEGAL_PAGES } from '../src/legalPages';
 
 interface Env {
   ASSETS: { fetch(request: Request | string): Promise<Response> };
-  /** The staff app Worker (kaykays-app): <business>-app.<domain> is served by it. */
+  /** The staff app Worker: <business>-app.<domain> is served by it. */
   APP?: { fetch(request: Request): Promise<Response> };
   SUPABASE_URL: string;
   SUPABASE_ANON_KEY: string;
@@ -72,17 +75,43 @@ async function cachedRpc<T>(env: Env, ctx: Ctx, fn: string, args: Record<string,
 }
 
 /**
+ * A legal page (Terms of Use, Privacy Policy, License Agreement), prerendered at build time into
+ * legal/<slug>/index.html (scripts/prerender.ts, src/legalPages.ts).
+ */
+async function legalPage(url: URL, env: Env, slug: string): Promise<Response> {
+  const res = await env.ASSETS.fetch(new Request(`${url.origin}/legal/${slug}`));
+  if (!res.ok) return plainPage('Please try again', 'This page could not be shown just now.', 503);
+  return withHeaders(new Response(res.body, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' } }));
+}
+
+/**
  * The platform's own address (bare domain and www): the public plans page. Customers see the
  * plans here and "Choose" opens the app's sign-up with that plan picked.
  */
 async function platformPage(url: URL, env: Env, ctx: Ctx): Promise<Response> {
-  const siteUrl = `https://${cleanHost(url.host)}`;
+  // One address for the platform: www forwards to the bare domain, so search engines see one site.
+  const host = cleanHost(url.host);
+  if (host.startsWith('www.')) return Response.redirect(redirectTo(url, host.slice('www.'.length)), 301);
+  const siteUrl = `https://${host}`;
+  const site = await cachedRpc<PlatformSite>(env, ctx, 'get_platform_site', {}, 300).catch(() => null);
   if (url.pathname === '/robots.txt') {
     return withHeaders(new Response(`User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } }));
   }
   if (url.pathname === '/sitemap.xml') {
-    return withHeaders(new Response(sitemapXml(siteUrl, ['/']), { headers: { 'Content-Type': 'application/xml; charset=utf-8' } }));
+    const paths = ['/', ...(site?.directory ? ['/shops'] : []), ...LEGAL_PAGES.map((p) => `/${p.slug}`)];
+    return withHeaders(new Response(sitemapXml(siteUrl, paths), { headers: { 'Content-Type': 'application/xml; charset=utf-8' } }));
   }
+  if (url.pathname === '/shops' && site?.directory) {
+    const shops = await cachedRpc<DirectoryShop[]>(env, ctx, 'get_public_directory', {}, 300).catch(() => null);
+    if (!shops) return plainPage('Please try again', 'The list of shops could not be loaded just now.', 503);
+    return withHeaders(new Response(directoryPageHtml(site, shops, siteUrl), {
+      headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' },
+    }));
+  }
+  // Slashes at either end of the path. Matches both in "/terms/"; rejects the middle one of "/a/b".
+  // https://regex101.com/?regex=%5E%5C%2F%2B%7C%5C%2F%2B%24&testString=%2Fterms%2F
+  const legal = url.pathname.replace(/^\/+|\/+$/g, '');
+  if (isLegalSlug(legal)) return legalPage(url, env, legal);
   if (url.pathname !== '/' && url.pathname !== '/plans' && url.pathname !== '/pricing') {
     return plainPage('Nothing here', 'This page does not exist.', 404);
   }
@@ -95,7 +124,7 @@ async function platformPage(url: URL, env: Env, ctx: Ctx): Promise<Response> {
   if (!data) return plainPage('Coming soon', 'This page is being set up.', 200);
   const cycle = url.searchParams.get('cycle') === 'annual' ? 'annual' : 'monthly';
   return withHeaders(
-    new Response(plansPageHtml(data, cycle, siteUrl), {
+    new Response(plansPageHtml(data, cycle, siteUrl, site), {
       headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=60' },
     }),
   );
@@ -109,12 +138,22 @@ export default {
     if (isSingleShopHost(host, env.SINGLE_SHOP_HOSTS)) {
       return env.ASSETS.fetch(request);
     }
+    // Every page over https only, on every address (shops' own domains included).
+    if (needsHttps(url)) {
+      return Response.redirect(`https://${host}${url.pathname}${url.search}`, 301);
+    }
 
     // <business>-app.<domain> is that business's staff app, not a shop (website names may not
     // end in -app, 20261209002).
     if (isAppHost(host)) {
       return env.APP ? env.APP.fetch(request) : plainPage('Please try again', 'The app could not be reached just now.', 503);
     }
+
+    // The platform's legal pages, on every address (the app links to them from any shop).
+    // Captures the page in "/legal/terms" or "/legal/terms/"; rejects "/legal" and "/legal/a/b".
+    // https://regex101.com/?regex=%5E%5C%2Flegal%5C%2F%28%5Ba-z%5D%2B%29%5C%2F%3F%24&testString=%2Flegal%2Fterms%2F
+    const legalPath = /^\/legal\/([a-z]+)\/?$/.exec(url.pathname);
+    if (legalPath && isLegalSlug(legalPath[1])) return legalPage(url, env, legalPath[1]);
 
     let answer: HostAnswer | null;
     try {
@@ -136,8 +175,13 @@ export default {
         return plainPage('Nothing here', 'There is no shop at this address.', 404);
     }
 
+    // IndexNow's proof that the shop sent its pages: the key, at /<key>.txt on its home address.
+    if (answer.indexnow_key && url.pathname === `/${answer.indexnow_key}.txt`) {
+      return withHeaders(new Response(answer.indexnow_key, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } }));
+    }
+    const sitemap = sitemapName(url.pathname);
     // Files (scripts, styles, pictures) are the same for every shop.
-    if (isFilePath(url.pathname) && url.pathname !== '/robots.txt' && url.pathname !== '/sitemap.xml') {
+    if (isFilePath(url.pathname) && url.pathname !== '/robots.txt' && !sitemap) {
       return withHeaders(await env.ASSETS.fetch(request));
     }
 
@@ -150,11 +194,25 @@ export default {
     }
     if (!site) return plainPage('Nothing here', 'There is no shop at this address.', 404);
 
+    const hidden = !!site.seo?.hideFromSearch;
+    // A shop that asked not to be listed: every answer says so, pages and files alike.
+    const robotsHeader: Record<string, string> = hidden ? { 'X-Robots-Tag': 'noindex' } : {};
     if (url.pathname === '/robots.txt') {
-      return withHeaders(new Response(robotsTxt(siteUrl, true), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } }));
+      return withHeaders(new Response(robotsTxt(siteUrl, true, hidden), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } }));
     }
-    if (url.pathname === '/sitemap.xml') {
-      return withHeaders(new Response(sitemapXml(siteUrl, publicPaths(site, siteUrl)), { headers: { 'Content-Type': 'application/xml; charset=utf-8' } }));
+    // Running campaigns have their own pages: needed for the sitemap and for those pages only.
+    // A campaign page path. Matches "/promotions/june-deals" and "/promotions/june-deals/"; rejects "/promotions" and "/promotions/a/b".
+    // https://regex101.com/?flavor=javascript&regex=%5E%5C%2Fpromotions%5C%2F%5B%5E%2F%5D%2B%5C%2F%3F%24&flags=&testString=%2Fpromotions%2Fjune-deals%0A%2Fpromotions%2Fjune-deals%2F%0A%2Fpromotions%0A%2Fpromotions%2Fa%2Fb
+    const needsCampaigns = !!sitemap || /^\/promotions\/[^/]+\/?$/.test(url.pathname);
+    // Unknown (not asked, or the database didn't answer): a campaign page then loads as before,
+    // unlisted, rather than a 404 for an offer that may well be running.
+    const campaigns = needsCampaigns
+      ? (await cachedRpc<{ campaigns?: LandingCampaign[] } | null>(env, ctx, 'get_public_campaigns', { p_slug: answer.slug }, 300).catch(() => null))?.campaigns
+      : undefined;
+    if (sitemap) {
+      const xml = sitemapFile(siteUrl, publicPaths(site, siteUrl, campaigns ?? []), sitemap);
+      if (!xml) return plainPage('Nothing here', 'This page does not exist.', 404);
+      return withHeaders(new Response(xml, { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300', ...robotsHeader } }));
     }
 
     const shell = await env.ASSETS.fetch(new Request(`${url.origin}/shell.tpl`));
@@ -166,7 +224,7 @@ export default {
       platformName: answer.platform_name,
       platformUrl: answer.platform_url,
     };
-    const { html, status } = renderRoute(await shell.text(), site, siteUrl, url.pathname, shop);
+    const { html, status } = renderRoute(await shell.text(), site, siteUrl, url.pathname, shop, { campaigns });
     // A preview link (?preview=, from the app): the page itself is the live one (the draft is
     // fetched by the browser with the secret), but it is never stored or indexed.
     const preview = url.searchParams.has('preview');
@@ -176,6 +234,7 @@ export default {
         headers: {
           'Content-Type': 'text/html; charset=utf-8',
           'Cache-Control': preview ? 'no-store' : 'public, max-age=0, must-revalidate',
+          ...robotsHeader,
           ...(preview ? { 'X-Robots-Tag': 'noindex, nofollow' } : {}),
         },
       }),

@@ -18,7 +18,7 @@ import { SwipeRow } from "../components/shared/SwipeRow";
 import { useBusinessStore } from "../stores/businessStore";
 import { useCustomerStore } from "../stores/customerStore";
 import { RefundSheet } from "../components/sales/RefundSheet";
-import { loadSaleCreditNotes, REFUND_EVENT } from "../services/salesDocs";
+import { loadSaleCreditNotes, REFUND_EVENT, saleRefundBadge, type SaleCreditNote } from "../services/salesDocs";
 import { Tabs } from "../components/TabOptions";
 import QuotesPanel from "../components/sales/QuotesPanel";
 import { CopyRef } from "../components/shared/CopyRef";
@@ -96,7 +96,7 @@ export default function SalesView() {
   // Edit = take the whole sale back, then redo it in the till (RefundSheet in edit mode).
   const [refundMode, setRefundMode] = useState<'refund' | 'edit'>('refund');
   const startRefund = (tx: Transaction, mode: 'refund' | 'edit') => { setRefundMode(mode); setRefunding(tx); };
-  const [refunds, setRefunds] = useState<Map<string, { id: string; number: string; total: number; edit: boolean }[]>>(new Map());
+  const [refunds, setRefunds] = useState<Map<string, SaleCreditNote[]>>(new Map());
   const [emailingNote, setEmailingNote] = useState<{ id: string; number: string; customerId?: string | null } | null>(null);
   const loadRefunds = React.useCallback(() => {
     if (!businessId) return;
@@ -279,7 +279,7 @@ export default function SalesView() {
             ) : null}
             {refunds.get(tx.id)?.length ? (
               <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300" title={refunds.get(tx.id)!.map((r) => `${r.number} ${formatCurrency(r.total)}`).join(', ')}>
-                {refunds.get(tx.id)!.some((r) => r.edit) ? 'Edited, redone in the till' : <>Refunded {formatCurrency(refunds.get(tx.id)!.reduce((s, r) => s + r.total, 0))} · {refunds.get(tx.id)![0].number}</>}
+                {refunds.get(tx.id)!.some((r) => r.edit) ? 'Edited, redone in the till' : saleRefundBadge(tx.finalTotal - (tx.isDelivery ? tx.deliveryFee || 0 : 0), refunds.get(tx.id)!)}
               </span>
             ) : null}
           </div>

@@ -116,6 +116,7 @@ Deno.serve(async (req) => {
   const subject = `[Test] ${email.subject}`;
   const sent = await sendMail({
     to: user.email, subject, html: email.html, text: email.text, attachments, fromName: email.fromName, replyTo: email.replyTo, kind,
+    domain: businessId ? (shop as Shop | null)?.sendingDomain : undefined,
   });
   await admin.rpc("fn_email_log_direct", {
     p_kind: kind, p_business_id: businessId, p_to: user.email, p_subject: subject, p_ok: sent.ok,

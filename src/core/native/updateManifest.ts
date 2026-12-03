@@ -9,20 +9,17 @@
 // (a test checks this).
 //
 // Live releases live in RELEASES_REPO (public, installers and latest.json only); the code
-// repo (KIMGITO/denso) is private. kaykays-releases is that repo's old name: GitHub redirects
-// it, and apps built before the rename (1.12.0 and older) only know it.
+// repo (KIMGITO/denso) is private. Apps built before the rename (1.12.0 and older) read the
+// repo's old name, which GitHub redirects; newer builds only need the current one.
 // See docs/RELEASE_PIPELINE.md.
 
 import { UpdateError, codeForHttp, toUpdateError, withRetry } from "./updateErrors";
 
 export const RELEASES_REPO = "KIMGITO/denso-release";
-const OLD_RELEASES_REPO = "KIMGITO/kaykays-releases";
 
 export const LIVE_MANIFEST_SOURCES = [
   `https://raw.githubusercontent.com/${RELEASES_REPO}/update-manifest/latest.json`,
   `https://cdn.jsdelivr.net/gh/${RELEASES_REPO}@update-manifest/latest.json`,
-  // Old name, redirected by GitHub.
-  `https://raw.githubusercontent.com/${OLD_RELEASES_REPO}/update-manifest/latest.json`,
   `https://github.com/${RELEASES_REPO}/releases/latest/download/latest.json`,
 ] as const;
 

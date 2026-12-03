@@ -44,7 +44,7 @@ if (embedded) {
 }
 
 /** Pages with their own product sections or a task to finish, so they don't get the shared ending. */
-const NO_PAGE_END = new Set(['', 'shop', 'search', 'products', 'cart', 'checkout', 'order-confirmed', 'account']);
+const NO_PAGE_END = new Set(['', 'shop', 'search', 'categories', 'products', 'cart', 'checkout', 'order-confirmed', 'account']);
 
 function Page({ route }: { route: Route }) {
   const [section, id] = route.parts;
@@ -55,6 +55,7 @@ function Page({ route }: { route: Route }) {
       return <HomePage />;
     case 'shop':
     case 'search':
+    case 'categories':
       return <ShopPage route={route} />;
     case 'checkout':
       return <CheckoutPage />;
@@ -83,6 +84,7 @@ function Page({ route }: { route: Route }) {
     case 'sitemap':
       return <SitemapPage />;
     case 'promo':
+    case 'promotions':
       return id ? <CampaignPage address={id} /> : <NotFoundPage />;
     default: {
       const page = id === undefined ? infoPage(section) : undefined;

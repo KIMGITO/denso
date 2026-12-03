@@ -4,6 +4,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ExternalLink, History, RotateCcw, Save } from 'lucide-react';
 import WebAddressCard from '../../components/website/WebAddressCard';
+import EmailDomainCard from '../../components/website/EmailDomainCard';
 import { getSupabase } from '../../services/supabaseClient';
 import { listVersions, makePreviewLink, WebsiteVersion } from '../../services/websiteDraft';
 import { ReceiptShareService } from '../../services/receipt/ReceiptShareService';
@@ -147,6 +148,7 @@ export default function PublishingScreen() {
         <div className="space-y-4">
           <WebsiteName businessId={businessId} onSaved={() => setAddressKey((k) => k + 1)} />
           <WebAddressCard businessId={businessId} reloadKey={addressKey} />
+          <EmailDomainCard businessId={businessId} />
         </div>
         <VersionHistory businessId={businessId} />
       </div>

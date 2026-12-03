@@ -16,6 +16,9 @@ import { toUserMessage } from '../utils/userError';
 import { FormSheet, Field, fieldClass, primaryBtn, secondaryBtn } from '../components/shared/FormSheet';
 import { Segmented } from '../components/shared/Choice';
 import SearchableDropdown from '../components/SearchableDropdown';
+import { TextInput } from '../components/shared/Input';
+import { RegularOrderList } from '../components/regular/RegularOrderList';
+import { HistorySheet, PauseSheet, ResumeSheet } from '../components/regular/RegularOrderManage';
 import {
   DeliverSheet, DaySheet, DecisionSheet, RegularOrderSheet, deliveryPlace, useWaiting,
 } from '../components/regular/RegularOrderSheets';
@@ -47,6 +50,9 @@ export default function RegularOrdersView() {
   const [decide, setDecide] = useState<RegularOrder | null>(null);
   const [edit, setEdit] = useState<{ customerId: string; name: string; order: RegularOrder | null } | null>(null);
   const [pickCustomer, setPickCustomer] = useState(false);
+  const [pausing, setPausing] = useState<RegularOrder[] | null>(null);
+  const [resuming, setResuming] = useState<RegularOrder[] | null>(null);
+  const [history, setHistory] = useState<RegularOrder | null>(null);
 
   const load = useCallback(async () => {
     if (!businessId) return;
@@ -104,7 +110,7 @@ export default function RegularOrdersView() {
 
         {error && <p className="rounded-xl bg-red-500/10 text-red-700 dark:text-red-300 p-3 text-sm">{error}</p>}
 
-        <Segmented<View> options={[{ id: 'day', label: 'By day' }, { id: 'all', label: `All orders${board ? ` (${board.orders.filter((o) => o.status === 'active').length})` : ''}` }]} value={view} onChange={setView} size="sm" ariaLabel="View" />
+        <Segmented<View> options={[{ id: 'day', label: 'By day' }, { id: 'all', label: `Manage orders${board ? ` (${board.orders.filter((o) => o.status === 'active').length})` : ''}` }]} value={view} onChange={setView} size="sm" ariaLabel="View" />
 
         {waiting.length > 0 && (
           <section className="rounded-2xl ring-1 ring-amber-500/40 bg-amber-500/5 p-3 space-y-2">
@@ -191,12 +197,13 @@ export default function RegularOrdersView() {
                         <ul className="mt-1 space-y-0.5">
                           {c.items.map(({ order, line }) => (
                             <li key={order.id} className="text-xs">
-                              <span className={line.state === 'skipped' ? 'line-through text-app-text-muted' : ''}>
-                                {order.productName} {qtyText(line.state === 'skipped' ? line.planned : line.quantity)}{order.unit ? ` ${order.unit}` : ''}
+                              <span className={line.state === 'skipped' || line.state === 'paused' ? 'line-through text-app-text-muted' : ''}>
+                                {order.productName} {qtyText(line.state === 'skipped' || line.state === 'paused' ? line.planned : line.quantity)}{order.unit ? ` ${order.unit}` : ''}
                               </span>
                               {line.state === 'changed' && <span className="ml-1 text-amber-600">(usually {qtyText(line.planned)})</span>}
                               {line.state === 'delivered' && <span className="ml-1 text-emerald-600">delivered{line.by ? ` by ${line.by}` : ''}</span>}
                               {line.state === 'skipped' && <span className="ml-1 text-app-text-muted">skipped</span>}
+                              {line.state === 'paused' && <span className="ml-1 text-sky-700 dark:text-sky-400">{line.message || 'paused'}</span>}
                               {order.fulfilment === 'pickup' && line.state !== 'delivered' && <span className="ml-1 text-app-text-muted">· collects</span>}
                             </li>
                           ))}
@@ -207,7 +214,7 @@ export default function RegularOrdersView() {
                       </div>
                       {c.state === 'done' && <Check size={18} className="text-emerald-600 shrink-0" />}
                     </div>
-                    {c.state !== 'done' && (canEdit || canSell) && (
+                    {c.state !== 'done' && c.state !== 'paused' && (canEdit || canSell) && (
                       <div className="mt-2 flex flex-wrap gap-2 justify-end">
                         {canEdit && <button className={`${secondaryBtn} py-1.5`} onClick={() => setChange(c)}>{c.state === 'skipped' ? 'Change' : 'Change / skip'}</button>}
                         {canSell && c.state === 'open' && day <= today && (
@@ -225,13 +232,17 @@ export default function RegularOrdersView() {
         )}
 
         {view === 'all' && board && (
-          <AllOrders orders={board.orders} canEdit={canEdit}
-            onOpen={(o) => (o.status === 'requested' || o.pendingDayQty) && canApprove ? setDecide(o) : setEdit({ customerId: o.customerId, name: o.customerName, order: o })} />
+          <RegularOrderList orders={board.orders} today={today} canEdit={canEdit} canApprove={canApprove}
+            onEdit={(o) => setEdit({ customerId: o.customerId, name: o.customerName, order: o })}
+            onDecide={setDecide} onPause={setPausing} onResume={setResuming} onHistory={setHistory} />
         )}
       </div>
 
       {deliver && <DeliverSheet businessId={businessId} day={day} today={today} entry={deliver} onClose={() => setDeliver(null)} onDone={load} />}
       {change && <DaySheet businessId={businessId} day={day} today={today} entry={change} onClose={() => setChange(null)} onDone={load} />}
+      {pausing && <PauseSheet businessId={businessId} orders={pausing} today={today} onClose={() => setPausing(null)} onDone={load} />}
+      {resuming && <ResumeSheet businessId={businessId} orders={resuming} today={today} onClose={() => setResuming(null)} onDone={load} />}
+      {history && <HistorySheet businessId={businessId} order={history} today={today} canEdit={canEdit} onClose={() => setHistory(null)} onDone={load} />}
       {decide && <DecisionSheet businessId={businessId} order={decide} onClose={() => setDecide(null)} onDone={load} />}
       {edit && (
         <RegularOrderSheet businessId={businessId} customerId={edit.customerId} customerName={edit.name} order={edit.order}
@@ -242,41 +253,6 @@ export default function RegularOrdersView() {
         <PickCustomer onClose={() => setPickCustomer(false)} onPick={(id, name) => { setPickCustomer(false); setEdit({ customerId: id, name, order: null }); }} />
       )}
     </div>
-  );
-}
-
-function AllOrders({ orders, canEdit, onOpen }: { orders: RegularOrder[]; canEdit: boolean; onOpen: (o: RegularOrder) => void }) {
-  const byCustomer = useMemo(() => {
-    const m = new Map<string, RegularOrder[]>();
-    for (const o of orders) m.set(o.customerId, [...(m.get(o.customerId) ?? []), o]);
-    return [...m.values()];
-  }, [orders]);
-  if (orders.length === 0) return <p className="rounded-2xl bg-app-card ring-1 ring-app-border p-4 text-sm text-app-text-muted">No regular orders yet.</p>;
-  return (
-    <ul className="space-y-2">
-      {byCustomer.map((list) => (
-        <li key={list[0].customerId} className="rounded-2xl ring-1 ring-app-border bg-app-card p-3">
-          <p className="text-sm font-semibold">{list[0].customerName}
-            {list[0].debtBalance > 0 && <span className="ml-2 text-xs font-normal text-red-600">owes {formatCurrency(list[0].debtBalance)}</span>}
-          </p>
-          <ul className="mt-1 divide-y divide-app-border/50">
-            {list.map((o) => (
-              <li key={o.id}>
-                <button disabled={!canEdit} onClick={() => onOpen(o)} className="w-full text-left py-1.5 flex items-center gap-2 disabled:cursor-default cursor-pointer">
-                  <span className="min-w-0 flex-1 text-xs">
-                    <span className="font-medium text-sm">{o.productName}</span>{' '}
-                    <span className="text-app-text-muted">{weekText(o.dayQty, o.unit)}</span>
-                  </span>
-                  <span className={`text-[11px] px-2 py-0.5 rounded-full ${o.status === 'active' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-app-bg text-app-text-muted'}`}>
-                    {o.pendingDayQty ? 'Change asked' : STATUS_LABEL[o.status]}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -322,7 +298,7 @@ function RingTime({ businessId, ringAt, canChange, onSaved }: { businessId: stri
       </p>
       {canChange && (
         <div className="flex w-full items-center gap-2">
-          <input type="time" className={`${fieldClass} flex-1 py-1.5`} value={value} min="06:00" max="22:00" onChange={(e) => setValue(e.target.value)} aria-label="Ring time" />
+          <TextInput type="time" size="sm" className="flex-1" value={value} min="06:00" max="22:00" onChange={(e) => setValue(e.target.value)} aria-label="Ring time" />
           <button className={`${secondaryBtn} flex-1 py-1.5`} onClick={save} disabled={busy || value === ringAt}><CalendarClock size={14} /> Save</button>
         </div>
       )}

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Checks that a web deployment really works before (and after) it takes traffic.
 //
-//   node scripts/smoke-test-web.mjs --url https://kaykays-app.example.workers.dev [--path /terms] [--path /about]
+//   node scripts/smoke-test-web.mjs --url https://app.example.workers.dev [--path /terms] [--path /about]
 //
 // For each page: it answers 200 with HTML that has the app's root element, and every script
 // and stylesheet the page loads answers 200 too (a half-uploaded or broken build fails here).
@@ -19,7 +19,7 @@ if (!base) {
   process.exit(2);
 }
 
-const headers = { 'user-agent': 'kaykays-deploy-check' };
+const headers = { 'user-agent': 'denso-deploy-check' };
 if (process.env.CF_ACCESS_CLIENT_ID && process.env.CF_ACCESS_CLIENT_SECRET) {
   headers['CF-Access-Client-Id'] = process.env.CF_ACCESS_CLIENT_ID;
   headers['CF-Access-Client-Secret'] = process.env.CF_ACCESS_CLIENT_SECRET;

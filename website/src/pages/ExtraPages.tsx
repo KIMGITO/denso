@@ -14,6 +14,7 @@ import { useAuth, useSaved, useStorefront } from '../store';
 import { formatDate, formatPrice, Loading, PageHeader, pageClass, primaryButton, secondaryButton, StatusBadge } from '../ui';
 import Breadcrumbs from './Breadcrumbs';
 import ProductCard from './ProductCard';
+import { categoryPath } from '../paths';
 
 export function SavedPage() {
   const { products } = useStorefront();
@@ -153,7 +154,7 @@ export function SitemapPage() {
       <div className={`${pageClass} grid gap-10 sm:grid-cols-2 lg:grid-cols-4`}>
         {group('Shop', 'shop', [
           { href: '/shop', label: 'All products' },
-          ...categories.map((c) => ({ href: `/shop?category=${encodeURIComponent(c)}`, label: c })),
+          ...categories.map((c) => ({ href: categoryPath(c), label: c })),
           { href: '/search', label: 'Search' },
           { href: '/saved', label: 'Saved items' },
           { href: '/cart', label: 'Cart' },

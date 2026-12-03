@@ -1,6 +1,6 @@
 import { FormEvent, ReactNode, useEffect, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
-import { authErrorMessage, createAccount, friendlyError, isProviderEnabled, saveOffersChoice, storeSlug, supabase } from '../api';
+import { authErrorMessage, createAccount, friendlyError, isProviderEnabled, joinShop, saveOffersChoice, storeSlug, supabase } from '../api';
 import { shopPictures } from '../shopPictures';
 import { useAuth, useStorefront } from '../store';
 import { ErrorText, fieldClass, primaryButton, secondaryButton } from '../ui';
@@ -8,11 +8,44 @@ import { CUSTOMER_FIELDS as F, isValidPhone, MESSAGES, NAME_MAX, normalizePhone 
 
 type Mode = 'signin' | 'signup' | 'forgot' | 'phone';
 
-// Google shows by default and explains itself if it isn't set up yet. Phone and Apple only
-// appear once listed here, after they work in Supabase.
+// Google shows by default, but only once Supabase says the provider is on (a button that can't
+// work is never shown). Phone and Apple only appear once listed here, after they work in Supabase.
 const ENABLED_PROVIDERS = (import.meta.env.VITE_AUTH_PROVIDERS ?? 'google').split(',').map((p: string) => p.trim());
 
+/** Shortest password Supabase Auth accepts for a customer here. */
+const PASSWORD_MIN = 8;
+
 const toE164 = (phone: string) => normalizePhone(phone) ?? phone;
+
+/**
+ * Where a provider sign-in comes back to: this same page on this same shop address (the shop's
+ * own subdomain or domain), so a customer is never sent to another shop or a general page. Only
+ * the path is kept, never a host from the address bar. Supabase must allow
+ * https://*.<shops domain>/** (and each shop's own domain) as redirect URLs.
+ */
+export function signInReturnUrl(): string {
+  const path = window.location.pathname.startsWith('/') && !window.location.pathname.startsWith('//') ? window.location.pathname : '/account';
+  return `${window.location.origin}${path}`;
+}
+
+/** Hides provider buttons Supabase has switched off. Undefined while checking. */
+function useProviderOn(provider: 'google' | 'apple'): boolean | undefined {
+  const [on, setOn] = useState<boolean | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    if (!ENABLED_PROVIDERS.includes(provider)) {
+      setOn(false);
+      return;
+    }
+    const load = async () => {
+      const v = await isProviderEnabled(provider);
+      if (live) setOn(v);
+    };
+    void load();
+    return () => { live = false; };
+  }, [provider]);
+  return on;
+}
 
 function GoogleMark() {
   return (
@@ -68,6 +101,8 @@ export function AuthForms() {
 
   // Someone who declines on Google's page comes back with an error in the address.
   useEffect(() => {
+    // Drops the leading "#" of the address hash: matches "#" in "#error=x"; rejects the "#" in "a#b".
+    // https://regex101.com/?regex=%5E%23&testString=%23error%3Dx
     const params = new URLSearchParams(`${window.location.search}&${window.location.hash.replace(/^#/, '')}`);
     if (params.get('error')) {
       setError("That sign-in didn't finish. Please try again, or use your email.");
@@ -86,7 +121,7 @@ export function AuthForms() {
     }
     const { error: authError } = await supabase.auth.signInWithOAuth({
       provider,
-      options: { redirectTo: `${window.location.origin}/account` },
+      options: { redirectTo: signInReturnUrl() },
     });
     if (authError) {
       setError(`We couldn't open ${label} sign-in (${authErrorMessage(authError, 'signin')}). Please use your email instead.`);
@@ -94,7 +129,11 @@ export function AuthForms() {
     }
   };
 
+  const googleOn = useProviderOn('google');
+  const appleOn = useProviderOn('apple');
   const showProviders = !done && (mode === 'signin' || mode === 'signup');
+
+  const phoneButton = codeSent ? 'Sign in' : 'Send me a code';
 
   const handlePhone = async (e: FormEvent) => {
     e.preventDefault();
@@ -134,8 +173,8 @@ export function AuthForms() {
           setError(MESSAGES.name);
           return;
         }
-        if (password.length < 8) {
-          setError('Your password needs at least 8 characters.');
+        if (password.length < PASSWORD_MIN) {
+          setError(`Your password needs at least ${PASSWORD_MIN} characters.`);
           return;
         }
         if (!isValidPhone(phone)) {
@@ -158,7 +197,11 @@ export function AuthForms() {
           setError(authErrorMessage(authError, 'signup'));
         } else if (data.user && (data.user.identities ?? []).length === 0) {
           // Supabase answers a sign-up for an existing email with an empty user instead of an error.
-          setError('An account with this email already exists. Please sign in instead, or use "Forgot your password?".');
+          // The email may belong to a customer of another shop on the platform; never say so.
+          // A sign-in link goes to that email instead, and the same words show as for a new
+          // account. Opening the link signs them in here, and this shop gets its own record.
+          await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/account` } });
+          setDone('Please check your email and tap the link to confirm your account.');
         } else if (!data.session) {
           setDone('Please check your email and tap the link to confirm your account.');
         }
@@ -191,25 +234,25 @@ export function AuthForms() {
     <AuthLayout title={titles[mode]} subtitle={subtitles[mode]}>
       {showProviders && (
         <div className="mt-8 space-y-2">
-          {ENABLED_PROVIDERS.includes('google') && (
+          {googleOn && (
             <button type="button" disabled={busy} onClick={() => signInWith('google')} className={`${secondaryButton} w-full`}>
               <GoogleMark /> Continue with Google
             </button>
           )}
-          {ENABLED_PROVIDERS.includes('apple') && (
+          {appleOn && (
             <button type="button" disabled={busy} onClick={() => signInWith('apple')} className={`${secondaryButton} w-full`}>Continue with Apple</button>
           )}
           {ENABLED_PROVIDERS.includes('phone') && (
             <button type="button" onClick={() => setMode('phone')} className={`${secondaryButton} w-full`}>Continue with phone number</button>
           )}
-          {ENABLED_PROVIDERS.some((p: string) => ['google', 'apple', 'phone'].includes(p)) && (
+          {(googleOn || appleOn || ENABLED_PROVIDERS.includes('phone')) && (
             <p className="flex items-center gap-3 pt-3 text-sm text-muted">
               <span className="h-px flex-1 bg-line" /> or use your email <span className="h-px flex-1 bg-line" />
             </p>
           )}
         </div>
       )}
-      {done ? (
+      {done && (
         <div role="status" className="card mt-8 p-6 text-center">
           <CheckCircle2 size={36} className="mx-auto text-emerald-700" aria-hidden />
           <p className="mt-3 text-lg">{done}</p>
@@ -220,7 +263,8 @@ export function AuthForms() {
             Back to sign in
           </button>
         </div>
-      ) : mode === 'phone' ? (
+      )}
+      {!done && mode === 'phone' && (
         <form onSubmit={handlePhone} className="mt-8 space-y-4">
           <label className="block font-medium">
             {F.phone.label}
@@ -234,10 +278,11 @@ export function AuthForms() {
           )}
           <ErrorText>{error}</ErrorText>
           <button type="submit" disabled={busy} className={`${primaryButton} w-full`}>
-            {busy ? 'Please wait…' : codeSent ? 'Sign in' : 'Send me a code'}
+            {busy ? 'Please wait…' : phoneButton}
           </button>
         </form>
-      ) : (
+      )}
+      {!done && mode !== 'phone' && (
         <form onSubmit={handleSubmit} className={`${showProviders ? 'mt-4' : 'mt-8'} space-y-4`}>
           {mode === 'signup' && (
             <>
@@ -363,6 +408,43 @@ export function FinishAccountForm() {
         <ErrorText>{error}</ErrorText>
         <button type="submit" disabled={busy} className={`${primaryButton} w-full`}>{busy ? 'Please wait…' : 'Continue'}</button>
       </form>
+    </AuthLayout>
+  );
+}
+
+/**
+ * Signed in, but this shop's own customer record couldn't be made (the store joins silently
+ * when someone signs in here; 2026-12-03). Shows only the reason, never another shop's name.
+ * Nothing from any other shop (orders, points, debts, addresses) comes along.
+ */
+export function JoinShopForm() {
+  const site = useStorefront();
+  const session = useAuth((s) => s.session);
+  const reason = useAuth((s) => s.otherShop);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const join = async () => {
+    setError('');
+    setBusy(true);
+    try {
+      await joinShop(storeSlug());
+      await useAuth.getState().refreshAccount();
+    } catch (err) {
+      setError(friendlyError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AuthLayout title={`Shop at ${site.business.name}`} subtitle={`You're signed in as ${session?.user.email ?? 'your account'}.`}>
+      <p className="mt-6 text-muted">{reason}</p>
+      <ErrorText>{error}</ErrorText>
+      <div className="mt-6 space-y-2">
+        <button type="button" disabled={busy} onClick={join} className={`${primaryButton} w-full`}>{busy ? 'Please wait…' : 'Try again'}</button>
+        <button type="button" disabled={busy} onClick={() => void supabase.auth.signOut()} className={`${secondaryButton} w-full`}>Use a different login</button>
+      </div>
     </AuthLayout>
   );
 }

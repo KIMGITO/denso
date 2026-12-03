@@ -3,6 +3,7 @@
 // on WhatsApp, which can't be pointed at with the same phone's camera).
 import React, { useEffect, useRef, useState } from 'react';
 import jsQR from 'jsqr';
+import { openCamera, stopStream, toCameraError } from '../../utils/camera';
 import { Camera, ImageIcon } from 'lucide-react';
 import FormSheet, { secondaryBtn } from './FormSheet';
 
@@ -79,27 +80,29 @@ export default function QrScanner({
     };
 
     (async () => {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        setProblem('This device can\'t use the camera here. Choose a picture of the code instead.');
-        return;
-      }
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
-        if (stopped) return;
+        // Back camera when there is one; a laptop's only webcam otherwise.
+        const opened = await openCamera({ prefer: 'environment' });
+        if (stopped) {
+          stopStream(opened); // closed while the camera was opening: don't leave it on
+          return;
+        }
+        stream = opened;
         const v = video.current;
         if (!v) return;
         v.srcObject = stream;
         await v.play().catch(() => {});
         frame = requestAnimationFrame(tick);
-      } catch {
-        setProblem('The camera is not available. Allow camera access, or choose a picture of the code.');
+      } catch (err) {
+        // The sheet's own "choose a picture" button is the upload fallback.
+        setProblem(toCameraError(err).message);
       }
     })();
 
     return () => {
       stopped = true;
       cancelAnimationFrame(frame);
-      stream?.getTracks().forEach((t) => t.stop());
+      stopStream(stream);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

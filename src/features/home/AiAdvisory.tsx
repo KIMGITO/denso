@@ -1,16 +1,18 @@
 // src/features/home/AiAdvisory.tsx
-// The business advisor at the top of Home, under the assistant's name (VITE_AI_NAME, "Kim").
+// The business advisor on Home, under the assistant's name (VITE_AI_NAME, "Kim"). Since
+// 2026-12-03 it is a floating button that opens a panel, hidden by default, so the dashboard
+// keeps its space (it used to be the first card on the page).
 // The bi-analyze function reads the books (profit, cash, who owes, bills due, VAT, stock) and
 // the rest of the app (sales per worker, shifts, deliveries, website orders, feedback,
 // unmatched mobile money), works out the scorecard in code, and has the AI explain it:
 // strengths, weak spots, what to do this week and why.
-// It runs by itself when Home opens and keeps the answer for a few hours per period, so the
-// owner sees advice without asking and the business isn't charged for every visit.
+// It reads the figures when the panel is first opened and keeps the answer for a few hours per
+// period, so the business isn't charged for every visit.
 // The `metrics` keys are the ones that function reads; keep them as they are.
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { usePlan, useModule } from "../../stores/planStore";
-import { ArrowRight, CheckCircle, Square, Lightbulb, RefreshCw, TrendingUp, TrendingDown, Lock } from "lucide-react";
+import { ArrowRight, CheckCircle, Square, Lightbulb, RefreshCw, TrendingUp, TrendingDown, Lock, X } from "lucide-react";
 import { SupabaseService } from "../../services/supabaseService";
 import { useUiStore } from "../../stores/uiStore";
 import { canOpenScreen } from "../../utils/screens";
@@ -18,6 +20,9 @@ import { hasRolePermission } from "../../utils/permissions";
 import { useAuthStore } from "../../stores/authStore";
 import { formatMoney } from "../../utils/money";
 import { TextInput } from "../../components/shared/Input";
+import { FloatingButton } from "../../components/shared/FloatingButton";
+import SheetLayer from "../../components/shared/SheetLayer";
+import { useOverlay } from "../../hooks/useOverlay";
 
 export interface AdviceAction { title: string; why: string; screen: string; amount: number }
 export interface AdvicePoint { title: string; why: string }
@@ -98,21 +103,87 @@ function useCanSeeAdvice(): boolean {
   return !!role && (hasRolePermission(role, "ai.insights") || hasRolePermission(role, "reports.view"));
 }
 
+/**
+ * Home's advisor as an optional helper: a small floating button (drag it out of the way) that
+ * opens the advice in a panel. Closed every time Home opens; nothing on the page is reserved
+ * for it. The advice is only read once the panel is first opened (then kept for KEEP_HOURS), so
+ * a visit that never opens it costs no AI. Data refreshes never open or close it.
+ */
 export default function AiAdvisory(props: AiAdvisoryProps) {
   const ai = useModule("ai");
   const plan = usePlan();
   const role = useAuthStore((s) => s.currentEmployee?.role);
   const canSee = useCanSeeAdvice();
   const isOwner = role === "Owner" || role === "Admin" || role === "Administrator";
+  const [open, setOpen] = useState(false);
+  // The panel's content stays mounted after the first open, so closing and opening again
+  // shows the same advice instead of asking again.
+  const [used, setUsed] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  useOverlay(open, close, "bottom-sheet");
 
-  if (ai && canSee) return <Shell><AiAdvisoryInner {...props} /></Shell>;
-  // The plan has no AI: tell the owner where the advisor is instead of hiding it silently.
-  if (!ai && plan && isOwner) return <Shell><Locked /></Shell>;
-  return null;
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, close]);
+
+  const allowed = ai && canSee;
+  // The plan has no AI: still show the owner where the advisor is instead of hiding it silently.
+  const locked = !ai && !!plan && isOwner;
+  if (!allowed && !locked) return null;
+
+  const toggle = () => {
+    setUsed(true);
+    setOpen((o) => !o);
+  };
+
+  return (
+    <>
+      <FloatingButton
+        id="advisor-home"
+        icon={open ? <X /> : <Lightbulb />}
+        label={open ? `Close ${AI_NAME}` : `${AI_NAME}, your business advisor`}
+        onClick={toggle}
+        className="bg-amber-500 text-slate-950 hover:bg-amber-600"
+      />
+      {used && (
+        <SheetLayer>
+          {/* Backdrop: a tap outside closes, on phones and computers alike. */}
+          <div
+            aria-hidden="true"
+            onClick={close}
+            className={`fixed inset-0 bg-black/30 sm:bg-black/15 transition-opacity duration-200 motion-reduce:transition-none ${open ? "opacity-100" : "opacity-0 invisible"}`}
+          />
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${AI_NAME}, business advisor`}
+            aria-hidden={!open}
+            inert={!open}
+            className={`fixed flex flex-col bg-app-card text-app-text shadow-2xl ring-1 ring-app-border
+              inset-x-0 bottom-0 max-h-[85dvh] rounded-t-3xl pb-[var(--inset-bottom)]
+              sm:inset-x-auto sm:left-auto sm:right-4 sm:bottom-4 sm:top-[calc(var(--inset-top)+4.5rem)] sm:max-h-none sm:w-[30rem] sm:max-w-[calc(100vw-2rem)] sm:rounded-3xl sm:pb-0
+              transition-[transform,opacity,visibility] duration-200 ease-out motion-reduce:transition-none
+              ${open ? "translate-y-0 sm:translate-x-0 opacity-100 visible" : "translate-y-8 sm:translate-y-0 sm:translate-x-8 opacity-0 invisible"}`}
+          >
+            <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
+              {allowed ? <AiAdvisoryInner {...props} onClose={close} /> : <Locked onClose={close} />}
+            </div>
+          </section>
+        </SheetLayer>
+      )}
+    </>
+  );
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
-  return <section aria-label={`${AI_NAME}, business advisor`} className="rounded-2xl border border-app-border bg-app-card p-4 sm:p-5">{children}</section>;
+function CloseButton({ onClose }: { onClose: () => void }) {
+  return (
+    <button type="button" onClick={onClose} aria-label={`Close ${AI_NAME}`} title="Close" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-app-text-muted hover:bg-app-bg hover:text-app-text cursor-pointer">
+      <X size={18} />
+    </button>
+  );
 }
 
 function Title({ sub, right }: { sub: string; right?: React.ReactNode }) {
@@ -130,12 +201,12 @@ function Title({ sub, right }: { sub: string; right?: React.ReactNode }) {
   );
 }
 
-function Locked() {
+function Locked({ onClose }: { onClose: () => void }) {
   const role = useAuthStore((s) => s.currentEmployee?.role);
   const canPlans = !!role && canOpenScreen(role, "business-management");
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <Title sub="Your business advisor: strengths, weak spots and what to do next." />
+    <div className="flex flex-col gap-3">
+      <Title sub="Your business advisor: strengths, weak spots and what to do next." right={<CloseButton onClose={onClose} />} />
       <div className="flex items-center gap-2 text-xs text-app-text-muted">
         <Lock size={13} /> Needs AI on your plan
         {canPlans && (
@@ -148,7 +219,7 @@ function Locked() {
   );
 }
 
-function AiAdvisoryInner({ businessId, metrics, period, fallback, ready }: AiAdvisoryProps) {
+function AiAdvisoryInner({ businessId, metrics, period, fallback, ready, onClose }: AiAdvisoryProps & { onClose: () => void }) {
   const role = useAuthStore((s) => s.currentEmployee?.role);
   const [advice, setAdvice] = useState<Advice | null>(null);
   const [busy, setBusy] = useState(false);
@@ -206,9 +277,12 @@ function AiAdvisoryInner({ businessId, metrics, period, fallback, ready }: AiAdv
       <Title
         sub="Your business advisor. Reads sales, money, stock, staff and customers."
         right={
-          <button type="button" onClick={() => void analyse(null)} disabled={busy} aria-label="Read the figures again" title="Read the figures again" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-app-text-muted hover:bg-app-bg hover:text-app-text cursor-pointer disabled:opacity-50">
-            <RefreshCw size={16} className={busy ? "animate-spin" : ""} />
-          </button>
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={() => void analyse(null)} disabled={busy} aria-label="Read the figures again" title="Read the figures again" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-app-text-muted hover:bg-app-bg hover:text-app-text cursor-pointer disabled:opacity-50">
+              <RefreshCw size={16} className={busy ? "animate-spin" : ""} />
+            </button>
+            <CloseButton onClose={onClose} />
+          </div>
         }
       />
 

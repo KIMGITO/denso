@@ -2,6 +2,7 @@
 // as it does adCards.ts). The database has the same numbers in fn_mkt_format / fn_mkt_placement
 // (migration 20261207001); src/test/marketingTests.ts compares the two.
 // Plain data and pure functions only: no React, no network.
+import { categoryPath } from '../paths';
 
 export type AdFormat = 'hero_16x9' | 'wide_3x1' | 'card_4x5' | 'square_1x1' | 'story_9x16' | 'video_16x9' | 'video_9x16' | 'text';
 export type AdPlacement = 'hero' | 'announcement' | 'card' | 'product' | 'video' | 'popup' | 'category' | 'landing';
@@ -60,7 +61,7 @@ export const PLACEMENTS: Record<AdPlacement, PlacementSpec> = {
   video: { label: 'Video', where: 'Home page, after the first products', formats: ['video_16x9', 'video_9x16'], mobile: ['video_9x16'], maxItems: 1, rotation: 'priority' },
   popup: { label: 'Pop-up', where: 'Once per visitor, after a delay; never on cart, checkout or account', formats: ['square_1x1', 'card_4x5', 'text'], mobile: [], maxItems: 1, rotation: 'priority' },
   category: { label: 'Category banner', where: 'Top of the shop page (all products or one category)', formats: ['wide_3x1'], mobile: ['wide_3x1', 'square_1x1', 'card_4x5'], maxItems: 1, rotation: 'rotate' },
-  landing: { label: 'Campaign page', where: 'Its own page at /promo/<address>', formats: ['hero_16x9', 'wide_3x1', 'square_1x1', 'card_4x5', 'video_16x9', 'video_9x16', 'text'], mobile: ['card_4x5', 'square_1x1', 'story_9x16', 'video_9x16'], maxItems: 6, rotation: 'priority' },
+  landing: { label: 'Campaign page', where: 'Its own page at /promotions/<address>', formats: ['hero_16x9', 'wide_3x1', 'square_1x1', 'card_4x5', 'video_16x9', 'video_9x16', 'text'], mobile: ['card_4x5', 'square_1x1', 'story_9x16', 'video_9x16'], maxItems: 6, rotation: 'priority' },
 };
 
 export const PLACEMENT_ORDER: AdPlacement[] = ['hero', 'announcement', 'card', 'product', 'video', 'popup', 'category', 'landing'];
@@ -250,15 +251,53 @@ export function ctaHref(c: PublicCampaign, productPath: (id: string) => string |
   switch (c.ctaKind) {
     case 'link': return isSafeAdHref(c.ctaTarget) ? c.ctaTarget! : undefined;
     case 'product': return c.ctaTarget ? productPath(c.ctaTarget) : undefined;
-    case 'category': return c.ctaTarget ? `/shop?category=${encodeURIComponent(c.ctaTarget)}` : '/shop';
-    case 'landing': return c.landing ? `/promo/${c.landing}` : undefined;
-    case 'promo_code': return c.landing ? `/promo/${c.landing}` : '/shop';
+    case 'category': return c.ctaTarget ? categoryPath(c.ctaTarget) : '/shop';
+    case 'landing': return c.landing ? `/promotions/${c.landing}` : undefined;
+    case 'promo_code': return c.landing ? `/promotions/${c.landing}` : '/shop';
     case 'whatsapp': {
       const digits = (whatsapp ?? '').replace(/\D/g, '');
       return digits ? `https://wa.me/${digits}` : undefined;
     }
     default: return undefined;
   }
+}
+
+/** The showing campaign at this page address, with its creatives (Campaign page ones first). */
+/** Finds a campaign by its page address, whatever its creatives' placements (CampaignPage). */
+export function landingAds(ads: PublicAds | null, address: string, now = Date.now()): PlacedAd[] {
+  const campaign = ads?.campaigns.find((c) =>
+    c.landing === address && Date.parse(c.startsAt) <= now && (!c.endsAt || Date.parse(c.endsAt) > now));
+  if (!campaign) return [];
+  const own = campaign.creatives.filter((c) => c.placement === 'landing');
+  const list = own.length ? own : campaign.creatives.filter((c) => c.placement !== 'announcement' && c.placement !== 'popup');
+  return list.map((creative) => ({ campaign, creative }));
+}
+
+/** "2 days 4 hours", "3 hours 10 minutes", "5 minutes": time left, for an offer ending within a week. */
+export function timeLeft(endsAt: string | null | undefined, now = Date.now()): string | null {
+  if (!endsAt) return null;
+  const ms = Date.parse(endsAt) - now;
+  if (!Number.isFinite(ms) || ms <= 0 || ms > 7 * 86_400_000) return null;
+  const m = Math.floor(ms / 60_000);
+  const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), min = m % 60;
+  const part = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  if (d > 0) return `${part(d, 'day')}${h ? ` ${part(h, 'hour')}` : ''}`;
+  if (h > 0) return `${part(h, 'hour')}${min ? ` ${part(min, 'minute')}` : ''}`;
+  return part(Math.max(1, min), 'minute');
+}
+
+/**
+ * The tag/badge display: the offer label (e.g. "Up to 40% off") of the highest-priority campaign
+ * showing now that targets this product (by product or category). Shown on product cards, so a
+ * campaign tags its products without any extra creative. Undefined when none.
+ */
+export function campaignBadge(ads: PublicAds | null | undefined, productId: string, category?: string | null, now = Date.now()): string | undefined {
+  if (!ads) return undefined;
+  const hit = ads.campaigns
+    .filter((c) => !!c.discount && Date.parse(c.startsAt) <= now && (!c.endsAt || Date.parse(c.endsAt) > now))
+    .filter((c) => c.products.includes(productId) || (!!c.category && !!category && c.category === category))
+    .sort((a, b) => b.priority - a.priority)[0];
+  return hit?.discount ?? undefined;
 }
 
 /** When the advert list must be fetched again: the next start or end, at most 5 minutes away. */

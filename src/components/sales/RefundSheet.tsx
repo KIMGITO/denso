@@ -1,17 +1,21 @@
 // Refund some or all of a till sale. The sale stays in the Sales Log; a credit note is made
 // and the customer gets the money back (cash, M-Pesa, …), into their wallet, or off the debt
 // this sale left. Ticking "Put back in stock" returns the items to stock.
+// Money back is never more than the sale actually received. Cash is paid at the counter; other
+// money counts as paid only with the code of the money sent back, otherwise it is saved as
+// "To pay" and finished later in Payments > Reconcile (20261224003). Each sheet sends one
+// request key, so a retry after a lost connection never records the refund twice.
 import SearchableDropdown from '../SearchableDropdown';
 import { Checkbox } from '../shared/Checkbox';
 import { displayName } from '../../utils/stringUtils';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { RotateCcw, Undo2, Pencil } from 'lucide-react';
 import { useCartStore } from '../../stores/cartStore';
 import { useInventoryStore } from '../../stores/inventoryStore';
 import { useCustomerStore } from '../../stores/customerStore';
 import { useUiStore } from '../../stores/uiStore';
 import type { CartItem } from '../../types';
-import { FormSheet, Field, fieldClass, primaryBtn, secondaryBtn } from '../shared/FormSheet';
+import { FormSheet, Field, primaryBtn, secondaryBtn } from '../shared/FormSheet';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { useBusinessStore } from '../../stores/businessStore';
 import { toUserMessage } from '../../utils/userError';
@@ -20,8 +24,10 @@ import {
   createCreditNote, loadSaleRefund, REFUND_EVENT, EDIT_REFUND_REASON, refundPreview, MONEY_METHODS,
   type MoneyMethod, type SaleRefundInfo, type Settlement,
 } from '../../services/salesDocs';
-import { NumberInput } from '../shared/Input';
+import { NumberInput, TextInput } from '../shared/Input';
 import { QTY_DECIMALS } from '../../utils/money';
+import { newUuid } from '../../utils/idUtils';
+import { isNetworkError } from '../../services/offline/salesOutbox';
 
 interface Props {
   transactionId: string;
@@ -46,6 +52,9 @@ export function RefundSheet({ transactionId, onClose, onDone, mode = 'refund' }:
   const [settlement, setSettlement] = useState<Settlement>('refund');
   const [method, setMethod] = useState<MoneyMethod>('Cash');
   const [returnStock, setReturnStock] = useState(true);
+  const [payCode, setPayCode] = useState('');
+  // One key per refund request: sending it again returns the refund already made.
+  const clientRef = useRef(newUuid());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,6 +77,8 @@ export function RefundSheet({ transactionId, onClose, onDone, mode = 'refund' }:
   const preview = useMemo(() => (info ? refundPreview(info.lines, qty) : { net: 0, vat: 0, total: 0 }), [info, qty]);
   const blocked = info && !info.fullAccess && !info.today;
   const nothingLeft = info && info.lines.every((l) => l.left <= 0);
+  // Money other than cash is paid out only when its code is known; until then it is owed.
+  const owedLater = settlement === 'refund' && method !== 'Cash' && !payCode.trim();
 
   const submit = async () => {
     if (!info || !businessId || busy) return;
@@ -76,19 +87,29 @@ export function RefundSheet({ transactionId, onClose, onDone, mode = 'refund' }:
     if (settlement === 'debt' && preview.total > info.owedOnSale + 0.01) {
       return setError(`Only ${formatCurrency(info.owedOnSale)} is still owed on this sale. Give the rest back as money or into the wallet.`);
     }
+    if ((settlement === 'refund' || settlement === 'wallet') && preview.total > info.moneyBackLeft + 0.05) {
+      return setError(info.moneyBackLeft <= 0
+        ? 'Nothing was paid on this sale yet, so no money goes back. Take it off their debt instead.'
+        : `Only ${formatCurrency(info.moneyBackLeft)} of this sale was paid and not yet given back.`);
+    }
     setError(null);
     setBusy(true);
     try {
       const id = await createCreditNote(businessId, {
         transactionId, quantities: qty, reason, settlement, method, returnStock: editing ? true : returnStock,
+        reference: payCode, clientRef: clientRef.current,
       });
       window.dispatchEvent(new Event(REFUND_EVENT));
       onDone?.(id);
       if (editing) openInTill(info);
-      else showToast('Refund recorded', `${info.receipt} · ${formatCurrency(preview.total)}`, undefined, 'success');
+      else if (owedLater) showToast('Refund to pay', `${info.receipt} · ${formatCurrency(preview.total)} by ${method}. Not paid out yet: finish it in Payments > Reconcile with the code.`, undefined, 'info');
+      else showToast('Refund paid', `${info.receipt} · ${formatCurrency(preview.total)} by ${method}`, undefined, 'success');
       onClose();
     } catch (err) {
-      setError(toUserMessage(err, 'Could not record the refund.'));
+      // The same request key goes with a retry, so tapping again can't refund twice.
+      setError(isNetworkError(err)
+        ? 'The connection dropped, so the refund may or may not be saved. Tap Refund again: it will not be recorded twice.'
+        : toUserMessage(err, 'Could not record the refund.'));
     } finally {
       setBusy(false);
     }
@@ -128,14 +149,14 @@ export function RefundSheet({ transactionId, onClose, onDone, mode = 'refund' }:
     <FormSheet
       wide
       title={info ? `${editing ? 'Edit' : 'Refund'} ${info.receipt}` : editing ? 'Edit sale' : 'Refund'}
-      subtitle={info ? `${info.customerName || 'Walk-in'} · paid ${formatCurrency(info.finalTotal)}${info.refunded ? ` · ${formatCurrency(info.refunded)} refunded before` : ''}` : undefined}
+      subtitle={info ? `${info.customerName || 'Walk-in'} · ${formatCurrency(info.finalTotal)}${info.refunded ? ` · ${formatCurrency(info.refunded)} refunded before` : ''}${info.refundOwed > 0 ? ` · ${formatCurrency(info.refundOwed)} still to pay out` : ''}` : undefined}
       onClose={onClose}
       footer={
         <>
           <span className="mr-auto self-center text-sm">Back to customer <b className="tabular-nums">{formatCurrency(preview.total)}</b></span>
           <button className={secondaryBtn} onClick={onClose}>Cancel</button>
           <button className={primaryBtn} disabled={busy || !info || !!blocked || !!nothingLeft} onClick={() => void submit()}>
-            {editing ? <Pencil size={15} /> : <Undo2 size={15} />} {busy ? 'Saving…' : editing ? 'Take back and fix in till' : 'Refund'}
+            {editing ? <Pencil size={15} /> : <Undo2 size={15} />} {busy ? 'Saving…' : editing ? 'Take back and fix in till' : owedLater ? 'Save as to pay' : 'Refund'}
           </button>
         </>
       }
@@ -189,7 +210,7 @@ export function RefundSheet({ transactionId, onClose, onDone, mode = 'refund' }:
               placeholder="Choose why"
             />
             {!REASONS.includes(reason) && (
-              <input autoFocus value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} placeholder="Say why" className={`${fieldClass} mt-2`} />
+              <TextInput autoFocus value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} placeholder="Say why" className="mt-2" />
             )}
           </Field>}
 
@@ -210,9 +231,22 @@ export function RefundSheet({ transactionId, onClose, onDone, mode = 'refund' }:
               ))}
             </div>
             {settlement === 'refund' && (
-              <Field label="Paid back by">
-                <SearchableDropdown items={MONEY_METHODS.map((m) => ({ id: m, label: m }))} selectedValue={method} onChange={(v) => setMethod(v as MoneyMethod)} placeholder="Choose how" />
-              </Field>
+              <>
+                <Field label="Paid back from">
+                  <SearchableDropdown items={MONEY_METHODS.map((m) => ({ id: m, label: m === info.paymentMethod ? `${m} (how they paid)` : m }))} selectedValue={method} onChange={(v) => setMethod(v as MoneyMethod)} placeholder="Choose the account" />
+                </Field>
+                {method !== 'Cash' && (
+                  <Field label={`Code of the ${method} money sent back`}>
+                    <TextInput value={payCode} onChange={(e) => setPayCode(e.target.value)} maxLength={40} placeholder="e.g. QK12AB34CD" autoCapitalize="characters" autoComplete="off" spellCheck={false} inputClassName="uppercase tracking-wide" />
+                    <span className="block mt-1 text-[11px] text-app-text-muted">
+                      {owedLater ? 'Not sent yet? Leave it empty: the refund is saved as "To pay" and no money leaves the account until you add the code.' : 'The money leaves this account now.'}
+                    </span>
+                  </Field>
+                )}
+                {info.moneyBackLeft < info.finalTotal && (
+                  <p className="text-[11px] text-app-text-muted">Up to {formatCurrency(info.moneyBackLeft)} can go back as money: what this sale was paid, less refunds.</p>
+                )}
+              </>
             )}
           </div>
 

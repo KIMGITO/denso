@@ -4,9 +4,12 @@ import { useAuth } from './store';
 
 /*
  * Google One Tap: a visitor already signed in to Google in this browser gets Google's own
- * "Sign in as <name>" box in the top-right corner (a bottom sheet on phones). Nothing happens
- * until they tap their account to confirm. The sign-in lands on the branch being browsed:
- * the account is created for storeSlug() and App moves an existing account to it.
+ * "Sign in as <name>" box in the top-right corner (a bottom sheet on phones). A first-time visitor
+ * must tap their account to confirm. Someone who has signed in with Google on this shop before
+ * (remembered on this device, per shop address) is signed in automatically where Google allows it
+ * (auto_select: one account, consent given before, not after a sign-out). A dismissal keeps it away
+ * for a day. Signing in only proves who the person is: whether they are a customer at this shop is
+ * checked by the database (my_shop_access), and a customer of another shop is asked to join.
  *
  * Needs VITE_GOOGLE_CLIENT_ID (the same Web client ID that is set on Supabase's Google provider).
  */
@@ -14,6 +17,12 @@ import { useAuth } from './store';
 const CLIENT_ID: string | undefined = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 const SCRIPT_SRC = 'https://accounts.google.com/gsi/client';
 const DISMISS_KEY = 'google-one-tap-dismissed';
+/** Set after a Google sign-in on this shop's address (local storage is per address). */
+const RETURNING_KEY = 'google-signed-in-before';
+
+function returning(): boolean {
+  try { return localStorage.getItem(RETURNING_KEY) === '1'; } catch { return false; }
+}
 
 interface GoogleId {
   initialize: (config: Record<string, unknown>) => void;
@@ -55,6 +64,13 @@ function dismissedRecently(): boolean {
 export function GoogleOneTap({ section }: { section: string }) {
   const ready = useAuth((s) => s.ready);
   const signedIn = useAuth((s) => !!s.session);
+  const viaGoogle = useAuth((s) => s.session?.user.app_metadata?.provider === 'google');
+
+  useEffect(() => {
+    if (viaGoogle) {
+      try { localStorage.setItem(RETURNING_KEY, '1'); } catch { /* not remembered */ }
+    }
+  }, [viaGoogle]);
 
   useEffect(() => {
     if (!CLIENT_ID || !ready || signedIn || dismissedRecently()) return;
@@ -71,7 +87,7 @@ export function GoogleOneTap({ section }: { section: string }) {
       id.initialize({
         client_id: CLIENT_ID,
         nonce: nonce.hashed,
-        auto_select: false,          // always ask: the visitor confirms "Sign in as ..."
+        auto_select: returning(),    // first time: the visitor confirms "Sign in as ..."
         cancel_on_tap_outside: true,
         context: 'signin',
         itp_support: true,

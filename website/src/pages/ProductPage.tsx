@@ -13,6 +13,7 @@ import { OfferRibbon, PriceLine, SaveButton, useAddToCart } from './ProductCard'
 import ProductCarousel from './ProductCarousel';
 import { ProductReviews, RatingLine } from './Reviews';
 import { ProductPromo } from '../ads/AdSlots';
+import { categoryPath } from '../paths';
 
 function Accordion({ title, children, open = false }: { title: string; children: ReactNode; open?: boolean }) {
   return (
@@ -170,7 +171,7 @@ export default function ProductPage({ path }: { path: string }) {
           items={[
             { label: 'Home', href: '/' },
             { label: 'Shop', href: '/shop' },
-            { label: product.category, href: `/shop?category=${encodeURIComponent(product.category)}` },
+            { label: product.category, href: categoryPath(product.category) },
             { label: product.name },
           ]}
         />
@@ -187,7 +188,7 @@ export default function ProductPage({ path }: { path: string }) {
 
           <div>
             <div className="flex items-start justify-between gap-3">
-              <a href={`/shop?category=${encodeURIComponent(product.category)}`} className="eyebrow py-1 hover:underline">{product.category}</a>
+              <a href={categoryPath(product.category)} className="eyebrow py-1 hover:underline">{product.category}</a>
               <div className="flex gap-2">
                 <ShareButton title={product.name} />
                 <SaveButton productId={product.id} name={product.name} className="size-10 border border-line shadow-none" />
@@ -274,7 +275,7 @@ export default function ProductPage({ path }: { path: string }) {
 
       </div>
 
-      <ProductCarousel id="related" title={`More ${product.category}`} products={related} viewAll={`/shop?category=${encodeURIComponent(product.category)}`} />
+      <ProductCarousel id="related" title={`More ${product.category}`} products={related} viewAll={categoryPath(product.category)} />
       <ProductCarousel id="top-selling" title="Top selling products" products={others} viewAll="/shop" />
       <ProductCarousel id="recent" title="Recently viewed" products={recent} />
 

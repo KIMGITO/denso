@@ -89,7 +89,6 @@
       "endpoints": [
         "https://raw.githubusercontent.com/KIMGITO/denso-release/update-manifest/latest.json",
         "https://cdn.jsdelivr.net/gh/KIMGITO/denso-release@update-manifest/latest.json",
-        "https://raw.githubusercontent.com/KIMGITO/kaykays-releases/update-manifest/latest.json",
         "https://github.com/KIMGITO/denso-release/releases/latest/download/latest.json"
       ],
       "windows": {

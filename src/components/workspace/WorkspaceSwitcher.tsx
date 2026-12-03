@@ -72,6 +72,12 @@ export function WorkspaceSwitcher({ onSwitched, renderExtra, showPlatformEntry =
   const companies = useMemo(() => new Set(workspaces.map((w) => w.tenantId || w.businessId)).size, [workspaces]);
   const current = workspaces.find((w) => w.businessId === currentBusinessId);
   const others = workspaces.filter((w) => w.businessId !== currentBusinessId);
+  // Branch switching (same company: the operating location changes) is kept apart from business
+  // switching (another company: the tenant changes). Each row is its own membership, so a
+  // branch-only employee sees only the branches they were added to; open_workspace checks again.
+  const companyOf = (w: Workspace) => w.tenantId || w.businessId;
+  const branches = current ? others.filter((w) => companyOf(w) === companyOf(current)) : [];
+  const otherBusinesses = others.filter((w) => !branches.includes(w));
 
   // The open one too: at start-up, picking it is the choice.
   const open = async (ws: Workspace) => {
@@ -161,11 +167,19 @@ export function WorkspaceSwitcher({ onSwitched, renderExtra, showPlatformEntry =
           {row(current, 0, [current])}
         </>
       )}
+      {branches.length > 0 && (
+        <>
+          <h4 className="text-[11px] font-semibold text-app-text-muted pt-2">Branches of {current?.company || current?.name}</h4>
+          {branches.map((ws, i) => row(ws, i, branches))}
+        </>
+      )}
       <h4 className="text-[11px] font-semibold text-app-text-muted pt-2">
-        {others.length > 0 ? 'Your other businesses' : 'Other businesses'}
+        {otherBusinesses.length > 0 ? 'Your other businesses' : 'Other businesses'}
       </h4>
-      {others.length > 0 ? (
-        others.map((ws, i) => row(ws, i, others))
+      {otherBusinesses.length > 0 ? (
+        otherBusinesses.map((ws, i) => row(ws, i, otherBusinesses))
+      ) : branches.length > 0 ? (
+        <p className="text-[11px] text-app-text-muted">{loading ? 'Loading…' : 'None. Another business can invite you; it then shows here.'}</p>
       ) : (
         <p className="text-[11px] text-app-text-muted rounded-2xl border border-dashed border-app-border p-3">
           {loading ? 'Loading…' : "You only work here for now. When another business invites you, it shows here and you can switch without signing out."}

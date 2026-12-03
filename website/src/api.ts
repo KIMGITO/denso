@@ -92,6 +92,24 @@ export interface Article {
   publishedAt: string | null;
 }
 
+export interface ShopSeo {
+  title?: string;
+  description?: string;
+  shareImage?: string;
+  socialTitle?: string;
+  socialDescription?: string;
+  /** A note for whoever writes the text; never sent to search engines. */
+  keywords?: string;
+  /** Ask search engines not to list the shop at all. */
+  hideFromSearch?: boolean;
+  /** Yes to being listed in the platform's shop directory. */
+  listInDirectory?: boolean;
+  googleVerification?: string;
+  bingVerification?: string;
+  /** The shop's own title and description per public page, by path. */
+  pages?: Record<string, { title?: string; description?: string }>;
+}
+
 export interface Storefront {
   business: {
     name: string;
@@ -125,7 +143,8 @@ export interface Storefront {
   /** The header menu chosen in the app (20261206002); missing = the menu for its industry. */
   navigation?: { header?: { label: string; href: string }[] };
   /** Search engine title, description and sharing picture for the home page (20261206002). */
-  seo?: { title?: string; description?: string; shareImage?: string };
+  /** The shop's search engine settings (Website > Search engines; fn_valid_seo, 20261226001). */
+  seo?: ShopSeo;
   /** Home banner slides from Online Store > Home banner (20261111002). Empty or missing: built-in slides. */
   heroSlides?: HeroSlide[];
   loyalty?: {
@@ -284,7 +303,7 @@ export interface RegularOrder {
 export interface RegularDay {
   orderId: string;
   day: string;
-  state: 'due' | 'changed' | 'skipped' | 'delivered';
+  state: 'due' | 'changed' | 'skipped' | 'delivered' | 'paused';
   quantity: number;
   message: string | null;
 }
@@ -571,6 +590,45 @@ export async function switchMyStore(slug: string): Promise<void> {
   }
 }
 
+/** Is the signed-in login a customer at this shop? (20261225001) */
+export type ShopAccess =
+  | { state: 'signed_out' | 'none' | 'here' | 'branch' | 'joined' }
+  | { state: 'other'; homeShop: string | null };
+
+/** Null on a database without the check: then the account is used as before. */
+export async function fetchShopAccess(slug: string): Promise<ShopAccess | null> {
+  try {
+    return await rpc<ShopAccess>('my_shop_access', { p_slug: slug });
+  } catch (err) {
+    const code = (err as { code?: string }).code;
+    if (code === 'PGRST202' || code === '42883') return null;
+    throw err;
+  }
+}
+
+/** "Join <shop>": a new customer record at this shop for the same login (20261225002). */
+export async function joinShop(slug: string): Promise<void> {
+  try {
+    await rpc<string>('join_shop', { p_slug: slug });
+  } catch (err) {
+    const code = (err as { code?: string }).code;
+    if (code === 'PGRST202' || code === '42883') {
+      throw Object.assign(new Error('join_shop missing'), { customerMessage: 'This shop can\'t add existing accounts yet. Please sign in with a different email to shop here.' });
+    }
+    throw err;
+  }
+}
+
+/** The shops this login is a customer at, for "Your shops". Empty on an older database. */
+export interface MyShop { name: string; logoUrl: string | null; type: string | null; slug: string; host: string | null; current: boolean }
+export async function fetchMyShops(): Promise<MyShop[]> {
+  try {
+    return (await rpc<MyShop[]>('my_shops', {})) ?? [];
+  } catch {
+    return [];
+  }
+}
+
 export const submitFeedback = (input: FeedbackInput) =>
   rpc('submit_website_feedback', {
     p_slug: storeSlug(),
@@ -675,12 +733,19 @@ export async function updateProfile(name: string, phone: string, loc: LocationDr
 /** The promo code is only sent when there is one, so ordering still works on a database without promo codes. */
 export async function placeOrder(items: CartLine[], fulfilment: string, address: string, notes: string, zoneId: string | null, points: number, promoCode: string | null = null) {
   // The order goes to the account's branch, so it must be the branch being shopped (another tab
-  // or device may have switched it).
-  await switchMyStore(storeSlug());
-  return rpc<string>('place_online_order', {
+  // or device may have switched it). place_online_order_at switches and orders in one go.
+  const args = {
     p_items: items, p_fulfilment: fulfilment, p_address: address, p_notes: notes, p_zone_id: zoneId, p_points: points,
     ...(promoCode ? { p_promo_code: promoCode } : {}),
-  });
+  };
+  try {
+    return await rpc<string>('place_online_order_at', { p_slug: storeSlug(), ...args });
+  } catch (err) {
+    if ((err as { code?: string }).code !== 'PGRST202') throw err;
+  }
+  // An older database: switch, then order.
+  await switchMyStore(storeSlug());
+  return rpc<string>('place_online_order', args);
 }
 
 /** A wrong code comes back as { error } (not a database error), so wrong guesses can be counted. */

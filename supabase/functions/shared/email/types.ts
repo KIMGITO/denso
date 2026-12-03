@@ -22,6 +22,8 @@ export interface Shop {
   poweredBy?: boolean;
   /** Set when replies come to the app's inbox (20261223002). */
   inboxKey?: string;
+  /** The business's own sending domain, only while Resend says it is verified (20261226001). */
+  sendingDomain?: string;
 }
 
 /** fn_email_platform: the platform's own look and links. */

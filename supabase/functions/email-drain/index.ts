@@ -172,6 +172,8 @@ async function sendOne(run: Run, row: OutboxRow): Promise<void> {
     kind: row.kind,
     mailbox: inbox?.mailbox,
     replyTo,
+    // The business's own verified domain (fn_email_shop); platform emails never use one.
+    domain: ctx.identity === "business" ? ctx.shop?.sendingDomain : undefined,
     headers: Object.keys(headers).length ? headers : undefined,
     idempotencyKey: `outbox-${row.id}`,
   });

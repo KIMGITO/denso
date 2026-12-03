@@ -1,8 +1,11 @@
 // Sends one email: Resend first (RESEND_API_KEY), then SMTP (SMTP_HOST/PORT/USER/PASS) if Resend
-// isn't set or fails. SENDER_EMAIL is the address mail comes from, e.g. "orders@kaykays.com" or
-// "Kaykays <orders@kaykays.com>"; a fromName replaces its display name. Its domain is the sending
+// isn't set or fails. SENDER_EMAIL is the address mail comes from, e.g. "orders@example.co.ke" or
+// "Shop <orders@example.co.ke>"; a fromName replaces its display name. Its domain is the sending
 // domain (verified in Resend): each email comes from the mailbox for what it is about
 // (MAILBOX_FOR_KIND, e.g. orders@, payments@, welcome@), with the business's name as the sender.
+// A business with its own verified sending domain (fn_email_shop.sendingDomain, 20261226001)
+// sends from that domain instead (orders@kitchen.co.ke); such mail is never retried over SMTP,
+// which would send it from the platform's account under the business's name.
 import nodemailer from "npm:nodemailer@6.9.13";
 
 const DEFAULT_SMTP_PORT = 587;
@@ -11,7 +14,7 @@ const SMTP_TLS_PORT = 465;
 const FROM_NAME_MAX = 70;
 const IDEMPOTENCY_KEY_MAX = 256;
 const PROVIDER_TIMEOUT_MS = 15000;
-const FALLBACK_SENDER = "noreply@kaykays.com";
+const FALLBACK_SENDER = "noreply@interlockingblockbuilders.co.ke";
 
 /** The mailbox (part before the @) each kind of email comes from. Any name works on a verified domain. */
 const MAILBOX_GROUPS: Readonly<Record<string, ReadonlyArray<string>>> = {
@@ -77,6 +80,11 @@ export interface MailMessage {
   /** Send from this mailbox instead of the kind's (inbox replies answer from the mailbox written to). */
   mailbox?: string;
   replyTo?: string;
+  /**
+   * The business's own sending domain, verified in Resend. Only ever fn_email_shop's
+   * sendingDomain for the business the email is from (never typed by anyone).
+   */
+  domain?: string;
   headers?: Record<string, string>;
   /** Resend drops a second send with the same key (24 h), so a retry can't send twice. */
   idempotencyKey?: string;
@@ -100,10 +108,14 @@ export function senderAddress(): string {
   return (m ? m[1] : raw).trim();
 }
 
-/** The address for this kind of email: its mailbox on the sending domain, else SENDER_EMAIL. */
-export function addressFor(kind: string | undefined, own?: string): string {
+/**
+ * The address for this kind of email: its mailbox on the business's verified domain, else on the
+ * platform's sending domain, else SENDER_EMAIL.
+ */
+export function addressFor(kind: string | undefined, own?: string, domain?: string): string {
   const base = senderAddress();
   const mailbox = own || (kind ? MAILBOX_FOR_KIND[kind] : undefined);
+  if (domain) return `${mailbox || "notifications"}@${domain}`;
   const at = base.lastIndexOf("@");
   if (!mailbox || at < 0) return base;
   return `${mailbox}@${base.slice(at + 1)}`;
@@ -111,9 +123,9 @@ export function addressFor(kind: string | undefined, own?: string): string {
 
 /** The From header: the business's name (made header-safe) and the address for this kind. */
 /** SMTP accounts can only send as themselves, so only Resend gets the per-kind mailbox. */
-function fromHeader(name: string | undefined, kind: string | undefined, mailbox?: string): string {
+function fromHeader(name: string | undefined, kind: string | undefined, mailbox?: string, domain?: string): string {
   const raw = Deno.env.get("SENDER_EMAIL") || Deno.env.get("SMTP_USER") || FALLBACK_SENDER;
-  const address = addressFor(kind, mailbox);
+  const address = addressFor(kind, mailbox, domain);
   // Characters that could break or inject a header: matches the "\n" and "<" in "Shop\n<x>",
   // nothing in "Mama Mboga".
   // https://regex101.com/?regex=%5B%5Cr%5Cn%22%3C%3E%5C%5C%5D&testString=Shop%0A%3Cx%3E
@@ -136,10 +148,11 @@ export async function sendMail(msg: MailMessage): Promise<MailResult> {
   const smtpUser = Deno.env.get("SMTP_USER") || "";
   const smtpPass = Deno.env.get("SMTP_PASS") || "";
   const smtpPort = Number(Deno.env.get("SMTP_PORT")) || DEFAULT_SMTP_PORT;
-  const hasSmtp = !!(smtpHost && smtpUser && smtpPass);
+  // The business's own domain only goes through Resend (where it is verified).
+  const hasSmtp = !!(smtpHost && smtpUser && smtpPass) && !msg.domain;
   if (!resendKey && !hasSmtp) return { ok: false, notConfigured: true, error: "No email provider is set up." };
 
-  const from = fromHeader(msg.fromName, msg.kind, msg.mailbox);
+  const from = fromHeader(msg.fromName, msg.kind, msg.mailbox, msg.domain);
   const smtpFrom = fromHeader(msg.fromName, undefined);
   let lastError = "";
 

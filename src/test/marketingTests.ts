@@ -4,7 +4,7 @@
 // zone and date helpers are right. The database side has its own suite: supabase/tests/marketing.
 import { readFileSync } from "fs";
 import {
-  adsFor, campaignStatus, ctaHref, DESIGN_SIZES, FORMATS, isSafeAdHref, mediaFit, nextRefresh, PLACEMENTS,
+  adsFor, campaignBadge, campaignStatus, ctaHref, landingAds, timeLeft, DESIGN_SIZES, FORMATS, isSafeAdHref, mediaFit, nextRefresh, PLACEMENTS,
   popupAllowedOn, popupDue, ratioMismatch, type AdFormat, type AdPlacement, type PublicAds, type PublicCampaign,
 } from "../../website/src/ads/rules";
 import { clickRate, fileProblem, toZoneLocal } from "../services/marketing";
@@ -109,6 +109,33 @@ export function runMarketingTests(runTest: Run) {
     eq(adsFor(ads([land]), "landing", { now: NOW, landing: "other" }), [], "not another page");
   });
 
+  runTest("Marketing: a campaign page is found by its address, whatever its pictures' placements", () => {
+    // The bug: a campaign with a page address but only home-banner/card pictures had a page that
+    // always said "This offer is not running".
+    const heroOnly = campaign("h", 50, [["hero", "hero_16x9"], ["card", "card_4x5"], ["announcement", "text"]], { landing: "xmas" });
+    eq(landingAds(ads([heroOnly]), "xmas", NOW).map((a) => a.creative.placement), ["hero", "card"], "its banners are used, not the bar");
+    const both = campaign("b", 50, [["hero", "hero_16x9"], ["landing", "wide_3x1"]], { landing: "easter" });
+    eq(landingAds(ads([both]), "easter", NOW).map((a) => a.creative.placement), ["landing"], "campaign-page pictures come first");
+    eq(landingAds(ads([heroOnly]), "other", NOW), [], "another address: nothing");
+    const ended = campaign("e", 50, [["hero", "hero_16x9"]], { landing: "old", endsAt: new Date(NOW - 1000).toISOString() });
+    eq(landingAds(ads([ended]), "old", NOW), [], "an ended campaign shows nothing");
+  });
+
+  runTest("Marketing: countdown and product badges", () => {
+    const at = (ms: number) => new Date(NOW + ms).toISOString();
+    eq(timeLeft(at(2 * 86_400_000 + 4 * 3_600_000 + 60_000), NOW), "2 days 4 hours", "days and hours");
+    eq(timeLeft(at(3_600_000 + 10 * 60_000), NOW), "1 hour 10 minutes", "hours and minutes");
+    eq(timeLeft(at(20_000), NOW), "1 minute", "under a minute rounds up");
+    eq(timeLeft(at(8 * 86_400_000), NOW), null, "more than a week away: no countdown");
+    eq(timeLeft(at(-1000), NOW), null, "already ended");
+    const p = campaign("p", 40, [["card", "card_4x5"]], { products: ["prod-1"], discount: "20% off" });
+    const c = campaign("c", 60, [["card", "card_4x5"]], { category: "Milk", discount: "Buy 2 get 1" });
+    const none = campaign("n", 90, [["card", "card_4x5"]], { products: ["prod-1"] });
+    eq(campaignBadge(ads([p, c, none]), "prod-1", "Bread", NOW), "20% off", "its product, campaigns without a label skipped");
+    eq(campaignBadge(ads([p, c]), "prod-1", "Milk", NOW), "Buy 2 get 1", "higher priority wins");
+    eq(campaignBadge(ads([p, c]), "prod-9", "Bread", NOW), undefined, "not in any offer");
+  });
+
   runTest("Marketing: button links are safe and follow the chosen action", () => {
     for (const bad of ["javascript:alert(1)", "//evil.test", "http://x.test", "data:text/html,x", "/a b", "/x\"y", "https://", ""]) ok(!isSafeAdHref(bad), `refuse ${bad}`);
     for (const good of ["/shop", "/shop?offers=1", "https://example.com", "https://shop.example.co.ke/x?y=1"]) ok(isSafeAdHref(good), `allow ${good}`);
@@ -117,8 +144,8 @@ export function runMarketingTests(runTest: Run) {
     eq(ctaHref({ ...base, ctaKind: "link", ctaTarget: "javascript:x" }, paths), undefined, "unsafe link dropped");
     eq(ctaHref({ ...base, ctaKind: "product", ctaTarget: "p1" }, paths), "/products/milk-1l", "product path");
     eq(ctaHref({ ...base, ctaKind: "product", ctaTarget: "gone" }, paths), undefined, "removed product: no broken link");
-    eq(ctaHref({ ...base, ctaKind: "category", ctaTarget: "Milk & Eggs" }, paths), "/shop?category=Milk%20%26%20Eggs", "category");
-    eq(ctaHref({ ...base, ctaKind: "landing", landing: "bf" }, paths), "/promo/bf", "campaign page");
+    eq(ctaHref({ ...base, ctaKind: "category", ctaTarget: "Milk & Eggs" }, paths), "/categories/milk-eggs", "category");
+    eq(ctaHref({ ...base, ctaKind: "landing", landing: "bf" }, paths), "/promotions/bf", "campaign page");
     eq(ctaHref({ ...base, ctaKind: "whatsapp" }, paths, "+254 712 345678"), "https://wa.me/254712345678", "WhatsApp");
     eq(ctaHref({ ...base, ctaKind: "whatsapp" }, paths, null), undefined, "no WhatsApp number");
     eq(ctaHref({ ...base, ctaKind: "none" }, paths), undefined, "no button");

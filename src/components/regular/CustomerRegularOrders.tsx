@@ -44,7 +44,7 @@ export default function CustomerRegularOrders({ customer }: { customer: Customer
     return lines.map((l) => {
       const o = board.orders.find((x) => x.id === l.orderId);
       const what = `${o?.productName ?? ''} ${qtyText(l.state === 'skipped' ? l.planned : l.quantity)}`;
-      return l.state === 'delivered' ? `${what} ✓` : l.state === 'skipped' ? `${what} skipped` : what;
+      return l.state === 'delivered' ? `${what} ✓` : l.state === 'skipped' || l.state === 'paused' ? `${what} ${l.state}` : what;
     }).join(', ');
   };
 
@@ -81,6 +81,7 @@ export default function CustomerRegularOrders({ customer }: { customer: Customer
                     )}
                   </span>
                   {o.status !== 'active' && o.status !== 'requested' && <span className="text-[11px] text-app-text-muted">{STATUS_LABEL[o.status]}</span>}
+                  {o.status === 'active' && o.pausedToday && <span className="text-[11px] text-sky-700 dark:text-sky-400">{o.resumesOn ? `Paused to ${o.resumesOn}` : 'Paused'}</span>}
                   {canEdit && <ChevronRight size={14} className="text-app-text-muted shrink-0" />}
                 </button>
               </li>

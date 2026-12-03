@@ -7,6 +7,7 @@ import { hoursText } from '../engine/brand';
 import { industryGroup, safeHref, visibleHeroSlides } from '../heroSlides';
 import { shopPictures } from '../shopPictures';
 import { productPaths } from '../seo';
+import { categoryPath } from '../paths';
 import { useStorefront } from '../store';
 import { NoPicture, perUnit, ProductImage } from '../ui';
 import ProductCard, { CartStepper, PriceLine } from './ProductCard';
@@ -21,7 +22,7 @@ export function topCategories(products: Product[], max = 8) {
     .map(([name, count]) => ({ name, count, image: products.find((p) => p.category === name && p.image)?.image ?? undefined }));
 }
 
-const shopLink = (category: string) => `/shop?category=${encodeURIComponent(category)}`;
+const shopLink = (category: string) => categoryPath(category);
 
 /**
  * One strong opening instead of a slider. "statement": words beside one large picture.

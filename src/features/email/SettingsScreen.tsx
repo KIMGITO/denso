@@ -1,7 +1,8 @@
 // Email settings. A business sets the name its emails come from, where replies go, a footer line
 // and whether its logo shows. The platform (Console) also sets its support address and the app
-// download links invitations use. How sending works is explained, not hidden: one sending domain
-// verified in Resend, run by the platform; keys never reach the app.
+// download links invitations use. How sending works is explained, not hidden: the platform's
+// sending domain verified in Resend, or the business's own once verified (EmailDomainCard,
+// 20261226001); keys never reach the app.
 import React, { useEffect, useState } from 'react';
 import { TextInput, Field } from '../../components/shared/Input';
 import { Switch } from '../../components/shared/Switch';
@@ -10,6 +11,7 @@ import { toUserMessage } from '../../utils/userError';
 import { getSupabase } from '../../services/supabaseClient';
 import { cardClass, inputClass, primaryClass, ScreenHeading, secondaryClass, useLoad, ErrorBox } from '../marketing/shared';
 import { loadEmailSettings, saveEmailSettings, type EmailSettings } from '../../services/emailAdmin';
+import EmailDomainCard from '../../components/website/EmailDomainCard';
 
 const FOOTER_MAX = 300;
 const NAME_MAX = 70;
@@ -109,7 +111,7 @@ export default function SettingsScreen({ businessId, canEdit }: { businessId: st
         </div>
         <ul className="list-disc space-y-1 pl-5 text-sm text-app-text-muted">
           <li>Emails go through Resend (SMTP if Resend is down) from the platform's verified domain. The email service keys stay on the server.</li>
-          <li>{platform ? 'Each kind of email has its own mailbox on that domain (orders@, payments@, team@ ...).' : 'Your emails carry your name and replies go to you; the address itself is on the platform domain. Your own sending domain is not available yet.'}</li>
+          <li>{platform ? 'Each kind of email has its own mailbox on that domain (orders@, payments@, team@ ...).' : 'Your emails carry your name and replies go to you. They come from your own domain once it is verified below; until then from the platform domain.'}</li>
           <li>Adverts stop at 80 a day so order, payment and account emails always fit in the daily allowance.</li>
           <li>An address that bounces or reports spam is blocked from then on.</li>
           {platform && <li>The domain's SPF, DKIM and DMARC are checked in the Resend dashboard (Domains); the app can't read them.</li>}
@@ -123,6 +125,8 @@ export default function SettingsScreen({ businessId, canEdit }: { businessId: st
           </div>
         )}
       </section>
+
+      {!platform && businessId && <EmailDomainCard businessId={businessId} />}
     </div>
   );
 }

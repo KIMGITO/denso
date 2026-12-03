@@ -125,7 +125,8 @@ export function FloatingButton({ id, icon, label, onClick, className = 'bg-viole
       onPointerUp={onPointerUp}
       onPointerCancel={() => { start.current = null; setDrag(null); }}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}
-      style={{ left: pos.left, top: pos.top, width: SIZE, height: SIZE, touchAction: 'none' }}
+      // margin 0: a parent's space-y-* must not push a fixed button off its spot.
+      style={{ left: pos.left, top: pos.top, width: SIZE, height: SIZE, margin: 0, touchAction: 'none' }}
       className={`${hint && !drag ? 'fab-drag-hint ' : ''}fixed z-40 grid place-items-center rounded-full shadow-lg ring-2 ring-white/70 dark:ring-slate-900/70 select-none cursor-grab active:cursor-grabbing [&>svg]:size-5 ${
         drag ? 'scale-110 opacity-90' : 'transition-[left,top] duration-200 ease-out'
       } ${className}`}

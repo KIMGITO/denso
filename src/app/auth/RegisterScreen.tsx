@@ -1,5 +1,6 @@
 // Create an account: name, email, phone, password; then a 6-digit code is emailed. Used by the
 // "New account" tab (someone starting a business) and by the Join flow (someone with a code).
+import { LegalLink } from '../../components/legal/LegalLink';
 import React from 'react';
 import { Mail, Phone, User } from 'lucide-react';
 import { useAppStore } from '../../stores/appStore';
@@ -108,8 +109,8 @@ export function NewAccountForm({
           By creating an account you agree to the{' '}
           <button type="button" onClick={() => setAuthTermsOpen(true)} className="font-medium text-amber-700 underline underline-offset-2">
             Terms of Use
-          </button>
-          .
+          </button>{' '}
+          and the <LegalLink page="privacy" />.
         </FinePrint>
       </Actions>
     </form>

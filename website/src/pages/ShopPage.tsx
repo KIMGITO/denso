@@ -6,6 +6,8 @@ import { PageHeader, pageClass } from '../ui';
 import Breadcrumbs from './Breadcrumbs';
 import ProductCard from './ProductCard';
 import { percentOff } from '../adCards';
+import { categoryPath, categoryPaths } from '../seo';
+import type { Product } from '../api';
 import { CategoryBanner } from '../ads/AdSlots';
 
 const SORTS = [
@@ -18,16 +20,36 @@ const SORTS = [
 
 type SortId = (typeof SORTS)[number]['id'];
 
-/** Filters live in the address, so a filtered shop can be shared and the back button works. */
-function useShopFilters(route: Route) {
+/**
+ * Filters live in the address, so a filtered shop can be shared and the back button works.
+ * A category has its own page (/categories/<name>, listed by search engines); ?category= on
+ * /shop still works for old links.
+ */
+function useShopFilters(route: Route, products: Product[]) {
   const q = route.query.get('q') ?? '';
-  const category = route.query.get('category') ?? 'All';
+  const onCategoryPage = route.parts[0] === 'categories';
+  const category = onCategoryPage
+    ? categoryPaths(products).get(`/${route.parts.join('/')}`) ?? 'All'
+    : route.query.get('category') ?? 'All';
   const sort = (SORTS.some((s) => s.id === route.query.get('sort')) ? route.query.get('sort') : 'featured') as SortId;
   const inStock = route.query.get('stock') === '1';
   const offersOnly = route.query.get('offers') === '1';
 
   const update = (changes: Record<string, string | null>) => {
     const params = new URLSearchParams(window.location.search);
+    // Choosing a category opens its own page; "All" goes back to the shop.
+    if ('category' in changes) {
+      const { category: next, ...rest } = changes;
+      params.delete('category');
+      for (const [key, value] of Object.entries(rest)) {
+        if (value === null || value === '' || (key === 'sort' && value === 'featured')) params.delete(key);
+        else params.set(key, value);
+      }
+      const query = params.toString();
+      const path = !next || next === 'All' ? '/shop' : categoryPath(next);
+      navigate(`${path}${query ? `?${query}` : ''}`);
+      return;
+    }
     for (const [key, value] of Object.entries(changes)) {
       if (value === null || value === '' || (key === 'category' && value === 'All') || (key === 'sort' && value === 'featured')) params.delete(key);
       else params.set(key, value);
@@ -40,7 +62,7 @@ function useShopFilters(route: Route) {
 
 export default function ShopPage({ route }: { route: Route }) {
   const { products } = useStorefront();
-  const { q, category, sort, inStock, offersOnly, update } = useShopFilters(route);
+  const { q, category, sort, inStock, offersOnly, update } = useShopFilters(route, products);
   const hasOffers = products.some((p) => percentOff(p.price, p.wasPrice) > 0);
 
   const categories = useMemo(() => {

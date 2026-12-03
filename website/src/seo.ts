@@ -4,10 +4,16 @@ import { hoursJsonLd, type Industry } from './engine/brand';
 import type { Article, Product, Storefront } from './api';
 import { infoPage, InfoPageDef, plainText } from './infoPages';
 import { formatPrice } from './numbers';
+import { categoryPath, slugify } from './paths';
+
+export { categoryPath, slugify };
 
 export interface PageMeta {
   title: string;
   description: string;
+  /** When the link is shared (Website > Search engines); else title and description. */
+  socialTitle?: string;
+  socialDescription?: string;
   path: string;
   image?: string | null;
   noindex?: boolean;
@@ -17,8 +23,26 @@ export interface PageMeta {
   jsonLd?: object[];
 }
 
-export const slugify = (text: string) =>
-  text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+
+/** Every category with products, by its page address (the first category wins a shared address). */
+export function categoryPaths(products: Product[]): Map<string, string> {
+  const paths = new Map<string, string>();
+  for (const product of products) {
+    const path = categoryPath(product.category);
+    if (!paths.has(path)) paths.set(path, product.category);
+  }
+  return paths;
+}
+
+/** An active campaign's landing page (get_public_campaigns), the parts the head needs. */
+export interface LandingCampaign {
+  name: string;
+  landing: string | null;
+  description: string | null;
+  endsAt: string | null;
+  creatives?: { placement?: string; headline?: string | null; body?: string | null; media?: { url?: string } | null }[];
+}
 
 /** Keeps product URLs readable. A name shared by two products gets a short id on the second. */
 export function productPaths(products: Product[]): Map<string, string> {
@@ -96,6 +120,14 @@ export function businessJsonLd(site: Storefront, siteUrl: string) {
   };
 }
 
+/** The site as a whole, so search engines show the shop's name rather than its address. */
+const websiteJsonLd = (site: Storefront, siteUrl: string) => ({
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: site.business.name,
+  url: siteUrl ? `${siteUrl}/` : undefined,
+});
+
 /** The home page. The shop's own search engine text (Website > SEO) comes first. */
 export const homeMeta = (site: Storefront, siteUrl: string): PageMeta => ({
   title: site.seo?.title?.trim() || `${site.business.name} | Order online`,
@@ -105,10 +137,36 @@ export const homeMeta = (site: Storefront, siteUrl: string): PageMeta => ({
       site.brand?.tagline ||
       `Order from ${site.business.name} online. Pay with M-Pesa and get delivery or pick up in store.`,
   ),
+  socialTitle: site.seo?.socialTitle?.trim() || undefined,
+  socialDescription: site.seo?.socialDescription?.trim() ? clip(site.seo.socialDescription, 200) : undefined,
   path: '/',
   image: site.seo?.shareImage?.startsWith('https://') ? site.seo.shareImage : undefined,
-  jsonLd: [businessJsonLd(site, siteUrl)],
+  jsonLd: [websiteJsonLd(site, siteUrl), businessJsonLd(site, siteUrl)],
 });
+
+export function categoryMeta(category: string, path: string, site: Storefront, siteUrl: string): PageMeta {
+  const items = site.products.filter((p) => p.category === category);
+  return {
+    title: `${category} | ${site.business.name}`,
+    description: clip(
+      `${category} from ${site.business.name}: ${items.slice(0, 4).map((p) => p.name).join(', ')}${items.length > 4 ? ' and more' : ''}. Order online and pay with M-Pesa.`,
+    ),
+    path,
+    jsonLd: [breadcrumbs(siteUrl, [['Home', '/'], ['Shop', '/shop'], [category, path]])],
+  };
+}
+
+/** A campaign's own page: listed while the campaign runs; gone (404) once it ends. */
+export function campaignMeta(campaign: LandingCampaign, path: string, site: Storefront, siteUrl: string): PageMeta {
+  const creative = campaign.creatives?.find((c) => c.placement === 'landing') ?? campaign.creatives?.[0];
+  return {
+    title: `${campaign.name} | ${site.business.name}`,
+    description: clip(campaign.description || [creative?.headline, creative?.body].filter(Boolean).join('. ') || `${campaign.name} at ${site.business.name}.`),
+    path,
+    image: creative?.media?.url?.startsWith('https://') ? creative.media.url : undefined,
+    jsonLd: [breadcrumbs(siteUrl, [['Home', '/'], [campaign.name, path]])],
+  };
+}
 
 export const shopMeta = (site: Storefront, siteUrl: string): PageMeta => ({
   title: `Shop | ${site.business.name}`,
@@ -250,10 +308,9 @@ export function reviewsMeta(site: Storefront, siteUrl: string): PageMeta {
       ? `Rated ${average.toFixed(1)} out of 5 by ${reviews.length} customers. Read what customers say about ${site.business.name}.`
       : `Read and write reviews of ${site.business.name}'s products and delivery.`),
     path: '/reviews',
-    jsonLd: [
-      ...(reviews.length ? [{ ...businessJsonLd(site, siteUrl), aggregateRating: { '@type': 'AggregateRating', ratingValue: average.toFixed(1), reviewCount: reviews.length } }] : []),
-      breadcrumbs(siteUrl, [['Home', '/'], ['Reviews', '/reviews']]),
-    ],
+    // No rating on the business itself: Google ignores a business's ratings of itself on its own
+    // site. Product ratings (real customer reviews) stay on each product.
+    jsonLd: [breadcrumbs(siteUrl, [['Home', '/'], ['Reviews', '/reviews']])],
   };
 }
 
@@ -264,14 +321,38 @@ export const sitemapMeta = (site: Storefront, siteUrl: string): PageMeta => ({
   jsonLd: [breadcrumbs(siteUrl, [['Home', '/'], ['Site map', '/sitemap']])],
 });
 
-export function metaForRoute(parts: string[], site: Storefront, siteUrl: string): PageMeta {
+/** What only the server knows: the shop's running campaigns (undefined in the browser). */
+export interface RouteExtras {
+  campaigns?: LandingCampaign[];
+}
+
+/**
+ * The page's head. The shop's own title and description for this page (Website > Search
+ * engines > Pages) replace the automatic ones; never on a private or missing page.
+ */
+export function metaForRoute(parts: string[], site: Storefront, siteUrl: string, extras: RouteExtras = {}): PageMeta {
+  const meta = autoMeta(parts, site, siteUrl, extras);
+  const own = meta.noindex || meta.notFound ? undefined : site.seo?.pages?.[meta.path];
+  if (!own) return meta;
+  return {
+    ...meta,
+    title: own.title?.trim() || meta.title,
+    description: own.description?.trim() ? clip(own.description) : meta.description,
+  };
+}
+
+function autoMeta(parts: string[], site: Storefront, siteUrl: string, extras: RouteExtras): PageMeta {
   const [section, id] = parts;
   const path = `/${parts.join('/')}`;
   switch (section) {
     case undefined:
       return homeMeta(site, siteUrl);
     case 'shop':
-      return shopMeta(site, siteUrl);
+      return id === undefined ? shopMeta(site, siteUrl) : notFoundMeta(site, path);
+    case 'categories': {
+      const category = id && parts.length === 2 ? categoryPaths(site.products).get(path) : undefined;
+      return category ? categoryMeta(category, path, site, siteUrl) : notFoundMeta(site, path);
+    }
     case 'products': {
       const paths = productPaths(site.products);
       const product = site.products.find((p) => paths.get(p.id) === path);
@@ -309,9 +390,16 @@ export function metaForRoute(parts: string[], site: Storefront, siteUrl: string)
       };
     case 'track':
       return privateMeta(site, 'Track your order', path);
-    // Advert landing pages (ads/CampaignPage.tsx) load in the browser; not for search results.
+    // Old campaign links (/promo/<address>) are never listed; /promotions/<address> is while the
+    // campaign runs. The browser doesn't know the campaigns here, so it keeps the server's head.
     case 'promo':
       return id ? privateMeta(site, 'Offer', path) : notFoundMeta(site, path);
+    case 'promotions': {
+      if (!id || parts.length > 2) return notFoundMeta(site, path);
+      if (!extras.campaigns) return privateMeta(site, 'Offer', path);
+      const campaign = extras.campaigns.find((c) => c.landing === id);
+      return campaign ? campaignMeta(campaign, path, site, siteUrl) : notFoundMeta(site, path);
+    }
     case 'sitemap':
       return sitemapMeta(site, siteUrl);
     default: {

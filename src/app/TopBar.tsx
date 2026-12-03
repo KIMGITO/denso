@@ -8,7 +8,18 @@ import UnclaimedPaymentsIndicator from '../components/payments/UnclaimedPayments
 import { useTransactionStore } from '../stores/transactionStore';
 import { Search, X, WifiOff, Bell, CloudOff, RefreshCw, Send } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useEffect, useState } from 'react';
+import OfflineSalesSheet from '../components/payments/OfflineSalesSheet';
+import { salesOutbox, needsAttention } from '../services/offline/salesOutbox';
 
+
+/** What the offline strip says: connection, sales waiting, and sales the server refused. */
+function stripText(isOnline: boolean, waiting: number, refused: number): string {
+  if (refused > 0) return `${isOnline ? 'Not synced' : 'Offline'} · ${refused} sale${refused === 1 ? '' : 's'} refused by the server, tap to fix · ${waiting} on this phone`;
+  const head = isOnline ? 'Syncing' : 'Offline';
+  if (waiting > 0) return `${head} · ${waiting} sale${waiting === 1 ? '' : 's'} waiting to sync · tap to see`;
+  return `${head} · sales save on this phone and sync when you're back`;
+}
 
 export function TopBar({
   activeBusiness,
@@ -34,6 +45,10 @@ export function TopBar({
   const { isOnline, activeTab, setActiveTab, currentEmployee } = useAppStore();
   // Waiting offline sales show in the strip under the bar.
   const offlineSalesCount = useTransactionStore((s) => s.offlineSales.length);
+  // Sales the server refused: they stay until fixed or dropped, so the strip says so.
+  const [refusedCount, setRefusedCount] = useState(0);
+  useEffect(() => salesOutbox.subscribe((q) => setRefusedCount(q.filter(needsAttention).length)), []);
+  const [showOfflineSales, setShowOfflineSales] = useState(false);
   // Networks this person can send payment prompts with; shows the quick prompt button.
   const promptProviders = usePromptProviders();
   return (
@@ -260,16 +275,19 @@ export function TopBar({
             transition={{ duration: 0.25, ease: [0.32, 0.72, 0, 1] }}
             className="shrink-0 overflow-hidden bg-rose-600/12 text-rose-700 dark:text-rose-300 text-xs font-medium text-center"
           >
-            <div className="py-1 inline-flex items-center justify-center gap-1.5 w-full">
+            <button
+              type="button"
+              onClick={() => setShowOfflineSales(true)}
+              disabled={offlineSalesCount === 0}
+              className="py-1 inline-flex items-center justify-center gap-1.5 w-full cursor-pointer disabled:cursor-default"
+            >
               <CloudOff size={13} aria-hidden="true" />
-              {!isOnline ? 'Offline' : 'Syncing'}
-              {offlineSalesCount > 0
-                ? ` · ${offlineSalesCount} sale${offlineSalesCount === 1 ? '' : 's'} waiting to sync`
-                : " · sales save on this phone and sync when you're back"}
-            </div>
+              {stripText(isOnline, offlineSalesCount, refusedCount)}
+            </button>
           </motion.div>
         )}
       </AnimatePresence>
+      {showOfflineSales && <OfflineSalesSheet onClose={() => setShowOfflineSales(false)} />}
     </>
   );
 }

@@ -528,7 +528,7 @@ export default function HomeDashboard() {
         )}
       </header>
 
-      {/* The advisor first: what is going well, what is weak, what to do and why */}
+      {/* The advisor: a floating button that opens its panel; takes no room on the page */}
       <AiAdvisory
         businessId={activeBusinessId}
         metrics={aiMetrics}

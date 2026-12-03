@@ -5,6 +5,8 @@ import { productPaths } from '../seo';
 import { useCart, useSaved, useStorefront, useToast } from '../store';
 import { formatPrice, perUnit, ProductImage, StockNote } from '../ui';
 import { maxQuantity } from '../cartRules';
+import { useAds } from '../ads/adStore';
+import { campaignBadge } from '../ads/rules';
 
 export function SaveButton({ productId, name, className = '' }: { productId: string; name: string; className?: string }) {
   const saved = useSaved((s) => s.ids.includes(productId));
@@ -33,12 +35,14 @@ export function useAddToCart() {
 }
 
 /** The offer ribbon on the card's top-left corner: "20% Off". */
-export function OfferRibbon({ product, className = '' }: { product: Pick<Product, 'price' | 'wasPrice'>; className?: string }) {
+/** The product's own "% off", or else the offer label of a running campaign that includes it. */
+export function OfferRibbon({ product, className = '' }: { product: Pick<Product, 'price' | 'wasPrice'> & Partial<Pick<Product, 'id' | 'category'>>; className?: string }) {
   const off = percentOff(product.price, product.wasPrice);
-  if (!off) return null;
+  const badge = useAds((s) => (off || !product.id ? undefined : campaignBadge(s.ads, product.id, product.category)));
+  if (!off && !badge) return null;
   return (
-    <span className={`absolute left-2.5 z-10 rounded-full bg-accent px-2.5 py-1 text-xs font-semibold leading-none text-on-accent ${className}`}>
-      {off}% off
+    <span className={`absolute left-2.5 z-10 max-w-[70%] truncate rounded-full bg-accent px-2.5 py-1 text-xs font-semibold leading-none text-on-accent ${className}`}>
+      {off ? `${off}% off` : badge}
     </span>
   );
 }

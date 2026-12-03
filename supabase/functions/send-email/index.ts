@@ -88,6 +88,7 @@ async function deliver(admin: SupabaseClient, kind: string, to: string, business
   });
   const sent = await sendMail({
     to, subject: email.subject, html: email.html, text: email.text, fromName: email.fromName, replyTo: email.replyTo, kind,
+    domain: businessId ? (shop as Shop | null)?.sendingDomain : undefined,
   });
   await log(admin, kind, businessId, to, email.subject, sent.ok, sent.id, sent.error);
   if (sent.ok) return reply({ success: true, messageId: sent.id });

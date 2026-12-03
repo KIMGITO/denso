@@ -7,7 +7,7 @@ import type { Ctx, Template } from "../types.ts";
 function advertTarget(c: Ctx): string | undefined {
   if (c.p.link) return c.p.link;
   if (!c.links.site) return undefined;
-  return c.p.landing ? `${c.links.site}/promo/${encodeURIComponent(c.p.landing)}` : `${c.links.site}/shop`;
+  return c.p.landing ? `${c.links.site}/promotions/${encodeURIComponent(c.p.landing)}` : `${c.links.site}/shop`;
 }
 
 export const MARKETING: Readonly<Record<string, Template>> = {

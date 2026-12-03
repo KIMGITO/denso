@@ -1,14 +1,14 @@
 # Terms of Use
 
-Version 1.0, 14 November 2026
+Version 1.1, 1 December 2026
 
-These terms apply to everyone who uses the KayKay's apps: the Windows, Linux and Android apps and the web app, together called "the app". They sit alongside the Commercial Software License Agreement (the LICENSE file shipped with every release), which covers buying and paying for a licence. If the two disagree, the License Agreement wins.
+These terms apply to everyone who uses the Denso apps: the Windows, Linux and Android apps and the web app, together called "the app". They sit alongside the Commercial Software License Agreement (shipped with every release and published at https://interlockingblockbuilders.co.ke/license), which covers buying and paying for a licence, and the Privacy Policy (https://interlockingblockbuilders.co.ke/privacy), which explains how personal data is handled. If these terms and the License Agreement disagree, the License Agreement wins.
 
 Your business's customers who shop on its website are covered by that website's own terms and privacy policy, shown at /terms and /privacy on the website.
 
 ## 1. Who we are
 
-The app is provided by Dennis Kimanthi Gitonga, trading as Codensons ("we", "us"), Kenya. Contact: kimanthidennis02@gmail.com or codensons@gmail.com.
+The app is provided by Dennis Kimanthi Gitonga, trading as Codensons ("we", "us"), Kenya. Contact: kimanthidennis02@gmail.com or codensons@gmail.com, phone +254 743 952 173.
 
 The business that bought the licence ("your business") decides who in its team may use the app. "You" means the business and each person who signs in for it.
 
@@ -38,7 +38,7 @@ You must not:
 ## 5. Your business data
 
 - The records your business enters (sales, customers, stock, staff, payments) belong to your business.
-- We store and process them only to run the app for you, in line with the Kenya Data Protection Act, 2019. For your customers' personal data, your business is the data controller and we act on its instructions.
+- We store and process them only to run the app for you, in line with the Kenya Data Protection Act, 2019 and our Privacy Policy. For your customers' personal data, your business is the data controller and we act on its instructions.
 - Your business must have a lawful reason to collect its customers' and staff's details, and must tell them how they are used.
 - Owners and admins can export data and set up their own backups from Settings. We also back up the whole system regularly (see section 8).
 - When a licence ends, your business may ask for an export of its data within 30 days. After that, we may delete it, except where the law requires us to keep it.

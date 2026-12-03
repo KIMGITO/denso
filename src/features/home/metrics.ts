@@ -305,6 +305,8 @@ export interface DashboardRefund {
   cost: number;
   settlement: string;
   method: string | null;
+  /** Money back still owed (pending / failed) has not left any account yet. */
+  refundStatus?: string | null;
   /** An edited sale's take-back: figures balance, but it is not listed as a refund and the redone sale is not an extra order. */
   edit?: boolean;
   lines: { productId: string | null; name: string; quantity: number; total: number }[];
@@ -423,7 +425,8 @@ export function analyse(input: DashboardInput, range: DateRange, buckets: Bucket
     s.cost -= r.cost;
     if (r.edit) s.orders -= 1;
     else s.refunds += r.total;
-    if (r.settlement === "refund") s.received[methodOf(r.method || "Cash")] -= r.total;
+    // Money back counts against money received only once it is paid out.
+    if (r.settlement === "refund" && r.refundStatus !== "pending" && r.refundStatus !== "failed") s.received[methodOf(r.method || "Cash")] -= r.total;
     else if (r.settlement === "debt") {
       s.received.Credit -= r.total;
       s.creditSales -= r.total;

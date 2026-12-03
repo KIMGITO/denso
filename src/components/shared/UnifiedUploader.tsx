@@ -11,6 +11,10 @@ import { motion, AnimatePresence } from "motion/react";
 import { uploadService } from "../../services/uploadService";
 import { MediaType, UploadItem } from "../../services/upload/domain/entities";
 import { devicePermissionService } from "../../services/devicePermissionService";
+import {
+  CameraError, listCameras, nextCamera, openCamera, shouldMirror, stopStream, streamDeviceId, streamFacing, toCameraError,
+  type CameraDevice,
+} from "../../utils/camera";
 import { Switch } from './Switch';
 import { nativePlatformService } from "../../core/native/NativePlatformService";
 import { isBackgroundRemovalReady, isRemovalCancelled, removeBackground, RemovalProgress } from "../../services/backgroundRemoval";
@@ -172,8 +176,18 @@ export default function UnifiedUploader({
   const [isCameraActive, setIsCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState("");
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [cameraFacing, setCameraFacing] = useState<"user" | "environment">("environment");
-  const [cameraCount, setCameraCount] = useState(0);
+  // The running stream lives in a ref too, so it is stopped even after the <video> is gone
+  // (tab switched, sheet closed by the parent, screen left).
+  const streamRef = useRef<MediaStream | null>(null);
+  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  // Bumped on every start/stop: a camera that finishes opening after the user moved on is
+  // stopped at once instead of being left running.
+  const cameraTokenRef = useRef(0);
+  const [cameraStarting, setCameraStarting] = useState(false);
+  const [cameraReady, setCameraReady] = useState(false);
+  const [cameraFacing, setCameraFacing] = useState<CameraDevice["facing"]>("unknown");
+  const [cameras, setCameras] = useState<CameraDevice[]>([]);
+  const [cameraDeviceId, setCameraDeviceId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Crop gestures states
@@ -352,56 +366,87 @@ export default function UnifiedUploader({
     touchStartRef.current = null;
   };
 
-  // Cleanup camera streams
+  // Stops the camera completely: tracks off (the camera light goes out), nothing left running.
   const stopCamera = () => {
-    if (videoRef.current && videoRef.current.srcObject) {
-      const stream = videoRef.current.srcObject as MediaStream;
-      stream.getTracks().forEach(track => track.stop());
-      videoRef.current.srcObject = null;
-    }
+    cameraTokenRef.current++;
+    stopStream(streamRef.current);
+    streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+    setCameraStream(null);
+    setCameraReady(false);
+    setCameraStarting(false);
     setIsCameraActive(false);
   };
 
-  // Back camera first (products, receipts); the switch button flips to the selfie camera.
-  const startCamera = async (facing: "user" | "environment" = cameraFacing) => {
+  // Opens a camera. Phones prefer the back camera (products, receipts); computers take their
+  // webcam, whatever it is. A specific deviceId comes from the switch button, which only shows
+  // when the device really has more than one camera.
+  const startCamera = async (deviceId: string | null = null) => {
+    stopCamera();
+    const token = ++cameraTokenRef.current;
     setCameraError("");
-    setCameraFacing(facing);
-    if (videoRef.current?.srcObject) {
-      (videoRef.current.srcObject as MediaStream).getTracks().forEach(track => track.stop());
-      videoRef.current.srcObject = null;
-    }
-    setIsCameraActive(true);
+    setCameraStarting(true);
     try {
-      const permission = await devicePermissionService.request("camera");
-      if (permission === "denied") {
-        throw new Error("Camera access is off. Allow it to take a photo.");
+      // Android/iOS apps need the app's own camera permission first; browsers ask by themselves
+      // when the camera opens (asking separately opened the webcam twice, which single laptop
+      // webcams often refuse).
+      if (nativePlatformService.isNative()) {
+        const permission = await devicePermissionService.request("camera");
+        if (permission === "denied") throw new CameraError("denied", toCameraError({ name: "NotAllowedError" }).message);
       }
-
-      let stream: MediaStream;
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 1280 }, height: { ideal: 1280 }, facingMode: { ideal: facing } }
-        });
-      } catch {
-        // Laptops with one camera may refuse the size or the facing; take whatever camera there is.
-        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      const stream = await openCamera({
+        deviceId,
+        prefer: deviceId ? undefined : cameraWord() === "Camera" ? "environment" : undefined,
+        ideal: { width: 1280, height: 1280 },
+      });
+      if (token !== cameraTokenRef.current) {
+        stopStream(stream); // closed or switched while it was opening
+        return;
       }
-      navigator.mediaDevices.enumerateDevices?.()
-        .then(devices => setCameraCount(devices.filter(d => d.kind === "videoinput").length))
-        .catch(() => {});
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-      }
-    } catch (err: any) {
-      console.error("Camera access failed:", err);
-      setCameraError(toUserMessage(err, "Could not open the camera. Check that camera access is allowed."));
+      streamRef.current = stream;
+      setCameraStream(stream);
+      setCameraDeviceId(streamDeviceId(stream));
+      setCameraFacing(streamFacing(stream));
+      setIsCameraActive(true);
+      // Names are only given once access is allowed, so count the cameras now.
+      const found = await listCameras();
+      if (token === cameraTokenRef.current) setCameras(found);
+    } catch (err) {
+      if (token !== cameraTokenRef.current) return;
+      console.warn("Camera access failed:", err);
+      setCameraError(toCameraError(err).message);
       setIsCameraActive(false);
+    } finally {
+      if (token === cameraTokenRef.current) setCameraStarting(false);
     }
   };
 
+  // Show the stream once both it and the <video> exist (the video mounts after the state change).
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !cameraStream) return;
+    if (video.srcObject !== cameraStream) video.srcObject = cameraStream;
+    video.play().catch(() => { /* autoplay may wait for the next tap; the preview still shows */ });
+  }, [cameraStream, isCameraActive, activeTab]);
+
+  // Never leave the camera on: leaving the camera tab, the sheet being closed by its parent,
+  // or the uploader going away all stop it.
+  useEffect(() => {
+    if ((!isOpen || activeTab !== "camera") && streamRef.current) stopCamera();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, activeTab]);
+  useEffect(() => () => {
+    cameraTokenRef.current++;
+    stopStream(streamRef.current);
+    streamRef.current = null;
+  }, []);
+
+  const switchTo = nextCamera(cameras, cameraDeviceId);
+  const mirrored = shouldMirror(cameraFacing, cameras.length);
+
   const capturePhoto = () => {
     const video = videoRef.current;
-    if (!video || !video.videoWidth) return;
+    if (!video || !video.videoWidth || !video.videoHeight) return;
     try {
       // Square centre of the frame, as the preview shows it, without stretching.
       const side = Math.min(video.videoWidth, video.videoHeight);
@@ -411,7 +456,7 @@ export default function UnifiedUploader({
       canvas.height = out;
       const ctx = canvas.getContext("2d");
       if (ctx) {
-        if (cameraFacing === "user") {
+        if (mirrored) {
           // The selfie preview is mirrored; keep the photo the way the person saw it.
           ctx.translate(out, 0);
           ctx.scale(-1, 1);
@@ -430,6 +475,7 @@ export default function UnifiedUploader({
       }
     } catch (err) {
       console.error("Camera capture failed:", err);
+      setCameraError("The photo couldn't be taken. Try again, or upload a photo from the device instead.");
     }
   };
 
@@ -1329,46 +1375,64 @@ export default function UnifiedUploader({
                     <div className="flex flex-col items-center gap-3">
                       {isCameraActive ? (
                         <>
-                          <div className="relative w-48 h-48 rounded-2xl overflow-hidden border border-brand-500 bg-app-text shadow-md">
+                          <div className="relative w-full max-w-[16rem] aspect-square rounded-2xl overflow-hidden border border-brand-500 bg-black shadow-md">
                             <video
                               ref={videoRef}
                               autoPlay
                               playsInline
-                              className={`w-full h-full object-cover ${cameraFacing === "user" ? "scale-x-[-1]" : ""}`}
+                              muted
+                              onLoadedMetadata={() => setCameraReady(true)}
+                              className={`w-full h-full object-cover ${mirrored ? "scale-x-[-1]" : ""}`}
                             />
-                            {cameraCount !== 1 && (
+                            {!cameraReady && (
+                              <div className="absolute inset-0 grid place-items-center text-white/80"><Loader2 size={22} className="animate-spin" /></div>
+                            )}
+                            {switchTo && (
                               <button
                                 type="button"
-                                onClick={() => startCamera(cameraFacing === "user" ? "environment" : "user")}
-                                aria-label={cameraFacing === "user" ? "Use the back camera" : "Use the front camera"}
-                                title={cameraFacing === "user" ? "Use the back camera" : "Use the front camera"}
+                                onClick={() => void startCamera(switchTo.deviceId)}
+                                aria-label="Use the other camera"
+                                title={switchTo.label ? `Use ${switchTo.label}` : "Use the other camera"}
                                 className="absolute bottom-2 right-2 w-9 h-9 rounded-full bg-black/55 text-white flex items-center justify-center cursor-pointer"
                               >
                                 <SwitchCamera size={18} />
                               </button>
                             )}
                           </div>
+                          {cameraError && <p className="text-[11px] text-red-500 text-center px-4">{cameraError}</p>}
                           <button
                             type="button"
                             onClick={capturePhoto}
-                            className="w-full py-2 bg-brand-500 hover:bg-brand-600 text-app-bg text-[10px] font-semibold rounded-xl transition cursor-pointer"
+                            disabled={!cameraReady}
+                            className="w-full max-w-[16rem] py-2 bg-brand-500 hover:bg-brand-600 text-app-bg text-xs font-semibold rounded-xl transition cursor-pointer disabled:opacity-50"
                           >
-                            Capture Frame
+                            Take photo
                           </button>
                         </>
                       ) : (
                         <div className="py-8 text-center text-app-text-muted space-y-3">
-                          <Camera size={26} className="mx-auto text-brand-500/60" />
-                          <p className="text-[10px] px-8 font-medium leading-relaxed">
-                            {cameraError || `The ${cameraWord().toLowerCase()} is off. Allow access to take a photo.`}
+                          {cameraStarting ? <Loader2 size={26} className="mx-auto animate-spin text-brand-500/60" /> : <Camera size={26} className="mx-auto text-brand-500/60" />}
+                          <p className={`text-[11px] px-6 font-medium leading-relaxed ${cameraError ? "text-red-500" : ""}`} role={cameraError ? "alert" : undefined}>
+                            {cameraStarting ? `Opening the ${cameraWord().toLowerCase()}…` : cameraError || `The ${cameraWord().toLowerCase()} is off.`}
                           </p>
-                          <button
-                            type="button"
-                            onClick={() => startCamera()}
-                            className="py-1.5 px-4 bg-brand-500 text-app-bg text-[11px] font-semibold rounded-xl cursor-pointer"
-                          >
-                            Activate Camera Feed
-                          </button>
+                          {!cameraStarting && (
+                            <div className="flex flex-wrap justify-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => void startCamera()}
+                                className="py-1.5 px-4 bg-brand-500 text-app-bg text-[11px] font-semibold rounded-xl cursor-pointer"
+                              >
+                                {cameraError ? "Try again" : `Turn on ${cameraWord().toLowerCase()}`}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => { stopCamera(); setActiveTab("device"); }}
+                                className="py-1.5 px-4 ring-1 ring-app-border text-app-text text-[11px] font-semibold rounded-xl cursor-pointer"
+                              >
+                                Upload a photo instead
+                              </button>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>

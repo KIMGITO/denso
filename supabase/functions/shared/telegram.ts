@@ -21,11 +21,16 @@ export function htmlEscape(text: string): string {
 
 /** Returns true when Telegram accepted the message. Never throws. */
 export async function sendAlert(message: AlertMessage): Promise<boolean> {
+  return (await sendAlertResult(message)).ok;
+}
+
+/** Like sendAlert, with the reason when it did not go (kept on problem reports for a retry). */
+export async function sendAlertResult(message: AlertMessage): Promise<{ ok: boolean; error?: string }> {
   const token = Deno.env.get("TELEGRAM_BOT_TOKEN");
   const chatId = Deno.env.get("TELEGRAM_CHAT_ID");
   if (!token || !chatId) {
     console.error("[telegram] TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is not set; message not sent:", message.text);
-    return false;
+    return { ok: false, error: "Telegram is not set up (TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID)." };
   }
 
   const parts = [message.text];
@@ -57,10 +62,14 @@ export async function sendAlert(message: AlertMessage): Promise<boolean> {
       }),
       signal: AbortSignal.timeout(8000),
     });
-    if (!res.ok) console.error("[telegram] Telegram answered", res.status, await res.text().catch(() => ""));
-    return res.ok;
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      console.error("[telegram] Telegram answered", res.status, body);
+      return { ok: false, error: `Telegram answered ${res.status}${body ? `: ${body.slice(0, 200)}` : ""}` };
+    }
+    return { ok: true };
   } catch (err) {
     console.error("[telegram] Sending failed:", err);
-    return false;
+    return { ok: false, error: `Could not reach Telegram: ${err instanceof Error ? err.message : String(err)}`.slice(0, 300) };
   }
 }

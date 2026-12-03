@@ -16,7 +16,13 @@ import { homeMeta } from "../../website/src/seo";
 import { brokenLink, checkWebsite, hasPlaceholder, SITE_SECTIONS, type SiteFacts } from "../../website/src/engine/checks";
 import { isBot, VISIT_PAGES, VISIT_SOURCES, visitPage, visitSource } from "../../website/src/engine/visits";
 import { cookieText, readCookie } from "../../website/src/visitorCookies";
-import { rpcCacheKey } from "../../website/worker/hosts";
+import { needsHttps, rpcCacheKey, sitemapName } from "../../website/worker/hosts";
+import { footerHtml, publicPaths, renderRoute, robotsTxt, sitemapFile, SITEMAP_PAGE_SIZE } from "../../website/src/render";
+import { categoryPath, metaForRoute } from "../../website/src/seo";
+import { plansPageHtml } from "../../website/worker/plansPage";
+import { buildLegalPage, LEGAL_PAGES, LEGAL_SITE, licenseDoc, markdownDoc } from "../../website/src/legalPages";
+import { LEGAL_LINKS } from "../utils/legalLinks";
+import { cleanHostname, isApexHost, partnerHost, registeredDomain } from "../utils/domains";
 
 type Run = (name: string, fn: () => void) => void;
 
@@ -354,5 +360,116 @@ export function runWebsiteEngineTests(runTest: Run) {
     eq((worker.match(/cache\(\)\.(put|match)\(/g) ?? []).length, 2, "the edge cache is used only by cachedRpc");
     ok(!/get_preview_storefront|website_draft/.test(worker), "drafts are never fetched or cached by the Worker");
     ok(/preview \? 'no-store'/.test(worker), "preview pages are never stored");
+  });
+
+  runTest("Legal pages: built from TERMS.md, PRIVACY.md and LICENSE, linked from the app", () => {
+    for (const page of LEGAL_PAGES) {
+      const source = readFileSync(page.file, "utf8");
+      const html = buildLegalPage(page.slug, source);
+      ok(html.includes(`<link rel="canonical" href="${LEGAL_SITE}/${page.slug}">`), `${page.slug} has its canonical address`);
+      ok(!/kaykay/i.test(html), `${page.slug} names the app Denso, not KayKay's`);
+      ok(!/<script/i.test(html), `${page.slug} runs no scripts`);
+      ok(html.includes("+254 743 952 173"), `${page.slug} shows the developer's phone`);
+      ok((html.match(/<h2>/g) ?? []).length >= 8, `${page.slug} keeps its sections`);
+      eq(LEGAL_LINKS[page.slug].url, `${LEGAL_SITE}/${page.slug}`, `the app links ${page.slug} where the website serves it`);
+    }
+    const md = markdownDoc("# T\n\nVersion 2\n\n## A **b**\n\n- one\n- two <x>\n\nSee https://a.b/c. Mail me@x.co.");
+    eq(md.title, "T", "markdown title");
+    eq(md.version, "Version 2", "markdown version line");
+    ok(md.bodyHtml.includes("<ul><li>one</li><li>two &lt;x&gt;</li></ul>"), "lists, with text escaped");
+    ok(md.bodyHtml.includes('<a href="https://a.b/c">https://a.b/c</a>.'), "a link stops before the full stop");
+    ok(md.bodyHtml.includes('<a href="mailto:me@x.co">me@x.co</a>'), "email addresses become mail links");
+    const lic = licenseDoc("TITLE LINE\nSub line\n\n==========\n3. WHAT IT ALLOWS\n==========\n\n  (a) one\n      more\n  (b) two\n");
+    eq(lic.title, "Title Line", "license title");
+    ok(lic.bodyHtml.includes("<h2>3. What it allows</h2>"), "license headings");
+    ok(lic.bodyHtml.includes("<li>(a) one more</li><li>(b) two</li>"), "lettered items join their lines");
+    const worker = readFileSync("website/worker/index.ts", "utf8");
+    ok(/isLegalSlug\(legal\)\) return legalPage/.test(worker), "the platform address serves /terms, /privacy and /license");
+  });
+
+  runTest("Website SEO: categories, campaigns, page text, sitemap and the shop's own settings", () => {
+    const shop = {
+      ...site("#2f7d4f"),
+      business: { ...site("#2f7d4f").business, name: "Green Valley" },
+      products: [
+        { id: "p1", name: "Fresh Milk", category: "Milk & Eggs", price: 60, unit: "Litre", description: null, image: null, inStock: true },
+        { id: "p2", name: "Brown Eggs", category: "Milk & Eggs", price: 15, unit: "Piece", description: null, image: null, inStock: true },
+        { id: "p3", name: "Bread", category: "Bakery", price: 65, unit: "Loaf", description: null, image: null, inStock: false },
+      ],
+      articles: [{ id: "a1", slug: "storing-milk", title: "Storing milk", summary: "Keep it cold", body: "Keep it cold.", category: "Tips", coverImageUrl: null, publishedAt: "2026-11-30T08:00:00Z" }],
+      reviews: [],
+      branches: [],
+      stores: [],
+      deliveryZones: [],
+      categories: [],
+      promotions: [],
+      seo: { pages: { "/about": { title: "About Green Valley Dairy" }, "/cart": { title: "never used" } }, socialTitle: "Milk from our farm", googleVerification: "abcDEF123_-xyz" },
+    } as unknown as Storefront;
+    const url = "https://greenvalley.denso.co.ke";
+    eq(categoryPath("Milk & Eggs"), "/categories/milk-eggs", "a category has its own readable address");
+    const cat = metaForRoute(["categories", "milk-eggs"], shop, url);
+    ok(cat.title === "Milk & Eggs | Green Valley" && !cat.noindex, "a category page is listed with its own title");
+    ok(metaForRoute(["categories", "nothing"], shop, url).notFound === true, "an unknown category is a 404");
+    ok(metaForRoute(["shop", "extra"], shop, url).notFound === true, "/shop/<anything> is a 404, not a copy of the shop");
+    eq(metaForRoute(["about"], shop, url).title, "About Green Valley Dairy", "the shop's own page title is used");
+    ok(metaForRoute(["cart"], shop, url).title !== "never used", "a private page never takes an own title");
+    const home = metaForRoute([], shop, url);
+    ok(home.socialTitle === "Milk from our farm" && home.title !== home.socialTitle, "sharing text is separate from the search title");
+    ok(JSON.stringify(home.jsonLd).includes('"@type":"WebSite"'), "the home page names the website");
+    const campaigns = [{ name: "June deals", landing: "june-deals", description: "Half price milk", endsAt: null }];
+    ok(!metaForRoute(["promotions", "june-deals"], shop, url, { campaigns }).noindex, "a running campaign's page is listed");
+    ok(metaForRoute(["promotions", "old-deal"], shop, url, { campaigns }).notFound === true, "an ended campaign's page is a 404");
+    ok(metaForRoute(["promotions", "june-deals"], shop, url).noindex === true, "without campaign data (the browser) it is never claimed indexable");
+
+    const entries = publicPaths(shop, url, campaigns);
+    const paths = entries.map((e) => e.path);
+    ok(paths.includes("/categories/milk-eggs") && paths.includes("/categories/bakery"), "the sitemap lists category pages");
+    ok(paths.includes("/promotions/june-deals"), "the sitemap lists running campaign pages");
+    ok(!paths.some((p) => /^\/(cart|account|checkout|search|saved|track)/.test(p)), "no private page is in the sitemap");
+    eq(entries.find((e) => e.path === "/articles/storing-milk")?.lastmod, "2026-11-30", "guides carry their real date");
+    ok(!entries.find((e) => e.path === "/shop")?.lastmod, "no made-up date on other pages");
+    eq(publicPaths({ ...shop, seo: { hideFromSearch: true } } as Storefront, url), [], "a hidden shop has an empty sitemap");
+
+    const many = Array.from({ length: SITEMAP_PAGE_SIZE + 5 }, (_, i) => ({ path: `/p${i}` }));
+    ok(sitemapFile(url, many, "sitemap.xml")!.includes("<sitemapindex") && sitemapFile(url, many, "sitemap.xml")!.includes(`${url}/sitemap-2.xml`), "a big shop gets a sitemap index");
+    eq((sitemapFile(url, many, "sitemap-2.xml")!.match(/<url>/g) ?? []).length, 5, "the second file has the rest");
+    eq(sitemapFile(url, many, "sitemap-3.xml"), null, "no third file");
+    eq(sitemapFile(url, [{ path: "/" }], "sitemap-1.xml"), null, "a small shop has only sitemap.xml");
+    eq(sitemapName("/sitemap-2.xml"), "sitemap-2.xml", "split sitemap files are recognised");
+    eq(sitemapName("/a/sitemap.xml"), null, "only at the root");
+
+    ok(robotsTxt(url, true).includes(`Sitemap: ${url}/sitemap.xml`), "robots.txt names the shop's own sitemap");
+    ok(!/Disallow: \/assets|Disallow: \/\n/.test(robotsTxt(url, true)), "scripts, styles and pictures are never blocked");
+    eq(robotsTxt(url, true, true), "User-agent: *\nAllow: /\n", "a hidden shop stays crawlable (noindex is read) but offers no sitemap");
+
+    const template = '<html><head><title>x</title><meta name="robots" content="noindex"></head><body><div id="root"></div></body></html>';
+    const tag = { slug: "greenvalley", poweredBy: true, ordersOpen: true, platformName: "Denso", platformUrl: "https://denso.co.ke" };
+    const page = renderRoute(template, shop, url, "/categories/milk-eggs", tag);
+    eq(page.status, 200, "category page answers 200");
+    ok(page.html.includes(`<link rel="canonical" href="${url}/categories/milk-eggs" />`), "canonical on the shop's own address");
+    ok(page.html.includes('<a href="/products/fresh-milk">Fresh Milk</a>'), "the category page links its products in plain HTML");
+    ok(page.html.includes('<a href="https://denso.co.ke">Powered by Denso</a>'), "Powered by is a plain, crawlable link to the platform");
+    ok(page.html.includes('<meta name="google-site-verification" content="abcDEF123_-xyz" />'), "the shop's Search Console code is in the head");
+    ok(page.html.includes('<meta property="og:title" content="Milk &amp; Eggs | Green Valley" />'), "sharing title on other pages is the page title");
+    ok(!footerHtml(shop, { ...tag, poweredBy: false }).includes("Powered by"), "no Powered by when the plan hides it");
+    ok(!footerHtml(shop, { ...tag, platformUrl: "javascript:alert(1)" }).includes("Powered by"), "Powered by only ever points to an https address");
+    ok(renderRoute(template, { ...shop, seo: { hideFromSearch: true } } as Storefront, url, "/", tag).html.includes('content="noindex, nofollow"'), "a hidden shop's pages say noindex");
+    eq(renderRoute(template, shop, url, "/categories/nothing", tag).status, 404, "an unknown category answers 404");
+
+    ok(needsHttps(new URL("http://kitchen.co.ke/x")) && !needsHttps(new URL("https://kitchen.co.ke/x")) && !needsHttps(new URL("http://localhost:8787/")), "plain http is sent to https, except locally");
+    const plans = plansPageHtml({ platform_name: "Denso", app_url: null, trial_enabled: false, trial_days: 14, vat_percent: 0, terms_url: null, contact_text: null, plans: [], modules: [] }, "monthly", "https://denso.co.ke",
+      { name: "Denso", domain: "denso.co.ke", appUrl: null, googleVerification: "platformCode_123", bingVerification: null, directory: true });
+    ok(plans.includes('content="platformCode_123"') && plans.includes('"@type":"Organization"') && plans.includes('href="/shops"'), "the platform page has its verification code, who it is, and the directory link");
+  });
+
+  runTest("Own domains: bare domains, www pairs and typed addresses", () => {
+    eq(cleanHostname(" HTTPS://Shop.Kitchen.co.ke/home "), "shop.kitchen.co.ke", "a typed address is cleaned like the database does");
+    eq(registeredDomain("shop.kitchen.co.ke"), "kitchen.co.ke", "Kenyan .co.ke domains have three parts");
+    eq(registeredDomain("www.kitchen.com"), "kitchen.com", "a .com has two");
+    ok(isApexHost("kitchen.com") && isApexHost("kitchen.co.ke"), "bare domains are spotted (CNAME needs flattening there)");
+    ok(!isApexHost("www.kitchen.com") && !isApexHost("shop.kitchen.co.ke"), "names under a domain are not bare");
+    eq(partnerHost("kitchen.co.ke"), "www.kitchen.co.ke", "a bare domain pairs with www");
+    eq(partnerHost("www.kitchen.com"), "kitchen.com", "www pairs with the bare domain");
+    eq(partnerHost("shop.kitchen.com"), null, "other names have no pair");
   });
 }

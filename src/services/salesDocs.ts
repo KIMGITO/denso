@@ -4,6 +4,7 @@
 // calls those functions, reads the results, and turns a document into the shared invoice look.
 import { getSupabase } from './supabaseClient';
 import { toUuid } from '../utils/idUtils';
+import { formatMoney } from '../utils/money';
 import type { InvoiceDocument, InvoiceLine, InvoiceParty, InvoiceTexts } from './invoice/types';
 
 export type QuoteStatus = 'draft' | 'sent' | 'accepted' | 'declined';
@@ -193,10 +194,22 @@ export interface SaleRefundInfo {
   finalTotal: number;
   refunded: number;
   owedOnSale: number;
+  /** Money that can still go back (or into the wallet): what the sale actually received, less refunds. */
+  moneyBackLeft: number;
+  /** Refunds agreed on this sale and not paid out yet. */
+  refundOwed: number;
+  refundState: SaleRefundState;
   today: boolean;
   fullAccess: boolean;
   lines: RefundLine[];
 }
+
+export type SaleRefundState = 'none' | 'partly_refunded' | 'refunded';
+/** Money back: owed until paid out (cash is paid at the counter). */
+export type RefundStatus = 'pending' | 'completed' | 'failed';
+export const REFUND_STATUS_WORD: Record<RefundStatus, string> = {
+  pending: 'To pay', completed: 'Paid', failed: 'Payout failed',
+};
 
 // ---------------------------------------------------------------- words on screen
 
@@ -467,6 +480,9 @@ export async function loadSaleRefund(transactionId: string): Promise<SaleRefundI
     finalTotal: n(r.finalTotal),
     refunded: n(r.refunded),
     owedOnSale: n(r.owedOnSale),
+    moneyBackLeft: n(r.moneyBackLeft ?? r.finalTotal),
+    refundOwed: n(r.refundOwed),
+    refundState: (r.refundState ?? 'none') as SaleRefundState,
     today: !!r.today,
     fullAccess: !!r.fullAccess,
     lines: (r.lines || []).map((l: any) => ({
@@ -475,20 +491,32 @@ export async function loadSaleRefund(transactionId: string): Promise<SaleRefundI
   };
 }
 
+/** A refund on a sale as the Sales Log shows it. */
+export interface SaleCreditNote { id: string; number: string; total: number; edit: boolean; refundStatus: RefundStatus | null }
+
+/** The Sales Log badge: "Partly refunded KSh 300.00 · CN-1", "Refunded", plus money still to pay out. */
+export function saleRefundBadge(saleGoodsTotal: number, notes: SaleCreditNote[]): string {
+  const total = notes.reduce((s, r) => s + r.total, 0);
+  const owed = notes.filter((r) => r.refundStatus === 'pending' || r.refundStatus === 'failed').reduce((s, r) => s + r.total, 0);
+  const head = total >= saleGoodsTotal - 0.05 ? 'Refunded' : 'Partly refunded';
+  const owedText = owed > 0 ? ` · ${formatMoney(owed)} to pay out` : '';
+  return `${head} ${formatMoney(total)} · ${notes[0]?.number ?? ''}${owedText}`;
+}
+
 /** Credit notes made from till sales, keyed by sale, for the Sales Log. */
-export async function loadSaleCreditNotes(businessId: string): Promise<Map<string, { id: string; number: string; total: number; edit: boolean }[]>> {
+export async function loadSaleCreditNotes(businessId: string): Promise<Map<string, SaleCreditNote[]>> {
   const { data, error } = await getSupabase()
     .from('credit_notes')
-    .select('id, number, total, transaction_id, reason')
+    .select('id, number, total, transaction_id, reason, refund_status')
     .eq('business_id', toUuid(businessId))
     .not('transaction_id', 'is', null)
     .order('created_at', { ascending: false })
     .limit(1000);
   if (error) throw error;
-  const map = new Map<string, { id: string; number: string; total: number; edit: boolean }[]>();
+  const map = new Map<string, SaleCreditNote[]>();
   for (const r of data || []) {
     const list = map.get(r.transaction_id) || [];
-    list.push({ id: r.id, number: r.number, total: n(r.total), edit: r.reason === EDIT_REFUND_REASON });
+    list.push({ id: r.id, number: r.number, total: n(r.total), edit: r.reason === EDIT_REFUND_REASON, refundStatus: (r.refund_status ?? null) as RefundStatus | null });
     map.set(r.transaction_id, list);
   }
   return map;
@@ -518,6 +546,10 @@ export interface TillRefund {
   settlement: 'refund' | 'wallet' | 'debt' | string;
   /** How money was paid back, for settlement 'refund'. */
   method: string | null;
+  /** Money back only: null for wallet / debt. Pending and failed refunds have moved no money yet. */
+  refundStatus: RefundStatus | null;
+  /** When the money actually went out (null until then). */
+  paidAt: string | null;
   createdBy: string;
   /** The take-back of an edited sale: balances the figures but is not shown as a refund. */
   edit: boolean;
@@ -536,7 +568,7 @@ export async function loadTillRefunds(businessIds: string | string[], sinceIso?:
   if (ids.length === 0) return [];
   let q = getSupabase()
     .from('credit_notes')
-    .select('id, business_id, transaction_id, created_at, total, cost_total, return_stock, settlement, refund_method, created_by, reason, credit_note_lines(product_id, name, quantity, line_total)')
+    .select('id, business_id, transaction_id, created_at, total, cost_total, return_stock, settlement, refund_method, refund_status, refund_paid_at, created_by, reason, credit_note_lines(product_id, name, quantity, line_total)')
     .in('business_id', ids)
     .not('transaction_id', 'is', null)
     .order('created_at', { ascending: false })
@@ -553,6 +585,8 @@ export async function loadTillRefunds(businessIds: string | string[], sinceIso?:
     cost: r.return_stock ? n(r.cost_total) : 0,
     settlement: s(r.settlement),
     method: r.refund_method ?? null,
+    refundStatus: (r.refund_status ?? null) as RefundStatus | null,
+    paidAt: r.refund_paid_at ?? null,
     createdBy: s(r.created_by),
     edit: r.reason === EDIT_REFUND_REASON,
     lines: (r.credit_note_lines || []).map((l: any) => ({ productId: l.product_id ?? null, name: s(l.name), quantity: n(l.quantity), total: n(l.line_total) })),
@@ -636,6 +670,10 @@ export interface CreditNoteDraft {
   settlement: Settlement;
   method?: MoneyMethod;
   returnStock: boolean;
+  /** Code of the money sent back (M-Pesa / Airtel code, bank reference). Without it a non-cash refund is owed, not paid. */
+  reference?: string;
+  /** Same request again (double tap, retry after a lost reply) returns the first refund. */
+  clientRef?: string;
 }
 
 export function creditNotePayload(d: CreditNoteDraft) {
@@ -646,6 +684,8 @@ export function creditNotePayload(d: CreditNoteDraft) {
     reason: d.reason.trim(),
     settlement: d.settlement,
     method: d.settlement === 'refund' ? d.method || null : null,
+    reference: d.settlement === 'refund' ? d.reference?.trim() || null : null,
+    clientRef: d.clientRef || null,
     returnStock: d.returnStock,
     lines: Object.entries(d.quantities).filter(([, q]) => n(q) > 0).map(([id, q]) => ({ [key]: id, quantity: n(q) })),
   };
@@ -653,6 +693,16 @@ export function creditNotePayload(d: CreditNoteDraft) {
 
 export const createCreditNote = (businessId: string, d: CreditNoteDraft) =>
   rpc<string>('create_credit_note', { p_business_id: toUuid(businessId), p_doc: creditNotePayload(d) });
+
+/** Pays out a refund that is owed: from which account, and the code of the money sent back. */
+export const completeRefund = (creditNoteId: string, method: MoneyMethod, reference: string, note?: string) =>
+  rpc<{ status: string; already: boolean }>('complete_refund', {
+    p_credit_note_id: toUuid(creditNoteId), p_method: method, p_reference: reference.trim() || null, p_note: note?.trim() || null,
+  });
+
+/** A payout attempt failed: no money moved, the refund is still owed. */
+export const failRefund = (creditNoteId: string, reason: string) =>
+  rpc('fail_refund', { p_credit_note_id: toUuid(creditNoteId), p_reason: reason.trim() });
 
 // ---------------------------------------------------------------- sharing (same look as customer invoices)
 

@@ -1,5 +1,6 @@
 // Sign-in screen. After signing in, a code kept from the Join tab is used, and someone in more
 // than one branch picks one.
+import { LegalLink } from '../../components/legal/LegalLink';
 import React from 'react';
 import { Mail } from 'lucide-react';
 import { useAppStore } from '../../stores/appStore';
@@ -104,8 +105,8 @@ export function LoginScreen({
           By signing in you agree to the{' '}
           <button type="button" onClick={() => setAuthTermsOpen(true)} className="font-medium text-amber-700 underline underline-offset-2">
             Terms of Use
-          </button>
-          .
+          </button>{' '}
+          and the <LegalLink page="privacy" />.
         </FinePrint>
       </Actions>
     </form>

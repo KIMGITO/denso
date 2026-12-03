@@ -90,8 +90,36 @@ function planCard(p: PublicPlan, data: PublicPlans, cycle: Cycle, highlight: boo
 </article>`;
 }
 
+/** get_platform_site (20261226001): the platform's own public settings. */
+export interface PlatformSite {
+  name: string;
+  domain: string | null;
+  appUrl: string | null;
+  googleVerification: string | null;
+  bingVerification: string | null;
+  directory: boolean;
+}
+
+/** JSON-LD sits inside a script tag, so "<" must not be able to close it. */
+const ldJson = (data: object) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+
+/** The platform's head extras: search verification codes and who the platform is. */
+export function platformHead(site: PlatformSite | null, siteUrl: string, name: string, description: string): string {
+  return [
+    site?.googleVerification && `<meta name="google-site-verification" content="${escapeHtml(site.googleVerification)}">`,
+    site?.bingVerification && `<meta name="msvalidate.01" content="${escapeHtml(site.bingVerification)}">`,
+    `<meta property="og:site_name" content="${escapeHtml(name)}">`,
+    ldJson({ '@context': 'https://schema.org', '@type': 'Organization', name, url: `${siteUrl}/`, logo: `${siteUrl}/logo.png` }),
+    ldJson({ '@context': 'https://schema.org', '@type': 'WebSite', name, url: `${siteUrl}/` }),
+    ldJson({
+      '@context': 'https://schema.org', '@type': 'SoftwareApplication', name, description,
+      applicationCategory: 'BusinessApplication', operatingSystem: 'Android, Windows, Linux, Web',
+    }),
+  ].filter(Boolean).join('\n');
+}
+
 /** The whole page. */
-export function plansPageHtml(data: PublicPlans, cycle: Cycle, siteUrl: string): string {
+export function plansPageHtml(data: PublicPlans, cycle: Cycle, siteUrl: string, site: PlatformSite | null = null): string {
   const name = data.platform_name || 'Shop software';
   const subs = data.plans.filter((p) => p.kind !== 'perpetual');
   const perpetual = data.plans.filter((p) => p.kind === 'perpetual');
@@ -115,6 +143,7 @@ export function plansPageHtml(data: PublicPlans, cycle: Cycle, siteUrl: string):
 <meta property="og:description" content="${escapeHtml(description)}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${escapeHtml(siteUrl)}/">
+${platformHead(site, siteUrl, name, description)}
 <style>
 :root{--bg:#fffdf9;--card:#fff;--text:#1f2937;--muted:#6b7280;--line:#e5e7eb;--accent:#f59e0b;--accent-text:#0f172a;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#0f172a;--card:#111c33;--text:#e5e7eb;--muted:#9ca3af;--line:#233150;color-scheme:dark}}
@@ -157,6 +186,11 @@ footer{margin-top:32px;text-align:center;font-size:13px;color:var(--muted)}foote
     .join('')}</ul></section>` : ''}
   ${perpetual.length ? `<div class="grid">${perpetual.map((p) => planCard(p, data, cycle, false)).join('')}</div>` : ''}
   <section class="more">
+    <h2>A website for every shop</h2>
+    <p class="small">Every shop gets its own website${site?.domain ? `, free at <b>yourshop.${escapeHtml(site.domain)}</b>` : ''}, with its own products, prices, guides and contact page. On Pro Plus it can use its own domain, such as www.yourshop.co.ke, and send email from it. Each website has its own search engine settings, sitemap and address, so customers find the shop on Google by its own name.</p>
+    ${site?.directory ? '<p class="small"><a href="/shops">See shops that use us</a></p>' : ''}
+  </section>
+  <section class="more">
     <h2>Good to know</h2>
     <p class="small">${Number(data.vat_percent) > 0 ? `Prices are before VAT (${escapeHtml(String(Number(data.vat_percent)))}%).` : 'Prices include everything we charge.'} M-Pesa, card and SMS companies charge separately; the app shows estimates when you choose.</p>
     <p class="small">Moving to a smaller plan never deletes your records. If a payment is late, the app keeps working for a few days, then becomes read-only until it is paid.</p>
@@ -164,7 +198,8 @@ footer{margin-top:32px;text-align:center;font-size:13px;color:var(--muted)}foote
 </main>
 <footer>
   ${data.contact_text ? `<p>${escapeHtml(data.contact_text)}</p>` : ''}
-  ${data.terms_url ? `<p><a href="${escapeHtml(data.terms_url)}">Terms and conditions</a></p>` : ''}
+  <p><a href="/terms">Terms of Use</a> · <a href="/privacy">Privacy Policy</a> · <a href="/license">License Agreement</a></p>
+  ${data.terms_url && !['/terms', `${siteUrl}/terms`].includes(data.terms_url) ? `<p><a href="${escapeHtml(data.terms_url)}">Plan terms</a></p>` : ''}
 </footer>
 </div>
 </body>

@@ -553,7 +553,7 @@ jobs:
         run: node scripts/ci-stage.mjs put build-android out
 
   # ──────────────────────────────────────────
-  # 2d. Build the customer website (website/, kaykays.com)
+  # 2d. Build the customer website (website/)
   # ──────────────────────────────────────────
   # Built with every app release, so the website and the app always ship against the
   # same database changes. A broken website stops the release like a broken app build.
@@ -677,7 +677,7 @@ jobs:
       # RELEASE_TOKEN is optional; see the setup notes. Without it the built-in token is used.
       GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
       # The public repo installed apps update from. Set the Actions variable RELEASES_REPO
-      # (e.g. KIMGITO/kaykays-releases) to move releases out of this repo; see docs/GOING_PRIVATE.md.
+      # (e.g. KIMGITO/denso-release) to move releases out of this repo; see docs/GOING_PRIVATE.md.
       PUBLIC_REPO: ${{ vars.RELEASES_REPO || github.repository }}
       HAS_RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN != '' }}
       # Denso Test's private download Worker (workers/test-downloads); same as TEST_DOWNLOADS_URL

@@ -13,7 +13,7 @@
     "not_found_handling": "single-page-application",
     "html_handling": "auto-trailing-slash"
   },
-  // kaykays-app.<your-subdomain>.workers.dev
+  // <worker name>.<your-subdomain>.workers.dev (the name is kept so live addresses don't change)
   "workers_dev": true,
   // Each uploaded version gets its own URL, so it can be checked before it takes traffic.
   "preview_urls": true,

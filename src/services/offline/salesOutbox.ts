@@ -4,18 +4,32 @@
 // Kept in localStorage so they survive the app being closed or the phone restarting.
 // Each sale carries a reference_id, and the database refuses a second sale with the
 // same one, so sending a sale again after a dropped connection never counts it twice.
+//
+// Two states (20261224003):
+//   waiting          - not sent yet, or the connection dropped. Sent again automatically.
+//   needs_attention  - the server refused it (a wrong or used payment code, say). Still kept and
+//                      retried, and reported to the server so the business sees it in
+//                      Payments > Reconcile, not only on this phone. The cashier can fix its
+//                      payment code, or drop it with a reason (logged on the server).
 
 import type { Transaction } from "../../types";
 import { SupabaseService } from "../supabaseService";
 
 const STORAGE_KEY = "kaykays.offline.sales.v1";
 
+export type QueuedSaleState = 'waiting' | 'needs_attention';
+
 export interface QueuedSale {
   tx: Transaction;
   queuedAt: string;
   attempts: number;
   lastError?: string;
+  /** Missing on sales queued by older versions: read as 'waiting'. */
+  state?: QueuedSaleState;
 }
+
+/** True when the server refused this sale (it will not go through by itself). */
+export const needsAttention = (q: QueuedSale): boolean => q.state === 'needs_attention';
 
 export interface FlushResult {
   synced: Array<{ queued: Transaction; saved: any }>;
@@ -86,6 +100,32 @@ export const salesOutbox = {
     return tx;
   },
 
+  /**
+   * Corrects the payment code of a refused sale (typed wrong while offline) and sends it again
+   * on the next sync. Only before the server has it: a saved sale's code can't change.
+   */
+  fixPaymentCode(referenceId: string, code: string): boolean {
+    if (flushing) return false;
+    const queue = read();
+    const entry = queue.find((q) => q.tx.referenceId === referenceId);
+    if (!entry) return false;
+    write(queue.map((q) => (q === entry
+      ? { ...q, tx: { ...q.tx, paymentRef: code.trim().toUpperCase().replace(/\s+/g, '') || undefined }, state: 'waiting' as const, lastError: undefined }
+      : q)));
+    return true;
+  },
+
+  /**
+   * Drops a refused sale for good, with a reason kept on the server (who, when, why). It never
+   * counted on the server, so no money, books or stock move. Needs the connection.
+   */
+  async discard(referenceId: string, reason: string): Promise<void> {
+    const entry = read().find((q) => q.tx.referenceId === referenceId);
+    if (!entry) return;
+    await SupabaseService.discardSaleSyncIssue(entry.tx, reason);
+    write(read().filter((q) => q.tx.referenceId !== referenceId));
+  },
+
   /** Calls `fn` now and on every change. Returns an unsubscribe function. */
   subscribe(fn: Listener): () => void {
     listeners.add(fn);
@@ -105,6 +145,7 @@ export const salesOutbox = {
       for (const entry of read()) {
         try {
           const saved = await SupabaseService.syncOfflineSale(entry.tx);
+          // (A sale reported as refused earlier closes its server issue when it arrives.)
           write(read().filter((q) => q.tx.referenceId !== entry.tx.referenceId));
           result.synced.push({ queued: entry.tx, saved });
         } catch (err: any) {
@@ -117,6 +158,11 @@ export const salesOutbox = {
             ),
           );
           if (isNetworkError(err)) break;
+          // Refused by the server: say so on this phone and to the business.
+          const message = String(err?.message || err).slice(0, 200);
+          write(read().map((q) => (q.tx.referenceId === entry.tx.referenceId ? { ...q, state: 'needs_attention' as const } : q)));
+          void SupabaseService.reportSaleSyncIssue(entry.tx, message).catch((e) =>
+            console.error('[salesOutbox] Could not report the refused sale:', e?.message ?? e));
         }
       }
       result.remaining = read().length;

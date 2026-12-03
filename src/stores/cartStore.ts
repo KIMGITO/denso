@@ -42,6 +42,15 @@ export interface HeldSale {
   extras?: Record<string, unknown>;
 }
 
+/**
+ * The sale being charged right now. A retry of the SAME cart (after a dropped connection or a lost
+ * reply) reuses its reference, and the database returns the sale it already saved instead of
+ * recording a second one (record_till_sale / process_customer_transaction are idempotent by
+ * reference). A changed cart is a new sale with a new reference. Cleared once the sale is kept.
+ */
+let attempt: { key: string; referenceId: string; id: string } | null = null;
+const forgetAttempt = () => { attempt = null; };
+
 const heldKey = (branchId: string) => `isms:held-sales:${branchId || "none"}`;
 function readHeld(branchId: string): HeldSale[] {
   try {
@@ -208,6 +217,7 @@ export const useCartStore = create<CartState>((set, get) => ({
   },
 
   clearCart: () => {
+    forgetAttempt();
     set({ cart: [], selectedCustomer: null, quote: null });
   },
 
@@ -316,10 +326,19 @@ export const useCartStore = create<CartState>((set, get) => ({
       total = roundMoney(total);
 
       const activeBusinessId = useBusinessStore.getState().activeBusinessId;
-      const referenceId = `tx-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
+      // Same cart, same money, same reference: a retry can never record the sale twice.
+      const attemptKey = JSON.stringify([
+        activeBusinessId, paymentMethod, selectedCustomer?.id ?? null, tidyPaymentCode(paymentRef), promotion?.redemptionId ?? null,
+        cart.map((i) => [i.product.id, i.quantity, i.discountPercentage, i.product.price]),
+        cartDiscountType, cartDiscountValue, taxRate, isDelivery, deliveryFeeIn, riderName, deliveryMode, note ?? "",
+      ]);
+      if (!attempt || attempt.key !== attemptKey) {
+        attempt = { key: attemptKey, referenceId: `tx-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`, id: newUuid() };
+      }
+      const referenceId = attempt.referenceId;
 
       const newTransaction: Transaction = {
-        id: newUuid(),
+        id: attempt.id,
         items: [...cart],
         total,
         discount: totalDiscount,
@@ -348,6 +367,7 @@ export const useCartStore = create<CartState>((set, get) => ({
       // Keeps the sale on this device until it reaches the server
       const saveOffline = () => {
         salesOutbox.add(newTransaction);
+        forgetAttempt();
         set({ cart: [], selectedCustomer: null, quote: null });
         useNotificationStore.getState().showToast(
           "Sale saved offline",
@@ -475,6 +495,18 @@ export const useCartStore = create<CartState>((set, get) => ({
           { amount: moneyNumber(fromWallet), paymentMethod: "wallet", fromCustomer: ` from ${selectedCustomer.name}` },
           { userId: saleMaker, priority: "medium" }
         );
+      } else if (paymentMethod === 'M-Pesa' && savedTx?.id && activeBusinessId) {
+        // Counted with the sale, proven by Safaricom's record. Say plainly when that record isn't in yet.
+        const status = await SupabaseService.salePaymentStatus(activeBusinessId, [savedTx.id]).catch(() => null);
+        const s = status?.[savedTx.id];
+        if (s && (s.status === "awaiting_confirmation" || s.status === "partly_confirmed")) {
+          useNotificationStore.getState().showToast(
+            "Sale saved, M-Pesa not confirmed yet",
+            `${newTransaction.paymentRef ?? "The code"} hasn't arrived from Safaricom yet. It links itself when it does; until then it shows in Payments > Reconcile.`,
+            undefined,
+            "info",
+          );
+        }
       } else if (paymentMethod !== 'M-Pesa') {
         // M-Pesa money is not received until it is confirmed: the server sends
         // "M-Pesa payment received" when a prompt completes, the till payment carries the
@@ -504,12 +536,21 @@ export const useCartStore = create<CartState>((set, get) => ({
         );
       }
 
+      forgetAttempt();
       set({ cart: [], selectedCustomer: null, quote: null });
       countShiftSale();
       if (activeBusinessId) void kraService.reportSaleIfConnected(activeBusinessId, savedTx.id);
       return { success: true, transaction: savedTx };
     } catch (err: any) {
       restoreStock?.();
+      // The request may have reached the server before the line dropped. The cart keeps its
+      // reference, so charging the same cart again returns that sale instead of a second one.
+      if (isNetworkError(err)) {
+        return {
+          success: false,
+          error: "The connection dropped while saving, so this sale may already be saved. Keep the cart as it is and charge again when you're back online: it will not be recorded twice.",
+        };
+      }
       return { success: false, error: toUserMessage(err, "The sale could not be saved. Check your connection and try again.") };
     }
   },

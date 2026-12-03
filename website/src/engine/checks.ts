@@ -60,10 +60,10 @@ export interface SiteFacts {
 /** First parts of every page the website has (website/src/App.tsx Routes). */
 export const SITE_SECTIONS = [
   'shop', 'search', 'checkout', 'order-confirmed', 'reviews', 'ideas', 'products', 'cart', 'articles',
-  'feedback', 'contact', 'account', 'saved', 'track', 'sitemap', 'promo',
+  'feedback', 'contact', 'account', 'saved', 'track', 'sitemap', 'promo', 'promotions', 'categories',
 ] as const;
-/** Sections that need something after them (/products/<id>, /promo/<offer address>). */
-const NEEDS_ID = new Set(['products', 'order-confirmed', 'promo']);
+/** Sections that need something after them (/products/<id>, /promotions/<offer address>). */
+const NEEDS_ID = new Set(['products', 'order-confirmed', 'promo', 'promotions', 'categories']);
 
 /** A link to a page of this website that does not exist. External and safe links are fine. */
 export function brokenLink(href: string | undefined): boolean {

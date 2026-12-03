@@ -15,6 +15,7 @@ import { composeHome, ResolvedSection, SectionKind } from '../engine/layout';
 import { presetFor } from '../engine/tokens';
 import { HeroAds, PromoCards, VideoAds } from '../ads/AdSlots';
 import { CategoryPhotos, CustomerCards, HeroCollage, HeroOverlay, ProductSpotlight, QuoteSlider } from './HomeShowcase';
+import { categoryPath } from '../paths';
 
 const SLIDE_MS = 7000;
 
@@ -203,7 +204,7 @@ function CategoryCircles({ title, gap }: { title: string; gap: string }) {
           const image = categoryImage(category, products);
           return (
             <li key={category} className="shrink-0 snap-start">
-              <a href={`/shop?category=${encodeURIComponent(category)}`} className="flex w-[4.625rem] flex-col items-center gap-2 text-center lg:w-[7.5rem]">
+              <a href={categoryPath(category)} className="flex w-[4.625rem] flex-col items-center gap-2 text-center lg:w-[7.5rem]">
                 <span className="category-circle">
                   {image
                     ? <img src={image} alt="" loading="lazy" className="size-full object-contain p-2 lg:p-3" />
@@ -363,7 +364,7 @@ export default function HomePage() {
           const id = `aisle-${category.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
           const list = inStockFirst(products.filter((p) => p.category === category)).slice(0, 12);
           const heading = category.replace(/^./, (c) => c.toUpperCase());
-          const viewAll = `/shop?category=${encodeURIComponent(category)}`;
+          const viewAll = categoryPath(category);
           if (variant === 'list') return <ProductList key={id} id={id} title={heading} products={list} viewAll={viewAll} gap={gap} max={6} />;
           return variant === 'grid'
             ? <ProductGrid key={id} id={id} title={heading} products={list} viewAll={viewAll} gap={gap} max={4} />

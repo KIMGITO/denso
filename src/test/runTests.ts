@@ -69,7 +69,9 @@ function setTestPlan(modules: string[]) {
   setPlanOverrideForTests({ plan: "test", plan_name: "Test", status: "active", writable: true, modules, addons: [] } as unknown as PlanUsage);
 }
 setTestPlan(ALL_MODULES);
-import { salesOutbox, isNetworkError } from "../services/offline/salesOutbox";
+import { salesOutbox, isNetworkError, needsAttention } from "../services/offline/salesOutbox";
+import { payerLabel, waitingPaymentLine, waitingPaymentDetails } from "../components/payments/PaymentCodeField";
+import { ageBucket, ageDays } from "../services/reconciliation";
 import { SupabaseService } from "../services/supabaseService";
 import { parseDocument, serializeDocument, plainText as pagePlainText, parseInline } from "../../website/src/richFormat";
 import { defaultInfoPageText, INFO_PAGES } from "../../website/src/infoPages";
@@ -86,6 +88,7 @@ import { appHostSlug } from "../utils/tenantHost";
 import { runWebsiteEngineTests } from "./websiteEngineTests";
 import { runMarketingTests } from "./marketingTests";
 import { runJoinCodeTests } from "./joinCodeTests";
+import { runCameraOrderTests } from "./cameraOrderTests";
 
 function runTest(name: string, fn: () => void) {
   try {
@@ -108,6 +111,7 @@ const SCHEMA_SQL = readFileSync("supabase/migrations/20261120001_schema.sql", "u
 runWebsiteEngineTests(runTest);
 runMarketingTests(runTest);
 runJoinCodeTests(runTest);
+runCameraOrderTests(runTest);
 
 runTest("Alarm times read the same when set, listed and rung", () => {
   const cases: [string, string][] = [["13:38", "1:38 PM"], ["00:05", "12:05 AM"], ["12:00", "12:00 PM"], ["09:30:00", "9:30 AM"], ["23:59", "11:59 PM"]];
@@ -444,7 +448,7 @@ runTest("AI chat: edited draft re-checks, replies split into text, tasks and que
 
 runTest("USSD menu registers, orders and checks balances", () => {
   const ctx: UssdContext = {
-    shopName: "KayKay's",
+    shopName: "Mama Njeri's",
     registered: true,
     products: [
       { id: "p1", name: "Milk", unit: "L", price: 80, stock: 10 },
@@ -675,7 +679,7 @@ runTest("Update manifest lists signed desktop installers and the Android APK", (
 
 runTest("Website page text: old pages read the same, new formatting and photos round-trip", () => {
   const site: any = {
-    business: { name: "KayKay's", description: "", address: "Kenol", contactEmail: "a@b.co", contactPhone: "0712 345 678", currency: "KSh" },
+    business: { name: "Mama Njeri's", description: "", address: "Kenol", contactEmail: "a@b.co", contactPhone: "0712 345 678", currency: "KSh" },
     settings: { deliveryEnabled: true, deliveryFee: 50, minOrder: 100, assistantEnabled: true, openingHours: "Mon to Sat", whatsapp: null },
     deliveryZones: [{ id: "z", name: "Town", fee: 50 }], branches: [], loyalty: undefined, pages: {},
   };
@@ -732,7 +736,7 @@ runTest("Offline sales queue once per reference and are marked pending", () => {
 });
 
 // Async: syncing sends what it can, keeps refused sales with their error, stops on network loss.
-(async () => {
+const outboxSyncTest = (async () => {
   const name = "Offline sync keeps refused sales and stops when the network drops";
   const original = SupabaseService.syncOfflineSale;
   try {
@@ -762,6 +766,61 @@ runTest("Offline sales queue once per reference and are marked pending", () => {
     localStorage.removeItem("kaykays.offline.sales.v1");
   }
 })();
+
+// 20261224003: a sale the server refuses is marked, reported to the business, fixable, droppable.
+void (async () => {
+  await outboxSyncTest; // same device queue: one at a time
+  const name = "Refused offline sales need attention, are reported, and can be fixed or dropped";
+  const sync = SupabaseService.syncOfflineSale;
+  const report = SupabaseService.reportSaleSyncIssue;
+  const discard = SupabaseService.discardSaleSyncIssue;
+  try {
+    localStorage.removeItem("kaykays.offline.sales.v1");
+    salesOutbox.add({ ...offlineSale("m1"), paymentMethod: "M-Pesa", paymentRef: "QWRONG1" });
+    salesOutbox.add(offlineSale("m2"));
+    const reported: string[] = [];
+    const dropped: string[] = [];
+    (SupabaseService as any).syncOfflineSale = async (tx: any) => {
+      if (tx.paymentRef === "QWRONG1") throw Object.assign(new Error("The code QWRONG1 already paid another sale."), { code: "P0001" });
+      return { id: `server-${tx.referenceId}` };
+    };
+    (SupabaseService as any).reportSaleSyncIssue = async (tx: any, err: string) => { reported.push(`${tx.referenceId}:${err}`); };
+    (SupabaseService as any).discardSaleSyncIssue = async (tx: any, reason: string) => { dropped.push(`${tx.referenceId}:${reason}`); };
+    await salesOutbox.flush();
+    await new Promise((r) => setTimeout(r, 0));
+    const m1 = salesOutbox.list().find((q) => q.tx.referenceId === "m1");
+    if (!m1 || !needsAttention(m1)) throw new Error("refused sale should need attention");
+    if (salesOutbox.list().some((q) => q.tx.referenceId === "m2")) throw new Error("the good sale should have synced");
+    if (!reported[0]?.startsWith("m1:The code QWRONG1")) throw new Error(`refused sale not reported: ${reported}`);
+    if (!salesOutbox.fixPaymentCode("m1", " qright 1 ")) throw new Error("fix should apply");
+    const fixed = salesOutbox.list()[0];
+    if (fixed.tx.paymentRef !== "QRIGHT1" || needsAttention(fixed)) throw new Error("fixed sale should wait again with the new code");
+    await salesOutbox.discard("m1", "Customer took the goods back");
+    if (salesOutbox.count() !== 0 || dropped[0] !== "m1:Customer took the goods back") throw new Error("discard should log on the server and remove");
+    console.log(`✅ TEST PASSED: ${name}`);
+  } catch (e) {
+    console.error(`❌ TEST FAILED: ${name}`);
+    console.error(e);
+    process.exitCode = 1;
+  } finally {
+    (SupabaseService as any).syncOfflineSale = sync;
+    (SupabaseService as any).reportSaleSyncIssue = report;
+    (SupabaseService as any).discardSaleSyncIssue = discard;
+    localStorage.removeItem("kaykays.offline.sales.v1");
+  }
+})();
+
+runTest("Till payments read 'Name : Amount — Code' and reconciliation ages them", () => {
+  const p = { code: "QWE1234567", left: 500, amount: 500, payer: payerLabel({ payer_name: "John Kamau" }), phone: "", billRef: "", at: "2026-12-03T08:00:00Z" };
+  if (waitingPaymentLine(p) !== "John Kamau : KSh 500.00 — QWE1234567") throw new Error(waitingPaymentLine(p));
+  if (payerLabel({ payer_name: "", msisdn: "2547******89" }) !== "2547******89") throw new Error("phone is the fallback");
+  if (payerLabel({}) !== "M-Pesa payer") throw new Error("never a made-up name");
+  if (!waitingPaymentDetails(p).includes("M-Pesa code QWE1234567")) throw new Error("details carry the full code");
+  const now = Date.parse("2026-12-03T12:00:00Z");
+  const d = (days: number) => new Date(now - days * 86_400_000).toISOString();
+  const words = [0, 5, 45, 75, 120].map((n) => ageBucket(ageDays(d(n), now)));
+  if (words.join("|") !== "today|5 d|45 d · aging|75 d · overdue|120 d · stale") throw new Error(words.join("|"));
+});
 
 runTest("App versions compare numerically", () => {
   const cases: [string, string, number][] = [["1.10.0", "1.9.9", 1], ["1.0.0", "1.0.0", 0], ["v2.0.0", "1.99.99", 1], ["1.0", "1.0.1", -1],
@@ -996,6 +1055,13 @@ runTest("Home figures: ranges, slots, growth and money received", () => {
   eq([refunded.total.sales, refunded.total.cost, refunded.total.received.Cash, refunded.total.refunds, refunded.total.orders], [100, 60, 100, 100, 1], "refund balances sales, cost and cash");
   eq(refunded.total.products.get("p1")?.qty, 1, "refunded units come off units sold");
   eq(refunded.total.profit, 40, "profit after a refund");
+  // A refund recorded but not paid out yet (no code) is off sales, but no money has left (20261224003).
+  const owed = analyse(
+    { transactions: [tx(2, 200, "M-Pesa", 2)], expenses: [], debtPayments: [], payments: [],
+      refunds: [{ date: at(3), total: 100, cost: 60, settlement: "refund", method: "M-Pesa", refundStatus: "pending", lines: [{ productId: "p1", name: "Milk", quantity: 1, total: 100 }] }] },
+    week, buckets,
+  );
+  eq([owed.total.sales, owed.total.received["M-Pesa"]], [100, 200], "unpaid refund: off sales, money still in M-Pesa");
   // An edit: the sale taken back and redone shows only the corrected sale, no refund line.
   const edited = analyse(
     { transactions: [tx(2, 200, "Cash", 2), tx(2.5, 100, "Cash", 1)], expenses: [], debtPayments: [], payments: [],
@@ -1054,10 +1120,10 @@ runTest("Promotion and referral permissions exist and follow the roles", () => {
 });
 
 runTest("Referral share text names the shop, code and the friend's reward", () => {
-  const text = referralShareText("KayKay's", {
+  const text = referralShareText("Mama Njeri's", {
     code: "DENNIS482", campaign: { name: "x", endsAt: null, youGet: "KSh 100 wallet credit", friendGets: "KSh 50 off", minPurchase: 300 },
   } as any);
-  for (const want of ["KayKay's", "DENNIS482", "KSh 50 off", "KSh 300"]) if (!text.includes(want)) throw new Error(`missing ${want}: ${text}`);
+  for (const want of ["Mama Njeri's", "DENNIS482", "KSh 50 off", "KSh 300"]) if (!text.includes(want)) throw new Error(`missing ${want}: ${text}`);
   if (text.includes("100")) throw new Error("the referrer's own reward isn't for the friend");
 });
 
@@ -1849,9 +1915,9 @@ runTest("Regular orders: week words, a day's customers, stock outlook", () => {
       if (got !== want) throw new Error(`${what}: expected ${String(want)}, got ${String(got)}`);
     };
     eq(cleanHost("Shop.Example.COM:8787"), "shop.example.com", "host cleaned");
-    eq(isSingleShopHost("kaykays-website.abc.workers.dev", ""), true, "workers.dev serves the build's shop");
-    eq(isSingleShopHost("www.kaykays.com", "kaykays.com, www.kaykays.com"), true, "listed single-shop address");
-    eq(isSingleShopHost("milk.shops.test", "kaykays.com"), false, "a shop address is looked up");
+    eq(isSingleShopHost("shop-website.abc.workers.dev", ""), true, "workers.dev serves the build's shop");
+    eq(isSingleShopHost("www.shop.example.co.ke", "shop.example.co.ke, www.shop.example.co.ke"), true, "listed single-shop address");
+    eq(isSingleShopHost("milk.shops.test", "shop.example.co.ke"), false, "a shop address is looked up");
     eq(isAppHost("acme-app.interlockingblockbuilders.co.ke"), true, "<name>-app goes to the app");
     eq(isAppHost("acme.interlockingblockbuilders.co.ke"), false, "<name> is the shop");
     eq(isAppHost("app.interlockingblockbuilders.co.ke"), true, "plain app goes to the app");
@@ -1867,6 +1933,7 @@ runTest("Regular orders: week words, a day's customers, stock outlook", () => {
       "old.shops.test": { kind: "redirect", host: "milk.shops.test" },
       "shut.shops.test": { kind: "closed", name: "Shut Shop" },
       "shops.test": { kind: "platform" },
+      "www.shops.test": { kind: "platform" },
     };
     const plans = {
       platform_name: "Shopsy", app_url: "https://app.shops.test", trial_enabled: true, trial_days: 14, vat_percent: 16,
@@ -1892,6 +1959,12 @@ runTest("Regular orders: week words, a day's customers, stock outlook", () => {
       if (url.endsWith("/rpc/resolve_website_host")) return new Response(JSON.stringify(answers[body.p_host] ?? { kind: "none" }));
       if (url.endsWith("/rpc/get_public_plans")) return new Response(JSON.stringify(plans));
       if (url.endsWith("/rpc/get_public_storefront")) return new Response(JSON.stringify(body.p_slug === "milk" ? storefront : null));
+      if (url.endsWith("/rpc/get_public_campaigns")) {
+        return new Response(JSON.stringify({ campaigns: [{ name: "Summer milk", landing: "summer", description: "Cold milk deals", endsAt: null }] }));
+      }
+      if (url.endsWith("/rpc/get_platform_site")) {
+        return new Response(JSON.stringify({ name: "Shops", domain: "shops.test", appUrl: null, googleVerification: null, bingVerification: null, directory: false }));
+      }
       throw new Error(`unexpected fetch ${url}`);
     }) as typeof fetch;
     g.caches = { default: { match: async () => undefined, put: async () => undefined } };
@@ -1935,6 +2008,14 @@ runTest("Regular orders: week words, a day's customers, stock outlook", () => {
     eq((await get("https://milk.shops.test/%E0%A4%A")).status, 404, "broken address answers 404, not an error");
     eq((await get("https://milk.shops.test/cart")).status, 200, "private pages still load");
     eq((await get("https://milk.shops.test/promo/summer")).status, 200, "advert landing pages load");
+    eq((await get("https://milk.shops.test/promotions/summer")).status, 200, "promotion pages load on refresh and direct visits");
+    const offer = await (await get("https://milk.shops.test/promotions/summer")).text();
+    eq(offer.includes("<title>Summer milk | Milk &lt;Co&gt;</title>") && offer.includes('content="index, follow"'), true, "a running campaign's page is listed under its own name");
+    eq((await get("https://milk.shops.test/promotions/ended")).status, 404, "an ended campaign's page is gone (404)");
+    const shopMap = await (await get("https://milk.shops.test/sitemap.xml")).text();
+    eq(shopMap.includes("https://milk.shops.test/promotions/summer") && shopMap.includes("https://milk.shops.test/categories/milk"), true, "the sitemap lists campaign and category pages");
+    eq((await get("http://milk.shops.test/shop")).headers.get("Location"), "https://milk.shops.test/shop", "plain http goes to https");
+    eq((await get("https://www.shops.test/?cycle=annual")).headers.get("Location"), "https://shops.test/?cycle=annual", "the platform has one address (www forwards)");
     const robots = await (await get("https://milk.shops.test/robots.txt")).text();
     eq(robots.includes("Disallow: /account") || robots.includes("Disallow: /cart"), false, "private pages crawlable so their noindex is read");
     eq(robots.includes("Disallow: /search"), true, "search results blocked");
@@ -1947,7 +2028,7 @@ runTest("Regular orders: week words, a day's customers, stock outlook", () => {
     eq(plansHtml.includes('href="https://app.shops.test/?plan=trial"'), true, "free trial link");
     eq(plansHtml.includes("Call &lt;us&gt;"), true, "contact text escaped");
     eq(plansHtml.includes("Milk"), false, "plans page names no business");
-    eq(plansHtml.includes("<script"), false, "no scripts");
+    eq(/<script(?! type="application\/ld\+json")/.test(plansHtml), false, "no scripts (structured data only)");
     const yearly = await (await get("https://shops.test/?cycle=annual")).text();
     eq(yearly.includes("KSh 60,000.00") && yearly.includes("cycle=annual"), true, "yearly prices and links");
     eq((await get("https://shops.test/admin")).status, 404, "nothing else on the platform address");

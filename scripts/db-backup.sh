@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# KayKay's database backups: take, store, list, download and restore them.
+# Denso database backups: take, store, list, download and restore them.
 # The same script runs in CI (backup-database.yml, restore-drill.yml) and on the developer's machine.
 # The full plan is in docs/BACKUP_AND_RECOVERY.md.
 #

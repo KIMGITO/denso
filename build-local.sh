@@ -3,7 +3,7 @@
 set -e
 
 echo "=================================================="
-echo "         KayKay's Multi-Platform Local Builder   "
+echo "         Denso Multi-Platform Local Builder    "
 echo "=================================================="
 
 # Create target directories

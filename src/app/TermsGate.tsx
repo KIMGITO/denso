@@ -1,4 +1,5 @@
 // First launch on a device: the short terms, accepted once and remembered here.
+import { LegalLink } from '../components/legal/LegalLink';
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
@@ -101,7 +102,10 @@ export function TermsGate({ onAccepted }: { onAccepted: () => void }) {
           onChange={setAgreeChecked}
           label={
             <span className="text-[10.5px] text-slate-700 leading-normal font-semibold">
-              I agree to these terms.
+              I agree to these terms, the{' '}
+              <LegalLink page="terms" className="text-amber-700 underline underline-offset-2">Terms of Use</LegalLink>,{' '}
+              <LegalLink page="privacy" className="text-amber-700 underline underline-offset-2">Privacy Policy</LegalLink> and{' '}
+              <LegalLink page="license" className="text-amber-700 underline underline-offset-2">License Agreement</LegalLink>.
             </span>
           }
         />

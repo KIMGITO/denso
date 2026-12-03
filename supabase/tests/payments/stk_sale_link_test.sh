@@ -48,7 +48,9 @@ sql "update transactions set deleted_at = now() where id='$S2'" >/dev/null
 has "recorded as a payment" "$(paid CK7-$R 100 RCP2$R)" "recorded"
 eq "unlinked from removed sale" "$(sql "select coalesce(transaction_id::text,'none')||':'||(payment_id is not null) from mpesa_transactions where checkout_request_id='CK7-$R'")" "none:true"
 eq "one new payment" "$(pays)" "$((P0+1))"
-eq "money balance up by 100" "$(sql "select $(cash) - $M0")" "100.00"
+# M0 already held the sale's 100. Removing it takes that back (20261224003); the money that really
+# arrived is then counted once, as this payment: no net change, 100 in total for 100 received.
+eq "money counted once (sale removed, payment recorded)" "$(sql "select $(cash) - $M0")" "0.00"
 eq "books balance" "$(books)" "t"
 
 echo "PASS=$PASS FAIL=$FAIL"

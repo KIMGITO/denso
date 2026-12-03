@@ -40,14 +40,17 @@ export function usePageMeta(parts: string[], site: Storefront | null) {
 
   useEffect(() => {
     if (!site) return;
+    // A campaign page: only the server knows the running campaigns, so its head stays as served.
+    if (parts[0] === 'promotions') return;
     const meta = metaForRoute(parts, site, SITE_URL);
     const canonical = SITE_URL ? `${SITE_URL}${meta.path === '/' ? '/' : meta.path}` : null;
 
     document.title = meta.title;
     setMeta('name', 'description', meta.description);
-    setMeta('name', 'robots', meta.noindex || !SITE_URL || site.site?.preview ? 'noindex, nofollow' : 'index, follow');
-    setMeta('property', 'og:title', meta.title);
-    setMeta('property', 'og:description', meta.description);
+    const hidden = meta.noindex || !SITE_URL || site.site?.preview || site.seo?.hideFromSearch;
+    setMeta('name', 'robots', hidden ? 'noindex, nofollow' : 'index, follow');
+    setMeta('property', 'og:title', meta.socialTitle || meta.title);
+    setMeta('property', 'og:description', meta.socialDescription || meta.description);
     setMeta('property', 'og:type', meta.type === 'article' ? 'article' : 'website');
     setMeta('property', 'og:url', canonical);
     setMeta('property', 'og:site_name', site.business.name);
