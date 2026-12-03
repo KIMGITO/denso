@@ -248,191 +248,284 @@ export function ReceiptSheet({ transaction: given, onClose, startPrinting, onRef
 
   return (
     <>
-    <AnimatePresence>
-      {transaction && (
-        <motion.div
-          key="receipt-sheet"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[60] bg-black/60 flex items-end sm:items-center justify-center sm:p-4"
-          onClick={onClose}
-        >
+      <AnimatePresence>
+        {transaction && (
           <motion.div
-            initial={{ y: 24, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 24, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-            onClick={(e) => e.stopPropagation()}
-            ref={dialogRef}
-            tabIndex={-1}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Receipt"
-            className="outline-none w-full sm:max-w-3xl bg-app-card text-app-text rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[94dvh] pb-[env(safe-area-inset-bottom,0px)]"
+            key="receipt-sheet"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[60] bg-black/60 flex items-end sm:items-center justify-center sm:p-4"
+            onClick={onClose}
           >
-            <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-2 border-b border-app-border/60">
-              <div className="min-w-0">
-                <h2 className="text-base font-semibold truncate">Receipt {receipt?.content.receiptNumber}</h2>
-                {receipt && (
-                  <p className="text-xs text-app-text-muted">
-                    {receipt.content.transactionDate} {receipt.content.transactionTime} · {receipt.settings.paperWidth} paper
-                  </p>
-                )}
-              </div>
-              <button type="button" onClick={onClose} aria-label="Close receipt" className="p-2 -mr-2 rounded-full hover:bg-app-bg cursor-pointer flex items-center gap-1">
-                <Kbd>Esc</Kbd>
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="flex-1 min-h-0 overflow-y-auto md:overflow-hidden grid md:grid-cols-[1fr_17rem]">
-              <div className="md:overflow-y-auto bg-app-bg p-3 sm:p-4">
-                {receipt ? (
-                  <ReceiptPaper lines={lines} columns={columns} paperWidth={receipt.settings.paperWidth} />
-                ) : (
-                  <div className="py-16 flex justify-center text-app-text-muted">
-                    <RefreshCw size={18} className="animate-spin" />
-                  </div>
-                )}
-              </div>
-
-              <div className="md:overflow-y-auto p-3 sm:p-4 space-y-3 border-t md:border-t-0 md:border-l border-app-border/60">
-                {kraState !== 'off' && (
-                  <div
-                    className={`p-2.5 rounded-xl text-xs flex gap-2 ${
-                      kraState === 'signed'
-                        ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                        : kraState === 'failed' || kraState === 'unsaved'
-                          ? 'bg-red-500/10 text-red-600 dark:text-red-400'
-                          : 'bg-app-bg text-app-text-muted'
-                    }`}
-                  >
-                    {kraState === 'signed' ? <ShieldCheck size={15} className="shrink-0" /> : kraPending ? <RefreshCw size={15} className="shrink-0 animate-spin" /> : <ShieldAlert size={15} className="shrink-0" />}
-                    <div className="min-w-0">
-                      {kraState === 'signed' && (receipt?.content.kra?.environment === 'sandbox' ? 'Signed by the KRA test system (not a valid tax invoice).' : 'Signed by KRA eTIMS.')}
-                      {kraPending && 'Getting the KRA signature…'}
-                      {kraState === 'unsaved' && 'This sale is not saved online yet, so KRA cannot sign it.'}
-                      {kraState === 'failed' && (
-                        <>
-                          <p>Not signed by KRA. The receipt has no KRA section.</p>
-                          {kraError && <p className="mt-0.5 opacity-80">{kraError}</p>}
-                          <button type="button" onClick={signWithKra} className="mt-1 underline font-medium cursor-pointer">
-                            Try again
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {transaction && !transaction.customerId && (
-                  <SaleCustomerPicker transaction={transaction} onAttached={setAttached} />
-                )}
-
-                <div className="flex items-center gap-2 px-1">
-                  <Switch
-                    checked={!!receipt?.settings.showBarcode}
-                    onChange={toggleBarcode}
-                    disabled={!receipt}
-                    label="Barcode"
-                    description="Kept for the next receipts too."
-                    className="flex-1"
-                  />
-                  <Kbd>B</Kbd>
+            <motion.div
+              initial={{ y: 24, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 24, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+              onClick={(e) => e.stopPropagation()}
+              ref={dialogRef}
+              tabIndex={-1}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Receipt"
+              className="outline-none w-full sm:max-w-3xl bg-app-card text-app-text rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[94dvh] pb-[env(safe-area-inset-bottom,0px)]"
+            >
+              <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-2 border-b border-app-border/60">
+                <div className="min-w-0">
+                  <h2 className="text-base font-semibold truncate">
+                    Receipt {receipt?.content.receiptNumber}
+                  </h2>
+                  {receipt && (
+                    <p className="text-xs text-app-text-muted">
+                      {receipt.content.transactionDate}{' '}
+                      {receipt.content.transactionTime}{' '}
+                      {receipt.settings.paperWidth} paper
+                    </p>
+                  )}
                 </div>
-
                 <button
                   type="button"
-                  onClick={startPrint}
-                  disabled={!receipt || kraPending}
-                  title={canPrint ? undefined : printerService.support().reason}
-                  className={`${actionClass} bg-amber-500 hover:bg-amber-600 text-white`}
+                  onClick={onClose}
+                  aria-label="Close receipt"
+                  className="p-2 -mr-2 rounded-full hover:bg-app-bg cursor-pointer flex items-center gap-1"
                 >
-                  <Printer size={16} /> Print
-                  <Kbd>P</Kbd>
+                  <Kbd>Esc</Kbd>
+                  <X size={18} />
                 </button>
-                {!canPrint && <p className="text-xs text-app-text-muted -mt-1.5">{printerService.support().reason}</p>}
-
-                <div className="space-y-1.5 pt-1">
-                  <label className="block text-xs font-medium text-app-text-muted" htmlFor="receipt-phone">
-                    WhatsApp number {customer?.phone && phone === customer.phone ? `(${customer.name})` : ''}
-                  </label>
-                  <input
-                    id="receipt-phone"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    inputMode="tel"
-                    placeholder="0712 345 678 (or leave empty to pick a chat)"
-                    className="w-full bg-app-bg px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={sendWhatsApp}
-                    disabled={!receipt || busy !== null || kraPending}
-                    className={`${actionClass} bg-[#25D366]/15 text-[#128C7E] dark:text-[#25D366] hover:bg-[#25D366]/25`}
-                  >
-                    {busy === 'whatsapp' ? <RefreshCw size={16} className="animate-spin" /> : <MessageCircle size={16} />} Send on WhatsApp
-                    <Kbd>W</Kbd>
-                  </button>
-                </div>
-
-                <div className="space-y-1.5 pt-1">
-                  <label className="block text-xs font-medium text-app-text-muted" htmlFor="receipt-email">
-                    Email {customer?.email && email === customer.email ? `(${customer.name})` : ''}
-                  </label>
-                  <input
-                    id="receipt-email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    inputMode="email"
-                    type="email"
-                    placeholder="customer@example.com"
-                    className="w-full bg-app-bg px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={sendEmail}
-                    disabled={!receipt || busy !== null || kraPending}
-                    className={`${actionClass} bg-blue-500/10 text-blue-700 dark:text-blue-400 hover:bg-blue-500/20`}
-                  >
-                    {busy === 'email' ? <RefreshCw size={16} className="animate-spin" /> : <Mail size={16} />} Email receipt (PDF)
-                    <Kbd>E</Kbd>
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 pt-1">
-                  <button type="button" onClick={sharePdf} disabled={!receipt || busy !== null || kraPending} className={`${actionClass} bg-app-bg hover:bg-app-border/60`}>
-                    {busy === 'pdf' ? <RefreshCw size={16} className="animate-spin" /> : <FileDown size={16} />} PDF
-                    <Kbd>D</Kbd>
-                  </button>
-                  <button type="button" onClick={copy} disabled={!receipt || busy !== null} className={`${actionClass} bg-app-bg hover:bg-app-border/60`}>
-                    <Copy size={16} /> Copy
-                    <Kbd>C</Kbd>
-                  </button>
-                </div>
-
-                {(onEdit || onRefund) && (
-                  <div className="grid grid-cols-2 gap-2 pt-1">
-                    {onEdit && (
-                      <button type="button" onClick={onEdit} className={`${actionClass} border border-amber-500/50 text-amber-700 dark:text-amber-400 hover:bg-amber-500/10`}>
-                        <Pencil size={16} /> Edit sale
-                      </button>
-                    )}
-                    {onRefund && (
-                      <button type="button" onClick={onRefund} className={`${actionClass} border border-red-500/40 text-red-600 dark:text-red-400 hover:bg-red-500/10`}>
-                        <Undo2 size={16} /> Refund
-                      </button>
-                    )}
-                  </div>
-                )}
               </div>
-            </div>
+
+              <div className="flex-1 min-h-0 overflow-y-auto md:overflow-hidden grid md:grid-cols-[1fr_17rem]">
+                <div className="md:overflow-y-auto bg-app-bg p-3 sm:p-4">
+                  {receipt ? (
+                    <ReceiptPaper
+                      lines={lines}
+                      columns={columns}
+                      paperWidth={receipt.settings.paperWidth}
+                    />
+                  ) : (
+                    <div className="py-16 flex justify-center text-app-text-muted">
+                      <RefreshCw size={18} className="animate-spin" />
+                    </div>
+                  )}
+                </div>
+
+                <div className="md:overflow-y-auto p-3 sm:p-4 space-y-3 border-t md:border-t-0 md:border-l border-app-border/60">
+                  {kraState !== 'off' && (
+                    <div
+                      className={`p-2.5 rounded-xl text-xs flex gap-2 ${
+                        kraState === 'signed'
+                          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                          : kraState === 'failed' || kraState === 'unsaved'
+                          ? 'bg-red-500/10 text-red-600 dark:text-red-400'
+                          : 'bg-app-bg text-app-text-muted'
+                      }`}
+                    >
+                      {kraState === 'signed' ? (
+                        <ShieldCheck size={15} className="shrink-0" />
+                      ) : kraPending ? (
+                        <RefreshCw
+                          size={15}
+                          className="shrink-0 animate-spin"
+                        />
+                      ) : (
+                        <ShieldAlert size={15} className="shrink-0" />
+                      )}
+                      <div className="min-w-0">
+                        {kraState === 'signed' &&
+                          (receipt?.content.kra?.environment === 'sandbox'
+                            ? 'Signed by the KRA test system (not a valid tax invoice).'
+                            : 'Signed by KRA eTIMS.')}
+                        {kraPending && 'Getting the KRA signature…'}
+                        {kraState === 'unsaved' &&
+                          'This sale is not saved online yet, so KRA cannot sign it.'}
+                        {kraState === 'failed' && (
+                          <>
+                            <p>
+                              Not signed by KRA. The receipt has no KRA section.
+                            </p>
+                            {kraError && (
+                              <p className="mt-0.5 opacity-80">{kraError}</p>
+                            )}
+                            <button
+                              type="button"
+                              onClick={signWithKra}
+                              className="mt-1 underline font-medium cursor-pointer"
+                            >
+                              Try again
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {transaction && !transaction.customerId && (
+                    <SaleCustomerPicker
+                      transaction={transaction}
+                      onAttached={setAttached}
+                    />
+                  )}
+
+                  <div className="flex items-center gap-2 px-1">
+                    <Switch
+                      checked={!!receipt?.settings.showBarcode}
+                      onChange={toggleBarcode}
+                      disabled={!receipt}
+                      label="Barcode"
+                      description="Kept for the next receipts too."
+                      className="flex-1"
+                    />
+                    <Kbd>B</Kbd>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={startPrint}
+                    disabled={!receipt || kraPending}
+                    title={
+                      canPrint ? undefined : printerService.support().reason
+                    }
+                    className={`${actionClass} bg-amber-500 hover:bg-amber-600 text-white`}
+                  >
+                    <Printer size={16} /> Print
+                    <Kbd>P</Kbd>
+                  </button>
+                  {!canPrint && (
+                    <p className="text-xs text-app-text-muted -mt-1.5">
+                      {printerService.support().reason}
+                    </p>
+                  )}
+
+                  <div className="space-y-1.5 pt-1">
+                    <label
+                      className="block text-xs font-medium text-app-text-muted"
+                      htmlFor="receipt-phone"
+                    >
+                      WhatsApp number{' '}
+                      {customer?.phone && phone === customer.phone
+                        ? `(${customer.name})`
+                        : ''}
+                    </label>
+                    <input
+                      id="receipt-phone"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      inputMode="tel"
+                      placeholder="0712 345 678 (or leave empty to pick a chat)"
+                      className="w-full bg-app-bg px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={sendWhatsApp}
+                      disabled={!receipt || busy !== null || kraPending}
+                      className={`${actionClass} bg-[#25D366]/15 text-[#128C7E] dark:text-[#25D366] hover:bg-[#25D366]/25`}
+                    >
+                      {busy === 'whatsapp' ? (
+                        <RefreshCw size={16} className="animate-spin" />
+                      ) : (
+                        <MessageCircle size={16} />
+                      )}{' '}
+                      Send on WhatsApp
+                      <Kbd>W</Kbd>
+                    </button>
+                  </div>
+
+                  <div className="space-y-1.5 pt-1">
+                    <label
+                      className="block text-xs font-medium text-app-text-muted"
+                      htmlFor="receipt-email"
+                    >
+                      Email{' '}
+                      {customer?.email && email === customer.email
+                        ? `(${customer.name})`
+                        : ''}
+                    </label>
+                    <input
+                      id="receipt-email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      inputMode="email"
+                      type="email"
+                      placeholder="customer@example.com"
+                      className="w-full bg-app-bg px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={sendEmail}
+                      disabled={!receipt || busy !== null || kraPending}
+                      className={`${actionClass} bg-blue-500/10 text-blue-700 dark:text-blue-400 hover:bg-blue-500/20`}
+                    >
+                      {busy === 'email' ? (
+                        <RefreshCw size={16} className="animate-spin" />
+                      ) : (
+                        <Mail size={16} />
+                      )}{' '}
+                      Email receipt (PDF)
+                      <Kbd>E</Kbd>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={sharePdf}
+                      disabled={!receipt || busy !== null || kraPending}
+                      className={`${actionClass} bg-app-bg hover:bg-app-border/60`}
+                    >
+                      {busy === 'pdf' ? (
+                        <RefreshCw size={16} className="animate-spin" />
+                      ) : (
+                        <FileDown size={16} />
+                      )}{' '}
+                      PDF
+                      <Kbd>D</Kbd>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={copy}
+                      disabled={!receipt || busy !== null}
+                      className={`${actionClass} bg-app-bg hover:bg-app-border/60`}
+                    >
+                      <Copy size={16} /> Copy
+                      <Kbd>C</Kbd>
+                    </button>
+                  </div>
+
+                  {(onEdit || onRefund) && (
+                    <div className="grid grid-cols-2 gap-2 pt-1">
+                      {onEdit && (
+                        <button
+                          type="button"
+                          onClick={onEdit}
+                          className={`${actionClass} border border-amber-500/50 text-amber-700 dark:text-amber-400 hover:bg-amber-500/10`}
+                        >
+                          <Pencil size={16} /> Edit sale
+                        </button>
+                      )}
+                      {onRefund && (
+                        <button
+                          type="button"
+                          onClick={onRefund}
+                          className={`${actionClass} border border-red-500/40 text-red-600 dark:text-red-400 hover:bg-red-500/10`}
+                        >
+                          <Undo2 size={16} /> Refund
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </motion.div>
           </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
-    <PrinterPicker open={pickerOpen} actionLabel="Print receipt" onCancel={() => setPickerOpen(false)} onConfirm={doPrint} />
+        )}
+      </AnimatePresence>
+      <PrinterPicker
+        open={pickerOpen}
+        actionLabel="Print receipt"
+        onCancel={() => setPickerOpen(false)}
+        onConfirm={doPrint}
+      />
     </>
   );
 }

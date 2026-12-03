@@ -82,19 +82,38 @@ export function SuppliersTeamCard({ canManage, onInvite, refreshKey = 0 }: {
                 title={s.company || s.name}
                 subtitle={s.productSupplied}
                 actions={[
-                  { label: 'Invite', icon: <Send size={18} />, tone: 'amber', hidden: !canManage, onClick: () => onInvite(s) },
+                  {
+                    label: 'Invite',
+                    icon: <Send size={18} />,
+                    tone: 'amber',
+                    hidden: !canManage,
+                    onClick: () => onInvite(s),
+                  },
                 ]}
                 more={[
-                  { label: 'Who can sign in', icon: <UserCheck size={16} />, onClick: () => setOpen(s) },
-                  { label: 'Invite someone here', icon: <Send size={16} />, hidden: !canManage, onClick: () => onInvite(s) },
+                  {
+                    label: 'Who can sign in',
+                    icon: <UserCheck size={16} />,
+                    onClick: () => setOpen(s),
+                  },
+                  {
+                    label: 'Invite someone here',
+                    icon: <Send size={16} />,
+                    hidden: !canManage,
+                    onClick: () => onInvite(s),
+                  },
                 ]}
                 className="rounded-xl border border-app-border hover:border-amber-500/50 transition"
                 contentClassName="p-3 flex items-center gap-3 cursor-pointer select-none"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-app-text truncate">{s.company || s.name}</p>
+                  <p className="text-xs font-semibold text-app-text truncate">
+                    {s.company || s.name}
+                  </p>
                   <p className="text-[10px] text-app-text-muted truncate">
-                    {[s.company ? s.name : '', s.phone, s.productSupplied].filter(Boolean).join(' · ')}
+                    {[s.company ? s.name : '', s.phone, s.productSupplied]
+                      .filter(Boolean)
+                      .join('   ')}
                   </p>
                 </div>
                 <div className="shrink-0 flex flex-col items-end gap-1">
@@ -108,7 +127,11 @@ export function SuppliersTeamCard({ canManage, onInvite, refreshKey = 0 }: {
                       <Clock size={10} /> {invited} invited
                     </span>
                   )}
-                  {a && signedIn === 0 && invited === 0 && <span className="text-[11px] text-app-text-muted">No app access</span>}
+                  {a && signedIn === 0 && invited === 0 && (
+                    <span className="text-[11px] text-app-text-muted">
+                      No app access
+                    </span>
+                  )}
                 </div>
               </SwipeRow>
             );

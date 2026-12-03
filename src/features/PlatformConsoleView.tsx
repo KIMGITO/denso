@@ -135,12 +135,12 @@ function RequestsSection() {
             <span className="ml-auto text-[11px] text-app-text-muted">{when(r.created_at)}</span>
           </div>
           <p className="text-xs text-app-text-muted">
-            {r.person ?? 'Someone'} · {r.email ?? 'no email'}{r.phone ? ` · ${r.phone}` : ''}
+            {r.person ?? 'Someone'}   {r.email ?? 'no email'}{r.phone ? `   ${r.phone}` : ''}
           </p>
           <p className="text-xs">
             <b>{r.plan_name}</b>, {CYCLE_TEXT[r.billing_cycle] ?? r.billing_cycle}
             {r.addons.length > 0 && ` + ${r.addons.join(', ')}`}
-            {' · '}
+            {'   '}
             {r.payment_reference ? <>they gave code <span className="font-mono font-semibold">{r.payment_reference}</span></> : 'no payment code given'}
           </p>
           <p className={`text-xs font-semibold ${paid[r.id] ? 'text-emerald-600' : 'text-amber-600'}`}>
@@ -171,7 +171,7 @@ function RequestsSection() {
       {paying && (
         <RecordPaymentSheet
           requestId={paying.id}
-          title={`${paying.business_name} · ${paying.plan_name}, ${CYCLE_TEXT[paying.billing_cycle] ?? paying.billing_cycle}`}
+          title={`${paying.business_name}   ${paying.plan_name}, ${CYCLE_TEXT[paying.billing_cycle] ?? paying.billing_cycle}`}
           suggestedReference={paying.payment_reference}
           onClose={() => setPaying(null)}
           onDone={() => { setPaying(null); load(); }}
@@ -201,6 +201,10 @@ interface TenantRow {
   max_staff: number;
   created_at: string;
   last_sale_at: string | null;
+  /** Set when a platform admin deleted it: kept until purge_after, then deleted for good (20261227001). */
+  archived_at: string | null;
+  purge_after: string | null;
+  archive_reason: string | null;
 }
 
 function CompaniesSection({ plans, modules, openId, onOpened }: { plans: PlanRow[]; modules: PlanModule[]; openId?: string | null; onOpened?: () => void }) {
@@ -224,7 +228,9 @@ function CompaniesSection({ plans, modules, openId, onOpened }: { plans: PlanRow
   }, [rows, q]);
 
   if (open) {
-    return <CompanySheet row={open} plans={plans} modules={modules} onClose={() => setOpen(null)} onChanged={load} />;
+    // The sheet follows the list, so an archive or restore shows at once.
+    const current = rows?.find((x) => x.tenant_id === open.tenant_id) ?? open;
+    return <CompanySheet row={current} plans={plans} modules={modules} onClose={() => setOpen(null)} onChanged={load} />;
   }
   return (
     <div className="space-y-3">
@@ -242,13 +248,16 @@ function CompaniesSection({ plans, modules, openId, onOpened }: { plans: PlanRow
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-semibold text-sm">{r.name}</span>
               <StatusPill status={r.status} />
+              {r.purge_after && (
+                <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold bg-red-500/15 text-red-600">Deletes on {day(r.purge_after)}</span>
+              )}
               <span className="text-xs text-app-text-muted">{r.plan_name}</span>
             </div>
             <p className="mt-1 text-xs text-app-text-muted">
-              {r.owner_name ?? 'No owner'}{r.owner_email ? ` · ${r.owner_email}` : ''} · {r.branches}/{r.max_branches} branches · {r.staff}/{r.max_staff} staff
-              {r.status === 'trial' && r.trial_ends_at ? ` · trial ends ${day(r.trial_ends_at)}` : ''}
-              {r.period_end ? ` · paid to ${day(r.period_end)}` : ''}
-              {` · last sale ${r.last_sale_at ? day(r.last_sale_at) : 'never'}`}
+              {r.owner_name ?? 'No owner'}{r.owner_email ? `   ${r.owner_email}` : ''}   {r.branches}/{r.max_branches} branches   {r.staff}/{r.max_staff} staff
+              {r.status === 'trial' && r.trial_ends_at ? `   trial ends ${day(r.trial_ends_at)}` : ''}
+              {r.period_end ? `   paid to ${day(r.period_end)}` : ''}
+              {`   last sale ${r.last_sale_at ? day(r.last_sale_at) : 'never'}`}
             </p>
           </button>
         ))}
@@ -294,6 +303,9 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
   const [useAgreed, setUseAgreed] = useState(false);
   const [suspending, setSuspending] = useState(false);
   const [suspendReason, setSuspendReason] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [deleteReason, setDeleteReason] = useState('');
+  const [deleteName, setDeleteName] = useState('');
   const [payKey, setPayKey] = useState(0);
   const [addons, setAddons] = useState<string[]>([]);
   const [limits, setLimits] = useState<Record<string, number | null>>({});
@@ -353,6 +365,20 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
     }
   };
 
+  // Delete = archive now (suspended, kept 14 days), deleted for good by the nightly job after.
+  const archiveCompany = async () => {
+    const r = await call('platform_archive_company', { p_tenant_id: row.tenant_id, p_reason: deleteReason.trim(), p_confirm_name: deleteName },
+      'Company archived. It is deleted for good in 14 days unless you restore it.');
+    if (r) {
+      setDeleting(false);
+      setDeleteReason('');
+      setDeleteName('');
+      after(r, false);
+    }
+  };
+  const restoreCompany = async () => after(await call('platform_restore_company', { p_tenant_id: row.tenant_id }, 'Company restored. Nothing was deleted.'), false);
+  const nameMatches = deleteName.trim().toLowerCase() === row.name.trim().toLowerCase();
+
   const saveAddons = async () => after(await call('platform_set_addons', { p_tenant_id: row.tenant_id, p_addons: addons }, 'Add-ons saved.'), false);
   const saveLimits = async () => {
     const body: Record<string, unknown> = {};
@@ -380,7 +406,7 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
         <button type="button" onClick={onClose} className={btnQuiet}><ArrowLeft size={14} /> All companies</button>
         <div className="min-w-0 flex-1">
           <p className="text-lg font-bold truncate">{row.name}</p>
-          <p className="text-xs text-app-text-muted truncate">{row.owner_name ?? 'No owner'}{row.owner_email ? ` · ${row.owner_email}` : ''}</p>
+          <p className="text-xs text-app-text-muted truncate">{row.owner_name ?? 'No owner'}{row.owner_email ? `   ${row.owner_email}` : ''}</p>
         </div>
         {d && <StatusPill status={(d.plan as any)?.status ?? d.subscription.status} />}
       </div>
@@ -407,7 +433,12 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
                 <div><p className="text-xs text-app-text-muted">AI questions</p><p className="font-semibold">{d.ai_today?.calls ?? 0} today, {d.ai_30_days} in 30 days</p></div>
               </div>
               <StorageUsage tenantId={row.tenant_id} />
-              {d.subscription.status === 'suspended' && <Note tone="danger">Suspended. Their staff can't sell or change anything.</Note>}
+              {row.purge_after ? (
+                <Note tone="danger">
+                  Deleted on {day(row.archived_at)}{row.archive_reason ? ` (${row.archive_reason})` : ''}. Suspended until {day(row.purge_after)}, then every branch,
+                  sale, customer and record is deleted for good. Restore it before then to keep it.
+                </Note>
+              ) : d.subscription.status === 'suspended' && <Note tone="danger">Suspended. Their staff can't sell or change anything.</Note>}
               {d.subscription.status === 'trial' && (
                 <div className="flex flex-wrap items-end gap-2">
                   <Field label="Make the trial longer by (days)">
@@ -419,10 +450,18 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
                 {d.subscription.status === 'trial' && (
                   <ConfirmButton tone="info" label="Extend trial" disabled={busy || !days} question={`Extend ${row.name}'s trial by ${days} days?`} onConfirm={extendTrial} />
                 )}
-                {d.subscription.status === 'suspended' ? (
-                  <ConfirmButton tone="save" label="Let them back in" disabled={busy} question={`Let ${row.name} back in?`} details="Their staff can work again. No paid days are added." onConfirm={() => setSuspended(false)} />
+                {row.purge_after ? (
+                  <ConfirmButton tone="save" label="Restore company" disabled={busy} question={`Restore ${row.name}?`}
+                    details="It won't be deleted. If it was suspended before, it stays suspended; otherwise their staff can work again." onConfirm={restoreCompany} />
                 ) : (
-                  <button type="button" disabled={busy} className={btnStop} onClick={() => setSuspending(true)}>Suspend company</button>
+                  <>
+                    {d.subscription.status === 'suspended' ? (
+                      <ConfirmButton tone="save" label="Let them back in" disabled={busy} question={`Let ${row.name} back in?`} details="Their staff can work again. No paid days are added." onConfirm={() => setSuspended(false)} />
+                    ) : (
+                      <button type="button" disabled={busy} className={btnStop} onClick={() => setSuspending(true)}>Suspend company</button>
+                    )}
+                    <button type="button" disabled={busy} className={btnStop} onClick={() => setDeleting(true)}>Delete company</button>
+                  </>
                 )}
               </ActionBar>
             </section>
@@ -528,7 +567,7 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
                   onChange={(on) => toggleModule(m.key, on, setAddons)}
                   disabled={m.addon_monthly_price == null && !addons.includes(m.key)}
                   label={m.name}
-                  description={m.addon_monthly_price != null ? `${formatMoney(num(m.addon_monthly_price))} a month${paidMods.includes(m.key) ? ' · paid' : ''}` : 'Price not set, cannot be added'}
+                  description={m.addon_monthly_price != null ? `${formatMoney(num(m.addon_monthly_price))} a month${paidMods.includes(m.key) ? '   paid' : ''}` : 'Price not set, cannot be added'}
                 />
               ))}
               <ActionBar>
@@ -573,7 +612,7 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
               <div key={b.id} className="rounded-xl bg-app-bg p-3 text-xs">
                 <span className="font-semibold text-sm">{b.name}</span>
                 <p className="text-app-text-muted mt-0.5">
-                  {b.staff} staff · {b.sales_30_days} sales in 30 days · last sale {b.last_sale_at ? day(b.last_sale_at) : 'never'}
+                  {b.staff} staff   {b.sales_30_days} sales in 30 days   last sale {b.last_sale_at ? day(b.last_sale_at) : 'never'}
                 </p>
                 {b.website_home && (
                   <a href={`https://${b.website_home}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 mt-1 font-semibold text-amber-600">
@@ -596,6 +635,30 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
           )}
         </div>
       )}
+      {deleting && d && (
+        <FormSheet
+          title={`Delete ${row.name}?`}
+          onClose={() => setDeleting(false)}
+          footer={
+            <div className="flex gap-2 justify-end">
+              <button type="button" className={btnQuiet} onClick={() => setDeleting(false)}>Keep it</button>
+              <button type="button" className={btnDanger} disabled={busy || deleteReason.trim().length < 3 || !nameMatches} onClick={archiveCompany}>Delete company</button>
+            </div>
+          }
+        >
+          <div className="space-y-3 text-sm">
+            <ul className="rounded-xl bg-app-bg p-3 text-xs space-y-1 list-disc pl-5">
+              <li>It is suspended now: all {d.branches.length} {d.branches.length === 1 ? 'branch stops' : 'branches stop'} and {d.branches.reduce((n, b) => n + b.staff, 0)} staff can't sell or change anything.</li>
+              <li>The owner is emailed the reason and the delete date, with reminders 7, 3 and 1 days before, and again when it is deleted or restored.</li>
+              <li>It is kept for 14 days. You can restore it until then.</li>
+              <li>After 14 days every branch is deleted for good, with its sales ({d.branches.reduce((n, b) => n + b.sales_30_days, 0)} in the last 30 days), stock, customers, books and website. This can't be undone.</li>
+              <li>Kept after that: the company name, who owned it, and the payments they made to you.</li>
+            </ul>
+            <Field label="Why (sent to the owner)"><TextInput value={deleteReason} onChange={(e) => setDeleteReason(e.target.value)} placeholder="e.g. owner asked to close the account" autoFocus /></Field>
+            <Field label={`Type ${row.name} to confirm`}><TextInput value={deleteName} onChange={(e) => setDeleteName(e.target.value)} placeholder={row.name} /></Field>
+          </div>
+        </FormSheet>
+      )}
       {suspending && d && (
         <FormSheet
           title={`Suspend ${row.name}?`}
@@ -614,7 +677,7 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
               <li>{d.branches.reduce((n, b) => n + b.sales_30_days, 0)} sales were made in the last 30 days.</li>
               <li>Letting them back in later does not add paid days.</li>
             </ul>
-            <Field label="Why"><TextInput value={suspendReason} onChange={(e) => setSuspendReason(e.target.value)} placeholder="e.g. not paid after reminders" autoFocus /></Field>
+            <Field label="Why (sent to the owner)"><TextInput value={suspendReason} onChange={(e) => setSuspendReason(e.target.value)} placeholder="e.g. not paid after reminders" autoFocus /></Field>
           </div>
         </FormSheet>
       )}
@@ -628,6 +691,10 @@ const ACTION_TEXT: Record<string, string> = {
   payment_voided: 'Payment voided',
   suspended: 'Suspended',
   unsuspended: 'Let back in',
+  company_archived: 'Company deleted (kept 14 days)',
+  company_restored: 'Company restored',
+  company_purged: 'Company deleted for good',
+  company_purge_failed: 'Deleting the company failed',
   company_ai: 'Their AI set up',
   running_cost: 'Running cost saved',
   running_cost_deleted: 'Running cost removed',
@@ -662,7 +729,7 @@ function detailText(details: Record<string, unknown>): string {
   return Object.entries(details ?? {})
     .filter(([k, v]) => v != null && v !== '' && k !== 'request' && k !== 'id')
     .map(([k, v]) => `${k.replace(/_/g, ' ')}: ${Array.isArray(v) ? v.join(', ') || 'none' : typeof v === 'object' ? JSON.stringify(v) : String(v)}`)
-    .join(' · ');
+    .join('   ');
 }
 
 /** One colour-coded log line: dot + title + when, details underneath. */
@@ -724,7 +791,7 @@ function PlansSection({ plans, modules, reload }: { plans: PlanRow[]; modules: P
           <div className="flex items-center gap-2">
             <span className="font-semibold text-sm">{p.name}</span>
             {!p.is_public && <span className="text-[11px] text-app-text-muted">hidden</span>}
-            <span className="ml-auto text-[11px] text-app-text-muted">{p.max_branches} branches · {p.max_staff} staff</span>
+            <span className="ml-auto text-[11px] text-app-text-muted">{p.max_branches} branches   {p.max_staff} staff</span>
           </div>
           <div className="grid grid-cols-2 gap-3 flex-1">
             {p.kind === 'perpetual' ? (
@@ -1053,9 +1120,9 @@ function SupportSection() {
         rows.map((r) => (
           <div key={r.business_id} className={`${card} flex flex-wrap items-center gap-3`}>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold truncate">{r.company} · {r.branch}</p>
+              <p className="text-sm font-semibold truncate">{r.company}   {r.branch}</p>
               <p className="text-[11px] text-app-text-muted">
-                Allowed by {r.allowed_by} until {when(r.until)}{r.reason ? ` · "${r.reason}"` : ''}
+                Allowed by {r.allowed_by} until {when(r.until)}{r.reason ? `   "${r.reason}"` : ''}
               </p>
             </div>
             <button type="button" disabled={busy} onClick={() => open(r)} className={btnMain}>
@@ -1166,7 +1233,7 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose 
           </button>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold truncate">Platform console</p>
-            <p className="text-[11px] text-app-text-muted truncate">{user?.name ?? ''} · platform admin</p>
+            <p className="text-[11px] text-app-text-muted truncate">{user?.name ?? ''}   platform admin</p>
           </div>
           <button type="button" onClick={onToggleTheme} className="p-2 rounded-lg text-app-text-muted hover:bg-app-bg cursor-pointer" aria-label="Light or dark">{themeMode === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>
           <button type="button" onClick={() => void logout()} className="p-2 rounded-lg text-app-text-muted hover:bg-app-bg cursor-pointer" aria-label="Sign out" title="Sign out"><LogOut size={18} /></button>

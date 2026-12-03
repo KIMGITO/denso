@@ -99,16 +99,56 @@ function CardEditor({ card, index, total, onChange, onMove, onRemove }: {
     <section className={`${cardClass} space-y-4`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-bold text-app-text">
-          Card {index + 1} <span className="font-normal text-app-text-muted">· {card.kind === 'poster' ? 'Poster' : 'Strip'}</span>
-          {card.hidden && <span className="ml-2 rounded-full bg-app-bg px-2 py-0.5 text-xs font-medium text-app-text-muted">Hidden</span>}
+          Card {index + 1}{' '}
+          <span className="font-normal text-app-text-muted">
+            {' '}
+            {card.kind === 'poster' ? 'Poster' : 'Strip'}
+          </span>
+          {card.hidden && (
+            <span className="ml-2 rounded-full bg-app-bg px-2 py-0.5 text-xs font-medium text-app-text-muted">
+              Hidden
+            </span>
+          )}
         </h3>
         <div className="flex gap-1.5">
-          <button type="button" className={iconClass} onClick={() => onMove(-1)} disabled={index === 0} aria-label="Move card up"><ArrowUp size={16} /></button>
-          <button type="button" className={iconClass} onClick={() => onMove(1)} disabled={index === total - 1} aria-label="Move card down"><ArrowDown size={16} /></button>
-          <button type="button" className={iconClass} onClick={() => set({ hidden: !card.hidden })} aria-label={card.hidden ? 'Show card on the website' : 'Hide card from the website'}>
+          <button
+            type="button"
+            className={iconClass}
+            onClick={() => onMove(-1)}
+            disabled={index === 0}
+            aria-label="Move card up"
+          >
+            <ArrowUp size={16} />
+          </button>
+          <button
+            type="button"
+            className={iconClass}
+            onClick={() => onMove(1)}
+            disabled={index === total - 1}
+            aria-label="Move card down"
+          >
+            <ArrowDown size={16} />
+          </button>
+          <button
+            type="button"
+            className={iconClass}
+            onClick={() => set({ hidden: !card.hidden })}
+            aria-label={
+              card.hidden
+                ? 'Show card on the website'
+                : 'Hide card from the website'
+            }
+          >
             {card.hidden ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
-          <button type="button" className={`${iconClass} text-red-500`} onClick={onRemove} aria-label="Delete card"><Trash2 size={16} /></button>
+          <button
+            type="button"
+            className={`${iconClass} text-red-500`}
+            onClick={onRemove}
+            aria-label="Delete card"
+          >
+            <Trash2 size={16} />
+          </button>
         </div>
       </div>
 
@@ -116,10 +156,16 @@ function CardEditor({ card, index, total, onChange, onMove, onRemove }: {
 
       <div>
         <p className="text-sm font-medium text-app-text">Colour</p>
-        <div className="mt-1.5 flex flex-wrap gap-2" role="radiogroup" aria-label="Card colour">
+        <div
+          className="mt-1.5 flex flex-wrap gap-2"
+          role="radiogroup"
+          aria-label="Card colour"
+        >
           {AD_TONE_ORDER.map((name: AdTone) => {
             const tone = AD_TONES[name];
-            const selected = (card.tone ?? (card.kind === 'strip' ? 'ember' : 'cream')) === name;
+            const selected =
+              (card.tone ?? (card.kind === 'strip' ? 'ember' : 'cream')) ===
+              name;
             return (
               <button
                 key={name}
@@ -127,7 +173,11 @@ function CardEditor({ card, index, total, onChange, onMove, onRemove }: {
                 role="radio"
                 aria-checked={selected}
                 onClick={() => set({ tone: name })}
-                className={`inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-xs font-semibold ${selected ? 'border-brand-500 ring-2 ring-brand-500/40' : 'border-app-border'}`}
+                className={`inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-xs font-semibold ${
+                  selected
+                    ? 'border-brand-500 ring-2 ring-brand-500/40'
+                    : 'border-app-border'
+                }`}
                 style={{ background: tone.bg, color: tone.text }}
               >
                 {tone.label}
@@ -139,32 +189,67 @@ function CardEditor({ card, index, total, onChange, onMove, onRemove }: {
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-sm font-medium text-app-text">
-          Small line on top <span className="font-normal text-app-text-muted">(optional)</span>
-          <input value={card.kicker ?? ''} maxLength={AD_LIMITS.kicker} onChange={(e) => set({ kicker: e.target.value })} placeholder="This week only" className={`${inputClass} mt-1`} />
+          Small line on top{' '}
+          <span className="font-normal text-app-text-muted">(optional)</span>
+          <input
+            value={card.kicker ?? ''}
+            maxLength={AD_LIMITS.kicker}
+            onChange={(e) => set({ kicker: e.target.value })}
+            placeholder="This week only"
+            className={`${inputClass} mt-1`}
+          />
         </label>
         <label className="block text-sm font-medium text-app-text">
           Headline
-          <input value={card.title} maxLength={AD_LIMITS.title} onChange={(e) => set({ title: e.target.value })} placeholder="20% off snacks" className={`${inputClass} mt-1`} />
+          <input
+            value={card.title}
+            maxLength={AD_LIMITS.title}
+            onChange={(e) => set({ title: e.target.value })}
+            placeholder="20% off snacks"
+            className={`${inputClass} mt-1`}
+          />
         </label>
         {card.kind === 'poster' && (
           <label className="block text-sm font-medium text-app-text sm:col-span-2">
-            Short line <span className="font-normal text-app-text-muted">(optional)</span>
-            <input value={card.body ?? ''} maxLength={AD_LIMITS.body} onChange={(e) => set({ body: e.target.value })} placeholder="All flavours, while stocks last." className={`${inputClass} mt-1`} />
+            Short line{' '}
+            <span className="font-normal text-app-text-muted">(optional)</span>
+            <input
+              value={card.body ?? ''}
+              maxLength={AD_LIMITS.body}
+              onChange={(e) => set({ body: e.target.value })}
+              placeholder="All flavours, while stocks last."
+              className={`${inputClass} mt-1`}
+            />
           </label>
         )}
         <label className="block text-sm font-medium text-app-text">
-          Button text <span className="font-normal text-app-text-muted">(empty: no button)</span>
-          <input value={card.ctaLabel ?? ''} maxLength={AD_LIMITS.ctaLabel} onChange={(e) => set({ ctaLabel: e.target.value })} placeholder="Shop now" className={`${inputClass} mt-1`} />
+          Button text{' '}
+          <span className="font-normal text-app-text-muted">
+            (empty: no button)
+          </span>
+          <input
+            value={card.ctaLabel ?? ''}
+            maxLength={AD_LIMITS.ctaLabel}
+            onChange={(e) => set({ ctaLabel: e.target.value })}
+            placeholder="Shop now"
+            className={`${inputClass} mt-1`}
+          />
         </label>
         <label className="block text-sm font-medium text-app-text">
           Card opens
           <div className="mt-1">
             <SearchableDropdown
-              items={[...LINK_CHOICES.map((c) => ({ id: c.href, label: c.label })), { id: 'other', label: 'Other page or web address…' }]}
+              items={[
+                ...LINK_CHOICES.map((c) => ({ id: c.href, label: c.label })),
+                { id: 'other', label: 'Other page or web address…' },
+              ]}
               selectedValue={customLink ? 'other' : card.href || '/shop'}
               onChange={(v) => {
                 if (v === 'other') setCustomLink(true);
-                else { setCustomLink(false); set({ href: v }); }
+                else {
+                  setCustomLink(false);
+                  set({ href: v });
+                }
               }}
               placeholder="Choose a page"
             />
@@ -173,28 +258,73 @@ function CardEditor({ card, index, total, onChange, onMove, onRemove }: {
         {customLink && (
           <label className="block text-sm font-medium text-app-text sm:col-span-2">
             Link
-            <input value={card.href ?? ''} maxLength={AD_LIMITS.href} onChange={(e) => set({ href: e.target.value })} placeholder="/shop?category=Snacks or https://wa.me/2547…" className={`${inputClass} mt-1`} />
+            <input
+              value={card.href ?? ''}
+              maxLength={AD_LIMITS.href}
+              onChange={(e) => set({ href: e.target.value })}
+              placeholder="/shop?category=Snacks or https://wa.me/2547…"
+              className={`${inputClass} mt-1`}
+            />
           </label>
         )}
       </div>
 
       {card.kind === 'poster' && (
         <div>
-          <p className="text-sm font-medium text-app-text">Picture <span className="font-normal text-app-text-muted">(optional, sits on the right)</span></p>
-          <p className="text-xs text-app-text-muted">Photos without a background look best.</p>
+          <p className="text-sm font-medium text-app-text">
+            Picture{' '}
+            <span className="font-normal text-app-text-muted">
+              (optional, sits on the right)
+            </span>
+          </p>
+          <p className="text-xs text-app-text-muted">
+            Photos without a background look best.
+          </p>
           {card.image && (
             <div className="mt-2 flex items-center gap-3">
-              <img src={card.image} alt="" className="size-16 rounded-lg border border-app-border object-contain p-1" style={{ background: 'repeating-conic-gradient(#e4e4e7 0 25%, #ffffff 0 50%) 0 0 / 12px 12px' }} />
-              <button type="button" className={secondaryClass} onClick={() => set({ image: undefined })}><X size={15} /> Remove picture</button>
+              <img
+                src={card.image}
+                alt=""
+                className="size-16 rounded-lg border border-app-border object-contain p-1"
+                style={{
+                  background:
+                    'repeating-conic-gradient(#e4e4e7 0 25%, #ffffff 0 50%) 0 0 / 12px 12px',
+                }}
+              />
+              <button
+                type="button"
+                className={secondaryClass}
+                onClick={() => set({ image: undefined })}
+              >
+                <X size={15} /> Remove picture
+              </button>
             </div>
           )}
           <div className="mt-2 flex flex-wrap gap-2">
-            <UnifiedUploader allowedTypes={['image']} bucketName="business-logos" cropAspect={1} buttonText={card.image ? 'Change picture' : 'Upload picture'} onUploadSuccess={(url) => set({ image: url })} />
-            <button type="button" className={secondaryClass} onClick={() => setStockOpen(!stockOpen)}>
-              <ImagePlus size={15} /> {stockOpen ? 'Close' : 'Choose from your products'}
+            <UnifiedUploader
+              allowedTypes={['image']}
+              bucketName="business-logos"
+              cropAspect={1}
+              buttonText={card.image ? 'Change picture' : 'Upload picture'}
+              onUploadSuccess={(url) => set({ image: url })}
+            />
+            <button
+              type="button"
+              className={secondaryClass}
+              onClick={() => setStockOpen(!stockOpen)}
+            >
+              <ImagePlus size={15} />{' '}
+              {stockOpen ? 'Close' : 'Choose from your products'}
             </button>
           </div>
-          {stockOpen && <OwnProductPictures onPick={(src) => { set({ image: src }); setStockOpen(false); }} />}
+          {stockOpen && (
+            <OwnProductPictures
+              onPick={(src) => {
+                set({ image: src });
+                setStockOpen(false);
+              }}
+            />
+          )}
         </div>
       )}
     </section>

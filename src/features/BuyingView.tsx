@@ -162,7 +162,7 @@ export default function BuyingView() {
             <div className="min-w-0">
               <p className="font-medium">Bills due this week</p>
               <p className="text-xs">
-                {overview.dueSoon.map((d) => `${d.supplier} ${formatCurrency(d.balance)} (${d.dueDate < todayIso() ? 'overdue' : `by ${day(d.dueDate)}`})`).join(' · ')}
+                {overview.dueSoon.map((d) => `${d.supplier} ${formatCurrency(d.balance)} (${d.dueDate < todayIso() ? 'overdue' : `by ${day(d.dueDate)}`})`).join('   ')}
               </p>
             </div>
           </div>
@@ -255,7 +255,7 @@ function ReorderTab({ businessId, rows, suppliers, canCreate, canAsk, canSetLeve
       const made = await createSuggestedPurchases(businessId, toBuy.map(([productId, p]) => ({ productId, quantity: Number(p.qty) })));
       onToast(
         made.length === 1 ? 'Draft purchase made' : `${made.length} draft purchases made`,
-        `${made.map((m) => `${m.supplierName} ${formatCurrency(m.total)}`).join(' · ')}. See Purchases.`,
+        `${made.map((m) => `${m.supplierName} ${formatCurrency(m.total)}`).join('   ')}. See Purchases.`,
         undefined,
         'success',
       );
@@ -339,13 +339,13 @@ function ReorderTab({ businessId, rows, suppliers, canCreate, canAsk, canSetLeve
                     <p className="text-sm font-medium text-app-text break-words">{displayName(r.name)}</p>
                     <p className="text-[11px] text-app-text-muted">
                       {q3(r.stock)} {r.unit} in stock
-                      {r.level !== null ? ` · level ${q3(r.level)}` : ' · no level'}
-                      {r.sold30 > 0 ? ` · sells ${q3(r.avgDaily)}/day` : ''}
-                      {r.onOrder > 0 ? ` · ${q3(r.onOrder)} on order` : ''}
-                      {r.onTheWay > 0 ? ` · ${q3(r.onTheWay)} coming` : ''}
+                      {r.level !== null ? `   level ${q3(r.level)}` : '   no level'}
+                      {r.sold30 > 0 ? `   sells ${q3(r.avgDaily)}/day` : ''}
+                      {r.onOrder > 0 ? `   ${q3(r.onOrder)} on order` : ''}
+                      {r.onTheWay > 0 ? `   ${q3(r.onTheWay)} coming` : ''}
                     </p>
                     <p className="text-[11px] text-app-text-muted">
-                      {r.supplierName ? `${r.supplierName}${r.supplierPrice !== null ? ` · ${formatCurrency(r.supplierPrice)}` : ''}${r.leadDays !== null ? ` · ${r.leadDays} days` : ''}` : 'No preferred supplier'}
+                      {r.supplierName ? `${r.supplierName}${r.supplierPrice !== null ? `   ${formatCurrency(r.supplierPrice)}` : ''}${r.leadDays !== null ? `   ${r.leadDays} days` : ''}` : 'No preferred supplier'}
                     </p>
                     {canAskSupplier && (
                       <span
@@ -451,7 +451,7 @@ function ReorderSheet({ businessId, row, suppliers, onClose, onSaved }: {
   return (
     <FormSheet
       title={`Reorder ${row.name}`}
-      subtitle={`${q3(row.stock)} ${row.unit} in stock · sold ${q3(row.sold30)} in 30 days${row.minStock ? ` · low-stock level ${q3(row.minStock)}` : ''}`}
+      subtitle={`${q3(row.stock)} ${row.unit} in stock   sold ${q3(row.sold30)} in 30 days${row.minStock ? `   low-stock level ${q3(row.minStock)}` : ''}`}
       onClose={onClose}
       footer={<button className={primaryBtn} disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : 'Save'}</button>}
     >
@@ -521,9 +521,9 @@ function ApprovalsTab({ overview, canApprove, canBill, onChanged, onToast }: {
             {purchases.map((p) => (
               <li key={p.id} className="py-2.5 flex items-start gap-3 flex-wrap">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium">{p.supplier} · {formatCurrency(p.total)}</p>
-                  <p className="text-[11px] text-app-text-muted">{p.ref} · {day(p.date)}{p.by ? ` · by ${p.by}` : ''}</p>
-                  <p className="text-[11px] text-app-text-muted break-words">{p.items.map((i) => `${i.name} ${i.quantity} ${i.unit} @ ${formatCurrency(i.price)}`).join(' · ')}</p>
+                  <p className="text-sm font-medium">{p.supplier}   {formatCurrency(p.total)}</p>
+                  <p className="text-[11px] text-app-text-muted">{p.ref}   {day(p.date)}{p.by ? `   by ${p.by}` : ''}</p>
+                  <p className="text-[11px] text-app-text-muted break-words">{p.items.map((i) => `${i.name} ${i.quantity} ${i.unit} @ ${formatCurrency(i.price)}`).join('   ')}</p>
                 </div>
                 {canApprove && (
                   <div className="flex gap-2">
@@ -550,8 +550,8 @@ function ApprovalsTab({ overview, canApprove, canBill, onChanged, onToast }: {
             {transfers.map((t) => (
               <li key={t.id} className="py-2.5 flex items-start gap-3 flex-wrap">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium flex items-center gap-1.5"><ArrowRightLeft size={13} /> To {t.toName} · {formatCurrency(t.value)} at cost</p>
-                  <p className="text-[11px] text-app-text-muted">{t.reference}{t.by ? ` · by ${t.by}` : ''}</p>
+                  <p className="text-sm font-medium flex items-center gap-1.5"><ArrowRightLeft size={13} /> To {t.toName}   {formatCurrency(t.value)} at cost</p>
+                  <p className="text-[11px] text-app-text-muted">{t.reference}{t.by ? `   by ${t.by}` : ''}</p>
                 </div>
                 {canApprove && (
                   <div className="flex gap-2">
@@ -578,10 +578,10 @@ function ApprovalsTab({ overview, canApprove, canBill, onChanged, onToast }: {
               <li key={b.id} className="py-2.5 flex items-start gap-3 flex-wrap">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium flex items-center gap-1.5">
-                    <AlertTriangle size={13} className="text-amber-500" /> {b.supplier} · {b.number}
+                    <AlertTriangle size={13} className="text-amber-500" /> {b.supplier}   {b.number}
                   </p>
                   <p className="text-[11px] text-app-text-muted">
-                    Bill {formatCurrency(b.subtotal)} before VAT · goods received {formatCurrency(b.receiptsValue)} · {b.difference > 0 ? 'more' : 'less'} by {formatCurrency(Math.abs(b.difference))}
+                    Bill {formatCurrency(b.subtotal)} before VAT   goods received {formatCurrency(b.receiptsValue)}   {b.difference > 0 ? 'more' : 'less'} by {formatCurrency(Math.abs(b.difference))}
                   </p>
                 </div>
                 {canApprove && canBill && (
@@ -660,8 +660,8 @@ function BillsTab({ businessId, overview, canBill, canPay, canPettyCash, canExpe
             {overview.toBill.map((t, i) => (
               <li key={t.purchaseId} className="py-2.5 flex items-center gap-3">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium">{t.supplier} · {formatCurrency(t.value)}</p>
-                  <p className="text-[11px] text-app-text-muted">{t.ref} · {t.receipts.map((r) => r.number).join(', ')}</p>
+                  <p className="text-sm font-medium">{t.supplier}   {formatCurrency(t.value)}</p>
+                  <p className="text-[11px] text-app-text-muted">{t.ref}   {t.receipts.map((r) => r.number).join(', ')}</p>
                 </div>
                 {canBill && (
                   <button {...(i === 0 ? { 'data-shortcut': 'new' } : {})} className={`${primaryBtn} !px-3 !py-1.5 text-xs`} onClick={() => setEntering(t)}>
@@ -686,14 +686,14 @@ function BillsTab({ businessId, overview, canBill, canPay, canPettyCash, canExpe
               return (
                 <li key={b.id} className="py-2.5 flex items-start gap-3 flex-wrap">
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium">{b.supplier} · {b.number}{b.supplierInvoiceNo ? ` (their ${b.supplierInvoiceNo})` : ''}</p>
+                    <p className="text-sm font-medium">{b.supplier}   {b.number}{b.supplierInvoiceNo ? ` (their ${b.supplierInvoiceNo})` : ''}</p>
                     <p className="text-[11px] text-app-text-muted">
-                      {day(b.billDate)} · {b.purchaseRef || 'purchase'} · {b.receipts.join(', ')} · {formatCurrency(b.subtotal)} + VAT {formatCurrency(b.vatTotal)}
-                      {b.difference !== 0 ? ` · ${b.difference > 0 ? '+' : '−'}${formatCurrency(Math.abs(b.difference))} on goods` : ''}
+                      {day(b.billDate)}   {b.purchaseRef || 'purchase'}   {b.receipts.join(', ')}   {formatCurrency(b.subtotal)} + VAT {formatCurrency(b.vatTotal)}
+                      {b.difference !== 0 ? `   ${b.difference > 0 ? '+' : '−'}${formatCurrency(Math.abs(b.difference))} on goods` : ''}
                     </p>
                     <p className={`text-[11px] ${late ? 'text-red-600 dark:text-red-400' : 'text-app-text-muted'}`}>
-                      {b.status === 'void' ? `Void: ${b.voidReason || ''}` : b.status === 'paid' ? `Paid ${formatCurrency(b.paid)}` : `${formatCurrency(b.balance)} to pay ${late ? 'was due' : 'by'} ${day(b.dueDate)}${b.paid > 0 ? ` · ${formatCurrency(b.paid)} paid` : ''}`}
-                      {b.checkNote ? ` · checked: ${b.checkNote}` : ''}
+                      {b.status === 'void' ? `Void: ${b.voidReason || ''}` : b.status === 'paid' ? `Paid ${formatCurrency(b.paid)}` : `${formatCurrency(b.balance)} to pay ${late ? 'was due' : 'by'} ${day(b.dueDate)}${b.paid > 0 ? `   ${formatCurrency(b.paid)} paid` : ''}`}
+                      {b.checkNote ? `   checked: ${b.checkNote}` : ''}
                     </p>
                   </div>
                   <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold ${BILL_STATUS[b.status].cls}`}>{BILL_STATUS[b.status].label}</span>
@@ -782,9 +782,9 @@ function ReturnsTab({ businessId, overview, suppliers, purchases, products, canR
             {overview.returns.map((r) => (
               <li key={r.id} className="py-2.5 flex items-start gap-3">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium">{r.supplier} · {r.number}</p>
-                  <p className="text-[11px] text-app-text-muted">{day(r.createdAt)}{r.by ? ` · ${r.by}` : ''} · {r.reason}</p>
-                  <p className="text-[11px] text-app-text-muted break-words">{r.lines.map((l) => `${displayName(l.name)} ${l.quantity} ${l.unit || ''}`).join(' · ')}</p>
+                  <p className="text-sm font-medium">{r.supplier}   {r.number}</p>
+                  <p className="text-[11px] text-app-text-muted">{day(r.createdAt)}{r.by ? `   ${r.by}` : ''}   {r.reason}</p>
+                  <p className="text-[11px] text-app-text-muted break-words">{r.lines.map((l) => `${displayName(l.name)} ${l.quantity} ${l.unit || ''}`).join('   ')}</p>
                 </div>
                 <span className="text-sm font-semibold tabular-nums shrink-0">{formatCurrency(r.total)}</span>
               </li>
@@ -831,7 +831,7 @@ function SettingsTab({ businessId, overview, onChanged, onToast }: {
     if (!r) return undefined;
     const who = r.people === 1 ? '1 person' : `${r.people} people`;
     const what = r.canOrder && r.canApprove ? 'orders and approves' : r.canOrder ? 'places orders' : r.canApprove ? 'approves' : "can't order (Roles)";
-    return `${who} · ${what}`;
+    return `${who}   ${what}`;
   };
 
   const save = async () => {

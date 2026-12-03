@@ -622,7 +622,7 @@ Feedback: "${comment.comment}"`,
                       <div className="flex flex-wrap gap-1.5">
                         {insights.categories.map((c) => (
                           <span key={c.category} className="rounded-lg bg-app-bg border border-app-border px-2 py-1 text-xs">
-                            {c.category} · {c.count}
+                            {c.category}   {c.count}
                           </span>
                         ))}
                       </div>
@@ -759,7 +759,7 @@ Feedback: "${comment.comment}"`,
                             <span>{formatWhen(comment.timestamp)}</span>
                             {comment.branch && (
                               <>
-                                <span aria-hidden>·</span>
+                                <span aria-hidden> </span>
                                 <span>{comment.branch}</span>
                               </>
                             )}
@@ -818,7 +818,7 @@ Feedback: "${comment.comment}"`,
                               <div className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-app-text-muted">
                                 <span className="font-medium text-app-text">{reply.author}</span>
                                 <span>{reply.role}</span>
-                                <span aria-hidden>·</span>
+                                <span aria-hidden> </span>
                                 <span>{formatWhen(reply.timestamp)}</span>
                               </div>
                               <p className="mt-0.5 leading-relaxed whitespace-pre-wrap break-words">{reply.message}</p>

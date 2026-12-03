@@ -725,7 +725,11 @@ export default function DashboardView() {
               <button
                 onClick={toggleCalendarCollapsed}
                 data-shortcut="toggle-month"
-                title={isCalendarCollapsed ? 'Show the month (M)' : 'Show one week (M)'}
+                title={
+                  isCalendarCollapsed
+                    ? 'Show the month (M)'
+                    : 'Show one week (M)'
+                }
                 className="px-2 py-1 bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 rounded-lg border border-amber-500/25 transition cursor-pointer flex items-center gap-1 shrink-0 mr-1 text-[11px] font-semibold"
               >
                 {isCalendarCollapsed ? (
@@ -948,7 +952,6 @@ export default function DashboardView() {
           </div>
 
           {/* COMMAND CENTER */}
-          
 
           {/* Schedule Assignment Creator */}
           <div className="bg-app-card border border-app-border rounded-2xl p-4 shadow-sm space-y-3">
@@ -1017,10 +1020,13 @@ export default function DashboardView() {
                       }}
                       className="bg-app-bg text-app-text px-2 py-1.5 rounded-lg border border-app-border focus:border-amber-500 focus:outline-none text-[11px]"
                     />
-                    <span className="text-[10px] text-app-text-muted font-medium">{formatDay(formDate)}</span>
+                    <span className="text-[10px] text-app-text-muted font-medium">
+                      {formatDay(formDate)}
+                    </span>
                   </div>
                   <p className="text-[10.5px] font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1 pt-0.5">
-                    <BellRing size={11} /> {ringPhrase(formDate, startTime, repeat)}
+                    <BellRing size={11} />{' '}
+                    {ringPhrase(formDate, startTime, repeat)}
                   </p>
                 </div>
                 <div className="space-y-1">
@@ -1112,7 +1118,7 @@ export default function DashboardView() {
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1">
                     <label className="text-[11px] text-app-text-muted font-bold block">
-                        Repeat
+                      Repeat
                     </label>
                     <SearchableDropdown
                       items={[
@@ -1123,7 +1129,9 @@ export default function DashboardView() {
                       ]}
                       selectedValue={repeat}
                       onChange={(val) =>
-                        setRepeat(val as 'None' | 'Daily' | 'Weekly' | 'Monthly')
+                        setRepeat(
+                          val as 'None' | 'Daily' | 'Weekly' | 'Monthly',
+                        )
                       }
                       placeholder="Repeat..."
                     />
@@ -1181,7 +1189,10 @@ export default function DashboardView() {
                   />
                 </div>
                 {formError && (
-                  <p role="alert" className="text-[10.5px] font-bold text-red-500 bg-red-500/10 border border-red-500/20 rounded-lg px-2 py-1.5">
+                  <p
+                    role="alert"
+                    className="text-[10.5px] font-bold text-red-500 bg-red-500/10 border border-red-500/20 rounded-lg px-2 py-1.5"
+                  >
                     {formError}
                   </p>
                 )}
@@ -1212,7 +1223,9 @@ export default function DashboardView() {
                     )}
                   </button>
                 </div>
-                <p className="text-[11px] text-app-text-muted text-center">Esc to cancel · Ctrl+Enter to save</p>
+                <p className="text-[11px] text-app-text-muted text-center">
+                  Esc to cancel Ctrl+Enter to save
+                </p>
               </form>
             ) : (
               <div className="text-center py-4 bg-app-bg border border-app-border/45 rounded-xl border-dashed">
@@ -1293,152 +1306,193 @@ export default function DashboardView() {
                   No reminders on this day.
                 </div>
               ) : (
-                [...activeSchedulesForSelected].sort((a, b) => a.startTime.localeCompare(b.startTime)).map((ev) => {
-                  const assignedIds =
-                    ev.employeeIds && ev.employeeIds.length > 0
-                      ? ev.employeeIds
-                      : [ev.employeeId];
-                  const canEdit = canEditSchedule(ev.title, assignedIds);
-                  const status = ringStatus(ev, selectedDate);
-                  const confirming = confirmDeleteId === ev.id;
-                  const deleting = deletingId === ev.id;
+                [...activeSchedulesForSelected]
+                  .sort((a, b) => a.startTime.localeCompare(b.startTime))
+                  .map((ev) => {
+                    const assignedIds =
+                      ev.employeeIds && ev.employeeIds.length > 0
+                        ? ev.employeeIds
+                        : [ev.employeeId];
+                    const canEdit = canEditSchedule(ev.title, assignedIds);
+                    const status = ringStatus(ev, selectedDate);
+                    const confirming = confirmDeleteId === ev.id;
+                    const deleting = deletingId === ev.id;
 
-                  return (
-                    <SwipeRow
-                      key={ev.id}
-                      title={ev.title}
-                      subtitle={`${formatClock(ev.startTime)}${ev.repeat !== 'None' ? ` · ${REPEAT_LABEL[ev.repeat]}` : ''}`}
-                      surfaceClassName="bg-app-bg"
-                      disabled={!canEdit || deleting}
-                      actions={[
-                        // Asks "Remove?" on the reminder itself before anything is removed.
-                        { label: 'Remove', icon: <Trash2 size={18} />, tone: 'red', onClick: () => handleDeleteSchedule(ev.id, ev.title) },
-                      ]}
-                      more={[
-                        { label: 'Edit reminder', icon: <Pencil size={16} />, onClick: () => handleEditScheduleStart(ev) },
-                        { label: 'Remove reminder', icon: <Trash2 size={16} />, tone: 'red', onClick: () => handleDeleteSchedule(ev.id, ev.title) },
-                      ]}
-                      className={`border rounded-xl transition group ${
-                        editingScheduleId === ev.id ? 'border-amber-500/60' : 'border-app-border/40 hover:border-app-border/80'
-                      } ${deleting ? 'opacity-50' : ''}`}
-                      contentClassName="p-3 flex flex-col gap-1.5"
-                    >
-                      <div className="flex justify-between items-start gap-2 pr-16">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className="w-2.5 h-2.5 rounded-full shrink-0"
-                            style={{ backgroundColor: ev.color }}
-                          />
-                          <span className="text-sm font-semibold text-app-text font-mono shrink-0">
-                            {formatClock(ev.startTime)}
-                          </span>
-                          <h4 className="text-xs font-bold text-app-text truncate">
-                            {ev.title}
-                          </h4>
-                        </div>
+                    return (
+                      <SwipeRow
+                        key={ev.id}
+                        title={ev.title}
+                        subtitle={`${formatClock(ev.startTime)}${
+                          ev.repeat !== 'None'
+                            ? `   ${REPEAT_LABEL[ev.repeat]}`
+                            : ''
+                        }`}
+                        surfaceClassName="bg-app-bg"
+                        disabled={!canEdit || deleting}
+                        actions={[
+                          // Asks "Remove?" on the reminder itself before anything is removed.
+                          {
+                            label: 'Remove',
+                            icon: <Trash2 size={18} />,
+                            tone: 'red',
+                            onClick: () =>
+                              handleDeleteSchedule(ev.id, ev.title),
+                          },
+                        ]}
+                        more={[
+                          {
+                            label: 'Edit reminder',
+                            icon: <Pencil size={16} />,
+                            onClick: () => handleEditScheduleStart(ev),
+                          },
+                          {
+                            label: 'Remove reminder',
+                            icon: <Trash2 size={16} />,
+                            tone: 'red',
+                            onClick: () =>
+                              handleDeleteSchedule(ev.id, ev.title),
+                          },
+                        ]}
+                        className={`border rounded-xl transition group ${
+                          editingScheduleId === ev.id
+                            ? 'border-amber-500/60'
+                            : 'border-app-border/40 hover:border-app-border/80'
+                        } ${deleting ? 'opacity-50' : ''}`}
+                        contentClassName="p-3 flex flex-col gap-1.5"
+                      >
+                        <div className="flex justify-between items-start gap-2 pr-16">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span
+                              className="w-2.5 h-2.5 rounded-full shrink-0"
+                              style={{ backgroundColor: ev.color }}
+                            />
+                            <span className="text-sm font-semibold text-app-text font-mono shrink-0">
+                              {formatClock(ev.startTime)}
+                            </span>
+                            <h4 className="text-xs font-bold text-app-text truncate">
+                              {ev.title}
+                            </h4>
+                          </div>
 
-                        <div className="flex items-center gap-1.5 absolute right-2.5 top-2.5 opacity-80 hover:opacity-100 transition-opacity">
-                          {canEdit && confirming ? (
-                            <>
-                              <span className="text-[11px] font-bold text-red-500">Remove?</span>
-                              <button
-                                onClick={() => handleDeleteSchedule(ev.id, ev.title)}
-                                disabled={deleting}
-                                className="text-white bg-red-500 hover:bg-red-600 p-1 rounded-lg transition cursor-pointer disabled:cursor-wait"
-                                title="Yes, remove"
-                                aria-label="Yes, remove this reminder"
-                              >
-                                {deleting ? <Loader2 size={11} className="animate-spin" /> : <Check size={11} />}
-                              </button>
-                              <button
-                                onClick={() => setConfirmDeleteId(null)}
-                                disabled={deleting}
-                                className="text-app-text-muted p-1 bg-app-card hover:bg-app-bg rounded-lg border border-app-border/40 transition cursor-pointer"
-                                title="Keep it"
-                                aria-label="Keep this reminder"
-                              >
-                                <X size={11} />
-                              </button>
-                            </>
-                          ) : canEdit ? (
-                            <>
-                              <button
-                                onClick={() => handleEditScheduleStart(ev)}
-                                className="text-app-text-muted hover:text-amber-500 p-1 bg-app-card hover:bg-app-bg rounded-lg border border-app-border/40 transition cursor-pointer"
-                                title="Edit reminder"
-                                aria-label="Edit reminder"
-                              >
-                                <Pencil size={11} />
-                              </button>
-                              <button
-                                onClick={() => handleDeleteSchedule(ev.id, ev.title)}
-                                className="text-app-text-muted hover:text-red-500 p-1 bg-app-card hover:bg-app-bg rounded-lg border border-app-border/40 transition cursor-pointer"
-                                title="Remove reminder"
-                                aria-label="Remove reminder"
-                              >
-                                <Trash2 size={11} />
-                              </button>
-                            </>
-                          ) : null}
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2 text-[10px] text-app-text-muted font-medium border-t border-app-border/30 pt-1.5 mt-0.5">
-                        <div className="flex flex-col gap-1 col-span-2 sm:col-span-1">
-                          <span className="text-[11px] font-semibold text-amber-500/80">
-                            Rings for
-                          </span>
-                          <div className="flex flex-wrap gap-1">
-                            {assignedIds.map((id) => {
-                              const emp = employees.find((e) => e.id === id);
-                              if (!emp) return null;
-                              const isSelf = emp.id === currentEmployee.id;
-                              return (
-                                <span
-                                  key={id}
-                                  className="inline-flex items-center gap-1 bg-app-card px-1.5 py-0.5 rounded border border-app-border text-[11px] text-app-text font-bold"
-                                >
-                                  <span>{emp.name.split(' ')[0]}</span>
-                                  {isSelf && (
-                                    <span className="text-[11px] font-semibold text-emerald-500 bg-emerald-500/10 px-0.5 rounded">
-                                      Me
-                                    </span>
-                                  )}
+                          <div className="flex items-center gap-1.5 absolute right-2.5 top-2.5 opacity-80 hover:opacity-100 transition-opacity">
+                            {canEdit && confirming ? (
+                              <>
+                                <span className="text-[11px] font-bold text-red-500">
+                                  Remove?
                                 </span>
-                              );
-                            })}
+                                <button
+                                  onClick={() =>
+                                    handleDeleteSchedule(ev.id, ev.title)
+                                  }
+                                  disabled={deleting}
+                                  className="text-white bg-red-500 hover:bg-red-600 p-1 rounded-lg transition cursor-pointer disabled:cursor-wait"
+                                  title="Yes, remove"
+                                  aria-label="Yes, remove this reminder"
+                                >
+                                  {deleting ? (
+                                    <Loader2
+                                      size={11}
+                                      className="animate-spin"
+                                    />
+                                  ) : (
+                                    <Check size={11} />
+                                  )}
+                                </button>
+                                <button
+                                  onClick={() => setConfirmDeleteId(null)}
+                                  disabled={deleting}
+                                  className="text-app-text-muted p-1 bg-app-card hover:bg-app-bg rounded-lg border border-app-border/40 transition cursor-pointer"
+                                  title="Keep it"
+                                  aria-label="Keep this reminder"
+                                >
+                                  <X size={11} />
+                                </button>
+                              </>
+                            ) : canEdit ? (
+                              <>
+                                <button
+                                  onClick={() => handleEditScheduleStart(ev)}
+                                  className="text-app-text-muted hover:text-amber-500 p-1 bg-app-card hover:bg-app-bg rounded-lg border border-app-border/40 transition cursor-pointer"
+                                  title="Edit reminder"
+                                  aria-label="Edit reminder"
+                                >
+                                  <Pencil size={11} />
+                                </button>
+                                <button
+                                  onClick={() =>
+                                    handleDeleteSchedule(ev.id, ev.title)
+                                  }
+                                  className="text-app-text-muted hover:text-red-500 p-1 bg-app-card hover:bg-app-bg rounded-lg border border-app-border/40 transition cursor-pointer"
+                                  title="Remove reminder"
+                                  aria-label="Remove reminder"
+                                >
+                                  <Trash2 size={11} />
+                                </button>
+                              </>
+                            ) : null}
                           </div>
                         </div>
-                        <div className="flex items-center gap-1 justify-end col-span-2 sm:col-span-1 self-end">
-                          <span
-                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-bold ${
-                              status.tone === 'soon'
-                                ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
-                                : status.tone === 'later'
-                                ? 'bg-app-card text-app-text-muted border border-app-border'
-                                : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                            }`}
-                          >
-                            {status.label === 'Rang' ? <Check size={10} /> : <BellRing size={10} />}
-                            {status.label}
-                          </span>
+
+                        <div className="grid grid-cols-2 gap-2 text-[10px] text-app-text-muted font-medium border-t border-app-border/30 pt-1.5 mt-0.5">
+                          <div className="flex flex-col gap-1 col-span-2 sm:col-span-1">
+                            <span className="text-[11px] font-semibold text-amber-500/80">
+                              Rings for
+                            </span>
+                            <div className="flex flex-wrap gap-1">
+                              {assignedIds.map((id) => {
+                                const emp = employees.find((e) => e.id === id);
+                                if (!emp) return null;
+                                const isSelf = emp.id === currentEmployee.id;
+                                return (
+                                  <span
+                                    key={id}
+                                    className="inline-flex items-center gap-1 bg-app-card px-1.5 py-0.5 rounded border border-app-border text-[11px] text-app-text font-bold"
+                                  >
+                                    <span>{emp.name.split(' ')[0]}</span>
+                                    {isSelf && (
+                                      <span className="text-[11px] font-semibold text-emerald-500 bg-emerald-500/10 px-0.5 rounded">
+                                        Me
+                                      </span>
+                                    )}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1 justify-end col-span-2 sm:col-span-1 self-end">
+                            <span
+                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-bold ${
+                                status.tone === 'soon'
+                                  ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                                  : status.tone === 'later'
+                                  ? 'bg-app-card text-app-text-muted border border-app-border'
+                                  : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                              }`}
+                            >
+                              {status.label === 'Rang' ? (
+                                <Check size={10} />
+                              ) : (
+                                <BellRing size={10} />
+                              )}
+                              {status.label}
+                            </span>
+                          </div>
                         </div>
-                      </div>
 
-                      {ev.notes && (
-                        <p className="text-[11px] leading-relaxed text-app-text-muted bg-app-card border border-app-border/35 p-1.5 rounded-lg mt-0.5 font-sans font-medium">
-                          {ev.notes}
-                        </p>
-                      )}
+                        {ev.notes && (
+                          <p className="text-[11px] leading-relaxed text-app-text-muted bg-app-card border border-app-border/35 p-1.5 rounded-lg mt-0.5 font-sans font-medium">
+                            {ev.notes}
+                          </p>
+                        )}
 
-                      {ev.repeat !== 'None' && (
-                        <span className="text-[11px] font-bold text-amber-500 bg-amber-500/10 px-1.5 py-0.5 rounded self-start">
-                          {REPEAT_LABEL[ev.repeat]}
-                        </span>
-                      )}
-                    </SwipeRow>
-                  );
-                })
+                        {ev.repeat !== 'None' && (
+                          <span className="text-[11px] font-bold text-amber-500 bg-amber-500/10 px-1.5 py-0.5 rounded self-start">
+                            {REPEAT_LABEL[ev.repeat]}
+                          </span>
+                        )}
+                      </SwipeRow>
+                    );
+                  })
               )}
             </div>
           </div>
@@ -1449,9 +1503,9 @@ export default function DashboardView() {
         </div>
       </div>
       {/* Modals & Forms */}
-      <EndShiftModal 
-        isOpen={isEndShiftModalOpen} 
-        onClose={() => setIsEndShiftModalOpen(false)} 
+      <EndShiftModal
+        isOpen={isEndShiftModalOpen}
+        onClose={() => setIsEndShiftModalOpen(false)}
       />
     </div>
   );

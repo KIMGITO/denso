@@ -125,7 +125,7 @@ export default function WorkedHoursPanel() {
           <span className="min-w-0">
             <span className="font-medium">{dayOf(s.startTime)}</span>
             <span className="text-app-text-muted">
-              {' '}· {timeOf(s.startTime)} – {s.endTime ? timeOf(s.endTime) : 'still clocked in'}
+              {' '}  {timeOf(s.startTime)} – {s.endTime ? timeOf(s.endTime) : 'still clocked in'}
               {s.endTime && dayOf(s.endTime) !== dayOf(s.startTime) ? ` (${dayOf(s.endTime)})` : ''}
             </span>
           </span>
@@ -204,7 +204,7 @@ export default function WorkedHoursPanel() {
                         </span>
                         <span className="block text-xs text-app-text-muted">
                           {t.shifts.length} {t.shifts.length === 1 ? 'shift' : 'shifts'}
-                          {t.auto > 0 && <span className="text-red-600 dark:text-red-400"> · {t.auto} clocked out automatically</span>}
+                          {t.auto > 0 && <span className="text-red-600 dark:text-red-400">   {t.auto} clocked out automatically</span>}
                         </span>
                       </span>
                       <span className="flex items-center gap-2 shrink-0">

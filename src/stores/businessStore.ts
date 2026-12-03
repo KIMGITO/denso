@@ -40,7 +40,7 @@ interface BusinessState {
     secondaryColor?: string,
     isTaxEnabled?: boolean,
     taxPercentage?: number
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   deleteBusiness: (id: string) => Promise<void>;
   setActiveBusinessId: (id: string) => void;
   setBusinesses: (businesses: Business[]) => void;
@@ -276,46 +276,47 @@ export const useBusinessStore = create<BusinessState>((set, get) => {
       taxPercentage
     ) => {
       const supabase = getSupabase();
+      // A field the caller leaves out keeps what the branch has now. (The branch list's edit
+      // form sends only name, description, address and logo; it used to reset the rest.)
+      const cur = get().businesses.find((b) => b.id === id);
+      const next = {
+        name: name.trim(),
+        description: description !== undefined ? description.trim() : cur?.description,
+        address: address !== undefined ? address.trim() : cur?.address,
+        logoUrl: logoUrl ?? cur?.logoUrl ?? "",
+        businessType: businessType || cur?.businessType || "Retail",
+        country: country || cur?.country || "Kenya",
+        currency: currency || cur?.currency || "Ksh",
+        coverImageUrl: coverImageUrl ?? cur?.coverImageUrl ?? "",
+        contactEmail: contactEmail ?? cur?.contactEmail ?? "",
+        contactPhone: contactPhone ?? cur?.contactPhone ?? "",
+        primaryColor: primaryColor ?? cur?.primaryColor ?? "",
+        secondaryColor: secondaryColor ?? cur?.secondaryColor ?? "",
+        isTaxEnabled: isTaxEnabled ?? cur?.isTaxEnabled === true,
+        taxPercentage: typeof taxPercentage === 'number' ? taxPercentage : (cur?.taxPercentage ?? 16.0),
+      };
       try {
         const payload = {
-          name: name.trim(),
-          description: description?.trim(),
-          address: address?.trim(),
-          logo_url: logoUrl || "",
-          business_type: businessType || "Retail",
-          country: country || "Kenya",
-          currency: currency || "Ksh",
-          cover_image_url: coverImageUrl || "",
-          contact_email: contactEmail || "",
-          contact_phone: contactPhone || "",
-          primary_color: primaryColor || "",
-          secondary_color: secondaryColor || "",
-          is_tax_enabled: isTaxEnabled === true,
-          tax_percentage: typeof taxPercentage === 'number' ? taxPercentage : 16.0
+          name: next.name,
+          description: next.description,
+          address: next.address,
+          logo_url: next.logoUrl,
+          business_type: next.businessType,
+          country: next.country,
+          currency: next.currency,
+          cover_image_url: next.coverImageUrl,
+          contact_email: next.contactEmail,
+          contact_phone: next.contactPhone,
+          primary_color: next.primaryColor,
+          secondary_color: next.secondaryColor,
+          is_tax_enabled: next.isTaxEnabled,
+          tax_percentage: next.taxPercentage,
         };
 
         const { error } = await supabase.from("businesses").update(payload).eq("id", id);
         if (error) throw error;
 
-        const updated = get().businesses.map((b) =>
-          b.id === id ? { 
-            ...b, 
-            name: name.trim(), 
-            description: description?.trim(), 
-            address: address?.trim(),
-            logoUrl: logoUrl || "",
-            businessType: businessType || "Retail",
-            country: country || "Kenya",
-            currency: currency || "Ksh",
-            coverImageUrl: coverImageUrl || "",
-            contactEmail: contactEmail || "",
-            contactPhone: contactPhone || "",
-            primaryColor: primaryColor || "",
-            secondaryColor: secondaryColor || "",
-            isTaxEnabled: isTaxEnabled === true,
-            taxPercentage: typeof taxPercentage === 'number' ? taxPercentage : 16.0
-          } : b
-        );
+        const updated = get().businesses.map((b) => (b.id === id ? { ...b, ...next } : b));
         localStorage.setItem(localBusinessesKey, JSON.stringify(updated));
         set({ businesses: updated });
 
@@ -325,6 +326,7 @@ export const useBusinessStore = create<BusinessState>((set, get) => {
           undefined,
           "success"
         );
+        return true;
       } catch (err: any) {
         useNotificationStore.getState().showToast(
           "Error",
@@ -332,6 +334,7 @@ export const useBusinessStore = create<BusinessState>((set, get) => {
           undefined,
           "error"
         );
+        return false;
       }
     },
 

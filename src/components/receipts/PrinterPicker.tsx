@@ -182,19 +182,41 @@ export function PrinterPicker({ open, actionLabel, onCancel, onConfirm }: Props)
                       onClick={() => setSelected(p.id)}
                       onDoubleClick={() => p.available && confirm()}
                       className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left cursor-pointer disabled:cursor-not-allowed ${
-                        isSelected ? 'bg-amber-500/15 ring-1 ring-amber-500' : 'hover:bg-app-bg'
+                        isSelected
+                          ? 'bg-amber-500/15 ring-1 ring-amber-500'
+                          : 'hover:bg-app-bg'
                       } ${p.available ? '' : 'opacity-50'}`}
                     >
-                      <Icon size={18} className={p.available ? 'text-amber-500' : 'text-app-text-muted'} />
+                      <Icon
+                        size={18}
+                        className={
+                          p.available ? 'text-amber-500' : 'text-app-text-muted'
+                        }
+                      />
                       <span className="flex-1 min-w-0">
-                        <span className="block text-sm font-medium truncate">{p.name}</span>
+                        <span className="block text-sm font-medium truncate">
+                          {p.name}
+                        </span>
                         <span className="block text-xs text-app-text-muted truncate">
-                          {p.kind === 'network' ? `${p.address}:${p.port ?? 9100}` : p.address}
-                          {' · '}
-                          {p.available ? (p.kind === 'bluetooth' ? (p.paired ? 'Paired, nearby' : 'Nearby, will pair') : 'Answering') : 'Not found. Is it switched on?'}
+                          {p.kind === 'network'
+                            ? `${p.address}:${p.port ?? 9100}`
+                            : p.address}
+                          {'   '}
+                          {p.available
+                            ? p.kind === 'bluetooth'
+                              ? p.paired
+                                ? 'Paired, nearby'
+                                : 'Nearby, will pair'
+                              : 'Answering'
+                            : 'Not found. Is it switched on?'}
                         </span>
                       </span>
-                      {isSelected && <CheckCircle2 size={18} className="text-amber-500 shrink-0" />}
+                      {isSelected && (
+                        <CheckCircle2
+                          size={18}
+                          className="text-amber-500 shrink-0"
+                        />
+                      )}
                     </button>
                   </li>
                 );

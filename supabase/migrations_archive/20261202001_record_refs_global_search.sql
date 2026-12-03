@@ -259,7 +259,7 @@ BEGIN
     v_out := v_out || COALESCE((
         SELECT jsonb_agg(jsonb_build_object(
                    'kind', 'payment', 'id', s.id, 'ref', s.reference_code,
-                   'title', s.sender_name, 'subtitle', s.method || COALESCE(' · ' || NULLIF(s.description, ''), ''),
+                   'title', s.sender_name, 'subtitle', s.method || COALESCE('   ' || NULLIF(s.description, ''), ''),
                    'amount', s.amount, 'at', s.date, 'status', s.status, 'rank', s.rk)
                ORDER BY s.rk DESC, s.date DESC)
         FROM (
@@ -282,8 +282,8 @@ BEGIN
         SELECT jsonb_agg(jsonb_build_object(
                    'kind', 'expense', 'id', s.id, 'ref', s.ref_no,
                    'title', COALESCE(NULLIF(s.description, ''), s.category),
-                   'subtitle', s.category || CASE WHEN s.source = 'petty_cash' THEN ' · Petty cash' ELSE '' END
-                               || COALESCE(' · ' || NULLIF(s.payment_method, ''), ''),
+                   'subtitle', s.category || CASE WHEN s.source = 'petty_cash' THEN '   Petty cash' ELSE '' END
+                               || COALESCE('   ' || NULLIF(s.payment_method, ''), ''),
                    'amount', s.amount, 'at', s.date, 'petty_cash', s.source = 'petty_cash', 'rank', s.rk)
                ORDER BY s.rk DESC, s.date DESC)
         FROM (
@@ -307,8 +307,8 @@ BEGIN
                    'kind', 'stock_move', 'id', s.id, 'ref', s.ref_no,
                    'title', s.product_name,
                    'subtitle', CASE WHEN s.quantity_adjusted > 0 THEN '+' ELSE '' END
-                               || trim(to_char(s.quantity_adjusted, 'FM999999990.9'), '.') || ' · ' || s.type::text
-                               || COALESCE(' · ' || NULLIF(s.reference_number, ''), ''),
+                               || trim(to_char(s.quantity_adjusted, 'FM999999990.9'), '.') || '   ' || s.type::text
+                               || COALESCE('   ' || NULLIF(s.reference_number, ''), ''),
                    'quantity', s.quantity_adjusted, 'at', s.timestamp, 'status', s.type::text,
                    'source_ref', s.reference_number, 'rank', s.rk)
                ORDER BY s.rk DESC, s.timestamp DESC)
@@ -333,7 +333,7 @@ BEGIN
         SELECT jsonb_agg(jsonb_build_object(
                    'kind', 'customer_ledger', 'id', s.id, 'ref', s.ref_no, 'customer_id', s.customer_id,
                    'title', COALESCE(s.cname, 'Customer'),
-                   'subtitle', replace(s.type, '_', ' ') || COALESCE(' · ' || NULLIF(s.note, ''), ''),
+                   'subtitle', replace(s.type, '_', ' ') || COALESCE('   ' || NULLIF(s.note, ''), ''),
                    'amount', s.amount, 'at', s.created_at, 'status', s.type, 'rank', s.rk)
                ORDER BY s.rk DESC, s.created_at DESC)
         FROM (
@@ -356,7 +356,7 @@ BEGIN
                    'kind', 'journal', 'id', s.id, 'ref', 'JE-' || s.no, 'no', s.no,
                    'title', COALESCE(NULLIF(s.memo, ''), 'Journal entry'),
                    'subtitle', COALESCE(replace(s.source_type, '_', ' '), 'manual entry')
-                               || CASE WHEN s.reversed_at IS NOT NULL THEN ' · reversed' ELSE '' END,
+                               || CASE WHEN s.reversed_at IS NOT NULL THEN '   reversed' ELSE '' END,
                    'amount', (SELECT sum(debit) FROM public.acc_lines WHERE entry_id = s.id),
                    'at', s.entry_date, 'rank', s.rk)
                ORDER BY s.rk DESC, s.entry_date DESC)
@@ -375,8 +375,8 @@ BEGIN
         SELECT jsonb_agg(jsonb_build_object(
                    'kind', 'audit', 'id', s.id, 'ref', s.ref_no,
                    'title', COALESCE(NULLIF(s.details->>'label', ''), NULLIF(s.details->>'name', ''), s.action),
-                   'subtitle', s.action || COALESCE(' · ' || NULLIF(s.table_name, ''), '')
-                               || COALESCE(' · by ' || NULLIF(COALESCE(s.details->>'by', s.details->>'staff_name'), ''), ''),
+                   'subtitle', s.action || COALESCE('   ' || NULLIF(s.table_name, ''), '')
+                               || COALESCE('   by ' || NULLIF(COALESCE(s.details->>'by', s.details->>'staff_name'), ''), ''),
                    'at', s.timestamp, 'status', s.action, 'rank', s.rk)
                ORDER BY s.rk DESC, s.timestamp DESC)
         FROM (
@@ -397,7 +397,7 @@ BEGIN
         SELECT jsonb_agg(jsonb_build_object(
                    'kind', 'transfer', 'id', s.id, 'ref', s.reference,
                    'title', s.reference,
-                   'subtitle', replace(s.status, '_', ' ') || COALESCE(' · ' || NULLIF(s.note, ''), ''),
+                   'subtitle', replace(s.status, '_', ' ') || COALESCE('   ' || NULLIF(s.note, ''), ''),
                    'at', s.sent_at, 'status', s.status,
                    'rank', CASE WHEN upper(s.reference) = v_up THEN 100 ELSE 80 END)
                ORDER BY s.sent_at DESC)

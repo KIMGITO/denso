@@ -347,7 +347,7 @@ export default function FinanceView({ embedded, period, reloadKey = 0 }: {
               <section className="bg-app-card rounded-2xl p-4 shadow-xs min-w-0">
                 <div className="flex items-center gap-2 text-sm font-semibold text-app-text">
                   {net < 0 ? <TrendingDown size={16} className="text-red-500" /> : <TrendingUp size={16} className="text-emerald-500" />}
-                  {net < 0 ? 'Loss' : 'Profit'} · {RANGE_LABELS[rangeKey].toLowerCase()}
+                  {net < 0 ? 'Loss' : 'Profit'}   {RANGE_LABELS[rangeKey].toLowerCase()}
                 </div>
                 <p className={`text-3xl font-bold tabular-nums mt-1 break-words ${net < 0 ? 'text-red-600 dark:text-red-400' : 'text-app-text'}`}>{formatKsh(net)}</p>
                 <div className="mt-3">
@@ -357,7 +357,7 @@ export default function FinanceView({ embedded, period, reloadKey = 0 }: {
                     note={[
                       r.sales.vat > 0 ? `Without ${formatKsh(r.sales.vat)} VAT, which goes to KRA` : `${r.sales.count} sales`,
                       r.invoices && r.invoices.income ? `includes ${formatKsh(r.invoices.income)} invoiced${r.invoices.owed > 0 ? `, ${formatKsh(r.invoices.owed)} of it not paid yet` : ''}` : '',
-                    ].filter(Boolean).join(' · ')}
+                    ].filter(Boolean).join('   ')}
                   />
                   <Line label="Cost of the goods sold" value={r.profit.costOfGoods} minus />
                   <Line label="Gross profit" value={r.profit.gross} strong />
@@ -464,8 +464,8 @@ export default function FinanceView({ embedded, period, reloadKey = 0 }: {
                         <span className="min-w-0">
                           <span className="block text-[13px] text-app-text break-words">{e.description || e.category}</span>
                           <span className="block text-[11px] text-app-text-muted break-words">
-                            {e.category} · {when(e.date)} · {e.staffName}
-                            {e.source === 'petty_cash' ? ' · petty cash' : ''}
+                            {e.category}   {when(e.date)}   {e.staffName}
+                            {e.source === 'petty_cash' ? '   petty cash' : ''}
                           </span>
                         </span>
                         <span className="shrink-0 text-[13px] font-medium tabular-nums text-app-text">{formatKsh(e.amount)}</span>
@@ -493,7 +493,7 @@ export default function FinanceView({ embedded, period, reloadKey = 0 }: {
                   <span className="text-[13px] text-app-text min-w-0">
                     Points given out
                     <span className="block text-[11px] text-app-text-muted">
-                      {Object.entries(r.points.earnedBySource).map(([k, v]) => `${EARN_SOURCE[k] || k}: ${Math.round(num(v)).toLocaleString()}`).join(' · ') || 'None in this period'}
+                      {Object.entries(r.points.earnedBySource).map(([k, v]) => `${EARN_SOURCE[k] || k}: ${Math.round(num(v)).toLocaleString()}`).join('   ') || 'None in this period'}
                     </span>
                   </span>
                   <span className="shrink-0 text-[13px] font-medium tabular-nums text-app-text">{Math.round(r.points.earned).toLocaleString()} pts</span>
@@ -513,7 +513,7 @@ export default function FinanceView({ embedded, period, reloadKey = 0 }: {
                             <span className="block text-[13px] text-app-text truncate">{d.name}</span>
                             <span className="block text-[11px] text-app-text-muted">
                               {d.phone}
-                              {age !== null ? ` · oldest ${age === 0 ? 'today' : `${age} days`}` : ''}
+                              {age !== null ? `   oldest ${age === 0 ? 'today' : `${age} days`}` : ''}
                             </span>
                           </span>
                           <span className="shrink-0 text-[13px] font-semibold tabular-nums text-app-text">{formatKsh(d.owed)}</span>
@@ -572,7 +572,7 @@ export default function FinanceView({ embedded, period, reloadKey = 0 }: {
                 <ul className="divide-y divide-app-border">
                   {feedRows.slice(0, feedShown).map((a, i) => {
                     const meta = ACTIVITY[a.kind] || { label: a.kind, sign: 0 };
-                    const who = [a.customer, a.by && `by ${a.by}`].filter(Boolean).join(' · ');
+                    const who = [a.customer, a.by && `by ${a.by}`].filter(Boolean).join('   ');
                     let detail = a.detail || '';
                     if (a.kind === 'credit_sale') {
                       const owed = Math.max(0, a.amount - a.wallet);
@@ -584,11 +584,11 @@ export default function FinanceView({ embedded, period, reloadKey = 0 }: {
                         <span className="min-w-0">
                           <span className="block text-[13px] text-app-text break-words">
                             <span className="font-medium">{meta.label}</span>
-                            {detail ? <span className="text-app-text-muted"> · {detail}</span> : null}
+                            {detail ? <span className="text-app-text-muted">   {detail}</span> : null}
                           </span>
                           <span className="block text-[11px] text-app-text-muted break-words">
                             {when(a.at)}
-                            {who ? ` · ${who}` : ''}
+                            {who ? `   ${who}` : ''}
                           </span>
                         </span>
                         <span className={`shrink-0 text-[13px] font-medium tabular-nums ${meta.sign < 0 ? 'text-red-600 dark:text-red-400' : 'text-app-text'}`}>

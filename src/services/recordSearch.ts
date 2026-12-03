@@ -160,9 +160,9 @@ const qty = (n: number | null | undefined) => {
 
 /** Title, detail line and status chip for a found record: the reference first, then what identifies it. */
 export function describeRecord(hit: RecordHit, money: (n: number) => string): { title: string; subtitle: string; status?: string } {
-  const ref = hit.ref ? `${hit.ref} · ` : '';
+  const ref = hit.ref ? `${hit.ref}   ` : '';
   const amount = hit.amount != null ? money(Number(hit.amount)) : '';
-  const join = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(' · ');
+  const join = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join('   ');
   switch (hit.kind) {
     case 'sale':
       return { title: `Receipt ${ref}${hit.title}`, subtitle: join(when(hit.at), amount, hit.status, hit.subtitle) };

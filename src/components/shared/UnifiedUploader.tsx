@@ -795,8 +795,8 @@ export default function UnifiedUploader({
   const bgDetail = !bgProgress
     ? ""
     : bgProgress.stage === "working"
-      ? `Step 2 of 2 · ${bgProgress.secondsLeft ? `about ${formatSeconds(bgProgress.secondsLeft)} left` : "finishing up"}`
-      : `Step 1 of 2${bgProgress.stage === "downloading" && !bgModelReady ? " · first time only" : ""}`;
+      ? `Step 2 of 2   ${bgProgress.secondsLeft ? `about ${formatSeconds(bgProgress.secondsLeft)} left` : "finishing up"}`
+      : `Step 1 of 2${bgProgress.stage === "downloading" && !bgModelReady ? "   first time only" : ""}`;
 
   const UNSPLASH_PER_PAGE = 24;
 
@@ -995,7 +995,7 @@ export default function UnifiedUploader({
                       {cropOn ? "Position and zoom" : "Check your picture"}
                     </h4>
                     <p className="text-[11px] text-app-text-muted text-center mt-0.5">
-                      {cropOn ? "Drag to move · Pinch or scroll wheel to zoom" : "The whole picture is kept. Switch on cropping below to cut part of it."}
+                      {cropOn ? "Drag to move   Pinch or scroll wheel to zoom" : "The whole picture is kept. Switch on cropping below to cut part of it."}
                     </p>
                   </div>
                   

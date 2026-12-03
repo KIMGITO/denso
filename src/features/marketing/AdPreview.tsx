@@ -62,82 +62,233 @@ export default function AdPreview({ campaign, creatives, media, shopName }: {
   const cta = campaign.cta_label;
 
   const frame = (
-    <div style={{ width: WIDTH[device], fontFamily: 'Poppins, system-ui, sans-serif' }} className="bg-[#fffdf9] text-[#1c1917]">
-      {of('announcement').slice(0, 1).map((c) => (
-        <div key={c.id} style={tone} className="px-4 py-2 text-center text-[13px] font-medium">{c.headline} {cta && <u className="ml-1 font-semibold">{cta}</u>}</div>
-      ))}
+    <div
+      style={{
+        width: WIDTH[device],
+        fontFamily: 'Poppins, system-ui, sans-serif',
+      }}
+      className="bg-[#fffdf9] text-[#1c1917]"
+    >
+      {of('announcement')
+        .slice(0, 1)
+        .map((c) => (
+          <div
+            key={c.id}
+            style={tone}
+            className="px-4 py-2 text-center text-[13px] font-medium"
+          >
+            {c.headline} {cta && <u className="ml-1 font-semibold">{cta}</u>}
+          </div>
+        ))}
       <div className="flex items-center justify-between border-b border-black/10 px-4 py-3">
         <span className="font-bold">{shopName}</span>
-        <span className="text-xs text-black/50">Shop · Cart</span>
+        <span className="text-xs text-black/50">Shop Cart</span>
       </div>
       <div className="space-y-5 p-4">
-        {of('hero').slice(0, 1).map((c) => (
-          <div key={c.id} className="relative overflow-hidden rounded-2xl bg-black/5" style={{ aspectRatio: ratio(c, media, phone) }}>
-            <div className="absolute inset-0"><Picture c={c} media={c.media_id ? media[c.media_id] : undefined} mobile={c.mobile_media_id ? media[c.mobile_media_id] : undefined} phone={phone} /></div>
-            {c.text_position !== 'none' && (c.headline || c.body) && (
-              <div className={`absolute inset-0 flex flex-col justify-end bg-gradient-to-r from-black/65 via-black/30 to-transparent p-5 text-white ${c.text_position === 'center' ? 'items-center text-center' : c.text_position === 'right' ? 'items-end text-right' : ''}`}>
-                {c.headline && <p className={`${phone ? 'text-2xl' : 'text-4xl'} font-bold leading-tight`}>{c.headline}</p>}
-                {c.body && <p className="mt-1 text-sm opacity-90">{c.body}</p>}
-                {(c.cta_label || cta) && <span className="mt-3 inline-block rounded-full bg-white px-4 py-2 text-sm font-semibold text-black">{c.cta_label || cta}</span>}
+        {of('hero')
+          .slice(0, 1)
+          .map((c) => (
+            <div
+              key={c.id}
+              className="relative overflow-hidden rounded-2xl bg-black/5"
+              style={{ aspectRatio: ratio(c, media, phone) }}
+            >
+              <div className="absolute inset-0">
+                <Picture
+                  c={c}
+                  media={c.media_id ? media[c.media_id] : undefined}
+                  mobile={
+                    c.mobile_media_id ? media[c.mobile_media_id] : undefined
+                  }
+                  phone={phone}
+                />
               </div>
-            )}
-          </div>
-        ))}
-        {of('category').slice(0, 1).map((c) => (
-          <div key={c.id} className="overflow-hidden rounded-xl" style={{ aspectRatio: ratio(c, media, phone) }}>
-            <Picture c={c} media={c.media_id ? media[c.media_id] : undefined} mobile={c.mobile_media_id ? media[c.mobile_media_id] : undefined} phone={phone} />
-          </div>
-        ))}
-        {of('card').length > 0 && (
-          <div className={`grid gap-3 ${phone ? 'grid-cols-2' : 'grid-cols-3'}`}>
-            {of('card').slice(0, 3).map((c) => (
-              <div key={c.id}>
-                <div className="relative overflow-hidden rounded-xl bg-black/5" style={{ aspectRatio: String(FORMATS[c.format].ratio) }}>
-                  <div className="absolute inset-0"><Picture c={c} media={c.media_id ? media[c.media_id] : undefined} phone={false} /></div>
-                  {campaign.discount_label && <span style={tone} className="absolute left-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-semibold">{campaign.discount_label}</span>}
+              {c.text_position !== 'none' && (c.headline || c.body) && (
+                <div
+                  className={`absolute inset-0 flex flex-col justify-end bg-gradient-to-r from-black/65 via-black/30 to-transparent p-5 text-white ${
+                    c.text_position === 'center'
+                      ? 'items-center text-center'
+                      : c.text_position === 'right'
+                      ? 'items-end text-right'
+                      : ''
+                  }`}
+                >
+                  {c.headline && (
+                    <p
+                      className={`${
+                        phone ? 'text-2xl' : 'text-4xl'
+                      } font-bold leading-tight`}
+                    >
+                      {c.headline}
+                    </p>
+                  )}
+                  {c.body && (
+                    <p className="mt-1 text-sm opacity-90">{c.body}</p>
+                  )}
+                  {(c.cta_label || cta) && (
+                    <span className="mt-3 inline-block rounded-full bg-white px-4 py-2 text-sm font-semibold text-black">
+                      {c.cta_label || cta}
+                    </span>
+                  )}
                 </div>
-                {c.headline && <p className="mt-1 text-sm font-semibold">{c.headline}</p>}
-              </div>
-            ))}
+              )}
+            </div>
+          ))}
+        {of('category')
+          .slice(0, 1)
+          .map((c) => (
+            <div
+              key={c.id}
+              className="overflow-hidden rounded-xl"
+              style={{ aspectRatio: ratio(c, media, phone) }}
+            >
+              <Picture
+                c={c}
+                media={c.media_id ? media[c.media_id] : undefined}
+                mobile={
+                  c.mobile_media_id ? media[c.mobile_media_id] : undefined
+                }
+                phone={phone}
+              />
+            </div>
+          ))}
+        {of('card').length > 0 && (
+          <div
+            className={`grid gap-3 ${phone ? 'grid-cols-2' : 'grid-cols-3'}`}
+          >
+            {of('card')
+              .slice(0, 3)
+              .map((c) => (
+                <div key={c.id}>
+                  <div
+                    className="relative overflow-hidden rounded-xl bg-black/5"
+                    style={{ aspectRatio: String(FORMATS[c.format].ratio) }}
+                  >
+                    <div className="absolute inset-0">
+                      <Picture
+                        c={c}
+                        media={c.media_id ? media[c.media_id] : undefined}
+                        phone={false}
+                      />
+                    </div>
+                    {campaign.discount_label && (
+                      <span
+                        style={tone}
+                        className="absolute left-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                      >
+                        {campaign.discount_label}
+                      </span>
+                    )}
+                  </div>
+                  {c.headline && (
+                    <p className="mt-1 text-sm font-semibold">{c.headline}</p>
+                  )}
+                </div>
+              ))}
           </div>
         )}
-        {of('video').slice(0, 1).map((c) => (
-          <div key={c.id} className={c.format === 'video_9x16' ? 'max-w-[280px]' : ''}>
-            <div className="relative overflow-hidden rounded-2xl bg-black" style={{ aspectRatio: String(FORMATS[c.format].ratio) }}>
-              {c.poster_media_id && media[c.poster_media_id] && <img src={media[c.poster_media_id].url} alt="" className="absolute inset-0 h-full w-full object-cover" />}
-              <span className="absolute left-1/2 top-1/2 grid size-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-black"><Play size={22} /></span>
+        {of('video')
+          .slice(0, 1)
+          .map((c) => (
+            <div
+              key={c.id}
+              className={c.format === 'video_9x16' ? 'max-w-[280px]' : ''}
+            >
+              <div
+                className="relative overflow-hidden rounded-2xl bg-black"
+                style={{ aspectRatio: String(FORMATS[c.format].ratio) }}
+              >
+                {c.poster_media_id && media[c.poster_media_id] && (
+                  <img
+                    src={media[c.poster_media_id].url}
+                    alt=""
+                    className="absolute inset-0 h-full w-full object-cover"
+                  />
+                )}
+                <span className="absolute left-1/2 top-1/2 grid size-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-black">
+                  <Play size={22} />
+                </span>
+              </div>
+              {c.headline && <p className="mt-2 font-semibold">{c.headline}</p>}
             </div>
-            {c.headline && <p className="mt-2 font-semibold">{c.headline}</p>}
-          </div>
-        ))}
-        {of('product').slice(0, 1).map((c) => (
-          <div key={c.id} style={tone} className="flex items-center gap-3 rounded-xl p-3">
-            {c.media_id && media[c.media_id] && <div className="w-16 overflow-hidden rounded-lg" style={{ aspectRatio: String(FORMATS[c.format].ratio ?? 1) }}><Picture c={c} media={media[c.media_id]} phone={false} /></div>}
-            <div>
-              {campaign.discount_label && <p className="text-[11px] font-semibold uppercase opacity-90">{campaign.discount_label}</p>}
-              <p className="text-sm font-semibold">{c.headline || campaign.name}</p>
+          ))}
+        {of('product')
+          .slice(0, 1)
+          .map((c) => (
+            <div
+              key={c.id}
+              style={tone}
+              className="flex items-center gap-3 rounded-xl p-3"
+            >
+              {c.media_id && media[c.media_id] && (
+                <div
+                  className="w-16 overflow-hidden rounded-lg"
+                  style={{ aspectRatio: String(FORMATS[c.format].ratio ?? 1) }}
+                >
+                  <Picture c={c} media={media[c.media_id]} phone={false} />
+                </div>
+              )}
+              <div>
+                {campaign.discount_label && (
+                  <p className="text-[11px] font-semibold uppercase opacity-90">
+                    {campaign.discount_label}
+                  </p>
+                )}
+                <p className="text-sm font-semibold">
+                  {c.headline || campaign.name}
+                </p>
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
         {of('landing').length > 0 && placement === 'landing' && (
-          <p className="text-sm text-black/60">The campaign page shows its banner, words, products, video and other pictures in that order.</p>
+          <p className="text-sm text-black/60">
+            The campaign page shows its banner, words, products, video and other
+            pictures in that order.
+          </p>
         )}
         <div className="grid grid-cols-2 gap-3 opacity-40" aria-hidden>
-          {[1, 2].map((i) => <div key={i} className="aspect-square rounded-xl bg-black/10" />)}
+          {[1, 2].map((i) => (
+            <div key={i} className="aspect-square rounded-xl bg-black/10" />
+          ))}
         </div>
       </div>
-      {of('popup').slice(0, 1).map((c) => (
-        <div key={c.id} className="absolute inset-0 grid place-items-center bg-black/50 p-4">
-          <div className="w-full max-w-[340px] overflow-hidden rounded-2xl bg-white shadow-2xl">
-            {c.media_id && media[c.media_id] && <div style={{ aspectRatio: String(FORMATS[c.format].ratio ?? 1) }}><Picture c={c} media={media[c.media_id]} phone={false} /></div>}
-            <div className="p-4">
-              {c.headline && <p className="text-lg font-bold">{c.headline}</p>}
-              {c.body && <p className="mt-1 text-sm text-black/60">{c.body}</p>}
-              <div className="mt-3 flex gap-2"><span style={tone} className="flex-1 rounded-full px-3 py-2 text-center text-sm font-semibold">{c.cta_label || cta || 'Shop now'}</span><span className="rounded-full border px-3 py-2 text-sm">Not now</span></div>
+      {of('popup')
+        .slice(0, 1)
+        .map((c) => (
+          <div
+            key={c.id}
+            className="absolute inset-0 grid place-items-center bg-black/50 p-4"
+          >
+            <div className="w-full max-w-[340px] overflow-hidden rounded-2xl bg-white shadow-2xl">
+              {c.media_id && media[c.media_id] && (
+                <div
+                  style={{ aspectRatio: String(FORMATS[c.format].ratio ?? 1) }}
+                >
+                  <Picture c={c} media={media[c.media_id]} phone={false} />
+                </div>
+              )}
+              <div className="p-4">
+                {c.headline && (
+                  <p className="text-lg font-bold">{c.headline}</p>
+                )}
+                {c.body && (
+                  <p className="mt-1 text-sm text-black/60">{c.body}</p>
+                )}
+                <div className="mt-3 flex gap-2">
+                  <span
+                    style={tone}
+                    className="flex-1 rounded-full px-3 py-2 text-center text-sm font-semibold"
+                  >
+                    {c.cta_label || cta || 'Shop now'}
+                  </span>
+                  <span className="rounded-full border px-3 py-2 text-sm">
+                    Not now
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      ))}
+        ))}
     </div>
   );
 

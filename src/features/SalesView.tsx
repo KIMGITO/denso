@@ -223,8 +223,8 @@ export default function SalesView() {
         searchId={`sale-${tx.id}`}
         onClick={() => handleSelectTx(tx)}
         // Hold a sale to see everything in it without opening the receipt.
-        title={`${formatReceiptNumber(tx.id)} · ${formatCurrency(tx.finalTotal)}`}
-        subtitle={`${new Date(tx.timestamp).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} · ${getPaymentMethodLabel(tx.paymentMethod)} · by ${titleCase(tx.staffName)}`}
+        title={`${formatReceiptNumber(tx.id)}   ${formatCurrency(tx.finalTotal)}`}
+        subtitle={`${new Date(tx.timestamp).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}   ${getPaymentMethodLabel(tx.paymentMethod)}   by ${titleCase(tx.staffName)}`}
         details={
           <div className="space-y-1.5">
             {tx.customerName && <p className="text-xs text-app-text-muted">Customer: <span className="text-app-text font-medium">{titleCase(tx.customerName)}</span></p>}
@@ -289,13 +289,13 @@ export default function SalesView() {
           )}
           <div className="flex items-center gap-2 text-[10px] text-app-text-muted mt-0.5 font-semibold">
             <span className="text-amber-600 dark:text-amber-400 font-bold">{formatCurrency(tx.finalTotal)}</span>
-            <span>·</span>
+            <span> </span>
             <span>{unitSummary || `${itemQty} items`}</span>
-            <span>·</span>
+            <span> </span>
             <span>{getPaymentMethodLabel(tx.paymentMethod)}</span>
             {tx.customerName && (
               <>
-                <span>·</span>
+                <span> </span>
                 <span className="text-amber-500 font-bold truncate max-w-[100px]">
                   {titleCase(tx.customerName)}
                 </span>
@@ -448,7 +448,7 @@ function SaleEditsSheet({ sale, entries, onClose }: { sale: Transaction; entries
               <li key={e.id} className="rounded-2xl border border-app-border p-3">
                 <p className="text-xs font-semibold text-app-text">{describeAction(e)}</p>
                 <p className="text-[11px] text-app-text-muted">
-                  {e.by || "Someone"} · {new Date(e.at).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" })}
+                  {e.by || "Someone"}   {new Date(e.at).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" })}
                 </p>
                 {describeChanges(e.changes).length > 0 && (
                   <ul className="mt-2 space-y-1">

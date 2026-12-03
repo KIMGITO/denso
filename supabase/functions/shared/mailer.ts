@@ -22,7 +22,7 @@ const MAILBOX_GROUPS: Readonly<Record<string, ReadonlyArray<string>>> = {
   payments: ["payment_received", "payment_failed", "sale_receipt", "debt_payment_received", "debt_reminder", "supplier_payment_sent"],
   billing: ["quote_sent", "sales_invoice_sent", "debt_invoice_sent", "credit_note_sent", "customer_statement", "subscription_payment_received",
             "subscription_plan_changed", "subscription_renewal_reminder", "subscription_expired", "trial_ending", "subscription_suspended",
-            "subscription_reactivated"],
+            "subscription_reactivated", "company_deletion_scheduled", "company_deletion_reminder", "company_restored", "company_deleted"],
   purchasing: ["purchase_order", "purchase_approval_requested", "purchase_approved", "purchase_rejected"],
   alerts: ["low_stock_digest", "unclaimed_payments_digest"],
   feedback: ["review_request"],
@@ -182,10 +182,10 @@ export async function sendMail(msg: MailMessage): Promise<MailResult> {
       });
       const json = await res.json().catch(() => ({}));
       if (res.ok) return { ok: true, id: json.id };
-      lastError = `Resend ${res.status}: ${json.message || json.name || "error"}`;
+      lastError = `Email service ${res.status}: ${json.message || json.name || "error"}`;
       console.warn("[mailer] Resend refused:", lastError);
     } catch (err) {
-      lastError = `Resend: ${(err as Error).message}`;
+      lastError = `Email service: ${(err as Error).message}`;
       console.warn("[mailer] Resend transport error:", lastError);
     }
   }

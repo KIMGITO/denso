@@ -17,8 +17,8 @@
 # Optional: APP_URL / WEBSITE_URL (live address to check; default the workers.dev one),
 # SKIP_BUILD=1 (use what is already built), APP_VERSION (shown in About).
 #
-# Exit codes: 0 live · 1 failed before the switch (nothing changed) · 2 failed after the
-# switch and rolled back to blue · 3 rollback failed too (act now).
+# Exit codes: 0 live   1 failed before the switch (nothing changed)   2 failed after the
+# switch and rolled back to blue   3 rollback failed too (act now).
 # In GitHub Actions the steps' results also go to $GITHUB_OUTPUT.
 
 set -uo pipefail

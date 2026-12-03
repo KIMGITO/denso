@@ -32,7 +32,7 @@ export default function TillInbox({ customers, canAssign }: { customers: Custome
   const items = useMemo(() => customers.map((c) => ({
     id: c.id,
     label: c.name,
-    sublabel: [c.accountNumber && `Acc ${c.accountNumber}`, c.phone, Number(c.debtBalance || 0) > 0 && `owes ${formatCurrency(Number(c.debtBalance))}`].filter(Boolean).join(' · '),
+    sublabel: [c.accountNumber && `Acc ${c.accountNumber}`, c.phone, Number(c.debtBalance || 0) > 0 && `owes ${formatCurrency(Number(c.debtBalance))}`].filter(Boolean).join('   '),
   })), [customers]);
 
   const waiting = rows.filter((p) => p.status === 'unclaimed' || p.status === 'partial' || p.status === 'under_review');
@@ -77,8 +77,8 @@ export default function TillInbox({ customers, canAssign }: { customers: Custome
               <div className="min-w-0">
                 <div className="text-lg font-semibold text-app-text tabular-nums">{formatCurrency(p.amount)}</div>
                 <div className="text-sm text-app-text truncate">{p.payerName || 'Unknown sender'}</div>
-                <div className="text-xs text-app-text-muted truncate">{[p.msisdn, when(p.transTime)].filter(Boolean).join(' · ')}</div>
-                <div className="text-xs text-app-text-muted font-mono truncate">{p.transId}{p.billRef ? ` · ${p.billRef}` : ''}</div>
+                <div className="text-xs text-app-text-muted truncate">{[p.msisdn, when(p.transTime)].filter(Boolean).join('   ')}</div>
+                <div className="text-xs text-app-text-muted font-mono truncate">{p.transId}{p.billRef ? `   ${p.billRef}` : ''}</div>
               </div>
               {canAssign && (
                 <button type="button" onClick={() => { setOpenId(p.id); setCustomerId(''); setNote(''); }}
@@ -100,7 +100,7 @@ export default function TillInbox({ customers, canAssign }: { customers: Custome
                 <span className="min-w-0">
                   <span className="font-semibold text-app-text">{formatCurrency(p.amount)}</span>
                   <span className="block text-xs text-app-text-muted truncate">
-                    {p.payerName || p.msisdn || 'Unknown'} · {p.status === 'matched_sale' ? (p.note || 'Rung up as a sale') : `Ignored: ${p.note || ''}`}
+                    {p.payerName || p.msisdn || 'Unknown'}   {p.status === 'matched_sale' ? (p.note || 'Rung up as a sale') : `Ignored: ${p.note || ''}`}
                   </span>
                 </span>
                 {canAssign && (
@@ -115,7 +115,7 @@ export default function TillInbox({ customers, canAssign }: { customers: Custome
       )}
 
       {open && (
-        <FormSheet title={`${formatCurrency(open.amount)} from ${open.payerName || open.msisdn || 'unknown'}`} subtitle={`${open.transId} · ${when(open.transTime)}`} onClose={() => setOpenId(null)}>
+        <FormSheet title={`${formatCurrency(open.amount)} from ${open.payerName || open.msisdn || 'unknown'}`} subtitle={`${open.transId}   ${when(open.transTime)}`} onClose={() => setOpenId(null)}>
           <div className="flex flex-col gap-2">
             <span className="text-xs font-semibold text-app-text-muted">A customer's payment (pays their debt first, then their wallet)</span>
             <SearchableDropdown items={items} selectedValue={customerId} onChange={setCustomerId} placeholder="Choose the customer" searchPlaceholder="Name, phone or account number" />

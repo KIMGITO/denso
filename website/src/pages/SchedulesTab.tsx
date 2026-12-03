@@ -13,7 +13,7 @@ const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const WEEK = [1, 2, 3, 4, 5, 6, 0]; // shown Monday first
 const qty = (n: number) => qtyNumber(n);
 
-/** "Mon–Fri 10", "Sat 10", "Mon–Tue 20 · Wed–Thu 23 · Fri 19". */
+/** "Mon–Fri 10", "Sat 10", "Mon–Tue 20   Wed–Thu 23   Fri 19". */
 function weekText(dayQty: number[], unit = '') {
   const qs = WEEK.map((d) => dayQty[d] || 0);
   if (qs.every((q) => q === 0)) return 'Stop';
@@ -27,7 +27,7 @@ function weekText(dayQty: number[], unit = '') {
     parts.push(`${i === j ? DAYS[WEEK[i]] : `${DAYS[WEEK[i]]}–${DAYS[WEEK[j]]}`} ${qty(qs[i])}`);
     i = j + 1;
   }
-  return parts.join(' · ') + u;
+  return parts.join('   ') + u;
 }
 
 const STATUS: Record<RegularOrder['status'], string> = {
@@ -195,43 +195,99 @@ export default function SchedulesTab() {
 
   return (
     <div className="max-w-2xl space-y-4">
-      <p className="text-muted">Get the same products on fixed days, with a different amount each day if you like. The shop confirms each order and change.</p>
+      <p className="text-muted">
+        Get the same products on fixed days, with a different amount each day if
+        you like. The shop confirms each order and change.
+      </p>
       <ErrorText>{error}</ErrorText>
       <button
-        onClick={() => setEditing({ id: null, productId: '', dayQty: ['', '', '', '', '', '', ''], fulfilment: settings.deliveryEnabled ? 'delivery' : 'pickup', address: defaultAddress, note: '' })}
+        onClick={() =>
+          setEditing({
+            id: null,
+            productId: '',
+            dayQty: ['', '', '', '', '', '', ''],
+            fulfilment: settings.deliveryEnabled ? 'delivery' : 'pickup',
+            address: defaultAddress,
+            note: '',
+          })
+        }
         className={`${primaryButton} w-full sm:w-auto`}
       >
         <Plus size={18} aria-hidden /> New regular order
       </button>
 
       {data.orders.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-line p-8 text-center text-muted">You don't have any regular orders yet.</p>
+        <p className="rounded-xl border border-dashed border-line p-8 text-center text-muted">
+          You don't have any regular orders yet.
+        </p>
       ) : (
         <ul className="space-y-3">
           {data.orders.map((o) => (
             <li key={o.id} className={`${cardClass} p-4`}>
               <div className="flex items-start gap-3">
-                <CalendarClock className="mt-0.5 shrink-0 text-brand-deep" aria-hidden />
+                <CalendarClock
+                  className="mt-0.5 shrink-0 text-brand-deep"
+                  aria-hidden
+                />
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{o.productName}</p>
-                  <p className="mt-1 text-muted">{weekText(o.dayQty, o.unit)} · {o.fulfilment === 'delivery' ? 'Delivery' : 'Pickup'}</p>
-                  <p className="mt-1 text-sm text-muted">{STATUS[o.status]}{o.decisionNote ? `: ${o.decisionNote}` : ''}</p>
+                  <p className="mt-1 text-muted">
+                    {weekText(o.dayQty, o.unit)}{' '}
+                    {o.fulfilment === 'delivery' ? 'Delivery' : 'Pickup'}
+                  </p>
+                  <p className="mt-1 text-sm text-muted">
+                    {STATUS[o.status]}
+                    {o.decisionNote ? `: ${o.decisionNote}` : ''}
+                  </p>
                   {o.pendingDayQty && (
-                    <p className="mt-1 text-sm font-medium text-brand-deep">Change sent, waiting for the shop: {weekText(o.pendingDayQty, o.unit)}</p>
+                    <p className="mt-1 text-sm font-medium text-brand-deep">
+                      Change sent, waiting for the shop:{' '}
+                      {weekText(o.pendingDayQty, o.unit)}
+                    </p>
                   )}
                 </div>
               </div>
               <div className="mt-3 pill-row gap-2">
                 {o.status !== 'declined' && o.status !== 'ended' && (
-                  <button onClick={() => setEditing(toDraft(o))} className={secondaryButton}><Pencil size={16} aria-hidden /> Change</button>
+                  <button
+                    onClick={() => setEditing(toDraft(o))}
+                    className={secondaryButton}
+                  >
+                    <Pencil size={16} aria-hidden /> Change
+                  </button>
                 )}
-                {(o.pendingDayQty || o.status === 'requested' || o.status === 'declined' || o.status === 'ended') && (
-                  <button onClick={() => act(() => withdrawRegularOrderRequest(o.id))} className={secondaryButton}>
-                    <Undo2 size={16} aria-hidden /> {o.pendingDayQty ? 'Take back change' : o.status === 'requested' ? 'Cancel request' : 'Remove'}
+                {(o.pendingDayQty ||
+                  o.status === 'requested' ||
+                  o.status === 'declined' ||
+                  o.status === 'ended') && (
+                  <button
+                    onClick={() => act(() => withdrawRegularOrderRequest(o.id))}
+                    className={secondaryButton}
+                  >
+                    <Undo2 size={16} aria-hidden />{' '}
+                    {o.pendingDayQty
+                      ? 'Take back change'
+                      : o.status === 'requested'
+                      ? 'Cancel request'
+                      : 'Remove'}
                   </button>
                 )}
                 {o.status === 'active' && !o.pendingDayQty && (
-                  <button onClick={() => act(() => requestRegularOrder({ id: o.id, productId: null, dayQty: [0, 0, 0, 0, 0, 0, 0], fulfilment: o.fulfilment, address: o.address ?? defaultAddress, note: '' }))} className={secondaryButton}>
+                  <button
+                    onClick={() =>
+                      act(() =>
+                        requestRegularOrder({
+                          id: o.id,
+                          productId: null,
+                          dayQty: [0, 0, 0, 0, 0, 0, 0],
+                          fulfilment: o.fulfilment,
+                          address: o.address ?? defaultAddress,
+                          note: '',
+                        }),
+                      )
+                    }
+                    className={secondaryButton}
+                  >
                     Ask to stop
                   </button>
                 )}
@@ -245,17 +301,36 @@ export default function SchedulesTab() {
         <section className={`${cardClass} p-4`}>
           <h3 className="font-semibold">Coming days</h3>
           <ul className="mt-2 space-y-2">
-            {[...new Map([...upcoming, ...news].map((d) => [`${d.orderId}:${d.day}`, d])).values()]
+            {[
+              ...new Map(
+                [...upcoming, ...news].map((d) => [`${d.orderId}:${d.day}`, d]),
+              ).values(),
+            ]
               .sort((a, b) => a.day.localeCompare(b.day))
               .map((d) => {
                 const o = nameOf(d.orderId);
                 return (
                   <li key={`${d.orderId}:${d.day}`} className="text-sm">
-                    <span className="font-medium">{dayName(d.day, data.today)}:</span>{' '}
-                    {o?.productName} {d.state === 'skipped' || d.state === 'paused' ? <span className="text-muted">({d.state === 'paused' ? 'paused' : 'not coming'})</span> : `${qty(d.quantity)} ${o?.unit ?? ''}`}
-                    {d.state === 'delivered' && <span className="text-muted"> (delivered)</span>}
-                    {d.state === 'changed' && <span className="text-muted"> (changed by the shop)</span>}
-                    {d.message && <span className="block text-muted">“{d.message}”</span>}
+                    <span className="font-medium">
+                      {dayName(d.day, data.today)}:
+                    </span>{' '}
+                    {o?.productName}{' '}
+                    {d.state === 'skipped' || d.state === 'paused' ? (
+                      <span className="text-muted">
+                        ({d.state === 'paused' ? 'paused' : 'not coming'})
+                      </span>
+                    ) : (
+                      `${qty(d.quantity)} ${o?.unit ?? ''}`
+                    )}
+                    {d.state === 'delivered' && (
+                      <span className="text-muted"> (delivered)</span>
+                    )}
+                    {d.state === 'changed' && (
+                      <span className="text-muted"> (changed by the shop)</span>
+                    )}
+                    {d.message && (
+                      <span className="block text-muted">“{d.message}”</span>
+                    )}
                   </li>
                 );
               })}

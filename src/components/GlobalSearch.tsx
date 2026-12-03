@@ -219,8 +219,8 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
           const customer = customers.find((c) => c.id === r.customer_id);
           return {
             id: `invoice-${r.id}`,
-            title: `Invoice ${r.invoice_no}${customer ? ` · ${customer.name}` : ""}`,
-            subtitle: `Issued ${String(r.issued_at || "").slice(0, 10).split("-").reverse().join("/")} · Balance due ${formatInvoiceMoney(Number(r.balance_due) || 0, "KSh")} · Opens on the customer's invoices`,
+            title: `Invoice ${r.invoice_no}${customer ? `   ${customer.name}` : ""}`,
+            subtitle: `Issued ${String(r.issued_at || "").slice(0, 10).split("-").reverse().join("/")}   Balance due ${formatInvoiceMoney(Number(r.balance_due) || 0, "KSh")}   Opens on the customer's invoices`,
             category: "Invoices",
             relevance: String(r.invoice_no).toLowerCase() === exact ? 115 : 95,
             action: () => {
@@ -405,8 +405,8 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
         if (score > 0) {
           matched.push({
             id: `shortcut-${sc.id}`,
-            title: `${sc.action}  ·  ${sc.keys}`,
-            subtitle: `Keyboard shortcut · ${scopeLabel(sc.scope)}`,
+            title: `${sc.action}     ${sc.keys}`,
+            subtitle: `Keyboard shortcut   ${scopeLabel(sc.scope)}`,
             category: "Keyboard Shortcuts",
             businessName: activeBizName,
             relevance: score,
@@ -448,7 +448,7 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
         matched.push({
           id: `prod-${p.id}`,
           title: p.name,
-          subtitle: `${p.category} · Stock: ${p.stock} ${p.unit} · SKU: ${p.sku} · Cost: ${formatCurrency(p.cost)} · Price: ${formatCurrency(p.price)}`,
+          subtitle: `${p.category}   Stock: ${p.stock} ${p.unit}   SKU: ${p.sku}   Cost: ${formatCurrency(p.cost)}   Price: ${formatCurrency(p.price)}`,
           category: "Products",
           businessName: activeBizName,
           relevance: score + (matchSku > 0 ? 15 : 0),
@@ -520,7 +520,7 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
         matched.push({
           id: `adj-${adj.id}`,
           title: `Adjustment: ${adj.productName}`,
-          subtitle: `Change: ${adj.quantityAdjusted > 0 ? "+" : ""}${adj.quantityAdjusted} · Type: ${adj.type} · Reason: ${adj.reason} · By: ${adj.staffName}`,
+          subtitle: `Change: ${adj.quantityAdjusted > 0 ? "+" : ""}${adj.quantityAdjusted}   Type: ${adj.type}   Reason: ${adj.reason}   By: ${adj.staffName}`,
           category: "Inventory Transactions",
           businessName: activeBizName,
           relevance: score,
@@ -543,7 +543,7 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
         matched.push({
           id: `stock-ref-${code}`,
           title: `Stock moved by receipt ${ref}`,
-          subtitle: moved.slice(0, 3).map((a) => `${a.productName} ${a.quantityAdjusted > 0 ? "+" : ""}${a.quantityAdjusted}`).join(" · ") + (moved.length > 3 ? ` · and ${moved.length - 3} more` : ""),
+          subtitle: moved.slice(0, 3).map((a) => `${a.productName} ${a.quantityAdjusted > 0 ? "+" : ""}${a.quantityAdjusted}`).join("   ") + (moved.length > 3 ? `   and ${moved.length - 3} more` : ""),
           category: "Stock History",
           businessName: activeBizName,
           relevance: 90,
@@ -568,7 +568,7 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
         matched.push({
           id: `cust-${c.id}`,
           title: c.name,
-          subtitle: `${c.accountNumber ? `Account ${c.accountNumber} · ` : ""}${c.tier} Tier · Points: ${c.loyaltyPoints} · Phone: ${c.phone} · Owes: ${formatCurrency(c.debtBalance || 0)}`,
+          subtitle: `${c.accountNumber ? `Account ${c.accountNumber}   ` : ""}${c.tier} Tier   Points: ${c.loyaltyPoints}   Phone: ${c.phone}   Owes: ${formatCurrency(c.debtBalance || 0)}`,
           category: "Customers",
           businessName: activeBizName,
           relevance: score + 10,
@@ -591,7 +591,7 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
         matched.push({
           id: `sup-${s.id}`,
           title: s.name,
-          subtitle: `${s.company ? `${s.company} · ` : ""}Supplies: ${s.product_supplied || "—"} · ${s.phone}`,
+          subtitle: `${s.company ? `${s.company}   ` : ""}Supplies: ${s.product_supplied || "—"}   ${s.phone}`,
           category: "Suppliers",
           businessName: activeBizName,
           relevance: score,
@@ -616,8 +616,8 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
       if (score > 0) {
         matched.push({
           id: `sale-${t.id}`,
-          title: `Receipt ${receipt}${t.customerName ? ` · ${t.customerName}` : ""}`,
-          subtitle: `${new Date(t.timestamp).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" })} · ${formatCurrency(t.finalTotal)} · ${t.paymentMethod} · By ${t.staffName}`,
+          title: `Receipt ${receipt}${t.customerName ? `   ${t.customerName}` : ""}`,
+          subtitle: `${new Date(t.timestamp).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" })}   ${formatCurrency(t.finalTotal)}   ${t.paymentMethod}   By ${t.staffName}`,
           category: "Sales",
           businessName: activeBizName,
           status: t.status,
@@ -640,7 +640,7 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
           matched.push({
             id: `sale-item-${t.id}-${index}`,
             title: `Item: ${item.product.name} (receipt ${formatReceiptNumber(t.id)})`,
-            subtitle: `Sold: ${item.quantity} · Discount: ${item.discountPercentage}% · Total: ${formatCurrency(item.product.price * item.quantity)}`,
+            subtitle: `Sold: ${item.quantity}   Discount: ${item.discountPercentage}%   Total: ${formatCurrency(item.product.price * item.quantity)}`,
             category: "Sale Items",
             businessName: activeBizName,
             relevance: score,
@@ -662,8 +662,8 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
       if (score > 0) {
         matched.push({
           id: `pur-${p.id}`,
-          title: `Purchase ${ref} · ${p.supplierName}`,
-          subtitle: `${new Date(p.date).toLocaleDateString()} · ${formatCurrency(p.total)} · ${p.status === "Pending" ? "Draft" : p.status} · ${p.lines.length} items`,
+          title: `Purchase ${ref}   ${p.supplierName}`,
+          subtitle: `${new Date(p.date).toLocaleDateString()}   ${formatCurrency(p.total)}   ${p.status === "Pending" ? "Draft" : p.status}   ${p.lines.length} items`,
           category: "Purchases",
           businessName: activeBizName,
           status: p.status,
@@ -686,7 +686,7 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
           matched.push({
             id: `pur-item-${p.id}-${idx}`,
             title: `Item: ${item.name} (purchase ${purchaseRef(p)} from ${p.supplierName})`,
-            subtitle: `Ordered: ${item.quantity} ${item.unit} · ${formatCurrency(item.price)} each · ${formatCurrency(item.quantity * item.price)}`,
+            subtitle: `Ordered: ${item.quantity} ${item.unit}   ${formatCurrency(item.price)} each   ${formatCurrency(item.quantity * item.price)}`,
             category: "Purchase Items",
             businessName: activeBizName,
             relevance: score,
@@ -710,9 +710,9 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
       if (score > 0) {
         matched.push({
           id: `batch-${b.id}`,
-          title: `Production batch: ${b.recipeName}${b.referenceNumber ? ` · Ref ${b.referenceNumber}` : ""}`,
+          title: `Production batch: ${b.recipeName}${b.referenceNumber ? `   Ref ${b.referenceNumber}` : ""}`,
           spot: { text: b.recipeName },
-          subtitle: `${b.quantityProduced} ${b.unit} · By ${b.staffName} · ${b.status}`,
+          subtitle: `${b.quantityProduced} ${b.unit}   By ${b.staffName}   ${b.status}`,
           category: "Production Batches",
           businessName: activeBizName,
           status: b.status,
@@ -738,7 +738,7 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
         matched.push({
           id: `worker-${e.id}`,
           title: e.name,
-          subtitle: `${e.role} · ${e.email} · ${e.phone}`,
+          subtitle: `${e.role}   ${e.email}   ${e.phone}`,
           category: "Team Members",
           businessName: activeBizName,
           relevance: score + 10,
@@ -761,7 +761,7 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
         matched.push({
           id: `user-${u.id}`,
           title: u.name,
-          subtitle: `${u.email}${u.isVerified ? "" : " · email not verified"}`,
+          subtitle: `${u.email}${u.isVerified ? "" : "   email not verified"}`,
           category: "Users",
           businessName: activeBizName,
           status: u.isVerified ? "Verified" : "Pending",
@@ -787,7 +787,7 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
           id: `invitation-${inv.id}`,
           title: `Invitation for ${inv.name}`,
           spot: { text: `${inv.name}'s invitation` },
-          subtitle: `Role: ${inv.role} · Sent to: ${inv.email} · Status: ${inv.status} · Expires: ${new Date(inv.expiresAt).toLocaleDateString()}`,
+          subtitle: `Role: ${inv.role}   Sent to: ${inv.email}   Status: ${inv.status}   Expires: ${new Date(inv.expiresAt).toLocaleDateString()}`,
           category: "Invitations",
           businessName: activeBizName,
           status: inv.status,
@@ -812,7 +812,7 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
         matched.push({
           id: `role-${roleKey}`,
           title: `Role: ${r.name}`,
-          subtitle: `${r.description} · ${r.permissions.length} permissions`,
+          subtitle: `${r.description}   ${r.permissions.length} permissions`,
           category: "Roles",
           businessName: activeBizName,
           relevance: score,
@@ -835,7 +835,7 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
         matched.push({
           id: `perm-${p.code}`,
           title: p.description || p.code,
-          subtitle: `Permission · ${p.category}`,
+          subtitle: `Permission   ${p.category}`,
           category: "Permissions",
           businessName: activeBizName,
           relevance: score,
@@ -860,7 +860,7 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
           id: `notif-${n.id}`,
           title: `Alert: ${n.title || "System"}`,
           spot: { text: n.title || n.message },
-          subtitle: `"${n.message.slice(0, 75)}..." · Time: ${new Date(n.created_at).toLocaleTimeString()}`,
+          subtitle: `"${n.message.slice(0, 75)}..."   Time: ${new Date(n.created_at).toLocaleTimeString()}`,
           category: "Notifications",
           businessName: activeBizName,
           relevance: score,
@@ -881,7 +881,7 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
         matched.push({
           id: `audit-${log.id}`,
           title: `${action}${log.label ? `: ${log.label}` : ""}`,
-          subtitle: `${log.by ? `By ${log.by} · ` : ""}${new Date(log.at).toLocaleString()}`,
+          subtitle: `${log.by ? `By ${log.by}   ` : ""}${new Date(log.at).toLocaleString()}`,
           category: "Audit Logs",
           businessName: activeBizName,
           relevance: score,
@@ -935,7 +935,7 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
           id: `shift-${s.id}`,
           title: `${empName}'s Shift Log`,
           spot: { text: empName },
-          subtitle: `Status: ${s.status} · Started: ${new Date(s.startTime).toLocaleTimeString()} · Sales Total: ${formatCurrency(s.salesTotal || 0)}`,
+          subtitle: `Status: ${s.status}   Started: ${new Date(s.startTime).toLocaleTimeString()}   Sales Total: ${formatCurrency(s.salesTotal || 0)}`,
           category: "Shifts",
           businessName: activeBizName,
           status: s.status,

@@ -532,7 +532,7 @@ export default function ProductionBOMView() {
                       key={bom.id}
                       searchId={`recipe-${bom.id}`}
                       title={bom.name}
-                      subtitle={`${bom.productName || 'No product linked'} · ${bom.ingredients?.length || 0} ingredients`}
+                      subtitle={`${bom.productName || 'No product linked'}   ${bom.ingredients?.length || 0} ingredients`}
                       actions={[{ label: 'Delete', icon: <Trash2 size={18} />, tone: 'red', hidden: !canDelete, onClick: () => handleDeleteBom(bom.id) }]}
                       more={[
                         { label: 'Open', icon: <Layers size={16} />, onClick: () => { setSelectedBom(bom); setViewMode('bom-detail'); } },
@@ -546,7 +546,7 @@ export default function ProductionBOMView() {
                         <div className="min-w-0 flex-1">
                           <h4 className="text-xs font-bold text-app-text truncate">{bom.name}</h4>
                           <p className="text-[10px] text-app-text-muted mt-0.5">
-                            {bom.productName || 'No product linked'} · Yield: {bom.yieldQuantity} {bom.yieldUnit}
+                            {bom.productName || 'No product linked'}   Yield: {bom.yieldQuantity} {bom.yieldUnit}
                           </p>
                           <p className="text-[11px] text-slate-500 mt-1">
                             {bom.ingredients?.length || 0} ingredient{bom.ingredients?.length !== 1 ? 's' : ''}
@@ -587,7 +587,7 @@ export default function ProductionBOMView() {
                       key={batch.id}
                       searchId={`batch-${batch.id}`}
                       title={batch.recipeName}
-                      subtitle={`${batch.quantityProduced} ${batch.unit} · ${batch.status.replace('_', ' ')}`}
+                      subtitle={`${batch.quantityProduced} ${batch.unit}   ${batch.status.replace('_', ' ')}`}
                       actions={
                         batch.status === 'Completed' || batch.status === 'Cancelled'
                           ? [{ label: 'Delete', icon: <Trash2 size={18} />, tone: 'red', hidden: !canCreateBatch, onClick: () => handleDeleteBatch(batch.id) }]
@@ -614,7 +614,7 @@ export default function ProductionBOMView() {
                             {batch.referenceNumber ? `Ref: ${batch.referenceNumber}` : new Date(batch.date).toLocaleDateString()}
                           </p>
                           <p className="text-[10px] text-app-text-muted mt-0.5">
-                            Yield Target: <span className="font-bold text-app-text">{batch.quantityProduced} {batch.unit}</span> · Operator: {batch.staffName}
+                            Yield Target: <span className="font-bold text-app-text">{batch.quantityProduced} {batch.unit}</span>   Operator: {batch.staffName}
                           </p>
                           <p className="text-[11px] text-slate-500 mt-0.5">
                             {new Date(batch.date).toLocaleString()}
@@ -926,7 +926,7 @@ export default function ProductionBOMView() {
                         <div className="min-w-0 flex-1">
                           <span className="font-bold text-app-text block truncate">{ing.productName}</span>
                           <span className="text-[11px] text-app-text-muted">
-                            Need: <strong className="text-app-text">{ing.requiredQty} {ing.unit}</strong> · Stock: <strong className={ing.isSufficient ? 'text-emerald-400' : 'text-red-400'}>{ing.currentStock} {ing.unit}</strong>
+                            Need: <strong className="text-app-text">{ing.requiredQty} {ing.unit}</strong>   Stock: <strong className={ing.isSufficient ? 'text-emerald-400' : 'text-red-400'}>{ing.currentStock} {ing.unit}</strong>
                           </span>
                         </div>
                         <div className="shrink-0 text-right">
@@ -1002,7 +1002,7 @@ export default function ProductionBOMView() {
                 <div>
                   <h3 className="text-sm font-semibold text-app-text">{selectedBom.name}</h3>
                   <p className="text-[10px] text-app-text-muted mt-1">
-                    {selectedBom.productName && <>Finished Good: <span className="text-amber-500 font-bold">{selectedBom.productName}</span> · </>}
+                    {selectedBom.productName && <>Finished Good: <span className="text-amber-500 font-bold">{selectedBom.productName}</span>   </>}
                     Yield: {selectedBom.yieldQuantity} {selectedBom.yieldUnit}
                   </p>
                 </div>
@@ -1075,7 +1075,7 @@ export default function ProductionBOMView() {
                     <RotateCcw size={16} className="text-amber-500" /> Cancel Production Batch Workflow
                   </h3>
                   <p className="text-[10.5px] text-app-text-muted mt-0.5 font-mono">
-                    {cancellingBatch.referenceNumber ? `Ref: ${cancellingBatch.referenceNumber} · ` : ''}{cancellingBatch.recipeName} · {new Date(cancellingBatch.date).toLocaleDateString()}
+                    {cancellingBatch.referenceNumber ? `Ref: ${cancellingBatch.referenceNumber}   ` : ''}{cancellingBatch.recipeName}   {new Date(cancellingBatch.date).toLocaleDateString()}
                   </p>
                 </div>
                 <button
@@ -1118,7 +1118,7 @@ export default function ProductionBOMView() {
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-app-text">{item.productName}</span>
                         <span className="text-[10px] text-app-text-muted">
-                          Consumed: <strong className="text-app-text">{item.consumedQty}</strong> · Current Stock: <strong className="text-slate-300">{item.currentStock}</strong>
+                          Consumed: <strong className="text-app-text">{item.consumedQty}</strong>   Current Stock: <strong className="text-slate-300">{item.currentStock}</strong>
                         </span>
                       </div>
 

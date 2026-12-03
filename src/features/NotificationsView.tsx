@@ -381,16 +381,30 @@ export default function NotificationsView() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -16 }}
               transition={{ duration: reducedMotion ? 0 : 0.2 }}
-              style={{ top: "calc(var(--inset-top) + 0.75rem)" }}
+              style={{ top: 'calc(var(--inset-top) + 0.75rem)' }}
               className="absolute left-1/2 -translate-x-1/2 w-[92%] max-w-sm"
             >
               <div className="bg-app-card/95 backdrop-blur-md ring-1 ring-app-border rounded-2xl px-3.5 py-3 shadow-xl flex items-center gap-3">
-                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${getVisual(liveToast.type).cls}`}>{getVisual(liveToast.type).icon}</div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-semibold truncate">{liveToast.title}</p>
-                  <p className="text-xs text-app-text-muted truncate">{liveToast.message}</p>
+                <div
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                    getVisual(liveToast.type).cls
+                  }`}
+                >
+                  {getVisual(liveToast.type).icon}
                 </div>
-                <button onClick={() => setLiveToast(null)} aria-label="Dismiss" className="p-1.5 rounded-full hover:bg-app-bg text-app-text-muted shrink-0 cursor-pointer">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] font-semibold truncate">
+                    {liveToast.title}
+                  </p>
+                  <p className="text-xs text-app-text-muted truncate">
+                    {liveToast.message}
+                  </p>
+                </div>
+                <button
+                  onClick={() => setLiveToast(null)}
+                  aria-label="Dismiss"
+                  className="p-1.5 rounded-full hover:bg-app-bg text-app-text-muted shrink-0 cursor-pointer"
+                >
                   <X size={15} />
                 </button>
               </div>
@@ -408,10 +422,16 @@ export default function NotificationsView() {
               transition={{ duration: reducedMotion ? 0 : 0.18 }}
               role="status"
               className={`absolute bottom-(--mobile-nav-space) md:bottom-6 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-full shadow-xl text-[13px] font-medium flex items-center gap-2 whitespace-nowrap ${
-                toast.kind === "danger" ? "bg-red-600 text-white" : "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
+                toast.kind === 'danger'
+                  ? 'bg-red-600 text-white'
+                  : 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
               }`}
             >
-              {toast.kind === "danger" ? <Trash2 size={14} /> : <CheckCircle2 size={14} />}
+              {toast.kind === 'danger' ? (
+                <Trash2 size={14} />
+              ) : (
+                <CheckCircle2 size={14} />
+              )}
               {toast.msg}
             </motion.div>
           )}
@@ -422,48 +442,85 @@ export default function NotificationsView() {
       <div className="shrink-0 px-4 md:px-8 pt-4 pb-2 max-w-[860px] w-full mx-auto">
         {selecting ? (
           <div className="flex items-center gap-2 h-11">
-            <button onClick={endSelection} aria-label="Stop selecting" className="p-2 -ml-2 rounded-full hover:bg-app-card cursor-pointer">
+            <button
+              onClick={endSelection}
+              aria-label="Stop selecting"
+              className="p-2 -ml-2 rounded-full hover:bg-app-card cursor-pointer"
+            >
               <X size={20} />
             </button>
-            <span className="text-[15px] font-semibold">{selected.size} selected</span>
+            <span className="text-[15px] font-semibold">
+              {selected.size} selected
+            </span>
             <button
-              onClick={() => setSelected(allVisibleSelected ? new Set() : new Set(filtered.map((n) => n.id)))}
+              onClick={() =>
+                setSelected(
+                  allVisibleSelected
+                    ? new Set()
+                    : new Set(filtered.map((n) => n.id)),
+                )
+              }
               className="ml-auto text-[13px] font-medium text-amber-600 dark:text-amber-400 px-2 py-1 rounded-lg hover:bg-amber-500/10 cursor-pointer"
             >
-              {allVisibleSelected ? "Select none" : "Select all"}
+              {allVisibleSelected ? 'Select none' : 'Select all'}
             </button>
           </div>
         ) : (
           <div className="flex items-center gap-1 h-11">
-            {view === "archived" && (
-              <button onClick={() => { setView("feed"); setTab("all"); }} aria-label="Back to notifications" className="p-2 -ml-2 rounded-full hover:bg-app-card cursor-pointer">
+            {view === 'archived' && (
+              <button
+                onClick={() => {
+                  setView('feed');
+                  setTab('all');
+                }}
+                aria-label="Back to notifications"
+                className="p-2 -ml-2 rounded-full hover:bg-app-card cursor-pointer"
+              >
                 <ChevronLeft size={22} />
               </button>
             )}
             <div className="min-w-0">
-              <h1 className="text-[22px] leading-tight font-bold tracking-tight truncate">{view === "archived" ? "Archived" : "Notifications"}</h1>
+              <h1 className="text-[22px] leading-tight font-bold tracking-tight truncate">
+                {view === 'archived' ? 'Archived' : 'Notifications'}
+              </h1>
             </div>
             <div className="ml-auto flex items-center gap-1">
-              <IconButton label="Search" active={isSearchOpen} onClick={() => { setIsSearchOpen((v) => !v); if (isSearchOpen) setQuery(""); }}>
+              <IconButton
+                label="Search"
+                active={isSearchOpen}
+                onClick={() => {
+                  setIsSearchOpen((v) => !v);
+                  if (isSearchOpen) setQuery('');
+                }}
+              >
                 <Search size={18} />
               </IconButton>
               <IconButton
                 label="More options"
                 onClick={(e) => {
-                  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                  setMenu({ id: "__page__", x: rect.right, y: rect.bottom + 4 });
+                  const rect = (
+                    e.currentTarget as HTMLElement
+                  ).getBoundingClientRect();
+                  setMenu({
+                    id: '__page__',
+                    x: rect.right,
+                    y: rect.bottom + 4,
+                  });
                 }}
               >
                 <MoreHorizontal size={18} />
               </IconButton>
-              <IconButton label="Notification settings" onClick={() => setPrefsOpen(true)}>
+              <IconButton
+                label="Notification settings"
+                onClick={() => setPrefsOpen(true)}
+              >
                 <Settings2 size={18} />
               </IconButton>
             </div>
           </div>
         )}
 
-        {view === "feed" && !selecting && (
+        {view === 'feed' && !selecting && (
           <p className="text-[13px] text-app-text-muted -mt-0.5">
             {unreadCount > 0 ? `${unreadCount} unread` : "You're all caught up"}
           </p>
@@ -473,13 +530,16 @@ export default function NotificationsView() {
           {isSearchOpen && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
+              animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: reducedMotion ? 0 : 0.15 }}
               className="overflow-hidden"
             >
               <div className="relative pt-3">
-                <Search size={15} className="absolute left-3 top-[calc(50%+0.375rem)] -translate-y-1/2 text-app-text-muted" />
+                <Search
+                  size={15}
+                  className="absolute left-3 top-[calc(50%+0.375rem)] -translate-y-1/2 text-app-text-muted"
+                />
                 <input
                   ref={searchInputRef}
                   value={query}
@@ -488,7 +548,11 @@ export default function NotificationsView() {
                   className="w-full bg-app-card ring-1 ring-app-border focus:ring-2 focus:ring-amber-500 focus:outline-none rounded-xl py-2.5 pl-9 pr-9 text-sm"
                 />
                 {query && (
-                  <button onClick={() => setQuery("")} aria-label="Clear search" className="absolute right-2.5 top-[calc(50%+0.375rem)] -translate-y-1/2 p-1 text-app-text-muted cursor-pointer">
+                  <button
+                    onClick={() => setQuery('')}
+                    aria-label="Clear search"
+                    className="absolute right-2.5 top-[calc(50%+0.375rem)] -translate-y-1/2 p-1 text-app-text-muted cursor-pointer"
+                  >
                     <X size={14} />
                   </button>
                 )}
@@ -498,9 +562,13 @@ export default function NotificationsView() {
         </AnimatePresence>
 
         {/* Filters */}
-        <div className="flex gap-1.5 overflow-x-auto scrollbar-none pt-3 -mx-4 px-4 md:mx-0 md:px-0" role="tablist" aria-label="Filter notifications">
+        <div
+          className="flex gap-1.5 overflow-x-auto scrollbar-none pt-3 -mx-4 px-4 md:mx-0 md:px-0"
+          role="tablist"
+          aria-label="Filter notifications"
+        >
           {TAB_DEFS.map((t) => {
-            const count = view === "feed" ? tabCount(t.id) : 0;
+            const count = view === 'feed' ? tabCount(t.id) : 0;
             const active = tab === t.id;
             return (
               <button
@@ -509,11 +577,21 @@ export default function NotificationsView() {
                 aria-selected={active}
                 onClick={() => setTab(t.id)}
                 className={`shrink-0 px-3.5 py-1.5 rounded-full text-[13px] font-medium transition cursor-pointer ${
-                  active ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900" : "bg-app-card text-app-text ring-1 ring-app-border hover:bg-app-border/40"
+                  active
+                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                    : 'bg-app-card text-app-text ring-1 ring-app-border hover:bg-app-border/40'
                 }`}
               >
                 {t.label}
-                {view === "feed" && t.id !== "all" && count > 0 && <span className={`ml-1.5 text-xs ${active ? "opacity-70" : "text-app-text-muted"}`}>{count > 99 ? "99+" : count}</span>}
+                {view === 'feed' && t.id !== 'all' && count > 0 && (
+                  <span
+                    className={`ml-1.5 text-xs ${
+                      active ? 'opacity-70' : 'text-app-text-muted'
+                    }`}
+                  >
+                    {count > 99 ? '99+' : count}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -521,41 +599,72 @@ export default function NotificationsView() {
       </div>
 
       {/* List */}
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 md:px-8 pb-nav" onScroll={() => openRow && setOpenRow(null)}>
+      <div
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 md:px-8 pb-nav"
+        onScroll={() => openRow && setOpenRow(null)}
+      >
         <div className="max-w-[860px] mx-auto">
-          {view === "feed" && unreadCount > 0 && !selecting && tab !== "unread" && (
-            <div className="flex justify-end pt-1">
-              <button onClick={markAllRead} data-shortcut="mark-read" className="text-[13px] font-medium text-amber-600 dark:text-amber-400 flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-amber-500/10 cursor-pointer">
-                <CheckCheck size={15} /> Mark all as read
-              </button>
-            </div>
-          )}
+          {view === 'feed' &&
+            unreadCount > 0 &&
+            !selecting &&
+            tab !== 'unread' && (
+              <div className="flex justify-end pt-1">
+                <button
+                  onClick={markAllRead}
+                  data-shortcut="mark-read"
+                  className="text-[13px] font-medium text-amber-600 dark:text-amber-400 flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-amber-500/10 cursor-pointer"
+                >
+                  <CheckCheck size={15} /> Mark all as read
+                </button>
+              </div>
+            )}
 
           {groups.length === 0 ? (
-            <EmptyState view={view} tab={tab} hasQuery={!!query.trim()} onReset={() => setQuery("")} />
+            <EmptyState
+              view={view}
+              tab={tab}
+              hasQuery={!!query.trim()}
+              onReset={() => setQuery('')}
+            />
           ) : (
             groups.map((group) => (
               <section key={group.label} className="mt-3">
-                <h2 className="px-3 pb-1.5 text-xs font-semibold text-app-text-muted">{group.label}</h2>
+                <h2 className="px-3 pb-1.5 text-xs font-semibold text-app-text-muted">
+                  {group.label}
+                </h2>
                 <ul className="bg-app-card rounded-2xl ring-1 ring-app-border/70 overflow-hidden divide-y divide-app-border/60">
                   {group.list.map((n) => (
                     <NotificationRow
                       key={n.id}
                       notif={n}
-                      archivedView={view === "archived"}
+                      archivedView={view === 'archived'}
                       selected={selected.has(n.id)}
                       selecting={selecting}
                       expanded={expandedId === n.id}
                       open={openRow?.id === n.id ? openRow.side : null}
                       reducedMotion={reducedMotion}
-                      onOpenChange={(side) => setOpenRow(side ? { id: n.id, side } : null)}
+                      onOpenChange={(side) =>
+                        setOpenRow(side ? { id: n.id, side } : null)
+                      }
                       onTap={() => openDetail(n)}
                       onLongPress={() => startSelection(n.id)}
                       onMenu={(e) => openMenuAt(e, n.id)}
-                      onToggleRead={() => (n.read_at ? markUnread(n.id) : markRead(n.id))}
-                      onArchive={() => (view === "archived" ? restore(n.id) : archive(n.id))}
+                      onToggleRead={() =>
+                        n.read_at ? markUnread(n.id) : markRead(n.id)
+                      }
+                      onArchive={() =>
+                        view === 'archived' ? restore(n.id) : archive(n.id)
+                      }
                       onDelete={() => askDelete([n.id])}
-                      onAskSupplier={canAskSupplier && activeBusinessId ? (t) => setAskTarget({ ...t, businessId: activeBusinessId }) : undefined}
+                      onAskSupplier={
+                        canAskSupplier && activeBusinessId
+                          ? (t) =>
+                              setAskTarget({
+                                ...t,
+                                businessId: activeBusinessId,
+                              })
+                          : undefined
+                      }
                     />
                   ))}
                 </ul>
@@ -565,8 +674,12 @@ export default function NotificationsView() {
 
           {groups.length > 0 && !selecting && (
             <p className="text-center text-xs text-app-text-muted/80 py-5">
-              <span className="md:hidden">Swipe a notification for actions · hold to select</span>
-              <span className="hidden md:inline">Drag a notification sideways or right-click it for actions</span>
+              <span className="md:hidden">
+                Swipe a notification for actions hold to select
+              </span>
+              <span className="hidden md:inline">
+                Drag a notification sideways or right-click it for actions
+              </span>
             </p>
           )}
         </div>
@@ -582,34 +695,95 @@ export default function NotificationsView() {
               exit={{ y: 80, opacity: 0 }}
               transition={{ duration: reducedMotion ? 0 : 0.18 }}
               // Same place and size as the mobile nav, which it covers while selecting.
-              style={{ bottom: "calc(var(--mobile-nav-gap) + var(--inset-bottom))", minHeight: "var(--mobile-nav-height)" }}
+              style={{
+                bottom: 'calc(var(--mobile-nav-gap) + var(--inset-bottom))',
+                minHeight: 'var(--mobile-nav-height)',
+              }}
               className="absolute left-1/2 -translate-x-1/2 w-[calc(100%-4px-var(--inset-left)-var(--inset-right))] max-w-lg bg-app-card ring-1 ring-app-border rounded-2xl shadow-2xl p-1.5 grid grid-cols-3 gap-1"
             >
-              <BulkButton disabled={selected.size === 0} onClick={() => bulk((id) => NotificationService.markAsRead(id), "marked as read")} icon={<Check size={18} />} label="Read" />
-              {view === "archived" ? (
-                <BulkButton disabled={selected.size === 0} onClick={() => bulk((id) => NotificationService.unarchive(id), "restored")} icon={<ArchiveRestore size={18} />} label="Restore" />
+              <BulkButton
+                disabled={selected.size === 0}
+                onClick={() =>
+                  bulk(
+                    (id) => NotificationService.markAsRead(id),
+                    'marked as read',
+                  )
+                }
+                icon={<Check size={18} />}
+                label="Read"
+              />
+              {view === 'archived' ? (
+                <BulkButton
+                  disabled={selected.size === 0}
+                  onClick={() =>
+                    bulk((id) => NotificationService.unarchive(id), 'restored')
+                  }
+                  icon={<ArchiveRestore size={18} />}
+                  label="Restore"
+                />
               ) : (
-                <BulkButton disabled={selected.size === 0} onClick={() => bulk((id) => NotificationService.archive(id), "archived")} icon={<Archive size={18} />} label="Archive" />
+                <BulkButton
+                  disabled={selected.size === 0}
+                  onClick={() =>
+                    bulk((id) => NotificationService.archive(id), 'archived')
+                  }
+                  icon={<Archive size={18} />}
+                  label="Archive"
+                />
               )}
-              <BulkButton disabled={selected.size === 0} danger onClick={() => askDelete([...selected])} icon={<Trash2 size={18} />} label="Delete" />
+              <BulkButton
+                disabled={selected.size === 0}
+                danger
+                onClick={() => askDelete([...selected])}
+                icon={<Trash2 size={18} />}
+                label="Delete"
+              />
             </motion.div>
           )}
         </AnimatePresence>
 
         {/* Menus */}
         <AnimatePresence>
-          {menu?.id === "__page__" && (
+          {menu?.id === '__page__' && (
             <MenuOverlay
               x={menu.x}
               y={menu.y}
               onClose={closeMenu}
               items={[
-                view === "feed"
-                  ? { label: "Archived", icon: <Archive size={16} />, onClick: () => { setTab("all"); setView("archived"); } }
-                  : { label: "Back to notifications", icon: <Bell size={16} />, onClick: () => { setTab("all"); setView("feed"); } },
-                { label: "Select", icon: <ListChecks size={16} />, onClick: () => startSelection(), disabled: filtered.length === 0 },
-                { label: "Mark all as read", icon: <CheckCheck size={16} />, onClick: markAllRead, disabled: unreadCount === 0 },
-                { label: "Notification tone", icon: <BellRing size={16} />, onClick: () => setToneOpen(true) },
+                view === 'feed'
+                  ? {
+                      label: 'Archived',
+                      icon: <Archive size={16} />,
+                      onClick: () => {
+                        setTab('all');
+                        setView('archived');
+                      },
+                    }
+                  : {
+                      label: 'Back to notifications',
+                      icon: <Bell size={16} />,
+                      onClick: () => {
+                        setTab('all');
+                        setView('feed');
+                      },
+                    },
+                {
+                  label: 'Select',
+                  icon: <ListChecks size={16} />,
+                  onClick: () => startSelection(),
+                  disabled: filtered.length === 0,
+                },
+                {
+                  label: 'Mark all as read',
+                  icon: <CheckCheck size={16} />,
+                  onClick: markAllRead,
+                  disabled: unreadCount === 0,
+                },
+                {
+                  label: 'Notification tone',
+                  icon: <BellRing size={16} />,
+                  onClick: () => setToneOpen(true),
+                },
               ]}
             />
           )}
@@ -620,21 +794,62 @@ export default function NotificationsView() {
               onClose={closeMenu}
               items={[
                 menuRow.read_at
-                  ? { label: "Mark as unread", icon: <Mail size={16} />, onClick: () => markUnread(menuRow.id) }
-                  : { label: "Mark as read", icon: <Check size={16} />, onClick: () => markRead(menuRow.id) },
+                  ? {
+                      label: 'Mark as unread',
+                      icon: <Mail size={16} />,
+                      onClick: () => markUnread(menuRow.id),
+                    }
+                  : {
+                      label: 'Mark as read',
+                      icon: <Check size={16} />,
+                      onClick: () => markRead(menuRow.id),
+                    },
                 menuRow.archived_at
-                  ? { label: "Restore", icon: <ArchiveRestore size={16} />, onClick: () => restore(menuRow.id) }
-                  : { label: "Archive", icon: <Archive size={16} />, onClick: () => archive(menuRow.id) },
-                { label: "Select", icon: <ListChecks size={16} />, onClick: () => startSelection(menuRow.id) },
-                { label: "Delete", icon: <Trash2 size={16} />, danger: true, onClick: () => askDelete([menuRow.id]) },
+                  ? {
+                      label: 'Restore',
+                      icon: <ArchiveRestore size={16} />,
+                      onClick: () => restore(menuRow.id),
+                    }
+                  : {
+                      label: 'Archive',
+                      icon: <Archive size={16} />,
+                      onClick: () => archive(menuRow.id),
+                    },
+                {
+                  label: 'Select',
+                  icon: <ListChecks size={16} />,
+                  onClick: () => startSelection(menuRow.id),
+                },
+                {
+                  label: 'Delete',
+                  icon: <Trash2 size={16} />,
+                  danger: true,
+                  onClick: () => askDelete([menuRow.id]),
+                },
               ]}
             />
           )}
         </AnimatePresence>
 
-        <AnimatePresence>{prefsOpen && <NotificationPrefsSheet onClose={() => setPrefsOpen(false)} />}</AnimatePresence>
-        <AnimatePresence>{toneOpen && <NotificationToneSheet onClose={() => setToneOpen(false)} reducedMotion={reducedMotion} />}</AnimatePresence>
-        {askTarget && <AskSupplierSheet target={askTarget} onClose={() => setAskTarget(null)} />}
+        <AnimatePresence>
+          {prefsOpen && (
+            <NotificationPrefsSheet onClose={() => setPrefsOpen(false)} />
+          )}
+        </AnimatePresence>
+        <AnimatePresence>
+          {toneOpen && (
+            <NotificationToneSheet
+              onClose={() => setToneOpen(false)}
+              reducedMotion={reducedMotion}
+            />
+          )}
+        </AnimatePresence>
+        {askTarget && (
+          <AskSupplierSheet
+            target={askTarget}
+            onClose={() => setAskTarget(null)}
+          />
+        )}
 
         {/* Delete confirmation */}
         <AnimatePresence>

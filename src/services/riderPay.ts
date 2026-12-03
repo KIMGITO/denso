@@ -116,7 +116,7 @@ export async function loadRiderPayOwed(businessId: string): Promise<Expense[]> {
     id: `rider-${o.id}`,
     amount: n(o.amount),
     category: 'Rider pay',
-    description: `${o.rider || 'Rider'} · ${o.reference || ''}${o.customer ? ` · ${o.customer}` : ''}`,
+    description: `${o.rider || 'Rider'}   ${o.reference || ''}${o.customer ? `   ${o.customer}` : ''}`,
     date: o.date,
     staffName: o.rider || 'Rider',
     businessId,

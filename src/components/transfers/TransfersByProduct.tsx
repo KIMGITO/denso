@@ -176,19 +176,37 @@ export default function TransfersByProduct({ businessId, fallback }: {
           <div className="grid grid-cols-2 gap-2">
             <label className="min-w-0 text-xs text-app-text-muted space-y-1">
               <span>From</span>
-              <input type="date" value={from} max={today} onChange={(e) => e.target.value && setFrom(e.target.value)} className={dateBox} />
+              <input
+                type="date"
+                value={from}
+                max={today}
+                onChange={(e) => e.target.value && setFrom(e.target.value)}
+                className={dateBox}
+              />
             </label>
             <label className="min-w-0 text-xs text-app-text-muted space-y-1">
               <span>To</span>
-              <input type="date" value={to} max={today} onChange={(e) => e.target.value && setTo(e.target.value)} className={dateBox} />
+              <input
+                type="date"
+                value={to}
+                max={today}
+                onChange={(e) => e.target.value && setTo(e.target.value)}
+                className={dateBox}
+              />
             </label>
           </div>
         ) : (
           <div className="flex items-center gap-2">
-            <button onClick={() => step(-1)} aria-label="Earlier" className="grid place-items-center size-9 rounded-xl bg-app-bg ring-1 ring-app-border text-app-text cursor-pointer shrink-0">
+            <button
+              onClick={() => step(-1)}
+              aria-label="Earlier"
+              className="grid place-items-center size-9 rounded-xl bg-app-bg ring-1 ring-app-border text-app-text cursor-pointer shrink-0"
+            >
               <ChevronLeft size={17} />
             </button>
-            <p className="flex-1 text-center text-sm font-medium text-app-text tabular-nums">{label}</p>
+            <p className="flex-1 text-center text-sm font-medium text-app-text tabular-nums">
+              {label}
+            </p>
             <button
               onClick={() => step(1)}
               disabled={atLatest}
@@ -215,11 +233,27 @@ export default function TransfersByProduct({ businessId, fallback }: {
             ariaLabel="Branch"
             value={branch}
             onChange={setBranch}
-            options={[{ id: 'all', label: 'All branches' }, ...branches.map((b) => ({ id: b, label: b, count: lines.filter((l) => l.otherBranch === b).length }))]}
+            options={[
+              { id: 'all', label: 'All branches' },
+              ...branches.map((b) => ({
+                id: b,
+                label: b,
+                count: lines.filter((l) => l.otherBranch === b).length,
+              })),
+            ]}
           />
         )}
-        <SearchInput value={search} onChange={setSearch} placeholder="Search a product" size="sm" />
-        {usingFallback && <p className="text-[11px] text-app-text-muted">Showing the latest 200 transfers only.</p>}
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder="Search a product"
+          size="sm"
+        />
+        {usingFallback && (
+          <p className="text-[11px] text-app-text-muted">
+            Showing the latest 200 transfers only.
+          </p>
+        )}
       </section>
 
       {loading ? (
@@ -227,57 +261,102 @@ export default function TransfersByProduct({ businessId, fallback }: {
       ) : error ? (
         <section className="bg-app-card rounded-2xl p-6 text-center space-y-2 shadow-xs">
           <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
-          <button onClick={() => setRetry((n) => n + 1)} className="inline-flex items-center gap-1.5 text-sm text-app-text underline cursor-pointer">
+          <button
+            onClick={() => setRetry((n) => n + 1)}
+            className="inline-flex items-center gap-1.5 text-sm text-app-text underline cursor-pointer"
+          >
             <RotateCcw size={14} /> Try again
           </button>
         </section>
       ) : groups.length === 0 ? (
         <section className="bg-app-card rounded-2xl p-8 text-center shadow-xs space-y-1">
           <Package size={28} className="mx-auto text-app-text-muted" />
-          <p className="text-sm text-app-text">No stock moved between branches in this time.</p>
+          <p className="text-sm text-app-text">
+            No stock moved between branches in this time.
+          </p>
         </section>
       ) : (
         groups.map((g) => (
-          <section key={g.name} className="bg-app-card rounded-2xl shadow-xs overflow-hidden">
+          <section
+            key={g.name}
+            className="bg-app-card rounded-2xl shadow-xs overflow-hidden"
+          >
             <div className="px-4 pt-3 pb-2 flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-app-text break-words">{g.name}</h3>
+                <h3 className="text-sm font-semibold text-app-text break-words">
+                  {g.name}
+                </h3>
                 <p className="text-xs text-app-text-muted tabular-nums">
-                  {g.rows.length} {g.rows.length === 1 ? 'transfer' : 'transfers'} · {ksh(g.value)} at cost
+                  {g.rows.length}{' '}
+                  {g.rows.length === 1 ? 'transfer' : 'transfers'}{' '}
+                  {ksh(g.value)} at cost
                 </p>
               </div>
               <div className="text-right text-xs tabular-nums shrink-0 space-y-0.5">
-                {g.sent > 0 && <p className="text-indigo-700 dark:text-indigo-300 font-medium">Sent {q(g.sent)}{g.unit ? ` ${g.unit}` : ''}</p>}
-                {g.received > 0 && <p className="text-teal-700 dark:text-teal-300 font-medium">Received {q(g.received)}{g.unit ? ` ${g.unit}` : ''}</p>}
+                {g.sent > 0 && (
+                  <p className="text-indigo-700 dark:text-indigo-300 font-medium">
+                    Sent {q(g.sent)}
+                    {g.unit ? ` ${g.unit}` : ''}
+                  </p>
+                )}
+                {g.received > 0 && (
+                  <p className="text-teal-700 dark:text-teal-300 font-medium">
+                    Received {q(g.received)}
+                    {g.unit ? ` ${g.unit}` : ''}
+                  </p>
+                )}
               </div>
             </div>
             <ul className="divide-y divide-app-border border-t border-app-border">
               {g.rows.map((l, i) => {
-                const moved = l.direction === 'in' ? l.quantityReceived ?? l.quantitySent : l.quantitySent;
-                const short = l.quantityReceived !== null && l.quantityReceived < l.quantitySent;
+                const moved =
+                  l.direction === 'in'
+                    ? l.quantityReceived ?? l.quantitySent
+                    : l.quantitySent;
+                const short =
+                  l.quantityReceived !== null &&
+                  l.quantityReceived < l.quantitySent;
                 return (
-                  <li key={`${l.transferId}-${i}`} className="px-4 py-2 flex items-center gap-3 text-sm">
+                  <li
+                    key={`${l.transferId}-${i}`}
+                    className="px-4 py-2 flex items-center gap-3 text-sm"
+                  >
                     <span
                       className={`grid place-items-center size-7 rounded-full shrink-0 ${
-                        l.direction === 'out' ? 'bg-indigo-500/12 text-indigo-700 dark:text-indigo-300' : 'bg-teal-500/12 text-teal-700 dark:text-teal-300'
+                        l.direction === 'out'
+                          ? 'bg-indigo-500/12 text-indigo-700 dark:text-indigo-300'
+                          : 'bg-teal-500/12 text-teal-700 dark:text-teal-300'
                       }`}
                       aria-label={l.direction === 'out' ? 'Sent' : 'Received'}
                     >
-                      {l.direction === 'out' ? <ArrowUpRight size={14} /> : <ArrowDownLeft size={14} />}
+                      {l.direction === 'out' ? (
+                        <ArrowUpRight size={14} />
+                      ) : (
+                        <ArrowDownLeft size={14} />
+                      )}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="text-app-text truncate">
                         {l.direction === 'out' ? 'To' : 'From'} {l.otherBranch}
                       </p>
                       <p className="text-[11px] text-app-text-muted truncate">
-                        {dayLabel(l.sentAt)} · {l.reference}
-                        {l.status === 'in_transit' ? ' · on the way' : ''}
-                        {short ? ` · ${q(l.quantityReceived!)} of ${q(l.quantitySent)} arrived` : ''}
+                        {dayLabel(l.sentAt)} {l.reference}
+                        {l.status === 'in_transit' ? '   on the way' : ''}
+                        {short
+                          ? `   ${q(l.quantityReceived!)} of ${q(
+                              l.quantitySent,
+                            )} arrived`
+                          : ''}
                       </p>
                     </div>
                     <span className="tabular-nums font-medium text-app-text shrink-0">
                       {q(moved)}
-                      {l.unit ? <span className="text-app-text-muted font-normal"> {l.unit}</span> : null}
+                      {l.unit ? (
+                        <span className="text-app-text-muted font-normal">
+                          {' '}
+                          {l.unit}
+                        </span>
+                      ) : null}
                     </span>
                   </li>
                 );

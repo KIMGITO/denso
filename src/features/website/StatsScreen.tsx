@@ -246,14 +246,35 @@ function WhereFrom({ stats }: { readonly stats: WebsiteStats }): ReactElement {
     <section className={`${cardClass} space-y-3`}>
       <div>
         <h3 className="font-bold text-app-text">Where visits came from</h3>
-        <p className="text-xs text-app-text-muted">Every visit, with or without cookies. Robots are left out.</p>
+        <p className="text-xs text-app-text-muted">
+          Every visit, with or without cookies. Robots are left out.
+        </p>
       </div>
-      {total === 0 ? <p className="text-sm text-app-text-muted">No visits counted in this period.</p> : (
+      {total === 0 ? (
+        <p className="text-sm text-app-text-muted">
+          No visits counted in this period.
+        </p>
+      ) : (
         <ul className="space-y-2">
           {stats.sources!.map((s) => (
             <li key={s.source} className="text-sm">
-              <div className="flex justify-between gap-3 text-app-text"><span>{SOURCE_WORD[s.source] ?? s.source}</span><span className="tabular-nums text-app-text-muted">{s.visits} · {share(s.visits, total)}</span></div>
-              <div className="mt-1 h-1.5 rounded-full bg-app-bg"><div className="h-1.5 rounded-full bg-brand-500" style={{ width: `${Math.max(MIN_BAR_PERCENT, (s.visits / total) * PERCENT)}%` }} /></div>
+              <div className="flex justify-between gap-3 text-app-text">
+                <span>{SOURCE_WORD[s.source] ?? s.source}</span>
+                <span className="tabular-nums text-app-text-muted">
+                  {s.visits} {share(s.visits, total)}
+                </span>
+              </div>
+              <div className="mt-1 h-1.5 rounded-full bg-app-bg">
+                <div
+                  className="h-1.5 rounded-full bg-brand-500"
+                  style={{
+                    width: `${Math.max(
+                      MIN_BAR_PERCENT,
+                      (s.visits / total) * PERCENT,
+                    )}%`,
+                  }}
+                />
+              </div>
             </li>
           ))}
         </ul>
@@ -263,8 +284,14 @@ function WhereFrom({ stats }: { readonly stats: WebsiteStats }): ReactElement {
           <h3 className="pt-1 font-bold text-app-text">Pages opened most</h3>
           <ol className="divide-y divide-app-border">
             {stats.pages!.slice(0, MAX_PAGES).map((p) => (
-              <li key={p.page} className="flex justify-between gap-3 py-1.5 text-sm text-app-text">
-                <span>{PAGE_WORD[p.page] ?? p.page}</span><span className="tabular-nums text-app-text-muted">{p.views}</span>
+              <li
+                key={p.page}
+                className="flex justify-between gap-3 py-1.5 text-sm text-app-text"
+              >
+                <span>{PAGE_WORD[p.page] ?? p.page}</span>
+                <span className="tabular-nums text-app-text-muted">
+                  {p.views}
+                </span>
               </li>
             ))}
           </ol>

@@ -178,17 +178,36 @@ export default function ProductIdeasTab({ businessId }: { businessId: string }) 
               return (
                 <li key={idea.id} className={cardClass}>
                   <div className="flex items-start gap-3">
-                    <span className="flex w-14 shrink-0 flex-col items-center rounded-lg border border-app-border py-1.5 text-app-text" title="Customer votes">
+                    <span
+                      className="flex w-14 shrink-0 flex-col items-center rounded-lg border border-app-border py-1.5 text-app-text"
+                      title="Customer votes"
+                    >
                       <ThumbsUp size={16} aria-hidden />
-                      <span className="text-base font-bold">{idea.vote_count}</span>
+                      <span className="text-base font-bold">
+                        {idea.vote_count}
+                      </span>
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-app-text">{idea.title}</p>
-                      <p className="text-xs text-app-text-muted">
-                        {idea.kind === 'upcoming' ? 'Added by staff' : `Suggested by ${idea.suggested_name ?? 'a customer'}`} ·{' '}
-                        {new Date(idea.created_at).toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      <p className="font-semibold text-app-text">
+                        {idea.title}
                       </p>
-                      {idea.description && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-app-text">{idea.description}</p>}
+                      <p className="text-xs text-app-text-muted">
+                        {idea.kind === 'upcoming'
+                          ? 'Added by staff'
+                          : `Suggested by ${
+                              idea.suggested_name ?? 'a customer'
+                            }`}{' '}
+                        {new Date(idea.created_at).toLocaleDateString('en-KE', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </p>
+                      {idea.description && (
+                        <p className="mt-1 whitespace-pre-wrap break-words text-sm text-app-text">
+                          {idea.description}
+                        </p>
+                      )}
                     </div>
                   </div>
                   <label className="mt-3 block text-xs font-medium text-app-text-muted">
@@ -196,18 +215,26 @@ export default function ProductIdeasTab({ businessId }: { businessId: string }) 
                     <input
                       maxLength={300}
                       value={note}
-                      onChange={(e) => setNotes({ ...notes, [idea.id]: e.target.value })}
+                      onChange={(e) =>
+                        setNotes({ ...notes, [idea.id]: e.target.value })
+                      }
                       placeholder="e.g. Coming in December"
                       className={`${inputClass} mt-1`}
                     />
                   </label>
                   {filter === 'planned' || filter === 'open' ? (
                     <div className="mt-3">
-                      <p className="text-xs font-medium text-app-text-muted">Now in the shop? Link the product</p>
+                      <p className="text-xs font-medium text-app-text-muted">
+                        Now in the shop? Link the product
+                      </p>
                       <SearchableDropdown
                         items={products}
-                        selectedValue={linking[idea.id] ?? idea.product_id ?? ''}
-                        onChange={(value) => setLinking({ ...linking, [idea.id]: value })}
+                        selectedValue={
+                          linking[idea.id] ?? idea.product_id ?? ''
+                        }
+                        onChange={(value) =>
+                          setLinking({ ...linking, [idea.id]: value })
+                        }
                         placeholder="Choose the product"
                         searchPlaceholder="Search products"
                         className="mt-1"
@@ -216,47 +243,129 @@ export default function ProductIdeasTab({ businessId }: { businessId: string }) 
                   ) : null}
                   <div className="mt-3 flex flex-wrap gap-2">
                     {idea.status === 'pending' && (
-                      <button disabled={busy} className={primaryClass} onClick={() => update(idea, { status: 'open', staff_note: note.trim() || null }, `"${idea.title}" is on the website for voting.`)}>
+                      <button
+                        disabled={busy}
+                        className={primaryClass}
+                        onClick={() =>
+                          update(
+                            idea,
+                            { status: 'open', staff_note: note.trim() || null },
+                            `"${idea.title}" is on the website for voting.`,
+                          )
+                        }
+                      >
                         <CheckCircle2 size={16} /> Approve for voting
                       </button>
                     )}
                     {(idea.status === 'open' || idea.status === 'pending') && (
-                      <button disabled={busy} className={secondaryClass} onClick={() => update(idea, { status: 'planned', staff_note: note.trim() || null }, `"${idea.title}" marked as planned.`)}>
+                      <button
+                        disabled={busy}
+                        className={secondaryClass}
+                        onClick={() =>
+                          update(
+                            idea,
+                            {
+                              status: 'planned',
+                              staff_note: note.trim() || null,
+                            },
+                            `"${idea.title}" marked as planned.`,
+                          )
+                        }
+                      >
                         <PackageCheck size={16} /> We'll make it
                       </button>
                     )}
-                    {(idea.status === 'open' || idea.status === 'planned') && linking[idea.id] && (
+                    {(idea.status === 'open' || idea.status === 'planned') &&
+                      linking[idea.id] && (
+                        <button
+                          disabled={busy}
+                          className={primaryClass}
+                          onClick={() =>
+                            update(
+                              idea,
+                              {
+                                status: 'available',
+                                product_id: linking[idea.id],
+                                staff_note: note.trim() || null,
+                              },
+                              `"${idea.title}" now links to the product in the shop.`,
+                            )
+                          }
+                        >
+                          <PackageCheck size={16} /> Mark as in the shop
+                        </button>
+                      )}
+                    {idea.status === 'hidden' && (
                       <button
                         disabled={busy}
-                        className={primaryClass}
-                        onClick={() => update(idea, { status: 'available', product_id: linking[idea.id], staff_note: note.trim() || null }, `"${idea.title}" now links to the product in the shop.`)}
+                        className={secondaryClass}
+                        onClick={() =>
+                          update(
+                            idea,
+                            { status: 'open' },
+                            `"${idea.title}" is back on the website.`,
+                          )
+                        }
                       >
-                        <PackageCheck size={16} /> Mark as in the shop
-                      </button>
-                    )}
-                    {idea.status === 'hidden' && (
-                      <button disabled={busy} className={secondaryClass} onClick={() => update(idea, { status: 'open' }, `"${idea.title}" is back on the website.`)}>
                         Show again
                       </button>
                     )}
                     {idea.status !== 'hidden' && (
-                      <button disabled={busy} className={secondaryClass} onClick={() => update(idea, { status: 'hidden' }, `"${idea.title}" hidden from the website.`)}>
+                      <button
+                        disabled={busy}
+                        className={secondaryClass}
+                        onClick={() =>
+                          update(
+                            idea,
+                            { status: 'hidden' },
+                            `"${idea.title}" hidden from the website.`,
+                          )
+                        }
+                      >
                         <EyeOff size={16} /> Hide
                       </button>
                     )}
-                    {notes[idea.id] !== undefined && notes[idea.id] !== (idea.staff_note ?? '') && (
-                      <button disabled={busy} className={secondaryClass} onClick={() => update(idea, { staff_note: notes[idea.id].trim() || null }, 'Note saved.')}>
-                        Save note
-                      </button>
-                    )}
+                    {notes[idea.id] !== undefined &&
+                      notes[idea.id] !== (idea.staff_note ?? '') && (
+                        <button
+                          disabled={busy}
+                          className={secondaryClass}
+                          onClick={() =>
+                            update(
+                              idea,
+                              { staff_note: notes[idea.id].trim() || null },
+                              'Note saved.',
+                            )
+                          }
+                        >
+                          Save note
+                        </button>
+                      )}
                     {confirmDelete === idea.id ? (
                       <span className="flex flex-wrap items-center gap-2 text-sm text-app-text">
-                        Delete it and its {idea.vote_count} {idea.vote_count === 1 ? 'vote' : 'votes'}?
-                        <button disabled={busy} className="inline-flex min-h-10 items-center rounded-lg bg-red-600 px-3 text-sm font-semibold text-white" onClick={() => remove(idea)}>Delete</button>
-                        <button className={secondaryClass} onClick={() => setConfirmDelete(null)}>Keep</button>
+                        Delete it and its {idea.vote_count}{' '}
+                        {idea.vote_count === 1 ? 'vote' : 'votes'}?
+                        <button
+                          disabled={busy}
+                          className="inline-flex min-h-10 items-center rounded-lg bg-red-600 px-3 text-sm font-semibold text-white"
+                          onClick={() => remove(idea)}
+                        >
+                          Delete
+                        </button>
+                        <button
+                          className={secondaryClass}
+                          onClick={() => setConfirmDelete(null)}
+                        >
+                          Keep
+                        </button>
                       </span>
                     ) : (
-                      <button disabled={busy} aria-label={`Delete ${idea.title}`} className={secondaryClass} onClick={() => setConfirmDelete(idea.id)}>
+                      <button
+                        disabled={busy}
+                        aria-label={`Delete ${idea.title}`}
+                        className={secondaryClass}
+                        onClick={() => setConfirmDelete(idea.id)}
+                      >
                         <Trash2 size={16} />
                       </button>
                     )}

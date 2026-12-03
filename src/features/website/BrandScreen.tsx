@@ -22,7 +22,7 @@ import { BrandRecord, loadBrand } from '../../services/websiteBrand';
 import { useBusinessStore } from '../../stores/businessStore';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { toUserMessage } from '../../utils/userError';
-import { BrandPreview, cardClass, hintClass, inputClass, labelClass, primaryClass, ScreenHeading, secondaryClass, useLocalPart, useSaveToDraft } from './ui';
+import { BrandPreview, cardClass, hintClass, inputClass, labelClass, primaryClass, ScreenHeading, secondaryClass, iconButtonClass, useLocalPart, useSaveToDraft } from './ui';
 import { useWebsiteDraft } from './useWebsiteDraft';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -110,7 +110,7 @@ function ColourField({ label, hint, value, onChange }: { label: string; hint: st
           className={`${inputClass} font-mono`}
         />
         {value && (
-          <button type="button" onClick={() => onChange(null)} className={secondaryClass} aria-label={`Clear ${label}`}>
+          <button type="button" onClick={() => onChange(null)} className={iconButtonClass} aria-label={`Clear ${label}`}>
             <Trash2 size={15} />
           </button>
         )}

@@ -494,13 +494,13 @@ export async function loadSaleRefund(transactionId: string): Promise<SaleRefundI
 /** A refund on a sale as the Sales Log shows it. */
 export interface SaleCreditNote { id: string; number: string; total: number; edit: boolean; refundStatus: RefundStatus | null }
 
-/** The Sales Log badge: "Partly refunded KSh 300.00 · CN-1", "Refunded", plus money still to pay out. */
+/** The Sales Log badge: "Partly refunded KSh 300.00   CN-1", "Refunded", plus money still to pay out. */
 export function saleRefundBadge(saleGoodsTotal: number, notes: SaleCreditNote[]): string {
   const total = notes.reduce((s, r) => s + r.total, 0);
   const owed = notes.filter((r) => r.refundStatus === 'pending' || r.refundStatus === 'failed').reduce((s, r) => s + r.total, 0);
   const head = total >= saleGoodsTotal - 0.05 ? 'Refunded' : 'Partly refunded';
-  const owedText = owed > 0 ? ` · ${formatMoney(owed)} to pay out` : '';
-  return `${head} ${formatMoney(total)} · ${notes[0]?.number ?? ''}${owedText}`;
+  const owedText = owed > 0 ? `   ${formatMoney(owed)} to pay out` : '';
+  return `${head} ${formatMoney(total)}   ${notes[0]?.number ?? ''}${owedText}`;
 }
 
 /** Credit notes made from till sales, keyed by sale, for the Sales Log. */

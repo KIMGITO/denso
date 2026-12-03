@@ -323,7 +323,7 @@ const q = (n: number) => String(r3(n));
 const ksh = (n: number) => formatMoney(n);
 
 export function stockReportText(report: StockReport, meta: { title: string; branch: string; period: string; notes?: string }): string {
-  const lines: string[] = [`*${meta.title} · ${meta.period}*`, meta.branch, ''];
+  const lines: string[] = [`*${meta.title}   ${meta.period}*`, meta.branch, ''];
   for (const p of report.products) {
     const unit = p.unit ? ` (${p.unit})` : '';
     lines.push(`*${p.name}${unit}*`);
@@ -332,7 +332,7 @@ export function stockReportText(report: StockReport, meta: { title: string; bran
     for (const l of p.out) lines.push(`- ${l.label}: ${q(l.qty)}`);
     const diff = p.difference;
     lines.push(`Closed: ${q(p.closing)}${diff ? ` (${diff < 0 ? `${q(-diff)} short` : `${q(diff)} over`} of ${q(p.expected)} expected)` : ''}`);
-    if (p.paid.length) lines.push(`Paid: ${p.paid.map((l) => `${l.label} ${ksh(l.value || 0)}`).join(' · ')}`);
+    if (p.paid.length) lines.push(`Paid: ${p.paid.map((l) => `${l.label} ${ksh(l.value || 0)}`).join('   ')}`);
     if (p.notPaid.length) {
       lines.push('Not paid:');
       p.notPaid.forEach((l, i) => lines.push(`${i + 1}. ${l.label} ${q(l.qty)}${l.value ? ` (${ksh(l.value)})` : ''}`));

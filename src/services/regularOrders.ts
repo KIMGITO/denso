@@ -334,7 +334,7 @@ export const qtyText = (n: number): string =>
 
 /**
  * A week in a few words, Monday first, with runs of the same amount joined:
- * "Mon–Fri 10", "Sat 10", "Mon–Tue 20 · Wed–Thu 23 · Fri 19", "Every day 5".
+ * "Mon–Fri 10", "Sat 10", "Mon–Tue 20   Wed–Thu 23   Fri 19", "Every day 5".
  */
 export function weekText(dayQty: number[], unit = ''): string {
   const u = unit ? ` ${unit}` : '';
@@ -352,7 +352,7 @@ export function weekText(dayQty: number[], unit = ''): string {
     parts.push(`${i === j ? from : `${from}–${to}`} ${qtyText(qs[i])}`);
     i = j + 1;
   }
-  return parts.join(' · ') + u;
+  return parts.join('   ') + u;
 }
 
 export const weekTotal = (dayQty: number[]) => dayQty.reduce((s, q) => s + (q || 0), 0);

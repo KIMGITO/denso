@@ -81,29 +81,76 @@ function VersionHistory({ businessId }: { businessId: string }) {
 
   return (
     <section className={`${cardClass} space-y-3`}>
-      <h3 className="flex items-center gap-2 font-bold text-app-text"><History size={16} /> History</h3>
-      <p className="text-sm text-app-text-muted">Every publish is kept. Putting an older one back publishes it again as a new version; nothing is deleted.</p>
-      {versions === null && <p className="text-sm text-app-text-muted">Loading…</p>}
-      {versions?.length === 0 && <p className="text-sm text-app-text-muted">Nothing published from here yet. The first publish also keeps how the website looked before it.</p>}
+      <h3 className="flex items-center gap-2 font-bold text-app-text">
+        <History size={16} /> History
+      </h3>
+      <p className="text-sm text-app-text-muted">
+        Every publish is kept. Putting an older one back publishes it again as a
+        new version; nothing is deleted.
+      </p>
+      {versions === null && (
+        <p className="text-sm text-app-text-muted">Loading…</p>
+      )}
+      {versions?.length === 0 && (
+        <p className="text-sm text-app-text-muted">
+          Nothing published from here yet. The first publish also keeps how the
+          website looked before it.
+        </p>
+      )}
       <ul className="divide-y divide-app-border">
         {versions?.map((v) => (
-          <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+          <li
+            key={v.id}
+            className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
+          >
             <div className="min-w-0">
               <p className="font-medium text-app-text">
-                Version {v.number} · {KIND[v.kind]}
-                {v.number === published && <span className="ml-2 rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-600">Live</span>}
+                Version {v.number} {KIND[v.kind]}
+                {v.number === published && (
+                  <span className="ml-2 rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-600">
+                    Live
+                  </span>
+                )}
               </p>
-              <p className="text-xs text-app-text-muted">{when(v.created_at)}{v.created_by_name ? ` by ${v.created_by_name}` : ''}{v.note ? ` · ${v.note}` : ''}</p>
+              <p className="text-xs text-app-text-muted">
+                {when(v.created_at)}
+                {v.created_by_name ? ` by ${v.created_by_name}` : ''}
+                {v.note ? `   ${v.note}` : ''}
+              </p>
             </div>
-            {v.number !== published && (confirm === v.id ? (
-              <span className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-app-text-muted">{changed ? 'Your unpublished changes will be thrown away.' : 'Visitors see it within about 5 minutes.'}</span>
-                <button type="button" className={primaryClass} disabled={busy !== null} onClick={() => doPutBack(v)}>Put back</button>
-                <button type="button" className={secondaryClass} onClick={() => setConfirm(null)}>Cancel</button>
-              </span>
-            ) : (
-              <button type="button" className={secondaryClass} onClick={() => setConfirm(v.id)}><RotateCcw size={15} /> Put back</button>
-            ))}
+            {v.number !== published &&
+              (confirm === v.id ? (
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-app-text-muted">
+                    {changed
+                      ? 'Your unpublished changes will be thrown away.'
+                      : 'Visitors see it within about 5 minutes.'}
+                  </span>
+                  <button
+                    type="button"
+                    className={primaryClass}
+                    disabled={busy !== null}
+                    onClick={() => doPutBack(v)}
+                  >
+                    Put back
+                  </button>
+                  <button
+                    type="button"
+                    className={secondaryClass}
+                    onClick={() => setConfirm(null)}
+                  >
+                    Cancel
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className={secondaryClass}
+                  onClick={() => setConfirm(v.id)}
+                >
+                  <RotateCcw size={15} /> Put back
+                </button>
+              ))}
           </li>
         ))}
       </ul>

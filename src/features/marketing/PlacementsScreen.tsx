@@ -42,7 +42,7 @@ export default function PlacementsScreen({ businessId }: { businessId: string })
   return (
     <div className="space-y-5">
       <ScreenHeading title="Placements">
-        The spaces on your website that can show adverts. Each has its own layout; only the highest-priority campaigns fill a space, so the website never gets crowded.
+        Spaces on your website that show adverts.
       </ScreenHeading>
       {error && <ErrorBox message={error} onRetry={reload} />}
 

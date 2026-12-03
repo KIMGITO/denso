@@ -30,7 +30,13 @@ export function SaleCustomerPicker({ transaction, onAttached, compact, className
       customers.map((c) => ({
         id: c.id,
         label: c.name,
-        sublabel: [c.phone, c.accountNumber && `Acc ${c.accountNumber}`, pointsOn && `${(c.loyaltyPoints || 0).toLocaleString()} pts`].filter(Boolean).join(' · '),
+        sublabel: [
+          c.phone,
+          c.accountNumber && `Acc ${c.accountNumber}`,
+          pointsOn && `${(c.loyaltyPoints || 0).toLocaleString()} pts`,
+        ]
+          .filter(Boolean)
+          .join('   '),
       })),
     [customers, pointsOn],
   );

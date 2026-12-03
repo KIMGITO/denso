@@ -13,7 +13,7 @@ digraph release {
   lin   [label="build-linux\nAppImage + .deb\n(signed updates)"];
   and   [label="build-android\nsigned APK;\ncertificate pin check"];
   web   [label="website build"];
-  rel   [label="release\ntag · latest.json · GitHub Release\nverify-update-manifest", fillcolor="#fef3c7", color="#b45309"];
+  rel   [label="release\ntag   latest.json   GitHub Release\nverify-update-manifest", fillcolor="#fef3c7", color="#b45309"];
   dep   [label="deploy-web\nblue-green: upload, smoke test,\nswitch, live check, auto rollback"];
   tg    [label="Telegram\nlive / failed", fillcolor="#eff6ff"];
 

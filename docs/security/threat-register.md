@@ -2,7 +2,7 @@
 
 Every security finding, ranked P0 to P3. The system map and the security model are in [ISMS-TD Ch 2 and 9](../../documentation/final/ISMS-Technical-Documentation/ISMS-TD.md); administrative duties in [ISMS-AG Ch 9](../../documentation/final/ISMS-System-Administration-Guide/ISMS-AG.md).
 
-Statuses: **Fixed (verified)** · **Fixed in code (deploy pending)** · **Open** · **Owner action** · **Accepted**.
+Statuses: **Fixed (verified)**   **Fixed in code (deploy pending)**   **Open**   **Owner action**   **Accepted**.
 
 ## Summary
 
@@ -64,7 +64,7 @@ Statuses: **Fixed (verified)** · **Fixed in code (deploy pending)** · **Open**
 
 ---
 
-## SEC-01 · P0 · Server-only database functions callable with the public key
+## SEC-01   P0   Server-only database functions callable with the public key
 
 - **Confidence:** High, confirmed on live by catalog query and by an API call.
 - **Component:** Supabase Postgres, `public` schema function grants.
@@ -76,41 +76,41 @@ Statuses: **Fixed (verified)** · **Fixed in code (deploy pending)** · **Open**
 - **Verification:** On a copy with live's grants, after the migration all 509 functions matched the clean build and all 288 DB checks passed. On live (2026-11-23): anon 134 / authenticated 353 functions; `update_user_password_by_email` refused for anon (`42501`); public website functions still return 200; `check-live-grants.sh` reports no problems.
 - **Residual risk:** Signed-in screens were not clicked through on live (no test login). Rollback grants are saved at `~/isms-backups/2026-11-23-before-grant-lockdown/rollback_grants.sql`. The permanent guard is `permissions_test.sh` plus `check-live-grants.sh`, which should run after every `db push`.
 
-## SEC-02 · P1 · No working independent backup
+## SEC-02   P1   No working independent backup
 
 - **Evidence:** `backup-database.yml` failed 22 out of 22 runs: "Set these repository secrets: SUPABASE_DB_URL BACKUP_PASSPHRASE". The R2 keys are also unset. `restore-drill.yml` has never run. The Supabase plan's backups have not been confirmed.
 - **Impact:** A bad migration, a deleted record or a provider incident could not be recovered from our own copy. RPO/RTO are unknown.
 - **Owner action:** Set `SUPABASE_DB_URL` (session pooler), `BACKUP_PASSPHRASE` (store it offline as well), `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` in GitHub. Then run the workflow once by hand and the restore drill once. Also check the Supabase plan's backup/PITR settings. Phase 3 covers the rest.
 
-## SEC-03 · P1 · No MFA for owner/admin accounts
+## SEC-03   P1   No MFA for owner/admin accounts
 
 - **Evidence:** No `auth.mfa` calls in the app or website. `[auth.mfa.totp]` is disabled in `config.toml`. Live has 0 `auth.mfa_factors`.
 - **Impact:** A guessed or phished owner password gives full control of the business, including money and staff.
 - **Remediation:** (1) Owner turns on TOTP MFA in Supabase Auth. (2) App: enroll/verify screens in Profile and a challenge at sign-in. (3) Later, require `aal2` for Owner/Admin in sensitive RPCs once everyone has enrolled. Not built yet, because it changes the sign-in flow and needs device testing.
 
-## SEC-04 · P1 · Owner email + test password in the public repo
+## SEC-04   P1   Owner email + test password in the public repo
 
 - **Evidence:** `supabase/SEED_LOGINS.md` and `supabase/seed.sql` (public repo) list the owner's real Gmail with password `Admin@123`. The live seed was wiped on 2026-11-16, but the owner signed up again.
 - **Owner action:** Make sure the live owner password is not `Admin@123` (or any password used in the seed). Consider switching the seed owner to a `@kaykays.test` address.
 
-## SEC-05 · P1 · Possible use of SEC-01 cannot be ruled out
+## SEC-05   P1   Possible use of SEC-01 cannot be ruled out
 
 - **Evidence:** The hole existed from about 2026-11-16 to 2026-11-23. Auth's audit log is empty, and the function bypasses Auth, so no trail would exist. One of the 2 live accounts (`abb89fdf…`) was modified at 2026-11-22 14:15 UTC, after its last sign-in on 2026-11-19. That can also be an ordinary profile change.
 - **Owner action:** If you did not change that account on 2026-11-22, reset both live passwords and sign out all sessions. Check the Supabase API logs (Logs → API, last 7 days) for `rpc/update_user_password_by_email`, `rpc/fn_post_money_asset`, `rpc/acc_apply` and `rpc/settle_card_payment`. The 2 businesses hold no real customers yet, so the data impact is likely nil.
 
-## FIN-01 · P1 · Sale totals not checked against items
+## FIN-01   P1   Sale totals not checked against items
 
 - **Evidence:** As a cashier, `record_till_sale` with 2 × 100.00 bread and `final_total` 1 was saved; books income 1.00, cash 1.00, no discount. The same for `process_customer_transaction` (credit).
 - **Impact:** A till can hide skimming: goods leave stock, little money is booked, and nothing shows in the discount reports.
 - **Fix:** `fn_check_sale_totals` (migration `20261201002`), called by both functions: total = items, discount 0..total, final = total − discount + VAT (+ fee for a charged delivery), within cent rounding. Details: [ISMS-AG Ch 9.5](../../documentation/final/ISMS-System-Administration-Guide/ISMS-AG.md).
 - **Verification:** `sale_totals_test.sh`, 44 passed. Applied on live 2026-11-23; both functions verified to call the check; live grants check clean. Rollback: `~/isms-backups/2026-11-23-before-sale-totals/rollback_sale_functions.sql`.
 
-## FIN-02 · P1 · Paid sales saved in two requests
+## FIN-02   P1   Paid sales saved in two requests
 
 - **Evidence:** `SupabaseService.createTransaction` inserted `transactions`, then `transaction_items`, as separate requests.
 - **Fix:** paid sales with items now go through `record_till_sale` (one step); a retry of an older split sale adds its items once. **Residual:** older installed apps still use two requests. Close it once they have updated (deferred check trigger or revoking direct INSERT).
 
-## SEC-06 · P2 · `send-email` open relay for staff
+## SEC-06   P2   `send-email` open relay for staff
 
 - **Evidence:** Any active member could send `type` = anything, with their own `subject`, `title`, `brandName` and `primaryColor`, to any address, and pass any `businessId` (30 per hour).
 - **Impact:** Phishing sent from the business's own mail server and brand; damage to the sender's reputation.
@@ -118,89 +118,89 @@ Statuses: **Fixed (verified)** · **Fixed in code (deploy pending)** · **Open**
 - **Verification:** Local run against the seed stack, 13 cases: no login 401; custom subject 403; OTP type 403; fake code 403; wildcard code 400; real code + wrong email 403; other shop's invite 403; own invite passes; rider message 403; other shop message 403; no shop 400; manager own shop passes; service role passes.
 - **Deployed** 2026-11-23 (v35, owner approved). Live check: no login → 401; anon key as bearer with OTP type → 403.
 
-## SEC-07 · P2 · Weak server password policy
+## SEC-07   P2   Weak server password policy
 
 - **Evidence:** `config.toml` had `minimum_password_length = 6` and no requirements. The app screens ask for 8, but the Auth API accepts 6.
 - **Fix:** `config.toml` raised to 8. **Owner action:** live dashboard → Authentication → Providers → Email: minimum 8, letters + digits; turn on leaked-password protection if the plan has it.
 
-## SEC-08 · P2 · No staging database
+## SEC-08   P2   No staging database
 
 - **Evidence:** One Supabase project. Cloudflare preview URLs use the production database.
 - **Remediation:** Create a second Supabase project (a free tier is enough) as staging, and point preview builds at it. Phase 4/7.
 
-## SEC-09 · P2 · `main` unprotected
+## SEC-09   P2   `main` unprotected
 
 - **Evidence:** `GET /branches/main/protection` → "Branch not protected". `release-and-deploy.yml` runs on pushes to `main`.
 - **Owner action:** Protect `main`: require the `build.yml` checks to pass and block force pushes.
 
-## SEC-10 · P2 · M-Pesa STK success trusted from the callback body
+## SEC-10   P2   M-Pesa STK success trusted from the callback body
 
 - **Evidence:** `mpesa-webhook` checks `?token=` against `MPESA_CALLBACK_TOKEN`, then `confirm_online_order_payment` marks the order paid. Airtel, by contrast, re-checks the status with the provider. Amount mismatches are flagged, and duplicates are ignored (`FOR UPDATE`, unique `checkout_request_id`). `MPESA_CALLBACK_TOKEN` is not set live, so every callback is refused right now.
 - **Remediation:** After the callback, confirm with Daraja's STK Push Query before marking paid; set a long random token. Test against the Daraja sandbox. Phase 2.
 
-## SEC-11 · P2 · Stale deployed functions
+## SEC-11   P2   Stale deployed functions
 
 - **Evidence:** `kim-chat` (v14, last updated July) and `shared` are deployed but are not in the repo.
 - **Done** 2026-11-23 with owner approval; 26 functions remain, all in the repo.
 
-## SEC-12 · P2 · Old keystore in public history
+## SEC-12   P2   Old keystore in public history
 
 - **Evidence:** The 2026-11-11 history rewrite removed it from branches, but commit `5ca840b` can still be fetched by SHA on GitHub. Its password is not public.
 - **Owner action:** Ask GitHub Support to purge cached objects, or accept the risk if no shipped app was signed with that key.
 
-## SEC-13 · P2 · No scanning in CI
+## SEC-13   P2   No scanning in CI
 
 - **Fixed in code (Phase 6):** `.github/workflows/security.yml` runs `npm audit --audit-level=high`, `cargo audit`, gitleaks over the whole history and the guard tests on every push, PR and Monday; Telegram on failure. Dependabot in `.github/dependabot.yml`. The DB test suites run in CI since Phase 7 (`db-checks.yml`), and both now gate every release.
 
-## SEC-14 · P3 · Old DB password in history
+## SEC-14   P3   Old DB password in history
 
 - **Evidence:** `SettingsView` held `postgres.bvyzujgqyvaxqfzhwqnd` + a password until commit `f8f20f6`. That project ref is not in the Supabase account. Accepted.
 
-## SEC-15 · P3 · Non-constant-time token compare
+## SEC-15   P3   Non-constant-time token compare
 
 - `mpesa-webhook`, `till-callback` and `ussd` used `!==`. **Fixed in code (Phase 6):** `safeEqual` in `shared/guard.ts`, also for the service-key and FCM secret checks.
 
-## SEC-16 · P3 · CORS `*` on edge functions
+## SEC-16   P3   CORS `*` on edge functions
 
 - They authenticate with bearer tokens, not cookies, so CSRF does not apply. Accepted.
 
-## SEC-17 · P3 · Odd view grants
+## SEC-17   P3   Odd view grants
 
 - Removed by `20261201001`, verified on live.
 
-## SEC-18 · P3 · Unused dangerous function
+## SEC-18   P3   Unused dangerous function
 
 - `update_user_password_by_email` has no callers (`auth-otp` uses `auth.admin.updateUserById`). It is now service-only; drop it in a later migration.
 
-## SEC-19 · P3 · No HTTP→HTTPS redirect on workers.dev
+## SEC-19   P3   No HTTP→HTTPS redirect on workers.dev
 
 - HSTS covers browsers after their first visit. Turn on "Always Use HTTPS" when the custom domain is attached.
 
-## SEC-20 · P3 · CSP blocks WebAssembly compile for the remote ORT wasm
+## SEC-20   P3   CSP blocks WebAssembly compile for the remote ORT wasm
 
 - Add `'wasm-unsafe-eval'` to `script-src` once the background remover is tested in the hosted web app.
 
-## SEC-21 · P2 · Promo codes guessable
+## SEC-21   P2   Promo codes guessable
 
 - **Evidence:** `check_promo_code` can be called without signing in and said yes or no straight away, with no limit, so a script could try codes for a shop until one worked.
 - **Fixed in code (Phase 6):** 20 wrong codes per caller IP per 15 minutes (`20261201004`). A wrong code returns `{error}` instead of raising, because raising would undo the counter; the website reads the new answer. Tested on a test DB.
 
-## SEC-22 · P3 · Unbounded request bodies
+## SEC-22   P3   Unbounded request bodies
 
 - Public functions called `req.json()` on any size. Now capped (callbacks 64 KB, assistant 32 KB, OTP and USSD 8 KB) with `readJson`/`readText` in `shared/guard.ts`.
 
-## SEC-23 · P3 · No abuse monitoring
+## SEC-23   P3   No abuse monitoring
 
 - Now: refused calls (wrong token, bad signature, IP not allowed, too large) and the first block of each rate-limit key go to `security_events` (server only, 30 days). The watchdog sends `abuse:refused` (≥ 10 an hour) and `abuse:rate_limited` (≥ 20 an hour) to Telegram.
 
-## SEC-24 · P3 · Vulnerable build tools
+## SEC-24   P3   Vulnerable build tools
 
 - `@capacitor/assets` 3.0.5 pulled in an old `@capacitor/cli` with `tar` 6 (critical) and `sharp` 0.32 (high). Upgraded to 4.0.0; `npm audit` reports 0. Not shipped code, so no release is needed.
 
-## SEC-25 · P3 · Protocol-relative links
+## SEC-25   P3   Protocol-relative links
 
 - `[text](//evil.example)` passed the internal-link rule and would open another site. `SAFE_LINK` and the inline parser now refuse `//`. Only staff can write page text, so the risk was low.
 
-## SEC-26 · P3 · No per-IP limit in front of Supabase
+## SEC-26   P3   No per-IP limit in front of Supabase
 
 - The Supabase API and edge functions are not behind our Cloudflare zone. Every anon write has its own cap, and costly functions have per-user limits. Accepted for now; re-assess with the custom domain or a paid plan.

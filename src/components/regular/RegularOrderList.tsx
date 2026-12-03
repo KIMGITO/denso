@@ -108,9 +108,9 @@ export function RegularOrderList({ orders, today, canEdit, canApprove, onEdit, o
                       {o.pendingDayQty ? 'Change asked' : ORDER_STATE_LABEL[s]}
                     </span>
                   </div>
-                  <p className="text-sm">{o.productName} <span className="text-app-text-muted">· {weekText(o.dayQty, o.unit)}</span></p>
-                  <p className="text-xs text-app-text-muted">{everyText(o.everyWeeks)} · {o.fulfilment === 'pickup' ? 'They collect' : 'We deliver'}
-                    {o.debtBalance > 0 && <span className="text-red-600"> · owes {formatCurrency(o.debtBalance)}</span>}
+                  <p className="text-sm">{o.productName} <span className="text-app-text-muted">  {weekText(o.dayQty, o.unit)}</span></p>
+                  <p className="text-xs text-app-text-muted">{everyText(o.everyWeeks)}   {o.fulfilment === 'pickup' ? 'They collect' : 'We deliver'}
+                    {o.debtBalance > 0 && <span className="text-red-600">   owes {formatCurrency(o.debtBalance)}</span>}
                   </p>
                   {o.fulfilment === 'delivery' && o.address && (
                     <p className="text-xs text-app-text-muted truncate"><MapPin size={11} className="inline -mt-0.5" /> {o.address}</p>
@@ -118,7 +118,7 @@ export function RegularOrderList({ orders, today, canEdit, canApprove, onEdit, o
                   {paused && (
                     <p className="mt-1 text-xs font-medium text-sky-700 dark:text-sky-400">
                       {o.resumesOn ? `Paused until ${dayLabel(o.resumesOn, today).toLowerCase()} (comes back by itself)` : 'Paused until someone resumes it'}
-                      {o.pauses[0]?.reason ? ` · ${o.pauses[0].reason}` : ''}
+                      {o.pauses[0]?.reason ? `   ${o.pauses[0].reason}` : ''}
                     </p>
                   )}
                   {!paused && o.pauses.length > 0 && (

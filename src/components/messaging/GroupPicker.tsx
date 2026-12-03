@@ -43,21 +43,43 @@ export function GroupPicker({ customers, value, onChange, ctx, defaultOpen = fal
           className="min-w-0 flex-1 flex items-center gap-2 px-3 py-2.5 text-left text-sm cursor-pointer"
         >
           <span className="min-w-0 flex-1 truncate">
-            {summary ? <span className="font-medium text-app-text">{summary}</span> : <span className="text-app-text-muted">All customers · pick groups</span>}
+            {summary ? (
+              <span className="font-medium text-app-text">{summary}</span>
+            ) : (
+              <span className="text-app-text-muted">
+                All customers pick groups
+              </span>
+            )}
           </span>
-          <ChevronDown size={15} className={`shrink-0 text-app-text-muted transition ${open ? 'rotate-180' : ''}`} />
+          <ChevronDown
+            size={15}
+            className={`shrink-0 text-app-text-muted transition ${
+              open ? 'rotate-180' : ''
+            }`}
+          />
         </button>
         {value.length > 0 && (
-          <button type="button" onClick={() => onChange([])} aria-label="Clear groups" className="p-2 mr-1 rounded-lg text-app-text-muted hover:text-app-text cursor-pointer">
+          <button
+            type="button"
+            onClick={() => onChange([])}
+            aria-label="Clear groups"
+            className="p-2 mr-1 rounded-lg text-app-text-muted hover:text-app-text cursor-pointer"
+          >
             <X size={14} />
           </button>
         )}
       </div>
       {open && (
-        <div className={`px-3 pb-3 space-y-2.5 ${capHeight ? 'max-h-[45vh] overflow-y-auto' : ''}`}>
+        <div
+          className={`px-3 pb-3 space-y-2.5 ${
+            capHeight ? 'max-h-[45vh] overflow-y-auto' : ''
+          }`}
+        >
           {sections.map(([section, list]) => (
             <div key={section}>
-              <p className="text-[11px] font-medium text-app-text-muted mb-1">{section}</p>
+              <p className="text-[11px] font-medium text-app-text-muted mb-1">
+                {section}
+              </p>
               <div className="flex flex-wrap gap-1.5">
                 {list.map((g) => {
                   const on = value.includes(g.id);
@@ -69,18 +91,28 @@ export function GroupPicker({ customers, value, onChange, ctx, defaultOpen = fal
                       aria-pressed={on}
                       onClick={() => toggle(g.id)}
                       className={`rounded-full px-2.5 py-1 text-xs font-medium flex items-center gap-1.5 cursor-pointer transition ${
-                        on ? 'bg-amber-500 text-slate-950' : 'bg-app-card ring-1 ring-app-border text-app-text hover:ring-amber-500/50'
+                        on
+                          ? 'bg-amber-500 text-slate-950'
+                          : 'bg-app-card ring-1 ring-app-border text-app-text hover:ring-amber-500/50'
                       } ${!on && n === 0 ? 'opacity-50' : ''}`}
                     >
                       {g.label}
-                      <span className={`tabular-nums ${on ? 'text-slate-950/70' : 'text-app-text-muted'}`}>{n}</span>
+                      <span
+                        className={`tabular-nums ${
+                          on ? 'text-slate-950/70' : 'text-app-text-muted'
+                        }`}
+                      >
+                        {n}
+                      </span>
                     </button>
                   );
                 })}
               </div>
             </div>
           ))}
-          <p className="text-[11px] text-app-text-muted">Same heading: any of them. Different headings: all of them.</p>
+          <p className="text-[11px] text-app-text-muted">
+            Same heading: any of them. Different headings: all of them.
+          </p>
         </div>
       )}
     </div>

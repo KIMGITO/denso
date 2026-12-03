@@ -370,7 +370,11 @@ export default function WorkspaceAssistantView() {
                 return (
                   <div
                     key={`${msg.timestamp}-${index}`}
-                    className={`flex flex-col gap-2 animate-fade-in ${isUser ? 'items-end ml-auto max-w-[85%]' : 'items-start w-full max-w-[92%] md:max-w-[85%]'}`}
+                    className={`flex flex-col gap-2 animate-fade-in ${
+                      isUser
+                        ? 'items-end ml-auto max-w-[85%]'
+                        : 'items-start w-full max-w-[92%] md:max-w-[85%]'
+                    }`}
                   >
                     {msg.content && (
                       <div
@@ -380,7 +384,9 @@ export default function WorkspaceAssistantView() {
                             : 'bg-app-card text-app-text rounded-tl-sm border border-app-border/70'
                         }`}
                       >
-                        <p className="whitespace-pre-wrap break-words">{msg.content}</p>
+                        <p className="whitespace-pre-wrap break-words">
+                          {msg.content}
+                        </p>
                       </div>
                     )}
 
@@ -393,13 +399,20 @@ export default function WorkspaceAssistantView() {
                         key={qi}
                         question={q}
                         enabled={index === lastAssistantIdx && !aiIsLoading}
-                        onAnswer={(answer) => handleSendMessage(answer, { msg: index, q: qi })}
+                        onAnswer={(answer) =>
+                          handleSendMessage(answer, { msg: index, q: qi })
+                        }
                       />
                     ))}
 
                     <span className="text-[11px] text-app-text-muted px-1">
                       {isUser ? currentEmployee?.name || 'You' : aiName}
-                      {msg.timestamp ? ` · ${new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}
+                      {msg.timestamp
+                        ? `   ${new Date(msg.timestamp).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}`
+                        : ''}
                     </span>
                   </div>
                 );

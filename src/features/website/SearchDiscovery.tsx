@@ -4,14 +4,14 @@
 //   2. Google Search Console and Bing Webmaster Tools: the steps, with the shop's own sitemap
 //      address to paste. The shop records what they show; the app never claims a page is listed.
 //   3. IndexNow (Bing, Yandex and others): sends the sitemap's pages. "Sent" is not "listed".
-import { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Copy, ExternalLink, RefreshCw, Send, XCircle } from 'lucide-react';
 import SearchableDropdown from '../../components/SearchableDropdown';
 import { getSupabase } from '../../services/supabaseClient';
 import { SupabaseService } from '../../services/supabaseService';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { toUserMessage } from '../../utils/userError';
-import { cardClass, secondaryClass } from './ui';
+import { cardClass, primaryClass, secondaryClass } from './ui';
 
 type Engine = 'google' | 'bing' | 'indexnow';
 type SearchStatus = 'not_submitted' | 'submitted' | 'discovered' | 'crawled' | 'indexed' | 'excluded' | 'error';
@@ -120,79 +120,97 @@ export default function SearchDiscovery({ businessId, hidden }: { businessId: st
   const allOk = checks?.every((c) => c.ok);
 
   return (
-    <section className={`${cardClass} space-y-4`} aria-label="Get found">
+    <section className={`${cardClass} space-y-5`} aria-label="Get found">
       <div>
         <h3 className="font-semibold text-app-text">Get found</h3>
-        <p className="text-sm text-app-text-muted">
-          For the live website at <span className="font-mono">{home}</span>. Search engines decide when, and whether, to list pages; sending the sitemap only tells them where to look.
+        <p className="mt-0.5 text-sm text-app-text-muted">
+          For the live website at <span className="font-mono text-app-text">{home}</span>. Search engines decide when, and whether, to list pages; sending the sitemap only tells them where to look.
         </p>
         {hidden && <p className="mt-2 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-app-text">Search engines are asked not to list this website (Who can find it, above). Turn that off and publish first.</p>}
       </div>
 
-      <div className="space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="text-sm font-semibold text-app-text">1. Launch checks</h4>
-          <button type="button" className={secondaryClass} disabled={busy !== null} onClick={() => call('launch_check')}>
-            <RefreshCw size={14} /> {busy === 'check' ? 'Checking…' : 'Check the live website'}
-          </button>
-        </div>
+      <Step n={1} title="Launch checks" action={(
+        <button type="button" className={primaryClass} disabled={busy !== null} onClick={() => call('launch_check')}>
+          <RefreshCw size={14} className={busy === 'check' ? 'animate-spin' : ''} /> {busy === 'check' ? 'Checking…' : 'Check live site'}
+        </button>
+      )}>
+        {!checks && <p className="text-sm text-app-text-muted">Reads the live home page, robots.txt, sitemap and the http address.</p>}
         {checks && (
-          <ul className="space-y-1">
+          <ul className="divide-y divide-app-border rounded-lg border border-app-border">
             {checks.map((c) => (
-              <li key={c.id} className="flex items-start gap-2 text-sm">
+              <li key={c.id} className="flex items-start gap-2 px-3 py-2 text-sm">
                 {c.ok ? <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-emerald-600" aria-label="Works" /> : <XCircle size={16} className="mt-0.5 shrink-0 text-red-500" aria-label="Problem" />}
-                <span><span className="font-medium text-app-text">{CHECK_NAMES[c.id]}.</span> <span className="text-app-text-muted">{c.detail}</span></span>
+                <span className="min-w-0"><span className="font-medium text-app-text">{CHECK_NAMES[c.id]}</span><span className="block text-xs text-app-text-muted">{c.detail}</span></span>
               </li>
             ))}
           </ul>
         )}
         {checks && !allOk && <p className="text-xs text-app-text-muted">Fix the red ones before sending the sitemap. A new own address can take a few minutes to get its certificate.</p>}
-      </div>
+      </Step>
 
-      <div className="space-y-2">
-        <h4 className="text-sm font-semibold text-app-text">2. Google Search Console</h4>
+      <Step n={2} title="Google Search Console" action={(
+        <a className={secondaryClass} href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">
+          Open <ExternalLink size={14} aria-hidden />
+        </a>
+      )}>
         <ol className="list-decimal space-y-1 pl-5 text-sm text-app-text-muted">
-          <li>Open <a className="font-semibold text-amber-600" href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Search Console <ExternalLink size={11} className="inline" aria-hidden /></a> and add a property.</li>
+          <li>Add a property.</li>
           <li>Own domain: choose "Domain" and add the TXT record Google shows at your domain company. Free address: choose "URL prefix" with <span className="font-mono">{base}/</span> and the "HTML tag" method; paste the code above under Verification codes, save and publish, then press Verify.</li>
-          <li>
-            In Sitemaps, add <span className="font-mono break-all">{sitemap}</span>{' '}
-            <button type="button" onClick={() => copy(sitemap)} aria-label="Copy the sitemap address" className="inline-flex align-middle text-app-text-muted hover:text-app-text"><Copy size={12} /></button>
-          </li>
+          <li>In Sitemaps, add the sitemap address below.</li>
           <li>Use "URL inspection" on your home page and one product, and press "Request indexing" for each.</li>
-          <li>Come back in a few days and note what the Pages report says:</li>
+          <li>Come back in a few days and note what the Pages report says.</li>
         </ol>
-        <SearchableDropdown
-          items={STATUSES}
-          selectedValue={rowFor('google')?.status ?? 'not_submitted'}
-          onChange={(v) => record('google', v)}
-          placeholder="What Google shows"
-        />
-        {rowFor('google') && <p className="text-xs text-app-text-muted">Google: {statusLabel(rowFor('google')?.status)}, noted {when(rowFor('google')!.updated_at)}.</p>}
-      </div>
+        <div className="flex items-center gap-2 rounded-lg border border-app-border bg-app-bg px-3 py-2">
+          <span className="min-w-0 flex-1 truncate font-mono text-sm text-app-text">{sitemap}</span>
+          <button type="button" className={`${secondaryClass} !w-auto shrink-0 whitespace-nowrap`} onClick={() => copy(sitemap)}>
+            <Copy size={14} /> Copy
+          </button>
+        </div>
+        <StatusPicker label="What Google shows" row={rowFor('google')} onChange={(v) => record('google', v)} />
+      </Step>
 
-      <div className="space-y-2">
-        <h4 className="text-sm font-semibold text-app-text">3. Bing and others</h4>
+      <Step n={3} title="Bing and others" action={(
+        <button type="button" className={primaryClass} disabled={busy !== null || hidden} onClick={() => call('indexnow')}>
+          <Send size={14} /> {busy === 'indexnow' ? 'Sending…' : 'Send pages'}
+        </button>
+      )}>
         <p className="text-sm text-app-text-muted">
           IndexNow tells Bing, Yandex and other search engines about every page in your sitemap at once. In <a className="font-semibold text-amber-600" href="https://www.bing.com/webmasters" target="_blank" rel="noopener noreferrer">Bing Webmaster Tools <ExternalLink size={11} className="inline" aria-hidden /></a> you can also import your site from Google Search Console.
         </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className={secondaryClass} disabled={busy !== null || hidden} onClick={() => call('indexnow')}>
-            <Send size={14} /> {busy === 'indexnow' ? 'Sending…' : 'Send pages to IndexNow'}
-          </button>
-          {indexnow && (
-            <span className="text-xs text-app-text-muted">
-              {indexnow.status === 'error' ? 'Problem' : 'Sent'}, {when(indexnow.updated_at)}{indexnow.detail ? `: ${indexnow.detail}` : ''}
-            </span>
-          )}
-        </div>
-        <SearchableDropdown
-          items={STATUSES}
-          selectedValue={rowFor('bing')?.status ?? 'not_submitted'}
-          onChange={(v) => record('bing', v)}
-          placeholder="What Bing shows"
-        />
-      </div>
+        {indexnow && (
+          <p className="text-xs text-app-text-muted">
+            IndexNow: {indexnow.status === 'error' ? 'Problem' : 'Sent'}, {when(indexnow.updated_at)}{indexnow.detail ? `: ${indexnow.detail}` : ''}
+          </p>
+        )}
+        <StatusPicker label="What Bing shows" row={rowFor('bing')} onChange={(v) => record('bing', v)} />
+      </Step>
       {error && <p className="text-sm font-semibold text-red-500">{error}</p>}
     </section>
+  );
+}
+
+/** One numbered step: title on the left, its button pinned right on the same line. */
+function Step({ n, title, action, children }: { n: number; title: string; action?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="space-y-3 rounded-lg border border-app-border p-3 sm:p-4">
+      <div className="flex flex-nowrap items-center justify-between gap-3">
+        <h4 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-app-text">
+          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-500/15 text-xs font-bold text-app-text">{n}</span>
+          <span className="truncate">{title}</span>
+        </h4>
+        {action && <div className="flex shrink-0 whitespace-nowrap">{action}</div>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function StatusPicker({ label, row, onChange }: { label: string; row: StatusRow | undefined; onChange: (v: string) => void }) {
+  return (
+    <div className="space-y-1">
+      <span className="block text-sm font-medium text-app-text">{label}</span>
+      <SearchableDropdown items={STATUSES} selectedValue={row?.status ?? 'not_submitted'} onChange={onChange} placeholder={label} />
+      {row && <p className="text-xs text-app-text-muted">{statusLabel(row.status)}, noted {when(row.updated_at)}.</p>}
+    </div>
   );
 }

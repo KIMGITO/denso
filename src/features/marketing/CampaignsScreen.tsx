@@ -46,7 +46,7 @@ export default function CampaignsScreen({ businessId, nav }: { businessId: strin
           </>
         }
       >
-        A campaign holds the dates, priority and button; its creatives are the adverts it shows.
+        Each campaign shows its adverts between its dates.
       </ScreenHeading>
       <div className="flex flex-wrap items-center gap-2">
         <FilterChips<Filter> options={FILTERS} value={filter} onChange={setFilter} ariaLabel="Show campaigns" />
@@ -69,7 +69,7 @@ export default function CampaignsScreen({ businessId, nav }: { businessId: strin
                   <StatusBadge status={c.status} />
                 </span>
                 <span className="mt-0.5 block text-xs text-app-text-muted">
-                  {typeLabel(c.campaign_type)} · {formatInZone(c.starts_at, tz)}{c.ends_at ? ` to ${formatInZone(c.ends_at, tz)}` : ', no end date'} · {c.creative_count ?? 0} creative{c.creative_count === 1 ? '' : 's'} · priority {c.priority}
+                  {typeLabel(c.campaign_type)}   {formatInZone(c.starts_at, tz)}{c.ends_at ? ` to ${formatInZone(c.ends_at, tz)}` : ', no end date'}   {c.creative_count ?? 0} creative{c.creative_count === 1 ? '' : 's'}   priority {c.priority}
                 </span>
               </span>
               {c.discount_label && <span className="rounded-full bg-brand-500/15 px-2.5 py-1 text-xs font-semibold text-app-text">{c.discount_label}</span>}

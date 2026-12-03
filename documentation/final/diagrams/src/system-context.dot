@@ -13,9 +13,9 @@ digraph context {
 
   subgraph cluster_isms {
     label="ISMS (KayKay's)"; style="rounded,filled"; fillcolor="#fffbeb"; color="#b45309"; fontcolor="#7c2d12"; penwidth=1.4;
-    app     [label="Staff app\nAndroid · Windows · Linux · browser"];
+    app     [label="Staff app\nAndroid   Windows   Linux   browser"];
     site    [label="Customer website\n(static web build)"];
-    backend [label="Supabase backend\nPostgreSQL · Auth · Storage ·\nRealtime · Edge Functions · pg_cron", fillcolor="#fef3c7", color="#b45309"];
+    backend [label="Supabase backend\nPostgreSQL   Auth   Storage  \nRealtime   Edge Functions   pg_cron", fillcolor="#fef3c7", color="#b45309"];
   }
 
   subgraph cluster_ext {
@@ -27,7 +27,7 @@ digraph context {
     cf      [label="Cloudflare\n(Workers hosting, R2 backups)"];
     at      [label="Africa's Talking\n(USSD gateway)"];
     fcm     [label="Firebase Cloud\nMessaging"];
-    msg     [label="Twilio SMS ·\nWhatsApp Cloud API"];
+    msg     [label="Twilio SMS  \nWhatsApp Cloud API"];
     mail    [label="Email\n(Resend / SendGrid / SMTP)"];
     ai      [label="AI providers\n(Hugging Face, Gemini, OpenAI,\nAnthropic, DeepSeek, Groq, OpenRouter)"];
     sheets  [label="Google Sheets\n(business backup export)"];
@@ -38,8 +38,8 @@ digraph context {
   staff -> app;
   webcust -> site;
   phonecust -> at [label="dials USSD code"];
-  app -> backend [label="HTTPS · JWT\nsupabase-js"];
-  site -> backend [label="HTTPS · JWT\nsupabase-js"];
+  app -> backend [label="HTTPS   JWT\nsupabase-js"];
+  site -> backend [label="HTTPS   JWT\nsupabase-js"];
   at -> backend [label="callback\n(token in URL)"];
   backend -> daraja [label="STK push,\nC2B registration"];
   daraja -> backend [label="payment callbacks\n(token in URL)", style=dashed];

@@ -72,7 +72,7 @@ export default function OfflineSalesSheet({ onClose }: { readonly onClose: () =>
   return (
     <FormSheet
       title="Sales on this device"
-      subtitle={queue.length === 0 ? 'Everything is on the server.' : `${queue.length} not on the server yet${refused ? ` · ${refused} refused` : ''}`}
+      subtitle={queue.length === 0 ? 'Everything is on the server.' : `${queue.length} not on the server yet${refused ? `   ${refused} refused` : ''}`}
       onClose={onClose}
       footer={
         <>
@@ -100,12 +100,12 @@ export default function OfflineSalesSheet({ onClose }: { readonly onClose: () =>
                   : <CloudOff size={15} className="mt-0.5 shrink-0 text-app-text-muted" aria-hidden="true" />}
                 <div className="min-w-0 flex-1">
                   <p className="text-sm">
-                    <b className="tabular-nums">{formatCurrency(q.tx.finalTotal)}</b> · {q.tx.paymentMethod.replace('_', ' ')}
-                    {q.tx.paymentRef ? <span className="font-mono text-xs"> · {q.tx.paymentRef}</span> : null}
+                    <b className="tabular-nums">{formatCurrency(q.tx.finalTotal)}</b>   {q.tx.paymentMethod.replace('_', ' ')}
+                    {q.tx.paymentRef ? <span className="font-mono text-xs">   {q.tx.paymentRef}</span> : null}
                   </p>
                   <p className="text-[11px] text-app-text-muted">
-                    {when(q.tx.timestamp)} · {q.tx.customerName || 'Walk-in'} · {stateWord(q)}
-                    {q.attempts > 0 ? ` · tried ${q.attempts}×` : ''}
+                    {when(q.tx.timestamp)}   {q.tx.customerName || 'Walk-in'}   {stateWord(q)}
+                    {q.attempts > 0 ? `   tried ${q.attempts}×` : ''}
                   </p>
                   {bad && q.lastError && <p className="text-xs text-red-600 dark:text-red-400">{q.lastError}</p>}
                 </div>

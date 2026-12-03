@@ -180,28 +180,73 @@ export default function AuditLogView() {
                       <button
                         type="button"
                         onClick={() => changes.length && toggle(e.id)}
-                        className={`w-full text-left flex items-start gap-3 px-4 py-3 ${changes.length ? 'cursor-pointer hover:bg-app-bg/50' : 'cursor-default'}`}
+                        className={`w-full text-left flex items-start gap-3 px-4 py-3 ${
+                          changes.length
+                            ? 'cursor-pointer hover:bg-app-bg/50'
+                            : 'cursor-default'
+                        }`}
                         aria-expanded={changes.length ? isOpen : undefined}
                       >
-                        <span className={`mt-1.5 size-2 shrink-0 rounded-full ${ACTION_TONE[e.action] || 'bg-slate-400'}`} aria-hidden />
+                        <span
+                          className={`mt-1.5 size-2 shrink-0 rounded-full ${
+                            ACTION_TONE[e.action] || 'bg-slate-400'
+                          }`}
+                          aria-hidden
+                        />
                         <div className="min-w-0 flex-1">
                           <p className="text-sm text-app-text break-words">
-                            <span className="font-medium">{describeAction(e)}</span>
-                            {e.label && <span className="text-app-text-muted"> · {e.label}</span>}
+                            <span className="font-medium">
+                              {describeAction(e)}
+                            </span>
+                            {e.label && (
+                              <span className="text-app-text-muted">
+                                {' '}
+                                {e.label}
+                              </span>
+                            )}
                           </p>
                           <p className="text-[11px] text-app-text-muted mt-0.5">
-                            {clock(e.at)}{e.by ? ` · by ${e.by}` : ''}
-                            {!isOpen && changes.length ? ` · ${changes.slice(0, 2).join(', ')}${changes.length > 2 ? ` and ${changes.length - 2} more` : ''}` : ''}
+                            {clock(e.at)}
+                            {e.by ? `   by ${e.by}` : ''}
+                            {!isOpen && changes.length
+                              ? `   ${changes.slice(0, 2).join(', ')}${
+                                  changes.length > 2
+                                    ? ` and ${changes.length - 2} more`
+                                    : ''
+                                }`
+                              : ''}
                           </p>
                           {isOpen && (
                             <ul className="mt-1.5 space-y-0.5">
-                              {changes.map((c, i) => <li key={i} className="text-xs text-app-text break-words">{c}</li>)}
+                              {changes.map((c, i) => (
+                                <li
+                                  key={i}
+                                  className="text-xs text-app-text break-words"
+                                >
+                                  {c}
+                                </li>
+                              ))}
                             </ul>
                           )}
                         </div>
-                        {changes.length > 0 && (isOpen ? <ChevronUp size={15} className="mt-1 text-app-text-muted shrink-0" /> : <ChevronDown size={15} className="mt-1 text-app-text-muted shrink-0" />)}
+                        {changes.length > 0 &&
+                          (isOpen ? (
+                            <ChevronUp
+                              size={15}
+                              className="mt-1 text-app-text-muted shrink-0"
+                            />
+                          ) : (
+                            <ChevronDown
+                              size={15}
+                              className="mt-1 text-app-text-muted shrink-0"
+                            />
+                          ))}
                       </button>
-                      {e.refNo && <div className="pl-9 pr-4 -mt-1.5 pb-2.5"><CopyRef value={e.refNo} label="log entry" /></div>}
+                      {e.refNo && (
+                        <div className="pl-9 pr-4 -mt-1.5 pb-2.5">
+                          <CopyRef value={e.refNo} label="log entry" />
+                        </div>
+                      )}
                     </li>
                   );
                 })}

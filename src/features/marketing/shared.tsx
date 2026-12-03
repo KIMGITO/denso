@@ -9,7 +9,7 @@ import { getBusinessTimezone } from '../../services/marketing';
 export { cardClass, inputClass, primaryClass, secondaryClass, labelClass, hintClass, ScreenHeading } from '../website/ui';
 
 export const dangerClass =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-red-500/40 px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400';
+  'inline-flex w-full sm:w-auto min-h-10 items-center justify-center gap-2 rounded-lg border border-red-500/40 px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400';
 
 /** Whether this person may change marketing (the database checks it again). */
 export function useCanManage(): boolean {

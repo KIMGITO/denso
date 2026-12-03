@@ -14,9 +14,12 @@ import { useWebsiteDraft } from './useWebsiteDraft';
 export const inputClass =
   'w-full rounded-lg border border-app-border bg-app-bg px-3 py-2 text-sm text-app-text outline-none focus:border-brand-500';
 export const primaryClass =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-brand-600 disabled:opacity-50';
+  'inline-flex w-full sm:w-auto min-h-10 items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-brand-600 disabled:opacity-50';
 export const secondaryClass =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-app-border px-4 py-2 text-sm font-semibold text-app-text transition hover:bg-app-bg disabled:opacity-50';
+  'inline-flex w-full sm:w-auto min-h-10 items-center justify-center gap-2 rounded-lg border border-app-border px-4 py-2 text-sm font-semibold text-app-text transition hover:bg-app-bg disabled:opacity-50';
+/** Icon-only buttons (move up/down, remove, show/hide) stay small on phones. */
+export const iconButtonClass =
+  'inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-app-border px-3 py-2 text-sm font-semibold text-app-text transition hover:bg-app-bg disabled:opacity-50';
 export const cardClass = 'rounded-xl border border-app-border bg-app-card p-4';
 export const labelClass = 'block text-sm font-medium text-app-text';
 export const hintClass = 'block font-normal text-app-text-muted';
@@ -28,7 +31,7 @@ export function ScreenHeading({ title, children, actions }: { title: string; chi
         <h2 className="font-display text-lg font-bold text-app-text">{title}</h2>
         {children && <p className="mt-0.5 text-sm text-app-text-muted">{children}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">{actions}</div>}
     </div>
   );
 }

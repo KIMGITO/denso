@@ -102,8 +102,8 @@ export function RefundSheet({ transactionId, onClose, onDone, mode = 'refund' }:
       window.dispatchEvent(new Event(REFUND_EVENT));
       onDone?.(id);
       if (editing) openInTill(info);
-      else if (owedLater) showToast('Refund to pay', `${info.receipt} · ${formatCurrency(preview.total)} by ${method}. Not paid out yet: finish it in Payments > Reconcile with the code.`, undefined, 'info');
-      else showToast('Refund paid', `${info.receipt} · ${formatCurrency(preview.total)} by ${method}`, undefined, 'success');
+      else if (owedLater) showToast('Refund to pay', `${info.receipt}   ${formatCurrency(preview.total)} by ${method}. Not paid out yet: finish it in Payments > Reconcile with the code.`, undefined, 'info');
+      else showToast('Refund paid', `${info.receipt}   ${formatCurrency(preview.total)} by ${method}`, undefined, 'success');
       onClose();
     } catch (err) {
       // The same request key goes with a retry, so tapping again can't refund twice.
@@ -149,7 +149,7 @@ export function RefundSheet({ transactionId, onClose, onDone, mode = 'refund' }:
     <FormSheet
       wide
       title={info ? `${editing ? 'Edit' : 'Refund'} ${info.receipt}` : editing ? 'Edit sale' : 'Refund'}
-      subtitle={info ? `${info.customerName || 'Walk-in'} · ${formatCurrency(info.finalTotal)}${info.refunded ? ` · ${formatCurrency(info.refunded)} refunded before` : ''}${info.refundOwed > 0 ? ` · ${formatCurrency(info.refundOwed)} still to pay out` : ''}` : undefined}
+      subtitle={info ? `${info.customerName || 'Walk-in'}   ${formatCurrency(info.finalTotal)}${info.refunded ? `   ${formatCurrency(info.refunded)} refunded before` : ''}${info.refundOwed > 0 ? `   ${formatCurrency(info.refundOwed)} still to pay out` : ''}` : undefined}
       onClose={onClose}
       footer={
         <>
@@ -185,7 +185,7 @@ export function RefundSheet({ transactionId, onClose, onDone, mode = 'refund' }:
                 <div className="min-w-0 flex-1">
                   <p className="text-sm truncate">{displayName(l.name)}</p>
                   <p className="text-[11px] text-app-text-muted">
-                    {l.left < l.quantity ? `${l.left} of ${l.quantity} left` : `${l.quantity} sold`} · {formatCurrency(l.unitNet * (1 + l.vatRate / 100))} each
+                    {l.left < l.quantity ? `${l.left} of ${l.quantity} left` : `${l.quantity} sold`}   {formatCurrency(l.unitNet * (1 + l.vatRate / 100))} each
                   </p>
                 </div>
                 {editing ? (

@@ -98,7 +98,11 @@ function ProviderFields({ value, onChange, apiKey, onKey, saved, tenantId }: {
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Provider">
           <SearchableDropdown
-            items={AI_PROVIDERS.map((p) => ({ id: p.id, label: p.label, sublabel: p.sublabel }))}
+            items={AI_PROVIDERS.map((p) => ({
+              id: p.id,
+              label: p.label,
+              sublabel: p.sublabel,
+            }))}
             selectedValue={value.provider}
             onChange={(id) => {
               onChange({ provider: id });
@@ -112,8 +116,18 @@ function ProviderFields({ value, onChange, apiKey, onKey, saved, tenantId }: {
         </Field>
         <Field label="Model" hint={info ? `e.g. ${info.example}` : undefined}>
           <div className="flex gap-1.5">
-            <TextInput value={value.model} onChange={(e) => onChange({ model: e.target.value.trim() })} placeholder={info?.example} />
-            <button type="button" className={`${btnQuiet} shrink-0`} onClick={loadModels}>List</button>
+            <TextInput
+              value={value.model}
+              onChange={(e) => onChange({ model: e.target.value.trim() })}
+              placeholder={info?.example}
+            />
+            <button
+              type="button"
+              className={`${btnQuiet} shrink-0`}
+              onClick={loadModels}
+            >
+              List
+            </button>
           </div>
         </Field>
       </div>
@@ -128,33 +142,97 @@ function ProviderFields({ value, onChange, apiKey, onKey, saved, tenantId }: {
           />
         </Field>
       )}
-      {modelsNote && !(models && models.length) && <p className="text-[11px] text-app-text-muted">{modelsNote}</p>}
+      {modelsNote && !(models && models.length) && (
+        <p className="text-[11px] text-app-text-muted">{modelsNote}</p>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="API key" hint={saved?.has_key && sameProvider ? `A key ending ${saved.key_end ?? '...'} is saved; leave empty to keep it` : 'No key saved for this provider yet'}>
-          <TextInput type="password" autoComplete="off" value={apiKey} onChange={(e) => onKey(e.target.value)} placeholder="Paste the key" />
+        <Field
+          label="API key"
+          hint={
+            saved?.has_key && sameProvider
+              ? `A key ending ${
+                  saved.key_end ?? '...'
+                } is saved; leave empty to keep it`
+              : 'No key saved for this provider yet'
+          }
+        >
+          <TextInput
+            type="password"
+            autoComplete="off"
+            value={apiKey}
+            onChange={(e) => onKey(e.target.value)}
+            placeholder="Paste the key"
+          />
         </Field>
-        <Field label={value.provider === 'custom' ? 'Address (base URL)' : 'Address (optional)'} hint={value.provider === 'custom' ? 'e.g. https://my-server.com/v1' : 'Leave empty for the provider\'s own'}>
-          <TextInput value={value.base_url} onChange={(e) => onChange({ base_url: e.target.value.trim() })} placeholder="https://..." />
+        <Field
+          label={
+            value.provider === 'custom'
+              ? 'Address (base URL)'
+              : 'Address (optional)'
+          }
+          hint={
+            value.provider === 'custom'
+              ? 'e.g. https://my-server.com/v1'
+              : "Leave empty for the provider's own"
+          }
+        >
+          <TextInput
+            value={value.base_url}
+            onChange={(e) => onChange({ base_url: e.target.value.trim() })}
+            placeholder="https://..."
+          />
         </Field>
       </div>
 
       <div className="rounded-xl bg-app-bg p-3 space-y-2">
         <p className="text-xs font-semibold">Test the AI</p>
-        <p className="text-[11px] text-app-text-muted">Sends one real question with what is on screen (saved or not). Not counted against any company.</p>
+        <p className="text-[11px] text-app-text-muted">
+          Sends one real question with what is on screen (saved or not). Not
+          counted against any company.
+        </p>
         <div className="flex flex-col sm:flex-row gap-1.5">
-          <TextInput value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Question (optional): Say you are working" />
-          <button type="button" className={`${btnQuiet} shrink-0`} disabled={testing || !value.model.trim()} onClick={test}>
+          <TextInput
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            placeholder="Question (optional): Say you are working"
+          />
+          <button
+            type="button"
+            className={`${btnQuiet} shrink-0`}
+            disabled={testing || !value.model.trim()}
+            onClick={test}
+          >
             {testing ? 'Testing...' : 'Test'}
           </button>
         </div>
         {result && (
-          <div className={`rounded-lg p-2.5 text-xs ring-1 ${result.success ? 'ring-emerald-500/40 bg-emerald-500/5' : 'ring-red-500/40 bg-red-500/5'}`}>
+          <div
+            className={`rounded-lg p-2.5 text-xs ring-1 ${
+              result.success
+                ? 'ring-emerald-500/40 bg-emerald-500/5'
+                : 'ring-red-500/40 bg-red-500/5'
+            }`}
+          >
             <p className="flex items-center gap-1.5 font-semibold">
-              {result.success ? <CheckCircle2 size={14} className="text-emerald-500" /> : <XCircle size={14} className="text-red-500" />}
+              {result.success ? (
+                <CheckCircle2 size={14} className="text-emerald-500" />
+              ) : (
+                <XCircle size={14} className="text-red-500" />
+              )}
               {result.success ? 'Working' : 'Not working'}
-              {result.model && <span className="font-normal text-app-text-muted">· {result.provider} / {result.model}{result.ms != null ? ` · ${(result.ms / MS_PER_SECOND).toFixed(1)} s` : ''}</span>}
+              {result.model && (
+                <span className="font-normal text-app-text-muted">
+                  {' '}
+                  {result.provider} / {result.model}
+                  {result.ms != null
+                    ? `   ${(result.ms / MS_PER_SECOND).toFixed(1)} s`
+                    : ''}
+                </span>
+              )}
             </p>
-            <p className="mt-1 whitespace-pre-wrap break-words">{result.success ? result.text : result.error}</p>
+            <p className="mt-1 whitespace-pre-wrap break-words">
+              {result.success ? result.text : result.error}
+            </p>
           </div>
         )}
       </div>
@@ -261,12 +339,28 @@ export function AiSection() {
                 {usage.map((r) => {
                   const st = usageState(r);
                   return (
-                    <tr key={r.tenant_id} className="border-t border-app-border">
-                      <td className="py-1.5 pr-2 font-medium">{r.name}{r.own_key ? <span className="text-app-text-muted"> · own key</span> : null}</td>
-                      <td className="py-1.5 px-2 text-right tabular-nums">{r.calls}</td>
-                      <td className="py-1.5 px-2 text-right tabular-nums">{r.cap > 0 ? r.cap : '-'}</td>
-                      <td className="py-1.5 px-2 text-right tabular-nums">{r.refused}</td>
-                      <td className={`py-1.5 pl-2 font-semibold ${st.tone}`}>{st.text}</td>
+                    <tr
+                      key={r.tenant_id}
+                      className="border-t border-app-border"
+                    >
+                      <td className="py-1.5 pr-2 font-medium">
+                        {r.name}
+                        {r.own_key ? (
+                          <span className="text-app-text-muted"> own key</span>
+                        ) : null}
+                      </td>
+                      <td className="py-1.5 px-2 text-right tabular-nums">
+                        {r.calls}
+                      </td>
+                      <td className="py-1.5 px-2 text-right tabular-nums">
+                        {r.cap > 0 ? r.cap : '-'}
+                      </td>
+                      <td className="py-1.5 px-2 text-right tabular-nums">
+                        {r.refused}
+                      </td>
+                      <td className={`py-1.5 pl-2 font-semibold ${st.tone}`}>
+                        {st.text}
+                      </td>
                     </tr>
                   );
                 })}

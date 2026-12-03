@@ -46,10 +46,14 @@ export function waitingPaymentDetails(p: WaitingPayment): string {
   return [
     `M-Pesa code ${p.code}`,
     `Received ${when}`,
-    `Amount ${formatCurrency(p.amount)}${p.left < p.amount ? ` (${formatCurrency(p.left)} still free)` : ''}`,
+    `Amount ${formatCurrency(p.amount)}${
+      p.left < p.amount ? ` (${formatCurrency(p.left)} still free)` : ''
+    }`,
     p.phone && p.phone !== p.payer ? `Phone ${p.phone}` : '',
     p.billRef ? `Account typed ${p.billRef}` : '',
-  ].filter(Boolean).join(' · ');
+  ]
+    .filter(Boolean)
+    .join('   ');
 }
 
 /**
@@ -122,15 +126,23 @@ export default function PaymentCodeField({ method, amount, value, onChange, show
   const picked = waiting.find((p) => p.code.toUpperCase() === chosen);
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[11px] font-semibold text-app-text-muted">
-        {label} <span className="font-normal">· required before the sale is saved</span>
+      <label
+        htmlFor={id}
+        className="text-[11px] font-semibold text-app-text-muted"
+      >
+        {label}{' '}
+        <span className="font-normal"> required before the sale is saved</span>
       </label>
       <TextInput
         id={id}
         icon={<ReceiptText />}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={method === 'Bank' ? 'Reference on the bank slip or SMS' : 'From the payment SMS, e.g. QK12AB34CD'}
+        placeholder={
+          method === 'Bank'
+            ? 'Reference on the bank slip or SMS'
+            : 'From the payment SMS, e.g. QK12AB34CD'
+        }
         autoComplete="off"
         autoCapitalize="characters"
         spellCheck={false}
@@ -139,8 +151,14 @@ export default function PaymentCodeField({ method, amount, value, onChange, show
         inputClassName="uppercase tracking-wide"
       />
       {waiting.length > 0 && (
-        <div role="group" aria-label="M-Pesa payments waiting at the till" className="flex flex-col gap-1">
-          <span className="text-[11px] text-app-text-muted">Paid to the till, not given to a sale yet. Tap the customer's:</span>
+        <div
+          role="group"
+          aria-label="M-Pesa payments waiting at the till"
+          className="flex flex-col gap-1"
+        >
+          <span className="text-[11px] text-app-text-muted">
+            Paid to the till, not given to a sale yet. Tap the customer's:
+          </span>
           {waiting.map((p) => {
             const on = chosen === p.code.toUpperCase();
             return (
@@ -151,14 +169,22 @@ export default function PaymentCodeField({ method, amount, value, onChange, show
                 onClick={() => onChange(on ? '' : p.code)}
                 title={waitingPaymentDetails(p)}
                 className={`flex items-center gap-1.5 min-h-9 px-2.5 rounded-lg text-xs text-left ring-1 transition cursor-pointer ${
-                  on ? 'bg-emerald-500/15 ring-emerald-500/50 text-app-text' : 'ring-app-border text-app-text-muted hover:text-app-text hover:bg-app-bg'
+                  on
+                    ? 'bg-emerald-500/15 ring-emerald-500/50 text-app-text'
+                    : 'ring-app-border text-app-text-muted hover:text-app-text hover:bg-app-bg'
                 }`}
               >
-                <span className="min-w-0 truncate font-medium text-app-text">{p.payer}</span>
+                <span className="min-w-0 truncate font-medium text-app-text">
+                  {p.payer}
+                </span>
                 <span className="shrink-0">:</span>
-                <span className="shrink-0 tabular-nums font-semibold text-app-text">{formatCurrency(p.left)}</span>
+                <span className="shrink-0 tabular-nums font-semibold text-app-text">
+                  {formatCurrency(p.left)}
+                </span>
                 <span className="shrink-0">—</span>
-                <span className="shrink-0 font-mono tracking-wide">{p.code}</span>
+                <span className="shrink-0 font-mono tracking-wide">
+                  {p.code}
+                </span>
               </button>
             );
           })}
@@ -167,7 +193,11 @@ export default function PaymentCodeField({ method, amount, value, onChange, show
               {waitingPaymentDetails(picked)}.{' '}
               <span className="text-app-text">
                 This sale uses {formatCurrency(Math.min(amount, picked.left))}
-                {picked.left - amount > CENT_SLACK ? `; ${formatCurrency(picked.left - amount)} stays waiting for another sale.` : '.'}
+                {picked.left - amount > CENT_SLACK
+                  ? `; ${formatCurrency(
+                      picked.left - amount,
+                    )} stays waiting for another sale.`
+                  : '.'}
               </span>
             </p>
           )}
@@ -175,10 +205,15 @@ export default function PaymentCodeField({ method, amount, value, onChange, show
       )}
       {smaller > 0 && (
         <p className="text-[11px] text-app-text-muted">
-          {smaller} smaller payment{smaller === 1 ? '' : 's'} waiting can't pay this sale alone. Split them in Payments &gt; Unclaimed.
+          {smaller} smaller payment{smaller === 1 ? '' : 's'} waiting can't pay
+          this sale alone. Split them in Payments &gt; Unclaimed.
         </p>
       )}
-      {showError && problem && <p role="alert" className="text-[11px] text-red-600 dark:text-red-400">{problem}</p>}
+      {showError && problem && (
+        <p role="alert" className="text-[11px] text-red-600 dark:text-red-400">
+          {problem}
+        </p>
+      )}
     </div>
   );
 }

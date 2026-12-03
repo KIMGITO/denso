@@ -34,14 +34,14 @@
 <title>staffapp</title>
 <path fill="#f8fafc" stroke="#475569" d="M978.5,-660C978.5,-660 787.5,-660 787.5,-660 781.5,-660 775.5,-654 775.5,-648 775.5,-648 775.5,-636 775.5,-636 775.5,-630 781.5,-624 787.5,-624 787.5,-624 978.5,-624 978.5,-624 984.5,-624 990.5,-630 990.5,-636 990.5,-636 990.5,-648 990.5,-648 990.5,-654 984.5,-660 978.5,-660"/>
 <text text-anchor="middle" x="883" y="-644.4" font-family="Arial" font-size="9.50">Staff app (React 19 SPA)</text>
-<text text-anchor="middle" x="883" y="-634.4" font-family="Arial" font-size="9.50">Capacitor 8 Android · Tauri 2 desktop · browser</text>
+<text text-anchor="middle" x="883" y="-634.4" font-family="Arial" font-size="9.50">Capacitor 8 Android   Tauri 2 desktop   browser</text>
 </g>
 <!-- auth -->
 <g id="node5" class="node">
 <title>auth</title>
 <path fill="#f8fafc" stroke="#475569" d="M717,-459C717,-459 637,-459 637,-459 631,-459 625,-453 625,-447 625,-447 625,-435 625,-435 625,-429 631,-423 637,-423 637,-423 717,-423 717,-423 723,-423 729,-429 729,-435 729,-435 729,-447 729,-447 729,-453 723,-459 717,-459"/>
 <text text-anchor="middle" x="677" y="-443.4" font-family="Arial" font-size="9.50">Auth (GoTrue)</text>
-<text text-anchor="middle" x="677" y="-433.4" font-family="Arial" font-size="9.50">email · OAuth · JWT</text>
+<text text-anchor="middle" x="677" y="-433.4" font-family="Arial" font-size="9.50">email   OAuth   JWT</text>
 </g>
 <!-- staffapp&#45;&gt;auth -->
 <g id="edge1" class="edge">
@@ -93,10 +93,10 @@
 <g id="node9" class="node">
 <title>fnstaff</title>
 <path fill="#f8fafc" stroke="#475569" d="M549,-549C549,-549 301,-549 301,-549 295,-549 289,-543 289,-537 289,-537 289,-513 289,-513 289,-507 295,-501 301,-501 301,-501 549,-501 549,-501 555,-501 561,-507 561,-513 561,-513 561,-537 561,-537 561,-543 555,-549 549,-549"/>
-<text text-anchor="middle" x="425" y="-537.4" font-family="Arial" font-size="9.50">Staff: chat · bi&#45;analyze · area&#45;advisor · complaints · ai&#45;config</text>
-<text text-anchor="middle" x="425" y="-527.4" font-family="Arial" font-size="9.50">mpesa&#45;payments · airtel&#45;payments · card&#45;payments</text>
-<text text-anchor="middle" x="425" y="-517.4" font-family="Arial" font-size="9.50">sms&#45;config · whatsapp&#45;config · send&#45;email</text>
-<text text-anchor="middle" x="425" y="-507.4" font-family="Arial" font-size="9.50">backup&#45;config · kra&#45;etims · sync · accept&#45;alert</text>
+<text text-anchor="middle" x="425" y="-537.4" font-family="Arial" font-size="9.50">Staff: chat   bi&#45;analyze   area&#45;advisor   complaints   ai&#45;config</text>
+<text text-anchor="middle" x="425" y="-527.4" font-family="Arial" font-size="9.50">mpesa&#45;payments   airtel&#45;payments   card&#45;payments</text>
+<text text-anchor="middle" x="425" y="-517.4" font-family="Arial" font-size="9.50">sms&#45;config   whatsapp&#45;config   send&#45;email</text>
+<text text-anchor="middle" x="425" y="-507.4" font-family="Arial" font-size="9.50">backup&#45;config   kra&#45;etims   sync   accept&#45;alert</text>
 </g>
 <!-- staffapp&#45;&gt;fnstaff -->
 <g id="edge5" class="edge">
@@ -128,7 +128,7 @@
 <title>fncust</title>
 <path fill="#f8fafc" stroke="#475569" d="M508,-459C508,-459 342,-459 342,-459 336,-459 330,-453 330,-447 330,-447 330,-435 330,-435 330,-429 336,-423 342,-423 342,-423 508,-423 508,-423 514,-423 520,-429 520,-435 520,-435 520,-447 520,-447 520,-453 514,-459 508,-459"/>
 <text text-anchor="middle" x="425" y="-443.4" font-family="Arial" font-size="9.50">Customer and public: customer&#45;checkout</text>
-<text text-anchor="middle" x="425" y="-433.4" font-family="Arial" font-size="9.50">customer&#45;assistant · auth&#45;otp</text>
+<text text-anchor="middle" x="425" y="-433.4" font-family="Arial" font-size="9.50">customer&#45;assistant   auth&#45;otp</text>
 </g>
 <!-- website&#45;&gt;fncust -->
 <g id="edge8" class="edge">
@@ -148,8 +148,8 @@
 <title>fncb</title>
 <path fill="#f8fafc" stroke="#475569" d="M498,-381C498,-381 352,-381 352,-381 346,-381 340,-375 340,-369 340,-369 340,-355 340,-355 340,-349 346,-343 352,-343 352,-343 498,-343 498,-343 504,-343 510,-349 510,-355 510,-355 510,-369 510,-369 510,-375 504,-381 498,-381"/>
 <text text-anchor="middle" x="425" y="-369.4" font-family="Arial" font-size="9.50">Provider callbacks:</text>
-<text text-anchor="middle" x="425" y="-359.4" font-family="Arial" font-size="9.50">mpesa&#45;webhook · till&#45;callback · ussd</text>
-<text text-anchor="middle" x="425" y="-349.4" font-family="Arial" font-size="9.50">airtel&#45;callback · card&#45;webhook</text>
+<text text-anchor="middle" x="425" y="-359.4" font-family="Arial" font-size="9.50">mpesa&#45;webhook   till&#45;callback   ussd</text>
+<text text-anchor="middle" x="425" y="-349.4" font-family="Arial" font-size="9.50">airtel&#45;callback   card&#45;webhook</text>
 </g>
 <!-- ussdgw&#45;&gt;fncb -->
 <g id="edge9" class="edge">
@@ -205,7 +205,7 @@
 <g id="node12" class="node">
 <title>fnint</title>
 <path fill="#f8fafc" stroke="#475569" d="M456.5,-130C456.5,-130 331.5,-130 331.5,-130 325.5,-130 319.5,-124 319.5,-118 319.5,-118 319.5,-106 319.5,-106 319.5,-100 325.5,-94 331.5,-94 331.5,-94 456.5,-94 456.5,-94 462.5,-94 468.5,-100 468.5,-106 468.5,-106 468.5,-118 468.5,-118 468.5,-124 462.5,-130 456.5,-130"/>
-<text text-anchor="middle" x="394" y="-114.4" font-family="Arial" font-size="9.50">Internal: send&#45;fcm · alarm&#45;sync</text>
+<text text-anchor="middle" x="394" y="-114.4" font-family="Arial" font-size="9.50">Internal: send&#45;fcm   alarm&#45;sync</text>
 <text text-anchor="middle" x="394" y="-104.4" font-family="Arial" font-size="9.50">ops&#45;alert (alerts, health check)</text>
 </g>
 <!-- fncb&#45;&gt;fnint -->
@@ -219,7 +219,7 @@
 <g id="node13" class="node">
 <title>tables</title>
 <path fill="#f8fafc" stroke="#475569" d="M200,-225C200,-225 72,-225 72,-225 66,-225 60,-219 60,-213 60,-213 60,-201 60,-201 60,-195 66,-189 72,-189 72,-189 200,-189 200,-189 206,-189 212,-195 212,-201 212,-201 212,-213 212,-213 212,-219 206,-225 200,-225"/>
-<text text-anchor="middle" x="136" y="-209.4" font-family="Arial" font-size="9.50">145 tables · 14 views</text>
+<text text-anchor="middle" x="136" y="-209.4" font-family="Arial" font-size="9.50">145 tables   14 views</text>
 <text text-anchor="middle" x="136" y="-199.4" font-family="Arial" font-size="9.50">row&#45;level security on every table</text>
 </g>
 <!-- tables&#45;&gt;realtime -->

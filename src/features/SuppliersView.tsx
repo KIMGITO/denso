@@ -297,9 +297,9 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
     try {
       const saved = await savePurchase(businessId, d, staffName, editingPurchase.id);
       if (saved.status === 'Awaiting approval') {
-        showToast('Waiting for approval', `${d.supplierName} · ${formatCurrency(lineTotal(lines))} is above your limit. It is ordered once someone approves it.`, undefined, 'info');
+        showToast('Waiting for approval', `${d.supplierName}   ${formatCurrency(lineTotal(lines))} is above your limit. It is ordered once someone approves it.`, undefined, 'info');
       } else {
-        showToast(editingPurchase.id ? 'Purchase saved' : 'Purchase recorded', `${d.supplierName} · ${formatCurrency(lineTotal(lines))}`, undefined, 'success');
+        showToast(editingPurchase.id ? 'Purchase saved' : 'Purchase recorded', `${d.supplierName}   ${formatCurrency(lineTotal(lines))}`, undefined, 'success');
       }
       setEditingPurchase(null);
       setStatusFilter('open');
@@ -424,10 +424,10 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
   const isOpenLike = (st: PurchaseStatus) => st === 'Pending' || st === 'RFQ' || st === 'Awaiting approval' || st === 'Ordered';
 
   const productItems = useMemo(
-    () => products.map((p) => ({ id: p.id, label: displayName(p.name), sublabel: `${p.stock} ${p.unit} in stock · cost ${formatCurrency(p.cost)}` })),
+    () => products.map((p) => ({ id: p.id, label: displayName(p.name), sublabel: `${p.stock} ${p.unit} in stock   cost ${formatCurrency(p.cost)}` })),
     [products],
   );
-  const supplierItems = suppliers.map((s) => ({ id: s.id, label: s.name, sublabel: [s.company, s.productSupplied].filter(Boolean).join(' · ') }));
+  const supplierItems = suppliers.map((s) => ({ id: s.id, label: s.name, sublabel: [s.company, s.productSupplied].filter(Boolean).join('   ') }));
 
   if (!tabs.length) {
     return <div className="h-full grid place-items-center p-6 text-sm text-app-text-muted">Your role can't see suppliers or purchases.</div>;
@@ -505,7 +505,7 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
                     as="li"
                     searchId={`sup-${s.id}`}
                     title={s.name}
-                    subtitle={[s.company, s.phone].filter(Boolean).join(' · ')}
+                    subtitle={[s.company, s.phone].filter(Boolean).join('   ')}
                     onClick={() => canEditSupplier && (setFormError(null), setEditingSupplier({ id: s.id, draft: { ...s } }))}
                     actions={[{ label: 'Remove', icon: <Trash2 size={18} />, tone: 'red', hidden: !canDeleteSupplier, onClick: () => void confirmRemoveSupplier(s) }]}
                     more={[
@@ -520,10 +520,10 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
                       {s.name.slice(0, 1).toUpperCase()}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-app-text truncate">{s.name}{s.company && s.company !== s.name ? <span className="text-app-text-muted font-normal"> · {s.company}</span> : null}</p>
+                      <p className="text-sm font-medium text-app-text truncate">{s.name}{s.company && s.company !== s.name ? <span className="text-app-text-muted font-normal">   {s.company}</span> : null}</p>
                       <p className="text-[11px] text-app-text-muted mt-0.5 break-words">
                         Supplies {s.productSupplied || '—'}
-                        {stats ? ` · ${stats.count} ${stats.count === 1 ? 'purchase' : 'purchases'}${stats.total ? `, ${formatCurrency(stats.total)} received` : ''}` : ''}
+                        {stats ? `   ${stats.count} ${stats.count === 1 ? 'purchase' : 'purchases'}${stats.total ? `, ${formatCurrency(stats.total)} received` : ''}` : ''}
                       </p>
                       {s.notes && <p className="text-[11px] text-app-text-muted mt-0.5 line-clamp-2">{s.notes}</p>}
                       {s.pay && (s.pay.mpesaPaybill || s.pay.mpesaTill || s.pay.bankAccount) && (
@@ -532,7 +532,7 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
                             s.pay.mpesaTill && `till ${s.pay.mpesaTill}`,
                             s.pay.mpesaPaybill && `paybill ${s.pay.mpesaPaybill}${s.pay.mpesaAccount ? ` acc ${s.pay.mpesaAccount}` : ''}`,
                             s.pay.bankAccount && `${s.pay.bankName || 'bank'} ${s.pay.bankAccount}`,
-                          ].filter(Boolean).join(' · ')}
+                          ].filter(Boolean).join('   ')}
                           {s.pay.updatedBySupplierAt ? ` (set by them ${new Date(s.pay.updatedBySupplierAt).toLocaleDateString('en-KE', { day: 'numeric', month: 'short' })})` : ''}
                         </p>
                       )}
@@ -570,8 +570,8 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
                 key={p.id}
                 as="li"
                 searchId={`pur-${p.id}`}
-                title={`${purchaseRef(p)} · ${p.supplierName}`}
-                subtitle={`${formatCurrency(p.total)} · ${STATUS_WORD[p.status]}`}
+                title={`${purchaseRef(p)}   ${p.supplierName}`}
+                subtitle={`${formatCurrency(p.total)}   ${STATUS_WORD[p.status]}`}
                 onClick={() => setViewing(p)}
                 actions={[{
                   label: 'Delete', icon: <Trash2 size={18} />, tone: 'red',
@@ -583,7 +583,7 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-app-text truncate">{p.supplierName}</p>
                   <p className="text-[11px] text-app-text-muted mt-0.5 truncate">
-                    {purchaseRef(p)} · {shortDate(p.date)} · {p.lines.length} {p.lines.length === 1 ? 'item' : 'items'}
+                    {purchaseRef(p)}   {shortDate(p.date)}   {p.lines.length} {p.lines.length === 1 ? 'item' : 'items'}
                     {p.lines.length ? `: ${p.lines.slice(0, 3).map((l) => l.name).join(', ')}${p.lines.length > 3 ? '…' : ''}` : ''}
                   </p>
                 </div>
@@ -744,7 +744,7 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
                   </div>
                 )}
                 <p className="text-[11px] text-app-text-muted text-right tabular-nums">
-                  {!l.productId && l.name ? 'Not linked: not added to stock · ' : ''}
+                  {!l.productId && l.name ? 'Not linked: not added to stock   ' : ''}
                   {formatCurrency((Number(l.quantity) || 0) * (Number(l.price) || 0))}
                 </p>
               </div>
@@ -761,8 +761,8 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
       {viewing && (
         <FormSheet
           wide
-          title={`${purchaseRef(viewing)} · ${viewing.supplierName}`}
-          subtitle={`${STATUS_WORD[viewing.status]} · ${shortDate(viewing.date)}${viewing.createdBy ? ` · by ${viewing.createdBy}` : ''}${viewing.approvedBy ? ` · approved by ${viewing.approvedBy}` : ''}${viewing.receivedAt ? ` · last received ${shortDate(viewing.receivedAt)} by ${viewing.receivedBy || 'staff'}` : ''}`}
+          title={`${purchaseRef(viewing)}   ${viewing.supplierName}`}
+          subtitle={`${STATUS_WORD[viewing.status]}   ${shortDate(viewing.date)}${viewing.createdBy ? `   by ${viewing.createdBy}` : ''}${viewing.approvedBy ? `   approved by ${viewing.approvedBy}` : ''}${viewing.receivedAt ? `   last received ${shortDate(viewing.receivedAt)} by ${viewing.receivedBy || 'staff'}` : ''}`}
           onClose={() => setViewing(null)}
           footer={
             <>
@@ -825,7 +825,7 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
             <p className="text-xs rounded-xl bg-emerald-500/10 text-emerald-800 dark:text-emerald-200 p-3">
               {viewing.supplierName || 'The supplier'} confirmed in the app
               {viewing.supplierExpectedDate ? `: delivering ${new Date(viewing.supplierExpectedDate).toLocaleDateString('en-KE', { weekday: 'short', day: 'numeric', month: 'short' })}` : ''}
-              {viewing.supplierNote ? ` · "${viewing.supplierNote}"` : ''}
+              {viewing.supplierNote ? `   "${viewing.supplierNote}"` : ''}
             </p>
           )}
 
@@ -853,8 +853,8 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
                       )}
                       {((l.received || 0) > 0 || (l.damaged || 0) > 0) && (
                         <span className="block text-[10px] text-app-text-muted">
-                          {l.received || 0} in{(l.damaged || 0) > 0 ? ` · ${l.damaged} damaged` : ''}
-                          {l.quantity - (l.received || 0) > 0 && viewing.status !== 'Received' ? ` · ${Math.round((l.quantity - (l.received || 0)) * 1000) / 1000} to come` : ''}
+                          {l.received || 0} in{(l.damaged || 0) > 0 ? `   ${l.damaged} damaged` : ''}
+                          {l.quantity - (l.received || 0) > 0 && viewing.status !== 'Received' ? `   ${Math.round((l.quantity - (l.received || 0)) * 1000) / 1000} to come` : ''}
                         </span>
                       )}
                     </td>
@@ -885,8 +885,8 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
                       <p className="text-sm font-medium">{q.supplier}</p>
                       <p className="text-[11px] text-app-text-muted">
                         {q.status === 'asked' ? `Asked ${shortDate(q.askedAt)}${q.sentVia ? ` by ${q.sentVia}` : ''}, no prices yet`
-                          : q.status === 'priced' ? `${formatCurrency(q.total)}${q.deliveryDays !== null ? ` · delivers in ${q.deliveryDays} days` : ''}${q.lines.some((l) => !l.available) ? ' · not everything' : ''}`
-                          : q.status === 'won' ? `Chosen · ${formatCurrency(q.total)}` : `Not chosen · ${formatCurrency(q.total)}`}
+                          : q.status === 'priced' ? `${formatCurrency(q.total)}${q.deliveryDays !== null ? `   delivers in ${q.deliveryDays} days` : ''}${q.lines.some((l) => !l.available) ? '   not everything' : ''}`
+                          : q.status === 'won' ? `Chosen   ${formatCurrency(q.total)}` : `Not chosen   ${formatCurrency(q.total)}`}
                       </p>
                       {q.note && <p className="text-[11px] text-app-text-muted">{q.note}</p>}
                     </div>
@@ -913,10 +913,10 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
               {details.receipts.map((r) => (
                 <div key={r.id} className="flex items-start gap-2 text-[12px] rounded-xl bg-app-bg px-3 py-2">
                   <div className="min-w-0 flex-1">
-                    <p className="text-app-text">{r.number} · {shortDate(r.receivedAt)}{r.by ? ` · ${r.by}` : ''}</p>
+                    <p className="text-app-text">{r.number}   {shortDate(r.receivedAt)}{r.by ? `   ${r.by}` : ''}</p>
                     <p className="text-[11px] text-app-text-muted">
                       {r.lines.map((l) => `${displayName(l.name)} ${l.received}${l.damaged ? ` (+${l.damaged} damaged)` : ''}`).join(', ')}
-                      {r.note ? ` · ${r.note}` : ''}
+                      {r.note ? `   ${r.note}` : ''}
                     </p>
                   </div>
                   <span className="text-right shrink-0">
@@ -929,7 +929,7 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
           )}
           {details && (details.bills.length > 0 || details.returns.length > 0 || details.transfers.length > 0) && (
             <div className="text-[12px] text-app-text-muted space-y-0.5">
-              {details.bills.map((b) => <p key={b.id}>Bill {b.number}: {formatCurrency(b.total)} · {b.status === 'needs_check' ? 'needs a check' : b.status === 'void' ? 'void' : b.balance > 0 ? `${formatCurrency(b.balance)} to pay` : 'paid'}</p>)}
+              {details.bills.map((b) => <p key={b.id}>Bill {b.number}: {formatCurrency(b.total)}   {b.status === 'needs_check' ? 'needs a check' : b.status === 'void' ? 'void' : b.balance > 0 ? `${formatCurrency(b.balance)} to pay` : 'paid'}</p>)}
               {details.returns.map((r) => <p key={r.id}>Returned {r.number}: {formatCurrency(r.total)}</p>)}
               {details.transfers.map((t) => <p key={t.id}>Transfer {t.reference} to {t.toName}: {t.status === 'draft' ? 'drafted, not sent' : t.status.replace('_', ' ')}</p>)}
             </div>
@@ -1074,7 +1074,7 @@ function AskPricesSheet({ purchase, suppliers, already, onClose, onDone }: {
   };
   return (
     <FormSheet
-      title={`Ask for prices · ${purchaseRef(purchase)}`}
+      title={`Ask for prices   ${purchaseRef(purchase)}`}
       subtitle="Choose who to ask."
       onClose={onClose}
       footer={<button className={primaryBtn} disabled={!picked.size || busy} onClick={() => void save()}>{busy ? 'Saving…' : `Ask ${picked.size || ''} ${picked.size === 1 ? 'supplier' : 'suppliers'}`}</button>}
@@ -1087,8 +1087,8 @@ function AskPricesSheet({ purchase, suppliers, already, onClose, onDone }: {
               <label className={`flex items-center gap-3 px-3 py-2.5 ${asked ? 'opacity-60' : 'cursor-pointer'}`}>
                 <Checkbox checked={asked || picked.has(s.id)} onChange={(on) => setPicked((x) => { const y = new Set(x); if (on) y.add(s.id); else y.delete(s.id); return y; })} disabled={asked} />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm">{s.name}{s.company ? ` · ${s.company}` : ''}</span>
-                  <span className="block text-[11px] text-app-text-muted">{asked ? 'Already asked' : [s.productSupplied, s.phone, s.email].filter(Boolean).join(' · ')}</span>
+                  <span className="block text-sm">{s.name}{s.company ? `   ${s.company}` : ''}</span>
+                  <span className="block text-[11px] text-app-text-muted">{asked ? 'Already asked' : [s.productSupplied, s.phone, s.email].filter(Boolean).join('   ')}</span>
                 </span>
               </label>
             </li>
@@ -1146,7 +1146,7 @@ function QuotePricesSheet({ purchase, quote, onClose, onDone }: {
             <Checkbox checked={r.available} onChange={(on) => setRows((x) => x.map((y, j) => (j === i ? { ...y, available: on } : y)))} ariaLabel={`They can supply ${r.line.name}`} />
             <span className="min-w-0 flex-1">
               <span className="block text-sm break-words">{r.line.name}</span>
-              <span className="block text-[11px] text-app-text-muted">{r.line.quantity} {r.line.unit} · we paid {formatCurrency(r.line.price)} each</span>
+              <span className="block text-[11px] text-app-text-muted">{r.line.quantity} {r.line.unit}   we paid {formatCurrency(r.line.price)} each</span>
             </span>
             <NumberInput min={0} placeholder="Price each"
               disabled={!r.available}

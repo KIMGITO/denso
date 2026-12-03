@@ -1,13 +1,13 @@
 import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import { onConsentChange, setStatsConsent, statsConsent, type StatsConsent } from './visitorCookies';
 import {
-  ArrowUp, Bell, ChevronDown, ChevronRight, Clock, Gift, Heart, Home, LayoutGrid, Lock, Mail, MapPin, Menu, MessageCircle, Minus, Phone, Plus,
+  ArrowUp, Bell, ChevronDown, ChevronRight, Clock, Gift, Heart, Home, LayoutGrid, Mail, MapPin, Menu, MessageCircle, Minus, Phone, Plus,
   Search, ShoppingBag, ShoppingCart, Star, Store, Tag, Trash2, User, X,
 } from 'lucide-react';
 import { pointsOn } from './points';
 import { INFO_PAGES } from './infoPages';
 import { navigate } from './router';
-import { fetchRewards, friendlyError, takesAirtel, WEBSITE_SLUG } from './api';
+import { fetchRewards, friendlyError, WEBSITE_SLUG } from './api';
 import { changeStore, hasStorePicker, storesOf } from './stores';
 import { productPaths } from './seo';
 import { external, isCurrentLink, menuLinks } from './engine/navigation';
@@ -120,65 +120,118 @@ function SearchBox({ onSearch, autoFocus, withCategories = false, className = ''
   return (
     <div
       className={`relative ${className}`}
-      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false); }}
-      onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+          setOpen(false);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') setOpen(false);
+      }}
     >
-    <form role="search" onSubmit={handleSubmit} className="flex h-11 w-full overflow-hidden rounded-md border border-line bg-white focus-within:border-ember">
-      {withCategories && categories.length > 1 && (
-        <label className="relative hidden shrink-0 border-r border-line lg:block">
-          <span className="sr-only">Category</span>
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="h-full max-w-44 appearance-none bg-transparent pl-4 pr-9 text-sm font-medium capitalize focus:outline-none"
-          >
-            <option value="">All categories</option>
-            {categories.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-          <ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
+      <form
+        role="search"
+        onSubmit={handleSubmit}
+        className="flex h-11 w-full overflow-hidden rounded-md border border-line bg-white focus-within:border-ember"
+      >
+        {withCategories && categories.length > 1 && (
+          <label className="relative hidden shrink-0 border-r border-line lg:block">
+            <span className="sr-only">Category</span>
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="h-full max-w-44 appearance-none bg-transparent pl-4 pr-9 text-sm font-medium capitalize focus:outline-none"
+            >
+              <option value="">All categories</option>
+              {categories.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              size={15}
+              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted"
+              aria-hidden
+            />
+          </label>
+        )}
+        <label className="relative min-w-0 flex-1">
+          <span className="sr-only">Search products</span>
+          <Search
+            size={17}
+            strokeWidth={1.8}
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted md:hidden"
+            aria-hidden
+          />
+          <input
+            type="search"
+            value={term}
+            autoFocus={autoFocus}
+            onChange={(e) => {
+              setTerm(e.target.value);
+              setOpen(true);
+            }}
+            onFocus={() => setOpen(true)}
+            aria-expanded={showList}
+            aria-controls={showList ? 'search-suggestions' : undefined}
+            autoComplete="off"
+            placeholder="Search for products…"
+            className="size-full bg-transparent pl-10 pr-3 text-base placeholder:text-muted/80 focus:outline-none md:pl-4 md:text-sm"
+          />
         </label>
-      )}
-      <label className="relative min-w-0 flex-1">
-        <span className="sr-only">Search products</span>
-        <Search size={17} strokeWidth={1.8} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted md:hidden" aria-hidden />
-        <input
-          type="search"
-          value={term}
-          autoFocus={autoFocus}
-          onChange={(e) => { setTerm(e.target.value); setOpen(true); }}
-          onFocus={() => setOpen(true)}
-          aria-expanded={showList}
-          aria-controls={showList ? 'search-suggestions' : undefined}
-          autoComplete="off"
-          placeholder="Search for products…"
-          className="size-full bg-transparent pl-10 pr-3 text-base placeholder:text-muted/80 focus:outline-none md:pl-4 md:text-sm"
-        />
-      </label>
-      <button type="submit" aria-label="Search" className="hidden shrink-0 items-center gap-2 bg-ember px-5 text-sm font-medium text-white transition hover:bg-brand-deep md:flex">
-        <Search size={16} aria-hidden /> Search
-      </button>
-    </form>
-    {showList && (
-      <ul id="search-suggestions" aria-label="Suggested products" className="absolute inset-x-0 top-full z-40 mt-1 overflow-hidden rounded-lg border border-line bg-white py-1 shadow-soft">
-        {suggestions.map((p) => (
-          <li key={p.id}>
-            <a href={paths.get(p.id)} onClick={() => { setOpen(false); onSearch?.(); }} className="flex items-center gap-3 px-3 py-2 hover:bg-shell focus:bg-shell focus:outline-none">
-              <span className="size-10 shrink-0 overflow-hidden rounded-md border border-line bg-white"><ProductImage product={p} width={120} fit="contain" /></span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">{p.name}</span>
-                <span className="block text-xs capitalize text-muted">{p.category}{p.inStock ? '' : ' · Sold out'}</span>
-              </span>
-              <span className="shrink-0 text-sm font-semibold text-leaf">{formatPrice(business.currency, p.price)}</span>
-            </a>
+        <button
+          type="submit"
+          aria-label="Search"
+          className="hidden shrink-0 items-center gap-2 bg-ember px-5 text-sm font-medium text-white transition hover:bg-brand-deep md:flex"
+        >
+          <Search size={16} aria-hidden /> Search
+        </button>
+      </form>
+      {showList && (
+        <ul
+          id="search-suggestions"
+          aria-label="Suggested products"
+          className="absolute inset-x-0 top-full z-40 mt-1 overflow-hidden rounded-lg border border-line bg-white py-1 shadow-soft"
+        >
+          {suggestions.map((p) => (
+            <li key={p.id}>
+              <a
+                href={paths.get(p.id)}
+                onClick={() => {
+                  setOpen(false);
+                  onSearch?.();
+                }}
+                className="flex items-center gap-3 px-3 py-2 hover:bg-shell focus:bg-shell focus:outline-none"
+              >
+                <span className="size-10 shrink-0 overflow-hidden rounded-md border border-line bg-white">
+                  <ProductImage product={p} width={120} fit="contain" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">
+                    {p.name}
+                  </span>
+                  <span className="block text-xs capitalize text-muted">
+                    {p.category}
+                    {p.inStock ? '' : '   Sold out'}
+                  </span>
+                </span>
+                <span className="shrink-0 text-sm font-semibold text-leaf">
+                  {formatPrice(business.currency, p.price)}
+                </span>
+              </a>
+            </li>
+          ))}
+          <li className="border-t border-line">
+            <button
+              type="button"
+              onClick={(e) => handleSubmit(e as unknown as FormEvent)}
+              className="w-full px-3 py-2.5 text-left text-sm font-medium text-ember hover:bg-shell"
+            >
+              See all results for “{term.trim()}”
+            </button>
           </li>
-        ))}
-        <li className="border-t border-line">
-          <button type="button" onClick={(e) => handleSubmit(e as unknown as FormEvent)} className="w-full px-3 py-2.5 text-left text-sm font-medium text-ember hover:bg-shell">
-            See all results for “{term.trim()}”
-          </button>
-        </li>
-      </ul>
-    )}
+        </ul>
+      )}
     </div>
   );
 }
@@ -762,13 +815,13 @@ function StorageNotice() {
   return (
     <div role="dialog" aria-label="Cookies" className="fixed inset-x-3 bottom-[calc(var(--tabbar-h)+0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-xl border border-line bg-white p-4 shadow-[var(--elev-2)] lg:bottom-6 lg:left-6 lg:right-auto lg:mx-0">
       <p className="text-sm leading-relaxed text-muted">
-        We keep your cart and sign-in on this device. May we also count visits to improve the shop? Never for adverts.{' '}
+        This website uses cookies for your cart and a better experience.{' '}
         <a href="/cookies" className="font-medium text-ink underline">Learn more</a>
-        {answer && <span className="block pt-1 text-ink">Your choice: {answer === 'yes' ? 'statistics allowed' : 'needed only'}.</span>}
+        {answer && <span className="block pt-1 text-ink">Your choice: {answer === 'yes' ? 'all cookies' : 'necessary only'}.</span>}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button onClick={() => choose('yes')} className="btn btn-primary btn-sm">Allow statistics</button>
-        <button onClick={() => choose('no')} className="btn btn-sm border border-line bg-white text-ink">Needed only</button>
+        <button onClick={() => choose('yes')} className="btn btn-primary btn-sm">Accept all</button>
+        <button onClick={() => choose('no')} className="btn btn-sm border border-line bg-white text-ink">Accept necessary</button>
       </div>
     </div>
   );
@@ -866,20 +919,16 @@ function Footer() {
             <span>© {new Date().getFullYear()} {business.name}</span>
             {LEGAL_LINKS.map((link) => <a key={link.href} href={link.href} className="py-1 hover:text-white">{link.label}</a>)}
             <span className="py-1" title="Website version">v{__SITE_VERSION__}</span>
-            {site.site?.poweredBy && (site.site.platformName || site.site.platformUrl) && (
-              site.site.platformUrl ? (
-                <a href={site.site.platformUrl} target="_blank" rel="noopener" className="py-1 hover:text-white">
-                  Powered by {site.site.platformName || site.site.platformUrl.replace(/^https:\/\//, '')}
-                </a>
-              ) : (
-                <span className="py-1">Powered by {site.site.platformName}</span>
-              )
-            )}
           </div>
           <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1.5"><Lock size={13} aria-hidden /> Secure payments</span>
-            <span className="rounded bg-white px-2 py-0.5 text-xs font-semibold text-[#2f8a3b]">M-Pesa</span>
-            {takesAirtel(site) && <span className="rounded bg-white px-2 py-0.5 text-xs font-semibold text-[#e40000]">Airtel Money</span>}
+            <a
+              href={site.site?.platformUrl || 'https://denso.co.ke'}
+              target="_blank"
+              rel="noopener"
+              className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-ink shadow-sm transition hover:bg-[var(--color-ember)] hover:text-[var(--color-on-ember)]"
+            >
+              Powered by <span className="font-bold">{site.site?.platformName || 'Denso'}</span>
+            </a>
             <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Back to top" className="grid size-9 place-items-center rounded-full border border-white/25 hover:border-white">
               <ArrowUp size={15} aria-hidden />
             </button>

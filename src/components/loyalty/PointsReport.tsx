@@ -170,7 +170,11 @@ export function PointsReport({ businessId, customers, onBack, onOpenCustomer, se
     <div className="flex flex-col gap-3">
       {onBack && (
         <div className="flex items-center gap-2">
-          <button onClick={onBack} aria-label="Back" className="p-2 -ml-2 rounded-xl hover:bg-app-card cursor-pointer lg:hidden">
+          <button
+            onClick={onBack}
+            aria-label="Back"
+            className="p-2 -ml-2 rounded-xl hover:bg-app-card cursor-pointer lg:hidden"
+          >
             <ArrowLeft size={20} />
           </button>
           <h2 className="text-base font-semibold flex-1">Loyalty points</h2>
@@ -180,34 +184,99 @@ export function PointsReport({ businessId, customers, onBack, onOpenCustomer, se
       {settingsPanel}
 
       <div className="flex items-center gap-2">
-        <Segmented<Range> options={RANGES} value={range} onChange={setRange} ariaLabel="Period" className="flex-1 bg-app-card" />
-        <button onClick={load} aria-label="Refresh" className="grid place-items-center size-11 sm:size-10 shrink-0 rounded-xl bg-app-card ring-1 ring-app-border text-app-text-muted hover:text-app-text cursor-pointer">
-          <RefreshCw size={16} className={state === 'loading' ? 'animate-spin' : ''} />
+        <Segmented<Range>
+          options={RANGES}
+          value={range}
+          onChange={setRange}
+          ariaLabel="Period"
+          className="flex-1 bg-app-card"
+        />
+        <button
+          onClick={load}
+          aria-label="Refresh"
+          className="grid place-items-center size-11 sm:size-10 shrink-0 rounded-xl bg-app-card ring-1 ring-app-border text-app-text-muted hover:text-app-text cursor-pointer"
+        >
+          <RefreshCw
+            size={16}
+            className={state === 'loading' ? 'animate-spin' : ''}
+          />
         </button>
       </div>
 
-      {state === 'error' && <p className="p-3 rounded-xl bg-red-500/10 text-sm text-red-600 dark:text-red-400">{error}</p>}
+      {state === 'error' && (
+        <p className="p-3 rounded-xl bg-red-500/10 text-sm text-red-600 dark:text-red-400">
+          {error}
+        </p>
+      )}
 
       <StatGrid>
-        <StatTile icon={<Coins />} tone="violet" label="Held now" value={held.points.toLocaleString()} note={`worth ${formatCurrency(held.worth)}`} />
-        <StatTile icon={<TrendingUp />} tone="emerald" label="Earned" value={(earned.sale + earned.debt).toLocaleString()} note={`${earned.debt.toLocaleString()} on debt paid`} />
-        <StatTile icon={<ShoppingBag />} tone="amber" label="Used" value={usedTotals.all.points.toLocaleString()} note={`worth ${formatCurrency(usedTotals.all.value)}`} />
-        <StatTile icon={<CreditCard />} tone={usedTotals.account.value > 0 ? 'red' : 'slate'} label="Off profit" value={formatCurrency(usedTotals.account.value)} note="debt paid with points" />
+        <StatTile
+          icon={<Coins />}
+          tone="violet"
+          label="Held now"
+          value={held.points.toLocaleString()}
+          note={`worth ${formatCurrency(held.worth)}`}
+        />
+        <StatTile
+          icon={<TrendingUp />}
+          tone="emerald"
+          label="Earned"
+          value={(earned.sale + earned.debt).toLocaleString()}
+          note={`${earned.debt.toLocaleString()} on debt paid`}
+        />
+        <StatTile
+          icon={<ShoppingBag />}
+          tone="amber"
+          label="Used"
+          value={usedTotals.all.points.toLocaleString()}
+          note={`worth ${formatCurrency(usedTotals.all.value)}`}
+        />
+        <StatTile
+          icon={<CreditCard />}
+          tone={usedTotals.account.value > 0 ? 'red' : 'slate'}
+          label="Off profit"
+          value={formatCurrency(usedTotals.account.value)}
+          note="debt paid with points"
+        />
       </StatGrid>
 
       <section className="rounded-2xl bg-app-card shadow-xs overflow-hidden">
-        <h3 className="flex items-center gap-2 px-4 pt-3.5 pb-2 text-sm font-semibold"><Medal size={15} className="text-app-text-muted" /> By tier</h3>
+        <h3 className="flex items-center gap-2 px-4 pt-3.5 pb-2 text-sm font-semibold">
+          <Medal size={15} className="text-app-text-muted" /> By tier
+        </h3>
         <ul className="divide-y divide-app-border/60">
           {held.tiers.map((t) => (
-            <li key={t.tier} className="flex items-center gap-3 px-4 py-2.5 min-w-0">
-              <span className={`inline-flex items-center gap-1 shrink-0 w-[4.75rem] justify-center rounded-full px-2 py-1 text-[11px] font-semibold ${TIER_TONE[t.tier]}`}><Medal size={11} /> {t.tier}</span>
+            <li
+              key={t.tier}
+              className="flex items-center gap-3 px-4 py-2.5 min-w-0"
+            >
+              <span
+                className={`inline-flex items-center gap-1 shrink-0 w-[4.75rem] justify-center rounded-full px-2 py-1 text-[11px] font-semibold ${
+                  TIER_TONE[t.tier]
+                }`}
+              >
+                <Medal size={11} /> {t.tier}
+              </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] text-app-text-muted truncate">{t.customers} customers · {pointsPerShilling(t.value)} pts/KSh</p>
-                <div className="mt-1 h-1 rounded-full bg-app-bg overflow-hidden"><div className="h-full rounded-full bg-violet-500/70" style={{ width: `${Math.max(3, (t.points / maxTier) * 100)}%` }} /></div>
+                <p className="text-[11px] text-app-text-muted truncate">
+                  {t.customers} customers {pointsPerShilling(t.value)} pts/KSh
+                </p>
+                <div className="mt-1 h-1 rounded-full bg-app-bg overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-violet-500/70"
+                    style={{
+                      width: `${Math.max(3, (t.points / maxTier) * 100)}%`,
+                    }}
+                  />
+                </div>
               </div>
               <div className="text-right shrink-0">
-                <p className="text-sm font-semibold tabular-nums">{t.points.toLocaleString()}</p>
-                <p className="text-[11px] text-app-text-muted tabular-nums">{formatCurrency(t.worth)}</p>
+                <p className="text-sm font-semibold tabular-nums">
+                  {t.points.toLocaleString()}
+                </p>
+                <p className="text-[11px] text-app-text-muted tabular-nums">
+                  {formatCurrency(t.worth)}
+                </p>
               </div>
             </li>
           ))}
@@ -215,32 +284,66 @@ export function PointsReport({ businessId, customers, onBack, onOpenCustomer, se
       </section>
 
       <section className="rounded-2xl bg-app-card shadow-xs overflow-hidden">
-        <h3 className="flex items-center gap-2 px-4 pt-3.5 pb-2 text-sm font-semibold"><ShoppingBag size={15} className="text-app-text-muted" /> Who used points</h3>
+        <h3 className="flex items-center gap-2 px-4 pt-3.5 pb-2 text-sm font-semibold">
+          <ShoppingBag size={15} className="text-app-text-muted" /> Who used
+          points
+        </h3>
         {state === 'loading' ? (
-          <div className="py-6 flex justify-center text-app-text-muted"><RefreshCw size={16} className="animate-spin" /></div>
+          <div className="py-6 flex justify-center text-app-text-muted">
+            <RefreshCw size={16} className="animate-spin" />
+          </div>
         ) : used.length === 0 ? (
-          <p className="px-4 pb-4 text-sm text-app-text-muted">No points were used in this period.</p>
+          <p className="px-4 pb-4 text-sm text-app-text-muted">
+            No points were used in this period.
+          </p>
         ) : (
           <ul className="divide-y divide-app-border/60">
             {used.map((r) => {
               const c = byId.get(r.customerId);
-              const Icon = r.kind === 'account' ? CreditCard : r.kind === 'online' ? Globe : ShoppingBag;
+              const Icon =
+                r.kind === 'account'
+                  ? CreditCard
+                  : r.kind === 'online'
+                  ? Globe
+                  : ShoppingBag;
               return (
                 <li key={r.id} className="flex items-center">
-                  <button type="button" onClick={() => c && onOpenCustomer(c.id)} className="flex-1 min-w-0 flex items-center gap-3 px-4 py-2.5 text-left hover:bg-app-bg cursor-pointer">
-                    <span className={`size-8 rounded-lg grid place-items-center shrink-0 ${r.kind === 'account' ? 'bg-red-500/10 text-red-600 dark:text-red-400' : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'}`}>
+                  <button
+                    type="button"
+                    onClick={() => c && onOpenCustomer(c.id)}
+                    className="flex-1 min-w-0 flex items-center gap-3 px-4 py-2.5 text-left hover:bg-app-bg cursor-pointer"
+                  >
+                    <span
+                      className={`size-8 rounded-lg grid place-items-center shrink-0 ${
+                        r.kind === 'account'
+                          ? 'bg-red-500/10 text-red-600 dark:text-red-400'
+                          : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                      }`}
+                    >
                       <Icon size={15} />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium truncate">{c ? customerName(c.name) : 'Customer no longer listed'}</span>
+                      <span className="block text-sm font-medium truncate">
+                        {c ? customerName(c.name) : 'Customer no longer listed'}
+                      </span>
                       <span className="block text-xs text-app-text-muted truncate">
-                        {KIND_LABEL[r.kind]} · {new Date(r.createdAt).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                        {r.recordedBy ? ` · by ${r.recordedBy}` : ''}
+                        {KIND_LABEL[r.kind]}{' '}
+                        {new Date(r.createdAt).toLocaleString(undefined, {
+                          day: 'numeric',
+                          month: 'short',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                        {r.recordedBy ? `   by ${r.recordedBy}` : ''}
                       </span>
                     </span>
                     <span className="text-right shrink-0">
-                      <span className="block text-sm font-semibold tabular-nums">{r.points.toLocaleString()} pts</span>
-                      <span className="block text-xs text-app-text-muted tabular-nums">{formatCurrency(r.value)}</span>
+                      <span className="block text-sm font-semibold tabular-nums">
+                        {r.points.toLocaleString()} pts
+                      </span>
+                      <span className="block text-xs text-app-text-muted tabular-nums">
+                        {formatCurrency(r.value)}
+                      </span>
                     </span>
                   </button>
                 </li>
@@ -251,21 +354,40 @@ export function PointsReport({ businessId, customers, onBack, onOpenCustomer, se
       </section>
 
       <section className="rounded-2xl bg-app-card shadow-xs overflow-hidden">
-        <h3 className="flex items-center gap-2 px-4 pt-3.5 pb-2 text-sm font-semibold"><Coins size={15} className="text-app-text-muted" /> Most points held</h3>
+        <h3 className="flex items-center gap-2 px-4 pt-3.5 pb-2 text-sm font-semibold">
+          <Coins size={15} className="text-app-text-muted" /> Most points held
+        </h3>
         {topHolders.length === 0 ? (
-          <p className="px-4 pb-4 text-sm text-app-text-muted">No customer has points yet.</p>
+          <p className="px-4 pb-4 text-sm text-app-text-muted">
+            No customer has points yet.
+          </p>
         ) : (
           <ul className="divide-y divide-app-border/60">
             {topHolders.map((c) => (
               <li key={c.id}>
-                <button type="button" onClick={() => onOpenCustomer(c.id)} className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-app-bg cursor-pointer">
+                <button
+                  type="button"
+                  onClick={() => onOpenCustomer(c.id)}
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-app-bg cursor-pointer"
+                >
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium truncate">{customerName(c.name)}</span>
-                    <span className="block text-xs text-app-text-muted">{c.tier || 'Bronze'}</span>
+                    <span className="block text-sm font-medium truncate">
+                      {customerName(c.name)}
+                    </span>
+                    <span className="block text-xs text-app-text-muted">
+                      {c.tier || 'Bronze'}
+                    </span>
                   </span>
                   <span className="text-right shrink-0">
-                    <span className="block text-sm font-semibold tabular-nums">{(c.loyaltyPoints || 0).toLocaleString()} pts</span>
-                    <span className="block text-xs text-app-text-muted tabular-nums">{formatCurrency((c.loyaltyPoints || 0) * pointValueFor(settings, c.tier))}</span>
+                    <span className="block text-sm font-semibold tabular-nums">
+                      {(c.loyaltyPoints || 0).toLocaleString()} pts
+                    </span>
+                    <span className="block text-xs text-app-text-muted tabular-nums">
+                      {formatCurrency(
+                        (c.loyaltyPoints || 0) *
+                          pointValueFor(settings, c.tier),
+                      )}
+                    </span>
                   </span>
                 </button>
               </li>

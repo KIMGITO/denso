@@ -140,7 +140,11 @@ export default function StockReportView() {
           role: 'Owner',
           priority: 'medium',
           actionTarget: 'none',
-          payloadExtra: { reportText: text, reportTitle: `${title} · ${period}`, employeeName: me },
+          payloadExtra: {
+            reportText: text,
+            reportTitle: `${title}   ${period}`,
+            employeeName: me,
+          },
         },
       );
       showToast('Report sent', 'The owners can read it in Notifications.', undefined, 'success');
@@ -168,7 +172,8 @@ export default function StockReportView() {
               onClick={() => setPicking(true)}
               className="flex items-center gap-1.5 bg-app-bg ring-1 ring-app-border text-app-text text-sm font-medium rounded-xl px-3 py-2 cursor-pointer shrink-0"
             >
-              <SlidersHorizontal size={15} /> Products{productIds.length ? ` (${productIds.length})` : ''}
+              <SlidersHorizontal size={15} /> Products
+              {productIds.length ? ` (${productIds.length})` : ''}
             </button>
           </div>
 
@@ -187,22 +192,52 @@ export default function StockReportView() {
             <div className="grid grid-cols-2 gap-2">
               <label className="min-w-0 text-xs text-app-text-muted space-y-1">
                 <span>From</span>
-                <input type="date" value={from} max={today} onChange={(e) => e.target.value && setFrom(e.target.value)} className={dateBox} />
+                <input
+                  type="date"
+                  value={from}
+                  max={today}
+                  onChange={(e) => e.target.value && setFrom(e.target.value)}
+                  className={dateBox}
+                />
               </label>
               <label className="min-w-0 text-xs text-app-text-muted space-y-1">
                 <span>To</span>
-                <input type="date" value={to} max={today} onChange={(e) => e.target.value && setTo(e.target.value)} className={dateBox} />
+                <input
+                  type="date"
+                  value={to}
+                  max={today}
+                  onChange={(e) => e.target.value && setTo(e.target.value)}
+                  className={dateBox}
+                />
               </label>
             </div>
           ) : (
             <div className="flex items-center gap-2">
-              <button onClick={() => step(-1)} aria-label="Earlier" className="grid place-items-center size-10 rounded-xl bg-app-bg ring-1 ring-app-border text-app-text cursor-pointer shrink-0">
+              <button
+                onClick={() => step(-1)}
+                aria-label="Earlier"
+                className="grid place-items-center size-10 rounded-xl bg-app-bg ring-1 ring-app-border text-app-text cursor-pointer shrink-0"
+              >
                 <ChevronLeft size={18} />
               </button>
               {kind === 'day' ? (
-                <input type="date" aria-label="Day" value={day} max={today} onChange={(e) => e.target.value && setDay(e.target.value)} className={dateBox} />
+                <input
+                  type="date"
+                  aria-label="Day"
+                  value={day}
+                  max={today}
+                  onChange={(e) => e.target.value && setDay(e.target.value)}
+                  className={dateBox}
+                />
               ) : (
-                <input type="month" aria-label="Month" value={month} max={today.slice(0, 7)} onChange={(e) => e.target.value && setMonth(e.target.value)} className={dateBox} />
+                <input
+                  type="month"
+                  aria-label="Month"
+                  value={month}
+                  max={today.slice(0, 7)}
+                  onChange={(e) => e.target.value && setMonth(e.target.value)}
+                  className={dateBox}
+                />
               )}
               <button
                 onClick={() => step(1)}
@@ -230,27 +265,65 @@ export default function StockReportView() {
         </section>
 
         {loading && !report ? (
-          <p className="p-6 text-sm text-app-text-muted text-center">Loading…</p>
+          <p className="p-6 text-sm text-app-text-muted text-center">
+            Loading…
+          </p>
         ) : error ? (
           <section className="bg-app-card rounded-2xl p-6 text-center space-y-2 shadow-xs">
             <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
-            <button onClick={() => void refresh()} className="inline-flex items-center gap-1.5 text-sm text-app-text underline cursor-pointer">
+            <button
+              onClick={() => void refresh()}
+              className="inline-flex items-center gap-1.5 text-sm text-app-text underline cursor-pointer"
+            >
               <RotateCcw size={14} /> Try again
             </button>
           </section>
         ) : report ? (
           <>
             <StatGrid>
-              <StatTile icon={<Wallet />} tone="emerald" label="Paid" value={ksh(report.paidTotal)} note={report.paidByMethod.filter((l) => l.value).map((l) => l.label).join(' · ') || 'Nothing yet'} />
-              <StatTile icon={<Wallet />} tone={report.notPaidTotal ? 'red' : 'slate'} label="Not paid" value={ksh(report.notPaidTotal)} note="Sold on credit" />
-              <StatTile icon={<Wallet />} tone="rose" label="Owed now" value={ksh(report.debtsTotal)} note={`${report.debts.length} ${report.debts.length === 1 ? 'customer' : 'customers'}`} />
-              <StatTile icon={<Package />} tone="sky" label="Products" value={report.products.length} note={productIds.length ? 'Chosen' : 'That moved'} />
+              <StatTile
+                icon={<Wallet />}
+                tone="emerald"
+                label="Paid"
+                value={ksh(report.paidTotal)}
+                note={
+                  report.paidByMethod
+                    .filter((l) => l.value)
+                    .map((l) => l.label)
+                    .join('   ') || 'Nothing yet'
+                }
+              />
+              <StatTile
+                icon={<Wallet />}
+                tone={report.notPaidTotal ? 'red' : 'slate'}
+                label="Not paid"
+                value={ksh(report.notPaidTotal)}
+                note="Sold on credit"
+              />
+              <StatTile
+                icon={<Wallet />}
+                tone="rose"
+                label="Owed now"
+                value={ksh(report.debtsTotal)}
+                note={`${report.debts.length} ${
+                  report.debts.length === 1 ? 'customer' : 'customers'
+                }`}
+              />
+              <StatTile
+                icon={<Package />}
+                tone="sky"
+                label="Products"
+                value={report.products.length}
+                note={productIds.length ? 'Chosen' : 'That moved'}
+              />
             </StatGrid>
 
             {report.products.length === 0 ? (
               <section className="bg-app-card rounded-2xl p-8 text-center shadow-xs space-y-1">
                 <Package size={28} className="mx-auto text-app-text-muted" />
-                <p className="text-sm text-app-text">No stock moved {kind === 'day' ? 'this day' : 'in this time'}.</p>
+                <p className="text-sm text-app-text">
+                  No stock moved {kind === 'day' ? 'this day' : 'in this time'}.
+                </p>
               </section>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
@@ -262,13 +335,29 @@ export default function StockReportView() {
 
             {report.paidByMethod.length > 0 && (
               <section className="bg-app-card rounded-2xl p-4 shadow-xs">
-                <h3 className="text-sm font-semibold text-app-text mb-2">Money</h3>
+                <h3 className="text-sm font-semibold text-app-text mb-2">
+                  Money
+                </h3>
                 <dl className="divide-y divide-app-border text-sm">
                   {report.paidByMethod.map((l) => (
-                    <Row key={l.label} label={l.label} value={ksh(l.value || 0)} />
+                    <Row
+                      key={l.label}
+                      label={l.label}
+                      value={ksh(l.value || 0)}
+                    />
                   ))}
-                  <Row label="Total paid" value={ksh(report.paidTotal)} strong />
-                  {report.notPaidTotal > 0 && <Row label="Not paid" value={ksh(report.notPaidTotal)} tone="bad" />}
+                  <Row
+                    label="Total paid"
+                    value={ksh(report.paidTotal)}
+                    strong
+                  />
+                  {report.notPaidTotal > 0 && (
+                    <Row
+                      label="Not paid"
+                      value={ksh(report.notPaidTotal)}
+                      tone="bad"
+                    />
+                  )}
                 </dl>
               </section>
             )}
@@ -276,29 +365,43 @@ export default function StockReportView() {
             {report.debts.length > 0 && (
               <section className="bg-app-card rounded-2xl p-4 shadow-xs">
                 <div className="flex items-baseline justify-between gap-2 mb-2">
-                  <h3 className="text-sm font-semibold text-app-text">Pending bills</h3>
+                  <h3 className="text-sm font-semibold text-app-text">
+                    Pending bills
+                  </h3>
                   <span className="text-xs text-app-text-muted">Owed now</span>
                 </div>
                 <ol className="divide-y divide-app-border text-sm">
                   {report.debts.map((d, i) => (
-                    <li key={`${d.name}-${i}`} className="flex items-center justify-between gap-3 py-1.5">
+                    <li
+                      key={`${d.name}-${i}`}
+                      className="flex items-center justify-between gap-3 py-1.5"
+                    >
                       <span className="min-w-0 truncate text-app-text">
-                        <span className="text-app-text-muted tabular-nums mr-2">{i + 1}.</span>
+                        <span className="text-app-text-muted tabular-nums mr-2">
+                          {i + 1}.
+                        </span>
                         {d.name}
                       </span>
-                      <span className="shrink-0 tabular-nums font-medium text-app-text">{ksh(d.owes)}</span>
+                      <span className="shrink-0 tabular-nums font-medium text-app-text">
+                        {ksh(d.owes)}
+                      </span>
                     </li>
                   ))}
                   <li className="flex items-center justify-between gap-3 pt-2">
                     <span className="font-semibold text-app-text">Total</span>
-                    <span className="tabular-nums font-semibold text-red-700 dark:text-red-300">{ksh(report.debtsTotal)}</span>
+                    <span className="tabular-nums font-semibold text-red-700 dark:text-red-300">
+                      {ksh(report.debtsTotal)}
+                    </span>
                   </li>
                 </ol>
               </section>
             )}
 
             <section className="bg-app-card rounded-2xl p-4 shadow-xs space-y-2">
-              <label htmlFor="stock-report-notes" className="text-sm font-semibold text-app-text">
+              <label
+                htmlFor="stock-report-notes"
+                className="text-sm font-semibold text-app-text"
+              >
                 Notes
               </label>
               <textarea
@@ -315,11 +418,17 @@ export default function StockReportView() {
             </section>
 
             <section className="grid grid-cols-3 gap-2 pb-3">
-              <button onClick={() => void copy()} className="flex flex-col sm:flex-row items-center justify-center gap-1.5 bg-app-card ring-1 ring-app-border text-app-text text-sm font-medium rounded-xl px-3 py-2.5 cursor-pointer">
-                {copied ? <Check size={16} /> : <ClipboardCopy size={16} />} {copied ? 'Copied' : 'Copy'}
+              <button
+                onClick={() => void copy()}
+                className="flex flex-col sm:flex-row items-center justify-center gap-1.5 bg-app-card ring-1 ring-app-border text-app-text text-sm font-medium rounded-xl px-3 py-2.5 cursor-pointer"
+              >
+                {copied ? <Check size={16} /> : <ClipboardCopy size={16} />}{' '}
+                {copied ? 'Copied' : 'Copy'}
               </button>
               <button
-                onClick={() => void ReceiptShareService.shareTextViaWhatsApp('', text)}
+                onClick={() =>
+                  void ReceiptShareService.shareTextViaWhatsApp('', text)
+                }
                 className="flex flex-col sm:flex-row items-center justify-center gap-1.5 bg-app-card ring-1 ring-app-border text-app-text text-sm font-medium rounded-xl px-3 py-2.5 cursor-pointer"
               >
                 <Share2 size={16} /> WhatsApp
@@ -368,13 +477,24 @@ function ProductCard({ p }: { p: StockReportProduct }) {
   return (
     <section className="bg-app-card rounded-2xl p-4 shadow-xs min-w-0">
       <div className="flex items-baseline justify-between gap-2 mb-1">
-        <h3 className="text-sm font-semibold text-app-text min-w-0 break-words">{p.name}</h3>
-        {p.soldValue > 0 && <span className="text-xs text-app-text-muted tabular-nums shrink-0">{ksh(p.soldValue)} sold</span>}
+        <h3 className="text-sm font-semibold text-app-text min-w-0 break-words">
+          {p.name}
+        </h3>
+        {p.soldValue > 0 && (
+          <span className="text-xs text-app-text-muted tabular-nums shrink-0">
+            {ksh(p.soldValue)} sold
+          </span>
+        )}
       </div>
       <dl className="text-sm">
         <Row label="Opening" value={`${q(p.opening)}${unit}`} strong />
         {p.added.map((l) => (
-          <Row key={`in-${l.label}`} label={`+ ${l.label}`} value={q(l.qty)} tone="good" />
+          <Row
+            key={`in-${l.label}`}
+            label={`+ ${l.label}`}
+            value={q(l.qty)}
+            tone="good"
+          />
         ))}
         {p.out.map((l) => (
           <Row key={`out-${l.label}`} label={`− ${l.label}`} value={q(l.qty)} />
@@ -385,31 +505,49 @@ function ProductCard({ p }: { p: StockReportProduct }) {
       {diff !== 0 && (
         <p
           className={`mt-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium ${
-            diff < 0 ? 'bg-red-500/10 text-red-800 dark:text-red-200' : 'bg-sky-500/10 text-sky-800 dark:text-sky-200'
+            diff < 0
+              ? 'bg-red-500/10 text-red-800 dark:text-red-200'
+              : 'bg-sky-500/10 text-sky-800 dark:text-sky-200'
           }`}
         >
-          {diff < 0 ? `${q(-diff)}${unit} short` : `${q(diff)}${unit} more`} than the {q(p.expected)} the records expect
+          {diff < 0 ? `${q(-diff)}${unit} short` : `${q(diff)}${unit} more`}{' '}
+          than the {q(p.expected)} the records expect
         </p>
       )}
       {(p.paid.length > 0 || p.notPaid.length > 0) && (
         <div className="mt-3 pt-2 border-t border-app-border space-y-1.5 text-sm">
           {p.paid.map((l) => (
             <div key={l.label} className="flex justify-between gap-3">
-              <span className="text-app-text-muted">{l.label === 'M-Pesa' ? 'Till (M-Pesa)' : l.label}</span>
-              <span className="tabular-nums font-medium text-app-text">{ksh(l.value || 0)}</span>
+              <span className="text-app-text-muted">
+                {l.label === 'M-Pesa' ? 'Till (M-Pesa)' : l.label}
+              </span>
+              <span className="tabular-nums font-medium text-app-text">
+                {ksh(l.value || 0)}
+              </span>
             </div>
           ))}
           {p.notPaid.length > 0 && (
             <div>
-              <p className="text-xs font-semibold text-red-700 dark:text-red-300 mt-1">Not paid</p>
+              <p className="text-xs font-semibold text-red-700 dark:text-red-300 mt-1">
+                Not paid
+              </p>
               <ol className="mt-0.5 space-y-0.5">
                 {p.notPaid.map((l, i) => (
                   <li key={l.label} className="flex justify-between gap-3">
                     <span className="min-w-0 truncate text-app-text">
-                      <span className="text-app-text-muted tabular-nums mr-1.5">{i + 1}.</span>
-                      {l.label} <span className="text-app-text-muted">· {q(l.qty)}{unit}</span>
+                      <span className="text-app-text-muted tabular-nums mr-1.5">
+                        {i + 1}.
+                      </span>
+                      {l.label}{' '}
+                      <span className="text-app-text-muted">
+                        {' '}
+                        {q(l.qty)}
+                        {unit}
+                      </span>
                     </span>
-                    <span className="tabular-nums text-app-text shrink-0">{ksh(l.value || 0)}</span>
+                    <span className="tabular-nums text-app-text shrink-0">
+                      {ksh(l.value || 0)}
+                    </span>
                   </li>
                 ))}
               </ol>

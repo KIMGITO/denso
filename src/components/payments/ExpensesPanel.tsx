@@ -262,7 +262,7 @@ export default function ExpensesPanel() {
                     key={e.id}
                     as="li"
                     searchId={`exp-${e.id}`}
-                    title={`${e.category} · ${formatCurrency(e.amount)}`}
+                    title={`${e.category}   ${formatCurrency(e.amount)}`}
                     subtitle={e.description || undefined}
                     disabled={!canDelete || e.riderOwed}
                     actions={[{ label: 'Delete', icon: <Trash2 size={18} />, tone: 'red', onClick: () => void remove(e) }]}
@@ -275,7 +275,7 @@ export default function ExpensesPanel() {
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium text-app-text truncate">{e.description || e.category}</p>
                       <p className="flex items-center gap-1.5 min-w-0 text-[11px] text-app-text-muted">
-                        <span className="truncate">{[e.description ? e.category : '', e.paymentMethod ? methodLabel(e.paymentMethod as MoneyMethod) : '', e.staffName].filter(Boolean).join(' · ')}</span>
+                        <span className="truncate">{[e.description ? e.category : '', e.paymentMethod ? methodLabel(e.paymentMethod as MoneyMethod) : '', e.staffName].filter(Boolean).join('   ')}</span>
                         {e.refNo && <CopyRef value={e.refNo} label="expense" className="shrink-0" />}
                       </p>
                     </div>
@@ -311,7 +311,7 @@ export default function ExpensesPanel() {
               staffName: currentEmployee?.name || 'Staff',
               businessId: businessId!,
             } as any);
-            showToast('Expense recorded', `${draft.category} · ${formatCurrency(draft.amount)}`, undefined, 'success');
+            showToast('Expense recorded', `${draft.category}   ${formatCurrency(draft.amount)}`, undefined, 'success');
           }}
           canAddCategory={canRecord}
           onClose={() => setFormOpen(false)}

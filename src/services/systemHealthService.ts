@@ -65,14 +65,14 @@ export class SystemHealthService {
           const { error } = await supabase.from("businesses").select("id").limit(1);
           if (error) {
             dbStatus = "Error";
-            dbErrorMsg = `Supabase Error: ${error.message}`;
+            dbErrorMsg = `Server error: ${error.message}`;
           } else {
             dbStatus = "Connected";
           }
         }
       } catch (err: any) {
         dbStatus = "Error";
-        dbErrorMsg = err.message || "Failed to reach Supabase database.";
+        dbErrorMsg = err.message || "Could not reach the server.";
       }
     }
 

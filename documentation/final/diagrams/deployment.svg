@@ -48,9 +48,9 @@
 <polyline fill="none" stroke="#475569" points="286,-204 290,-204 290,-200 286,-200 "/>
 <polyline fill="none" stroke="#475569" points="286,-168 290,-168 290,-164 286,-164 "/>
 <text text-anchor="middle" x="391.5" y="-196.8" font-family="Arial" font-size="9.00">GitHub Actions</text>
-<text text-anchor="middle" x="391.5" y="-186.8" font-family="Arial" font-size="9.00">build · release&#45;and&#45;deploy · db&#45;checks · security</text>
-<text text-anchor="middle" x="391.5" y="-176.8" font-family="Arial" font-size="9.00">deploy&#45;web · rollback&#45;web</text>
-<text text-anchor="middle" x="391.5" y="-166.8" font-family="Arial" font-size="9.00">backup&#45;database · restore&#45;drill</text>
+<text text-anchor="middle" x="391.5" y="-186.8" font-family="Arial" font-size="9.00">build   release&#45;and&#45;deploy   db&#45;checks   security</text>
+<text text-anchor="middle" x="391.5" y="-176.8" font-family="Arial" font-size="9.00">deploy&#45;web   rollback&#45;web</text>
+<text text-anchor="middle" x="391.5" y="-166.8" font-family="Arial" font-size="9.00">backup&#45;database   restore&#45;drill</text>
 </g>
 <!-- repo&#45;&gt;ci -->
 <g id="edge1" class="edge">
@@ -82,7 +82,7 @@
 <polygon fill="#f8fafc" stroke="#475569" points="162.5,-58 36.5,-58 36.5,-54 32.5,-54 32.5,-50 36.5,-50 36.5,-30 32.5,-30 32.5,-26 36.5,-26 36.5,-22 162.5,-22 162.5,-58"/>
 <polyline fill="none" stroke="#475569" points="36.5,-54 40.5,-54 40.5,-50 36.5,-50 "/>
 <polyline fill="none" stroke="#475569" points="36.5,-30 40.5,-30 40.5,-26 36.5,-26 "/>
-<text text-anchor="middle" x="99.5" y="-42.8" font-family="Arial" font-size="9.00">scripts/db&#45;push.sh ·</text>
+<text text-anchor="middle" x="99.5" y="-42.8" font-family="Arial" font-size="9.00">scripts/db&#45;push.sh  </text>
 <text text-anchor="middle" x="99.5" y="-32.8" font-family="Arial" font-size="9.00">supabase functions deploy</text>
 </g>
 <!-- pg -->
@@ -144,7 +144,7 @@
 <title>rel</title>
 <polygon fill="#fef3c7" stroke="#b45309" points="782,-207 779,-211 758,-211 755,-207 627,-207 627,-169 782,-169 782,-207"/>
 <text text-anchor="middle" x="704.5" y="-195.8" font-family="Arial" font-size="9.00">Releases repository (public)</text>
-<text text-anchor="middle" x="704.5" y="-185.8" font-family="Arial" font-size="9.00">.msi · .exe · AppImage · .deb · .apk</text>
+<text text-anchor="middle" x="704.5" y="-185.8" font-family="Arial" font-size="9.00">.msi   .exe   AppImage   .deb   .apk</text>
 <text text-anchor="middle" x="704.5" y="-175.8" font-family="Arial" font-size="9.00">latest.json</text>
 </g>
 <!-- ci&#45;&gt;rel -->
@@ -226,8 +226,8 @@
 <polyline fill="none" stroke="#475569" points="1196.5,-210 1106.5,-210 "/>
 <polyline fill="none" stroke="#475569" points="1196.5,-210 1196.5,-178 "/>
 <polyline fill="none" stroke="#475569" points="1196.5,-210 1200.5,-214 "/>
-<text text-anchor="middle" x="1153.5" y="-198.8" font-family="Arial" font-size="9.00">Auth · Storage ·</text>
-<text text-anchor="middle" x="1153.5" y="-188.8" font-family="Arial" font-size="9.00">Realtime · pg_cron</text>
+<text text-anchor="middle" x="1153.5" y="-198.8" font-family="Arial" font-size="9.00">Auth   Storage  </text>
+<text text-anchor="middle" x="1153.5" y="-188.8" font-family="Arial" font-size="9.00">Realtime   pg_cron</text>
 </g>
 <!-- browser -->
 <g id="node14" class="node">

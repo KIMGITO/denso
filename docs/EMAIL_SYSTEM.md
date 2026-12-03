@@ -166,7 +166,7 @@ Key:
 | 36 | Subscription payment successful | Built: `subscription_payment_received` (PDF receipt) |
 | 37 | Subscription payment failed | Not supported: payments are recorded once confirmed; no failed event exists |
 | 38 | Past due | Covered by `subscription_expired` |
-| 39 | Suspended | Built: `subscription_suspended` |
+| 39 | Suspended | Built: `subscription_suspended` (with the reason the platform admin gave, 20261227001) |
 | 40 | Reactivated | Built: `subscription_reactivated` |
 | 41 | Cancellation confirmation | Not supported: no cancel flow |
 | 42 | Expiry reminder | Covered by `subscription_renewal_reminder` |
@@ -176,6 +176,10 @@ Key:
 | 46 | Subscription invoice generated | Not supported: the platform issues receipts, not invoices |
 | 47 | Subscription invoice overdue | Covered by `subscription_expired` |
 | 48 | Refund or credit | Not supported: no subscription refunds |
+| 48a | Company to be deleted | Built: `company_deletion_scheduled` (reason, delete date, days left; 20261227001) |
+| 48b | Deletion countdown | Built: `company_deletion_reminder` (7, 3 and 1 days before, 08:00 Nairobi) |
+| 48c | Company kept | Built: `company_restored` (says whether access is back or still suspended) |
+| 48d | Company deleted | Built: `company_deleted` (reason and date, after the nightly purge) |
 
 ### D. Sales and POS
 

@@ -157,7 +157,7 @@ export default function SupplierPortalView({ themeMode, onToggleTheme }: { theme
             : <div className="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 grid place-items-center font-bold shrink-0">{account.businessName.slice(0, 1)}</div>}
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold truncate">{account.businessName}</p>
-            <p className="text-[11px] text-app-text-muted truncate">Supplier: {account.supplierName}{user?.name ? ` · ${user.name}` : ''}</p>
+            <p className="text-[11px] text-app-text-muted truncate">Supplier: {account.supplierName}{user?.name ? `   ${user.name}` : ''}</p>
           </div>
           <button onClick={() => setShowGuide(true)} className="p-2 rounded-lg text-app-text-muted hover:bg-app-bg cursor-pointer" aria-label="How this works" title="How this works (?)"><HelpCircle size={18} /></button>
           <button onClick={onToggleTheme} className="p-2 rounded-lg text-app-text-muted hover:bg-app-bg cursor-pointer" aria-label="Light or dark">{themeMode === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>
@@ -256,7 +256,7 @@ export default function SupplierPortalView({ themeMode, onToggleTheme }: { theme
                   <div className="flex items-start justify-between gap-2 flex-wrap">
                     <div className="min-w-0">
                       <p className="text-sm font-semibold">{r.number}</p>
-                      <p className="text-[11px] text-app-text-muted">{day(r.receivedAt)} · order {r.orderNumber}{r.receivedBy ? ` · by ${r.receivedBy}` : ''}</p>
+                      <p className="text-[11px] text-app-text-muted">{day(r.receivedAt)}   order {r.orderNumber}{r.receivedBy ? `   by ${r.receivedBy}` : ''}</p>
                     </div>
                     <span className="text-sm font-semibold tabular-nums">{formatCurrency(r.value)}</span>
                   </div>
@@ -283,7 +283,7 @@ export default function SupplierPortalView({ themeMode, onToggleTheme }: { theme
                   <li key={i} className="flex justify-between gap-2 py-2">
                     <span className="min-w-0 break-words">{displayName(s.name)}</span>
                     <span className={`shrink-0 tabular-nums ${s.reorderLevel != null && s.stock <= s.reorderLevel ? 'text-red-600 dark:text-red-400 font-semibold' : ''}`}>
-                      {qty(s.stock)} {s.unit}{s.reorderLevel != null && s.stock <= s.reorderLevel ? ' · running low' : ''}
+                      {qty(s.stock)} {s.unit}{s.reorderLevel != null && s.stock <= s.reorderLevel ? '   running low' : ''}
                     </span>
                   </li>
                 ))}
@@ -328,7 +328,7 @@ function RequestCard({ request: r, businessName, onDone }: { request: PortalStoc
         <div className="min-w-0">
           <p className="text-sm font-semibold break-words">{qty(r.quantity)} {r.unit || ''} {displayName(r.productName)}</p>
           <p className="text-[11px] text-app-text-muted">
-            Asked {day(r.askedAt)}{r.askedBy ? ` by ${r.askedBy}` : ''}{r.neededBy ? ` · needed by ${day(r.neededBy)}` : ''}
+            Asked {day(r.askedAt)}{r.askedBy ? ` by ${r.askedBy}` : ''}{r.neededBy ? `   needed by ${day(r.neededBy)}` : ''}
           </p>
         </div>
         {requestStatus(r)}
@@ -396,7 +396,7 @@ function OrderCard({ order: o, onDone }: { order: PortalOrder; onDone: () => voi
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div className="min-w-0">
           <p className="text-sm font-semibold">{o.number}</p>
-          <p className="text-[11px] text-app-text-muted">Ordered {day(o.orderedAt)}{o.expectedDate ? ` · you deliver ${day(o.expectedDate)}` : ''}</p>
+          <p className="text-[11px] text-app-text-muted">Ordered {day(o.orderedAt)}{o.expectedDate ? `   you deliver ${day(o.expectedDate)}` : ''}</p>
         </div>
         <div className="flex items-center gap-2">{orderStatus(o)}<span className="text-sm font-semibold tabular-nums">{formatCurrency(o.total)}</span></div>
       </div>
@@ -461,7 +461,7 @@ function PriceCard({ request: q, onDone }: { request: PortalPriceRequest; onDone
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div className="min-w-0">
           <p className="text-sm font-semibold">Asked {day(q.askedAt)}</p>
-          {q.pricedAt && <p className="text-[11px] text-app-text-muted">You sent prices {day(q.pricedAt)} · {formatCurrency(q.total)}</p>}
+          {q.pricedAt && <p className="text-[11px] text-app-text-muted">You sent prices {day(q.pricedAt)}   {formatCurrency(q.total)}</p>}
         </div>
         {tone}
       </div>
@@ -519,7 +519,7 @@ function Statement({ data, match }: { data: PortalData; match: (p: (string | nul
               <li key={b.id} className="py-2 flex items-start justify-between gap-2">
                 <span className="min-w-0">
                   <span className="block text-sm">{b.theirInvoice ? `Your invoice ${b.theirInvoice}` : b.number}</span>
-                  <span className="block text-[11px] text-app-text-muted">{day(b.date)}{b.dueDate ? ` · due ${day(b.dueDate)}` : ''} · {b.number}</span>
+                  <span className="block text-[11px] text-app-text-muted">{day(b.date)}{b.dueDate ? `   due ${day(b.dueDate)}` : ''}   {b.number}</span>
                 </span>
                 <span className="shrink-0 text-right text-sm tabular-nums">
                   {formatCurrency(b.total)}
@@ -536,7 +536,7 @@ function Statement({ data, match }: { data: PortalData; match: (p: (string | nul
           <ul className="divide-y divide-app-border/60">
             {data.payments.filter((p) => match([p.reference, p.bill, p.method])).map((p) => (
               <li key={p.id} className="py-2 flex items-start justify-between gap-2">
-                <span className="min-w-0"><span className="block text-sm">{p.method}{p.reference ? ` · ${p.reference}` : ''}</span><span className="block text-[11px] text-app-text-muted">{day(p.paidAt)}{p.bill ? ` · for ${p.bill}` : ''}</span></span>
+                <span className="min-w-0"><span className="block text-sm">{p.method}{p.reference ? `   ${p.reference}` : ''}</span><span className="block text-[11px] text-app-text-muted">{day(p.paidAt)}{p.bill ? `   for ${p.bill}` : ''}</span></span>
                 <span className="shrink-0 text-sm font-semibold tabular-nums">{formatCurrency(p.amount)}</span>
               </li>
             ))}
@@ -549,8 +549,8 @@ function Statement({ data, match }: { data: PortalData; match: (p: (string | nul
           <ul className="divide-y divide-app-border/60">
             {data.returns.filter((r) => match([r.number, ...r.lines.map((l) => l.name)])).map((r) => (
               <li key={r.id} className="py-2">
-                <div className="flex justify-between gap-2"><span className="text-sm">{r.number} · {day(r.date)}</span><span className="text-sm tabular-nums">{formatCurrency(r.total)}</span></div>
-                <p className="text-[11px] text-app-text-muted break-words">{r.lines.map((l) => `${qty(l.quantity)} ${l.unit} ${displayName(l.name)}`).join(', ')}{r.reason ? ` · ${r.reason}` : ''}</p>
+                <div className="flex justify-between gap-2"><span className="text-sm">{r.number}   {day(r.date)}</span><span className="text-sm tabular-nums">{formatCurrency(r.total)}</span></div>
+                <p className="text-[11px] text-app-text-muted break-words">{r.lines.map((l) => `${qty(l.quantity)} ${l.unit} ${displayName(l.name)}`).join(', ')}{r.reason ? `   ${r.reason}` : ''}</p>
               </li>
             ))}
           </ul>

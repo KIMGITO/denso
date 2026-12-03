@@ -49,7 +49,7 @@ export default function StudioScreen({ businessId }: { businessId: string }) {
           <UploadButton businessId={businessId} accept={`${ACCEPT.image},${ACCEPT.video},${ACCEPT.captions}`} folder={folder || undefined} onUploaded={reload} label="Upload files" />
         ) : undefined}
       >
-        Pictures and videos for your campaigns and website. Pictures: JPG, PNG, WebP, AVIF or GIF up to 10 MB. Videos: MP4 or WebM up to 50 MB and 3 minutes. Captions: .vtt.
+        Pictures up to 10 MB, videos up to 50 MB and 3 minutes.
       </ScreenHeading>
 
       {canManage && <CanvaPanel businessId={businessId} onImported={reload} />}
@@ -63,7 +63,7 @@ export default function StudioScreen({ businessId }: { businessId: string }) {
             <SearchableDropdown className="w-44" placeholder="Every folder" selectedValue={folder} onChange={setFolder} items={[{ id: '', label: 'Every folder' }, ...folders.map((f) => ({ id: f, label: f }))]} />
           )}
           <div className="min-w-48 flex-1"><SearchInput value={q} onChange={setQ} placeholder="Search by name or description" /></div>
-          <span className="text-xs text-app-text-muted">{(data ?? []).length} files · {mb(used)}</span>
+          <span className="text-xs text-app-text-muted">{(data ?? []).length} files   {mb(used)}</span>
         </div>
         {error && <ErrorBox message={error} onRetry={reload} />}
         {data && items.length === 0 && <div className={`${cardClass} text-sm text-app-text-muted`}>{data.length ? 'Nothing matches.' : 'The library is empty. Upload pictures or videos, or make them in Canva.'}</div>}
@@ -74,7 +74,7 @@ export default function StudioScreen({ businessId }: { businessId: string }) {
                 <MediaThumb item={m} />
                 <span className="mt-1.5 block truncate text-xs font-medium text-app-text">{m.title || 'Untitled'}</span>
                 <span className="block text-[11px] text-app-text-muted">
-                  {m.kind === 'captions' ? 'Captions' : `${m.width} × ${m.height}`}{m.duration_ms ? ` · ${Math.round(m.duration_ms / 1000)} s` : ''}{m.source === 'canva' ? ' · Canva' : ''}
+                  {m.kind === 'captions' ? 'Captions' : `${m.width} × ${m.height}`}{m.duration_ms ? `   ${Math.round(m.duration_ms / 1000)} s` : ''}{m.source === 'canva' ? '   Canva' : ''}
                 </span>
                 {m.kind !== 'captions' && !m.alt_text && <span className="block text-[11px] text-amber-600 dark:text-amber-400">No description yet</span>}
               </button>
@@ -113,11 +113,11 @@ function MediaDetails({ item, canManage, folders, onClose, onChanged }: { item: 
     } catch (e) { showToast('Media', toUserMessage(e, 'Could not remove it.'), undefined, 'error'); } finally { setBusy(false); }
   };
   return (
-    <FormSheet title={item.title || 'Untitled'} subtitle={`${item.mime_type} · ${mb(item.bytes)}${item.width ? ` · ${item.width} × ${item.height}` : ''}`} onClose={onClose} wide
+    <FormSheet title={item.title || 'Untitled'} subtitle={`${item.mime_type}   ${mb(item.bytes)}${item.width ? `   ${item.width} × ${item.height}` : ''}`} onClose={onClose} wide
       footer={canManage ? (
         <div className="flex flex-wrap justify-between gap-2">
           <button type="button" className={dangerClass} disabled={busy} onClick={remove}><Trash2 size={15} /> Remove</button>
-          <span className="flex gap-2"><button type="button" className={secondaryClass} onClick={onClose}>Cancel</button><button type="button" className={primaryClass} disabled={busy} onClick={save}>Save</button></span>
+          <span className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row"><button type="button" className={secondaryClass} onClick={onClose}>Cancel</button><button type="button" className={primaryClass} disabled={busy} onClick={save}>Save</button></span>
         </div>
       ) : undefined}>
       <div className="grid gap-4 md:grid-cols-2">
@@ -186,7 +186,7 @@ function CanvaPanel({ businessId, onImported }: { businessId: string; onImported
             <p className="text-sm text-app-text-muted">Optional. Any design tool works; upload the finished file here.</p>
           </div>
           {status.data.configured && (
-            <span className="flex gap-2">
+            <span className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
               <button type="button" className={primaryClass} disabled={busy !== null} onClick={() => run('connect', async () => {
                 const { url } = await canvaConnect(businessId);
                 window.open(url, '_blank', 'noopener');

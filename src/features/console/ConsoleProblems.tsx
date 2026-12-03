@@ -80,47 +80,98 @@ export function ProblemReports() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Segmented<Filter> options={FILTERS} value={filter} onChange={setFilter} size="sm" ariaLabel="Which reports" />
-        <button type="button" className={btnQuiet} onClick={() => void load()} aria-label="Refresh"><RefreshCw size={14} /></button>
+        <Segmented<Filter>
+          options={FILTERS}
+          value={filter}
+          onChange={setFilter}
+          size="sm"
+          ariaLabel="Which reports"
+        />
+        <button
+          type="button"
+          className={btnQuiet}
+          onClick={() => void load()}
+          aria-label="Refresh"
+        >
+          <RefreshCw size={14} />
+        </button>
       </div>
       {error && <Note tone="danger">{error}</Note>}
-      {!rows && !error && <p className="text-sm text-app-text-muted">Loading...</p>}
-      {rows && rows.length === 0 && <p className={`${card} text-sm text-app-text-muted`}>No reports here.</p>}
+      {!rows && !error && (
+        <p className="text-sm text-app-text-muted">Loading...</p>
+      )}
+      {rows && rows.length === 0 && (
+        <p className={`${card} text-sm text-app-text-muted`}>
+          No reports here.
+        </p>
+      )}
       {rows?.map((r) => (
         <div key={r.id} className={`${card} space-y-2`}>
           <div className="flex flex-wrap items-start gap-2">
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold break-words">{r.summary}</p>
               <p className="text-xs text-app-text-muted">
-                <span className="font-mono">{r.reference}</span> · {r.businessName ?? 'Company'} · {r.reporter} · {when(r.createdAt)}
+                <span className="font-mono">{r.reference}</span>{' '}
+                {r.businessName ?? 'Company'} {r.reporter} {when(r.createdAt)}
               </p>
               <p className="text-xs text-app-text-muted">
-                <span className={SEVERITY_TONE[r.severity] ?? ''}>{SEVERITY_LABEL[r.severity] ?? r.severity}</span>
-                {' · '}{r.screen ? (SCREEN_BY_ID.get(r.screen as never)?.title ?? r.screen) : 'Screen not given'}
-                {' · '}{r.appVersion ?? '?'} on {r.platform ?? '?'}
+                <span className={SEVERITY_TONE[r.severity] ?? ''}>
+                  {SEVERITY_LABEL[r.severity] ?? r.severity}
+                </span>
+                {'   '}
+                {r.screen
+                  ? SCREEN_BY_ID.get(r.screen as never)?.title ?? r.screen
+                  : 'Screen not given'}
+                {'   '}
+                {r.appVersion ?? '?'} on {r.platform ?? '?'}
               </p>
             </div>
-            <span className="rounded-full bg-app-bg px-2 py-0.5 text-[11px] font-medium">{REPORT_STATUS_LABEL[r.status] ?? r.status}</span>
+            <span className="rounded-full bg-app-bg px-2 py-0.5 text-[11px] font-medium">
+              {REPORT_STATUS_LABEL[r.status] ?? r.status}
+            </span>
           </div>
-          {r.details && <p className="rounded-xl bg-app-bg p-2.5 text-xs whitespace-pre-wrap break-words">{r.details}</p>}
+          {r.details && (
+            <p className="rounded-xl bg-app-bg p-2.5 text-xs whitespace-pre-wrap break-words">
+              {r.details}
+            </p>
+          )}
           {r.notifyStatus !== 'sent' && (
             <Note tone="warn">
-              Alert not sent ({r.notifyAttempts} {r.notifyAttempts === 1 ? 'try' : 'tries'}){r.notifyError ? `: ${r.notifyError}` : ''}.{' '}
-              <button type="button" onClick={() => void retry(r)} disabled={busy === r.id} className="font-semibold underline cursor-pointer disabled:opacity-50">Send again</button>
+              Alert not sent ({r.notifyAttempts}{' '}
+              {r.notifyAttempts === 1 ? 'try' : 'tries'})
+              {r.notifyError ? `: ${r.notifyError}` : ''}.{' '}
+              <button
+                type="button"
+                onClick={() => void retry(r)}
+                disabled={busy === r.id}
+                className="font-semibold underline cursor-pointer disabled:opacity-50"
+              >
+                Send again
+              </button>
             </Note>
           )}
-          {r.statusNote && <p className="text-xs"><span className="text-app-text-muted">Note to them:</span> {r.statusNote}{r.statusBy ? ` (${r.statusBy})` : ''}</p>}
+          {r.statusNote && (
+            <p className="text-xs">
+              <span className="text-app-text-muted">Note to them:</span>{' '}
+              {r.statusNote}
+              {r.statusBy ? ` (${r.statusBy})` : ''}
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <TextInput
               value={notes[r.id] ?? ''}
-              onChange={(e) => setNotes((n) => ({ ...n, [r.id]: e.target.value }))}
+              onChange={(e) =>
+                setNotes((n) => ({ ...n, [r.id]: e.target.value }))
+              }
               placeholder="Note to the company (optional)"
               maxLength={500}
               className="flex-1 min-w-[12rem]"
               size="sm"
             />
             <Segmented<ReportStatus>
-              options={(Object.keys(REPORT_STATUS_LABEL) as ReportStatus[]).map((s) => ({ id: s, label: REPORT_STATUS_LABEL[s] }))}
+              options={(Object.keys(REPORT_STATUS_LABEL) as ReportStatus[]).map(
+                (s) => ({ id: s, label: REPORT_STATUS_LABEL[s] }),
+              )}
               value={r.status}
               onChange={(s) => void setStatus(r, s)}
               size="sm"

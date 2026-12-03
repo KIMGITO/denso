@@ -175,7 +175,7 @@ function Tracker({ prompt, customerName, onAgain, onNew }: {
       <div className="text-3xl sm:text-4xl font-bold text-app-text tabular-nums mt-1">{formatCurrency(prompt.amount)}</div>
       <div className="text-base font-semibold text-app-text mt-1 break-words">{customerName}</div>
       <div className="text-sm text-app-text-muted flex items-center justify-center gap-2">
-        <ProviderLogo provider={prompt.provider} size="sm" /> {prettyPhone(prompt.phone)} · {p.name}
+        <ProviderLogo provider={prompt.provider} size="sm" /> {prettyPhone(prompt.phone)}   {p.name}
       </div>
 
       {outcome === 'paid' && prompt.receiptNumber && (
@@ -192,7 +192,7 @@ function Tracker({ prompt, customerName, onAgain, onNew }: {
       {pending && (
         <p className="text-sm text-app-text-muted mt-3">
           <span className="font-mono font-semibold text-amber-600 tabular-nums">{clock(elapsed)}</span>
-          {' · '}
+          {'   '}
           {elapsed < 90 ? 'They should see the request on their phone. Waiting for Safaricom to confirm.'
             : 'Still no result from Safaricom. It can take a few minutes; the result updates here by itself.'}
         </p>
@@ -270,7 +270,7 @@ export default function PaymentPromptView() {
       ...customers.map((c) => ({
         id: c.id,
         label: c.name,
-        sublabel: [c.accountNumber && `Acc ${c.accountNumber}`, c.phone, Number(c.debtBalance || 0) > 0 && `owes ${formatCurrency(Number(c.debtBalance))}`].filter(Boolean).join(' · '),
+        sublabel: [c.accountNumber && `Acc ${c.accountNumber}`, c.phone, Number(c.debtBalance || 0) > 0 && `owes ${formatCurrency(Number(c.debtBalance))}`].filter(Boolean).join('   '),
       })),
     ],
     [customers],
@@ -435,7 +435,7 @@ export default function PaymentPromptView() {
                 className={`min-h-12 rounded-xl text-base font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 ${target ? PROVIDERS[target.provider].on : 'bg-app-bg text-app-text-muted border border-app-border'}`}
               >
                 {sending ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
-                {sending ? 'Sending…' : `Send ${target ? `${PROVIDERS[target.provider].name} ` : ''}prompt${amountNum > 0 ? ` · ${formatCurrency(amountNum)}` : ''}`}
+                {sending ? 'Sending…' : `Send ${target ? `${PROVIDERS[target.provider].name} ` : ''}prompt${amountNum > 0 ? `   ${formatCurrency(amountNum)}` : ''}`}
               </button>
               <p className="text-[11px] text-app-text-muted">
                 Recorded as a payment once they approve: a customer's pays their debt first, then tops up their wallet.
@@ -492,7 +492,7 @@ export default function PaymentPromptView() {
                           <ProviderBadge provider={p.provider} />
                           <span className="text-sm font-bold text-app-text tabular-nums">{formatCurrency(p.amount)}</span>
                         </div>
-                        <div className="text-xs text-app-text-muted truncate">{nameOf(p)} · {prettyPhone(p.phone)} · {when(p.createdAt)}</div>
+                        <div className="text-xs text-app-text-muted truncate">{nameOf(p)}   {prettyPhone(p.phone)}   {when(p.createdAt)}</div>
                       </div>
                       <StatusPill p={p} />
                     </button>

@@ -17,7 +17,7 @@ interface CfEnvelope {
 
 async function cf(path: string, init: RequestInit = {}): Promise<CfHostname> {
   const cfg = cfConfig();
-  if (!cfg) throw new Error("Cloudflare is not configured.");
+  if (!cfg) throw new Error("Own web addresses aren't switched on yet. Please contact us.");
   const res = await fetch(`${CF_API}/zones/${cfg.zone}${path}`, {
     ...init,
     headers: { Authorization: `Bearer ${cfg.token}`, "Content-Type": "application/json" },
@@ -25,7 +25,7 @@ async function cf(path: string, init: RequestInit = {}): Promise<CfHostname> {
   });
   const body: CfEnvelope = await res.json().catch(() => ({}));
   if (!res.ok || body.success === false || !body.result) {
-    throw new Error(body.errors?.[0]?.message ?? `Cloudflare answered ${res.status}`);
+    throw new Error(body.errors?.[0]?.message ?? `The web address service answered ${res.status}`);
   }
   return body.result;
 }

@@ -110,7 +110,7 @@ export function QuotesPanel() {
     }
   };
   const remove = async (q: Quote) => {
-    const ok = await appDialog.confirm({ title: `Delete quote ${q.number}?`, message: `${q.customerName} · ${formatCurrency(q.total)}. This can't be undone.`, confirmLabel: 'Delete', destructive: true });
+    const ok = await appDialog.confirm({ title: `Delete quote ${q.number}?`, message: `${q.customerName}   ${formatCurrency(q.total)}. This can't be undone.`, confirmLabel: 'Delete', destructive: true });
     if (!ok) return;
     try {
       await deleteQuote(q.id);
@@ -161,8 +161,8 @@ export function QuotesPanel() {
               <SwipeRow
                 key={q.id}
                 onClick={() => (open && sells ? sellInPos(q) : void pdf(q))}
-                title={`${q.number} · ${formatCurrency(q.total)}`}
-                subtitle={`${q.customerName} · valid until ${shortDate(q.validUntil)}`}
+                title={`${q.number}   ${formatCurrency(q.total)}`}
+                subtitle={`${q.customerName}   valid until ${shortDate(q.validUntil)}`}
                 details={
                   <ul className="space-y-1">
                     {q.lines.map((l) => (
@@ -195,7 +195,7 @@ export function QuotesPanel() {
                   </div>
                   <div className="text-xs font-semibold text-app-text mt-1 truncate">{q.customerName}</div>
                   <div className="text-[10px] text-app-text-muted mt-0.5">
-                    {q.lines.length} {q.lines.length === 1 ? 'item' : 'items'} · made {shortDate(q.issueDate)} · valid until {shortDate(q.validUntil)}
+                    {q.lines.length} {q.lines.length === 1 ? 'item' : 'items'}   made {shortDate(q.issueDate)}   valid until {shortDate(q.validUntil)}
                   </div>
                 </div>
                 <div className="flex flex-col items-end gap-1.5 shrink-0">

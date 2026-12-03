@@ -203,7 +203,7 @@ export function RecordPaymentSheet({ tenantId, requestId, title, suggestedRefere
                 {(preview.cycle === 'annual' ? [1, 2] : [1, 3, 6, 12]).map((n) => (
                   <button key={n} type="button" onClick={() => setAmount(Math.round(price * n * 100) / 100)}
                     className="rounded-lg bg-app-card px-2 py-1 text-[11px] font-semibold ring-1 ring-app-border cursor-pointer hover:ring-amber-500/50">
-                    {n} {preview.cycle === 'annual' ? (n === 1 ? 'year' : 'years') : (n === 1 ? 'month' : 'months')} · {formatMoney(price * n)}
+                    {n} {preview.cycle === 'annual' ? (n === 1 ? 'year' : 'years') : (n === 1 ? 'month' : 'months')}   {formatMoney(price * n)}
                   </button>
                 ))}
               </div>
@@ -257,7 +257,7 @@ function VoidSheet({ row, onClose, onDone }: { row: PaymentRow; onClose: () => v
   return (
     <FormSheet
       title="Void this payment?"
-      subtitle={`${row.company ?? 'Request'} · ${formatMoney(num(row.amount))} · ${row.method}${row.reference ? ` ${row.reference}` : ''}`}
+      subtitle={`${row.company ?? 'Request'}   ${formatMoney(num(row.amount))}   ${row.method}${row.reference ? ` ${row.reference}` : ''}`}
       onClose={onClose}
       footer={
         <div className="flex gap-2 justify-end">
@@ -290,15 +290,15 @@ function PaymentList({ rows, onVoid, showCompany = true }: { rows: PaymentRow[];
         <li key={r.id} className={`flex items-start gap-3 py-2.5 ${r.voided_at ? 'opacity-60' : ''}`}>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold truncate">
-              {showCompany && <>{r.company ?? 'Request'} · </>}
+              {showCompany && <>{r.company ?? 'Request'}   </>}
               <span className={`tabular-nums ${r.voided_at ? 'line-through' : ''}`}>{formatMoney(num(r.amount))}</span>
             </p>
             <p className="text-[11px] text-app-text-muted">
-              {day(r.paid_on)} · {r.method}{r.reference ? ` ${r.reference}` : ''}{r.received_by ? ` · taken by ${r.received_by}` : ''}
-              {' · '}{CYCLE_TEXT[r.cycle] ?? r.cycle}
-              {r.days != null && r.cycle !== 'one_time' ? ` · ${r.days} days` : ''}
+              {day(r.paid_on)}   {r.method}{r.reference ? ` ${r.reference}` : ''}{r.received_by ? `   taken by ${r.received_by}` : ''}
+              {'   '}{CYCLE_TEXT[r.cycle] ?? r.cycle}
+              {r.days != null && r.cycle !== 'one_time' ? `   ${r.days} days` : ''}
               {r.period_from && r.period_to && !r.voided_at ? ` (${day(r.period_from)} to ${day(r.period_to)})` : ''}
-              {r.request_id && !r.tenant_id ? ' · waiting for approval' : ''}
+              {r.request_id && !r.tenant_id ? '   waiting for approval' : ''}
             </p>
             {r.voided_at && <p className="text-[11px] text-red-600">Void: {r.void_reason}</p>}
             {r.note && <p className="text-[11px] text-app-text-muted">{r.note}</p>}
@@ -390,7 +390,7 @@ export default function ConsoleMoney({ onOpenCompany }: { onOpenCompany: (tenant
   };
   const priceText = (c: BillingCompany) => {
     if (!c.rate) return '';
-    if (c.cycle === 'one_time') return `${formatMoney(num(c.rate.full_price))} once · ${formatMoney(num(c.paid_total))} paid`;
+    if (c.cycle === 'one_time') return `${formatMoney(num(c.rate.full_price))} once   ${formatMoney(num(c.paid_total))} paid`;
     return `${formatMoney(c.cycle === 'annual' ? num(c.rate.year) : num(c.rate.month))} ${c.cycle === 'annual' ? 'a year' : 'a month'}${c.rate.agreed ? ' (agreed)' : ''}`;
   };
 
@@ -429,13 +429,13 @@ export default function ConsoleMoney({ onOpenCompany }: { onOpenCompany: (tenant
                       <StatusPill status={c.status} />
                     </p>
                     <p className="text-[11px] text-app-text-muted">
-                      {planName(c.plan)} · {CYCLE_TEXT[c.cycle] ?? c.cycle} · {priceText(c)}
+                      {planName(c.plan)}   {CYCLE_TEXT[c.cycle] ?? c.cycle}   {priceText(c)}
                     </p>
                     <p className="text-[11px] text-app-text-muted">
                       {c.cycle === 'one_time'
                         ? (c.paid_up_to ? 'Not fully paid' : 'Paid in full')
                         : `Paid up to ${c.paid_up_to ? day(c.paid_up_to) : 'not paid yet'}`}
-                      {c.last_paid_on ? ` · last paid ${day(c.last_paid_on)}` : ''}
+                      {c.last_paid_on ? `   last paid ${day(c.last_paid_on)}` : ''}
                     </p>
                   </button>
                   <button type="button" className={`${btnQuiet} self-start sm:self-auto`} onClick={() => setRecordFor(c)}>Record payment</button>

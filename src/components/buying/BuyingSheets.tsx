@@ -126,7 +126,7 @@ export function ReceiveSheet({
   return (
     <FormSheet
       wide
-      title={`Receive ${purchase.reference || 'purchase'} · ${purchase.supplierName}`}
+      title={`Receive ${purchase.reference || 'purchase'}   ${purchase.supplierName}`}
       subtitle="Count what came. Damaged goods stay owed."
       onClose={onClose}
       footer={
@@ -146,10 +146,10 @@ export function ReceiveSheet({
             <p className="text-sm font-medium break-words">{displayName(l.name)}</p>
             <p className="text-[11px] text-app-text-muted">
               Ordered {q3(l.quantity)} {l.unit}
-              {(l.received || 0) > 0 ? ` · ${q3(l.received || 0)} already in` : ''}
-              {(l.damaged || 0) > 0 ? ` · ${q3(l.damaged || 0)} came damaged` : ''} · {q3(left)} to come · {formatCurrency(l.price)} each
-              {!l.productId ? ' · not linked to a product, so not added to stock' : ''}
-              {l.forBranchName ? ` · for ${l.forBranchName}` : ''}
+              {(l.received || 0) > 0 ? `   ${q3(l.received || 0)} already in` : ''}
+              {(l.damaged || 0) > 0 ? `   ${q3(l.damaged || 0)} came damaged` : ''}   {q3(left)} to come   {formatCurrency(l.price)} each
+              {!l.productId ? '   not linked to a product, so not added to stock' : ''}
+              {l.forBranchName ? `   for ${l.forBranchName}` : ''}
             </p>
             <div className="grid grid-cols-2 gap-2 mt-2">
               <Field label="Good, into stock">
@@ -252,7 +252,7 @@ export function BillSheet({
         {receipts.map((r) => (
           <label key={r.id} className="flex items-center gap-2 text-sm cursor-pointer">
             <Checkbox checked={picked.has(r.id)} onChange={(on) => setPicked((s) => { const x = new Set(s); if (on) x.add(r.id); else x.delete(r.id); return x; })} />
-            <span className="flex-1">{r.number} · {new Date(r.receivedAt).toLocaleDateString('en-KE', { day: 'numeric', month: 'short' })}</span>
+            <span className="flex-1">{r.number}   {new Date(r.receivedAt).toLocaleDateString('en-KE', { day: 'numeric', month: 'short' })}</span>
             <span className="tabular-nums text-app-text-muted">{formatCurrency(r.value)}</span>
           </label>
         ))}
@@ -321,7 +321,7 @@ export function PayBillSheet({ bill, onClose, onDone }: { bill: SupplierBill; on
   return (
     <FormSheet
       title={`Pay ${bill.supplier}`}
-      subtitle={`${bill.number}${bill.supplierInvoiceNo ? ` (their ${bill.supplierInvoiceNo})` : ''} · owing ${formatCurrency(bill.balance)}`}
+      subtitle={`${bill.number}${bill.supplierInvoiceNo ? ` (their ${bill.supplierInvoiceNo})` : ''}   owing ${formatCurrency(bill.balance)}`}
       onClose={onClose}
       footer={<button className={primaryBtn} disabled={!ready} onClick={() => void save()}>{busy ? 'Saving…' : 'Record payment'}</button>}
     >
@@ -445,7 +445,7 @@ export function ReturnSheet({
         </Field>
         <Field label="From purchase (optional)" hint="Its prices are used for the credit">
           <SearchableDropdown
-            items={[{ id: '', label: 'Not one purchase' }, ...receivedFrom.map((p) => ({ id: p.id, label: `${p.reference || p.id.slice(0, 8)} · ${p.supplierName}`, sublabel: new Date(p.date).toLocaleDateString('en-KE', { day: 'numeric', month: 'short' }) }))]}
+            items={[{ id: '', label: 'Not one purchase' }, ...receivedFrom.map((p) => ({ id: p.id, label: `${p.reference || p.id.slice(0, 8)}   ${p.supplierName}`, sublabel: new Date(p.date).toLocaleDateString('en-KE', { day: 'numeric', month: 'short' }) }))]}
             selectedValue={purchaseId || ''}
             onChange={(v) => setPurchaseId(v || null)}
             placeholder="Not one purchase"
@@ -457,7 +457,7 @@ export function ReturnSheet({
           <li key={r.productId} className="rounded-2xl ring-1 ring-app-border p-3 flex items-start gap-2">
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium break-words">{r.p?.name || 'Product'}</p>
-              <p className="text-[11px] text-app-text-muted">{q3(r.p?.stock || 0)} {r.p?.unit} in stock · {formatCurrency(priceOf(r.productId))} each</p>
+              <p className="text-[11px] text-app-text-muted">{q3(r.p?.stock || 0)} {r.p?.unit} in stock   {formatCurrency(priceOf(r.productId))} each</p>
               {r.problem && <p className="text-[11px] text-red-600 dark:text-red-400">{r.problem}</p>}
             </div>
             <NumberInput decimals={QTY_DECIMALS} min={0} value={r.qty}

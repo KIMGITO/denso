@@ -269,8 +269,8 @@ export default function StockHistoryView() {
                 <h2 className="text-xs font-semibold text-app-text">{g.label}</h2>
                 <span className="text-[11px] text-app-text-muted">
                   {g.items.length} {g.items.length === 1 ? 'change' : 'changes'}
-                  {g.added ? ` · ${g.added} in` : ''}
-                  {g.removed ? ` · ${g.removed} out` : ''}
+                  {g.added ? `   ${g.added} in` : ''}
+                  {g.removed ? `   ${g.removed} out` : ''}
                 </span>
               </div>
               <div className="bg-app-card mx-1 sm:mx-3 rounded-xl divide-y divide-app-border overflow-hidden">
@@ -284,8 +284,8 @@ export default function StockHistoryView() {
                       searchId={`adj-${adj.id}`}
                       onClick={() => (selecting ? toggle(adj.id) : setOpen(adj))}
                       disabled={selecting}
-                      title={`${adj.productName} · ${up ? '+' : ''}${fmtQty(adj.quantityAdjusted)}${unit ? ` ${unit}` : ''}`}
-                      subtitle={`${TYPE_LABEL[adj.type] || adj.type} · ${fullDate(adj.timestamp)}`}
+                      title={`${adj.productName}   ${up ? '+' : ''}${fmtQty(adj.quantityAdjusted)}${unit ? ` ${unit}` : ''}`}
+                      subtitle={`${TYPE_LABEL[adj.type] || adj.type}   ${fullDate(adj.timestamp)}`}
                       more={[
                         { label: 'Open receipt', icon: <Eye size={16} />, onClick: () => setOpen(adj) },
                         { label: 'Hide on this device', icon: <EyeOff size={16} />, onClick: () => setHidden((h) => [...new Set([...h, adj.id])]) },
@@ -306,7 +306,7 @@ export default function StockHistoryView() {
                             {TYPE_LABEL[adj.type] || adj.type}
                           </span>
                           <span className="text-[11px] text-app-text-muted truncate">
-                            {clock(adj.timestamp)} · {adj.staffName}
+                            {clock(adj.timestamp)}   {adj.staffName}
                           </span>
                           {adj.refNo && !selecting && <CopyRef value={adj.refNo} label="stock movement" className="hidden sm:inline-flex shrink-0" />}
                         </span>

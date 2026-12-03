@@ -1141,7 +1141,7 @@ export default function CustomersView() {
                     searchId={`cust-${c.id}`}
                     title={customerName(c.name)}
                     subtitle={`${c.phone}${
-                      debt > 0 ? ` · owes ${formatCurrency(debt)}` : ''
+                      debt > 0 ? `   owes ${formatCurrency(debt)}` : ''
                     }`}
                     actions={[
                       {
@@ -1208,7 +1208,7 @@ export default function CustomersView() {
                         </span>
                         <span className="block text-xs text-app-text-muted truncate">
                           {c.phone}
-                          {c.tier ? ` · ${c.tier}` : ''}
+                          {c.tier ? `   ${c.tier}` : ''}
                         </span>
                       </span>
                       <span className="text-right shrink-0">
@@ -1307,7 +1307,7 @@ export default function CustomersView() {
                       <p className="text-xs text-app-text-muted mt-0.5">
                         {selectedCustomer.phone}
                         {selectedCustomer.accountNumber
-                          ? ` · Acc. ${selectedCustomer.accountNumber}`
+                          ? `   Acc. ${selectedCustomer.accountNumber}`
                           : ''}
                       </p>
                       {(() => {
@@ -2867,7 +2867,7 @@ export default function CustomersView() {
                                       title={`Invoice ${inv.invoiceNo}`}
                                       subtitle={`${formatInvoiceDate(
                                         inv.issuedAt,
-                                      )} · ${formatCurrency(inv.balanceDue)}`}
+                                      )}   ${formatCurrency(inv.balanceDue)}`}
                                       actions={[archiveAction, deleteAction]}
                                       more={[
                                         {
@@ -2908,7 +2908,7 @@ export default function CustomersView() {
                                             <span className="block text-xs text-app-text-muted truncate">
                                               {formatInvoiceDate(inv.issuedAt)}
                                               {inv.createdBy
-                                                ? ` · by ${inv.createdBy}`
+                                                ? `   by ${inv.createdBy}`
                                                 : ''}
                                             </span>
                                           </span>
@@ -2958,7 +2958,7 @@ export default function CustomersView() {
                               </ul>
                               {canInvoice && (
                                 <p className="mt-2 text-center text-[11px] text-app-text-muted md:hidden">
-                                  Swipe an invoice left to archive or delete ·
+                                  Swipe an invoice left to archive or delete  
                                   hold for more
                                 </p>
                               )}

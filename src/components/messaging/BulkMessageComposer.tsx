@@ -57,7 +57,7 @@ interface Props {
   recipients: Customer[];
   ctx: MessageContext;
   onCustomChange: (vars: CustomVariable[]) => void;
-  /** Who is picked, in words, for the assistant ("Owes money · Gold"). */
+  /** Who is picked, in words, for the assistant ("Owes money   Gold"). */
   audience?: string;
   /** The assistant suggested groups and nobody was picked yet. */
   onPickGroups?: (ids: string[]) => void;

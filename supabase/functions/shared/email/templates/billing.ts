@@ -5,6 +5,13 @@ import { docBody, docVars } from "../documents.ts";
 import type { Ctx, Template } from "../types.ts";
 
 const plan = (c: Ctx): string => str(c.p.planName) || "your plan";
+const reason = (c: Ctx): string => str(c.p.reason).trim() || "No reason was given.";
+const daysLeft = (c: Ctx): string => {
+  const left = Math.max(Number(c.p.daysLeft) || 0, 0);
+  return left === 1 ? "1 day" : `${left} days`;
+};
+/** Deleting a company: scheduled and countdown emails say the same things. */
+const deletionVars = (c: Ctx) => ({ reason: reason(c), delete_on: day(c.p.deleteOn), days_left: daysLeft(c) });
 
 export const BILLING: Readonly<Record<string, Template>> = {
   subscription_payment_received: {
@@ -81,8 +88,9 @@ export const BILLING: Readonly<Record<string, Template>> = {
       subject: "Your {{platform_name}} account is suspended",
       preheader: "Contact us to restore access.",
       heading: "Your company's access is suspended",
-      intro: "Hello {{first_name}},\n\nAccess for your company has been suspended. Your records are kept. Contact us to settle anything outstanding and restore access.",
+      intro: "Hello {{first_name}},\n\nAccess for your company has been suspended. Reason: **{{reason}}**\n\nYour records are kept. Reply to this email or contact us to sort it out and restore access.",
     },
+    vars: (c) => ({ reason: reason(c) }),
     why: "You're getting this because you own this company's subscription.",
   },
   subscription_reactivated: {
@@ -96,5 +104,51 @@ export const BILLING: Readonly<Record<string, Template>> = {
     vars: (c) => ({ plan_name: plan(c) }),
     link: (c) => c.links.app,
     why: "You're getting this because you own this company's subscription.",
+  },
+  company_deletion_scheduled: {
+    text: {
+      subject: "Your company on {{platform_name}} will be deleted on {{delete_on}}",
+      preheader: "Suspended now. Reason: {{reason}}",
+      heading: "Your company is set to be deleted",
+      intro: "Hello {{first_name}},\n\nYour company has been suspended and will be **deleted for good on {{delete_on}}** ({{days_left}} from now). Reason: **{{reason}}**\n\nUntil then your records are kept, but nobody on your team can sell or change anything and your online shop is closed. On {{delete_on}} every branch and everything in them (sales, stock, customers, books, staff and website) is deleted and can't be brought back.\n\nIf this is a mistake, or you want to settle it, reply to this email before {{delete_on}}.",
+    },
+    vars: deletionVars,
+    why: "You're getting this because you own this company.",
+  },
+  company_deletion_reminder: {
+    text: {
+      subject: "{{days_left}} left: your company will be deleted on {{delete_on}}",
+      preheader: "Reason: {{reason}}",
+      heading: "{{days_left}} until your company is deleted",
+      intro: "Hello {{first_name}},\n\nA reminder: your company is suspended and will be **deleted for good on {{delete_on}}**. Reason: **{{reason}}**\n\nAfter that, every branch and all its records are gone and can't be brought back. If you want to keep your company, reply to this email before {{delete_on}}.",
+    },
+    vars: deletionVars,
+    why: "You're getting this because you own this company.",
+  },
+  company_restored: {
+    text: {
+      subject: "Your company on {{platform_name}} will not be deleted",
+      preheader: "Your records are as they were.",
+      heading: "Your company is kept",
+      intro: "Hello {{first_name}},\n\nYour company is no longer set to be deleted. All your records are as they were. {{access_note}}",
+      button: "Open {{platform_name}}",
+    },
+    vars: (c) => ({
+      access_note: c.p.stillSuspended
+        ? "Access is still suspended, as it was before. Contact us to restore it."
+        : "Everyone on your team can sign in and work again.",
+    }),
+    link: (c) => c.links.app,
+    why: "You're getting this because you own this company.",
+  },
+  company_deleted: {
+    text: {
+      subject: "Your company on {{platform_name}} has been deleted",
+      preheader: "Reason: {{reason}}",
+      heading: "Your company has been deleted",
+      intro: "Hello {{first_name}},\n\nYour company was deleted for good on {{deleted_on}}, with every branch and its records. Reason: **{{reason}}**\n\nYour sign-in still works, and you can start a new business at any time. Payments you made to us stay on record.",
+    },
+    vars: (c) => ({ reason: reason(c), deleted_on: day(c.p.deletedAt) }),
+    why: "You're getting this because you owned this company.",
   },
 };

@@ -126,10 +126,16 @@ export default function TillPromptPanel({ amount, defaultPhone = '', onPaid, cla
 
   if (phase.kind === 'paid') {
     return (
-      <div className={`flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300 ${className}`} role="status">
+      <div
+        className={`flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300 ${className}`}
+        role="status"
+      >
         <ProviderLogo provider={phase.provider} size="sm" />
         <CheckCircle2 size={16} aria-hidden="true" />
-        <span><b>{PROVIDER_NAMES[phase.provider]}</b> paid {formatCurrency(phase.amount)} · code {phase.code}. Finish the sale.</span>
+        <span>
+          <b>{PROVIDER_NAMES[phase.provider]}</b> paid{' '}
+          {formatCurrency(phase.amount)} code {phase.code}. Finish the sale.
+        </span>
       </div>
     );
   }

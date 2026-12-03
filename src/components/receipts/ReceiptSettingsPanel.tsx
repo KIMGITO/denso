@@ -380,30 +380,68 @@ function PrintersTab({ settings, update }: { settings: BusinessReceiptSettings; 
                 key={p.id}
                 as="li"
                 title={p.name}
-                subtitle={p.kind === 'network' ? `${p.address}:${p.port ?? 9100}` : p.address}
+                subtitle={
+                  p.kind === 'network'
+                    ? `${p.address}:${p.port ?? 9100}`
+                    : p.address
+                }
                 surfaceClassName="bg-app-bg"
-                actions={[{ label: 'Forget', icon: <Trash2 size={18} />, tone: 'red', onClick: () => forgetPrinter(p) }]}
+                actions={[
+                  {
+                    label: 'Forget',
+                    icon: <Trash2 size={18} />,
+                    tone: 'red',
+                    onClick: () => forgetPrinter(p),
+                  },
+                ]}
                 more={[
-                  { label: isDefault ? 'Chosen first' : 'Choose first', icon: <Star size={16} />, disabled: isDefault, onClick: () => printerService.savePrefs({ defaultId: p.id }) },
-                  { label: 'Forget printer', icon: <Trash2 size={16} />, tone: 'red', onClick: () => forgetPrinter(p) },
+                  {
+                    label: isDefault ? 'Chosen first' : 'Choose first',
+                    icon: <Star size={16} />,
+                    disabled: isDefault,
+                    onClick: () =>
+                      printerService.savePrefs({ defaultId: p.id }),
+                  },
+                  {
+                    label: 'Forget printer',
+                    icon: <Trash2 size={16} />,
+                    tone: 'red',
+                    onClick: () => forgetPrinter(p),
+                  },
                 ]}
                 className="rounded-xl"
                 contentClassName="flex items-center gap-3 px-3 py-2"
               >
                 <Icon size={16} className="text-amber-500 shrink-0" />
                 <span className="flex-1 min-w-0">
-                  <span className="block text-sm font-medium truncate">{p.name}</span>
+                  <span className="block text-sm font-medium truncate">
+                    {p.name}
+                  </span>
                   <span className="block text-xs text-app-text-muted truncate">
-                    {p.kind === 'network' ? `${p.address}:${p.port ?? 9100}` : p.address}
-                    {isDefault ? ' · chosen first' : ''}
+                    {p.kind === 'network'
+                      ? `${p.address}:${p.port ?? 9100}`
+                      : p.address}
+                    {isDefault ? '   chosen first' : ''}
                   </span>
                 </span>
                 {!isDefault && (
-                  <button type="button" onClick={() => printerService.savePrefs({ defaultId: p.id })} className="p-2 rounded-lg hover:bg-app-card cursor-pointer" aria-label={`Choose ${p.name} first`}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      printerService.savePrefs({ defaultId: p.id })
+                    }
+                    className="p-2 rounded-lg hover:bg-app-card cursor-pointer"
+                    aria-label={`Choose ${p.name} first`}
+                  >
                     <Star size={15} />
                   </button>
                 )}
-                <button type="button" onClick={() => forgetPrinter(p)} className="p-2 rounded-lg hover:bg-app-card text-red-500 cursor-pointer" aria-label={`Forget ${p.name}`}>
+                <button
+                  type="button"
+                  onClick={() => forgetPrinter(p)}
+                  className="p-2 rounded-lg hover:bg-app-card text-red-500 cursor-pointer"
+                  aria-label={`Forget ${p.name}`}
+                >
                   <Trash2 size={15} />
                 </button>
               </SwipeRow>
@@ -500,20 +538,32 @@ function KraTab({ businessId, canConnect }: { businessId: string; canConnect: bo
     <div className="space-y-4">
       <div
         className={`p-3 rounded-xl text-sm flex gap-2.5 ${
-          connected ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : current?.status === 'error' ? 'bg-red-500/10 text-red-600 dark:text-red-400' : 'bg-app-bg text-app-text-muted'
+          connected
+            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+            : current?.status === 'error'
+            ? 'bg-red-500/10 text-red-600 dark:text-red-400'
+            : 'bg-app-bg text-app-text-muted'
         }`}
       >
-        {connected ? <ShieldCheck size={18} className="shrink-0" /> : <ShieldAlert size={18} className="shrink-0" />}
+        {connected ? (
+          <ShieldCheck size={18} className="shrink-0" />
+        ) : (
+          <ShieldAlert size={18} className="shrink-0" />
+        )}
         <div>
           {!status && 'Checking…'}
           {status && connected && (
             <>
               <p className="font-medium">
-                Connected to KRA {current?.environment === 'sandbox' ? 'test system (receipts are marked as not valid)' : 'eTIMS'}
+                Connected to KRA{' '}
+                {current?.environment === 'sandbox'
+                  ? 'test system (receipts are marked as not valid)'
+                  : 'eTIMS'}
               </p>
               <p className="text-xs mt-0.5">
-                {current?.taxpayerName ? `${current.taxpayerName} · ` : ''}PIN {current?.pin} · branch {current?.branchId}
-                {current?.sdcId ? ` · CU ${current.sdcId}` : ''}
+                {current?.taxpayerName ? `${current.taxpayerName}   ` : ''}PIN{' '}
+                {current?.pin} branch {current?.branchId}
+                {current?.sdcId ? `   CU ${current.sdcId}` : ''}
               </p>
             </>
           )}
@@ -521,7 +571,8 @@ function KraTab({ businessId, canConnect }: { businessId: string; canConnect: bo
             <>
               <p className="font-medium">Not connected</p>
               <p className="text-xs mt-0.5">
-                {current?.lastError || 'Receipts do not show a KRA section or KRA QR code until this business is connected and KRA signs each sale.'}
+                {current?.lastError ||
+                  'Receipts do not show a KRA section or KRA QR code until this business is connected and KRA signs each sale.'}
               </p>
             </>
           )}
@@ -529,14 +580,20 @@ function KraTab({ businessId, canConnect }: { businessId: string; canConnect: bo
       </div>
 
       <p className="text-xs text-app-text-muted">
-        Register for eTIMS (OSCU) on the KRA portal to get a device serial number.
+        Register for eTIMS (OSCU) on the KRA portal to get a device serial
+        number.
       </p>
 
-      <fieldset disabled={!canConnect || busy !== null} className="grid sm:grid-cols-2 gap-3 disabled:opacity-70">
+      <fieldset
+        disabled={!canConnect || busy !== null}
+        className="grid sm:grid-cols-2 gap-3 disabled:opacity-70"
+      >
         <Field title="System">
           <Pick
             value={form.environment}
-            onChange={(v) => set({ environment: v as 'sandbox' | 'production' })}
+            onChange={(v) =>
+              set({ environment: v as 'sandbox' | 'production' })
+            }
             options={[
               { id: 'sandbox', label: 'KRA test system (sandbox)' },
               { id: 'production', label: 'KRA live system' },
@@ -544,18 +601,52 @@ function KraTab({ businessId, canConnect }: { businessId: string; canConnect: bo
           />
         </Field>
         <Field title="KRA PIN">
-          <input className={`${input} uppercase font-mono`} value={form.pin} onChange={(e) => set({ pin: e.target.value.toUpperCase() })} placeholder="P051234567X" />
+          <input
+            className={`${input} uppercase font-mono`}
+            value={form.pin}
+            onChange={(e) => set({ pin: e.target.value.toUpperCase() })}
+            placeholder="P051234567X"
+          />
         </Field>
         <Field title="Branch ID" hint="00 for the head office.">
-          <input className={`${input} font-mono`} value={form.branchId} onChange={(e) => set({ branchId: e.target.value.replace(/\D/g, '').slice(0, 2) })} inputMode="numeric" />
+          <input
+            className={`${input} font-mono`}
+            value={form.branchId}
+            onChange={(e) =>
+              set({ branchId: e.target.value.replace(/\D/g, '').slice(0, 2) })
+            }
+            inputMode="numeric"
+          />
         </Field>
-        <Field title="Device serial number" hint="From your eTIMS OSCU approval.">
-          <input className={`${input} font-mono`} value={form.deviceSerial} onChange={(e) => set({ deviceSerial: e.target.value })} />
+        <Field
+          title="Device serial number"
+          hint="From your eTIMS OSCU approval."
+        >
+          <input
+            className={`${input} font-mono`}
+            value={form.deviceSerial}
+            onChange={(e) => set({ deviceSerial: e.target.value })}
+          />
         </Field>
-        <Field title="Item classification code" hint="KRA's code for what you sell (from the eTIMS item classification list).">
-          <input className={`${input} font-mono`} value={form.itemClassCode} onChange={(e) => set({ itemClassCode: e.target.value.replace(/\D/g, '').slice(0, 10) })} inputMode="numeric" />
+        <Field
+          title="Item classification code"
+          hint="KRA's code for what you sell (from the eTIMS item classification list)."
+        >
+          <input
+            className={`${input} font-mono`}
+            value={form.itemClassCode}
+            onChange={(e) =>
+              set({
+                itemClassCode: e.target.value.replace(/\D/g, '').slice(0, 10),
+              })
+            }
+            inputMode="numeric"
+          />
         </Field>
-        <Field title="Sales without VAT are" hint="Used when the business tax setting is off, and for delivery fees.">
+        <Field
+          title="Sales without VAT are"
+          hint="Used when the business tax setting is off, and for delivery fees."
+        >
           <Pick
             value={form.noVatTaxType}
             onChange={(v) => set({ noVatTaxType: v as 'A' | 'C' | 'D' })}
@@ -568,17 +659,30 @@ function KraTab({ businessId, canConnect }: { businessId: string; canConnect: bo
         </Field>
       </fieldset>
 
-      {!canConnect && <p className="text-xs text-app-text-muted">Only staff who manage integrations can change the KRA connection.</p>}
+      {!canConnect && (
+        <p className="text-xs text-app-text-muted">
+          Only staff who manage integrations can change the KRA connection.
+        </p>
+      )}
 
       {canConnect && (
         <div className="flex flex-col sm:flex-row gap-2">
           <button
             type="button"
             onClick={connect}
-            disabled={busy !== null || !form.pin || !form.deviceSerial || !form.itemClassCode}
+            disabled={
+              busy !== null ||
+              !form.pin ||
+              !form.deviceSerial ||
+              !form.itemClassCode
+            }
             className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-sm font-semibold disabled:opacity-50 cursor-pointer"
           >
-            {busy === 'connect' ? <RefreshCw size={15} className="animate-spin" /> : <ShieldCheck size={15} />}
+            {busy === 'connect' ? (
+              <RefreshCw size={15} className="animate-spin" />
+            ) : (
+              <ShieldCheck size={15} />
+            )}
             {connected ? 'Save and check with KRA' : 'Connect to KRA'}
           </button>
           {connected && (
@@ -588,7 +692,12 @@ function KraTab({ businessId, canConnect }: { businessId: string; canConnect: bo
               disabled={busy !== null}
               className="flex items-center justify-center gap-2 px-4 py-2.5 bg-app-bg text-red-600 rounded-xl text-sm font-semibold disabled:opacity-50 cursor-pointer"
             >
-              {busy === 'disconnect' ? <RefreshCw size={15} className="animate-spin" /> : <Unplug size={15} />} Disconnect
+              {busy === 'disconnect' ? (
+                <RefreshCw size={15} className="animate-spin" />
+              ) : (
+                <Unplug size={15} />
+              )}{' '}
+              Disconnect
             </button>
           )}
         </div>

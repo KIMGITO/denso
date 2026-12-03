@@ -161,7 +161,7 @@ export function buildShiftReport(input: ShiftReportInput): ShiftReport {
     report.timeline.push({
       at: time(tx.timestamp),
       kind: 'sale',
-      text: `Sale${onCredit ? ` on credit to ${tx.customerName || 'customer'}` : ` · ${tx.paymentMethod}`} · ${round(count)} ${count === 1 ? 'item' : 'items'}${tx.isDelivery ? ' · delivery' : ''}`,
+      text: `Sale${onCredit ? ` on credit to ${tx.customerName || 'customer'}` : `   ${tx.paymentMethod}`}   ${round(count)} ${count === 1 ? 'item' : 'items'}${tx.isDelivery ? '   delivery' : ''}`,
       amount,
     });
 
@@ -216,7 +216,7 @@ export function buildShiftReport(input: ShiftReportInput): ShiftReport {
     report.debtRepaidTotal += amount;
     if (amount) addMoney(dp.paymentMethod || 'Other', 'debt', amount);
     const name = input.customers.find((c) => c.id === dp.customerId)?.name || 'Unknown customer';
-    report.timeline.push({ at: time(dp.created_at), kind: 'debt', text: `${name} paid debt · ${dp.paymentMethod}`, amount });
+    report.timeline.push({ at: time(dp.created_at), kind: 'debt', text: `${name} paid debt   ${dp.paymentMethod}`, amount });
     report.debtRepaid.push({
       name,
       amount,
@@ -231,7 +231,7 @@ export function buildShiftReport(input: ShiftReportInput): ShiftReport {
     report.expensesTotal += e.amount;
     if (method === 'Cash') report.cashExpenses += e.amount;
     report.expenses.push({ category: e.category, amount: e.amount, method, note: e.description || '' });
-    report.timeline.push({ at: time(e.created_at || e.date), kind: 'expense', text: `Expense: ${e.category}${e.description ? ` (${e.description})` : ''} · ${method}`, amount: e.amount });
+    report.timeline.push({ at: time(e.created_at || e.date), kind: 'expense', text: `Expense: ${e.category}${e.description ? ` (${e.description})` : ''}   ${method}`, amount: e.amount });
   }
 
   // Refunds this person gave: money paid back comes out of what they took in.
@@ -245,7 +245,7 @@ export function buildShiftReport(input: ShiftReportInput): ShiftReport {
       if (how === 'Cash') report.cashRefunds += r.total;
       addMoney(how, 'sales', -r.total);
     }
-    if (!r.edit) report.timeline.push({ at: time(r.date), kind: 'expense', text: `Refund · ${methodLabel(how)}`, amount: r.total });
+    if (!r.edit) report.timeline.push({ at: time(r.date), kind: 'expense', text: `Refund   ${methodLabel(how)}`, amount: r.total });
   }
 
   // Cash and M-Pesa always show, even at zero, so the owner sees they were checked.

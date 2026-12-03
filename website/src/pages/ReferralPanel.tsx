@@ -44,41 +44,83 @@ export default function ReferralPanel({ shopName }: { shopName: string }) {
         <h2 className="text-xl font-semibold">Invite friends</h2>
         {active ? (
           <p className="mt-1 text-muted">
-            Your friend gets {c!.friendGets}{min}. You get {c!.youGet} once they've bought. Share as often as you like.
+            Your friend gets {c!.friendGets}
+            {min}. You get {c!.youGet} once they've bought. Share as often as
+            you like.
           </p>
         ) : (
-          <p className="mt-1 text-muted">Referrals are paused at the moment. Rewards you've earned stay yours.</p>
+          <p className="mt-1 text-muted">
+            Referrals are paused at the moment. Rewards you've earned stay
+            yours.
+          </p>
         )}
       </div>
       <div className="flex items-center justify-between gap-3 rounded-lg bg-sand px-4 py-3">
         <span className="text-sm text-muted">Your code</span>
-        <span className="font-mono text-2xl font-semibold tracking-wider">{r.code}</span>
+        <span className="font-mono text-2xl font-semibold tracking-wider">
+          {r.code}
+        </span>
       </div>
       {active && (
         <div className="pill-row gap-2">
-          <button onClick={share} className={primaryButton}>Share my code</button>
-          <button onClick={copy} className={secondaryButton}>{copied ? 'Copied' : 'Copy message'}</button>
+          <button onClick={share} className={primaryButton}>
+            Share my code
+          </button>
+          <button onClick={copy} className={secondaryButton}>
+            {copied ? 'Copied' : 'Copy message'}
+          </button>
         </div>
       )}
       <dl className="grid grid-cols-3 gap-3 text-center">
-        <div><dt className="text-sm text-muted">Invited</dt><dd className="text-xl font-semibold">{r.invited ?? 0}</dd></div>
-        <div><dt className="text-sm text-muted">Successful</dt><dd className="text-xl font-semibold">{r.successful ?? 0}</dd></div>
-        <div><dt className="text-sm text-muted">Waiting</dt><dd className="text-xl font-semibold">{r.pending ?? 0}</dd></div>
+        <div>
+          <dt className="text-sm text-muted">Invited</dt>
+          <dd className="text-xl font-semibold">{r.invited ?? 0}</dd>
+        </div>
+        <div>
+          <dt className="text-sm text-muted">Successful</dt>
+          <dd className="text-xl font-semibold">{r.successful ?? 0}</dd>
+        </div>
+        <div>
+          <dt className="text-sm text-muted">Waiting</dt>
+          <dd className="text-xl font-semibold">{r.pending ?? 0}</dd>
+        </div>
       </dl>
       {(r.rewardsEarned ?? 0) > 0 && (
         <div className="text-sm">
           <p className="font-medium">
             Rewards earned: {r.rewardsEarned}
-            {(r.walletEarned ?? 0) > 0 && <> · {formatPrice('Ksh', Number(r.walletEarned))} added to your wallet</>}
-            {(r.pointsEarned ?? 0) > 0 && <> · {Number(r.pointsEarned).toLocaleString('en-KE')} points</>}
-            {' '}· used {r.rewardsUsed ?? 0}
+            {(r.walletEarned ?? 0) > 0 && (
+              <>
+                {' '}
+                {formatPrice('Ksh', Number(r.walletEarned))} added to your
+                wallet
+              </>
+            )}
+            {(r.pointsEarned ?? 0) > 0 && (
+              <> {Number(r.pointsEarned).toLocaleString('en-KE')} points</>
+            )}{' '}
+            used {r.rewardsUsed ?? 0}
           </p>
           {(r.rewardsAvailable ?? []).length > 0 && (
             <ul className="mt-1 space-y-1">
               {r.rewardsAvailable!.map((w, i) => (
-                <li key={i} className="flex justify-between gap-2 rounded-lg bg-sand px-3 py-2">
-                  <span>{w.what}: give code <b className="font-mono">{w.code}</b> at the counter</span>
-                  {w.expiresAt && <span className="text-muted">until {new Date(w.expiresAt).toLocaleDateString('en-KE', { day: 'numeric', month: 'short' })}</span>}
+                <li
+                  key={i}
+                  className="flex justify-between gap-2 rounded-lg bg-sand px-3 py-2"
+                >
+                  <span>
+                    {w.what}: give code <b className="font-mono">{w.code}</b> at
+                    the counter
+                  </span>
+                  {w.expiresAt && (
+                    <span className="text-muted">
+                      until{' '}
+                      {new Date(w.expiresAt).toLocaleDateString('en-KE', {
+                        day: 'numeric',
+                        month: 'short',
+                      })}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -87,7 +129,11 @@ export default function ReferralPanel({ shopName }: { shopName: string }) {
       )}
       {(r.friends ?? []).length > 0 && (
         <ul className="text-sm text-muted">
-          {r.friends!.map((f, i) => <li key={i}>{f.name}: {STATUS[f.status] ?? f.status}</li>)}
+          {r.friends!.map((f, i) => (
+            <li key={i}>
+              {f.name}: {STATUS[f.status] ?? f.status}
+            </li>
+          ))}
         </ul>
       )}
     </section>

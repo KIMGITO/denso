@@ -42,12 +42,22 @@ export default function CustomerReferralCard({ customer }: { customer: Customer 
       <div className="flex items-center gap-2">
         <Gift size={15} className="text-emerald-600 dark:text-emerald-400" />
         <p className="text-sm font-semibold text-app-text">Referral code</p>
-        <span className="ml-auto font-mono font-bold text-app-text tracking-wide">{r.code}</span>
+        <span className="ml-auto font-mono font-bold text-app-text tracking-wide">
+          {r.code}
+        </span>
       </div>
-      {onHold && <p className="text-xs text-red-600 dark:text-red-400">This code is {r.codeStatus === 'suspended' ? 'on hold' : 'revoked'}{r.codeReason ? `: ${r.codeReason}` : ''}.</p>}
+      {onHold && (
+        <p className="text-xs text-red-600 dark:text-red-400">
+          This code is {r.codeStatus === 'suspended' ? 'on hold' : 'revoked'}
+          {r.codeReason ? `: ${r.codeReason}` : ''}.
+        </p>
+      )}
       {r.campaign && !onHold && (
         <p className="text-xs text-app-text-muted">
-          A new customer who gives this code gets {r.campaign.friendGets}; You, {customer.name.split(' ')[0]} gets {r.campaign.youGet} after their first purchase of at least {r.campaign.minPurchase} Ksh by the end of {r.campaign.endsAt}.
+          A new customer who gives this code gets {r.campaign.friendGets}; You,{' '}
+          {customer.name.split(' ')[0]} gets {r.campaign.youGet} after their
+          first purchase of at least {r.campaign.minPurchase} Ksh by the end of{' '}
+          {r.campaign.endsAt}.
         </p>
       )}
       <div className="grid grid-cols-4 gap-1.5 text-center">
@@ -68,25 +78,49 @@ export default function CustomerReferralCard({ customer }: { customer: Customer 
           {r.rewardsAvailable.map((w, i) => (
             <li key={i} className="flex justify-between gap-2">
               <span className="text-app-text">{w.what}</span>
-              <span className="font-mono text-app-text-muted">{w.code}{w.expiresAt ? ` · until ${new Date(w.expiresAt).toLocaleDateString('en-KE', { day: 'numeric', month: 'short' })}` : ''}</span>
+              <span className="font-mono text-app-text-muted">
+                {w.code}
+                {w.expiresAt
+                  ? `   until ${new Date(w.expiresAt).toLocaleDateString(
+                      'en-KE',
+                      { day: 'numeric', month: 'short' },
+                    )}`
+                  : ''}
+              </span>
             </li>
           ))}
         </ul>
       )}
       {r.friends.length > 0 && (
         <p className="text-[11px] text-app-text-muted">
-          {r.friends.slice(0, 5).map((f) => `${f.name} (${REFERRAL_STATUS_LABEL[f.status].toLowerCase()})`).join(', ')}
+          {r.friends
+            .slice(0, 5)
+            .map(
+              (f) =>
+                `${f.name} (${REFERRAL_STATUS_LABEL[f.status].toLowerCase()})`,
+            )
+            .join(', ')}
         </p>
       )}
       {r.campaign && !onHold && (
         <div className="flex gap-1.5">
-          <button onClick={whatsapp} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold py-2 cursor-pointer">
+          <button
+            onClick={whatsapp}
+            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold py-2 cursor-pointer"
+          >
             <MessageCircle size={14} /> WhatsApp Code
           </button>
-          <button onClick={sms} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-app-bg ring-1 ring-app-border text-app-text text-xs font-semibold py-2 cursor-pointer">
+          <button
+            onClick={sms}
+            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-app-bg ring-1 ring-app-border text-app-text text-xs font-semibold py-2 cursor-pointer"
+          >
             <MessageSquareText size={14} /> SMS Code
           </button>
-          <button onClick={() => void copy()} aria-label="Copy the message" className="inline-flex items-center justify-center rounded-xl bg-app-bg ring-1 ring-app-border text-app-text px-3 cursor-pointer">
+          <button
+            onClick={() => void copy()}
+            aria-label="Copy the message"
+            className="inline-flex items-center justify-center rounded-xl bg-app-bg ring-1 ring-app-border text-app-text px-3 cursor-pointer"
+          >
             <Copy size={14} />
           </button>
         </div>

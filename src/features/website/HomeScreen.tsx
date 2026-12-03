@@ -19,7 +19,7 @@ import {
   VARIANT_LABELS,
 } from '../../../website/src/engine/layout';
 import { toPublicBrand } from '../../services/websiteBrand';
-import { cardClass, inputClass, primaryClass, ScreenHeading, secondaryClass, useLocalPart, useSaveToDraft } from './ui';
+import { cardClass, inputClass, primaryClass, ScreenHeading, secondaryClass, iconButtonClass, useLocalPart, useSaveToDraft } from './ui';
 import { useWebsiteDraft } from './useWebsiteDraft';
 
 export default function HomeScreen() {
@@ -78,9 +78,9 @@ export default function HomeScreen() {
                     <p className="text-xs text-app-text-muted">{info.hint}</p>
                   </div>
                   <div className="flex gap-1">
-                    <button type="button" className={secondaryClass} aria-label={`Move ${info.label} up`} disabled={index === 0} onClick={() => move(index, -1)}><ArrowUp size={15} /></button>
-                    <button type="button" className={secondaryClass} aria-label={`Move ${info.label} down`} disabled={index === sections.length - 1} onClick={() => move(index, 1)}><ArrowDown size={15} /></button>
-                    <button type="button" className={secondaryClass} aria-pressed={!section.hidden} aria-label={section.hidden ? `Show ${info.label}` : `Hide ${info.label}`} onClick={() => change(index, { hidden: !section.hidden })}>
+                    <button type="button" className={iconButtonClass} aria-label={`Move ${info.label} up`} disabled={index === 0} onClick={() => move(index, -1)}><ArrowUp size={15} /></button>
+                    <button type="button" className={iconButtonClass} aria-label={`Move ${info.label} down`} disabled={index === sections.length - 1} onClick={() => move(index, 1)}><ArrowDown size={15} /></button>
+                    <button type="button" className={iconButtonClass} aria-pressed={!section.hidden} aria-label={section.hidden ? `Show ${info.label}` : `Hide ${info.label}`} onClick={() => change(index, { hidden: !section.hidden })}>
                       {section.hidden ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
                   </div>
@@ -139,7 +139,7 @@ export default function HomeScreen() {
               {resolved.map((r) => (
                 <li key={r.kind} className={`rounded-md bg-app-bg px-2 ${r.kind === 'hero' ? 'py-4' : 'py-1.5'} text-xs text-app-text`}>
                   <span className="font-medium">{r.title || SECTION_INFO[r.kind].label}</span>
-                  {SECTION_VARIANTS[r.kind].length > 1 && <span className="text-app-text-muted"> · {VARIANT_LABELS[r.variant] ?? r.variant}</span>}
+                  {SECTION_VARIANTS[r.kind].length > 1 && <span className="text-app-text-muted">   {VARIANT_LABELS[r.variant] ?? r.variant}</span>}
                 </li>
               ))}
             </ol>

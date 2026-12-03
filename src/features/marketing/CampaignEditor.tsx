@@ -209,7 +209,7 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
       {confirm && (
         <div role="alertdialog" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-app-text">
           {actionButtons.find((b) => b.action === confirm)?.ask}
-          <span className="flex gap-2">
+          <span className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
             <button type="button" className={secondaryClass} onClick={() => setConfirm(null)}>Keep it</button>
             <button type="button" className={primaryClass} disabled={busy !== null} onClick={() => act(confirm)}>Yes</button>
           </span>
@@ -301,7 +301,7 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
                 <input className={`${inputClass} mt-1`} maxLength={40} value={draft.discount_label ?? ''} onChange={(e) => set('discount_label', e.target.value)} />
               </label>
               <label className={labelClass}>Promotion code <span className={hintClass}>From Promotions & Points; the discount itself is set there</span>
-                <SearchableDropdown className="mt-1" placeholder="None" selectedValue={draft.promotion_id ?? ''} onChange={(x) => set('promotion_id', x || null)} items={[{ id: '', label: 'None' }, ...(promos.data ?? []).filter((p) => p.code).map((p) => ({ id: p.id, label: `${p.code} · ${p.name}` }))]} />
+                <SearchableDropdown className="mt-1" placeholder="None" selectedValue={draft.promotion_id ?? ''} onChange={(x) => set('promotion_id', x || null)} items={[{ id: '', label: 'None' }, ...(promos.data ?? []).filter((p) => p.code).map((p) => ({ id: p.id, label: `${p.code}   ${p.name}` }))]} />
               </label>
             </div>
             <label className={labelClass}>Campaign page address <span className={hintClass}>{campaign?.published_at && campaign.landing_slug
@@ -346,7 +346,7 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
                       <div className="w-14 shrink-0">{m ? <MediaThumb item={m} /> : <div className="grid aspect-square place-items-center rounded-lg bg-app-bg text-[10px] font-semibold text-app-text-muted">TEXT</div>}</div>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium text-app-text">{c.headline || m?.title || 'No words'}</p>
-                        <p className="text-xs text-app-text-muted">{PLACEMENTS[c.placement].label} · {FORMATS[c.format].label} ({FORMATS[c.format].shape}){c.mobile_media_id ? ' · with phone version' : ''}{c.hidden ? ' · hidden' : ''}</p>
+                        <p className="text-xs text-app-text-muted">{PLACEMENTS[c.placement].label}   {FORMATS[c.format].label} ({FORMATS[c.format].shape}){c.mobile_media_id ? '   with phone version' : ''}{c.hidden ? '   hidden' : ''}</p>
                       </div>
                       {!readOnly && (
                         <span className="flex gap-1">
@@ -389,7 +389,7 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
                     {report.data.byCreative.map((r) => (
                       <li key={r.creativeId} className="flex justify-between gap-2">
                         <span className="truncate">{PLACEMENTS[r.placement].label}: {r.headline || FORMATS[r.format].label}{r.hidden ? ' (hidden)' : ''}</span>
-                        <span className="shrink-0">{count(r.views)} seen · {count(r.clicks)} clicks</span>
+                        <span className="shrink-0">{count(r.views)} seen   {count(r.clicks)} clicks</span>
                       </li>
                     ))}
                   </ul>

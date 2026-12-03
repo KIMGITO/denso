@@ -209,7 +209,7 @@ export default function PaymentsList({
               Payments received
             </h3>
             <p className="text-xs text-app-text-muted">
-              {shown.length} shown · {formatCurrency(received)} received
+              {shown.length} shown   {formatCurrency(received)} received
             </p>
           </div>
           <div className="w-full sm:w-auto ">
@@ -340,8 +340,8 @@ export default function PaymentsList({
                           </span>
                         </span>
                         <span className="block text-xs text-app-text-muted truncate md:hidden">
-                          {time(p.date)} ·{' '}
-                          {methodLabel(p.method as MoneyMethod)} ·{' '}
+                          {time(p.date)}  {' '}
+                          {methodLabel(p.method as MoneyMethod)}  {' '}
                           {appliedText(p)}
                         </span>
                         <span className="hidden md:block text-xs text-app-text-muted truncate">
@@ -533,7 +533,7 @@ function PaymentDetail({
   return (
     <FormSheet
       title={formatCurrency(amount)}
-      subtitle={`${methodLabel(p.method as MoneyMethod)} · ${new Date(
+      subtitle={`${methodLabel(p.method as MoneyMethod)}   ${new Date(
         p.date,
       ).toLocaleString(undefined, {
         dateStyle: 'medium',
@@ -559,7 +559,7 @@ function PaymentDetail({
                   `owes ${formatCurrency(Number(c.debtBalance))}`,
               ]
                 .filter(Boolean)
-                .join(' · '),
+                .join('   '),
             }))}
             selectedValue={customerId}
             onChange={setCustomerId}

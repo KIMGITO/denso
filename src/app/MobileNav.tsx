@@ -218,14 +218,19 @@ export function MobileNav({
                       initial={{ y: '100%' }}
                       animate={{ y: 0 }}
                       exit={{ y: '100%' }}
-                      transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+                      transition={{
+                        type: 'spring',
+                        stiffness: 320,
+                        damping: 32,
+                      }}
                       drag="y"
                       dragConstraints={{ top: 0, bottom: 0 }}
                       dragElastic={{ top: 0, bottom: 0.6 }}
                       dragListener={false}
                       dragControls={moreDragControls}
                       onDragEnd={(_, info) => {
-                        if (info.offset.y > 90 || info.velocity.y > 500) setIsMoreOpen(false);
+                        if (info.offset.y > 90 || info.velocity.y > 500)
+                          setIsMoreOpen(false);
                       }}
                       className="fixed inset-x-0 bottom-0 z-50 md:hidden bg-app-card border-t border-app-border rounded-t-3xl shadow-2xl flex flex-col max-h-[85dvh]"
                       style={{ paddingBottom: 'var(--inset-bottom)' }}
@@ -235,7 +240,10 @@ export function MobileNav({
                         className="shrink-0 px-4 pt-2 pb-3 touch-none cursor-grab active:cursor-grabbing"
                         onPointerDown={(e) => moreDragControls.start(e)}
                       >
-                        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-app-border" aria-hidden="true" />
+                        <div
+                          className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-app-border"
+                          aria-hidden="true"
+                        />
                         <div className="flex items-center gap-2">
                           {/* Profile and theme live here on phones, not in the top bar */}
                           <button
@@ -252,22 +260,42 @@ export function MobileNav({
                               referrerPolicy="no-referrer"
                             />
                             <span className="min-w-0 flex-1">
-                              <span className="block text-sm font-bold text-app-text truncate">{currentEmployee.name}</span>
+                              <span className="block text-sm font-bold text-app-text truncate">
+                                {currentEmployee.name}
+                              </span>
                               <span className="block text-xs text-app-text-muted truncate">
                                 {currentEmployee.role}
-                                {activeBusiness?.name ? ` · ${activeBusiness.name}` : ''}
+                                {activeBusiness?.name
+                                  ? `   ${activeBusiness.name}`
+                                  : ''}
                               </span>
                             </span>
                           </button>
                           <button
                             type="button"
-                            onClick={() => setThemeMode(themeMode === 'light' ? 'dark' : 'light')}
+                            onClick={() =>
+                              setThemeMode(
+                                themeMode === 'light' ? 'dark' : 'light',
+                              )
+                            }
                             onPointerDown={(e) => e.stopPropagation()}
-                            aria-label={themeMode === 'light' ? 'Dark theme' : 'Light theme'}
-                            title={themeMode === 'light' ? 'Dark theme' : 'Light theme'}
+                            aria-label={
+                              themeMode === 'light'
+                                ? 'Dark theme'
+                                : 'Light theme'
+                            }
+                            title={
+                              themeMode === 'light'
+                                ? 'Dark theme'
+                                : 'Light theme'
+                            }
                             className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-app-text-muted hover:bg-app-bg cursor-pointer"
                           >
-                            {themeMode === 'light' ? <Moon size={19} /> : <Sun size={19} />}
+                            {themeMode === 'light' ? (
+                              <Moon size={19} />
+                            ) : (
+                              <Sun size={19} />
+                            )}
                           </button>
                           <button
                             type="button"
@@ -279,7 +307,10 @@ export function MobileNav({
                           </button>
                         </div>
                         <div className="relative mt-3">
-                          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-app-text-muted pointer-events-none" />
+                          <Search
+                            size={16}
+                            className="absolute left-3 top-1/2 -translate-y-1/2 text-app-text-muted pointer-events-none"
+                          />
                           <input
                             type="search"
                             enterKeyHint="go"
@@ -287,7 +318,8 @@ export function MobileNav({
                             onChange={(e) => setMoreQuery(e.target.value)}
                             onPointerDown={(e) => e.stopPropagation()}
                             onKeyDown={(e) => {
-                              if (e.key === 'Enter' && rows.length > 0) open(rows[0].tab.id);
+                              if (e.key === 'Enter' && rows.length > 0)
+                                open(rows[0].tab.id);
                             }}
                             placeholder="Find a screen"
                             aria-label="Find a screen"
@@ -298,10 +330,15 @@ export function MobileNav({
 
                       <div className="flex-1 overflow-y-auto overscroll-contain px-3 pb-4">
                         {rows.length === 0 && (
-                          <p className="py-8 text-center text-sm text-app-text-muted">No screen matches “{moreQuery}”.</p>
+                          <p className="py-8 text-center text-sm text-app-text-muted">
+                            No screen matches “{moreQuery}”.
+                          </p>
                         )}
                         {SCREEN_GROUPS.map((group) => {
-                          const inGroup = rows.filter(({ screen }) => (screen?.group ?? 'You & the app') === group);
+                          const inGroup = rows.filter(
+                            ({ screen }) =>
+                              (screen?.group ?? 'You & the app') === group,
+                          );
                           if (inGroup.length === 0) return null;
                           return (
                             <section key={group} className="mb-3">
@@ -318,32 +355,57 @@ export function MobileNav({
                                         id={`mobile-more-${tab.id}`}
                                         type="button"
                                         onClick={() => open(tab.id)}
-                                        aria-current={isActive ? 'page' : undefined}
+                                        aria-current={
+                                          isActive ? 'page' : undefined
+                                        }
                                         className={`w-full min-h-14 flex items-center gap-3 px-3 py-2.5 text-left transition cursor-pointer ${
-                                          isActive ? 'bg-amber-500/10' : 'active:bg-app-card hover:bg-app-card'
+                                          isActive
+                                            ? 'bg-amber-500/10'
+                                            : 'active:bg-app-card hover:bg-app-card'
                                         }`}
                                       >
                                         <span
                                           className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center ${
-                                            isActive ? 'bg-amber-500 text-slate-950' : 'bg-amber-500/10 text-amber-600'
+                                            isActive
+                                              ? 'bg-amber-500 text-slate-950'
+                                              : 'bg-amber-500/10 text-amber-600'
                                           }`}
                                         >
                                           {tab.id === 'profile' ? (
-                                            <img src={avatarSrc} alt="" className="w-6 h-6 rounded-full object-cover" referrerPolicy="no-referrer" />
+                                            <img
+                                              src={avatarSrc}
+                                              alt=""
+                                              className="w-6 h-6 rounded-full object-cover"
+                                              referrerPolicy="no-referrer"
+                                            />
                                           ) : (
                                             <Icon size={20} />
                                           )}
                                         </span>
                                         <span className="min-w-0 flex-1">
-                                          <span className={`block text-sm font-semibold truncate ${isActive ? 'text-amber-600' : 'text-app-text'}`}>
+                                          <span
+                                            className={`block text-sm font-semibold truncate ${
+                                              isActive
+                                                ? 'text-amber-600'
+                                                : 'text-app-text'
+                                            }`}
+                                          >
                                             {screen?.title ?? tab.label}
                                           </span>
                                           {screen?.description && (
-                                            <span className="block text-xs text-app-text-muted truncate">{screen.description}</span>
+                                            <span className="block text-xs text-app-text-muted truncate">
+                                              {screen.description}
+                                            </span>
                                           )}
                                         </span>
-                                        <CountBadge count={pending[tab.id] ?? 0} />
-                                        <ChevronRight size={16} className="shrink-0 text-app-text-muted" aria-hidden="true" />
+                                        <CountBadge
+                                          count={pending[tab.id] ?? 0}
+                                        />
+                                        <ChevronRight
+                                          size={16}
+                                          className="shrink-0 text-app-text-muted"
+                                          aria-hidden="true"
+                                        />
                                       </button>
                                     </li>
                                   );

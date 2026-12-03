@@ -223,7 +223,7 @@ runTest("Code 128 table and checksum", () => {
     const sum = Array.from(p).reduce((a, c) => a + Number(c), 0);
     if (sum !== (i === 106 ? 13 : 11)) throw new Error(`Pattern ${i} has width ${sum}`);
   });
-  // "PJJ123C" in set B: 104 + 48·1 + 42·2 + 42·3 + 17·4 + 18·5 + 19·6 + 35·7 = 879; 879 mod 103 = 55.
+  // "PJJ123C" in set B: 104 + 48 1 + 42 2 + 42 3 + 17 4 + 18 5 + 19 6 + 35 7 = 879; 879 mod 103 = 55.
   const codes = code128Codes("PJJ123C");
   if (codes[codes.length - 2] !== 55) throw new Error(`Checksum ${codes[codes.length - 2]} != 55`);
 });
@@ -819,7 +819,7 @@ runTest("Till payments read 'Name : Amount — Code' and reconciliation ages the
   const now = Date.parse("2026-12-03T12:00:00Z");
   const d = (days: number) => new Date(now - days * 86_400_000).toISOString();
   const words = [0, 5, 45, 75, 120].map((n) => ageBucket(ageDays(d(n), now)));
-  if (words.join("|") !== "today|5 d|45 d · aging|75 d · overdue|120 d · stale") throw new Error(words.join("|"));
+  if (words.join("|") !== "today|5 d|45 d   aging|75 d   overdue|120 d   stale") throw new Error(words.join("|"));
 });
 
 runTest("App versions compare numerically", () => {
@@ -1428,12 +1428,12 @@ runTest("Customer groups: any within a section, all across sections", () => {
   if (ids(["tier:Gold", "tier:Silver", "owes"]) !== "gold-owes,silver-owes") throw new Error("across sections: both");
   if (ids(["owes_min:5000"]) !== "silver-owes") throw new Error(ids(["owes_min:5000"]));
   if (ids(["no-such-group"]) !== ids([])) throw new Error("unknown groups are ignored");
-  if (describeGroups(["owes", "tier:Gold", "tier:Silver"]) !== "Owes money · Gold or Silver") throw new Error(describeGroups(["owes", "tier:Gold", "tier:Silver"]));
+  if (describeGroups(["owes", "tier:Gold", "tier:Silver"]) !== "Owes money   Gold or Silver") throw new Error(describeGroups(["owes", "tier:Gold", "tier:Silver"]));
 });
 
 runTest("People never see a database ID in stock or history text", () => {
   const id = "3f2a9c1e-0000-4000-8000-000000000001";
-  if (readableIds(`Sold via order #${id}`) !== "Sold · receipt TXN-3F2A9C1E") throw new Error(readableIds(`Sold via order #${id}`));
+  if (readableIds(`Sold via order #${id}`) !== "Sold   receipt TXN-3F2A9C1E") throw new Error(readableIds(`Sold via order #${id}`));
   if (readableIds(`Paid for order ${id} using wallet credit`) !== "Paid for order receipt TXN-3F2A9C1E using wallet credit".replace("order receipt", "receipt"))
     throw new Error(readableIds(`Paid for order ${id} using wallet credit`));
   if (/[0-9a-f]{8}-[0-9a-f]{4}/i.test(readableIds(`Moved ${id} and ${id}`))) throw new Error("a raw ID was left in");
@@ -1819,10 +1819,10 @@ runTest("Regular orders: week words, a day's customers, stock outlook", () => {
   eq(weekText([0, 0, 0, 0, 0, 0, 10], "L"), "Sat 10 L", "weekly on Saturday");
   eq(weekText([0, 10, 10, 10, 10, 10, 0]), "Mon–Fri 10", "each weekday");
   eq(weekText([0, 20, 0, 0, 0, 0, 0]), "Mon 20", "Mondays");
-  eq(weekText([0, 20, 20, 23, 23, 19, 0]), "Mon–Tue 20 · Wed–Thu 23 · Fri 19", "different amounts on different days");
+  eq(weekText([0, 20, 20, 23, 23, 19, 0]), "Mon–Tue 20   Wed–Thu 23   Fri 19", "different amounts on different days");
   eq(weekText([5, 5, 5, 5, 5, 5, 5]), "Every day 5", "every day");
   eq(weekText([0, 0, 0, 0, 0, 0, 0]), "No days", "nothing");
-  eq(weekText([3, 1, 0, 0, 0, 0, 3]), "Mon 1 · Sat–Sun 3", "Sunday ends the week");
+  eq(weekText([3, 1, 0, 0, 0, 0, 3]), "Mon 1   Sat–Sun 3", "Sunday ends the week");
   eq([addDays("2026-11-30", 1), addDays("2026-12-31", 1), addDays("2026-03-01", -1)], ["2026-12-01", "2027-01-01", "2026-02-28"], "dates roll over months and years");
   eq([dayLabel("2026-11-18", "2026-11-18"), dayLabel("2026-11-19", "2026-11-18"), dayLabel("2026-11-17", "2026-11-18")], ["Today", "Tomorrow", "Yesterday"], "near days by name");
   eq([needsDecision({ status: "requested", pendingDayQty: null }), needsDecision({ status: "active", pendingDayQty: [0, 1, 0, 0, 0, 0, 0] }), needsDecision({ status: "active", pendingDayQty: null })], [true, true, false], "customer requests and changes wait for the owner");

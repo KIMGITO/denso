@@ -167,7 +167,7 @@ export default function EndShiftModal({ isOpen, onClose, onDone }: EndShiftModal
               <h2 id="end-shift-title" className="text-base font-semibold text-app-text">End shift</h2>
               {report && (
                 <p className="text-xs text-app-text-muted mt-0.5">
-                  {report.employeeName} · {shiftClock(report.start)} – {shiftClock(report.end)} · {shiftLength(report)}
+                  {report.employeeName}   {shiftClock(report.start)} – {shiftClock(report.end)}   {shiftLength(report)}
                 </p>
               )}
             </div>
@@ -183,7 +183,7 @@ export default function EndShiftModal({ isOpen, onClose, onDone }: EndShiftModal
               <>
                 {/* 1. Summary */}
                 <div className="grid grid-cols-2 gap-2">
-                  <Tile label="Sales" value={ksh(report.salesTotal)} hint={`${report.salesCount} ${report.salesCount === 1 ? 'sale' : 'sales'}${report.deliveries ? ` · ${report.deliveries} ${report.deliveries === 1 ? 'delivery' : 'deliveries'}` : ''}`} strong />
+                  <Tile label="Sales" value={ksh(report.salesTotal)} hint={`${report.salesCount} ${report.salesCount === 1 ? 'sale' : 'sales'}${report.deliveries ? `   ${report.deliveries} ${report.deliveries === 1 ? 'delivery' : 'deliveries'}` : ''}`} strong />
                   <Tile label="Money taken in" value={ksh(report.moneyInTotal)} hint={report.debtRepaidTotal ? `incl. ${ksh(report.debtRepaidTotal)} debt repaid` : 'sales not on credit'} />
                   <Tile label="Given on credit" value={ksh(report.credit)} hint={report.creditTaken.length ? `${report.creditTaken.length} ${report.creditTaken.length === 1 ? 'customer' : 'customers'}` : undefined} />
                   <Tile label="Expenses" value={ksh(report.expensesTotal)} hint={report.expenses.length ? `${report.expenses.length} ${report.expenses.length === 1 ? 'entry' : 'entries'}` : undefined} />
@@ -199,9 +199,9 @@ export default function EndShiftModal({ isOpen, onClose, onDone }: EndShiftModal
                           <span className="text-sm font-semibold text-app-text break-words">{p.name}</span>
                           <span className="text-sm font-semibold text-app-text tabular-nums shrink-0">{ksh(p.earned)}</span>
                         </div>
-                        <Line label={`${p.salesCount} ${p.salesCount === 1 ? 'sale' : 'sales'} · ${Math.round(p.sold * 100) / 100}${p.unit ? ` ${p.unit}` : ''}`} value={`Taken in ${ksh(p.moneyIn)}`} />
+                        <Line label={`${p.salesCount} ${p.salesCount === 1 ? 'sale' : 'sales'}   ${Math.round(p.sold * 100) / 100}${p.unit ? ` ${p.unit}` : ''}`} value={`Taken in ${ksh(p.moneyIn)}`} />
                         <Line
-                          label={[p.cash ? `Cash ${ksh(p.cash)}` : '', p.till ? `Till ${ksh(p.till)}` : '', p.otherPaid ? `Other ${ksh(p.otherPaid)}` : '', p.credit ? `Credit ${ksh(p.credit)}` : ''].filter(Boolean).join(' · ') || '—'}
+                          label={[p.cash ? `Cash ${ksh(p.cash)}` : '', p.till ? `Till ${ksh(p.till)}` : '', p.otherPaid ? `Other ${ksh(p.otherPaid)}` : '', p.credit ? `Credit ${ksh(p.credit)}` : ''].filter(Boolean).join('   ') || '—'}
                           value={p.left !== null ? `${Math.round(p.left * 100) / 100}${p.unit ? ` ${p.unit}` : ''} left` : ''}
                         />
                       </div>
@@ -268,7 +268,7 @@ export default function EndShiftModal({ isOpen, onClose, onDone }: EndShiftModal
                 {report.creditTaken.length > 0 && (
                   <Section title="Credit given" count={report.creditTaken.length} total={ksh(report.credit)}>
                     {report.creditTaken.map((c) => (
-                      <Row key={c.name} left={c.name} sub={`${c.items} · now owes ${ksh(c.owesNow)}`} right={ksh(c.amount)} />
+                      <Row key={c.name} left={c.name} sub={`${c.items}   now owes ${ksh(c.owesNow)}`} right={ksh(c.amount)} />
                     ))}
                   </Section>
                 )}
@@ -276,7 +276,7 @@ export default function EndShiftModal({ isOpen, onClose, onDone }: EndShiftModal
                 {report.debtRepaid.length > 0 && (
                   <Section title="Debt repaid" count={report.debtRepaid.length} total={ksh(report.debtRepaidTotal)}>
                     {report.debtRepaid.map((d, i) => (
-                      <Row key={i} left={d.name} sub={`${d.method} · still owes ${ksh(d.owesNow)}`} right={ksh(d.amount)} />
+                      <Row key={i} left={d.name} sub={`${d.method}   still owes ${ksh(d.owesNow)}`} right={ksh(d.amount)} />
                     ))}
                   </Section>
                 )}
@@ -284,7 +284,7 @@ export default function EndShiftModal({ isOpen, onClose, onDone }: EndShiftModal
                 {report.expenses.length > 0 && (
                   <Section title="Expenses" count={report.expenses.length} total={ksh(report.expensesTotal)}>
                     {report.expenses.map((e, i) => (
-                      <Row key={i} left={e.category} sub={[e.method, e.note].filter(Boolean).join(' · ')} right={ksh(e.amount)} />
+                      <Row key={i} left={e.category} sub={[e.method, e.note].filter(Boolean).join('   ')} right={ksh(e.amount)} />
                     ))}
                   </Section>
                 )}
@@ -392,7 +392,7 @@ function Section({ title, count, total, open: startOpen = false, children }: { t
       >
         <span className="text-xs font-medium text-app-text">
           {title}
-          {count !== undefined && <span className="text-app-text-muted"> · {count}</span>}
+          {count !== undefined && <span className="text-app-text-muted">   {count}</span>}
         </span>
         <span className="flex items-center gap-2 shrink-0">
           {total && <span className="text-xs font-semibold text-app-text tabular-nums">{total}</span>}

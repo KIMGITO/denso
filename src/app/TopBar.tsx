@@ -15,10 +15,16 @@ import { salesOutbox, needsAttention } from '../services/offline/salesOutbox';
 
 /** What the offline strip says: connection, sales waiting, and sales the server refused. */
 function stripText(isOnline: boolean, waiting: number, refused: number): string {
-  if (refused > 0) return `${isOnline ? 'Not synced' : 'Offline'} · ${refused} sale${refused === 1 ? '' : 's'} refused by the server, tap to fix · ${waiting} on this phone`;
+  if (refused > 0)
+    return `${isOnline ? 'Not synced' : 'Offline'}   ${refused} sale${
+      refused === 1 ? '' : 's'
+    } refused by the server, tap to fix   ${waiting} on this phone`;
   const head = isOnline ? 'Syncing' : 'Offline';
-  if (waiting > 0) return `${head} · ${waiting} sale${waiting === 1 ? '' : 's'} waiting to sync · tap to see`;
-  return `${head} · sales save on this phone and sync when you're back`;
+  if (waiting > 0)
+    return `${head}   ${waiting} sale${
+      waiting === 1 ? '' : 's'
+    } waiting to sync   tap to see`;
+  return `${head}   sales save on this phone and sync when you're back`;
 }
 
 export function TopBar({
@@ -56,14 +62,16 @@ export function TopBar({
       {/* TOP APPLICATION BAR (it carries the status-bar inset) */}
       <header
         className={`app-header border-b px-1 md:px-3 py-1.5 flex items-center justify-between gap-3 shrink-0 shadow-xs z-30 min-h-14 transition-colors duration-300 ${
-          isOnline ? 'bg-app-card border-app-border' : 'bg-red-600 border-red-700'
+          isOnline
+            ? 'bg-app-card border-app-border'
+            : 'bg-red-600 border-red-700'
         }`}
         style={{
-          paddingTop:
-            'calc(0.375rem + var(--inset-top))',
-          backgroundImage: isOnline && activeBusiness?.coverImageUrl
-            ? `linear-gradient(to right, rgba(15, 23, 42, 0.85), rgba(15, 23, 42, 0.75)), url(${activeBusiness.coverImageUrl})`
-            : 'none',
+          paddingTop: 'calc(0.375rem + var(--inset-top))',
+          backgroundImage:
+            isOnline && activeBusiness?.coverImageUrl
+              ? `linear-gradient(to right, rgba(15, 23, 42, 0.85), rgba(15, 23, 42, 0.75)), url(${activeBusiness.coverImageUrl})`
+              : 'none',
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         }}
@@ -131,9 +139,7 @@ export function TopBar({
               className="flex-1 min-w-0 hidden md:flex justify-center"
             >
               <div className="w-full max-w-xl">
-                <GlobalSearch
-                  onNavigateTab={(tab) => setActiveTab(tab)}
-                />
+                <GlobalSearch onNavigateTab={(tab) => setActiveTab(tab)} />
               </div>
             </div>
             {isOnline && (
@@ -157,7 +163,11 @@ export function TopBar({
               >
                 <WifiOff size={15} className="shrink-0" />
                 <span className="text-xs font-bold truncate">
-                  Offline<span className="font-medium opacity-90 hidden min-[380px]:inline"> · changes will sync later</span>
+                  Offline
+                  <span className="font-medium opacity-90 hidden min-[380px]:inline">
+                    {' '}
+                    changes will sync later
+                  </span>
                 </span>
               </div>
             )}
@@ -185,7 +195,10 @@ export function TopBar({
                 title="Reload the latest data (F5 or Ctrl+R)"
                 aria-label="Reload"
               >
-                <RefreshCw size={16} className={isReloading ? 'animate-spin' : ''} />
+                <RefreshCw
+                  size={16}
+                  className={isReloading ? 'animate-spin' : ''}
+                />
               </button>
 
               {/* Payment prompts, one tap from any screen */}
@@ -202,7 +215,9 @@ export function TopBar({
                   aria-label="Send a payment prompt"
                 >
                   <Send size={16} />
-                  <span className="hidden lg:inline text-xs font-bold">Prompt</span>
+                  <span className="hidden lg:inline text-xs font-bold">
+                    Prompt
+                  </span>
                 </button>
               )}
 
@@ -223,9 +238,7 @@ export function TopBar({
                 <Bell
                   size={16}
                   className={
-                    unreadNotificationsCount > 0
-                      ? 'animate-swing'
-                      : ''
+                    unreadNotificationsCount > 0 ? 'animate-swing' : ''
                   }
                 />
                 {unreadNotificationsCount > 0 && (
@@ -287,7 +300,9 @@ export function TopBar({
           </motion.div>
         )}
       </AnimatePresence>
-      {showOfflineSales && <OfflineSalesSheet onClose={() => setShowOfflineSales(false)} />}
+      {showOfflineSales && (
+        <OfflineSalesSheet onClose={() => setShowOfflineSales(false)} />
+      )}
     </>
   );
 }

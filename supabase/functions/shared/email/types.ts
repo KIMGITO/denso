@@ -85,6 +85,10 @@ export interface Payload {
   change?: string;
   daysLeft?: number;
   trialEnd?: string;
+  // deleting a company (20261227001)
+  deleteOn?: string;
+  deletedAt?: string;
+  stillSuspended?: boolean;
   // money
   amount?: Amount;
   balance?: Amount;

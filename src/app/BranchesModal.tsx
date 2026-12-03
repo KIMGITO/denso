@@ -5,6 +5,7 @@ import { useOverlay } from '../hooks/useOverlay';
 import { useAppStore } from '../stores/appStore';
 import SearchableDropdown from '../components/SearchableDropdown';
 import UnifiedUploader from '../components/shared/UnifiedUploader';
+import { TextInput } from '../components/shared/Input';
 import { hasRolePermission } from '../utils/permissions';
 import { confirmDelete } from '../components/DeleteImpact';
 import { Edit, Check, Trash2, Camera } from 'lucide-react';
@@ -241,12 +242,11 @@ export function BranchesModal({ open, onClose }: { open: boolean; onClose: () =>
                       <label className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
                         Branch / Business Name *
                       </label>
-                      <input
+                      <TextInput
                         type="text"
                         placeholder="e.g. Syokimau branch"
                         value={newBizName}
                         onChange={(e) => setNewBizName(e.target.value)}
-                        className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-850 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500 font-bold"
                         required
                       />
                     </div>
@@ -256,12 +256,11 @@ export function BranchesModal({ open, onClose }: { open: boolean; onClose: () =>
                       <label className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
                         Description
                       </label>
-                      <input
+                      <TextInput
                         type="text"
                         placeholder="e.g. Next to the bus stage"
                         value={newBizDesc}
                         onChange={(e) => setNewBizDesc(e.target.value)}
-                        className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-850 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500"
                       />
                     </div>
 
@@ -270,12 +269,11 @@ export function BranchesModal({ open, onClose }: { open: boolean; onClose: () =>
                       <label className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
                         Location Address
                       </label>
-                      <input
+                      <TextInput
                         type="text"
                         placeholder="e.g. Airport Road, Nairobi"
                         value={newBizAddr}
                         onChange={(e) => setNewBizAddr(e.target.value)}
-                        className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-850 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500"
                       />
                     </div>
 
@@ -285,25 +283,23 @@ export function BranchesModal({ open, onClose }: { open: boolean; onClose: () =>
                         <label className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
                           Business Type
                         </label>
-                        <input
+                        <TextInput
                           type="text"
                           placeholder="e.g. Shop, Butchery"
                           value={newBizType}
                           onChange={(e) => setNewBizType(e.target.value)}
                           maxLength={60}
-                          className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-850 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500"
                         />
                       </div>
                       <div className="flex flex-col gap-1">
                         <label className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
                           Currency
                         </label>
-                        <input
+                        <TextInput
                           type="text"
                           placeholder="e.g. Ksh"
                           value={newBizCurrency}
                           onChange={(e) => setNewBizCurrency(e.target.value)}
-                          className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-850 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500 font-bold"
                         />
                       </div>
                     </div>
@@ -345,24 +341,22 @@ export function BranchesModal({ open, onClose }: { open: boolean; onClose: () =>
                         <label className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
                           Contact Phone
                         </label>
-                        <input
+                        <TextInput
                           type="text"
                           placeholder="e.g. +254712345678"
                           value={newBizPhone}
                           onChange={(e) => setNewBizPhone(e.target.value)}
-                          className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-850 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500 font-bold font-mono"
                         />
                       </div>
                       <div className="flex flex-col gap-1">
                         <label className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
                           Contact Email
                         </label>
-                        <input
+                        <TextInput
                           type="email"
                           placeholder="e.g. info@biz.com"
                           value={newBizEmail}
                           onChange={(e) => setNewBizEmail(e.target.value)}
-                          className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-850 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500 font-semibold"
                         />
                       </div>
                     </div>
@@ -499,7 +493,7 @@ export function BranchesModal({ open, onClose }: { open: boolean; onClose: () =>
               ) : (
                 /* Edit Business form */
                 <form
-                  onSubmit={(e) => {
+                  onSubmit={async (e) => {
                     e.preventDefault();
                     if (!editBizName.trim()) {
                       showToast(
@@ -510,20 +504,10 @@ export function BranchesModal({ open, onClose }: { open: boolean; onClose: () =>
                       );
                       return;
                     }
-                    if (editingBizId) {
-                      updateBusiness(
-                        editingBizId,
-                        editBizName,
-                        editBizDesc,
-                        editBizAddr,
-                        editBizLogo,
-                      );
+                    // Only the fields on this form change; contacts, colours and tax stay as they are.
+                    if (editingBizId && (await updateBusiness(editingBizId, editBizName, editBizDesc, editBizAddr, editBizLogo))) {
                       setEditingBizId(null);
                       setEditBizLogo('');
-                      showToast(
-                        'Branch updated',
-                        `Branch details saved.`,
-                      );
                     }
                   }}
                   className="flex flex-col gap-3.5 text-xs font-semibold animate-fade-in"
@@ -532,33 +516,30 @@ export function BranchesModal({ open, onClose }: { open: boolean; onClose: () =>
                     <label className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
                       Branch / Business Name *
                     </label>
-                    <input
+                    <TextInput
                       type="text"
                       value={editBizName}
                       onChange={(e) => setEditBizName(e.target.value)}
-                      className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-850 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500 font-bold"
                     />
                   </div>
                   <div className="flex flex-col gap-1">
                     <label className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
                       Description
                     </label>
-                    <input
+                    <TextInput
                       type="text"
                       value={editBizDesc}
                       onChange={(e) => setEditBizDesc(e.target.value)}
-                      className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-850 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500"
                     />
                   </div>
                   <div className="flex flex-col gap-1">
                     <label className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
                       Location Address
                     </label>
-                    <input
+                    <TextInput
                       type="text"
                       value={editBizAddr}
                       onChange={(e) => setEditBizAddr(e.target.value)}
-                      className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-850 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500"
                     />
                   </div>
 

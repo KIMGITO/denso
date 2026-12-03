@@ -150,10 +150,10 @@ export default function DeliveryTripsBoard({ businessId, onChanged }: { business
   const line = (d: BoardDelivery) => (
     <span className="min-w-0">
       <span className="block text-sm font-medium truncate">
-        {d.customer_name} <span className="font-normal text-app-text-muted">· {d.reference}</span>
+        {d.customer_name} <span className="font-normal text-app-text-muted">  {d.reference}</span>
       </span>
       <span className="block text-xs text-app-text-muted truncate">
-        {placeOf(d) || 'No location'} · {statusOf(d)}
+        {placeOf(d) || 'No location'}   {statusOf(d)}
       </span>
     </span>
   );
@@ -173,7 +173,7 @@ export default function DeliveryTripsBoard({ businessId, onChanged }: { business
               <article key={key} className="flex flex-col gap-2 rounded-2xl border border-app-border bg-app-card p-4">
                 <p className="text-sm font-semibold">
                   {list.length} deliveries to {placeOf(list[0])}
-                  <span className="font-normal text-app-text-muted"> · {list[0].rider_name || 'no rider yet'}</span>
+                  <span className="font-normal text-app-text-muted">   {list[0].rider_name || 'no rider yet'}</span>
                 </p>
                 <ul className="flex flex-col gap-1">{list.map((d) => <li key={keyOf(d)} data-search-id={`delivery-${d.source}-${d.id}`}>{line(d)}</li>)}</ul>
                 <div className="flex flex-wrap items-end gap-2">
@@ -188,7 +188,7 @@ export default function DeliveryTripsBoard({ businessId, onChanged }: { business
                   </button>
                 </div>
                 <p className="text-xs text-app-text-muted">
-                  Separately {formatCurrency(separatePay(list))} · trip {formatCurrency(tripPay ?? 0)}
+                  Separately {formatCurrency(separatePay(list))}   trip {formatCurrency(tripPay ?? 0)}
                 </p>
               </article>
             );
@@ -259,7 +259,7 @@ export default function DeliveryTripsBoard({ businessId, onChanged }: { business
             return (
               <article key={t.id} className="flex flex-col gap-2 rounded-2xl border border-app-border bg-app-card p-4">
                 <p className="text-sm font-semibold">
-                  {t.list.length} deliveries · {t.list[0].rider_name || 'no rider yet'} · rider gets {formatCurrency(t.pay)}
+                  {t.list.length} deliveries   {t.list[0].rider_name || 'no rider yet'}   rider gets {formatCurrency(t.pay)}
                 </p>
                 <ul className="flex flex-col gap-1">{t.list.map((d) => <li key={keyOf(d)} data-search-id={`delivery-${d.source}-${d.id}`}>{line(d)}</li>)}</ul>
                 <div className="flex flex-wrap items-end gap-2">

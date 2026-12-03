@@ -56,7 +56,7 @@ export function SupplierAccessSheet({ supplier, businessName, canManage, onClose
   };
 
   return (
-    <FormSheet title={`App access · ${supplier.company || supplier.name}`} subtitle="They see only their own orders and payments." onClose={onClose}>
+    <FormSheet title={`App access   ${supplier.company || supplier.name}`} subtitle="They see only their own orders and payments." onClose={onClose}>
       {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
       {!access ? <p className="text-sm text-app-text-muted">Loading…</p> : (
         <>
@@ -67,7 +67,7 @@ export function SupplierAccessSheet({ supplier, businessName, canManage, onClose
                 <UserCheck size={15} className="text-emerald-600 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm truncate">{a.name}</p>
-                  <p className="text-[11px] text-app-text-muted truncate">{a.email} · since {day(a.since)}{a.lastSeen ? ` · last in ${day(a.lastSeen)}` : ''}</p>
+                  <p className="text-[11px] text-app-text-muted truncate">{a.email}   since {day(a.since)}{a.lastSeen ? `   last in ${day(a.lastSeen)}` : ''}</p>
                 </div>
                 {canManage && <button onClick={() => void remove({ accountId: a.id }, a.name)} aria-label={`Remove ${a.name}`} className="p-2 rounded-lg text-red-600 hover:bg-red-500/10 cursor-pointer"><Trash2 size={15} /></button>}
               </div>
@@ -80,8 +80,8 @@ export function SupplierAccessSheet({ supplier, businessName, canManage, onClose
                 <div key={i.id} className="rounded-xl ring-1 ring-app-border px-3 py-2 space-y-1.5">
                   <div className="flex items-center gap-2">
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm truncate">{i.name}{fresh[i.email.toLowerCase()] && <> · <span className="font-mono">{showCode(fresh[i.email.toLowerCase()])}</span></>}</p>
-                      <p className="text-[11px] text-app-text-muted truncate">{i.email} · until {day(i.expiresAt)}</p>
+                      <p className="text-sm truncate">{i.name}{fresh[i.email.toLowerCase()] && <>   <span className="font-mono">{showCode(fresh[i.email.toLowerCase()])}</span></>}</p>
+                      <p className="text-[11px] text-app-text-muted truncate">{i.email}   until {day(i.expiresAt)}</p>
                     </div>
                     {canManage && <button onClick={() => void remove({ invitationId: i.id }, i.name)} aria-label="Take back" className="p-2 rounded-lg text-red-600 hover:bg-red-500/10 cursor-pointer"><Trash2 size={15} /></button>}
                   </div>

@@ -164,7 +164,7 @@ async function addEmailDomain(ctx: Ctx): Promise<Response> {
     await ctx.admin.from("business_email_domains").update({ status: "failed", last_error: message, checked_at: new Date().toISOString() })
       .eq("business_id", ctx.businessId);
     console.error("[website-domain] resend add", domain, message);
-    return errorResponse(`Resend didn't accept ${domain}: ${message}. Emails keep coming from the platform's address with your shop's name.`, HTTP_BAD_GATEWAY);
+    return errorResponse(`Your email domain ${domain} was not accepted: ${message}. Emails keep coming from the platform's address with your shop's name.`, HTTP_BAD_GATEWAY);
   }
 }
 

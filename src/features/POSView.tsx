@@ -757,7 +757,7 @@ export default function POSView() {
               <div className="px-5 pb-3 border-b border-app-border flex items-center justify-between shrink-0">
                 <div>
                   <h2 className="text-sm font-semibold text-app-text">
-                    Cart{cartCount > 0 ? ` · ${cartCount} ${cartCount === 1 ? 'item' : 'items'}` : ''}
+                    Cart{cartCount > 0 ? `   ${cartCount} ${cartCount === 1 ? 'item' : 'items'}` : ''}
                   </h2>
                   {cartQuote && (
                     <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-0.5">From quote {cartQuote.number}, at the quoted prices</p>
@@ -806,7 +806,7 @@ export default function POSView() {
               <div className="@container flex-1 overflow-y-auto p-4 flex flex-col gap-4">
                 {heldSales.length > 0 && (
                   <div className="flex flex-col gap-1.5" aria-label="Sales on hold">
-                    <p className="text-[11px] font-medium text-app-text-muted">On hold · tap to resume</p>
+                    <p className="text-[11px] font-medium text-app-text-muted">On hold   tap to resume</p>
                     <div className="flex flex-wrap gap-1.5">
                       {heldSales.map((h) => {
                         const items = h.cart.reduce((n, i) => n + i.quantity, 0);
@@ -820,7 +820,7 @@ export default function POSView() {
                               className="pl-2.5 pr-1.5 py-1.5 text-app-text font-medium cursor-pointer disabled:opacity-40"
                               title={`Held at ${new Date(h.heldAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
                             >
-                              {titleCase(h.label)} · {items} {items === 1 ? 'item' : 'items'}
+                              {titleCase(h.label)}   {items} {items === 1 ? 'item' : 'items'}
                             </button>
                             <button
                               type="button"
@@ -883,7 +883,7 @@ export default function POSView() {
                             {titleCase(item.product.name)}
                           </h4>
                           <span className="text-[10px] text-app-text-muted block mt-0.5">
-                            {formatCurrency(item.product.price)} each ·{' '}
+                            {formatCurrency(item.product.price)} each  {' '}
                             {item.product.sku}
                           </span>
                         </div>
@@ -953,7 +953,7 @@ export default function POSView() {
                         <span className="text-amber-500 font-bold">
                           {selectedCustomer.tier}
                         </span>
-                        {' · '}
+                        {'   '}
                         {PAYMENT_TERMS_LABELS[selectedCustomer.paymentTerms ?? 'pay_now']}
                       </p>
                       {paysLater && (
@@ -1006,7 +1006,7 @@ export default function POSView() {
                           pointsOn ? `${(cust.loyaltyPoints || 0).toLocaleString()} pts` : '',
                           (cust.walletBalance || 0) > 0 ? `Wallet ${formatCurrency(cust.walletBalance || 0)}` : '',
                           (cust.debtBalance || 0) > 0 ? `Owes ${formatCurrency(cust.debtBalance || 0)}` : '',
-                        ].filter(Boolean).join(' · '),
+                        ].filter(Boolean).join('   '),
                       }))}
                       selectedValue=""
                       onChange={(val) => {
@@ -1158,7 +1158,7 @@ export default function POSView() {
                                       : 'border-app-border bg-app-bg text-app-text hover:border-amber-500'
                                   }`}
                                 >
-                                  {zone.name} · {Number(zone.fee)}
+                                  {zone.name}   {Number(zone.fee)}
                                 </button>
                               );
                             })}
@@ -1406,7 +1406,7 @@ export default function POSView() {
                       <div className={`flex items-start gap-2 rounded-xl px-3 py-2 text-xs ${promo?.ok ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-red-500/10 text-red-600 dark:text-red-400'}`}>
                         <Tag size={14} className="mt-0.5 shrink-0" />
                         <div className="min-w-0 flex-1">
-                          <p className="font-bold font-mono">{promoCode}{promo?.ok && promo.summary ? <span className="font-sans font-semibold"> · {promo.summary}</span> : null}</p>
+                          <p className="font-bold font-mono">{promoCode}{promo?.ok && promo.summary ? <span className="font-sans font-semibold">   {promo.summary}</span> : null}</p>
                           {promo?.ok && promo.referral && (
                             <p className="text-[11px] opacity-90">Referred by {promo.referrer}. They get {promo.referrerReward} after this sale.</p>
                           )}
@@ -1536,7 +1536,7 @@ export default function POSView() {
                     </>
                   ) : (
                     <span className="flex items-center gap-2">
-                      {paymentMethod === 'Card' && !paidCard ? 'Charge card' : needsPaymentCode(paymentMethod) && !paymentRef.trim() ? 'Enter the code to finish' : 'Complete sale'} · {formatCurrency(finalTotal)}
+                      {paymentMethod === 'Card' && !paidCard ? 'Charge card' : needsPaymentCode(paymentMethod) && !paymentRef.trim() ? 'Enter the code to finish' : 'Complete sale'}   {formatCurrency(finalTotal)}
                       {isWide && <kbd className="px-1.5 py-0.5 rounded bg-slate-950/15 text-[10px] font-mono">F9</kbd>}
                     </span>
                   )}
@@ -1598,7 +1598,7 @@ export default function POSView() {
       </div>
 
       {/* Products Grid */}
-      <div className={`flex-1 overflow-y-auto p-2.5 lg:p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-2.5 lg:gap-3 content-start ${cart.length > 0 && !isWide ? 'pb-[calc(var(--mobile-nav-space)+5.5rem)]' : 'pb-nav'} lg:pb-6`}>
+      <div className={`flex-1 overflow-y-auto p-2.5 lg:p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-2.5 lg:gap-3 content-start ${cart.length > 0 && !isWide ? 'pb-[calc(var(--mobile-nav-space)+6rem)]' : 'pb-nav'} lg:pb-6`}>
         {filteredProducts.map((product, index) => (
           <ProductCard
             key={product.id}
@@ -1620,31 +1620,23 @@ export default function POSView() {
         </aside>
       )}
 
-      {/* Phones: one full-width checkout bar above the nav, thumb-sized */}
+      {/* Phones: small floating cart button so the products stay visible */}
       {cart.length > 0 && !isWide && (
-        <div className="absolute left-0 right-0 bottom-(--mobile-nav-space) md:bottom-4 px-3 z-40">
-          <button
-            type="button"
-            onClick={() => {
-              setCheckoutError(null);
-              setIsCartOpen(true);
-            }}
-            className="w-full min-h-14 flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-slate-950 shadow-xl transition cursor-pointer"
-            aria-label={`Checkout, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}, ${formatCurrency(finalTotal)}`}
-          >
-            <span className="relative shrink-0 p-2 rounded-xl bg-slate-950/10">
-              <ShoppingCart size={18} aria-hidden="true" />
-              <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-slate-950 text-amber-400 text-[11px] font-semibold flex items-center justify-center">
-                {cartCount}
-              </span>
-            </span>
-            <span className="flex-1 text-left">
-              <span className="block text-[11px] font-medium opacity-80 leading-tight">{paymentMethod}</span>
-              <span className="block font-mono text-base font-bold leading-tight">{formatCurrency(finalTotal)}</span>
-            </span>
-            <span className="shrink-0 text-sm font-bold">Checkout</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setCheckoutError(null);
+            setIsCartOpen(true);
+          }}
+          className="absolute right-3 bottom-[calc(var(--mobile-nav-space)+0.5rem)] md:bottom-4 z-40 min-w-[4.5rem] h-[4.5rem] px-2.5 flex flex-col items-center justify-center gap-0.5 rounded-full bg-amber-500 hover:bg-amber-600 active:scale-95 text-slate-950 shadow-xl ring-4 ring-app-bg/60 transition cursor-pointer"
+          aria-label={`Checkout, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}, ${formatCurrency(finalTotal)}`}
+        >
+          <ShoppingCart size={22} aria-hidden="true" />
+          <span className="font-mono text-[11px] font-bold leading-none whitespace-nowrap">{formatCurrency(finalTotal)}</span>
+          <span className="absolute -top-1 -right-1 min-w-6 h-6 px-1.5 rounded-full bg-slate-950 text-amber-400 text-xs font-semibold flex items-center justify-center ring-2 ring-app-bg">
+            {cartCount}
+          </span>
+        </button>
       )}
 
       {/* POS Cart / Checkout Bottom Sheet Drawer */}
@@ -1828,7 +1820,7 @@ const ProductCard = memo(function ProductCard({
       <div className="p-2 flex-1 flex flex-col justify-between gap-1.5">
         <div>
           <span className="text-[11px] font-mono font-bold text-app-text-muted block">
-            {titleCase(product.unit)} · {product.sku}
+            {titleCase(product.unit)}   {product.sku}
           </span>
           <h3 className="text-[11px] font-bold font-display text-app-text mt-0.5 line-clamp-2 leading-tight">
             {titleCase(product.name)}

@@ -82,7 +82,8 @@ function brandFor(input: RenderInput, shop: Shop, platform: Platform): Brand {
     logo: shop.logo?.startsWith("https://") ? shop.logo : undefined,
     contacts: [shop.phone, shop.email, shop.address].filter((x): x is string => !!x),
     footerNote: shop.footerNote,
-    poweredBy: shop.poweredBy === false ? undefined : `Sent with ${platformName}`,
+    // Always shown, whatever the plan (owner's rule, 2026-12-03).
+    poweredBy: `Powered by ${platformName}`,
   };
 }
 

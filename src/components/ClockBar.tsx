@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Clock, LogIn, LogOut, X } from 'lucide-react';
 import EndShiftModal from './EndShiftModal';
 import { FormSheet } from './shared/FormSheet';
@@ -15,6 +15,17 @@ const LONG_SHIFT_HOURS = 10;
 /** How long "Still working?" waits before the database clocks the person out (20261130002). */
 const ANSWER_MS = 3 * 60000;
 const SEEN_AUTO_KEY = 'clockbar.seenAutoClockOut';
+/** Swiping the bar away hides it for 2 hours; then it comes back by itself. */
+const HIDE_MS = 2 * 3600000;
+const HIDDEN_UNTIL_KEY = 'clockbar.hiddenUntil';
+const SWIPE_PX = 80;
+
+function readHiddenUntil(): number {
+  try { return Number(localStorage.getItem(HIDDEN_UNTIL_KEY)) || 0; } catch { return 0; }
+}
+function writeHiddenUntil(at: number) {
+  try { localStorage.setItem(HIDDEN_UNTIL_KEY, String(at)); } catch { /* private window */ }
+}
 
 function formatCountdown(ms: number): string {
   const secs = Math.max(0, Math.ceil(ms / 1000));
@@ -47,6 +58,9 @@ export default function ClockBar() {
   const [isAnswering, setIsAnswering] = useState(false);
   const [askHidden, setAskHidden] = useState<string | null>(null);
   const [autoClosed, setAutoClosed] = useState<Shift | null>(null);
+  const [hiddenUntil, setHiddenUntil] = useState(readHiddenUntil);
+  const [dragX, setDragX] = useState(0);
+  const dragStart = useRef<{ x: number; y: number } | null>(null);
 
   const employeeId = currentEmployee?.id;
   const askedAt = activeShift?.stillOnAskedAt ?? null;
@@ -91,6 +105,14 @@ export default function ClockBar() {
     return () => clearInterval(timer);
   }, [askedAt]);
 
+  // Bring the bar back the moment the 2 hours are up.
+  useEffect(() => {
+    const wait = hiddenUntil - Date.now();
+    if (wait <= 0) return;
+    const t = setTimeout(() => setNow(Date.now()), wait + 50);
+    return () => clearTimeout(t);
+  }, [hiddenUntil]);
+
   // Once the 3 minutes are up the database closes the shift within a minute: check often.
   const deadline = askedAt ? new Date(askedAt).getTime() + ANSWER_MS : null;
   const overdue = deadline != null && now >= deadline;
@@ -121,6 +143,43 @@ export default function ClockBar() {
 
   if (!currentEmployee) return null;
 
+  const hideBar = () => {
+    const until = Date.now() + HIDE_MS;
+    writeHiddenUntil(until);
+    setHiddenUntil(until);
+    setDragX(0);
+  };
+
+  // Swipe left or right on the bar to hide it. Taps on its buttons still work.
+  const swipeProps = {
+    style: dragX ? { transform: `translateX(${dragX}px)`, opacity: Math.max(0.3, 1 - Math.abs(dragX) / 200) } : undefined,
+    onPointerDown: (e: React.PointerEvent) => {
+      if ((e.target as HTMLElement).closest('button')) return;
+      dragStart.current = { x: e.clientX, y: e.clientY };
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      const start = dragStart.current;
+      if (!start) return;
+      const dx = e.clientX - start.x;
+      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - start.y)) setDragX(dx);
+    },
+    onPointerUp: () => {
+      dragStart.current = null;
+      if (Math.abs(dragX) >= SWIPE_PX) hideBar();
+      else setDragX(0);
+    },
+    onPointerCancel: () => { dragStart.current = null; setDragX(0); },
+  };
+
+  const hideButton = (
+    <button type="button" onClick={hideBar} aria-label="Hide for 2 hours" title="Hide for 2 hours" className="shrink-0 p-2 -mr-1 rounded-lg text-app-text-muted hover:bg-app-bg cursor-pointer">
+      <X size={16} />
+    </button>
+  );
+
+  // Hidden bar. Never hides "Still working?" or the auto clock-out notice.
+  if (now < hiddenUntil && !askedAt && !autoClosed) return null;
+
   const answerStillWorking = async () => {
     if (!activeShift) return;
     setIsAnswering(true);
@@ -150,7 +209,7 @@ export default function ClockBar() {
   if (!activeShift) {
     const autoEnd = autoClosed?.endTime ? new Date(autoClosed.endTime) : null;
     return (
-      <div id="clock-bar" className="shrink-0 flex items-center justify-between gap-3 px-3 py-2 bg-amber-500/15 border-b border-amber-500/30">
+      <div id="clock-bar" {...(autoClosed ? {} : swipeProps)} className="shrink-0 flex items-center justify-between gap-3 px-3 py-2 bg-amber-500/15 border-b border-amber-500/30 touch-pan-y select-none">
         <span className="flex items-center gap-2 text-sm font-semibold text-app-text min-w-0">
           <Clock size={18} className="shrink-0 text-amber-600" aria-hidden="true" />
           {autoClosed && autoEnd ? (
@@ -170,6 +229,7 @@ export default function ClockBar() {
             <X size={16} />
           </button>
         )}
+        <div className="flex shrink-0 items-center gap-1">
         <button
           type="button"
           onClick={handleClockIn}
@@ -179,6 +239,8 @@ export default function ClockBar() {
           <LogIn size={16} aria-hidden="true" />
           Clock in
         </button>
+        {!autoClosed && hideButton}
+        </div>
       </div>
     );
   }
@@ -259,7 +321,8 @@ export default function ClockBar() {
     <>
       <div
         id="clock-bar"
-        className={`shrink-0 flex items-center justify-between gap-3 px-3 py-1.5 border-b ${
+        {...swipeProps}
+        className={`shrink-0 flex items-center justify-between gap-3 px-3 py-1.5 border-b touch-pan-y select-none ${
           isLong ? 'bg-amber-500/15 border-amber-500/30' : 'bg-emerald-500/10 border-emerald-500/20'
         }`}
       >
@@ -271,7 +334,7 @@ export default function ClockBar() {
           )}
           <span className="truncate">
             {isLong ? `Still clocked in after ${formatElapsed(elapsed)}. Forgot to clock out?` : `On shift ${formatElapsed(elapsed)}`}
-            {!isLong && ` · ${activeShift.salesCount} sales · ${formatCurrency(activeShift.salesTotal)}`}
+            {!isLong && `   ${activeShift.salesCount} sales   ${formatCurrency(activeShift.salesTotal)}`}
           </span>
         </span>
         <button
@@ -282,6 +345,7 @@ export default function ClockBar() {
           <LogOut size={14} aria-hidden="true" />
           Clock out
         </button>
+        {hideButton}
       </div>
 
       <EndShiftModal

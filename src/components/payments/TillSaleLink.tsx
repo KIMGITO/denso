@@ -37,11 +37,22 @@ export default function TillSaleLink({ payment, onDone }: { payment: TillPayment
     return () => { live = false; clearTimeout(t); };
   }, [payment.id, search, showToast]);
 
-  const items = useMemo(() => sales.map((s) => ({
-    id: s.saleId,
-    label: `${s.reference} · ${formatCurrency(s.total)}`,
-    sublabel: [s.customerName || 'Walk-in', when(s.createdAt), s.linked > 0 && `${formatCurrency(s.linked)} already linked`, s.sameAmount && 'same amount'].filter(Boolean).join(' · '),
-  })), [sales]);
+  const items = useMemo(
+    () =>
+      sales.map((s) => ({
+        id: s.saleId,
+        label: `${s.reference}   ${formatCurrency(s.total)}`,
+        sublabel: [
+          s.customerName || 'Walk-in',
+          when(s.createdAt),
+          s.linked > 0 && `${formatCurrency(s.linked)} already linked`,
+          s.sameAmount && 'same amount',
+        ]
+          .filter(Boolean)
+          .join('   '),
+      })),
+    [sales],
+  );
   const chosen = sales.find((s) => s.saleId === saleId);
   const sameAmountCount = sales.filter((s) => s.sameAmount).length;
 
@@ -62,28 +73,73 @@ export default function TillSaleLink({ payment, onDone }: { payment: TillPayment
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-xs font-semibold text-app-text-muted">Paid for a sale already rung up as M-Pesa</span>
-      <TextInput value={search} onChange={(e) => { setSearch(e.target.value); setSaleId(''); }} placeholder="Receipt number, customer or amount" />
-      <SearchableDropdown items={items} selectedValue={saleId} onChange={(id) => { setSaleId(id); setConfirming(false); }}
-        placeholder={loading ? 'Loading sales...' : sales.length ? 'Choose the sale' : 'No M-Pesa sale has room for this amount'} searchPlaceholder="Filter these sales" />
+      <span className="text-xs font-semibold text-app-text-muted">
+        Paid for a sale already rung up as M-Pesa
+      </span>
+      <TextInput
+        value={search}
+        onChange={(e) => {
+          setSearch(e.target.value);
+          setSaleId('');
+        }}
+        placeholder="Receipt number, customer or amount"
+      />
+      <SearchableDropdown
+        items={items}
+        selectedValue={saleId}
+        onChange={(id) => {
+          setSaleId(id);
+          setConfirming(false);
+        }}
+        placeholder={
+          loading
+            ? 'Loading sales...'
+            : sales.length
+            ? 'Choose the sale'
+            : 'No M-Pesa sale has room for this amount'
+        }
+        searchPlaceholder="Filter these sales"
+      />
       {sameAmountCount > 1 && !saleId && (
-        <p className="text-xs text-amber-600">{sameAmountCount} sales need exactly this amount. Check the receipt number with the customer.</p>
+        <p className="text-xs text-amber-600">
+          {sameAmountCount} sales need exactly this amount. Check the receipt
+          number with the customer.
+        </p>
       )}
       {chosen && (
         <p className="text-xs text-app-text-muted tabular-nums">
-          Sale {formatCurrency(chosen.total)} · linked {formatCurrency(chosen.linked)} · left {formatCurrency(chosen.remaining)} · after this {formatCurrency(chosen.remaining - payment.amount)}
+          Sale {formatCurrency(chosen.total)} linked{' '}
+          {formatCurrency(chosen.linked)} left{' '}
+          {formatCurrency(chosen.remaining)} after this{' '}
+          {formatCurrency(chosen.remaining - payment.amount)}
         </p>
       )}
       {confirming && chosen ? (
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" disabled={busy} onClick={() => setConfirming(false)} className="min-h-11 px-3 border border-app-border rounded-xl text-sm font-semibold cursor-pointer">Back</button>
-          <button type="button" disabled={busy} onClick={() => void link()} className="min-h-11 px-3 bg-emerald-600 text-white rounded-xl text-sm font-semibold cursor-pointer disabled:opacity-40">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setConfirming(false)}
+            className="min-h-11 px-3 border border-app-border rounded-xl text-sm font-semibold cursor-pointer"
+          >
+            Back
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void link()}
+            className="min-h-11 px-3 bg-emerald-600 text-white rounded-xl text-sm font-semibold cursor-pointer disabled:opacity-40"
+          >
             Link to {chosen.reference}
           </button>
         </div>
       ) : (
-        <button type="button" disabled={!chosen || busy} onClick={() => setConfirming(true)}
-          className="min-h-11 px-3 border border-app-border rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40">
+        <button
+          type="button"
+          disabled={!chosen || busy}
+          onClick={() => setConfirming(true)}
+          className="min-h-11 px-3 border border-app-border rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
+        >
           <ShoppingCart size={14} /> Link to this sale
         </button>
       )}

@@ -395,7 +395,7 @@ export function CheckoutPage() {
               <a href="/account/profile" className="text-sm font-medium underline">Change</a>
             </div>
             <p className="mt-2 font-medium">{account.name}</p>
-            <p className="text-muted">{displayPhone(account.phone)}{account.email ? ` · ${account.email}` : ''}</p>
+            <p className="text-muted">{displayPhone(account.phone)}{account.email ? `   ${account.email}` : ''}</p>
           </section>
 
           <section className={`${cardClass} space-y-4 p-5`}>
@@ -423,7 +423,7 @@ export function CheckoutPage() {
                       <span>
                         <span className="block font-semibold">{option === 'delivery' ? 'Delivery' : 'Pickup'}</span>
                         <span className="text-sm text-muted">
-                          {option === 'pickup' ? 'Free · we message you when ready' : disabled ? 'Not available right now' : 'Brought to your door'}
+                          {option === 'pickup' ? 'Free   we message you when ready' : disabled ? 'Not available right now' : 'Brought to your door'}
                         </span>
                       </span>
                     </label>
@@ -502,7 +502,7 @@ export function CheckoutPage() {
           <ErrorText>{error}</ErrorText>
           <button type="submit" disabled={busy || belowMinimum || ordersClosed} className="btn btn-accent min-h-12 w-full">
             <ShoppingBag size={18} aria-hidden />
-            {busy ? 'Placing your order…' : `Place order · ${formatPrice(business.currency, total)}`}
+            {busy ? 'Placing your order…' : `Place order   ${formatPrice(business.currency, total)}`}
           </button>
           <p className="flex gap-2 text-sm leading-relaxed text-muted">
             <Lock size={15} className="mt-0.5 shrink-0" aria-hidden />
@@ -560,7 +560,7 @@ function PointsPanel({ rewards, currency, enabled, canUse, maxPoints, value, use
         <input type="checkbox" checked={enabled} onChange={(e) => onToggle(e.target.checked)} className="size-5 shrink-0 accent-[var(--color-ember)]" />
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium">Use my points</span>
-          <span className="block text-xs text-muted">{balance} points, worth {worth} · {perShilling} points = {formatPrice(currency, 1)}</span>
+          <span className="block text-xs text-muted">{balance} points, worth {worth}   {perShilling} points = {formatPrice(currency, 1)}</span>
         </span>
         <Gift size={18} className="shrink-0 text-ember" aria-hidden />
       </label>

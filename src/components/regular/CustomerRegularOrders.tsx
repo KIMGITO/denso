@@ -49,7 +49,7 @@ export default function CustomerRegularOrders({ customer }: { customer: Customer
   };
 
   return (
-    <div className="mt-2 rounded-2xl bg-app-card ring-1 items-center ring-app-border p-3">
+    <div className="-mx-3 mt-3 border-t border-app-border/70 px-3 pt-3 lg:mx-0 lg:mt-2 lg:rounded-2xl lg:border-t-0 lg:p-3 lg:ring-1 lg:ring-app-border">
       <div className="flex items-center gap-2">
         <CalendarClock size={16} className="text-app-text-muted" />
         <h3 className="text-sm font-semibold flex-1">Regular orders</h3>

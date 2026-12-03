@@ -329,8 +329,7 @@ export default function UnclaimedPaymentsView() {
           <StatTile
             label="Oldest open"
             value={ageText(stats.oldest)}
-            className="col-span-2 lg:col-span-1"
-            tone='rose'
+            tone="rose"
           />
         </div>
 
@@ -427,7 +426,7 @@ export default function UnclaimedPaymentsView() {
                             <td className="px-3 py-2 text-xs">
                               {h ? (
                                 <span title={h.reasons.join(', ')}>
-                                  {h.reference} · {formatMoney(h.remaining)} due
+                                  {h.reference}   {formatMoney(h.remaining)} due
                                 </span>
                               ) : (
                                 <span className="text-app-text-muted">
@@ -481,7 +480,7 @@ export default function UnclaimedPaymentsView() {
                             </div>
                           </div>
                           <div className="text-xs text-app-text mt-1 truncate">
-                            {p.payerName || 'Unknown sender'} ·{' '}
+                            {p.payerName || 'Unknown sender'}  {' '}
                             {p.msisdn || 'no phone'}
                           </div>
                           <div className="text-[11px] text-app-text-muted flex flex-wrap gap-x-2">
@@ -675,7 +674,7 @@ function PaymentDetails({
             `owes ${formatMoney(Number(c.debtBalance))}`,
         ]
           .filter(Boolean)
-          .join(' · '),
+          .join('   '),
       })),
     [customers],
   );
@@ -797,13 +796,13 @@ function PaymentDetails({
                           </span>
                         </div>
                         <div className="text-[11px] text-app-text-muted">
-                          {c.customerName || 'Walk-in'} · {when(c.createdAt)} ·
-                          total {formatMoney(c.total)} · paid by till{' '}
+                          {c.customerName || 'Walk-in'}   {when(c.createdAt)}  
+                          total {formatMoney(c.total)}   paid by till{' '}
                           {formatMoney(c.linked)}
                         </div>
                         {c.reasons.length > 0 && (
                           <div className="text-[11px] text-emerald-700 mt-0.5">
-                            {c.reasons.join(' · ')}
+                            {c.reasons.join('   ')}
                           </div>
                         )}
                       </button>
@@ -1100,8 +1099,8 @@ function PaymentDetails({
                         }`}
                       >
                         <span>
-                          {a.saleReference || a.saleId.slice(0, 8)} ·{' '}
-                          {a.allocatedBy} · {when(a.allocatedAt)}
+                          {a.saleReference || a.saleId.slice(0, 8)}  {' '}
+                          {a.allocatedBy}   {when(a.allocatedAt)}
                         </span>
                         <span className="tabular-nums">
                           {formatMoney(a.amount)}
@@ -1147,9 +1146,9 @@ function PaymentDetails({
                               }`}
                         </div>
                         <div className="text-[11px] text-app-text-muted">
-                          {e.staffName || 'System'} · {when(e.createdAt)}
+                          {e.staffName || 'System'}   {when(e.createdAt)}
                           {e.note && e.action !== 'allocated'
-                            ? ` · ${e.note}`
+                            ? `   ${e.note}`
                             : ''}
                         </div>
                       </li>
@@ -1200,8 +1199,8 @@ function ExceptionList({
                 </div>
                 <div className="font-mono text-xs">{x.receiptNumber}</div>
                 <div className="text-[11px] text-app-text-muted">
-                  {x.phone} · {when(x.paidAt)} · meant for sale{' '}
-                  {x.saleReference || 'removed'} · sent by{' '}
+                  {x.phone}   {when(x.paidAt)}   meant for sale{' '}
+                  {x.saleReference || 'removed'}   sent by{' '}
                   {x.requestedBy || 'staff'}
                 </div>
               </div>

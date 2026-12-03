@@ -176,31 +176,61 @@ function YourReports({ businessId, refreshKey }: { businessId: string; refreshKe
 
   return (
     <div className="border-t border-app-border/70 px-3 py-3">
-      <h3 className="text-xs font-semibold text-app-text-muted">Your reports</h3>
+      <h3 className="text-xs font-semibold text-app-text-muted">
+        Your reports
+      </h3>
       {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
       <ul className="mt-2 space-y-2">
         {reports.slice(0, REPORTS_SHOWN).map((r) => (
           <li key={r.id} className="rounded-xl bg-app-bg p-2.5 text-xs">
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-app-text break-words">{r.summary}</p>
+                <p className="text-sm font-medium text-app-text break-words">
+                  {r.summary}
+                </p>
                 <p className="text-app-text-muted">
-                  <span className="font-mono">{r.reference}</span> · {r.reporter} ·{' '}
-                  {new Date(r.createdAt).toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' })}
-                  {r.screen && <> · {SCREEN_BY_ID.get(r.screen as never)?.title ?? r.screen}</>}
+                  <span className="font-mono">{r.reference}</span> {r.reporter}{' '}
+                  {new Date(r.createdAt).toLocaleString('en-KE', {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  })}
+                  {r.screen && (
+                    <>
+                      {' '}
+                      {SCREEN_BY_ID.get(r.screen as never)?.title ?? r.screen}
+                    </>
+                  )}
                 </p>
               </div>
-              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${STATUS_CHIP[r.status] ?? STATUS_CHIP.open}`}>{REPORT_STATUS_LABEL[r.status] ?? r.status}</span>
+              <span
+                className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                  STATUS_CHIP[r.status] ?? STATUS_CHIP.open
+                }`}
+              >
+                {REPORT_STATUS_LABEL[r.status] ?? r.status}
+              </span>
             </div>
-            {r.statusNote && <p className="mt-1 text-app-text">Developer: {r.statusNote}</p>}
+            {r.statusNote && (
+              <p className="mt-1 text-app-text">Developer: {r.statusNote}</p>
+            )}
             {r.notifyStatus !== 'sent' && (
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400">
-                  <Clock size={12} aria-hidden="true" /> Saved, but the developer hasn't been alerted yet
+                  <Clock size={12} aria-hidden="true" /> Saved, but the
+                  developer hasn't been alerted yet
                 </span>
-                <button type="button" onClick={() => void retry(r)} disabled={busy === r.id}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-semibold text-app-text ring-1 ring-app-border hover:bg-app-card cursor-pointer disabled:opacity-50">
-                  <RefreshCw size={12} className={busy === r.id ? 'animate-spin' : ''} aria-hidden="true" /> Send again
+                <button
+                  type="button"
+                  onClick={() => void retry(r)}
+                  disabled={busy === r.id}
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-semibold text-app-text ring-1 ring-app-border hover:bg-app-card cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw
+                    size={12}
+                    className={busy === r.id ? 'animate-spin' : ''}
+                    aria-hidden="true"
+                  />{' '}
+                  Send again
                 </button>
               </div>
             )}

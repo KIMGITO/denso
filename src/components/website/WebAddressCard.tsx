@@ -102,7 +102,7 @@ const words = (map: Record<string, string>, value: string | null) => (value ? ma
 function nextStep(d: OwnAddress): string | null {
   if (d.status === 'active') return null;
   if (d.hostname_status === 'moved') return 'The CNAME record now points somewhere else. Point it back, then check again.';
-  if (d.hostname_status === 'blocked') return 'Cloudflare blocked this address. Contact us.';
+  if (d.hostname_status === 'blocked') return 'This address was blocked. Contact us.';
   if (d.ssl_status && d.ssl_status !== 'active' && d.hostname_status === 'active') return 'The address is found; the certificate (https) is being made. This takes a few minutes.';
   return 'Add the records below at the company you bought the domain from, then press Check now.';
 }
@@ -185,7 +185,7 @@ function AddressRow({ d, target, busy, onCheck, onPrimary, onRemove, onCopy }: {
               <p className="text-xs text-app-text-muted">Add these at the company you bought the domain from. It can take up to a day to start working.</p>
               {apex && target && (
                 <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-app-text">
-                  {d.hostname} is a bare domain. Many domain companies can't add a CNAME record for it. Use one that offers "CNAME flattening", ALIAS or ANAME (Cloudflare DNS does), or use www.{d.hostname} as your home and forward {d.hostname} to it at your domain company.
+                  {d.hostname} is a bare domain. Many domain companies can't add a CNAME record for it. Use one that offers "CNAME flattening", ALIAS or ANAME (many DNS providers do), or use www.{d.hostname} as your home and forward {d.hostname} to it at your domain company.
                 </p>
               )}
               <DnsTable records={d.dns_records} onCopy={onCopy} />

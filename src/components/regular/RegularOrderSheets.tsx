@@ -4,7 +4,9 @@
 import React, { useMemo, useState } from 'react';
 import PaymentCodeField from '../payments/PaymentCodeField';
 import { needsPaymentCode, paymentCodeProblem } from '../../utils/paymentProof';
-import { Check, MessageCircle, Smartphone, Trash2, X } from 'lucide-react';
+import { Check, MessageCircle, Pause, Play, Smartphone, Trash2, X } from 'lucide-react';
+import { PauseSheet, ResumeSheet } from './RegularOrderManage';
+import { kenyaToday } from '../../services/accounting';
 import { FormSheet, Field, fieldClass, primaryBtn, secondaryBtn, dangerBtn } from '../shared/FormSheet';
 import { NumberInput, TextInput } from '../shared/Input';
 import { Segmented } from '../shared/Choice';
@@ -19,7 +21,7 @@ import { newUuid } from '../../utils/idUtils';
 import { toUserMessage } from '../../utils/userError';
 import {
   DAY_NAMES, WEEK_ORDER, EMPTY_WEEK, dayLabel, decideRegularOrder, deliverRegularOrders, qtyText,
-  removeRegularOrder, saveRegularOrder, setRegularOrderDay, weekText, weekTotal,
+  orderState, removeRegularOrder, saveRegularOrder, setRegularOrderDay, weekText, weekTotal,
   type CustomerDay, type DayChangeResult, type DeliverPayment, type Fulfilment, type RegularOrder,
 } from '../../services/regularOrders';
 import { QTY_DECIMALS } from '../../utils/money';
@@ -44,18 +46,18 @@ export function WeekEditor({ value, onChange, unit }: { value: number[]; onChang
   };
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <NumberInput value={fill} onChange={setFill} min={0} decimals={QTY_DECIMALS} placeholder="Amount" className="w-28" size="sm" aria-label="Amount to fill" />
+      <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1">
+        <NumberInput value={fill} onChange={setFill} min={0} decimals={QTY_DECIMALS} placeholder="Amount" className="w-24 shrink-0" size="sm" aria-label="Amount to fill" />
         {PATTERNS.map((p) => (
           <button key={p.id} type="button" disabled={!fill} onClick={() => apply(p.days)}
-            className="px-3 py-1.5 rounded-lg text-xs font-medium ring-1 ring-app-border bg-app-bg hover:bg-app-border/40 disabled:opacity-40 cursor-pointer">
+            className="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium ring-1 ring-app-border bg-app-bg hover:bg-app-border/40 disabled:opacity-40 cursor-pointer">
             {p.label}
           </button>
         ))}
       </div>
-      <div className="grid grid-cols-7 gap-1.5">
+      <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
         {WEEK_ORDER.map((d) => (
-          <label key={d} className="flex flex-col items-center gap-1">
+          <label key={d} className="flex w-14 shrink-0 flex-col items-center gap-1 sm:w-auto sm:flex-1">
             <span className="text-[11px] font-medium text-app-text-muted">{DAY_NAMES[d]}</span>
             <NumberInput
               value={value[d] || null}
@@ -95,6 +97,9 @@ export function RegularOrderSheet({ businessId, customerId, customerName, defaul
   const [endsOn, setEndsOn] = useState(order?.endsOn ?? '');
   const [everyWeeks, setEveryWeeks] = useState(String(order?.everyWeeks ?? 1));
   const [busy, setBusy] = useState(false);
+  const [manage, setManage] = useState<'pause' | 'resume' | null>(null);
+  const today = kenyaToday();
+  const paused = !!order && ['paused', 'paused_until'].includes(orderState(order, today));
   const product = products.find((p) => p.id === productId);
   const unit = product?.unit ?? order?.unit ?? '';
   const price = product?.price ?? order?.price ?? 0;
@@ -136,22 +141,35 @@ export function RegularOrderSheet({ businessId, customerId, customerName, defaul
     }
   };
 
+  if (manage && order) {
+    const Sheet = manage === 'pause' ? PauseSheet : ResumeSheet;
+    return <Sheet businessId={businessId} orders={[order]} today={today} onClose={() => setManage(null)} onDone={() => { onSaved(); onClose(); }} />;
+  }
+
   return (
     <FormSheet
       title={order ? `${order.productName} for ${customerName}` : `Regular order for ${customerName}`}
       subtitle={fromCustomer ? 'Asked for by the customer. Saving confirms it.' : 'How much on each day of the week'}
       onClose={onClose}
       footer={<>
-        {order && !locked && <button className={`${secondaryBtn} mr-auto text-red-600`} onClick={remove} disabled={busy}><Trash2 size={15} /> Remove</button>}
         <button className={secondaryBtn} onClick={onClose}>Cancel</button>
         <button className={primaryBtn} onClick={save} disabled={busy || locked}>{fromCustomer ? 'Confirm' : 'Save'}</button>
       </>}
     >
+      {order && !locked && (
+        <div className="flex items-center gap-2 rounded-xl bg-app-bg p-2">
+          <p className="min-w-0 flex-1 truncate pl-1 text-sm">{fromCustomer ? 'Waiting for you' : paused ? 'Paused' : 'Running'}</p>
+          {!fromCustomer && (paused
+            ? <button type="button" className={secondaryBtn} onClick={() => setManage('resume')} disabled={busy}><Play size={15} /> Resume</button>
+            : <button type="button" className={secondaryBtn} onClick={() => setManage('pause')} disabled={busy}><Pause size={15} /> Pause</button>)}
+          <button type="button" className={`${secondaryBtn} text-red-600`} onClick={remove} disabled={busy} aria-label="Remove"><Trash2 size={15} /><span className="hidden sm:inline"> Remove</span></button>
+        </div>
+      )}
       {locked && <p className="rounded-xl bg-amber-500/10 p-3 text-sm">The customer asked for this. The owner or a manager confirms it.</p>}
       {(!order || !fromCustomer) && (
         <Field label="Product">
           <SearchableDropdown
-            items={products.map((p) => ({ id: p.id, label: p.name, sublabel: `${formatCurrency(p.price)}${p.unit ? ` / ${p.unit}` : ''} · ${qtyText(p.stock)} in stock` }))}
+            items={products.map((p) => ({ id: p.id, label: p.name, sublabel: `${formatCurrency(p.price)}${p.unit ? ` / ${p.unit}` : ''}   ${qtyText(p.stock)} in stock` }))}
             selectedValue={productId} onChange={setProductId} placeholder="Choose a product" searchPlaceholder="Search products"
           />
         </Field>
@@ -163,7 +181,7 @@ export function RegularOrderSheet({ businessId, customerId, customerName, defaul
         <p className="text-xs text-app-text-muted">About {formatCurrency(weekTotal(dayQty) * price)} a week at today's price.</p>
       )}
       <Field label="How often">
-        <Segmented<string> options={[{ id: '1', label: 'Every week' }, { id: '2', label: 'Every 2 weeks' }, { id: '3', label: '3 weeks' }, { id: '4', label: '4 weeks' }]}
+        <Segmented<string> options={[{ id: '1', label: 'Weekly' }, { id: '2', label: '2 weeks' }, { id: '3', label: '3 weeks' }, { id: '4', label: '4 weeks' }]}
           value={everyWeeks} onChange={setEveryWeeks} size="sm" ariaLabel="How often" />
       </Field>
       <Segmented<Fulfilment> options={[{ id: 'delivery', label: 'We deliver' }, { id: 'pickup', label: 'They collect' }]} value={fulfilment} onChange={setFulfilment} size="sm" ariaLabel="Delivery or pickup" />
@@ -172,12 +190,11 @@ export function RegularOrderSheet({ businessId, customerId, customerName, defaul
       )}
       <Field label="Delivery instructions (optional)"><TextInput value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="e.g. leave with the guard" /></Field>
       {!fromCustomer && (
-        <div className="grid gap-3 grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2">
           <Field label="First day"><TextInput type="date" value={startsOn} onChange={(e) => setStartsOn(e.target.value)} /></Field>
           <Field label="Last day (optional)"><TextInput type="date" value={endsOn} min={startsOn || undefined} onChange={(e) => setEndsOn(e.target.value)} /></Field>
         </div>
       )}
-      {order && !fromCustomer && <p className="text-xs text-app-text-muted">To stop deliveries for a while, use Pause on the order. Changes are kept in its history.</p>}
     </FormSheet>
   );
 }
@@ -228,7 +245,7 @@ export function DeliverSheet({ businessId, day, today, entry, onClose, onDone }:
   return (
     <FormSheet
       title={`Delivered to ${entry.name}`}
-      subtitle={`${dayLabel(day, today)} · recorded as one sale`}
+      subtitle={`${dayLabel(day, today)}   recorded as one sale`}
       onClose={onClose}
       footer={<>
         <button className={secondaryBtn} onClick={onClose}>Cancel</button>
@@ -327,7 +344,7 @@ export function DaySheet({ businessId, day, today, entry, onClose, onDone }: {
 
   return (
     <FormSheet
-      title={`${entry.name} · ${dayLabel(day, today)}`}
+      title={`${entry.name}   ${dayLabel(day, today)}`}
       subtitle="This day only. The usual week stays the same."
       onClose={onClose}
       footer={<>

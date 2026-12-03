@@ -510,115 +510,129 @@ export default function BusinessManagementView({ section = "business" }: { secti
         <div>
           <h2 className="text-sm font-semibold font-display text-app-text flex items-center gap-1.5">
             {isMoney ? (
-              <><Wallet size={16} className="text-amber-500" /> Payments &amp; Expenses</>
+              <>
+                <Wallet size={16} className="text-amber-500" /> Payments &amp;
+                Expenses
+              </>
             ) : (
-              <><Building size={16} className="text-amber-500" /> Business & branches</>
+              <>
+                <Building size={16} className="text-amber-500" /> Business &
+                branches
+              </>
             )}
           </h2>
           <p className="text-[11px] text-app-text-muted mt-0.5 font-medium leading-normal">
             {isMoney
-              ? "Record money coming in and going out, and handle M-Pesa payments."
-              : "Branches, contact details, logo and colours."}
+              ? 'Record money coming in and going out, and handle M-Pesa payments.'
+              : 'Branches, contact details, logo and colours.'}
           </p>
         </div>
       </div>
-
-     
 
       {/* The company's plan: limits, use and what is locked */}
       {!isMoney && <PlanUsageCard />}
 
       {/* The Owner lets platform support into this branch for a while */}
-      {!isMoney && isOwner && activeBusinessId && <SupportAccessCard businessId={activeBusinessId} />}
-      {!isMoney && isOwner && activeBusinessId && <ModulesSupportCard businessId={activeBusinessId} />}
+      {!isMoney && isOwner && activeBusinessId && (
+        <SupportAccessCard businessId={activeBusinessId} />
+      )}
+      {!isMoney && isOwner && activeBusinessId && (
+        <ModulesSupportCard businessId={activeBusinessId} />
+      )}
 
       {/* Branch Badge Tabs - Visible only on large screens (xl and above) */}
       {!isMoney && (
-      <div className="hidden md:flex items-stretch gap-3 overflow-x-auto pb-2 pt-1 -mx-1 px-1 min-h-[130px]">
-        {businesses.map((biz) => {
-          const isActive = biz.id === activeBusinessId && !isCreating;
-          return (
-            <button
-              key={biz.id}
-              data-search-id={`biz-${biz.id}`}
-              type="button"
-              onClick={() => {
-                setIsCreating(false);
-                setActiveBusinessId(biz.id);
-                markBranchChosen(biz.id);
-              }}
-              className={`relative shrink-0 w-[230px] rounded-2xl border text-left overflow-hidden transition-all cursor-pointer group ${
-                isActive
-                  ? 'border-amber-500 ring-1 ring-amber-500/30 shadow-md'
-                  : 'border-app-border hover:border-amber-500/40 hover:shadow-sm'
-              }`}
-              style={{ minHeight: '110px' }}
-            >
-              {/* Cover Image / Badge Header */}
-              <div className="h-[52px] w-full bg-amber-500/70 relative overflow-hidden">
-                {biz.coverImageUrl && (
+        <div className="hidden md:flex items-stretch gap-3 overflow-x-auto pb-2 pt-1 -mx-1 px-1 min-h-[130px]">
+          {businesses.map((biz) => {
+            const isActive = biz.id === activeBusinessId && !isCreating;
+            return (
+              <button
+                key={biz.id}
+                data-search-id={`biz-${biz.id}`}
+                type="button"
+                onClick={() => {
+                  setIsCreating(false);
+                  setActiveBusinessId(biz.id);
+                  markBranchChosen(biz.id);
+                }}
+                className={`relative shrink-0 w-[230px] rounded-2xl border text-left overflow-hidden transition-all cursor-pointer group ${
+                  isActive
+                    ? 'border-amber-500 ring-1 ring-amber-500/30 shadow-md'
+                    : 'border-app-border hover:border-amber-500/40 hover:shadow-sm'
+                }`}
+                style={{ minHeight: '110px' }}
+              >
+                {/* Cover Image / Badge Header */}
+                <div className="h-[52px] w-full bg-amber-500/70 relative overflow-hidden">
+                  {biz.coverImageUrl && (
+                    <img
+                      src={biz.coverImageUrl}
+                      alt=""
+                      className="absolute inset-0 w-full h-full object-cover opacity-80"
+                      referrerPolicy="no-referrer"
+                    />
+                  )}
+                  <div className="absolute inset-0 bg-slate-950/25" />
+                  {/* Logo overlapping cover */}
                   <img
-                    src={biz.coverImageUrl}
-                    alt=""
-                    className="absolute inset-0 w-full h-full object-cover opacity-80"
+                    src={
+                      biz.logoUrl ||
+                      "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%23f59e0b'%3E%3Crect width='100' height='100' rx='20'/%3E%3Cpath d='M30,70 L50,30 L70,70 Z' fill='%230f172a'/%3E%3C/svg%3E"
+                    }
+                    alt={biz.name}
+                    className="absolute -bottom-3 left-3 w-10 h-10 rounded-xl border-2 border-app-card object-cover shadow-md"
                     referrerPolicy="no-referrer"
                   />
-                )}
-                <div className="absolute inset-0 bg-slate-950/25" />
-                {/* Logo overlapping cover */}
-                <img
-                  src={
-                    biz.logoUrl ||
-                    "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%23f59e0b'%3E%3Crect width='100' height='100' rx='20'/%3E%3Cpath d='M30,70 L50,30 L70,70 Z' fill='%230f172a'/%3E%3C/svg%3E"
-                  }
-                  alt={biz.name}
-                  className="absolute -bottom-3 left-3 w-10 h-10 rounded-xl border-2 border-app-card object-cover shadow-md"
-                  referrerPolicy="no-referrer"
-                />
-                {isActive && (
-                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-emerald-400/30" />
-                )}
-              </div>
+                  {isActive && (
+                    <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-emerald-400/30" />
+                  )}
+                </div>
 
-              {/* Badge Info */}
-              <div className="pt-5 pb-2 px-3 bg-app-card">
-                <h4 className="text-[10px] font-semibold text-app-text truncate">
-                  {titleCase(biz.name)}
-                </h4>
-                <p className="text-[11px] text-app-text-muted font-bold truncate mt-0.5">
-                  {biz.businessType || 'Retail'}
-                </p>
-                {biz.address && (
-                  <span className="text-[11px] text-app-text-muted truncate flex items-center gap-0.5 mt-1">
-                    <MapPin size={7} /> {biz.address}
-                  </span>
-                )}
-              </div>
-            </button>
-          );
-        })}
-        {/* Add New Branch Quick Button */}
-        {businesses.length < 5 && hasRolePermission(currentEmployee?.role || 'Guest', 'settings.view') && (
-          <button
-            type="button"
-            onClick={startCreatingBranch}
-            data-shortcut="new"
-            className={`shrink-0 w-[180px] rounded-2xl border-2 border-dashed text-left transition-all cursor-pointer flex flex-col items-center justify-center gap-1 min-h-[110px] ${
-              isCreating
-                ? 'border-amber-500 text-amber-500 bg-amber-500/5'
-                : 'border-app-border text-app-text-muted hover:border-amber-500/50 hover:text-amber-500'
-            }`}
-          >
-            <Plus size={18} />
-            <span className="text-[11px] font-semibold">Add Branch</span>
-          </button>
-        )}
-      </div>
+                {/* Badge Info */}
+                <div className="pt-5 pb-2 px-3 bg-app-card">
+                  <h4 className="text-[10px] font-semibold text-app-text truncate">
+                    {titleCase(biz.name)}
+                  </h4>
+                  <p className="text-[11px] text-app-text-muted font-bold truncate mt-0.5">
+                    {biz.businessType || 'Retail'}
+                  </p>
+                  {biz.address && (
+                    <span className="text-[11px] text-app-text-muted truncate flex items-center gap-0.5 mt-1">
+                      <MapPin size={7} /> {biz.address}
+                    </span>
+                  )}
+                </div>
+              </button>
+            );
+          })}
+          {/* Add New Branch Quick Button */}
+          {businesses.length < 5 &&
+            hasRolePermission(
+              currentEmployee?.role || 'Guest',
+              'settings.view',
+            ) && (
+              <button
+                type="button"
+                onClick={startCreatingBranch}
+                data-shortcut="new"
+                className={`shrink-0 w-[180px] rounded-2xl border-2 border-dashed text-left transition-all cursor-pointer flex flex-col items-center justify-center gap-1 min-h-[110px] ${
+                  isCreating
+                    ? 'border-amber-500 text-amber-500 bg-amber-500/5'
+                    : 'border-app-border text-app-text-muted hover:border-amber-500/50 hover:text-amber-500'
+                }`}
+              >
+                <Plus size={18} />
+                <span className="text-[11px] font-semibold">Add Branch</span>
+              </button>
+            )}
+        </div>
       )}
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Left Column: Businesses & Branches */}
-        <div className={`xl:hidden flex flex-col gap-4 ${isMoney ? "hidden" : ""}`}>
+        <div
+          className={`xl:hidden flex flex-col gap-4 ${isMoney ? 'hidden' : ''}`}
+        >
           <div className="bg-app-card border border-app-border rounded-2xl p-4 shadow-sm space-y-3">
             <div className="flex items-center justify-between border-b border-app-border/40 pb-2">
               <span className="text-[10px] text-app-text-muted font-bold">
@@ -639,7 +653,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
                     onClick={() => {
                       setIsCreating(false);
                       setActiveBusinessId(biz.id);
-                markBranchChosen(biz.id);
+                      markBranchChosen(biz.id);
                     }}
                     className={`p-3 rounded-xl border transition-all flex flex-col gap-1.5 cursor-pointer ${
                       isActive
@@ -739,20 +753,20 @@ export default function BusinessManagementView({ section = "business" }: { secti
                   />
                 </div>
 
-                 {/* Type of business */}
-                 <div className="flex flex-col gap-1">
-                   <label className="text-[10px] text-app-text-muted font-bold">
-                     Type of business
-                   </label>
-                   <input
-                     type="text"
-                     placeholder="e.g. Shop, Butchery"
-                     value={newBizType}
-                     onChange={(e) => setNewBizType(e.target.value)}
-                     maxLength={60}
-                     className="bg-app-bg text-app-text border border-app-border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500"
-                   />
-                 </div>
+                {/* Type of business */}
+                <div className="flex flex-col gap-1">
+                  <label className="text-[10px] text-app-text-muted font-bold">
+                    Type of business
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Shop, Butchery"
+                    value={newBizType}
+                    onChange={(e) => setNewBizType(e.target.value)}
+                    maxLength={60}
+                    className="bg-app-bg text-app-text border border-app-border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500"
+                  />
+                </div>
 
                 {/* Country */}
                 <div className="flex flex-col gap-1">
@@ -865,16 +879,27 @@ export default function BusinessManagementView({ section = "business" }: { secti
             </form>
           ) : activeBiz ? (
             <div className="space-y-5 min-w-0">
-              {isMoney && (hasRolePermission(role, "payments.view") || hasRolePermission(role, "expenses.view")) && <AreaAdvisor area="money" />}
+              {isMoney &&
+                (hasRolePermission(role, 'payments.view') ||
+                  hasRolePermission(role, 'expenses.view')) && (
+                  <AreaAdvisor area="money" />
+                )}
               {isMoney && moneyTabs.length > 1 && (
                 <Tabs<typeof activeSubTab>
-                  tabs={moneyTabs.map(({ id, label, icon, shortcut }) => ({ id, label, icon, shortcut }))}
+                  tabs={moneyTabs.map(({ id, label, icon, shortcut }) => ({
+                    id,
+                    label,
+                    icon,
+                    shortcut,
+                  }))}
                   activeTab={activeSubTab}
                   onChange={setActiveSubTab}
                 />
               )}
               {isMoney && moneyTabs.length === 0 && (
-                <p className="text-sm text-app-text-muted">Your role doesn't include payments or expenses.</p>
+                <p className="text-sm text-app-text-muted">
+                  Your role doesn't include payments or expenses.
+                </p>
               )}
 
               {!isMoney && activeSubTab === 'details' && (
@@ -917,20 +942,20 @@ export default function BusinessManagementView({ section = "business" }: { secti
                           )}
                         </div>
 
-                         {/* Business Type */}
-                         <div className="flex flex-col gap-1">
-                           <label className="text-[10px] text-app-text-muted font-bold">
-                             Type of business
-                           </label>
-                           <input
-                             type="text"
-                             placeholder="e.g. Shop, Butchery"
-                             value={businessType}
-                             onChange={(e) => setBusinessType(e.target.value)}
-                             maxLength={60}
-                             className="bg-app-bg text-app-text border border-app-border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500"
-                           />
-                         </div>
+                        {/* Business Type */}
+                        <div className="flex flex-col gap-1">
+                          <label className="text-[10px] text-app-text-muted font-bold">
+                            Type of business
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="e.g. Shop, Butchery"
+                            value={businessType}
+                            onChange={(e) => setBusinessType(e.target.value)}
+                            maxLength={60}
+                            className="bg-app-bg text-app-text border border-app-border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500"
+                          />
+                        </div>
 
                         {/* Description */}
                         <div className="flex flex-col gap-1 md:col-span-2">
@@ -1024,9 +1049,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
                     <div className="bg-app-card border border-app-border rounded-2xl p-5 shadow-sm space-y-4">
                       <div className="flex items-center gap-2 border-b border-app-border/40 pb-2">
                         <Briefcase size={14} className="text-amber-500" />
-                        <h3 className="text-xs font-bold text-app-text">
-                          VAT
-                        </h3>
+                        <h3 className="text-xs font-bold text-app-text">VAT</h3>
                       </div>
 
                       <div className="flex flex-col gap-3">
@@ -1039,8 +1062,8 @@ export default function BusinessManagementView({ section = "business" }: { secti
                               {kraConnected
                                 ? 'Added to every sale and quote.'
                                 : kraStatus === undefined
-                                  ? 'Checking KRA eTIMS…'
-                                  : 'Needs KRA eTIMS.'}
+                                ? 'Checking KRA eTIMS…'
+                                : 'Needs KRA eTIMS.'}
                             </span>
                           </div>
                           <Switch
@@ -1061,10 +1084,12 @@ export default function BusinessManagementView({ section = "business" }: { secti
                               disabled={!kraConnected}
                               value={taxPercentage}
                               onChange={(v) => {
-                                const val = (v ?? NaN);
+                                const val = v ?? NaN;
                                 setTaxPercentage(isNaN(val) ? 0 : val);
                               }}
-                              size="sm" className="w-[120px]" inputClassName="font-bold"
+                              size="sm"
+                              className="w-[120px]"
+                              inputClassName="font-bold"
                               placeholder="16"
                               max={100}
                               min={0}
@@ -1173,9 +1198,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
                           size={14}
                           className="text-amber-500 shrink-0 mt-0.5"
                         />
-                        <span>
-                          Changes show on every device once you save.
-                        </span>
+                        <span>Changes show on every device once you save.</span>
                       </div>
 
                       <button
@@ -1197,20 +1220,21 @@ export default function BusinessManagementView({ section = "business" }: { secti
 
               {isMoney && activeSubTab === 'expenses' && <ExpensesPanel />}
 
-              {isMoney && activeSubTab === 'mpesa' && (
-                <MpesaPaymentsPanel />
-              )}
+              {isMoney && activeSubTab === 'mpesa' && <MpesaPaymentsPanel />}
 
               {isMoney && activeSubTab === 'cards' && <CardPaymentsPanel />}
 
               {isMoney && activeSubTab === 'airtel' && <AirtelPaymentsPanel />}
 
-
               <CardChargeSheet
                 open={chargingCard}
                 amount={Number(payAmount) || 0}
                 purpose="payment"
-                customer={payType === 'customer' ? localCustomers.find((c) => c.id === payCustomerId) ?? null : null}
+                customer={
+                  payType === 'customer'
+                    ? localCustomers.find((c) => c.id === payCustomerId) ?? null
+                    : null
+                }
                 payerName={paySenderName.trim() || undefined}
                 description={payDescription.trim() || undefined}
                 onPaid={onCardCharged}
@@ -1219,7 +1243,8 @@ export default function BusinessManagementView({ section = "business" }: { secti
 
               {isMoney && activeSubTab === 'payments' && (
                 <div className="space-y-4 animate-in fade-in duration-200">
-                  {(hasRolePermission(role, "payments.mpesa") || hasRolePermission(role, "payments.verify")) && (
+                  {(hasRolePermission(role, 'payments.mpesa') ||
+                    hasRolePermission(role, 'payments.verify')) && (
                     <TillInbox customers={localCustomers} canAssign />
                   )}
                   {/* Money balances by method */}
@@ -1227,7 +1252,10 @@ export default function BusinessManagementView({ section = "business" }: { secti
                     {localMoneyAssets.length === 0 && (
                       <>
                         {MONEY_METHODS.map((m) => (
-                          <div key={m} className="bg-app-card border border-app-border rounded-2xl p-3.5 flex flex-col gap-1.5">
+                          <div
+                            key={m}
+                            className="bg-app-card border border-app-border rounded-2xl p-3.5 flex flex-col gap-1.5"
+                          >
                             <div className="flex items-center gap-2">
                               {METHOD_ICONS[m]}
                               <span className="text-[11px] font-semibold text-app-text-muted">
@@ -1244,24 +1272,38 @@ export default function BusinessManagementView({ section = "business" }: { secti
                         ))}
                       </>
                     )}
-                    {[...localMoneyAssets].sort((x, y) => MONEY_METHODS.indexOf(x.method) - MONEY_METHODS.indexOf(y.method)).map((asset) => (
-                      <div key={asset.id || asset.method} className="bg-app-card border border-app-border rounded-2xl p-3.5 flex flex-col gap-1.5">
-                        <div className="flex items-center gap-2">
-                          {METHOD_ICONS[asset.method as MoneyMethod] ?? <Wallet size={14} className="text-slate-500" />}
-                          <span className="text-[11px] font-semibold text-app-text-muted">
-                            {asset.method}
+                    {[...localMoneyAssets]
+                      .sort(
+                        (x, y) =>
+                          MONEY_METHODS.indexOf(x.method) -
+                          MONEY_METHODS.indexOf(y.method),
+                      )
+                      .map((asset) => (
+                        <div
+                          key={asset.id || asset.method}
+                          className="bg-app-card border border-app-border rounded-2xl p-3.5 flex flex-col gap-1.5"
+                        >
+                          <div className="flex items-center gap-2">
+                            {METHOD_ICONS[asset.method as MoneyMethod] ?? (
+                              <Wallet size={14} className="text-slate-500" />
+                            )}
+                            <span className="text-[11px] font-semibold text-app-text-muted">
+                              {asset.method}
+                            </span>
+                          </div>
+                          <span className="text-sm font-semibold font-mono text-emerald-500">
+                            {formatCurrency(Number(asset.balance || 0))}
                           </span>
+                          {asset.lastPaymentAt && (
+                            <span className="text-[11px] text-app-text-muted font-semibold">
+                              Last:{' '}
+                              {new Date(
+                                asset.lastPaymentAt,
+                              ).toLocaleDateString()}
+                            </span>
+                          )}
                         </div>
-                        <span className="text-sm font-semibold font-mono text-emerald-500">
-                          {formatCurrency(Number(asset.balance || 0))}
-                        </span>
-                        {asset.lastPaymentAt && (
-                          <span className="text-[11px] text-app-text-muted font-semibold">
-                            Last: {new Date(asset.lastPaymentAt).toLocaleDateString()}
-                          </span>
-                        )}
-                      </div>
-                    ))}
+                      ))}
                   </div>
 
                   <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -1278,315 +1320,425 @@ export default function BusinessManagementView({ section = "business" }: { secti
                           className="flex items-center gap-2.5 text-left cursor-pointer"
                         >
                           <div className="w-9 h-9 rounded-xl bg-amber-500/10 flex items-center justify-center shrink-0">
-                            <CircleDollarSign size={16} className="text-amber-500" />
+                            <CircleDollarSign
+                              size={16}
+                              className="text-amber-500"
+                            />
                           </div>
                           <div className="flex-1 min-w-0">
                             <h3 className="text-base font-semibold text-app-text">
                               Record a payment
                             </h3>
                             <p className="text-xs text-app-text-muted">
-                              Cash, M-Pesa till, card or bank, from a customer or walk-in
+                              Cash, M-Pesa till, card or bank, from a customer
+                              or walk-in
                             </p>
                           </div>
-                          <ChevronDown size={18} className={`text-app-text-muted transition ${payFormOpen ? 'rotate-180' : ''}`} />
+                          <ChevronDown
+                            size={18}
+                            className={`text-app-text-muted transition ${
+                              payFormOpen ? 'rotate-180' : ''
+                            }`}
+                          />
                         </button>
-                        {payFormOpen && (<>
-
-                        {/* Payment Type Toggle */}
-                        <div className="grid grid-cols-2 gap-1.5 bg-app-bg/60 border border-app-border rounded-xl p-1">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPayType('customer');
-                              setPaySenderName("");
-                            }}
-                            className={`py-2 rounded-lg text-[11px] font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                              payType === 'customer'
-                                ? 'bg-amber-500 text-slate-950 shadow-sm'
-                                : 'text-app-text-muted hover:text-app-text'
-                            }`}
-                          >
-                            <UserIcon size={12} />
-                            Customer
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPayType('walk-in');
-                              setPayCustomerId("");
-                            }}
-                            className={`py-2 rounded-lg text-[11px] font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                              payType === 'walk-in'
-                                ? 'bg-amber-500 text-slate-950 shadow-sm'
-                                : 'text-app-text-muted hover:text-app-text'
-                            }`}
-                          >
-                            <Store size={12} />
-                            Walk-in
-                          </button>
-                        </div>
-
-                        {/* Customer selector (only for customer type) */}
-                        {payType === 'customer' && (
-                          <div className="flex flex-col gap-1.5">
-                            <label className="text-[10px] text-app-text-muted font-bold">
-                              Customer Account *
-                            </label>
-                            <SearchableDropdown
-                              items={localCustomers.map((c) => ({
-                                id: c.id,
-                                label: c.name,
-                                sublabel: [c.accountNumber && `Acc ${c.accountNumber}`, c.phone, Number(c.debtBalance || 0) > 0 && `owes ${formatCurrency(Number(c.debtBalance))}`, Number(c.walletBalance || 0) > 0 && `wallet ${formatCurrency(Number(c.walletBalance))}`].filter(Boolean).join(' · '),
-                              }))}
-                              selectedValue={payCustomerId}
-                              onChange={(id) => {
-                                const c = localCustomers.find((x) => x.id === id);
-                                setPayCustomerId(id);
-                                setPaySenderName(c?.name || "");
-                                setPaySenderPhone(c?.phone || "");
-                              }}
-                              placeholder="Choose the customer"
-                              searchPlaceholder="Name, phone or account number"
-                            />
-                            {payCustomerId && (
-                              <div className="flex items-center gap-1.5 bg-emerald-500/5 border border-emerald-500/20 rounded-lg px-2.5 py-1.5">
-                                <CheckCircle2 size={12} className="text-emerald-500 shrink-0" />
-                                <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold truncate">
-                                  The payment goes to this customer's account
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                        )}
-
-                        {/* Amount */}
-                        <div className="flex flex-col gap-1.5">
-                          <label className="text-[10px] text-app-text-muted font-bold">
-                            Amount Received (KSh) *
-                          </label>
-                          <div className="relative">
-                            <span className="absolute left-3 top-2.5 text-[11px] font-semibold text-app-text-muted">
-                              KSh
-                            </span>
-                            <NumberInput
-                              required
-                              min={0.01}
-                              placeholder="0.00"
-                              value={payAmount}
-                              onChange={(v) => setExpPayAmount((v == null ? '' : String(v)))}
-                              className="w-full" inputClassName="font-mono"
-                            />
-                          </div>
-                        </div>
-
-                        {/* Payment Method - Modern Cards */}
-                        <div className="flex flex-col gap-1.5">
-                          <div className="flex items-center justify-between">
-                            <label className="text-[10px] text-app-text-muted font-bold">
-                              Payment Method *
-                            </label>
-                           
-                          </div>
-                          {payMethodDisplay === 'modern' ? (
-                            <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="Payment method">
-                              {payMethods.map((m) => (
-                                <button
-                                  type="button"
-                                  key={m}
-                                  role="radio"
-                                  aria-checked={payMethod === m}
-                                  onClick={() => setPayMethod(m)}
-                                  className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-left transition cursor-pointer ${
-                                    payMethod === m
-                                      ? 'border-amber-500 bg-amber-500/5'
-                                      : 'border-app-border bg-app-bg/40 hover:border-amber-500/30'
-                                  }`}
-                                >
-                                  {METHOD_ICONS[m]}
-                                  <span className={`text-[10px] font-semibold ${payMethod === m ? 'text-amber-500' : 'text-app-text'}`}>
-                                    {methodLabel(m)}
-                                  </span>
-                                </button>
-                              ))}
+                        {payFormOpen && (
+                          <>
+                            {/* Payment Type Toggle */}
+                            <div className="grid grid-cols-2 gap-1.5 bg-app-bg/60 border border-app-border rounded-xl p-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPayType('customer');
+                                  setPaySenderName('');
+                                }}
+                                className={`py-2 rounded-lg text-[11px] font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                                  payType === 'customer'
+                                    ? 'bg-amber-500 text-slate-950 shadow-sm'
+                                    : 'text-app-text-muted hover:text-app-text'
+                                }`}
+                              >
+                                <UserIcon size={12} />
+                                Customer
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPayType('walk-in');
+                                  setPayCustomerId('');
+                                }}
+                                className={`py-2 rounded-lg text-[11px] font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                                  payType === 'walk-in'
+                                    ? 'bg-amber-500 text-slate-950 shadow-sm'
+                                    : 'text-app-text-muted hover:text-app-text'
+                                }`}
+                              >
+                                <Store size={12} />
+                                Walk-in
+                              </button>
                             </div>
-                          ) : (
-                            <SearchableDropdown
-                              items={payMethods.map((m) => ({ id: m, label: m === 'Bank' ? 'Bank transfer' : methodLabel(m) }))}
-                              selectedValue={payMethod}
-                              onChange={(val) => setPayMethod(val as MoneyMethod)}
-                              placeholder="Select method..."
-                            />
-                          )}
-                          {payMethod === 'Card' && (
-                            <div className="rounded-xl border border-blue-500/30 bg-blue-500/5 p-2.5 space-y-2">
-                              <p className="text-[10px] text-app-text-muted">
-                                Card machine: type the approval code. Or charge the card now.
-                              </p>
-                              {hasRolePermission(role, "payments.card") && (
-                                <button
-                                  type="button"
-                                  onClick={startCardCharge}
-                                  className="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-                                >
-                                  <CreditCard size={13} /> Charge card{Number(payAmount) > 0 ? ` ${formatCurrency(Number(payAmount))}` : ''}
-                                </button>
-                              )}
-                            </div>
-                          )}
-                        </div>
 
-                        {/* Sender Name */}
-                        <div className="flex flex-col gap-1.5">
-                          <label className="text-[10px] text-app-text-muted font-bold">
-                            {payType === 'customer' ? 'Payer Name' : 'Customer / Payer Name *'}
-                          </label>
-                          <div className="relative">
-                            <UserIcon size={13} className="absolute left-3 top-3 text-app-text-muted pointer-events-none" />
-                            <input
-                              type="text"
-                              required
-                              placeholder={payType === 'customer' ? 'Auto-filled from customer' : 'e.g. James Karuri'}
-                              value={paySenderName}
-                              onChange={(e) => setPaySenderName(e.target.value)}
-                              className="w-full bg-app-bg text-app-text border border-app-border rounded-xl pl-8 pr-3 py-2 text-xs focus:outline-none focus:border-amber-500 font-bold"
-                            />
-                          </div>
-                        </div>
-
-                        {/* Sender Phone */}
-                        <div className="flex flex-col gap-1.5">
-                          <label className="text-[10px] text-app-text-muted font-bold">
-                            Phone (Optional)
-                          </label>
-                          <input
-                            type="tel"
-                            placeholder="e.g. +254712345678"
-                            value={paySenderPhone}
-                            onChange={(e) => setPaySenderPhone(e.target.value)}
-                            className="bg-app-bg text-app-text border border-app-border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500 font-bold"
-                          />
-                        </div>
-
-                        {/* Reference + Status + Date grid */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                          <div className="flex flex-col gap-1.5 sm:col-span-2">
-                            <label className="text-[10px] text-app-text-muted font-bold">
-                              {referenceHint(payMethod)?.label ?? 'Reference (optional)'}{payMethod !== 'Cash' ? ' *' : ''}
-                            </label>
-                            <input
-                              type="text"
-                              required={payMethod !== 'Cash'}
-                              placeholder={referenceHint(payMethod)?.placeholder ?? 'Receipt number, if any'}
-                              value={payRef}
-                              onChange={(e) => setPayRef(e.target.value)}
-                              className="bg-app-bg text-app-text border border-app-border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500 font-mono font-bold"
-                            />
-                          </div>
-
-                          <div className="flex flex-col gap-1.5">
-                            <label className="text-[10px] text-app-text-muted font-bold">
-                              Status
-                            </label>
-                            <SearchableDropdown
-                              items={[
-                                { id: 'Success', label: 'Success' },
-                                { id: 'Pending', label: 'Pending' },
-                                { id: 'Failed', label: 'Failed' },
-                              ]}
-                              selectedValue={payStatus}
-                              onChange={(val) => setPayStatus(val as any)}
-                              placeholder="Status..."
-                            />
-                          </div>
-
-                          <div className="flex flex-col gap-1.5">
-                            <label className="text-[10px] text-app-text-muted font-bold">
-                              Date
-                            </label>
-                            <input
-                              type="date"
-                              required
-                              value={payDate}
-                              onChange={(e) => setPayDate(e.target.value)}
-                              className="bg-app-bg text-app-text border border-app-border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500 font-mono font-bold"
-                            />
-                          </div>
-                        </div>
-
-                        {/* Description */}
-                        <div className="flex flex-col gap-1.5">
-                          <label className="text-[10px] text-app-text-muted font-bold">
-                            Notes / Description
-                          </label>
-                          <textarea
-                            rows={2}
-                            placeholder={payType === 'walk-in' ? 'e.g. Walk-in customer, fuel refund' : 'e.g. August order settlement'}
-                            value={payDescription}
-                            onChange={(e) => setPayDescription(e.target.value)}
-                            className="bg-app-bg text-app-text border border-app-border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500 font-medium"
-                          />
-                        </div>
-
-                        {/* Info Banner */}
-                        {payCustomerId && localCustomers.find(c => c.id === payCustomerId) && (
-                          <div className="bg-app-bg/50 border border-app-border rounded-xl p-3 space-y-1.5">
-                            <div className="flex items-center gap-1.5">
-                              <ShieldCheck size={12} className="text-amber-500 shrink-0" />
-                              <span className="text-[11px] font-semibold text-app-text-muted">
-                                Where the money goes
-                              </span>
-                            </div>
-                            {(() => {
-                              const cust = localCustomers.find(c => c.id === payCustomerId)!;
-                              const debt = Number(cust.debtBalance || 0);
-                              const wallet = Number(cust.walletBalance || 0);
-                              const amt = Number(payAmount) || 0;
-                              const debtApplied = Math.min(debt, amt);
-                              const walletApplied = amt > debt ? amt - debt : 0;
-                              return (
-                                <div className="space-y-1">
-                                  <div className="flex items-center justify-between text-[11px]">
-                                    <span className="text-app-text-muted font-semibold">Outstanding Debt</span>
-                                    <span className={`font-semibold font-mono ${debt > 0 ? 'text-red-500' : 'text-emerald-500'}`}>
-                                      {formatCurrency(debt)}
+                            {/* Customer selector (only for customer type) */}
+                            {payType === 'customer' && (
+                              <div className="flex flex-col gap-1.5">
+                                <label className="text-[10px] text-app-text-muted font-bold">
+                                  Customer Account *
+                                </label>
+                                <SearchableDropdown
+                                  items={localCustomers.map((c) => ({
+                                    id: c.id,
+                                    label: c.name,
+                                    sublabel: [
+                                      c.accountNumber &&
+                                        `Acc ${c.accountNumber}`,
+                                      c.phone,
+                                      Number(c.debtBalance || 0) > 0 &&
+                                        `owes ${formatCurrency(
+                                          Number(c.debtBalance),
+                                        )}`,
+                                      Number(c.walletBalance || 0) > 0 &&
+                                        `wallet ${formatCurrency(
+                                          Number(c.walletBalance),
+                                        )}`,
+                                    ]
+                                      .filter(Boolean)
+                                      .join('   '),
+                                  }))}
+                                  selectedValue={payCustomerId}
+                                  onChange={(id) => {
+                                    const c = localCustomers.find(
+                                      (x) => x.id === id,
+                                    );
+                                    setPayCustomerId(id);
+                                    setPaySenderName(c?.name || '');
+                                    setPaySenderPhone(c?.phone || '');
+                                  }}
+                                  placeholder="Choose the customer"
+                                  searchPlaceholder="Name, phone or account number"
+                                />
+                                {payCustomerId && (
+                                  <div className="flex items-center gap-1.5 bg-emerald-500/5 border border-emerald-500/20 rounded-lg px-2.5 py-1.5">
+                                    <CheckCircle2
+                                      size={12}
+                                      className="text-emerald-500 shrink-0"
+                                    />
+                                    <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold truncate">
+                                      The payment goes to this customer's
+                                      account
                                     </span>
                                   </div>
-                                  {amt > 0 && (
-                                    <>
-                                      <div className="flex items-center justify-between text-[11px]">
-                                        <span className="text-app-text-muted font-semibold">→ Applied to debt</span>
-                                        <span className="font-semibold font-mono text-red-500">-{formatCurrency(debtApplied)}</span>
-                                      </div>
-                                      <div className="flex items-center justify-between text-[11px]">
-                                        <span className="text-app-text-muted font-semibold">→ Credited to wallet</span>
-                                        <span className="font-semibold font-mono text-emerald-500">+{formatCurrency(walletApplied)}</span>
-                                      </div>
-                                    </>
+                                )}
+                              </div>
+                            )}
+
+                            {/* Amount */}
+                            <div className="flex flex-col gap-1.5">
+                              <label className="text-[10px] text-app-text-muted font-bold">
+                                Amount Received (KSh) *
+                              </label>
+                              <div className="relative">
+                                <span className="absolute left-3 top-2.5 text-[11px] font-semibold text-app-text-muted">
+                                  KSh
+                                </span>
+                                <NumberInput
+                                  required
+                                  min={0.01}
+                                  placeholder="0.00"
+                                  value={payAmount}
+                                  onChange={(v) =>
+                                    setExpPayAmount(v == null ? '' : String(v))
+                                  }
+                                  className="w-full"
+                                  inputClassName="font-mono"
+                                />
+                              </div>
+                            </div>
+
+                            {/* Payment Method - Modern Cards */}
+                            <div className="flex flex-col gap-1.5">
+                              <div className="flex items-center justify-between">
+                                <label className="text-[10px] text-app-text-muted font-bold">
+                                  Payment Method *
+                                </label>
+                              </div>
+                              {payMethodDisplay === 'modern' ? (
+                                <div
+                                  className="grid grid-cols-2 gap-1.5"
+                                  role="radiogroup"
+                                  aria-label="Payment method"
+                                >
+                                  {payMethods.map((m) => (
+                                    <button
+                                      type="button"
+                                      key={m}
+                                      role="radio"
+                                      aria-checked={payMethod === m}
+                                      onClick={() => setPayMethod(m)}
+                                      className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-left transition cursor-pointer ${
+                                        payMethod === m
+                                          ? 'border-amber-500 bg-amber-500/5'
+                                          : 'border-app-border bg-app-bg/40 hover:border-amber-500/30'
+                                      }`}
+                                    >
+                                      {METHOD_ICONS[m]}
+                                      <span
+                                        className={`text-[10px] font-semibold ${
+                                          payMethod === m
+                                            ? 'text-amber-500'
+                                            : 'text-app-text'
+                                        }`}
+                                      >
+                                        {methodLabel(m)}
+                                      </span>
+                                    </button>
+                                  ))}
+                                </div>
+                              ) : (
+                                <SearchableDropdown
+                                  items={payMethods.map((m) => ({
+                                    id: m,
+                                    label:
+                                      m === 'Bank'
+                                        ? 'Bank transfer'
+                                        : methodLabel(m),
+                                  }))}
+                                  selectedValue={payMethod}
+                                  onChange={(val) =>
+                                    setPayMethod(val as MoneyMethod)
+                                  }
+                                  placeholder="Select method..."
+                                />
+                              )}
+                              {payMethod === 'Card' && (
+                                <div className="rounded-xl border border-blue-500/30 bg-blue-500/5 p-2.5 space-y-2">
+                                  <p className="text-[10px] text-app-text-muted">
+                                    Card machine: type the approval code. Or
+                                    charge the card now.
+                                  </p>
+                                  {hasRolePermission(role, 'payments.card') && (
+                                    <button
+                                      type="button"
+                                      onClick={startCardCharge}
+                                      className="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                                    >
+                                      <CreditCard size={13} /> Charge card
+                                      {Number(payAmount) > 0
+                                        ? ` ${formatCurrency(
+                                            Number(payAmount),
+                                          )}`
+                                        : ''}
+                                    </button>
                                   )}
                                 </div>
-                              );
-                            })()}
-                          </div>
-                        )}
+                              )}
+                            </div>
 
-                        <button
-                          type="submit"
-                          disabled={paymentSubmitting}
-                          className="w-full py-3 bg-amber-500 hover:bg-amber-600 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-semibold rounded-xl transition flex items-center justify-center gap-2 cursor-pointer shadow-md text-xs"
-                        >
-                          {paymentSubmitting ? (
-                            <>
-                              <RefreshCw size={14} className="animate-spin" />
-                              <span>Recording...</span>
-                            </>
-                          ) : (
-                            <>
-                              <CircleDollarSign size={14} />
-                              <span>Record Payment</span>
-                            </>
-                          )}
-                        </button>
-                        </>)}
+                            {/* Sender Name */}
+                            <div className="flex flex-col gap-1.5">
+                              <label className="text-[10px] text-app-text-muted font-bold">
+                                {payType === 'customer'
+                                  ? 'Payer Name'
+                                  : 'Customer / Payer Name *'}
+                              </label>
+                              <div className="relative">
+                                <UserIcon
+                                  size={13}
+                                  className="absolute left-3 top-3 text-app-text-muted pointer-events-none"
+                                />
+                                <input
+                                  type="text"
+                                  required
+                                  placeholder={
+                                    payType === 'customer'
+                                      ? 'Auto-filled from customer'
+                                      : 'e.g. James Karuri'
+                                  }
+                                  value={paySenderName}
+                                  onChange={(e) =>
+                                    setPaySenderName(e.target.value)
+                                  }
+                                  className="w-full bg-app-bg text-app-text border border-app-border rounded-xl pl-8 pr-3 py-2 text-xs focus:outline-none focus:border-amber-500 font-bold"
+                                />
+                              </div>
+                            </div>
+
+                            {/* Sender Phone */}
+                            <div className="flex flex-col gap-1.5">
+                              <label className="text-[10px] text-app-text-muted font-bold">
+                                Phone (Optional)
+                              </label>
+                              <input
+                                type="tel"
+                                placeholder="e.g. +254712345678"
+                                value={paySenderPhone}
+                                onChange={(e) =>
+                                  setPaySenderPhone(e.target.value)
+                                }
+                                className="bg-app-bg text-app-text border border-app-border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500 font-bold"
+                              />
+                            </div>
+
+                            {/* Reference + Status + Date grid */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              <div className="flex flex-col gap-1.5 sm:col-span-2">
+                                <label className="text-[10px] text-app-text-muted font-bold">
+                                  {referenceHint(payMethod)?.label ??
+                                    'Reference (optional)'}
+                                  {payMethod !== 'Cash' ? ' *' : ''}
+                                </label>
+                                <input
+                                  type="text"
+                                  required={payMethod !== 'Cash'}
+                                  placeholder={
+                                    referenceHint(payMethod)?.placeholder ??
+                                    'Receipt number, if any'
+                                  }
+                                  value={payRef}
+                                  onChange={(e) => setPayRef(e.target.value)}
+                                  className="bg-app-bg text-app-text border border-app-border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500 font-mono font-bold"
+                                />
+                              </div>
+
+                              <div className="flex flex-col gap-1.5">
+                                <label className="text-[10px] text-app-text-muted font-bold">
+                                  Status
+                                </label>
+                                <SearchableDropdown
+                                  items={[
+                                    { id: 'Success', label: 'Success' },
+                                    { id: 'Pending', label: 'Pending' },
+                                    { id: 'Failed', label: 'Failed' },
+                                  ]}
+                                  selectedValue={payStatus}
+                                  onChange={(val) => setPayStatus(val as any)}
+                                  placeholder="Status..."
+                                />
+                              </div>
+
+                              <div className="flex flex-col gap-1.5">
+                                <label className="text-[10px] text-app-text-muted font-bold">
+                                  Date
+                                </label>
+                                <input
+                                  type="date"
+                                  required
+                                  value={payDate}
+                                  onChange={(e) => setPayDate(e.target.value)}
+                                  className="bg-app-bg text-app-text border border-app-border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500 font-mono font-bold"
+                                />
+                              </div>
+                            </div>
+
+                            {/* Description */}
+                            <div className="flex flex-col gap-1.5">
+                              <label className="text-[10px] text-app-text-muted font-bold">
+                                Notes / Description
+                              </label>
+                              <textarea
+                                rows={2}
+                                placeholder={
+                                  payType === 'walk-in'
+                                    ? 'e.g. Walk-in customer, fuel refund'
+                                    : 'e.g. August order settlement'
+                                }
+                                value={payDescription}
+                                onChange={(e) =>
+                                  setPayDescription(e.target.value)
+                                }
+                                className="bg-app-bg text-app-text border border-app-border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500 font-medium"
+                              />
+                            </div>
+
+                            {/* Info Banner */}
+                            {payCustomerId &&
+                              localCustomers.find(
+                                (c) => c.id === payCustomerId,
+                              ) && (
+                                <div className="bg-app-bg/50 border border-app-border rounded-xl p-3 space-y-1.5">
+                                  <div className="flex items-center gap-1.5">
+                                    <ShieldCheck
+                                      size={12}
+                                      className="text-amber-500 shrink-0"
+                                    />
+                                    <span className="text-[11px] font-semibold text-app-text-muted">
+                                      Where the money goes
+                                    </span>
+                                  </div>
+                                  {(() => {
+                                    const cust = localCustomers.find(
+                                      (c) => c.id === payCustomerId,
+                                    )!;
+                                    const debt = Number(cust.debtBalance || 0);
+                                    const wallet = Number(
+                                      cust.walletBalance || 0,
+                                    );
+                                    const amt = Number(payAmount) || 0;
+                                    const debtApplied = Math.min(debt, amt);
+                                    const walletApplied =
+                                      amt > debt ? amt - debt : 0;
+                                    return (
+                                      <div className="space-y-1">
+                                        <div className="flex items-center justify-between text-[11px]">
+                                          <span className="text-app-text-muted font-semibold">
+                                            Outstanding Debt
+                                          </span>
+                                          <span
+                                            className={`font-semibold font-mono ${
+                                              debt > 0
+                                                ? 'text-red-500'
+                                                : 'text-emerald-500'
+                                            }`}
+                                          >
+                                            {formatCurrency(debt)}
+                                          </span>
+                                        </div>
+                                        {amt > 0 && (
+                                          <>
+                                            <div className="flex items-center justify-between text-[11px]">
+                                              <span className="text-app-text-muted font-semibold">
+                                                → Applied to debt
+                                              </span>
+                                              <span className="font-semibold font-mono text-red-500">
+                                                -{formatCurrency(debtApplied)}
+                                              </span>
+                                            </div>
+                                            <div className="flex items-center justify-between text-[11px]">
+                                              <span className="text-app-text-muted font-semibold">
+                                                → Credited to wallet
+                                              </span>
+                                              <span className="font-semibold font-mono text-emerald-500">
+                                                +{formatCurrency(walletApplied)}
+                                              </span>
+                                            </div>
+                                          </>
+                                        )}
+                                      </div>
+                                    );
+                                  })()}
+                                </div>
+                              )}
+
+                            <button
+                              type="submit"
+                              disabled={paymentSubmitting}
+                              className="w-full py-3 bg-amber-500 hover:bg-amber-600 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-semibold rounded-xl transition flex items-center justify-center gap-2 cursor-pointer shadow-md text-xs"
+                            >
+                              {paymentSubmitting ? (
+                                <>
+                                  <RefreshCw
+                                    size={14}
+                                    className="animate-spin"
+                                  />
+                                  <span>Recording...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <CircleDollarSign size={14} />
+                                  <span>Record Payment</span>
+                                </>
+                              )}
+                            </button>
+                          </>
+                        )}
                       </div>
                     </form>
 

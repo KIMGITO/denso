@@ -1,7 +1,7 @@
 // The frame around every email: a thin accent rule, the sender's logo and name on the left, the
 // content, then the small print outside the card. Platform emails (account, security, invitations,
 // subscription) carry the platform's name and amber; business emails carry the business's logo,
-// name and colour, with "Sent with <platform>" only when its plan shows it.
+// name and colour, with "Powered by <platform>" always.
 import { type Block, blockHtml, blockText, inline, plain } from "./blocks.ts";
 import { esc } from "./format.ts";
 import { type Accent, FONT, PALETTE } from "./theme.ts";
@@ -14,7 +14,7 @@ export interface Brand {
   logo?: string;
   contacts: ReadonlyArray<string>;
   footerNote?: string;
-  /** "Sent with Denso" under business emails, when the plan shows it. */
+  /** "Powered by Denso" under every business email. */
   poweredBy?: string;
   supportEmail?: string;
   termsUrl?: string;

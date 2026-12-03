@@ -132,7 +132,7 @@
 <title>rel</title>
 <path fill="#fef3c7" stroke="#b45309" d="M652,-185C652,-185 527,-185 527,-185 521,-185 515,-179 515,-173 515,-173 515,-159 515,-159 515,-153 521,-147 527,-147 527,-147 652,-147 652,-147 658,-147 664,-153 664,-159 664,-159 664,-173 664,-173 664,-179 658,-185 652,-185"/>
 <text text-anchor="middle" x="589.5" y="-173.8" font-family="Arial" font-size="9.00">release</text>
-<text text-anchor="middle" x="589.5" y="-163.8" font-family="Arial" font-size="9.00">tag · latest.json · GitHub Release</text>
+<text text-anchor="middle" x="589.5" y="-163.8" font-family="Arial" font-size="9.00">tag   latest.json   GitHub Release</text>
 <text text-anchor="middle" x="589.5" y="-153.8" font-family="Arial" font-size="9.00">verify&#45;update&#45;manifest</text>
 </g>
 <!-- db&#45;&gt;rel -->

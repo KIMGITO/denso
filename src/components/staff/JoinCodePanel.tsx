@@ -359,7 +359,7 @@ export default function JoinCodePanel({ businessId }: { businessId: string }) {
                   {r.name}
                 </span>
                 <span className="text-app-text-muted break-all">
-                  {[r.email, r.phone].filter(Boolean).join(' · ')}
+                  {[r.email, r.phone].filter(Boolean).join('   ')}
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-2">

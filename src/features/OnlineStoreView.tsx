@@ -250,7 +250,7 @@ function OrdersTab({ businessId }: { businessId: string }) {
               )}
               <p className="mt-1 text-xs text-app-text-muted">{formatWhen(order.created_at)}</p>
               <p className="mt-2 text-sm text-app-text">
-                {order.customer_name} · <a className="underline" href={`tel:${order.customer_phone}`}>{order.customer_phone}</a>
+                {order.customer_name}   <a className="underline" href={`tel:${order.customer_phone}`}>{order.customer_phone}</a>
               </p>
               <ul className="mt-2 text-sm text-app-text">
                 {order.online_order_items.map((item) => (
@@ -263,9 +263,9 @@ function OrdersTab({ businessId }: { businessId: string }) {
               {order.notes && <p className="mt-1 text-sm text-app-text-muted">Note: {order.notes}</p>}
               <p className="mt-2 text-sm font-bold text-app-text">
                 {formatCurrency(Number(order.total))}
-                {order.mpesa_receipt && <span className="font-normal text-app-text-muted"> · M-Pesa {order.mpesa_receipt}</span>}
-                {order.payment_method === 'Card' && order.payment_reference && <span className="font-normal text-app-text-muted"> · Card {order.payment_reference}</span>}
-                {order.payment_method === 'Airtel Money' && order.payment_reference && <span className="font-normal text-app-text-muted"> · Airtel Money {order.payment_reference}</span>}
+                {order.mpesa_receipt && <span className="font-normal text-app-text-muted">   M-Pesa {order.mpesa_receipt}</span>}
+                {order.payment_method === 'Card' && order.payment_reference && <span className="font-normal text-app-text-muted">   Card {order.payment_reference}</span>}
+                {order.payment_method === 'Airtel Money' && order.payment_reference && <span className="font-normal text-app-text-muted">   Airtel Money {order.payment_reference}</span>}
               </p>
               {order.needs_attention && (
                 <div className="mt-3 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-600">
@@ -424,7 +424,7 @@ function MessagesTab({ businessId }: { businessId: string }) {
                   {m.body}
                 </p>
                 <span className="mt-0.5 text-[11px] text-app-text-muted">
-                  {m.sender === 'system' ? 'Automatic' : m.sender === 'staff' ? m.staff_name : thread.name} · {formatWhen(m.created_at)}
+                  {m.sender === 'system' ? 'Automatic' : m.sender === 'staff' ? m.staff_name : thread.name}   {formatWhen(m.created_at)}
                 </span>
               </div>
             ))}
@@ -912,7 +912,7 @@ function ReviewsTab({ businessId }: { businessId: string }) {
                   {item.display_name}
                   {item.verified && <span className="ml-2 rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-600">Verified buyer</span>}
                 </span>
-                <span className="text-xs text-app-text-muted">{item.products?.name ?? 'Shop review'} · {formatWhen(item.created_at)}</span>
+                <span className="text-xs text-app-text-muted">{item.products?.name ?? 'Shop review'}   {formatWhen(item.created_at)}</span>
               </div>
               <p className="mt-1 flex" aria-label={`${item.rating} out of 5 stars`}>
                 {[1, 2, 3, 4, 5].map((n) => (

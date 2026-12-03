@@ -116,7 +116,7 @@ export function TrackPage() {
                       <a href={`/account/orders/${order.id}`} className="card flex flex-wrap items-center justify-between gap-3 p-4 transition hover:border-ink">
                         <span>
                           <span className="block font-semibold">Order #{order.order_number}</span>
-                          <span className="text-sm text-muted">{formatDate(order.created_at)} · {formatPrice(business.currency, order.total)} · {order.fulfilment === 'delivery' ? 'Delivery' : 'Pickup'}</span>
+                          <span className="text-sm text-muted">{formatDate(order.created_at)}   {formatPrice(business.currency, order.total)}   {order.fulfilment === 'delivery' ? 'Delivery' : 'Pickup'}</span>
                         </span>
                         <StatusBadge status={order.status} />
                       </a>
@@ -253,9 +253,9 @@ export function OrderConfirmedPage({ orderId }: { orderId: string }) {
         <h1 className="display-lg mt-4">{paid ? 'Thank You for Your Order!' : 'Your Order Is Waiting for Payment'}</h1>
         <p className="mt-3 text-lg text-muted">
           Order <strong className="text-ink">#{order.order_number}</strong>
-          {order.mpesa_receipt && <> · M-Pesa receipt <strong className="text-ink">{order.mpesa_receipt}</strong></>}
-          {order.payment_method === 'Card' && order.payment_reference && <> · Paid by card, reference <strong className="text-ink">{order.payment_reference}</strong></>}
-          {order.payment_method === 'Airtel Money' && order.payment_reference && <> · Airtel Money reference <strong className="text-ink">{order.payment_reference}</strong></>}
+          {order.mpesa_receipt && <>   M-Pesa receipt <strong className="text-ink">{order.mpesa_receipt}</strong></>}
+          {order.payment_method === 'Card' && order.payment_reference && <>   Paid by card, reference <strong className="text-ink">{order.payment_reference}</strong></>}
+          {order.payment_method === 'Airtel Money' && order.payment_reference && <>   Airtel Money reference <strong className="text-ink">{order.payment_reference}</strong></>}
         </p>
         {!paid && <a href={`/account/orders/${order.id}`} className={`${primaryButton} mt-5`}>Pay now</a>}
       </div>
@@ -285,7 +285,7 @@ export function OrderConfirmedPage({ orderId }: { orderId: string }) {
         <ul className="mt-3 divide-y divide-line">
           {order.online_order_items.map((item) => (
             <li key={item.id} className="flex justify-between gap-3 py-3">
-              <span>{item.product_name} <span className="text-muted">· {formatQuantity(item.quantity, item.unit)}</span></span>
+              <span>{item.product_name} <span className="text-muted">  {formatQuantity(item.quantity, item.unit)}</span></span>
               <span className="font-medium">{formatPrice(business.currency, item.line_total)}</span>
             </li>
           ))}

@@ -37,7 +37,7 @@
 <title>app</title>
 <path fill="#f8fafc" stroke="#475569" stroke-width="1.1" d="M372,-324C372,-324 221,-324 221,-324 215,-324 209,-318 209,-312 209,-312 209,-300 209,-300 209,-294 215,-288 221,-288 221,-288 372,-288 372,-288 378,-288 384,-294 384,-300 384,-300 384,-312 384,-312 384,-318 378,-324 372,-324"/>
 <text text-anchor="middle" x="296.5" y="-309" font-family="Arial" font-size="10.00">Staff app</text>
-<text text-anchor="middle" x="296.5" y="-298" font-family="Arial" font-size="10.00">Android · Windows · Linux · browser</text>
+<text text-anchor="middle" x="296.5" y="-298" font-family="Arial" font-size="10.00">Android   Windows   Linux   browser</text>
 </g>
 <!-- staff&#45;&gt;app -->
 <g id="edge1" class="edge">
@@ -91,15 +91,15 @@
 <title>backend</title>
 <path fill="#fef3c7" stroke="#b45309" stroke-width="1.1" d="M679,-384.5C679,-384.5 527,-384.5 527,-384.5 521,-384.5 515,-378.5 515,-372.5 515,-372.5 515,-355.5 515,-355.5 515,-349.5 521,-343.5 527,-343.5 527,-343.5 679,-343.5 679,-343.5 685,-343.5 691,-349.5 691,-355.5 691,-355.5 691,-372.5 691,-372.5 691,-378.5 685,-384.5 679,-384.5"/>
 <text text-anchor="middle" x="603" y="-372.5" font-family="Arial" font-size="10.00">Supabase backend</text>
-<text text-anchor="middle" x="603" y="-361.5" font-family="Arial" font-size="10.00">PostgreSQL · Auth · Storage ·</text>
-<text text-anchor="middle" x="603" y="-350.5" font-family="Arial" font-size="10.00">Realtime · Edge Functions · pg_cron</text>
+<text text-anchor="middle" x="603" y="-361.5" font-family="Arial" font-size="10.00">PostgreSQL   Auth   Storage  </text>
+<text text-anchor="middle" x="603" y="-350.5" font-family="Arial" font-size="10.00">Realtime   Edge Functions   pg_cron</text>
 </g>
 <!-- app&#45;&gt;backend -->
 <g id="edge4" class="edge">
 <title>app&#45;&gt;backend</title>
 <path fill="none" stroke="#64748b" d="M384.32,-322.44C415.17,-328.28 450.13,-334.92 482,-341 490.39,-342.6 499.1,-344.26 507.83,-345.93"/>
 <polygon fill="#64748b" stroke="#64748b" points="507.5,-348.36 514.83,-347.27 508.42,-343.55 507.5,-348.36"/>
-<text text-anchor="middle" x="449.5" y="-352.2" font-family="Arial" font-size="8.50">HTTPS · JWT</text>
+<text text-anchor="middle" x="449.5" y="-352.2" font-family="Arial" font-size="8.50">HTTPS   JWT</text>
 <text text-anchor="middle" x="449.5" y="-343.2" font-family="Arial" font-size="8.50">supabase&#45;js</text>
 </g>
 <!-- site&#45;&gt;backend -->
@@ -107,7 +107,7 @@
 <title>site&#45;&gt;backend</title>
 <path fill="none" stroke="#64748b" d="M344.74,-366.53C388.07,-366.11 453.51,-365.46 507.55,-364.93"/>
 <polygon fill="#64748b" stroke="#64748b" points="507.78,-367.38 514.75,-364.86 507.73,-362.48 507.78,-367.38"/>
-<text text-anchor="middle" x="449.5" y="-376.2" font-family="Arial" font-size="8.50">HTTPS · JWT</text>
+<text text-anchor="middle" x="449.5" y="-376.2" font-family="Arial" font-size="8.50">HTTPS   JWT</text>
 <text text-anchor="middle" x="449.5" y="-367.2" font-family="Arial" font-size="8.50">supabase&#45;js</text>
 </g>
 <!-- daraja -->
@@ -183,7 +183,7 @@
 <g id="node14" class="node">
 <title>msg</title>
 <path fill="#f8fafc" stroke="#475569" stroke-width="1.1" d="M969,-607C969,-607 883,-607 883,-607 877,-607 871,-601 871,-595 871,-595 871,-583 871,-583 871,-577 877,-571 883,-571 883,-571 969,-571 969,-571 975,-571 981,-577 981,-583 981,-583 981,-595 981,-595 981,-601 975,-607 969,-607"/>
-<text text-anchor="middle" x="926" y="-592" font-family="Arial" font-size="10.00">Twilio SMS ·</text>
+<text text-anchor="middle" x="926" y="-592" font-family="Arial" font-size="10.00">Twilio SMS  </text>
 <text text-anchor="middle" x="926" y="-581" font-family="Arial" font-size="10.00">WhatsApp Cloud API</text>
 </g>
 <!-- backend&#45;&gt;msg -->

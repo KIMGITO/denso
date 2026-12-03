@@ -194,7 +194,7 @@ async function notifyReport(admin: ReturnType<typeof adminClient>, reportId: str
   }
   const level = SEVERITY[r.severity] ?? SEVERITY.broken;
   const result = await sendAlertResult({
-    text: `${level.icon} <b>Problem report ${htmlEscape(r.reference)}</b> · ${level.label}\n<i>${htmlEscape(r.summary)}</i>`,
+    text: `${level.icon} <b>Problem report ${htmlEscape(r.reference)}</b>   ${level.label}\n<i>${htmlEscape(r.summary)}</i>`,
     fields: [
       ["Business", await businessName(admin, r.business_id)],
       ["Reported by", r.reporter ?? "Unknown"],

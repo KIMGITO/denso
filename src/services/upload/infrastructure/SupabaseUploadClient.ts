@@ -124,7 +124,7 @@ export class SupabaseUploadClient implements UploadClient {
       console.error('Supabase Storage Upload Failure:', err);
 
       let friendlyError =
-        err.message || 'Failed to upload to Supabase Storage.';
+        err.message || 'Could not upload the file.';
       const supabaseUrl =
         localStorage.getItem('kkm_supabase_url') ||
         'https://your-project.supabase.co';

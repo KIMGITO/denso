@@ -312,7 +312,7 @@ export default function StockTransfersView() {
             <div className="rounded-xl bg-app-bg p-3">
               <p className="text-[11px] text-app-text-muted">Pending</p>
               <p className="text-lg font-bold text-app-text tabular-nums">
-                {outgoing.length} <span className="text-xs font-medium text-app-text-muted">· {ksh(onTheWayValue)}</span>
+                {outgoing.length} <span className="text-xs font-medium text-app-text-muted">  {ksh(onTheWayValue)}</span>
               </p>
             </div>
           </div>
@@ -379,11 +379,11 @@ export default function StockTransfersView() {
                           <span className="break-words">{t.toName}</span>
                         </p>
                         <p className="text-[11px] text-app-text-muted mt-0.5 break-words">
-                          {t.reference} · {when(shownAt(t))} · {t.items.length} {t.items.length === 1 ? 'product' : 'products'}
-                          {value > 0 && t.status !== 'requested' ? ` · ${ksh(value)}` : ''}
+                          {t.reference}   {when(shownAt(t))}   {t.items.length} {t.items.length === 1 ? 'product' : 'products'}
+                          {value > 0 && t.status !== 'requested' ? `   ${ksh(value)}` : ''}
                         </p>
                         {hasShort(t) && short > 0 && (
-                          <p className="text-[11px] text-red-600 dark:text-red-400 mt-0.5">Arrived short · {ksh(short)} at cost still to settle</p>
+                          <p className="text-[11px] text-red-600 dark:text-red-400 mt-0.5">Arrived short   {ksh(short)} at cost still to settle</p>
                         )}
                       </div>
                       <span className={`shrink-0 px-2 py-1 rounded-full text-[11px] font-medium ${hasShort(t) ? 'bg-red-500/12 text-red-700 dark:text-red-300' : STATUS[t.status].cls}`}>
@@ -606,8 +606,8 @@ function PickSheet({
                         {r.product && (
                           <p className="text-[11px] text-app-text-muted">
                             {(r.product as any).theirs
-                              ? `${qty(r.product.stock || 0)} ${r.product.unit} at ${otherName} · new here, added when it arrives`
-                              : `${qty(r.product.stock || 0)} ${r.product.unit} here${sending ? ` · cost ${ksh(r.product.cost || 0)} each` : ''}`}
+                              ? `${qty(r.product.stock || 0)} ${r.product.unit} at ${otherName}   new here, added when it arrives`
+                              : `${qty(r.product.stock || 0)} ${r.product.unit} here${sending ? `   cost ${ksh(r.product.cost || 0)} each` : ''}`}
                           </p>
                         )}
                       </div>
@@ -686,7 +686,7 @@ function PickSheet({
             {rows.length > 0 && (
               <p className="text-xs text-app-text-muted">
                 {sending
-                  ? `${rows.length} ${rows.length === 1 ? 'product' : 'products'} · ${ksh(total)} at cost. Comes off ${branchName}'s stock now;${otherName ? ` added to ${otherName}` : ' added at the other branch'} when they confirm what arrived.`
+                  ? `${rows.length} ${rows.length === 1 ? 'product' : 'products'}   ${ksh(total)} at cost. Comes off ${branchName}'s stock now;${otherName ? ` added to ${otherName}` : ' added at the other branch'} when they confirm what arrived.`
                   : `${rows.length} ${rows.length === 1 ? 'product' : 'products'}. ${otherName || 'The other branch'} sends what it can; you confirm what arrives.`}
               </p>
             )}
@@ -875,7 +875,7 @@ function DetailSheet({
                 {t.fromName} <ArrowRight size={14} className="text-app-text-muted" /> {t.toName}
               </h3>
               <p className="text-xs text-app-text-muted">
-                {t.reference} · <span className={`px-1.5 py-0.5 rounded-full ${STATUS[t.status].cls}`}>{rowLabel(t)}</span>
+                {t.reference}   <span className={`px-1.5 py-0.5 rounded-full ${STATUS[t.status].cls}`}>{rowLabel(t)}</span>
               </p>
             </div>
             <button onClick={onClose} aria-label="Close" className="p-1.5 rounded-lg text-app-text-muted hover:bg-app-bg cursor-pointer">
@@ -894,13 +894,13 @@ function DetailSheet({
               {(t.status === 'in_transit' || t.status === 'received') && (
                 <>
                   <dt>Sent</dt>
-                  <dd className="text-app-text">{when(t.sentAt)} by {t.sentBy}{t.approvedBy ? ` · approved by ${t.approvedBy}` : ''}</dd>
+                  <dd className="text-app-text">{when(t.sentAt)} by {t.sentBy}{t.approvedBy ? `   approved by ${t.approvedBy}` : ''}</dd>
                 </>
               )}
               {(t.status === 'draft' || t.status === 'awaiting_approval') && t.sentBy && (
                 <>
                   <dt>{t.status === 'draft' ? 'Drafted' : 'Sent by'}</dt>
-                  <dd className="text-app-text">{when(t.createdAt)} · {t.sentBy}</dd>
+                  <dd className="text-app-text">{when(t.createdAt)}   {t.sentBy}</dd>
                 </>
               )}
               {t.note && (
@@ -984,20 +984,20 @@ function DetailSheet({
                         <p className="text-[11px] text-app-text-muted">
                           {t.status === 'requested'
                             ? `Asked for ${qty(i.quantityRequested ?? i.quantitySent)} ${i.unit}`
-                            : `${t.status === 'draft' || t.status === 'awaiting_approval' ? 'To send' : 'Sent'} ${qty(i.quantitySent)} ${i.unit}${i.unitCost > 0 ? ` · cost ${ksh(i.unitCost)} each` : ''}`}
-                          {i.quantityRequested !== null && t.status !== 'requested' && i.quantityRequested !== i.quantitySent && ` · asked ${qty(i.quantityRequested)}`}
-                          {i.quantityReceived !== null && ` · received ${qty(i.quantityReceived)}`}
+                            : `${t.status === 'draft' || t.status === 'awaiting_approval' ? 'To send' : 'Sent'} ${qty(i.quantitySent)} ${i.unit}${i.unitCost > 0 ? `   cost ${ksh(i.unitCost)} each` : ''}`}
+                          {i.quantityRequested !== null && t.status !== 'requested' && i.quantityRequested !== i.quantitySent && `   asked ${qty(i.quantityRequested)}`}
+                          {i.quantityReceived !== null && `   received ${qty(i.quantityReceived)}`}
                         </p>
                         {(i.quantityLate > 0 || i.quantityFound > 0 || i.quantityWrittenOff > 0) && (
                           <p className="text-[11px] text-app-text-muted">
                             {[i.quantityLate > 0 && `${qty(i.quantityLate)} arrived late`, i.quantityFound > 0 && `${qty(i.quantityFound)} found at ${t.fromName}`, i.quantityWrittenOff > 0 && `${qty(i.quantityWrittenOff)} written off`]
                               .filter(Boolean)
-                              .join(' · ')}
+                              .join('   ')}
                           </p>
                         )}
                         {i.stillShort > 0 && (
                           <p className="text-[11px] text-red-600 dark:text-red-400">
-                            {qty(i.stillShort)} {i.unit} still short · {ksh(i.stillShort * i.unitCost)}
+                            {qty(i.stillShort)} {i.unit} still short   {ksh(i.stillShort * i.unitCost)}
                           </p>
                         )}
                         {mode === 'receive' && !here && <p className="text-[11px] text-app-text-muted">New here: it will be added to this branch's products.</p>}
@@ -1084,8 +1084,8 @@ function DetailSheet({
           <div className="border-t border-app-border px-4 pt-3 pb-[calc(1rem+var(--inset-bottom,0px))] space-y-2">
             {t.status !== 'requested' && (
               <p className="text-xs text-app-text-muted">
-                {t.items.length} {t.items.length === 1 ? 'product' : 'products'} · {ksh(sentValue(t))} at cost
-                {shortNow > 0 ? ` · ${ksh(shortNow)} short` : ''}
+                {t.items.length} {t.items.length === 1 ? 'product' : 'products'}   {ksh(sentValue(t))} at cost
+                {shortNow > 0 ? `   ${ksh(shortNow)} short` : ''}
               </p>
             )}
             {closing ? (

@@ -232,12 +232,13 @@ const MAX_EMBEDDED = 600_000;
  */
 /**
  * The links every page ends with (as plain HTML, so crawlers find every section from any page),
- * and "Powered by" when the shop's plan shows it. Its words and address are the platform's
+ * and "Powered by" (always, whatever the plan). Its words and address are the platform's
  * (platform_settings); a shop can't change where it points.
  */
 export function footerHtml(site: Storefront, shop?: ShopTag): string {
   const links: [string, string][] = [['/', 'Home'], ['/shop', 'Shop'], ['/articles', 'Guides'], ['/contact', 'Contact'], ['/sitemap', 'Site map']];
-  const powered = shop?.poweredBy && shop.platformUrl?.startsWith('https://')
+  // Always shown, whatever the plan (owner's rule, 2026-12-03).
+  const powered = shop?.platformUrl?.startsWith('https://')
     ? `<p><a href="${escapeHtml(shop.platformUrl)}">Powered by ${escapeHtml(shop.platformName || shop.platformUrl.slice('https://'.length))}</a></p>`
     : '';
   return `<footer><nav aria-label="${escapeHtml(site.business.name)}">${list(links.map(([href, label]) => `<li><a href="${href}">${label}</a></li>`))}</nav>${powered}</footer>`;

@@ -84,7 +84,10 @@ export default function AboutView() {
   let statusText: ReactNode = canUpdate ? 'Updates download automatically.' : 'Reload the page to get the latest version.';
   if (status === 'checking') statusText = 'Checking…';
   if (status === 'up-to-date') statusText = <span className="inline-flex items-center gap-1 text-emerald-600"><CheckCircle2 size={14} /> Up to date</span>;
-  if (status === 'downloading') statusText = `Downloading ${availableVersion}${progress !== null ? ` · ${progress}%` : '…'}`;
+  if (status === 'downloading')
+    statusText = `Downloading ${availableVersion}${
+      progress !== null ? `   ${progress}%` : '…'
+    }`;
   if (status === 'ready') statusText = `Version ${availableVersion} is ready`;
   if (status === 'installing') statusText = platform === 'android' ? 'Finish the install in the window Android opened.' : `Installing ${availableVersion}…`;
   if (status === 'needs-permission') statusText = <span className="text-amber-600">{error}</span>;
@@ -111,15 +114,23 @@ export default function AboutView() {
 
   const appGroup = (
     <Group title="This app">
-      <Row label="Version"><span className="font-mono">{currentVersion}</span></Row>
+      <Row label="Version">
+        <span className="font-mono">{currentVersion}</span>
+      </Row>
       <Row label="Build number">
         <span className="font-mono">
           {__BUILD_NUMBER__ || 'Local build'}
-          {__APP_COMMIT__ && <span className="opacity-60"> · {__APP_COMMIT__}</span>}
+          {__APP_COMMIT__ && (
+            <span className="opacity-60"> {__APP_COMMIT__}</span>
+          )}
         </span>
       </Row>
       <Row label="Build date">{formatDate(__BUILD_DATE__)}</Row>
-      <Row label="Platform"><span className="inline-flex items-center gap-1.5"><PlatformIcon size={14} /> {PLATFORM_LABEL[platform]}</span></Row>
+      <Row label="Platform">
+        <span className="inline-flex items-center gap-1.5">
+          <PlatformIcon size={14} /> {PLATFORM_LABEL[platform]}
+        </span>
+      </Row>
     </Group>
   );
 

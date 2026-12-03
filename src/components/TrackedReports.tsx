@@ -170,15 +170,30 @@ export default function TrackedReports({ businessId, transactions, customers, pr
                 key={item.id}
                 as="li"
                 title={item.label}
-                subtitle={`${TYPE_LABELS[item.item_type]} · ${formatCurrency(summary.revenue)}`}
-                actions={[{ label: 'Stop tracking', icon: <X size={18} />, tone: 'red', onClick: () => handleRemove(item.id) }]}
+                subtitle={`${TYPE_LABELS[item.item_type]}   ${formatCurrency(
+                  summary.revenue,
+                )}`}
+                actions={[
+                  {
+                    label: 'Stop tracking',
+                    icon: <X size={18} />,
+                    tone: 'red',
+                    onClick: () => handleRemove(item.id),
+                  },
+                ]}
                 contentClassName="flex items-center gap-3 py-2"
               >
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-app-text truncate">{item.label}</p>
-                  <p className="text-xs text-app-text-muted">{TYPE_LABELS[item.item_type]} · {summary.detail}</p>
+                  <p className="text-sm font-semibold text-app-text truncate">
+                    {item.label}
+                  </p>
+                  <p className="text-xs text-app-text-muted">
+                    {TYPE_LABELS[item.item_type]} {summary.detail}
+                  </p>
                 </div>
-                <span className="text-sm font-bold text-app-text">{formatCurrency(summary.revenue)}</span>
+                <span className="text-sm font-bold text-app-text">
+                  {formatCurrency(summary.revenue)}
+                </span>
                 <button
                   type="button"
                   onClick={() => handleRemove(item.id)}

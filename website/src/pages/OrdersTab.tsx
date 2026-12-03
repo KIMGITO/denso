@@ -217,7 +217,10 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
   } else if (detection.kind === 'provider') {
     networkNote = (
       <span className="mt-1.5 block text-sm font-normal text-muted">
-        {PROVIDER_NAMES[detection.provider]} · {detection.ported ? `number moved from ${networkName || 'another network'}` : `${networkName} number`}
+        {PROVIDER_NAMES[detection.provider]}{' '}
+        {detection.ported
+          ? `number moved from ${networkName || 'another network'}`
+          : `${networkName} number`}
       </span>
     );
   }

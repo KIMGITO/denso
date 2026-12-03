@@ -72,9 +72,16 @@ function FileChip({ file }: { file: MessageFile }) {
   const size = file.bytes ? ` (${Math.max(1, Math.round(file.bytes / KB)).toLocaleString()} KB)` : '';
   if (!file.stored) {
     return (
-      <span className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-app-bg px-2.5 py-1.5 text-xs text-app-text-muted" title={file.reason ?? undefined}>
-        <Paperclip size={12} className="shrink-0" /><span className="truncate">{file.filename}{size}</span>
-        <span className="shrink-0">· not kept</span>
+      <span
+        className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-app-bg px-2.5 py-1.5 text-xs text-app-text-muted"
+        title={file.reason ?? undefined}
+      >
+        <Paperclip size={12} className="shrink-0" />
+        <span className="truncate">
+          {file.filename}
+          {size}
+        </span>
+        <span className="shrink-0"> not kept</span>
       </span>
     );
   }
@@ -214,44 +221,96 @@ export default function ThreadView({ id, onBack, onChanged }: { id: string; onBa
   return (
     <div className="min-w-0 space-y-4">
       <div className="space-y-3">
-        <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 text-sm text-app-text-muted hover:text-app-text cursor-pointer lg:hidden">
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-1.5 text-sm text-app-text-muted hover:text-app-text cursor-pointer lg:hidden"
+        >
           <ArrowLeft size={16} /> All conversations
         </button>
         <div className="min-w-0">
-          <h2 className="font-display text-lg font-bold text-app-text [overflow-wrap:anywhere]">{thread.subject || '(No subject)'}</h2>
+          <h2 className="font-display text-lg font-bold text-app-text [overflow-wrap:anywhere]">
+            {thread.subject || '(No subject)'}
+          </h2>
           <p className="mt-0.5 text-sm text-app-text-muted [overflow-wrap:anywhere]">
-            {who !== thread.contactEmail ? `${who} · ${thread.contactEmail}` : who}
-            {thread.customerId && ' · Customer'}
-            {!thread.customerId && thread.supplierId && ' · Supplier'}
-            {` · ${thread.mailbox}`}
+            {who !== thread.contactEmail
+              ? `${who}   ${thread.contactEmail}`
+              : who}
+            {thread.customerId && '   Customer'}
+            {!thread.customerId && thread.supplierId && '   Supplier'}
+            {`   ${thread.mailbox}`}
           </p>
         </div>
         {thread.canReply && (
           <div className="flex flex-wrap gap-2">
             {thread.status === 'open' && (
-              <button type="button" className={secondaryClass} disabled={busy} onClick={() => status('closed', 'Marked as done.')}>
+              <button
+                type="button"
+                className={secondaryClass}
+                disabled={busy}
+                onClick={() => status('closed', 'Marked as done.')}
+              >
                 <CheckCircle2 size={14} /> Done
               </button>
             )}
             {thread.status !== 'open' && (
-              <button type="button" className={secondaryClass} disabled={busy} onClick={() => status('open', 'Moved back to the inbox.')}>
+              <button
+                type="button"
+                className={secondaryClass}
+                disabled={busy}
+                onClick={() => status('open', 'Moved back to the inbox.')}
+              >
                 <Inbox size={14} /> Back to inbox
               </button>
             )}
-            <button type="button" className={secondaryClass} disabled={busy} onClick={() => act(() => markUnread(id), 'Marked as unread.', true)}>
+            <button
+              type="button"
+              className={secondaryClass}
+              disabled={busy}
+              onClick={() =>
+                act(() => markUnread(id), 'Marked as unread.', true)
+              }
+            >
               <MailOpen size={14} /> Unread
             </button>
             {thread.status !== 'spam' && (
-              <button type="button" className={secondaryClass} disabled={busy} onClick={() => status('spam', `Marked as spam. Mail from ${thread.contactEmail} is no longer kept.`)}>
+              <button
+                type="button"
+                className={secondaryClass}
+                disabled={busy}
+                onClick={() =>
+                  status(
+                    'spam',
+                    `Marked as spam. Mail from ${thread.contactEmail} is no longer kept.`,
+                  )
+                }
+              >
                 <Ban size={14} /> Spam
               </button>
             )}
           </div>
         )}
       </div>
-      <ol className="space-y-3">{thread.messages.map((m) => <MessageCard key={m.id} m={m} />)}</ol>
-      {thread.canReply && thread.status !== 'spam' && <ReplyBox thread={thread} onSent={() => { setN((x) => x + 1); onChanged(); refreshBadge(); }} />}
-      {!thread.canReply && <p className="text-xs text-app-text-muted">You can read this mailbox but not answer from it.</p>}
+      <ol className="space-y-3">
+        {thread.messages.map((m) => (
+          <MessageCard key={m.id} m={m} />
+        ))}
+      </ol>
+      {thread.canReply && thread.status !== 'spam' && (
+        <ReplyBox
+          thread={thread}
+          onSent={() => {
+            setN((x) => x + 1);
+            onChanged();
+            refreshBadge();
+          }}
+        />
+      )}
+      {!thread.canReply && (
+        <p className="text-xs text-app-text-muted">
+          You can read this mailbox but not answer from it.
+        </p>
+      )}
     </div>
   );
 }

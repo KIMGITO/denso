@@ -146,7 +146,7 @@ export default function AskSupplierSheet({ target, onClose, onSent }: {
   return (
     <FormSheet
       title={`Ask ${supplier}`}
-      subtitle={`${displayName(target.productName)}${!supplierId ? '' : inApp === false ? ' · they don\'t have the app, so you\'ll send it by WhatsApp or SMS' : ' · rings on their phone only'}`}
+      subtitle={`${displayName(target.productName)}${!supplierId ? '' : inApp === false ? '   they don\'t have the app, so you\'ll send it by WhatsApp or SMS' : '   rings on their phone only'}`}
       onClose={onClose}
       footer={
         <>
@@ -169,7 +169,7 @@ export default function AskSupplierSheet({ target, onClose, onSent }: {
                 x.preferred ? 'Preferred' : null,
                 x.times > 0 ? `delivered ${x.times}×${x.lastDate ? `, last ${shortDay(x.lastDate)}` : ''}${x.lastPrice != null ? ` at ${formatCurrency(x.lastPrice)}` : ''}` : 'not bought from yet',
                 x.inApp ? 'rings on their phone' : 'no app: WhatsApp/SMS',
-              ].filter(Boolean).join(' · '),
+              ].filter(Boolean).join('   '),
             }))}
             selectedValue={supplierId}
             onChange={setSupplierId}
@@ -218,7 +218,7 @@ export default function AskSupplierSheet({ target, onClose, onSent }: {
                 <div className="min-w-0 flex-1">
                   <p className="break-words">
                     {q3(r.quantity)} {r.unit || ''} from {r.supplierName}{r.neededBy ? ` for ${shortDay(r.neededBy)}` : ''}
-                    <span className="text-app-text-muted"> · {stockRequestLabel(r)}</span>
+                    <span className="text-app-text-muted">   {stockRequestLabel(r)}</span>
                   </p>
                   {r.responseNote && <p className="text-[12px] text-app-text-muted break-words">“{r.responseNote}”</p>}
                 </div>

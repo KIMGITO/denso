@@ -376,7 +376,7 @@ def header_footer(meta):
     small = "font-family: Arial, 'Liberation Sans', sans-serif; font-size: 7.5pt; color: #475569; width: 100%; margin: 0 25.4mm;"
     header = (f'<div style="{small} display:flex; justify-content:space-between; border-bottom: 0.5px solid #cbd5e1; padding-bottom: 1.5mm;">'
               f'<span>{html.escape(meta.get("short_title", ""))}</span>'
-              f'<span>Version {html.escape(meta.get("version", ""))} · {html.escape(meta.get("status", ""))}</span></div>')
+              f'<span>Version {html.escape(meta.get("version", ""))}   {html.escape(meta.get("status", ""))}</span></div>')
     footer = (f'<div style="{small} display:flex; justify-content:space-between; border-top: 0.5px solid #cbd5e1; padding-top: 1.5mm;">'
               f'<span>{html.escape(meta.get("classification", ""))}</span>'
               f'<span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>')

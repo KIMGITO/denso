@@ -40,7 +40,7 @@ export function reviewStats(reviews: Review[]): ReviewStats {
   return { count, average, bars };
 }
 
-/** "4.8 · 23 reviews", or nothing when there are none. */
+/** "4.8   23 reviews", or nothing when there are none. */
 export function RatingLine({ reviews, href, className = '' }: { reviews: Review[]; href?: string; className?: string }) {
   const { count, average } = reviewStats(reviews);
   if (!count) return null;

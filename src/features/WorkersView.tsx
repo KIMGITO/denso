@@ -806,16 +806,47 @@ export default function WorkersView() {
                       key={emp.id}
                       searchId={`worker-${emp.id}`}
                       title={titleCase(emp.name)}
-                      subtitle={`${emp.role}${emp.phone ? ` · ${emp.phone}` : ''}`}
+                      subtitle={`${emp.role}${
+                        emp.phone ? `   ${emp.phone}` : ''
+                      }`}
                       surfaceClassName="bg-app-bg"
                       actions={[
-                        { label: 'Remove', icon: <Trash2 size={18} />, tone: 'red', hidden: !canRemoveThis, disabled: isDeletingWorker, onClick: () => removeWorker(emp) },
+                        {
+                          label: 'Remove',
+                          icon: <Trash2 size={18} />,
+                          tone: 'red',
+                          hidden: !canRemoveThis,
+                          disabled: isDeletingWorker,
+                          onClick: () => removeWorker(emp),
+                        },
                       ]}
                       more={[
-                        { label: 'Edit role and details', icon: <Edit size={16} />, hidden: !canEditThis, onClick: () => handleStartEdit(emp) },
-                        { label: 'Copy phone number', icon: <Phone size={16} />, hidden: !emp.phone, onClick: () => copyToClipboard(emp.phone) },
-                        { label: 'Copy email', icon: <Mail size={16} />, hidden: !emp.email, onClick: () => copyToClipboard(emp.email) },
-                        { label: 'Remove from business', icon: <Trash2 size={16} />, tone: 'red', hidden: !canRemoveThis, disabled: isDeletingWorker, onClick: () => removeWorker(emp) },
+                        {
+                          label: 'Edit role and details',
+                          icon: <Edit size={16} />,
+                          hidden: !canEditThis,
+                          onClick: () => handleStartEdit(emp),
+                        },
+                        {
+                          label: 'Copy phone number',
+                          icon: <Phone size={16} />,
+                          hidden: !emp.phone,
+                          onClick: () => copyToClipboard(emp.phone),
+                        },
+                        {
+                          label: 'Copy email',
+                          icon: <Mail size={16} />,
+                          hidden: !emp.email,
+                          onClick: () => copyToClipboard(emp.email),
+                        },
+                        {
+                          label: 'Remove from business',
+                          icon: <Trash2 size={16} />,
+                          tone: 'red',
+                          hidden: !canRemoveThis,
+                          disabled: isDeletingWorker,
+                          onClick: () => removeWorker(emp),
+                        },
                       ]}
                       className="border border-app-border/70 rounded-xl hover:border-app-border transition-colors shadow-xs"
                       contentClassName="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 gap-3"
@@ -855,16 +886,31 @@ export default function WorkersView() {
                           </h4>
 
                           <div className="flex flex-col gap-0.5 mt-1 text-[11px] text-app-text-muted font-semibold">
-                            {(emp.jobTitle || emp.employeeNumber || emp.department) && (
+                            {(emp.jobTitle ||
+                              emp.employeeNumber ||
+                              emp.department) && (
                               <span className="text-app-text">
-                                {[emp.jobTitle, emp.department, emp.employeeNumber && `No. ${emp.employeeNumber}`].filter(Boolean).join(' · ')}
+                                {[
+                                  emp.jobTitle,
+                                  emp.department,
+                                  emp.employeeNumber &&
+                                    `No. ${emp.employeeNumber}`,
+                                ]
+                                  .filter(Boolean)
+                                  .join('   ')}
                               </span>
                             )}
-                            {emp.employmentStatus && emp.employmentStatus !== 'Active' && (
-                              <span className="text-amber-600 dark:text-amber-400">{emp.employmentStatus}</span>
-                            )}
+                            {emp.employmentStatus &&
+                              emp.employmentStatus !== 'Active' && (
+                                <span className="text-amber-600 dark:text-amber-400">
+                                  {emp.employmentStatus}
+                                </span>
+                              )}
                             {emp.pay?.salary != null && (
-                              <span>Pay {formatMoney(emp.pay.salary)} per {PAY_PER[emp.pay.payPeriod]}</span>
+                              <span>
+                                Pay {formatMoney(emp.pay.salary)} per{' '}
+                                {PAY_PER[emp.pay.payPeriod]}
+                              </span>
                             )}
                             <span className="flex items-center gap-1">
                               <Mail size={8} /> {emp.email}
@@ -881,13 +927,13 @@ export default function WorkersView() {
                         <div className="flex items-center gap-1 border-t sm:border-t-0 border-app-border/40 pt-2 sm:pt-0 shrink-0 w-full sm:w-auto justify-end">
                           {/* Edit Button */}
                           {canEditThis && (
-                          <button
-                            onClick={() => handleStartEdit(emp)}
-                            className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 rounded-lg transition cursor-pointer"
-                            title="Edit Worker Permissions"
-                          >
-                            <Edit size={11} />
-                          </button>
+                            <button
+                              onClick={() => handleStartEdit(emp)}
+                              className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 rounded-lg transition cursor-pointer"
+                              title="Edit Worker Permissions"
+                            >
+                              <Edit size={11} />
+                            </button>
                           )}
 
                           {/* Delete Button (cannot delete self or owners) */}
@@ -940,18 +986,51 @@ export default function WorkersView() {
                       key={inv.id}
                       searchId={`invitation-${inv.id}`}
                       title={`${titleCase(inv.name)}'s invitation`}
-                      subtitle={`${inv.role} · ${displayStatus}`}
+                      subtitle={`${inv.role}   ${displayStatus}`}
                       surfaceClassName="bg-app-bg"
                       actions={[
                         pending
-                          ? { label: 'Revoke', icon: <Ban size={18} />, tone: 'red', hidden: !canDeleteInvite, disabled: isRevokingInvite, onClick: () => cancelInvite(inv) }
-                          : { label: 'Delete', icon: <Trash2 size={18} />, tone: 'red', hidden: !canDeleteInvite, disabled: isRevokingInvite, onClick: () => removeInvite(inv, displayStatus) },
+                          ? {
+                              label: 'Revoke',
+                              icon: <Ban size={18} />,
+                              tone: 'red',
+                              hidden: !canDeleteInvite,
+                              disabled: isRevokingInvite,
+                              onClick: () => cancelInvite(inv),
+                            }
+                          : {
+                              label: 'Delete',
+                              icon: <Trash2 size={18} />,
+                              tone: 'red',
+                              hidden: !canDeleteInvite,
+                              disabled: isRevokingInvite,
+                              onClick: () => removeInvite(inv, displayStatus),
+                            },
                       ]}
                       more={[
-                        { label: 'Send a new code', icon: <Send size={16} />, hidden: !pending || !canInviteStaff, onClick: () => resendInvite(inv) },
+                        {
+                          label: 'Send a new code',
+                          icon: <Send size={16} />,
+                          hidden: !pending || !canInviteStaff,
+                          onClick: () => resendInvite(inv),
+                        },
                         pending
-                          ? { label: 'Revoke invitation', icon: <Ban size={16} />, tone: 'red', hidden: !canDeleteInvite, disabled: isRevokingInvite, onClick: () => cancelInvite(inv) }
-                          : { label: 'Delete invitation', icon: <Trash2 size={16} />, tone: 'red', hidden: !canDeleteInvite, disabled: isRevokingInvite, onClick: () => removeInvite(inv, displayStatus) },
+                          ? {
+                              label: 'Revoke invitation',
+                              icon: <Ban size={16} />,
+                              tone: 'red',
+                              hidden: !canDeleteInvite,
+                              disabled: isRevokingInvite,
+                              onClick: () => cancelInvite(inv),
+                            }
+                          : {
+                              label: 'Delete invitation',
+                              icon: <Trash2 size={16} />,
+                              tone: 'red',
+                              hidden: !canDeleteInvite,
+                              disabled: isRevokingInvite,
+                              onClick: () => removeInvite(inv, displayStatus),
+                            },
                       ]}
                       className="border border-app-border/50 rounded-xl"
                       contentClassName="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 gap-2.5"
@@ -981,7 +1060,11 @@ export default function WorkersView() {
                         <div className="flex flex-col gap-0.5 mt-1 text-[11px] text-app-text-muted font-semibold">
                           <span>Email: {inv.email}</span>
                           <span>Phone: {inv.phone}</span>
-                          {pending && <span>The code was emailed to them and works once.</span>}
+                          {pending && (
+                            <span>
+                              The code was emailed to them and works once.
+                            </span>
+                          )}
                         </div>
                       </div>
 

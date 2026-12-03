@@ -11,13 +11,15 @@ import { accentFor, contrast } from "../../functions/shared/email/theme.ts";
 import type { Doc, Payload } from "../../functions/shared/email/types.ts";
 import SAMPLES from "../../functions/shared/email/samples.json" with { type: "json" };
 
-// The registry: 20261223001, plus the inbox replies of 20261223002.
-const MIGRATIONS = ["20261223001_email_system.sql", "20261223002_email_inbox.sql"];
+// The registry: 20261223001, plus the inbox replies of 20261223002 and the company emails of
+// 20261227001 (which also re-registers subscription_suspended; the later row wins, as in the DB).
+const MIGRATIONS = ["20261223001_email_system.sql", "20261223002_email_inbox.sql", "20261227001_company_archive.sql"];
 const sql = (await Promise.all(MIGRATIONS.map((f) => Deno.readTextFile(new URL(`../../migrations/${f}`, import.meta.url))))).join("\n");
 // One registry row: kind, ..., identity, ..., variables '{a,b}', sort.
 // https://regex101.com/?regex=%5E%20%5C(%27(%5Ba-z_%5D%2B)%27&flags=gm&testString=%20(%27invitation%27%2C%20%27team%27
 const ROW = /^ \('([a-z_]+)', '[a-z]+', '(platform|business)',.*'\{([a-z_,]*)\}', \d+\),?$/gm;
-const DB = [...sql.matchAll(ROW)].map((m) => ({ kind: m[1], identity: m[2] as "platform" | "business", vars: m[3] ? m[3].split(",") : [] }));
+const DB = [...new Map([...sql.matchAll(ROW)].map((m) =>
+  [m[1], { kind: m[1], identity: m[2] as "platform" | "business", vars: m[3] ? m[3].split(",") : [] }])).values()];
 // fn_email_common_vars' list: matches "ARRAY['first_name', 'platform_name']::text[]".
 // https://regex101.com/?regex=ARRAY%5C%5B%27(%5B%5E%5C%5D%5D%2B)%27%5C%5D%3A%3Atext%5C%5B%5C%5D&testString=ARRAY%5B%27a%27%2C%20%27b%27%5D%3A%3Atext%5B%5D
 const COMMON_SQL = /ARRAY\['([^\]]+)'\]::text\[\]/.exec(sql)?.[1].split("', '") ?? [];
@@ -85,13 +87,14 @@ Deno.test("every kind renders HTML and plain text with nothing left unfilled", (
 Deno.test("platform emails carry the platform, business emails the business", () => {
   const code = renderEmail(input("password_changed", { platform: { name: "Denso" } }));
   assertEquals(code.fromName, "Denso");
-  assert(!code.html.includes("Sent with"));
+  assert(!code.html.includes("Powered by"));
   const receipt = renderEmail(input("sale_receipt", { platform: { name: "Denso" } }));
   assertEquals(receipt.fromName, "Example Dairy");
-  assertStringIncludes(receipt.html, "Sent with Denso");
+  assertStringIncludes(receipt.html, "Powered by Denso");
   assertStringIncludes(receipt.html, "#0f766e");
+  // Shown on every business email, whatever the plan (owner's rule, 2026-12-03).
   const noBadge = renderEmail(input("sale_receipt", { shop: { ...samples.sale_receipt.payload.shop, poweredBy: false } }));
-  assert(!noBadge.html.includes("Sent with"));
+  assertStringIncludes(noBadge.html, "Powered by Denso");
   // A business can't restyle a security email: its colour is never used there.
   const role = renderEmail(input("role_changed"));
   assert(!role.html.includes("#0f766e"));

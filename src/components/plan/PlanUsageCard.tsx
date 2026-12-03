@@ -102,144 +102,183 @@ export default function PlanUsageCard() {
           : "";
 
   return (
-    <div ref={ref} id="plan" className="bg-app-card border border-app-border rounded-3xl p-5 flex flex-col gap-4 shadow-sm scroll-mt-4">
+    <div
+      ref={ref}
+      id="plan"
+      className="bg-app-card border border-app-border rounded-3xl p-5 flex flex-col gap-4 shadow-sm scroll-mt-4"
+    >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="text-xs font-bold text-app-text font-display">
             {plan.plan_name} plan
-            {plan.company_name ? <span className="text-app-text-muted font-medium"> · {plan.company_name}</span> : null}
+            {plan.company_name ? (
+              <span className="text-app-text-muted font-medium">
+                {' '}
+                {plan.company_name}
+              </span>
+            ) : null}
           </h3>
           <p className="text-[11px] text-app-text-muted mt-0.5">
             {STATUS_LABEL[plan.status] ?? plan.status}
-            {when ? ` · ${when}` : ""}
+            {when ? `   ${when}` : ''}
           </p>
         </div>
         {plan.addons.length > 0 && (
           <span className="text-[11px] font-semibold text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-lg">
-            Add-ons: {plan.addons.map((a) => modules.find((m) => m.key === a)?.name ?? a).join(", ")}
+            Add-ons:{' '}
+            {plan.addons
+              .map((a) => modules.find((m) => m.key === a)?.name ?? a)
+              .join(', ')}
           </span>
         )}
       </div>
 
       {notice && (
-        <p className={`text-[11px] font-semibold ${notice.tone === "stop" ? "text-red-500" : "text-amber-600"}`}>{notice.text}</p>
+        <p
+          className={`text-[11px] font-semibold ${
+            notice.tone === 'stop' ? 'text-red-500' : 'text-amber-600'
+          }`}
+        >
+          {notice.text}
+        </p>
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Meter label="Branches" used={plan.branches_used} max={plan.max_branches} />
+        <Meter
+          label="Branches"
+          used={plan.branches_used}
+          max={plan.max_branches}
+        />
         <Meter
           label="Staff"
           used={plan.staff_used + plan.staff_pending}
           max={plan.max_staff}
-          extra={`${plan.staff_pending > 0 ? `${plan.staff_pending} invited, not joined yet. ` : ""}The owner, riders and suppliers don't count.`}
+          extra={`${
+            plan.staff_pending > 0
+              ? `${plan.staff_pending} invited, not joined yet. `
+              : ''
+          }The owner, riders and suppliers don't count.`}
         />
       </div>
 
-      {plan.modules.includes("ai") && (
+      {plan.modules.includes('ai') && (
         <p className="text-[11px] text-app-text-muted">
           {plan.own_ai_key
-            ? "AI assistant: your own AI key, no daily limit from us."
+            ? 'AI assistant: your own AI key, no daily limit from us.'
             : `AI assistant: up to ${plan.ai_daily_cap} questions a day for the whole business.`}
         </p>
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {/* Included modules */}
+        {included.length > 0 && (
+          <div className="min-w-0">
+            <div className="flex items-center justify-between pb-2 border-b border-app-border">
+              <span className="text-xs font-semibold text-app-text">
+                Included
+              </span>
+              <span className="text-[11px] text-app-text-muted tabular-nums">
+                {included.length} modules
+              </span>
+            </div>
 
-  {/* Included modules */}
-  {included.length > 0 && (
-    <div className="min-w-0">
-      <div className="flex items-center justify-between pb-2 border-b border-app-border">
-        <span className="text-xs font-semibold text-app-text">
-          Included
-        </span>
-        <span className="text-[11px] text-app-text-muted tabular-nums">
-          {included.length} modules
-        </span>
+            <ul className="divide-y divide-app-border">
+              {included.map((m) => (
+                <li
+                  key={m.key}
+                  className="flex items-center gap-2 py-2 text-xs"
+                >
+                  <CheckCircle2
+                    size={14}
+                    className="text-emerald-500 shrink-0"
+                    aria-hidden
+                  />
+                  <span className="text-app-text min-w-0">{m.name}</span>
+                  <span className="ml-auto text-[10px] text-emerald-600 shrink-0">
+                    Included
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* Locked modules */}
+        {locked.length > 0 && (
+          <div className="min-w-0">
+            <div className="flex items-center justify-between pb-2 border-b border-app-border">
+              <span className="text-xs font-semibold text-app-text">
+                Not in this plan
+              </span>
+              <span className="text-[11px] text-app-text-muted tabular-nums">
+                {locked.length} modules
+              </span>
+            </div>
+
+            <ul className="divide-y divide-app-border">
+              {locked.map((m) => {
+                const on = planWithModule(m.key);
+                const addon = catalogue.find((p) => p.addons_allowed);
+
+                return (
+                  <li
+                    key={m.key}
+                    className="flex items-start gap-2 py-2 text-xs"
+                  >
+                    <Lock
+                      size={13}
+                      className="mt-0.5 text-app-text-muted shrink-0"
+                      aria-hidden
+                    />
+
+                    <div className="min-w-0 flex-1">
+                      <div className="text-app-text font-medium">{m.name}</div>
+                      <div className="text-[11px] text-app-text-muted mt-0.5">
+                        {on
+                          ? `Available on ${on.name}`
+                          : m.addable && addon
+                          ? `Available as an add-on on ${addon.name}`
+                          : 'Not available'}
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
       </div>
 
-      <ul className="divide-y divide-app-border">
-        {included.map((m) => (
-          <li
-            key={m.key}
-            className="flex items-center gap-2 py-2 text-xs"
-          >
-            <CheckCircle2
-              size={14}
-              className="text-emerald-500 shrink-0"
-              aria-hidden
-            />
-            <span className="text-app-text min-w-0">{m.name}</span>
-            <span className="ml-auto text-[10px] text-emerald-600 shrink-0">
-              Included
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )}
-
-  {/* Locked modules */}
-  {locked.length > 0 && (
-    <div className="min-w-0">
-      <div className="flex items-center justify-between pb-2 border-b border-app-border">
-        <span className="text-xs font-semibold text-app-text">
-          Not in this plan
-        </span>
-        <span className="text-[11px] text-app-text-muted tabular-nums">
-          {locked.length} modules
-        </span>
-      </div>
-
-      <ul className="divide-y divide-app-border">
-        {locked.map((m) => {
-          const on = planWithModule(m.key);
-          const addon = catalogue.find((p) => p.addons_allowed);
-
-          return (
-            <li
-              key={m.key}
-              className="flex items-start gap-2 py-2 text-xs"
-            >
-              <Lock
-                size={13}
-                className="mt-0.5 text-app-text-muted shrink-0"
-                aria-hidden
-              />
-
-              <div className="min-w-0 flex-1">
-                <div className="text-app-text font-medium">{m.name}</div>
-                <div className="text-[11px] text-app-text-muted mt-0.5">
-                  {on
-                    ? `Available on ${on.name}`
-                    : m.addable && addon
-                      ? `Available as an add-on on ${addon.name}`
-                      : "Not available"}
-                </div>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  )}
-</div>
-
-      {request?.status === "pending" && (
+      {request?.status === 'pending' && (
         <div className="rounded-2xl border border-amber-500/40 bg-amber-500/5 p-3 flex flex-col gap-1 text-[11px]">
           <span className="font-semibold text-app-text flex items-center gap-1.5">
-            <Clock size={12} aria-hidden /> Change to {catalogue.find((p) => p.code === request.plan_code)?.name ?? request.plan_code} is being checked
+            <Clock size={12} aria-hidden /> Change to{' '}
+            {catalogue.find((p) => p.code === request.plan_code)?.name ??
+              request.plan_code}{' '}
+            is being checked
           </span>
           <span className="text-app-text-muted">
-            {request.payment_reference ? `Payment code ${request.payment_reference}. ` : ""}The new plan starts when we approve it.
+            {request.payment_reference
+              ? `Payment code ${request.payment_reference}. `
+              : ''}
+            The new plan starts when we approve it.
           </span>
-          {requestError && <span className="text-red-500 font-semibold">{requestError}</span>}
+          {requestError && (
+            <span className="text-red-500 font-semibold">{requestError}</span>
+          )}
           <button
             type="button"
             className="self-start font-semibold text-red-500"
             onClick={async () => {
-              setRequestError("");
-              const { error } = await getSupabase().rpc("cancel_signup_request", { p_request_id: request.id });
-              if (error) setRequestError(toUserMessage(error, "Could not cancel the request."));
+              setRequestError('');
+              const { error } = await getSupabase().rpc(
+                'cancel_signup_request',
+                { p_request_id: request.id },
+              );
+              if (error)
+                setRequestError(
+                  toUserMessage(error, 'Could not cancel the request.'),
+                );
               loadRequest();
             }}
           >
@@ -247,13 +286,14 @@ export default function PlanUsageCard() {
           </button>
         </div>
       )}
-      {request?.status === "rejected" && (
+      {request?.status === 'rejected' && (
         <p className="text-[11px] text-app-text-muted">
-          Your last plan change was not approved.{request.decision_note ? ` ${request.decision_note}` : ""}
+          Your last plan change was not approved.
+          {request.decision_note ? ` ${request.decision_note}` : ''}
         </p>
       )}
 
-      {plan.is_company_owner && request?.status !== "pending" ? (
+      {plan.is_company_owner && request?.status !== 'pending' ? (
         <button
           type="button"
           onClick={() => setChoosing(true)}
@@ -262,10 +302,13 @@ export default function PlanUsageCard() {
           Change plan or add a module
         </button>
       ) : !plan.is_company_owner ? (
-        <p className="text-[11px] text-app-text-muted">Only the owner of the company can change its plan.</p>
+        <p className="text-[11px] text-app-text-muted">
+          Only the owner of the company can change its plan.
+        </p>
       ) : null}
       <p className="text-[11px] text-app-text-muted">
-        Nothing is deleted when a plan changes: locked screens come back as they were when the module is added again.
+        Nothing is deleted when a plan changes: locked screens come back as they
+        were when the module is added again.
       </p>
 
       {choosing && businessId && (
@@ -273,7 +316,7 @@ export default function PlanUsageCard() {
           <PlanChooser
             mode="change"
             businessId={businessId}
-            currentPlanCode={plan.kind === "trial" ? undefined : plan.plan}
+            currentPlanCode={plan.kind === 'trial' ? undefined : plan.plan}
             currentAddons={plan.addons}
             onSent={() => {
               setChoosing(false);

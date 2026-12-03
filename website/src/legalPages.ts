@@ -192,8 +192,9 @@ a{color:var(--accent);overflow-wrap:anywhere}
 header,main,footer{max-width:46rem;margin:0 auto;padding-inline:20px}
 header{padding-block:28px 8px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:baseline;justify-content:space-between}
 .brand{font-weight:700;font-size:1.1rem;color:var(--text);text-decoration:none}
-nav{display:flex;flex-wrap:wrap;gap:6px}
-nav a{padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--muted);text-decoration:none;font-size:.9rem}
+nav{display:flex;flex-wrap:nowrap;gap:6px;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain}
+nav::-webkit-scrollbar{display:none}
+nav a{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal;padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--muted);text-decoration:none;font-size:.9rem}
 nav a[aria-current=page]{background:var(--text);border-color:var(--text);color:var(--bg)}
 main{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px 24px 32px;margin-block:16px}
 @media (max-width:40rem){main{border-radius:0;border-inline:0}}

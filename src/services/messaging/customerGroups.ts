@@ -81,12 +81,12 @@ export function groupMatcher(ids: string[], ctx: GroupContext): (c: Customer) =>
   return (c) => sections.every((gs) => gs.some((g) => g.test(c, ctx)));
 }
 
-/** "Owes money · Gold or Silver" */
+/** "Owes money   Gold or Silver" */
 export function describeGroups(ids: string[]): string {
   const bySection = new Map<string, string[]>();
   for (const id of ids) {
     const g = BY_ID.get(id);
     if (g) bySection.set(g.section, [...(bySection.get(g.section) ?? []), g.label]);
   }
-  return [...bySection.values()].map((labels) => labels.join(" or ")).join(" · ");
+  return [...bySection.values()].map((labels) => labels.join(" or ")).join("   ");
 }

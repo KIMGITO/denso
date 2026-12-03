@@ -78,42 +78,69 @@ export default function UnclaimedPaymentsIndicator() {
       </button>
       {open && (() => {
         const list = (
-        <div
-          ref={panel}
-          className={narrow
-            ? "fixed left-1/2 -translate-x-1/2 top-[calc(var(--inset-top)+3.75rem)] w-[calc(100vw-1.5rem)] max-w-[22rem] bg-app-card text-app-text border border-app-border rounded-2xl shadow-2xl z-[9500] overflow-hidden"
-            : "absolute right-0 top-full mt-1.5 w-[22rem] bg-app-card border border-app-border rounded-lg shadow-lg z-50 overflow-hidden"}
-        >
-          <div className="px-3 py-2 border-b border-app-border flex items-center justify-between">
-            <span className="text-xs font-semibold text-app-text">Unclaimed payments</span>
-            <span className="text-[11px] text-app-text-muted">{count} open</span>
+          <div
+            ref={panel}
+            className={
+              narrow
+                ? 'fixed left-1/2 -translate-x-1/2 top-[calc(var(--inset-top)+3.75rem)] w-[calc(100vw-1.5rem)] max-w-[22rem] bg-app-card text-app-text border border-app-border rounded-2xl shadow-2xl z-[9500] overflow-hidden'
+                : 'absolute right-0 top-full mt-1.5 w-[22rem] bg-app-card border border-app-border rounded-lg shadow-lg z-50 overflow-hidden'
+            }
+          >
+            <div className="px-3 py-2 border-b border-app-border flex items-center justify-between">
+              <span className="text-xs font-semibold text-app-text">
+                Unclaimed payments
+              </span>
+              <span className="text-[11px] text-app-text-muted">
+                {count} open
+              </span>
+            </div>
+            {latest.length === 0 ? (
+              <p className="px-3 py-4 text-xs text-app-text-muted">
+                Every till payment is sorted.
+              </p>
+            ) : (
+              <ul className="max-h-[min(20rem,60dvh)] overflow-y-auto divide-y divide-app-border/50">
+                {latest.map((p) => (
+                  <li key={p.id}>
+                    <button
+                      onClick={() => go(p.id)}
+                      className="w-full text-left px-3 py-2 hover:bg-app-bg cursor-pointer"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-semibold text-app-text tabular-nums">
+                          {formatMoney(p.amount - p.allocated)}
+                          {p.allocated > 0 && (
+                            <span className="text-[11px] font-normal text-app-text-muted">
+                              {' '}
+                              left of {formatMoney(p.amount)}
+                            </span>
+                          )}
+                        </span>
+                        <span
+                          className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                            TILL_STATUS[p.status].cls
+                          }`}
+                        >
+                          {TILL_STATUS[p.status].label}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-app-text-muted truncate">
+                        <span className="font-mono">{p.transId}</span>{' '}
+                        {p.payerName || 'Unknown sender'}{' '}
+                        {p.msisdn || 'no phone'}
+                      </div>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <button
+              onClick={() => go(null)}
+              className="w-full px-3 py-2 border-t border-app-border text-xs font-semibold text-emerald-700 hover:bg-app-bg cursor-pointer"
+            >
+              View all
+            </button>
           </div>
-          {latest.length === 0 ? (
-            <p className="px-3 py-4 text-xs text-app-text-muted">Every till payment is sorted.</p>
-          ) : (
-            <ul className="max-h-[min(20rem,60dvh)] overflow-y-auto divide-y divide-app-border/50">
-              {latest.map((p) => (
-                <li key={p.id}>
-                  <button onClick={() => go(p.id)} className="w-full text-left px-3 py-2 hover:bg-app-bg cursor-pointer">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-app-text tabular-nums">
-                        {formatMoney(p.amount - p.allocated)}
-                        {p.allocated > 0 && <span className="text-[11px] font-normal text-app-text-muted"> left of {formatMoney(p.amount)}</span>}
-                      </span>
-                      <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${TILL_STATUS[p.status].cls}`}>{TILL_STATUS[p.status].label}</span>
-                    </div>
-                    <div className="text-[11px] text-app-text-muted truncate">
-                      <span className="font-mono">{p.transId}</span> · {p.payerName || "Unknown sender"} · {p.msisdn || "no phone"}
-                    </div>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <button onClick={() => go(null)} className="w-full px-3 py-2 border-t border-app-border text-xs font-semibold text-emerald-700 hover:bg-app-bg cursor-pointer">
-            View all
-          </button>
-        </div>
         );
         return narrow ? createPortal(list, document.body) : list;
       })()}

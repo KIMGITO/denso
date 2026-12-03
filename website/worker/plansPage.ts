@@ -198,7 +198,7 @@ footer{margin-top:32px;text-align:center;font-size:13px;color:var(--muted)}foote
 </main>
 <footer>
   ${data.contact_text ? `<p>${escapeHtml(data.contact_text)}</p>` : ''}
-  <p><a href="/terms">Terms of Use</a> · <a href="/privacy">Privacy Policy</a> · <a href="/license">License Agreement</a></p>
+  <p><a href="/terms">Terms of Use</a>   <a href="/privacy">Privacy Policy</a>   <a href="/license">License Agreement</a></p>
   ${data.terms_url && !['/terms', `${siteUrl}/terms`].includes(data.terms_url) ? `<p><a href="${escapeHtml(data.terms_url)}">Plan terms</a></p>` : ''}
 </footer>
 </div>

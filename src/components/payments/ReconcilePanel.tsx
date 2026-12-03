@@ -31,20 +31,34 @@ function itemLine(i: ReconItem): string {
   const money = i.amount === null ? '' : formatMoney(i.amount);
   const head = [who, money].filter(Boolean).join(' : ');
   const code = i.code ? ` — ${i.code}` : '';
-  const sale = i.saleRef ? ` · sale ${i.saleRef}` : '';
+  const sale = i.saleRef ? `   sale ${i.saleRef}` : '';
   return `${head}${code}${sale}`;
 }
 
 /** Everything known about an item, for the tooltip and the tap-to-view line. */
 function itemDetails(i: ReconItem): string {
   return [
-    i.at ? new Date(i.at).toLocaleString('en-KE', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '',
-    i.total !== null && i.proven !== null ? `Sale ${formatMoney(i.total)}, proven ${formatMoney(i.proven)}` : '',
-    i.books !== null && i.app !== null ? `Books ${formatMoney(i.books)}, Payments screen ${formatMoney(i.app)}` : '',
+    i.at
+      ? new Date(i.at).toLocaleString('en-KE', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      : '',
+    i.total !== null && i.proven !== null
+      ? `Sale ${formatMoney(i.total)}, proven ${formatMoney(i.proven)}`
+      : '',
+    i.books !== null && i.app !== null
+      ? `Books ${formatMoney(i.books)}, Payments screen ${formatMoney(i.app)}`
+      : '',
     i.otherSaleRef ? `Code typed on sale ${i.otherSaleRef}` : '',
     i.attempts !== null ? `Tried ${i.attempts}×` : '',
     i.note || '',
-  ].filter(Boolean).join(' · ');
+  ]
+    .filter(Boolean)
+    .join('   ');
 }
 
 export default function ReconcilePanel({ onOpenPayment }: {
@@ -212,14 +226,29 @@ export default function ReconcilePanel({ onOpenPayment }: {
               const details = itemDetails(i);
               const shown = openId === i.id;
               return (
-                <li key={`${i.kind}-${i.id}`} className="px-3 py-2 flex flex-wrap items-center gap-2">
-                  <button type="button" title={details} onClick={() => setOpenId(shown ? null : i.id)}
-                    className="min-w-0 flex-1 text-left cursor-pointer">
-                    <span className="block text-sm text-app-text truncate">{itemLine(i)}</span>
+                <li
+                  key={`${i.kind}-${i.id}`}
+                  className="px-3 py-2 flex flex-wrap items-center gap-2"
+                >
+                  <button
+                    type="button"
+                    title={details}
+                    onClick={() => setOpenId(shown ? null : i.id)}
+                    className="min-w-0 flex-1 text-left cursor-pointer"
+                  >
+                    <span className="block text-sm text-app-text truncate">
+                      {itemLine(i)}
+                    </span>
                     <span className="block text-[11px] text-app-text-muted">
-                      <span className={`inline-block mr-1.5 px-1 rounded ${RECON_CATEGORY[i.category].cls}`}>{RECON_CATEGORY[i.category].label}</span>
+                      <span
+                        className={`inline-block mr-1.5 px-1 rounded ${
+                          RECON_CATEGORY[i.category].cls
+                        }`}
+                      >
+                        {RECON_CATEGORY[i.category].label}
+                      </span>
                       {ageBucket(ageDays(i.at))}
-                      {shown && details ? ` · ${details}` : ''}
+                      {shown && details ? `   ${details}` : ''}
                     </span>
                   </button>
                   {actions(i)}

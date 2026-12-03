@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp, Plus, RotateCcw, Save, Trash2, Undo2 } from 'lucide
 import SearchableDropdown from '../../components/SearchableDropdown';
 import { defaultMenu, MENU_LIMITS, MENU_PAGES, MenuLink, safeMenuHref } from '../../../website/src/engine/navigation';
 import { toPublicBrand } from '../../services/websiteBrand';
-import { cardClass, inputClass, labelClass, primaryClass, ScreenHeading, secondaryClass, useLocalPart, useSaveToDraft } from './ui';
+import { cardClass, inputClass, labelClass, primaryClass, ScreenHeading, secondaryClass, iconButtonClass, useLocalPart, useSaveToDraft } from './ui';
 import { useWebsiteDraft } from './useWebsiteDraft';
 
 const OWN = 'own';
@@ -41,9 +41,9 @@ function LinkRow({ link, index, total, onChange, onMove, onRemove }: {
           />
         </label>
         <div className="flex gap-1">
-          <button type="button" className={secondaryClass} aria-label={`Move ${link.label} up`} disabled={index === 0} onClick={() => onMove(-1)}><ArrowUp size={15} /></button>
-          <button type="button" className={secondaryClass} aria-label={`Move ${link.label} down`} disabled={index === total - 1} onClick={() => onMove(1)}><ArrowDown size={15} /></button>
-          <button type="button" className={secondaryClass} aria-label={`Remove ${link.label}`} onClick={onRemove}><Trash2 size={15} /></button>
+          <button type="button" className={iconButtonClass} aria-label={`Move ${link.label} up`} disabled={index === 0} onClick={() => onMove(-1)}><ArrowUp size={15} /></button>
+          <button type="button" className={iconButtonClass} aria-label={`Move ${link.label} down`} disabled={index === total - 1} onClick={() => onMove(1)}><ArrowDown size={15} /></button>
+          <button type="button" className={iconButtonClass} aria-label={`Remove ${link.label}`} onClick={onRemove}><Trash2 size={15} /></button>
         </div>
       </div>
       {own && (

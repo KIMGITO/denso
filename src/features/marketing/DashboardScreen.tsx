@@ -62,7 +62,7 @@ export default function DashboardScreen({ businessId, nav }: { businessId: strin
           </>
         }
       >
-        Campaigns on your website, their adverts and how they do. Times are in {tz}.
+        Your campaigns and how they do. Times in {tz}.
       </ScreenHeading>
 
       {(o.error || c.error) && <ErrorBox message={o.error || c.error || ''} onRetry={reload} />}
@@ -109,7 +109,7 @@ export default function DashboardScreen({ businessId, nav }: { businessId: strin
                   <button type="button" className="flex w-full items-center justify-between gap-2 py-2 text-left" onClick={() => nav.openCampaign(x.id)}>
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-medium text-app-text">{x.name}</span>
-                      <span className="block text-xs text-app-text-muted">{x.ends_at ? `Ends ${formatInZone(x.ends_at, tz)}` : 'No end date'} · priority {x.priority}</span>
+                      <span className="block text-xs text-app-text-muted">{x.ends_at ? `Ends ${formatInZone(x.ends_at, tz)}` : 'No end date'}   priority {x.priority}</span>
                     </span>
                     <StatusBadge status={x.status} />
                   </button>

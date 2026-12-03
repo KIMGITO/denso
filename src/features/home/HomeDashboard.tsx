@@ -237,7 +237,7 @@ export default function HomeDashboard() {
     {
       id: "trend",
       title: "Sales, expenses and profit",
-      subtitle: `${GRAIN_WORD[grain]} · ${periodText(range)}`,
+      subtitle: `${GRAIN_WORD[grain]}   ${periodText(range)}`,
       playable: true,
       render: ({ full, frame, animate }) =>
         total.sales === 0 && total.expenses === 0 ? (
@@ -299,7 +299,7 @@ export default function HomeDashboard() {
           {
             id: "branch-trend",
             title: "Branches over time",
-            subtitle: `${GRAIN_WORD[grain]} · ${periodText(range)}`,
+            subtitle: `${GRAIN_WORD[grain]}   ${periodText(range)}`,
             playable: true,
             render: ({ full, frame, animate }) =>
               branchLoadingOrError ?? (
@@ -378,7 +378,7 @@ export default function HomeDashboard() {
     {
       label: "Sales", value: formatKsh(total.sales, true), full: formatKsh(total.sales), change: growth(total.sales, previous.sales), polarity: "up",
       spark: series.map((p) => p.sales), color: "var(--viz-1)",
-      meaning: total.orders ? `${total.orders.toLocaleString()} orders · ${formatKsh(aov, true)} each` : "No orders yet",
+      meaning: total.orders ? `${total.orders.toLocaleString()} orders   ${formatKsh(aov, true)} each` : "No orders yet",
     },
     {
       label: "Profit", hint: "Estimate: sales minus product cost, expenses and debt paid with points", value: formatKsh(total.profit, true), full: formatKsh(total.profit), change: growth(total.profit, previous.profit), polarity: "up",
@@ -493,7 +493,7 @@ export default function HomeDashboard() {
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-[22px] font-semibold leading-tight tracking-tight text-app-text">Home</h1>
-            <p className="text-[13px] text-app-text-muted truncate">{branchName ? `${branchName} · ` : ""}{periodText(range)}</p>
+            <p className="text-[13px] text-app-text-muted truncate">{branchName ? `${branchName}   ` : ""}{periodText(range)}</p>
           </div>
           <button type="button" onClick={refresh} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-app-text-muted hover:bg-app-card hover:text-app-text cursor-pointer" aria-label="Refresh" title="Refresh">
             <RefreshCw size={17} className={isSyncing || branchState === "loading" ? "animate-spin" : ""} />

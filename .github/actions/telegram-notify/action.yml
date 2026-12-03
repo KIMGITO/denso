@@ -55,7 +55,7 @@ runs:
           --arg icon "$icon" \
           --arg title "$TITLE" \
           --arg details "$DETAILS" \
-          --arg context "$WORKFLOW · ${COMMIT:0:7}${subject:+ $subject} · by $ACTOR" \
+          --arg context "$WORKFLOW   ${COMMIT:0:7}${subject:+ $subject}   by $ACTOR" \
           --arg url "$RUN_URL" \
           'def esc: gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;");
            def bold: gsub("\\*(?<b>[^*\n]+)\\*"; "<b>\(.b)</b>");

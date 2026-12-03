@@ -40,14 +40,16 @@ export default function CampaignEmailCard({ campaignId, live, tz }: { campaignId
           </p>
           {!live && <p className="mt-2 text-sm text-app-text-muted">Publish the campaign first.</p>}
           {live && fresh > 0 && !asking && (
-            <button type="button" className={`${primaryClass} mt-3`} disabled={busy} onClick={() => setAsking(true)}>
-              <Mail size={15} /> Email {plural(fresh, 'customer')}
-            </button>
+            <div className="mt-3 flex justify-end">
+              <button type="button" className={primaryClass} disabled={busy} onClick={() => setAsking(true)}>
+                <Mail size={15} /> Email {plural(fresh, 'customer')}
+              </button>
+            </div>
           )}
           {asking && (
             <div role="alertdialog" className="mt-3 space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-app-text">
               <p>Send this campaign to {plural(fresh, 'customer')}? Each email has an unsubscribe link.</p>
-              <span className="flex gap-2">
+              <span className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
                 <button type="button" className={secondaryClass} onClick={() => setAsking(false)}>Not now</button>
                 <button type="button" className={primaryClass} disabled={busy} onClick={send}>Send</button>
               </span>

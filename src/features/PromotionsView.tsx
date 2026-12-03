@@ -287,7 +287,7 @@ function MultiPicker({ label, options, value, onChange, placeholder }: {
     .slice(0, 40);
   const toggle = (id: string) => onChange(chosen.has(id) ? value.filter((v) => v !== id) : [...value, id]);
   return (
-    <Field label={<>{label}{value.length > 0 && <span className="ml-1 text-amber-600 dark:text-amber-400">· {value.length}</span>}</>} group>
+    <Field label={<>{label}{value.length > 0 && <span className="ml-1 text-amber-600 dark:text-amber-400">  {value.length}</span>}</>} group>
       <div className="space-y-2">
         {value.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
@@ -443,7 +443,7 @@ function OverviewTab({ businessId }: { businessId: string }) {
             <Fact icon={<Hourglass />}><b className="text-app-text">{data.counts.expired}</b> ended</Fact>
             <Fact icon={<Power />}><b className="text-app-text">{data.counts.off}</b> off</Fact>
             {data.refunds.count + data.refunds.partial > 0 && (
-              <Fact icon={<Undo2 />} tone="warn">{data.refunds.count + data.refunds.partial} refunded · {ksh(data.refunds.amount)}</Fact>
+              <Fact icon={<Undo2 />} tone="warn">{data.refunds.count + data.refunds.partial} refunded   {ksh(data.refunds.amount)}</Fact>
             )}
           </div>
 
@@ -455,7 +455,7 @@ function OverviewTab({ businessId }: { businessId: string }) {
                     <MetricRow
                       key={p.promotionId ?? p.code}
                       title={<><span className="font-mono font-semibold">{p.code}</span> <span className="text-app-text-muted text-xs">{p.name}</span></>}
-                      sub={`${num(p.uses)} uses · ${ksh(p.discount)} off`}
+                      sub={`${num(p.uses)} uses   ${ksh(p.discount)} off`}
                       share={p.uses / topUses}
                       value={ksh(p.netSales)}
                     />
@@ -472,7 +472,7 @@ function OverviewTab({ businessId }: { businessId: string }) {
                       key={p.promotionId ?? p.code}
                       lead={<span className={`grid place-items-center size-7 shrink-0 rounded-full text-xs font-bold ${i === 0 ? TONE.emerald : TONE.slate}`}>{i + 1}</span>}
                       title={<span className="font-mono font-semibold">{p.code}</span>}
-                      sub={`${num(p.uses)} uses · ${p.discountShare ?? 0}% of discounts`}
+                      sub={`${num(p.uses)} uses   ${p.discountShare ?? 0}% of discounts`}
                       value={<span className="text-emerald-600 dark:text-emerald-400">KSh {Number(p.netPerShilling).toFixed(1)}</span>}
                     />
                   ))}
@@ -487,7 +487,7 @@ function OverviewTab({ businessId }: { businessId: string }) {
                     <MetricRow
                       key={p.productId ?? p.name}
                       title={p.name}
-                      sub={`${num(p.quantity)} sold${p.category ? ` · ${p.category}` : ''}`}
+                      sub={`${num(p.quantity)} sold${p.category ? `   ${p.category}` : ''}`}
                       value={ksh(p.net)}
                       valueSub={<span className="text-rose-600 dark:text-rose-400">−{ksh2(p.discount)}</span>}
                     />
@@ -503,7 +503,7 @@ function OverviewTab({ businessId }: { businessId: string }) {
                     <MetricRow
                       key={d.date}
                       title={day(d.date)}
-                      sub={`${num(d.uses)} uses · ${ksh(d.discount)} off`}
+                      sub={`${num(d.uses)} uses   ${ksh(d.discount)} off`}
                       share={d.netSales / topDay}
                       value={ksh(d.netSales)}
                     />
@@ -741,7 +741,7 @@ function PromotionDetail({ promotion: p, canManage, onClose, onEdit, onChanged }
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-app-text">{u.customer ?? 'Walk-in'}</p>
                   <p className="text-[11px] text-app-text-muted truncate">
-                    {dayTime(u.at)}{u.staff ? ` · ${u.staff}` : ''}{u.receipt ? ` · ${u.receipt}` : u.order ? ` · Order ${u.order}` : ''}{u.branch ? ` · ${u.branch}` : ''}
+                    {dayTime(u.at)}{u.staff ? `   ${u.staff}` : ''}{u.receipt ? `   ${u.receipt}` : u.order ? `   Order ${u.order}` : ''}{u.branch ? `   ${u.branch}` : ''}
                   </p>
                 </div>
                 <div className="text-right shrink-0">
@@ -1046,7 +1046,7 @@ function ReferralsTab({ businessId, canManage }: { businessId: string; canManage
               {data.costs.points > 0 && <Fact icon={<Coins />}>{num(data.costs.points)} pts given</Fact>}
               {data.costs.rewardCodesOpen > 0 && <Fact icon={<Ticket />}>{data.costs.rewardCodesOpen} codes unused</Fact>}
               {data.costs.takenBack > 0 && <Fact icon={<Undo2 />}>{ksh(data.costs.takenBack)} taken back</Fact>}
-              {data.counts.cancelled + data.counts.rejected > 0 && <Fact icon={<Ban />} tone="warn">{data.counts.cancelled} cancelled · {data.counts.rejected} refused</Fact>}
+              {data.counts.cancelled + data.counts.rejected > 0 && <Fact icon={<Ban />} tone="warn">{data.counts.cancelled} cancelled   {data.counts.rejected} refused</Fact>}
             </div>
           )}
 
@@ -1088,8 +1088,8 @@ function ReferralsTab({ businessId, canManage }: { businessId: string; canManage
                         <span className="ml-auto pl-2 shrink-0 font-semibold tabular-nums">{ksh(t.cost)}</span>
                       </p>
                       <p className="text-[11px] text-app-text-muted truncate">
-                        <span className="font-mono">{t.code}</span> · {t.referrals} in · {t.rewarded} paid
-                        {t.flagged ? <span className="text-red-600 dark:text-red-400"> · {t.flagged} flagged</span> : ''}
+                        <span className="font-mono">{t.code}</span>   {t.referrals} in   {t.rewarded} paid
+                        {t.flagged ? <span className="text-red-600 dark:text-red-400">   {t.flagged} flagged</span> : ''}
                       </p>
                     </div>
                     {canManage && t.codeId && (
@@ -1188,16 +1188,16 @@ function ReferralItem({ r, canManage, onDecide }: { r: ReferralRow; canManage: b
         <Chip status={r.status} label={REFERRAL_STATUS_LABEL[r.status]} />
       </div>
       <p className="text-[11px] text-app-text-muted truncate">
-        {dayTime(r.at)} · <span className="font-mono">{r.code}</span>
-        {r.purchase != null ? ` · bought ${ksh(r.purchase)}` : ''}{r.receipt ? ` · ${r.receipt}` : ''}{r.staff ? ` · ${r.staff}` : ''}
-        {r.endReason ? ` · ${r.endReason}` : ''}
+        {dayTime(r.at)}   <span className="font-mono">{r.code}</span>
+        {r.purchase != null ? `   bought ${ksh(r.purchase)}` : ''}{r.receipt ? `   ${r.receipt}` : ''}{r.staff ? `   ${r.staff}` : ''}
+        {r.endReason ? `   ${r.endReason}` : ''}
       </p>
       {(r.flags.length > 0 || due || r.rewards.length > 0) && (
         <div className="flex flex-wrap gap-1.5">
           {r.flags.map((f) => <Fact key={f} icon={<AlertTriangle />} tone="warn">{REFERRAL_FLAG_LABEL[f] ?? f}</Fact>)}
           {due && <Fact icon={<Clock />}>{due}</Fact>}
           {r.rewards.map((w, i) => (
-            <Fact key={i} icon={w.side === 'referrer' ? <UserRound /> : <UserPlus />}>{w.what} · {w.status}</Fact>
+            <Fact key={i} icon={w.side === 'referrer' ? <UserRound /> : <UserPlus />}>{w.what}   {w.status}</Fact>
           ))}
         </div>
       )}

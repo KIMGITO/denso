@@ -152,21 +152,33 @@ export default function CommunicationCenterView() {
                     >
                       <span
                         className={`size-5 shrink-0 rounded-md border-2 grid place-items-center text-[11px] font-bold ${
-                          picked ? 'bg-amber-500 border-amber-500 text-slate-950' : 'border-app-border bg-app-bg text-transparent'
+                          picked
+                            ? 'bg-amber-500 border-amber-500 text-slate-950'
+                            : 'border-app-border bg-app-bg text-transparent'
                         }`}
                         aria-hidden
                       >
                         ✓
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-medium truncate">{customerName(c.name)}</span>
+                        <span className="block text-sm font-medium truncate">
+                          {customerName(c.name)}
+                        </span>
                         <span className="block text-xs text-app-text-muted tabular-nums truncate">
                           {c.phone || 'No phone number'}
-                          {(c.debtBalance || 0) > 0 ? ` · owes ${ctx.currency} ${moneyNumber(c.debtBalance || 0)}` : ''}
+                          {(c.debtBalance || 0) > 0
+                            ? `   owes ${ctx.currency} ${moneyNumber(
+                                c.debtBalance || 0,
+                              )}`
+                            : ''}
                         </span>
                       </span>
                       {c.tier && (
-                        <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium ${TIER_CHIP[c.tier] || TIER_CHIP.Bronze}`}>
+                        <span
+                          className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium ${
+                            TIER_CHIP[c.tier] || TIER_CHIP.Bronze
+                          }`}
+                        >
                           {c.tier}
                         </span>
                       )}

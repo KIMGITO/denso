@@ -304,29 +304,53 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
                   <FileText size={18} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h2 className="text-base font-semibold truncate">{isIssued ? `${doc?.texts.title} ${doc?.invoiceNo}` : `Invoice for ${customer?.name || ''}`}</h2>
+                  <h2 className="text-base font-semibold truncate">
+                    {isIssued
+                      ? `${doc?.texts.title} ${doc?.invoiceNo}`
+                      : `Invoice for ${customer?.name || ''}`}
+                  </h2>
                   <p className="text-xs text-app-text-muted truncate">
-                    {doc ? `${nextLabel} · Balance due ${formatInvoiceMoney(doc.totals.balance, doc.currency)}` : 'Loading what is owed…'}
+                    {doc
+                      ? `${nextLabel}   Balance due ${formatInvoiceMoney(
+                          doc.totals.balance,
+                          doc.currency,
+                        )}`
+                      : 'Loading what is owed…'}
                   </p>
                 </div>
-                <button onClick={onClose} aria-label="Close" className="p-2 -mr-1 rounded-full hover:bg-app-bg cursor-pointer">
+                <button
+                  onClick={onClose}
+                  aria-label="Close"
+                  className="p-2 -mr-1 rounded-full hover:bg-app-bg cursor-pointer"
+                >
                   <X size={18} />
                 </button>
               </div>
 
               {/* Phone: one pane at a time, so neither is squeezed */}
               <div className="shrink-0 lg:hidden px-4 pt-2">
-                <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-app-bg" role="tablist">
+                <div
+                  className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-app-bg"
+                  role="tablist"
+                >
                   {(['edit', 'preview'] as Pane[]).map((p) => (
                     <button
                       key={p}
                       role="tab"
                       aria-selected={pane === p}
                       onClick={() => setPane(p)}
-                      className={`py-1.5 rounded-lg text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer ${pane === p ? 'bg-app-card shadow-sm' : 'text-app-text-muted'}`}
+                      className={`py-1.5 rounded-lg text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer ${
+                        pane === p
+                          ? 'bg-app-card shadow-sm'
+                          : 'text-app-text-muted'
+                      }`}
                     >
                       {p === 'edit' ? <PenLine size={14} /> : <Eye size={14} />}
-                      {p === 'edit' ? (isIssued ? 'Send' : 'Details') : 'Preview'}
+                      {p === 'edit'
+                        ? isIssued
+                          ? 'Send'
+                          : 'Details'
+                        : 'Preview'}
                     </button>
                   ))}
                 </div>
@@ -346,7 +370,11 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
               ) : (
                 <div className="flex-1 min-h-0 grid lg:grid-cols-[minmax(20rem,26rem)_1fr]">
                   {/* Details / send */}
-                  <div className={`min-h-0 overflow-y-auto overscroll-contain p-4 space-y-5 lg:border-r border-app-border/60 ${pane === 'edit' ? 'block' : 'hidden lg:block'}`}>
+                  <div
+                    className={`min-h-0 overflow-y-auto overscroll-contain p-4 space-y-5 lg:border-r border-app-border/60 ${
+                      pane === 'edit' ? 'block' : 'hidden lg:block'
+                    }`}
+                  >
                     {error && (
                       <div className="p-3 rounded-xl bg-red-500/10 text-red-600 dark:text-red-400 text-sm flex gap-2">
                         <AlertCircle size={16} className="shrink-0 mt-0.5" />
@@ -355,7 +383,10 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
                     )}
 
                     {doc.totals.balance <= 0 && !isIssued && (
-                      <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-sm">This customer owes nothing, so there is nothing to invoice.</div>
+                      <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-sm">
+                        This customer owes nothing, so there is nothing to
+                        invoice.
+                      </div>
                     )}
 
                     {isIssued ? (
@@ -364,32 +395,90 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
                           <Check size={16} className="shrink-0 mt-0.5" />
                           {doc.invoiceNo} is issued. Send it to the customer.
                         </div>
-                        <button onClick={sharePdf} disabled={busy !== null} className={`${btn} w-full bg-amber-500 hover:bg-amber-600 text-white`}>
-                          {busy === 'pdf' ? <RefreshCw size={16} className="animate-spin" /> : <Share2 size={16} />} Share PDF <Kbd>P</Kbd>
+                        <button
+                          onClick={sharePdf}
+                          disabled={busy !== null}
+                          className={`${btn} w-full bg-amber-500 hover:bg-amber-600 text-white`}
+                        >
+                          {busy === 'pdf' ? (
+                            <RefreshCw size={16} className="animate-spin" />
+                          ) : (
+                            <Share2 size={16} />
+                          )}{' '}
+                          Share PDF <Kbd>P</Kbd>
                         </button>
                         <Field label="WhatsApp number">
-                          <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" className={field} placeholder="0712 345 678" />
+                          <input
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value)}
+                            inputMode="tel"
+                            className={field}
+                            placeholder="0712 345 678"
+                          />
                         </Field>
-                        <button onClick={sendWhatsApp} disabled={busy !== null} className={`${btn} w-full bg-[#25D366]/15 text-[#128C7E] dark:text-[#25D366] hover:bg-[#25D366]/25`}>
-                          {busy === 'whatsapp' ? <RefreshCw size={16} className="animate-spin" /> : <MessageCircle size={16} />} Send on WhatsApp <Kbd>W</Kbd>
+                        <button
+                          onClick={sendWhatsApp}
+                          disabled={busy !== null}
+                          className={`${btn} w-full bg-[#25D366]/15 text-[#128C7E] dark:text-[#25D366] hover:bg-[#25D366]/25`}
+                        >
+                          {busy === 'whatsapp' ? (
+                            <RefreshCw size={16} className="animate-spin" />
+                          ) : (
+                            <MessageCircle size={16} />
+                          )}{' '}
+                          Send on WhatsApp <Kbd>W</Kbd>
                         </button>
                         <Field label="Email">
-                          <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" className={field} placeholder="customer@example.com" />
+                          <input
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            type="email"
+                            inputMode="email"
+                            className={field}
+                            placeholder="customer@example.com"
+                          />
                         </Field>
-                        <button onClick={sendEmail} disabled={busy !== null} className={`${btn} w-full bg-blue-500/10 text-blue-700 dark:text-blue-400 hover:bg-blue-500/20`}>
-                          {busy === 'email' ? <RefreshCw size={16} className="animate-spin" /> : <Mail size={16} />} Email with PDF <Kbd>E</Kbd>
+                        <button
+                          onClick={sendEmail}
+                          disabled={busy !== null}
+                          className={`${btn} w-full bg-blue-500/10 text-blue-700 dark:text-blue-400 hover:bg-blue-500/20`}
+                        >
+                          {busy === 'email' ? (
+                            <RefreshCw size={16} className="animate-spin" />
+                          ) : (
+                            <Mail size={16} />
+                          )}{' '}
+                          Email with PDF <Kbd>E</Kbd>
                         </button>
-                        <button onClick={() => run('pdf', () => InvoiceShareService.download(doc))} disabled={busy !== null} className={`${btn} w-full bg-app-bg hover:bg-app-border/50`}>
+                        <button
+                          onClick={() =>
+                            run('pdf', () => InvoiceShareService.download(doc))
+                          }
+                          disabled={busy !== null}
+                          className={`${btn} w-full bg-app-bg hover:bg-app-border/50`}
+                        >
                           <Download size={16} /> Download PDF
                         </button>
-                        <p className="text-xs text-app-text-muted">Sends the amount and how to pay.</p>
+                        <p className="text-xs text-app-text-muted">
+                          Sends the amount and how to pay.
+                        </p>
                       </section>
                     ) : (
                       <>
                         <section>
-                          <h3 className="text-sm font-semibold mb-2">Which sales</h3>
-                          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Invoice period">
-                            {(Object.keys(PERIOD_LABELS) as InvoicePeriodPreset[]).map((p) => (
+                          <h3 className="text-sm font-semibold mb-2">
+                            Which sales
+                          </h3>
+                          <div
+                            className="flex flex-wrap gap-1.5"
+                            role="radiogroup"
+                            aria-label="Invoice period"
+                          >
+                            {(
+                              Object.keys(
+                                PERIOD_LABELS,
+                              ) as InvoicePeriodPreset[]
+                            ).map((p) => (
                               <button
                                 key={p}
                                 type="button"
@@ -399,7 +488,11 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
                                   setPreset(p);
                                   rebuild({ preset: p });
                                 }}
-                                className={`px-3 py-1.5 rounded-full text-[13px] font-medium cursor-pointer ${preset === p ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-app-bg text-app-text hover:bg-app-border/50'}`}
+                                className={`px-3 py-1.5 rounded-full text-[13px] font-medium cursor-pointer ${
+                                  preset === p
+                                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                                    : 'bg-app-bg text-app-text hover:bg-app-border/50'
+                                }`}
                               >
                                 {PERIOD_LABELS[p]}
                               </button>
@@ -408,10 +501,30 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
                           {preset === 'custom' && (
                             <div className="grid grid-cols-2 gap-3 mt-3">
                               <Field label="From">
-                                <input type="date" value={customFrom} max={customTo} onChange={(e) => { if (!e.target.value) return; setCustomFrom(e.target.value); rebuild({ from: e.target.value }); }} className={field} />
+                                <input
+                                  type="date"
+                                  value={customFrom}
+                                  max={customTo}
+                                  onChange={(e) => {
+                                    if (!e.target.value) return;
+                                    setCustomFrom(e.target.value);
+                                    rebuild({ from: e.target.value });
+                                  }}
+                                  className={field}
+                                />
                               </Field>
                               <Field label="To">
-                                <input type="date" value={customTo} min={customFrom} onChange={(e) => { if (!e.target.value) return; setCustomTo(e.target.value); rebuild({ to: e.target.value }); }} className={field} />
+                                <input
+                                  type="date"
+                                  value={customTo}
+                                  min={customFrom}
+                                  onChange={(e) => {
+                                    if (!e.target.value) return;
+                                    setCustomTo(e.target.value);
+                                    rebuild({ to: e.target.value });
+                                  }}
+                                  className={field}
+                                />
                               </Field>
                             </div>
                           )}
@@ -427,11 +540,24 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
                               className="mt-3"
                             />
                           )}
-                          {doc.period && doc.totals.owedNow !== undefined && Math.abs(doc.totals.owedNow - doc.totals.balance) > 0.009 && (
-                            <p className="mt-2 text-xs text-app-text-muted">
-                              This invoice: {formatInvoiceMoney(doc.totals.balance, doc.currency)}. Owed on the whole account: {formatInvoiceMoney(doc.totals.owedNow, doc.currency)}.
-                            </p>
-                          )}
+                          {doc.period &&
+                            doc.totals.owedNow !== undefined &&
+                            Math.abs(doc.totals.owedNow - doc.totals.balance) >
+                              0.009 && (
+                              <p className="mt-2 text-xs text-app-text-muted">
+                                This invoice:{' '}
+                                {formatInvoiceMoney(
+                                  doc.totals.balance,
+                                  doc.currency,
+                                )}
+                                . Owed on the whole account:{' '}
+                                {formatInvoiceMoney(
+                                  doc.totals.owedNow,
+                                  doc.currency,
+                                )}
+                                .
+                              </p>
+                            )}
                         </section>
 
                         <section className="grid grid-cols-2 gap-3">
@@ -439,19 +565,42 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
                             <input
                               type="date"
                               value={doc.issuedAt}
-                              onChange={(e) => e.target.value && setDoc({ ...doc, issuedAt: e.target.value, dueAt: addDays(e.target.value, doc.texts.dueDays) })}
+                              onChange={(e) =>
+                                e.target.value &&
+                                setDoc({
+                                  ...doc,
+                                  issuedAt: e.target.value,
+                                  dueAt: addDays(
+                                    e.target.value,
+                                    doc.texts.dueDays,
+                                  ),
+                                })
+                              }
                               className={field}
                             />
                           </Field>
                           <Field label="Due date">
-                            <input type="date" value={doc.dueAt} min={doc.issuedAt} onChange={(e) => setDoc({ ...doc, dueAt: e.target.value })} className={field} />
+                            <input
+                              type="date"
+                              value={doc.dueAt}
+                              min={doc.issuedAt}
+                              onChange={(e) =>
+                                setDoc({ ...doc, dueAt: e.target.value })
+                              }
+                              className={field}
+                            />
                           </Field>
                         </section>
 
                         <section>
                           <div className="flex items-center justify-between gap-2 mb-2">
-                            <h3 className="text-sm font-semibold">What they owe for</h3>
-                            <span className="text-xs text-app-text-muted">{doc.lines.length} {doc.lines.length === 1 ? 'line' : 'lines'}</span>
+                            <h3 className="text-sm font-semibold">
+                              What they owe for
+                            </h3>
+                            <span className="text-xs text-app-text-muted">
+                              {doc.lines.length}{' '}
+                              {doc.lines.length === 1 ? 'line' : 'lines'}
+                            </span>
                           </div>
                           <Switch
                             checked={combine}
@@ -461,57 +610,173 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
                             className="mb-3"
                           />
                           {doc.lines.length === 0 && (
-                            <p className="p-3 rounded-xl bg-app-bg text-sm text-app-text-muted">No unpaid sales in this period.</p>
+                            <p className="p-3 rounded-xl bg-app-bg text-sm text-app-text-muted">
+                              No unpaid sales in this period.
+                            </p>
                           )}
                           <ul className="space-y-2">
                             {doc.lines.map((l: InvoiceLine) => (
-                              <li key={l.id} className="rounded-xl bg-app-bg p-2.5">
+                              <li
+                                key={l.id}
+                                className="rounded-xl bg-app-bg p-2.5"
+                              >
                                 <input
                                   value={l.description}
-                                  onChange={(e) => setLine(l.id, e.target.value)}
+                                  onChange={(e) =>
+                                    setLine(l.id, e.target.value)
+                                  }
                                   aria-label="Description"
                                   className="w-full bg-transparent text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-500 rounded px-1 -mx-1"
                                 />
                                 <div className="flex items-center justify-between gap-2 text-xs text-app-text-muted mt-1">
                                   <span className="truncate">
-                                    {l.kind === 'delivery' ? 'Delivery' : l.kind === 'charge' ? 'Balance' : `${l.quantity}${l.unit ? ` ${l.unit}` : ''} × ${formatInvoiceMoney(l.unitPrice, '')}`}
-                                    {l.date ? ` · ${l.date.split('-').reverse().join('/')}` : ''}
+                                    {l.kind === 'delivery'
+                                      ? 'Delivery'
+                                      : l.kind === 'charge'
+                                      ? 'Balance'
+                                      : `${l.quantity}${
+                                          l.unit ? ` ${l.unit}` : ''
+                                        } × ${formatInvoiceMoney(
+                                          l.unitPrice,
+                                          '',
+                                        )}`}
+                                    {l.date
+                                      ? `   ${l.date
+                                          .split('-')
+                                          .reverse()
+                                          .join('/')}`
+                                      : ''}
                                   </span>
-                                  <span className="font-semibold text-app-text tabular-nums shrink-0">{formatInvoiceMoney(l.amount, doc.currency)}</span>
+                                  <span className="font-semibold text-app-text tabular-nums shrink-0">
+                                    {formatInvoiceMoney(l.amount, doc.currency)}
+                                  </span>
                                 </div>
                               </li>
                             ))}
                           </ul>
                           <dl className="mt-3 text-sm grid grid-cols-[1fr_auto] gap-y-1">
                             <dt className="text-app-text-muted">Subtotal</dt>
-                            <dd className="tabular-nums text-right">{formatInvoiceMoney(doc.totals.subtotal, doc.currency)}</dd>
-                            {doc.totals.tax > 0 && (<><dt className="text-app-text-muted">Tax</dt><dd className="tabular-nums text-right">{formatInvoiceMoney(doc.totals.tax, doc.currency)}</dd></>)}
-                            {doc.totals.discount > 0 && (<><dt className="text-app-text-muted">Discount</dt><dd className="tabular-nums text-right">-{formatInvoiceMoney(doc.totals.discount, doc.currency)}</dd></>)}
-                            {doc.totals.paid > 0 && (<><dt className="text-app-text-muted">Already paid</dt><dd className="tabular-nums text-right">-{formatInvoiceMoney(doc.totals.paid, doc.currency)}</dd></>)}
+                            <dd className="tabular-nums text-right">
+                              {formatInvoiceMoney(
+                                doc.totals.subtotal,
+                                doc.currency,
+                              )}
+                            </dd>
+                            {doc.totals.tax > 0 && (
+                              <>
+                                <dt className="text-app-text-muted">Tax</dt>
+                                <dd className="tabular-nums text-right">
+                                  {formatInvoiceMoney(
+                                    doc.totals.tax,
+                                    doc.currency,
+                                  )}
+                                </dd>
+                              </>
+                            )}
+                            {doc.totals.discount > 0 && (
+                              <>
+                                <dt className="text-app-text-muted">
+                                  Discount
+                                </dt>
+                                <dd className="tabular-nums text-right">
+                                  -
+                                  {formatInvoiceMoney(
+                                    doc.totals.discount,
+                                    doc.currency,
+                                  )}
+                                </dd>
+                              </>
+                            )}
+                            {doc.totals.paid > 0 && (
+                              <>
+                                <dt className="text-app-text-muted">
+                                  Already paid
+                                </dt>
+                                <dd className="tabular-nums text-right">
+                                  -
+                                  {formatInvoiceMoney(
+                                    doc.totals.paid,
+                                    doc.currency,
+                                  )}
+                                </dd>
+                              </>
+                            )}
                             <dt className="font-semibold">Balance due</dt>
-                            <dd className="font-semibold tabular-nums text-right text-blue-600 dark:text-blue-400">{formatInvoiceMoney(doc.totals.balance, doc.currency)}</dd>
+                            <dd className="font-semibold tabular-nums text-right text-blue-600 dark:text-blue-400">
+                              {formatInvoiceMoney(
+                                doc.totals.balance,
+                                doc.currency,
+                              )}
+                            </dd>
                           </dl>
-                          <p className="mt-2 text-xs text-app-text-muted">Amounts come from the sales and cannot be changed here.</p>
+                          <p className="mt-2 text-xs text-app-text-muted">
+                            Amounts come from the sales and cannot be changed
+                            here.
+                          </p>
                         </section>
 
                         <section className="space-y-3">
-                          <h3 className="text-sm font-semibold">Texts on the invoice</h3>
+                          <h3 className="text-sm font-semibold">
+                            Texts on the invoice
+                          </h3>
                           <div className="grid grid-cols-2 gap-3">
-                            <Field label="Title"><input className={field} value={doc.texts.title} onChange={(e) => setTexts({ title: e.target.value })} /></Field>
-                            <Field label="Number prefix" hint={`Next: ${nextLabel}`}>
-                              <input className={`${field} uppercase`} value={doc.texts.prefix} maxLength={8} onChange={(e) => setTexts({ prefix: e.target.value.toUpperCase() })} />
+                            <Field label="Title">
+                              <input
+                                className={field}
+                                value={doc.texts.title}
+                                onChange={(e) =>
+                                  setTexts({ title: e.target.value })
+                                }
+                              />
+                            </Field>
+                            <Field
+                              label="Number prefix"
+                              hint={`Next: ${nextLabel}`}
+                            >
+                              <input
+                                className={`${field} uppercase`}
+                                value={doc.texts.prefix}
+                                maxLength={8}
+                                onChange={(e) =>
+                                  setTexts({
+                                    prefix: e.target.value.toUpperCase(),
+                                  })
+                                }
+                              />
                             </Field>
                           </div>
-                          <Field label="Note under the title"><input className={field} value={doc.texts.note} onChange={(e) => setTexts({ note: e.target.value })} /></Field>
+                          <Field label="Note under the title">
+                            <input
+                              className={field}
+                              value={doc.texts.note}
+                              onChange={(e) =>
+                                setTexts({ note: e.target.value })
+                              }
+                            />
+                          </Field>
                           <Switch
                             checked={doc.texts.showPaymentDetails}
-                            onChange={(on) => setTexts({ showPaymentDetails: on })}
+                            onChange={(on) =>
+                              setTexts({ showPaymentDetails: on })
+                            }
                             label="Show how to pay"
                             description="Payment methods and details on the invoice."
                           />
                           {doc.texts.showPaymentDetails && (
-                            <Field label="How to pay" hint="For example: M-Pesa Till 123456, or bank details.">
-                              <textarea rows={2} className={field} value={doc.texts.paymentInstructions} onChange={(e) => setTexts({ paymentInstructions: e.target.value })} />
+                            <Field
+                              label="How to pay"
+                              hint="For example: M-Pesa Till 123456, or bank details."
+                            >
+                              <textarea
+                                rows={2}
+                                className={field}
+                                value={doc.texts.paymentInstructions}
+                                onChange={(e) =>
+                                  setTexts({
+                                    paymentInstructions: e.target.value,
+                                  })
+                                }
+                              />
                             </Field>
                           )}
                           <Switch
@@ -521,25 +786,85 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
                             description="Your stamp with the invoice date, beside the totals."
                           />
                           <div className="grid grid-cols-2 gap-3">
-                            <Field label="Thank-you line" hint={doc.texts.closingFromReceipt !== false && doc.closing?.thankYou ? 'The receipt\'s is used while "Close like the receipt" is on.' : undefined}><input className={field} value={doc.texts.thankYou} onChange={(e) => setTexts({ thankYou: e.target.value })} /></Field>
+                            <Field
+                              label="Thank-you line"
+                              hint={
+                                doc.texts.closingFromReceipt !== false &&
+                                doc.closing?.thankYou
+                                  ? 'The receipt\'s is used while "Close like the receipt" is on.'
+                                  : undefined
+                              }
+                            >
+                              <input
+                                className={field}
+                                value={doc.texts.thankYou}
+                                onChange={(e) =>
+                                  setTexts({ thankYou: e.target.value })
+                                }
+                              />
+                            </Field>
                             <Field label="Days to pay">
-                              <NumberInput min={0} max={365} value={doc.texts.dueDays} onChange={(v) => setTexts({ dueDays: Math.max(0, Math.min(365, (v ?? 0) || 0)) })} />
+                              <NumberInput
+                                min={0}
+                                max={365}
+                                value={doc.texts.dueDays}
+                                onChange={(v) =>
+                                  setTexts({
+                                    dueDays: Math.max(
+                                      0,
+                                      Math.min(365, (v ?? 0) || 0),
+                                    ),
+                                  })
+                                }
+                              />
                             </Field>
                           </div>
-                          <InvoiceLookControls texts={doc.texts} set={setTexts} receipt={{ closing: doc.closing, qr: doc.qr }} hasLogo={!!doc.logoUrl} />
-                          <p className="text-xs text-app-text-muted">Address, phone and email come from Business settings.</p>
-                          <button onClick={saveTexts} disabled={!textsDirty || busy !== null} className={`${btn} w-full bg-app-bg hover:bg-app-border/50`}>
-                            {busy === 'save' ? <RefreshCw size={16} className="animate-spin" /> : <Save size={16} />} Use these texts for new invoices
+                          <InvoiceLookControls
+                            texts={doc.texts}
+                            set={setTexts}
+                            receipt={{ closing: doc.closing, qr: doc.qr }}
+                            hasLogo={!!doc.logoUrl}
+                          />
+                          <p className="text-xs text-app-text-muted">
+                            Address, phone and email come from Business
+                            settings.
+                          </p>
+                          <button
+                            onClick={saveTexts}
+                            disabled={!textsDirty || busy !== null}
+                            className={`${btn} w-full bg-app-bg hover:bg-app-border/50`}
+                          >
+                            {busy === 'save' ? (
+                              <RefreshCw size={16} className="animate-spin" />
+                            ) : (
+                              <Save size={16} />
+                            )}{' '}
+                            Use these texts for new invoices
                           </button>
-                          <p className="text-xs text-app-text-muted">Labels, stamp wording and other defaults are in Settings → Invoices.</p>
+                          <p className="text-xs text-app-text-muted">
+                            Labels, stamp wording and other defaults are in
+                            Settings → Invoices.
+                          </p>
                         </section>
                       </>
                     )}
                   </div>
 
                   {/* Preview */}
-                  <div className={`min-h-0 overflow-y-auto overscroll-contain bg-app-bg p-3 sm:p-5 ${pane === 'preview' ? 'block' : 'hidden lg:block'}`}>
-                    <InvoicePaper doc={doc} className="mx-auto max-w-[40rem]" onStampMove={isIssued ? undefined : (stampOffset) => setTexts({ stampOffset })} />
+                  <div
+                    className={`min-h-0 overflow-y-auto overscroll-contain bg-app-bg p-3 sm:p-5 ${
+                      pane === 'preview' ? 'block' : 'hidden lg:block'
+                    }`}
+                  >
+                    <InvoicePaper
+                      doc={doc}
+                      className="mx-auto max-w-[40rem]"
+                      onStampMove={
+                        isIssued
+                          ? undefined
+                          : (stampOffset) => setTexts({ stampOffset })
+                      }
+                    />
                   </div>
                 </div>
               )}
@@ -551,9 +876,23 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
                     <span className="text-app-text-muted">Will be </span>
                     <span className="font-semibold">{nextLabel}</span>
                   </div>
-                  <button onClick={onClose} className={`${btn} bg-app-bg hover:bg-app-border/50`}>Cancel</button>
-                  <button onClick={issue} disabled={!canIssue} className={`${btn} flex-1 sm:flex-none bg-amber-500 hover:bg-amber-600 text-white font-semibold`}>
-                    {busy === 'issue' ? <RefreshCw size={16} className="animate-spin" /> : <FileText size={16} />} Issue invoice
+                  <button
+                    onClick={onClose}
+                    className={`${btn} bg-app-bg hover:bg-app-border/50`}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={issue}
+                    disabled={!canIssue}
+                    className={`${btn} flex-1 sm:flex-none bg-amber-500 hover:bg-amber-600 text-white font-semibold`}
+                  >
+                    {busy === 'issue' ? (
+                      <RefreshCw size={16} className="animate-spin" />
+                    ) : (
+                      <FileText size={16} />
+                    )}{' '}
+                    Issue invoice
                     <Kbd>Ctrl+Enter</Kbd>
                   </button>
                 </div>

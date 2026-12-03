@@ -6,6 +6,59 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Legal pages: SaaS terms, privacy, licence + one-line buttons (2026-12-03)
+
+Terms 1.2, Privacy 1.1 and the License updated for monthly plans: 14-day free trial, no refunds (cancel anytime), 7-day grace then read-only, closed after 30 more days unpaid, 30 days' notice of price changes, 72-hour breach reporting, disputes = 30 days of talks then Kenyan courts, official address denso.co.ke. The Terms / Privacy / License buttons stay on one line and scroll sideways. `tsc` clean, pages build. Not committed, not deployed.
+
+1. Deploy the website: `bash scripts/deploy-web.sh`. Open https://denso.co.ke/terms on a phone: the three buttons sit on one row and swipe sideways, and the page shows "Version 1.2, 3 December 2026".
+2. Ship an app release so the in-app Terms dialog and the installer's LICENSE carry the new text.
+3. **You:** check that the app really goes read-only after the 7-day grace, as the new terms say. If it doesn't yet, tell the developer, because the app has to match the terms.
+4. **You:** email current owners about the new terms at least 14 days before they apply (Terms section 19).
+
+## Website: product card pictures, footer "Powered by", cookie banner (2026-12-03)
+
+Product cards use one 5:4 frame everywhere and the picture always fills it (no white edges). Footer: "Secure payments" and M-Pesa/Airtel badges removed; a white "Powered by Denso" pill links to the platform site (`platformUrl`, else https://denso.co.ke). Cookie banner: "This website uses cookies for your cart and a better experience", buttons **Accept all** / **Accept necessary** (same consent switch underneath). `tsc` clean. Not committed, not deployed.
+
+1. Check locally: `cd website && npm run dev`, open the shop. Cards should be shorter with pictures edge to edge; the footer pill should open denso.co.ke.
+2. Deploy the website: `bash scripts/deploy-web.sh` (or push to test, then `npm run promote`). The live shop should show the new footer and banner.
+
+## Delete a company (14 days archived), owner emails, branch rename fix (2026-12-03)
+
+Platform console > Companies > a company > **Delete company** (reason + type the name): it is suspended at once and kept 14 days with **Restore company**; after that the nightly job `purge-deleted-companies` (02:40) deletes every branch and everything under it. The company name, its owner's name and email, and its payments to the platform are kept; the name is free again. Owners already rename and close branches from the branch list (never the last one, the database refuses it); renaming there no longer wipes the branch's contacts, colours and tax setting. The owner is emailed at every step with the reason the platform admin typed: suspended (`subscription_suspended` now carries the reason), to be deleted on a date (`company_deletion_scheduled`), countdown 7, 3 and 1 days before at 08:00 (`company_deletion_reminder`), kept (`company_restored`), deleted (`company_deleted`). The delete date is the nightly run itself, so the date shown is the real one. Migration `20261227001_company_archive.sql`; tests `supabase/tests/saas/company_archive_test.sh` 62/62 on a filled test DB and `email_render_test.ts` 13/13; `tsc` clean. Not committed, not on test or live.
+
+1. Apply on test: `bash scripts/db-push.sh` (test project), then `bash scripts/check-live-grants.sh`. In the SQL editor `SELECT jobname FROM cron.job WHERE jobname = 'purge-deleted-companies';` should return one row.
+2. Deploy the email functions to test (the new templates live there): `npx supabase functions deploy email-admin`, then `npx supabase functions deploy email-drain send-email --no-verify-jwt`. Console > Email should list "Company to be deleted", "Deletion reminder", "Company kept" and "Company deleted" with previews.
+3. Ship to test (`ship`). In the test app open the branch list (top bar), edit a branch that has a phone and email, change only its name, save. The phone and email should still be there afterwards.
+4. In the test console, delete a throwaway company. It should show "Deletes on <date 14 days ahead>", its staff should get "This business is suspended" on any change, and **Restore company** should bring it back. The owner's inbox should get "will be deleted on <date>" with your reason, then "will not be deleted".
+5. Delete the throwaway company again, then in the test SQL editor run `UPDATE tenants SET purge_after = now() - interval '1 minute' WHERE name = '<its name>'; SELECT run_company_purges();`. It should return 1 and the company should leave the console list. After 08:00 the owner should get "has been deleted" with the reason.
+6. `npm run promote` to live, then `bash scripts/check-live-grants.sh`.
+7. Later, not built: uploaded files (logos, product pictures, business files) of a deleted company stay in storage; a cleanup is a separate change.
+
+## No hosting names for users; "Powered by Denso" always (2026-12-03)
+
+Text that shops and customers see no longer names Supabase, Cloudflare or Resend (email settings, logs, web address, upload and server errors, the website privacy page). Paystack and M-Pesa stay, because shops connect their own accounts. Every business email ends with "Powered by Denso" and every shop website shows it in the footer, whatever the plan. `tsc` (app + website) and `npm test` pass. Not committed, not on test or live.
+
+1. **You:** Supabase dashboard (test, then live) > Authentication > Emails > SMTP Settings: turn on custom SMTP with Resend (host `smtp.resend.com`, port 465, user `resend`, password = the Resend API key, sender `no-reply@denso.co.ke`, name `Denso`). Website sign-up, sign-in link and password-reset emails then come from Denso, not from Supabase.
+2. **You:** same place > Email Templates: in Confirm sign up, Magic link, Reset password and Change email, delete any Supabase wording and end each one with "Powered by Denso". Send a password reset to yourself from a shop website: it should show no Supabase name.
+3. Deploy the functions: `npx supabase functions deploy website-domain email-admin`, then `npx supabase functions deploy email-drain send-email email-webhook --no-verify-jwt`. Then send any test email from Email > Templates: its footer should say "Powered by Denso".
+4. Ship the app and website to test, then `npm run promote`. The shop website footer should show "Powered by Denso".
+
+## Email > Mailboxes: tabs and app roles (2026-12-03)
+
+Mailboxes are scrolling tabs (one mailbox at a time), the header text is one line, and "Who else reads it" offers only the app's roles (Manager, Cashier, Rider) in a 2-column grid (3 on wider screens). The database already enforces it (`fn_email_mailbox_access`, `email_inbox_save_mailbox`), so no database change. Only `src/features/email/MailboxesScreen.tsx`; `tsc` clean. Not committed, not on test or live.
+
+1. Ship to test (`ship`), open Email > Mailboxes on a phone. The tabs should scroll sideways and the boxes should sit in 2 columns.
+2. Tick Rider on Orders, Save, sign in as a rider with "Read the email inbox" on in Roles. The Orders mailbox should be the only one they see.
+3. `npm run promote` to live.
+
+## Hidable shift bar (2026-12-03)
+
+Swipe the shift bar left or right (or tap its X) to hide it; it comes back by itself after 2 hours. "Still working?" and the auto clock-out notice can't be hidden. Only `src/components/ClockBar.tsx`; `tsc` clean. Not committed, not on test or live.
+
+1. Run `npm run dev`, swipe the green "On shift" bar sideways. It should slide away and stay hidden after a reload.
+2. To check that it comes back, run `localStorage.setItem('clockbar.hiddenUntil', Date.now() + 60000)` in the browser console and reload. The bar should reappear within a minute.
+3. Ship with the next release to test, then `npm run promote`.
+
 ## Denso domain, shop SEO, own domains, branded email (2026-12-03)
 
 Every shop is findable on its own: up to 5 own addresses with one home (others 301 there), old platform domain forwards to `denso.co.ke`, category and running-campaign pages listed, per-page titles, sharing text, verification codes, hide-from-search, opt-in shop directory at `/shops`, launch checks, IndexNow, Search Console steps and statuses, a crawlable "Powered by" link, http to https. Businesses on `own_domain` can send email from their own domain once Resend verifies it. Report with Cloudflare settings, costs and options: [DENSO_DOMAINS_SEO_EMAIL.md](DENSO_DOMAINS_SEO_EMAIL.md). Decisions: [DECISIONS-2026-12-03-denso-seo.md](DECISIONS-2026-12-03-denso-seo.md).
@@ -17,9 +70,9 @@ Migration `20261226001_denso_domains_seo_email.sql`. Tests: `domains_seo_test.sh
 3. [x] Done 2026-12-03 (fallback origin active). **You:** SSL/TLS → Custom Hostnames: enable Cloudflare for SaaS, fallback origin `customers.denso.co.ke`. Create an API token with Zone → SSL and Certificates → Edit on `denso.co.ke` only.
 4. Test done 2026-12-03; live still to do. Set function secrets on test, then live: `npx supabase secrets set CF_SAAS_ZONE_ID=<denso zone id> CF_SAAS_API_TOKEN=<token>`. Before that, check for own domains on the old zone: `select hostname, status from website_domains;` (report section 10, step 5).
 5. Apply on test: `npm run ship` (test). Then run `bash supabase/tests/website/domains_seo_test.sh` against a rebuilt local DB again if the migration changed.
-6. Domains split 2026-12-03 (owner): **live = `denso.co.ke`, test = `interlockingblockbuilders.co.ke`**. Live Workers (`wrangler.jsonc`) route only denso.co.ke; test Workers (`wrangler.test.jsonc`) route interlockingblockbuilders.co.ke; app builds pick the domain from `VITE_UPDATE_CHANNEL`. Routes apply on each web deploy (`wrangler triggers deploy`). After `npm run promote`, check in Cloudflare → Workers that `interlockingblockbuilders.co.ke`, `www.`, `app.` and both `*` routes point to the `-test` Workers; if live still holds them, rerun `npx wrangler triggers deploy -c wrangler.test.jsonc` and `-c website/wrangler.test.jsonc`. `https://denso.co.ke` should show the live plans page, `https://interlockingblockbuilders.co.ke` the test one.
+6. [x] Done 2026-12-03 (v1.13.0 live; test routes re-applied by hand after the live deploy dropped them). Domains split 2026-12-03 (owner): **live = `denso.co.ke`, test = `interlockingblockbuilders.co.ke`**. Live Workers (`wrangler.jsonc`) route only denso.co.ke; test Workers (`wrangler.test.jsonc`) route interlockingblockbuilders.co.ke; app builds pick the domain from `VITE_UPDATE_CHANNEL`. Routes apply on each web deploy (`wrangler triggers deploy`). After `npm run promote`, check in Cloudflare → Workers that `interlockingblockbuilders.co.ke`, `www.`, `app.` and both `*` routes point to the `-test` Workers; if live still holds them, rerun `npx wrangler triggers deploy -c wrangler.test.jsonc` and `-c website/wrangler.test.jsonc`. `https://denso.co.ke` should show the live plans page, `https://interlockingblockbuilders.co.ke` the test one.
 7. Deploy the functions (test, then live): `npx supabase functions deploy website-domain email-admin`, then `npx supabase functions deploy email-webhook email-drain send-email --no-verify-jwt` (as in `supabase/config.toml`). `supabase functions list` should show the new versions.
-8. Live only, after promote: Console → Settings → Name & addresses: Platform domain `denso.co.ke`, App address `https://app.denso.co.ke`, Own-domain target `customers.denso.co.ke`, Old platform domains empty (interlockingblockbuilders.co.ke is now test, so it does not forward). Test keeps `interlockingblockbuilders.co.ke` (already set). `https://<a shop>.denso.co.ke` should open that shop.
+8. **You:** live only, after promote (v1.13.0 is live, so now): Console → Settings → Name & addresses: Platform domain `denso.co.ke`, App address `https://app.denso.co.ke`, Own-domain target `customers.denso.co.ke`, Old platform domains empty (interlockingblockbuilders.co.ke is now test, so it does not forward). Test keeps `interlockingblockbuilders.co.ke` (already set). `https://<a shop>.denso.co.ke` should open that shop.
 9. **You:** Supabase → Authentication → URL Configuration: on live add `https://*.denso.co.ke/**` and `https://denso.co.ke/**`; on test keep `https://*.interlockingblockbuilders.co.ke/**` and `https://interlockingblockbuilders.co.ke/**`. Site URL: live `https://denso.co.ke`, test `https://interlockingblockbuilders.co.ke`. Google Cloud → OAuth client: add `https://denso.co.ke` and each shop address as JavaScript origins.
 10. On test, Website → Search engines → Get found → Check the live website. All six checks should be green for a published shop. Press Send pages to IndexNow: "N pages sent" should show.
 11. On test, Website → Address and publishing → connect a real test domain (e.g. `shop.<a domain you own>`), add the CNAME and TXT records shown, press Check now until "Working". Then Make home: the free address should forward to it, and its `sitemap.xml` should list only that domain.
@@ -201,7 +254,7 @@ Buying → Settings now has limits only for Manager, Cashier and Rider (the role
 
 1. [x] Apply the database change: `bash scripts/db-push.sh` (or `npx supabase db push`), then `bash scripts/check-live-grants.sh`. Done 2026-11-30.
 2. [x] Release the app and deploy the web app. Done 2026-11-30 (v1.11.0).
-3. [ ] Test: as owner, Buying → Settings. Only Manager, Cashier, Rider should show, each with "N people · ...", and Who approves should list you as "Any amount". Set Manager to 1,000 and save.
+3. [ ] Test: as owner, Buying → Settings. Only Manager, Cashier, Rider should show, each with "N people   ...", and Who approves should list you as "Any amount". Set Manager to 1,000 and save.
 4. [ ] Test: as a manager, place a purchase over KSh 1,000. It should say it waits for approval; the owner's phone should get "Purchase needs approval" and the manager should not. The owner approves it in Buying → Approvals.
 
 ## Promotion type picker scrolls sideways (2026-11-30)
@@ -213,10 +266,10 @@ Promotions → New promotion: the Type cards are one row that scrolls sideways (
 
 ## Join code download, top bar profile and search pill (2026-11-30)
 
-Join code "Download" now saves the picture straight to a folder (phone: Documents, desktop app: Downloads, browser: its download folder) with no share sheet, then shows "Download complete · Saved to ...". "Share" opens the share sheet only. Top bar: search is a wide pill in the middle (a tappable pill on phones), the bell sits next to a new profile button the same size as the other buttons. New desktop command `save_download` in `src-tauri/src/lib.rs`. Uncommitted.
+Join code "Download" now saves the picture straight to a folder (phone: Documents, desktop app: Downloads, browser: its download folder) with no share sheet, then shows "Download complete   Saved to ...". "Share" opens the share sheet only. Top bar: search is a wide pill in the middle (a tappable pill on phones), the bell sits next to a new profile button the same size as the other buttons. New desktop command `save_download` in `src-tauri/src/lib.rs`. Uncommitted.
 
 1. [x] Release the app and deploy the web app (the desktop save needs the new build). Done 2026-11-30 (v1.11.0).
-2. [ ] Test on the phone: Workers → Join code → Download. A "Download complete · Saved to Documents/join-code-....png" toast should show, no share sheet, and the file should be in Files → Documents. Tap Share: the share sheet should open.
+2. [ ] Test on the phone: Workers → Join code → Download. A "Download complete   Saved to Documents/join-code-....png" toast should show, no share sheet, and the file should be in Files → Documents. Tap Share: the share sheet should open.
 3. [ ] Test on Windows: Download should show "Saved to C:\Users\...\Downloads\join-code-....png" and the file should be there.
 
 ## Workers saved per business, one login in many businesses, switching checked by the server (2026-11-30)
@@ -449,7 +502,7 @@ Found: prompt callbacks were arriving, but a paid prompt whose callback is lost 
 
 1. Check the app builds: `npx vite build`, then `npm test`.
 2. **You:** on a phone, open POS and add 2 products. A full-width amber bar above the menu should show the item count, payment method, total and "Checkout". The last row of products should stay visible above it.
-3. **You:** tap Checkout. The sheet opens with large "Back" and "Complete sale · KSh ..." buttons. Finish an M-Pesa sale.
+3. **You:** tap Checkout. The sheet opens with large "Back" and "Complete sale   KSh ..." buttons. Finish an M-Pesa sale.
 
 ## M-Pesa prompts linked to the sale before sending (2026-11-26)
 

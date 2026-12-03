@@ -116,9 +116,9 @@ export default function ProductCard({ product, as = 'li' }: { product: Product; 
     <Tag className="group relative flex min-w-0 flex-col overflow-hidden rounded-[var(--radius-lg)] border border-line bg-[var(--surface)] transition hover:border-[color-mix(in_srgb,var(--color-ink)_22%,transparent)] hover:shadow-[var(--elev-1)]">
       <OfferRibbon product={product} className="top-3" />
       <SaveButton productId={product.id} name={product.name} className="absolute right-2.5 top-2.5 z-10 size-9 border border-line shadow-none" />
-      <a href={href} className="product-media relative block overflow-hidden bg-shell" tabIndex={-1} aria-hidden>
+      <a href={href} className="product-card-media relative block overflow-hidden bg-shell" tabIndex={-1} aria-hidden>
         <span className="block size-full transition duration-300 group-hover:scale-[1.02]">
-          <ProductImage product={product} width={460} fit="brand" />
+          <ProductImage product={product} width={460} fit="cover" />
         </span>
         {!product.inStock && (
           <span className="absolute inset-x-0 bottom-2 mx-auto w-fit rounded-full bg-ink/85 px-2.5 py-0.5 text-xs font-medium text-cream">Sold out</span>

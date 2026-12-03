@@ -451,7 +451,7 @@ export function runWebsiteEngineTests(runTest: Run) {
     ok(page.html.includes('<a href="https://denso.co.ke">Powered by Denso</a>'), "Powered by is a plain, crawlable link to the platform");
     ok(page.html.includes('<meta name="google-site-verification" content="abcDEF123_-xyz" />'), "the shop's Search Console code is in the head");
     ok(page.html.includes('<meta property="og:title" content="Milk &amp; Eggs | Green Valley" />'), "sharing title on other pages is the page title");
-    ok(!footerHtml(shop, { ...tag, poweredBy: false }).includes("Powered by"), "no Powered by when the plan hides it");
+    ok(footerHtml(shop, { ...tag, poweredBy: false }).includes("Powered by"), "Powered by shows whatever the plan");
     ok(!footerHtml(shop, { ...tag, platformUrl: "javascript:alert(1)" }).includes("Powered by"), "Powered by only ever points to an https address");
     ok(renderRoute(template, { ...shop, seo: { hideFromSearch: true } } as Storefront, url, "/", tag).html.includes('content="noindex, nofollow"'), "a hidden shop's pages say noindex");
     eq(renderRoute(template, shop, url, "/categories/nothing", tag).status, 404, "an unknown category answers 404");

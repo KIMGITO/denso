@@ -99,7 +99,7 @@ def main():
             ps.HeaderIsOn = ps.FooterIsOn = True
             ps.HeaderBodyDistance = ps.FooterBodyDistance = 4 * MM
             for part, left, right in (
-                (ps.HeaderText, meta.get("short_title", ""), f"Version {meta.get('version', '')} · {meta.get('status', '')}"),
+                (ps.HeaderText, meta.get("short_title", ""), f"Version {meta.get('version', '')}   {meta.get('status', '')}"),
                 (ps.FooterText, meta.get("classification", ""), None),
             ):
                 part.setString("")

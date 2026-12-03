@@ -173,9 +173,9 @@ export function RidersToPayList({
                     <div className="flex items-center gap-3 px-3 py-2 bg-app-bg">
                       <span className="grid place-items-center size-8 shrink-0 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400"><Bike size={15} /></span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium truncate">{name}{r && !r.riderId && <span className="text-[11px] font-normal text-app-text-muted"> · no account</span>}</p>
+                        <p className="text-sm font-medium truncate">{name}{r && !r.riderId && <span className="text-[11px] font-normal text-app-text-muted">   no account</span>}</p>
                         <p className="text-[11px] text-app-text-muted">
-                          Owes {formatCurrency(r?.owed || 0)}{r && r.ahead > 0 ? ` · ${formatCurrency(r.ahead)} paid ahead` : ''}
+                          Owes {formatCurrency(r?.owed || 0)}{r && r.ahead > 0 ? `   ${formatCurrency(r.ahead)} paid ahead` : ''}
                         </p>
                       </div>
                       {canPay && r && r.owed > 0 && (
@@ -188,10 +188,10 @@ export function RidersToPayList({
                         return (
                           <li key={`${i.kind}:${i.id}`} className="px-3 py-2 flex items-center gap-3">
                             <div className="min-w-0 flex-1">
-                              <p className="text-sm truncate">{i.customer}{i.place ? ` · ${i.place}` : ''}</p>
+                              <p className="text-sm truncate">{i.customer}{i.place ? `   ${i.place}` : ''}</p>
                               <p className="text-[11px] text-app-text-muted">
-                                {day(i.date)} · {i.reference} · {STATUS[i.status] || i.status}
-                                {i.paid > 0 && i.balance > 0 ? ` · ${formatCurrency(i.balance)} left` : ''}
+                                {day(i.date)}   {i.reference}   {STATUS[i.status] || i.status}
+                                {i.paid > 0 && i.balance > 0 ? `   ${formatCurrency(i.balance)} left` : ''}
                               </p>
                             </div>
                             <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold ${st.cls}`}>{st.label}</span>
@@ -213,8 +213,8 @@ export function RidersToPayList({
                 {payments.map((p) => (
                   <li key={p.expenseId} className={`py-2 flex items-center gap-3 ${p.removed ? 'opacity-60' : ''}`}>
                     <div className="min-w-0 flex-1">
-                      <p className={`font-medium text-app-text truncate ${p.removed ? 'line-through' : ''}`}>{p.rider} · {p.deliveries} {p.deliveries === 1 ? 'delivery' : 'deliveries'}</p>
-                      <p className="text-[11px] text-app-text-muted">{day(p.date)} · {p.from === 'petty_cash' ? 'Petty cash' : p.method} · by {p.by}{p.removed ? ' · removed' : ''}</p>
+                      <p className={`font-medium text-app-text truncate ${p.removed ? 'line-through' : ''}`}>{p.rider}   {p.deliveries} {p.deliveries === 1 ? 'delivery' : 'deliveries'}</p>
+                      <p className="text-[11px] text-app-text-muted">{day(p.date)}   {p.from === 'petty_cash' ? 'Petty cash' : p.method}   by {p.by}{p.removed ? '   removed' : ''}</p>
                     </div>
                     <span className="tabular-nums font-semibold text-app-text">{formatCurrency(p.amount)}</span>
                     {canRemove && !p.removed && (
@@ -240,7 +240,7 @@ export function RidersToPayList({
           defaultFrom={defaultFrom}
           onClose={() => setPaying(null)}
           onDone={(amount) => {
-            onToast('Rider paid', `${paying.name} · ${formatCurrency(amount)}`, undefined, 'success');
+            onToast('Rider paid', `${paying.name}   ${formatCurrency(amount)}`, undefined, 'success');
             setPaying(null);
             void load();
             onPaid?.();
@@ -257,7 +257,7 @@ export function RidersToPayList({
           onClose={() => setRemoving(null)}
           onConfirm={async (reason) => {
             await removeRiderPayment(businessId, removing.expenseId, reason);
-            onToast('Payment removed', `${removing.rider} · ${formatCurrency(removing.amount)}`, undefined, 'success');
+            onToast('Payment removed', `${removing.rider}   ${formatCurrency(removing.amount)}`, undefined, 'success');
             setRemoving(null);
             void load();
             onPaid?.();
@@ -344,11 +344,11 @@ function PayRiderSheet({ businessId, rider, items, canPettyCash, canAccount, def
                   onChange={(on) => toggle(k, on)}
                   label={
                     <span className="flex items-baseline gap-2 text-sm">
-                      <span className="min-w-0 flex-1 truncate">{i.customer}{i.place ? ` · ${i.place}` : ''}</span>
+                      <span className="min-w-0 flex-1 truncate">{i.customer}{i.place ? `   ${i.place}` : ''}</span>
                       <span className="tabular-nums font-semibold">{formatCurrency(i.balance)}</span>
                     </span>
                   }
-                  description={`${day(i.date)} · ${i.reference} · ${STATUS[i.status] || i.status}${i.paid > 0 ? ` · ${formatCurrency(i.paid)} already paid` : ''}`}
+                  description={`${day(i.date)}   ${i.reference}   ${STATUS[i.status] || i.status}${i.paid > 0 ? `   ${formatCurrency(i.paid)} already paid` : ''}`}
                 />
               </li>
             );

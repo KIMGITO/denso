@@ -111,7 +111,7 @@ export function ageBucket(days: number | null): string {
   if (days === null) return '';
   if (days === 0) return 'today';
   if (days <= AGE.CURRENT) return `${days} d`;
-  if (days <= AGE.AGING) return `${days} d · aging`;
-  if (days <= AGE.OVERDUE) return `${days} d · overdue`;
-  return `${days} d · stale`;
+  if (days <= AGE.AGING) return `${days} d   aging`;
+  if (days <= AGE.OVERDUE) return `${days} d   overdue`;
+  return `${days} d   stale`;
 }

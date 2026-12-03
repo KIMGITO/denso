@@ -84,11 +84,20 @@ no right to use, copy, modify, build, run or share it, and must be deleted.
 6. FEES AND NON-PAYMENT
 ===============================================================================
 
-License fees, the period they cover and how they are paid are set out in your
-invoice, order or separate agreement. If fees are not paid when due, the
-Licensor may, after notice, suspend your access to the Software, its updates
-and the online services it depends on until payment is made, and may end the
-License under section 8.
+The Software is sold as a monthly subscription. The plans and prices are
+shown in the Software and at https://denso.co.ke. A new business gets a free
+14-day trial; after it ends, a paid plan is needed to keep using the
+Software. Fees are paid in advance for each period.
+
+Fees are not refundable. You may cancel at any time; your License then runs
+to the end of the period already paid for. This does not affect any refund
+Kenyan law requires or the correction of a billing mistake.
+
+If fees are not paid when due, you have a 7-day grace period with full use.
+After that the Licensor may make the Software read-only (you can view and
+export your records but not add new ones) until payment is made, and may end
+the License under section 8. The Licensor will give at least 30 days' notice
+of any price change, which applies from the next period after that.
 
 ===============================================================================
 7. YOUR BUSINESS DATA
@@ -97,8 +106,9 @@ License under section 8.
 The business records you enter into the Software (sales, customers, stock and
 so on) remain yours. The Licensor processes them only to provide the Software
 and its online services to you, and in line with the Data Protection Act,
-2019 of Kenya. If your License ends, you may ask for an export of your data
-within 30 days.
+2019 of Kenya. If your License ends, you may export your data, or ask for an
+export, within 30 days. After that the Licensor may delete it, except what
+the law requires it to keep.
 
 ===============================================================================
 8. TERM AND TERMINATION
@@ -109,7 +119,7 @@ section. The Licensor may end it by written notice if you:
 
   (a) break this Agreement and do not fix the breach within 14 days of notice
       (or at once, for a breach of section 4(b), 4(e) or 5); or
-  (b) do not pay fees within 14 days of notice that they are overdue.
+  (b) leave fees unpaid for 30 days after the grace period in section 6.
 
 When your License ends you must stop using the Software and delete every copy
 you have. Sections 4, 5, 9, 10, 11 and 13 continue to apply after it ends.
@@ -152,8 +162,10 @@ reduce your rights for a period you have already paid for.
 13. GENERAL
 ===============================================================================
 
-  (a) This Agreement is governed by the laws of Kenya, and the courts of Kenya
-      have jurisdiction over any dispute about it.
+  (a) This Agreement is governed by the laws of Kenya. Either party with a
+      dispute will first contact the other and both will try in good faith
+      to settle it within 30 days. If it is not settled, the courts of Kenya
+      have jurisdiction.
   (b) This Agreement, together with your invoice, order or any separate signed
       agreement, is the whole agreement about the Software. If they conflict,
       the separate signed agreement wins.
@@ -162,6 +174,10 @@ reduce your rights for a period you have already paid for.
   (d) Not enforcing a term once does not waive it.
   (e) You may not transfer your License without the Licensor's written
       consent.
+  (f) Neither party is liable for delays or failures caused by events
+      outside its reasonable control, such as power or internet failures,
+      outages at third-party services, natural disasters or government
+      action.
 
 ===============================================================================
 14. CONTACT
@@ -173,7 +189,7 @@ To buy a License, or for questions and legal notices:
   Email: kimanthidennis02@gmail.com
   Company email: codensons@gmail.com
   Phone: +254 743 952 173
-  Web: https://interlockingblockbuilders.co.ke/license
+  Web: https://denso.co.ke/license
 
 Copyright (c) 2024-2026 Dennis Kimanthi Gitonga (Codensons). All rights reserved.
 Unauthorised use, copying or distribution of this Software is prohibited.

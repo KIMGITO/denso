@@ -110,11 +110,11 @@ export default function SettingsScreen({ businessId, canEdit }: { businessId: st
           <Stat label="Blocked addresses" value={loaded.data.suppressed} />
         </div>
         <ul className="list-disc space-y-1 pl-5 text-sm text-app-text-muted">
-          <li>Emails go through Resend (SMTP if Resend is down) from the platform's verified domain. The email service keys stay on the server.</li>
+          <li>Emails are sent from the platform's verified domain, with a backup route if the main one is down.</li>
           <li>{platform ? 'Each kind of email has its own mailbox on that domain (orders@, payments@, team@ ...).' : 'Your emails carry your name and replies go to you. They come from your own domain once it is verified below; until then from the platform domain.'}</li>
           <li>Adverts stop at 80 a day so order, payment and account emails always fit in the daily allowance.</li>
           <li>An address that bounces or reports spam is blocked from then on.</li>
-          {platform && <li>The domain's SPF, DKIM and DMARC are checked in the Resend dashboard (Domains); the app can't read them.</li>}
+          {platform && <li>The domain's SPF, DKIM and DMARC are checked in the email provider's dashboard (Domains); the app can't read them.</li>}
         </ul>
         {platform && canEdit && (
           <div className="flex flex-wrap items-end gap-2">

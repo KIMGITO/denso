@@ -167,7 +167,7 @@ export default function SeoScreen() {
               </div>
               <div>
                 <p className="text-sm font-medium text-app-text">Sharing picture</p>
-                <p className="text-xs text-app-text-muted">Shown when the link is shared on WhatsApp or social media. Wide, about 1200 by 630. Without one, your logo is used.</p>
+                <p className="text-xs text-app-text-muted">Shown when the link is shared on WhatsApp or social media.</p>
                 <div className="mt-1.5 flex gap-2">
                   <UnifiedUploader allowedTypes={['image']} bucketName="business-logos" cropAspect={SHARE_ASPECT} outputWidth={SHARE_WIDTH} title="Sharing picture" buttonText={seo.shareImage ? 'Change' : 'Upload'} onUploadSuccess={(url) => set({ shareImage: url })} />
                   {seo.shareImage && <button type="button" className={secondaryClass} onClick={() => set({ shareImage: undefined })}>Remove</button>}

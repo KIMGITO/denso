@@ -124,7 +124,7 @@ function AccountSelect({ accounts, value, onChange, filter, placeholder = 'Choos
   const list = accounts.filter((a) => a.active && (!filter || filter(a)));
   return (
     <SearchableDropdown
-      items={TYPES.flatMap((t) => list.filter((a) => a.type === t).map((a) => ({ id: a.id, label: `${a.code} · ${a.name}`, sublabel: TYPE_LABELS[t] })))}
+      items={TYPES.flatMap((t) => list.filter((a) => a.type === t).map((a) => ({ id: a.id, label: `${a.code}   ${a.name}`, sublabel: TYPE_LABELS[t] })))}
       selectedValue={value}
       onChange={onChange}
       placeholder={placeholder}
@@ -284,7 +284,7 @@ export default function AccountingView() {
         {report && tab === 'overview' && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-              <Tile label={`${pnl.netProfit < 0 ? 'Loss' : 'Profit'} · ${periodWord}`} value={money(pnl.netProfit)} tone={pnl.netProfit < 0 ? 'bad' : 'good'} onClick={() => setTab('pnl')} note={`Sales ${money(pnl.totalIncome)}`} />
+              <Tile label={`${pnl.netProfit < 0 ? 'Loss' : 'Profit'}   ${periodWord}`} value={money(pnl.netProfit)} tone={pnl.netProfit < 0 ? 'bad' : 'good'} onClick={() => setTab('pnl')} note={`Sales ${money(pnl.totalIncome)}`} />
               <Tile label="Money in all accounts" value={money(moneyTotal)} note="Cash, M-Pesa, Airtel, bank, card" onClick={() => setTab('checks')} />
               <Tile label="Customers owe us" value={money(closingOf('receivable'))} onClick={() => setTab('receivables')} />
               <Tile label="We owe suppliers" value={money(closingOf('payable'))} onClick={() => setTab('payables')} tone={closingOf('payable') > 0 ? 'bad' : undefined} />
@@ -341,7 +341,7 @@ export default function AccountingView() {
         )}
 
         {report && tab === 'pnl' && (
-          <Card title={`Profit & loss · ${periodWord}`} subtitle={`${day(start)} to ${day(end)}. Tap a line to see what is in it.`}>
+          <Card title={`Profit & loss   ${periodWord}`} subtitle={`${day(start)} to ${day(end)}. Tap a line to see what is in it.`}>
             <h3 className="text-xs font-semibold text-app-text-muted mt-1">Income</h3>
             <Statement rows={pnl.income} onOpen={setLedgerFor} />
             <Row label="Total income" value={pnl.totalIncome} strong />
@@ -361,7 +361,7 @@ export default function AccountingView() {
         )}
 
         {report && tab === 'balance' && (
-          <Card title={`Balance sheet · ${day(end)}`} subtitle="What the business owns and owes.">
+          <Card title={`Balance sheet   ${day(end)}`} subtitle="What the business owns and owes.">
             <div className="grid gap-6 lg:grid-cols-2">
               <div>
                 <h3 className="text-xs font-semibold text-app-text-muted">What we own</h3>
@@ -386,7 +386,7 @@ export default function AccountingView() {
         )}
 
         {report && tab === 'trial' && (
-          <Card title={`Trial balance · ${day(end)}`} subtitle="The two totals must match.">
+          <Card title={`Trial balance   ${day(end)}`} subtitle="The two totals must match.">
             <div className="overflow-x-auto">
               <table className="w-full text-[13px] tabular-nums">
                 <thead className="text-app-text-muted text-xs">
@@ -599,7 +599,7 @@ function JournalTab({ businessId, start, end, version, canManage, onOpen, onNew 
               <div className="min-w-0 flex-1">
                 <div className={`text-[13px] text-app-text truncate ${e.reversed ? 'line-through opacity-60' : ''}`}>{e.memo}</div>
                 <div className="text-[11px] text-app-text-muted truncate">
-                  {SOURCE_LABELS[e.source || 'manual']} · {e.lines.map((l) => l.account).slice(0, 3).join(', ')}{e.lines.length > 3 ? '…' : ''}
+                  {SOURCE_LABELS[e.source || 'manual']}   {e.lines.map((l) => l.account).slice(0, 3).join(', ')}{e.lines.length > 3 ? '…' : ''}
                 </div>
               </div>
               <div className="text-[13px] tabular-nums text-app-text shrink-0">{exact(amount)}</div>
@@ -644,8 +644,8 @@ function EntrySheet({ entry, canManage, locked, onClose, onEdit, onChanged }: {
 
   return (
     <FormSheet
-      title={`JE-${entry.no} · ${day(entry.date)}`}
-      subtitle={`${SOURCE_LABELS[entry.source || 'manual']} · by ${entry.by} · ${when(entry.at)}`}
+      title={`JE-${entry.no}   ${day(entry.date)}`}
+      subtitle={`${SOURCE_LABELS[entry.source || 'manual']}   by ${entry.by}   ${when(entry.at)}`}
       onClose={onClose}
       wide
       footer={canChange ? (
@@ -670,7 +670,7 @@ function EntrySheet({ entry, canManage, locked, onClose, onEdit, onChanged }: {
               <tr key={i} className="border-t border-app-border">
                 <td className="py-1.5 pr-3">
                   <span className="text-xs text-app-text-muted mr-2">{l.code}</span>{l.account}
-                  {(l.party || l.memo) && <span className="block text-[11px] text-app-text-muted">{[l.party, l.memo].filter(Boolean).join(' · ')}</span>}
+                  {(l.party || l.memo) && <span className="block text-[11px] text-app-text-muted">{[l.party, l.memo].filter(Boolean).join('   ')}</span>}
                 </td>
                 <td className="text-right">{l.debit ? exact(l.debit) : ''}</td>
                 <td className="text-right pl-3">{l.credit ? exact(l.credit) : ''}</td>
@@ -706,8 +706,8 @@ function LedgerSheet({ account, start, end, canManage, onClose, onOpenEntry, onE
 
   return (
     <FormSheet
-      title={`${account.code} · ${account.name}`}
-      subtitle={`${TYPE_LABELS[account.type]} · ${day(start)} to ${day(end)}`}
+      title={`${account.code}   ${account.name}`}
+      subtitle={`${TYPE_LABELS[account.type]}   ${day(start)} to ${day(end)}`}
       onClose={onClose}
       wide
       footer={canManage ? <button onClick={() => onEdit(account)} className={secondaryBtn}>Edit account</button> : undefined}
@@ -743,7 +743,7 @@ function LedgerSheet({ account, start, end, canManage, onClose, onOpenEntry, onE
                       <td className="py-1.5 pr-2 whitespace-nowrap">{day(l.date).replace(/ \d{4}$/, '')}</td>
                       <td className="pr-2 min-w-[10rem]">
                         <span className="text-app-text">{l.memo}</span>
-                        <span className="block text-[10px] text-app-text-muted">JE-{l.no}{l.party ? ` · ${l.party}` : ''}</span>
+                        <span className="block text-[10px] text-app-text-muted">JE-{l.no}{l.party ? `   ${l.party}` : ''}</span>
                       </td>
                       <td className="text-right">{up ? exact(up) : ''}</td>
                       <td className="text-right pl-2">{down ? exact(down) : ''}</td>
@@ -890,7 +890,7 @@ function EntryForm({ businessId, accounts, template, editing, lockDate, onClose,
           <div className="flex items-center gap-3 flex-wrap">
             <button type="button" onClick={() => setLines((ls) => [...ls, { accountId: '', debit: 0, credit: 0 }])} className={secondaryBtn}><Plus size={15} /> Line</button>
             <span className={`ml-auto text-xs tabular-nums ${check.debit === check.credit && check.debit > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-app-text-muted'}`}>
-              Debits {exact(check.debit)} · Credits {exact(check.credit)}
+              Debits {exact(check.debit)}   Credits {exact(check.credit)}
             </span>
           </div>
           <p className="text-[11px] text-app-text-muted">
@@ -1014,7 +1014,7 @@ function ReceivablesTab({ businessId, version }: { businessId: string; version: 
               <div key={r.customerId} className="py-2 flex items-center gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="text-[13px] text-app-text truncate">{r.name}</div>
-                  <div className="text-[11px] text-app-text-muted">{[r.phone, r.since ? `owing since ${day(r.since)}` : null].filter(Boolean).join(' · ')}</div>
+                  <div className="text-[11px] text-app-text-muted">{[r.phone, r.since ? `owing since ${day(r.since)}` : null].filter(Boolean).join('   ')}</div>
                 </div>
                 <div className="text-right shrink-0 tabular-nums">
                   {r.owes !== 0 && <div className="text-[13px] font-semibold text-app-text">{exact(r.owes)}</div>}
@@ -1085,7 +1085,7 @@ function PayablesTab({ businessId, version, onPay, onChanged }: {
                       {open === s.party ? <ChevronDown size={15} className="text-app-text-muted shrink-0" /> : <ChevronRight size={15} className="text-app-text-muted shrink-0" />}
                       <span className="min-w-0">
                         <span className="block text-[13px] text-app-text truncate">{s.name}</span>
-                        <span className="block text-[11px] text-app-text-muted">Billed {money(s.billed)}{s.returned > 0 ? ` · returned ${money(s.returned)}` : ''} · paid {money(s.paid)}{s.notBilled > 0 ? ` · ${money(s.notBilled)} received, not billed yet` : ''}</span>
+                        <span className="block text-[11px] text-app-text-muted">Billed {money(s.billed)}{s.returned > 0 ? `   returned ${money(s.returned)}` : ''}   paid {money(s.paid)}{s.notBilled > 0 ? `   ${money(s.notBilled)} received, not billed yet` : ''}</span>
                       </span>
                     </button>
                     <span className={`text-[13px] font-semibold tabular-nums shrink-0 ${s.owed > 0 ? 'text-app-text' : 'text-emerald-600 dark:text-emerald-400'}`}>{exact(s.owed)}</span>
@@ -1097,7 +1097,7 @@ function PayablesTab({ businessId, version, onPay, onChanged }: {
                     <div className="mt-2 ml-6 space-y-1">
                       {s.bills.map((b) => (
                         <div key={b.billId || b.purchaseId} className="flex items-center gap-2 text-[12px]">
-                          <span className="min-w-0 flex-1 text-app-text truncate">{b.ref} · {day(b.received)}</span>
+                          <span className="min-w-0 flex-1 text-app-text truncate">{b.ref}   {day(b.received)}</span>
                           <span className="tabular-nums text-app-text-muted">{exact(b.total)}</span>
                           <span className={`tabular-nums w-24 text-right ${b.owed > 0 ? 'text-app-text font-medium' : 'text-emerald-600 dark:text-emerald-400'}`}>{b.owed > 0 ? `owe ${exact(b.owed)}` : 'paid'}</span>
                           {data.canPay && b.owed > 0 && (
@@ -1123,7 +1123,7 @@ function PayablesTab({ businessId, version, onPay, onChanged }: {
               <div key={p.id} className={`py-2 flex items-center gap-3 ${p.voidedAt ? 'opacity-50' : ''}`}>
                 <div className="min-w-0 flex-1">
                   <div className={`text-[13px] text-app-text truncate ${p.voidedAt ? 'line-through' : ''}`}>{p.supplier}</div>
-                  <div className="text-[11px] text-app-text-muted">{when(p.paidAt)} · {p.method}{p.reference ? ` · ${p.reference}` : ''}{p.by ? ` · ${p.by}` : ''}{p.voidedAt ? ' · voided' : ''}</div>
+                  <div className="text-[11px] text-app-text-muted">{when(p.paidAt)}   {p.method}{p.reference ? `   ${p.reference}` : ''}{p.by ? `   ${p.by}` : ''}{p.voidedAt ? '   voided' : ''}</div>
                 </div>
                 <span className="text-[13px] tabular-nums text-app-text">{exact(p.amount)}</span>
                 {data.canPay && !p.voidedAt && (
@@ -1286,8 +1286,8 @@ function ChecksTab({ businessId, version, canManage, onCount, onChanged }: {
             {data.history.map((h) => (
               <div key={h.id} className="py-2 flex items-center gap-3 text-[13px]">
                 <div className="min-w-0 flex-1">
-                  <div className="text-app-text">{h.account}{h.note ? ` · ${h.note}` : ''}</div>
-                  <div className="text-[11px] text-app-text-muted">{when(h.at)} · {h.by}{h.entryNo ? ` · JE-${h.entryNo}` : ''}</div>
+                  <div className="text-app-text">{h.account}{h.note ? `   ${h.note}` : ''}</div>
+                  <div className="text-[11px] text-app-text-muted">{when(h.at)}   {h.by}{h.entryNo ? `   JE-${h.entryNo}` : ''}</div>
                 </div>
                 <div className="text-right tabular-nums">
                   <div className="text-app-text">{exact(h.actual)}</div>
@@ -1495,7 +1495,7 @@ function SettingsTab({ businessId, report, onChanged }: { businessId: string; re
             <div className="divide-y divide-app-border/60 mb-3">
               {errors.map((e) => (
                 <div key={`${e.source}-${e.sourceId}`} className="py-2 text-[12px]">
-                  <div className="text-app-text">{SOURCE_LABELS[e.source] || e.source} · {when(e.at)}</div>
+                  <div className="text-app-text">{SOURCE_LABELS[e.source] || e.source}   {when(e.at)}</div>
                   <div className="text-app-text-muted break-words">{e.message}</div>
                 </div>
               ))}

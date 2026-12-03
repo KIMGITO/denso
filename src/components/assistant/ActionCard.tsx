@@ -220,9 +220,24 @@ export default function ActionCard({ action }: { action: PendingAction }) {
       case 'employee': {
         const list: { id: string; name: string; sub?: string }[] =
           f.kind === 'customer'
-            ? customers.map((c) => ({ id: c.id, name: c.name, sub: [c.phone, Number(c.debtBalance) > 0 ? `owes ${formatMoney(Number(c.debtBalance))}` : ''].filter(Boolean).join(' · ') }))
+            ? customers.map((c) => ({
+                id: c.id,
+                name: c.name,
+                sub: [
+                  c.phone,
+                  Number(c.debtBalance) > 0
+                    ? `owes ${formatMoney(Number(c.debtBalance))}`
+                    : '',
+                ]
+                  .filter(Boolean)
+                  .join('   '),
+              }))
             : f.kind === 'product'
-            ? products.map((p) => ({ id: p.id, name: p.name, sub: `${p.stock} ${p.unit || ''} in stock` }))
+            ? products.map((p) => ({
+                id: p.id,
+                name: p.name,
+                sub: `${p.stock} ${p.unit || ''} in stock`,
+              }))
             : employees.map((e) => ({ id: e.id, name: e.name, sub: e.role }));
         return (
           <div key={f.key}>
@@ -302,7 +317,11 @@ export default function ActionCard({ action }: { action: PendingAction }) {
     const items: any[] = Array.isArray(params.items) ? params.items : [];
     const disabled = !isOpen || running;
     const setItems = (next: any[]) => { setError(null); updatePendingParams(action.id, { ...params, items: next }); };
-    const productItems = products.map((p) => ({ id: p.id, label: p.name, sublabel: `${formatCurrency(Number(p.price))} · ${p.stock} left` }));
+    const productItems = products.map((p) => ({
+      id: p.id,
+      label: p.name,
+      sublabel: `${formatCurrency(Number(p.price))}   ${p.stock} left`,
+    }));
     return (
       <div className="space-y-2">
         {items.map((item, i) => {

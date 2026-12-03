@@ -11,7 +11,7 @@ digraph frontend {
   services [label="services/: repositories, receipt/, printer/, invoice/, loyalty/,\noffline/salesOutbox, network, realtime, upload/, crashReporter"];
   native   [label="core/native/: platform adapters\n(Bluetooth, camera, files, printer, notifications, updates ...)", width=2.6];
   client   [label="supabaseClient.ts\n(Auth, PostgREST, Realtime, Storage, Functions)", width=2.6];
-  utils    [label="utils/: permissions.ts · screens.ts · shortcuts.ts\nsemver · userError · phoneUtils", shape=note, width=2.4, fillcolor="#f1f5f9"];
+  utils    [label="utils/: permissions.ts   screens.ts   shortcuts.ts\nsemver   userError   phoneUtils", shape=note, width=2.4, fillcolor="#f1f5f9"];
 
   shell -> features -> comps -> stores -> services;
   services -> native; services -> client;

@@ -22,7 +22,7 @@ async function resend<T>(path: string, init: RequestInit = {}): Promise<T> {
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err = body as ResendError;
-    throw new Error(err.message || err.name || `Resend answered ${res.status}`);
+    throw new Error(err.message || err.name || `The email service answered ${res.status}`);
   }
   return body as T;
 }

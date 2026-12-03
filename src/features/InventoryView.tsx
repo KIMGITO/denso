@@ -422,52 +422,56 @@ export default function InventoryView() {
             const isLow = p.stock <= p.minStock;
             const percentage = Math.min(100, (p.stock / 100) * 100);
 
-            const startEditProduct = (p: typeof filteredProducts[number]) => {
-                          setEditingProduct(p);
-                          setEditValues({
-                            name: p.name,
-                            sku: p.sku,
-                            category: p.category,
-                            price: p.price,
-                            cost: p.cost,
-                            unit: p.unit,
-                            stock: p.stock,
-                            minStock: p.minStock,
-                            description: p.description || '',
-                            perishable: !!p.perishable,
-                            expiryDays: p.expiryDays || 7,
-                          });
-                          setEditProductImage(
-                            p.image ||
-                              'https://images.unsplash.com/photo-1561715276-a2d087060f1d?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NHx8c2hvcHBpbmclMjBiYWd8ZW58MHx8MHx8fDA%3D',
-                          );
-                          setEditErrors({});
-                          setIsEditingProduct(true);
-                        };
-            const removeProduct = async (p: typeof filteredProducts[number]) => {
-                          if (await confirmDelete({ kind: 'product', id: p.id, name: p.name })) {
-                            setIsDeletingProduct(true);
-                            try {
-                              await deleteProduct(p.id);
-                              showToast(
-                                'Product deleted',
-                                `"${p.name}" deleted.`,
-                                undefined,
-                                'success',
-                              );
-                            } catch (err: any) {
-                              showToast(
-                                'Not deleted',
-                                toUserMessage(err, 'Could not delete the product.'),
-                                undefined,
-                                'error',
-                              );
-                            } finally {
-                              setIsDeletingProduct(false);
-                            }
-                          }
-};
-            const startAdjust = (p: typeof filteredProducts[number]) => {
+            const startEditProduct = (p: (typeof filteredProducts)[number]) => {
+              setEditingProduct(p);
+              setEditValues({
+                name: p.name,
+                sku: p.sku,
+                category: p.category,
+                price: p.price,
+                cost: p.cost,
+                unit: p.unit,
+                stock: p.stock,
+                minStock: p.minStock,
+                description: p.description || '',
+                perishable: !!p.perishable,
+                expiryDays: p.expiryDays || 7,
+              });
+              setEditProductImage(
+                p.image ||
+                  'https://images.unsplash.com/photo-1561715276-a2d087060f1d?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NHx8c2hvcHBpbmclMjBiYWd8ZW58MHx8MHx8fDA%3D',
+              );
+              setEditErrors({});
+              setIsEditingProduct(true);
+            };
+            const removeProduct = async (
+              p: (typeof filteredProducts)[number],
+            ) => {
+              if (
+                await confirmDelete({ kind: 'product', id: p.id, name: p.name })
+              ) {
+                setIsDeletingProduct(true);
+                try {
+                  await deleteProduct(p.id);
+                  showToast(
+                    'Product deleted',
+                    `"${p.name}" deleted.`,
+                    undefined,
+                    'success',
+                  );
+                } catch (err: any) {
+                  showToast(
+                    'Not deleted',
+                    toUserMessage(err, 'Could not delete the product.'),
+                    undefined,
+                    'error',
+                  );
+                } finally {
+                  setIsDeletingProduct(false);
+                }
+              }
+            };
+            const startAdjust = (p: (typeof filteredProducts)[number]) => {
               setSelectedProduct(p);
               setIsAdjusting(true);
             };
@@ -477,14 +481,38 @@ export default function InventoryView() {
                 key={p.id}
                 searchId={`inv-${p.id}`}
                 title={titleCase(p.name)}
-                subtitle={`${p.stock} ${titleCase(p.unit)} in stock · ${p.sku}`}
+                subtitle={`${p.stock} ${titleCase(p.unit)} in stock   ${p.sku}`}
                 actions={[
-                  { label: 'Delete', icon: <Trash2 size={18} />, tone: 'red', hidden: !canDeleteProduct, disabled: isDeletingProduct, onClick: () => removeProduct(p) },
+                  {
+                    label: 'Delete',
+                    icon: <Trash2 size={18} />,
+                    tone: 'red',
+                    hidden: !canDeleteProduct,
+                    disabled: isDeletingProduct,
+                    onClick: () => removeProduct(p),
+                  },
                 ]}
                 more={[
-                  { label: 'Adjust stock', icon: <SlidersHorizontal size={16} />, hidden: !canAdjustStock, onClick: () => startAdjust(p) },
-                  { label: 'Edit product', icon: <Pencil size={16} />, hidden: !canEditProduct, onClick: () => startEditProduct(p) },
-                  { label: 'Delete product', icon: <Trash2 size={16} />, tone: 'red', hidden: !canDeleteProduct, disabled: isDeletingProduct, onClick: () => removeProduct(p) },
+                  {
+                    label: 'Adjust stock',
+                    icon: <SlidersHorizontal size={16} />,
+                    hidden: !canAdjustStock,
+                    onClick: () => startAdjust(p),
+                  },
+                  {
+                    label: 'Edit product',
+                    icon: <Pencil size={16} />,
+                    hidden: !canEditProduct,
+                    onClick: () => startEditProduct(p),
+                  },
+                  {
+                    label: 'Delete product',
+                    icon: <Trash2 size={16} />,
+                    tone: 'red',
+                    hidden: !canDeleteProduct,
+                    disabled: isDeletingProduct,
+                    onClick: () => removeProduct(p),
+                  },
                 ]}
                 className="rounded-2xl border border-app-border shadow-xs"
                 contentClassName="p-3.5 flex items-center justify-between gap-4"
@@ -498,12 +526,13 @@ export default function InventoryView() {
                       {titleCase(p.category)}
                     </span>
                     {/* Only a product change still waiting to send is marked; sent ones need no badge. */}
-                    {(p as any).sync_status && (p as any).sync_status !== 'synced' && (
-                      <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded flex items-center gap-1 shrink-0 bg-rose-500/15 text-rose-600 dark:text-rose-300">
-                        <span className="w-1 h-1 rounded-full bg-current" />
-                        <span>Not sent yet</span>
-                      </span>
-                    )}
+                    {(p as any).sync_status &&
+                      (p as any).sync_status !== 'synced' && (
+                        <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded flex items-center gap-1 shrink-0 bg-rose-500/15 text-rose-600 dark:text-rose-300">
+                          <span className="w-1 h-1 rounded-full bg-current" />
+                          <span>Not sent yet</span>
+                        </span>
+                      )}
                   </div>
                   <h3 className="text-xs font-bold font-display text-app-text mt-1 truncate">
                     {titleCase(p.name)}
@@ -586,9 +615,12 @@ export default function InventoryView() {
               <History size={17} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-medium text-app-text">Stock history</span>
+              <span className="block text-sm font-medium text-app-text">
+                Stock history
+              </span>
               <span className="block text-xs text-app-text-muted truncate">
-              See {safeAdjustments.length} {safeAdjustments.length === 1 ? 'change' : 'changes'} to stock.
+                See {safeAdjustments.length}{' '}
+                {safeAdjustments.length === 1 ? 'change' : 'changes'} to stock.
               </span>
             </span>
             <ChevronRight size={18} className="text-app-text-muted shrink-0" />
@@ -600,21 +632,32 @@ export default function InventoryView() {
       {isAdjusting && selectedProduct && (
         <FormSheet
           title="Adjust stock"
-          subtitle={`${selectedProduct.name} · ${selectedProduct.sku}`}
+          subtitle={`${selectedProduct.name}   ${selectedProduct.sku}`}
           onClose={() => setIsAdjusting(false)}
           footer={
             <>
-              <button type="button" onClick={() => setIsAdjusting(false)} className={secondaryBtn}>
+              <button
+                type="button"
+                onClick={() => setIsAdjusting(false)}
+                className={secondaryBtn}
+              >
                 Cancel
               </button>
-              <button type="button" onClick={handleAdjustStock} disabled={isAdjustingStock} className={`${primaryBtn} flex-1 sm:flex-none`}>
+              <button
+                type="button"
+                onClick={handleAdjustStock}
+                disabled={isAdjustingStock}
+                className={`${primaryBtn} flex-1 sm:flex-none`}
+              >
                 {isAdjustingStock ? (
                   <>
                     <RefreshCw size={14} className="animate-spin" />
                     <span>Saving…</span>
                   </>
                 ) : (
-                  <span className="flex items-center gap-1.5 whitespace-nowrap"><SlidersHorizontal size={14} /> Save change</span>
+                  <span className="flex items-center gap-1.5 whitespace-nowrap">
+                    <SlidersHorizontal size={14} /> Save change
+                  </span>
                 )}
               </button>
             </>
@@ -659,27 +702,26 @@ export default function InventoryView() {
                   type="button"
                   onClick={() =>
                     setAdjustQty(
-                      Math.max(
-                        0.5,
-                        Math.round((adjustQty - 0.5) * 10) / 10,
-                      ),
+                      Math.max(0.5, Math.round((adjustQty - 0.5) * 10) / 10),
                     )
                   }
                   className="w-10 h-10 bg-app-card border border-app-border rounded-xl flex items-center justify-center font-bold text-app-text shadow-xs cursor-pointer"
                 >
                   -
                 </button>
-                <NumberInput decimals={QTY_DECIMALS}
+                <NumberInput
+                  decimals={QTY_DECIMALS}
                   value={adjustQty === 0 ? '' : adjustQty}
                   placeholder="0.0"
                   onChange={(v) => {
-                    const val = (v == null ? '' : String(v));
+                    const val = v == null ? '' : String(v);
                     setAdjustQty(val === '' ? 0 : parseFloat(val) || 0);
                   }}
                   onBlur={() => {
                     if (adjustQty <= 0) setAdjustQty(0.5);
                   }}
-                  className="font-bold text-lg text-app-text w-24 bg-transparent outline-none border-none focus:outline-none" inputClassName="text-center"
+                  className="font-bold text-lg text-app-text w-24 bg-transparent outline-none border-none focus:outline-none"
+                  inputClassName="text-center"
                 />
                 <button
                   type="button"
@@ -741,655 +783,703 @@ export default function InventoryView() {
 
       {/* ADD PRODUCT DRAWER OVERLAY */}
       <SheetLayer>
-      <AnimatePresence>
-        {isAddingProduct && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 0.5 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsAddingProduct(false)}
-              className="absolute inset-0 bg-black/50 z-40"
-            />
-            <motion.div
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="absolute bottom-0 left-0 right-0 h-[92%] bg-app-card rounded-t-[32px] border-t border-app-border shadow-2xl p-5 flex flex-col z-50 overflow-hidden"
-            >
-              <div className="w-12 h-1 bg-app-border rounded-full mx-auto mb-4 shrink-0" />
-              <div className="flex items-center justify-between shrink-0 mb-2">
-                <div>
-                  <h3 className="text-sm font-semibold font-display text-app-text">
-                    Add New Product
-                  </h3>
-                  <p className="text-[10px] text-app-text-muted font-bold">
-                    Catalog Entry Management (KSh KES)
-                  </p>
-                </div>
-                <button
-                  onClick={() => setIsAddingProduct(false)}
-                  className="px-3 py-1 bg-app-bg border border-app-border text-app-text font-bold rounded-lg text-xs cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-              <div className="h-[1px] bg-app-border mb-3 shrink-0" />
-
-              <form
-                onSubmit={handleSubmit}
-                className="flex-1 overflow-y-auto pr-1 flex flex-col gap-3.5 pb-nav text-xs font-medium"
+        <AnimatePresence>
+          {isAddingProduct && (
+            <>
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 0.5 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setIsAddingProduct(false)}
+                className="absolute inset-0 bg-black/50 z-40"
+              />
+              <motion.div
+                initial={{ y: '100%' }}
+                animate={{ y: 0 }}
+                exit={{ y: '100%' }}
+                transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+                className="absolute bottom-0 left-0 right-0 h-[92%] bg-app-card rounded-t-[32px] border-t border-app-border shadow-2xl p-5 flex flex-col z-50 overflow-hidden"
               >
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold text-app-text-muted">
-                      Product Name *
-                    </label>
-                    <input
-                      type="text"
-                      name="name"
-                      placeholder="e.g. Sugar 1 kg"
-                      value={values.name}
-                      onChange={handleChange}
-                      className={`bg-app-bg border ${
-                        errors.name ? 'border-red-500' : 'border-app-border'
-                      } rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:border-amber-500`}
-                    />
+                <div className="w-12 h-1 bg-app-border rounded-full mx-auto mb-4 shrink-0" />
+                <div className="flex items-center justify-between shrink-0 mb-2">
+                  <div>
+                    <h3 className="text-sm font-semibold font-display text-app-text">
+                      Add New Product
+                    </h3>
+                    <p className="text-[10px] text-app-text-muted font-bold">
+                      Catalog Entry Management (KSh KES)
+                    </p>
                   </div>
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold text-app-text-muted">
-                      SKU Code *
-                    </label>
-                    <input
-                      type="text"
-                      name="sku"
-                      placeholder="KK-GENE-105"
-                      value={values.sku}
-                      onChange={handleChange}
-                      className={`bg-app-bg border ${
-                        errors.sku ? 'border-red-500' : 'border-app-border'
-                      } rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:border-amber-500`}
-                    />
-                  </div>
+                  <button
+                    onClick={() => setIsAddingProduct(false)}
+                    className="px-3 py-1 bg-app-bg border border-app-border text-app-text font-bold rounded-lg text-xs cursor-pointer"
+                  >
+                    Close
+                  </button>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold text-app-text-muted">
-                      Category
-                    </label>
-                    <SearchableDropdown
-                      items={safeCategories.map((c) => ({ id: c, label: c }))}
-                      selectedValue={values.category}
-                      onChange={(val) =>
-                        handleCategoryChange(val as ProductCategory)
-                      }
-                      placeholder="Select category..."
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold text-app-text-muted">
-                      Unit size *
-                    </label>
-                    <input
-                      type="text"
-                      name="unit"
-                      placeholder="1 Litre Pack"
-                      value={values.unit}
-                      onChange={handleChange}
-                      className="bg-app-bg border border-app-border rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:border-amber-500"
-                    />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold text-app-text-muted">
-                      Price (KSh) *
-                    </label>
-                    <NumberInput
-                      name="price"
-                      value={values.price === 0 ? '' : values.price}
-                      onChange={(v) => handleCustomChange('price', v ?? '')}
-                      size="sm"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold text-app-text-muted">
-                      Cost (KSh) *
-                    </label>
-                    <NumberInput
-                      name="cost"
-                      value={values.cost === 0 ? '' : values.cost}
-                      onChange={(v) => handleCustomChange('cost', v ?? '')}
-                      size="sm"
-                    />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold text-app-text-muted">
-                      Initial Stock Level *
-                    </label>
-                    <NumberInput decimals={QTY_DECIMALS}
-                      name="stock"
-                      value={values.stock === 0 ? '' : values.stock}
-                      onChange={(v) => handleCustomChange('stock', v ?? '')}
-                      size="sm"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold text-app-text-muted">
-                      Min Safety Alert *
-                    </label>
-                    <NumberInput decimals={QTY_DECIMALS}
-                      name="minStock"
-                      value={values.minStock === 0 ? '' : values.minStock}
-                      onChange={(v) => handleCustomChange('minStock', v ?? '')}
-                      size="sm"
-                    />
-                  </div>
-                </div>
+                <div className="h-[1px] bg-app-border mb-3 shrink-0" />
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="flex items-center gap-3 mt-2">
-                    {/* The Custom Switch Container */}
-                    <Switch
-                      checked={values.perishable}
-                      onChange={() =>
-                        setValues({ ...values, perishable: !values.perishable })}
-                      ariaLabel="Perishable"
-                    />
-
-                    {/* Interactive Label */}
-                    <label
-                      className="text-[10px] font-bold text-app-text-muted cursor-pointer select-none"
-                      onClick={() =>
-                        setValues({ ...values, perishable: !values.perishable })
-                      }
-                    >
-                      Perishable Product
-                    </label>
-                  </div>
-                  {values.perishable && (
+                <form
+                  onSubmit={handleSubmit}
+                  className="flex-1 overflow-y-auto pr-1 flex flex-col gap-3.5 pb-nav text-xs font-medium"
+                >
+                  <div className="grid grid-cols-2 gap-3">
                     <div className="flex flex-col gap-1">
                       <label className="text-[10px] font-bold text-app-text-muted">
-                        Shelf Life (Days) *
+                        Product Name *
+                      </label>
+                      <input
+                        type="text"
+                        name="name"
+                        placeholder="e.g. Sugar 1 kg"
+                        value={values.name}
+                        onChange={handleChange}
+                        className={`bg-app-bg border ${
+                          errors.name ? 'border-red-500' : 'border-app-border'
+                        } rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:border-amber-500`}
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[10px] font-bold text-app-text-muted">
+                        SKU Code *
+                      </label>
+                      <input
+                        type="text"
+                        name="sku"
+                        placeholder="KK-GENE-105"
+                        value={values.sku}
+                        onChange={handleChange}
+                        className={`bg-app-bg border ${
+                          errors.sku ? 'border-red-500' : 'border-app-border'
+                        } rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:border-amber-500`}
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[10px] font-bold text-app-text-muted">
+                        Category
+                      </label>
+                      <SearchableDropdown
+                        items={safeCategories.map((c) => ({ id: c, label: c }))}
+                        selectedValue={values.category}
+                        onChange={(val) =>
+                          handleCategoryChange(val as ProductCategory)
+                        }
+                        placeholder="Select category..."
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[10px] font-bold text-app-text-muted">
+                        Unit size *
+                      </label>
+                      <input
+                        type="text"
+                        name="unit"
+                        placeholder="1 Litre Pack"
+                        value={values.unit}
+                        onChange={handleChange}
+                        className="bg-app-bg border border-app-border rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:border-amber-500"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[10px] font-bold text-app-text-muted">
+                        Price (KSh) *
                       </label>
                       <NumberInput
-                        name="expiryDays"
-                        value={values.expiryDays === 0 ? '' : values.expiryDays}
-                        onChange={(v) => handleCustomChange('expiryDays', v ?? '')}
+                        name="price"
+                        value={values.price === 0 ? '' : values.price}
+                        onChange={(v) => handleCustomChange('price', v ?? '')}
                         size="sm"
                       />
                     </div>
-                  )}
-                </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[10px] font-bold text-app-text-muted">
+                        Cost (KSh) *
+                      </label>
+                      <NumberInput
+                        name="cost"
+                        value={values.cost === 0 ? '' : values.cost}
+                        onChange={(v) => handleCustomChange('cost', v ?? '')}
+                        size="sm"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[10px] font-bold text-app-text-muted">
+                        Initial Stock Level *
+                      </label>
+                      <NumberInput
+                        decimals={QTY_DECIMALS}
+                        name="stock"
+                        value={values.stock === 0 ? '' : values.stock}
+                        onChange={(v) => handleCustomChange('stock', v ?? '')}
+                        size="sm"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[10px] font-bold text-app-text-muted">
+                        Min Safety Alert *
+                      </label>
+                      <NumberInput
+                        decimals={QTY_DECIMALS}
+                        name="minStock"
+                        value={values.minStock === 0 ? '' : values.minStock}
+                        onChange={(v) =>
+                          handleCustomChange('minStock', v ?? '')
+                        }
+                        size="sm"
+                      />
+                    </div>
+                  </div>
 
-                <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold text-app-text-muted">
-                    Description / Notes
-                  </label>
-                  <textarea
-                    name="description"
-                    rows={2}
-                    placeholder="Describe catalog specifications..."
-                    value={values.description}
-                    onChange={handleChange}
-                    className="bg-app-bg border border-app-border rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none resize-none"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-bold text-app-text-muted">
-                    Product Image
-                  </label>
-                  <div className="flex items-center gap-3 bg-app-bg border border-app-border rounded-xl p-2">
-                    <img
-                      src={productImage}
-                      alt="Product Preview"
-                      className="w-12 h-12 rounded-lg object-cover border border-app-border"
-                    />
-                    <UnifiedUploader
-                      allowedTypes={['image']}
-                      buttonText="Upload Image"
-                      onUploadSuccess={(url) => setProductImage(url)}
-                      bucketName="product-images"
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="flex items-center gap-3 mt-2">
+                      {/* The Custom Switch Container */}
+                      <Switch
+                        checked={values.perishable}
+                        onChange={() =>
+                          setValues({
+                            ...values,
+                            perishable: !values.perishable,
+                          })
+                        }
+                        ariaLabel="Perishable"
+                      />
+
+                      {/* Interactive Label */}
+                      <label
+                        className="text-[10px] font-bold text-app-text-muted cursor-pointer select-none"
+                        onClick={() =>
+                          setValues({
+                            ...values,
+                            perishable: !values.perishable,
+                          })
+                        }
+                      >
+                        Perishable Product
+                      </label>
+                    </div>
+                    {values.perishable && (
+                      <div className="flex flex-col gap-1">
+                        <label className="text-[10px] font-bold text-app-text-muted">
+                          Shelf Life (Days) *
+                        </label>
+                        <NumberInput
+                          name="expiryDays"
+                          value={
+                            values.expiryDays === 0 ? '' : values.expiryDays
+                          }
+                          onChange={(v) =>
+                            handleCustomChange('expiryDays', v ?? '')
+                          }
+                          size="sm"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10px] font-bold text-app-text-muted">
+                      Description / Notes
+                    </label>
+                    <textarea
+                      name="description"
+                      rows={2}
+                      placeholder="Describe catalog specifications..."
+                      value={values.description}
+                      onChange={handleChange}
+                      className="bg-app-bg border border-app-border rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none resize-none"
                     />
                   </div>
-                </div>
-              </form>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold text-app-text-muted">
+                      Product Image
+                    </label>
+                    <div className="flex items-center gap-3 bg-app-bg border border-app-border rounded-xl p-2">
+                      <img
+                        src={productImage}
+                        alt="Product Preview"
+                        className="w-12 h-12 rounded-lg object-cover border border-app-border"
+                      />
+                      <UnifiedUploader
+                        allowedTypes={['image']}
+                        buttonText="Upload Image"
+                        onUploadSuccess={(url) => setProductImage(url)}
+                        bucketName="product-images"
+                      />
+                    </div>
+                  </div>
+                </form>
 
-              <div className="absolute bottom-0 left-0 right-0 p-4 pb-[calc(1rem+var(--inset-bottom))] border-t border-app-border bg-app-card flex items-center gap-3 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setIsAddingProduct(false)}
-                  className="px-4 py-2.5 border border-app-border rounded-xl text-xs font-bold text-app-text hover:bg-app-bg transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={isSubmitting}
-                  onClick={handleSubmit}
-                  className="flex-1 py-2.5 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-semibold rounded-xl text-xs flex items-center justify-center gap-1 shadow cursor-pointer"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <RefreshCw size={13} className="animate-spin" />
-                      <span className="whitespace-nowrap">Adding…</span>
-                    </>
-                  ) : (
-                    <>
-                      <Plus size={13} />
-                      <span className="whitespace-nowrap">Add product</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+                <div className="absolute bottom-0 left-0 right-0 p-4 pb-[calc(1rem+var(--inset-bottom))] border-t border-app-border bg-app-card flex items-center gap-3 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsAddingProduct(false)}
+                    className="px-4 py-2.5 border border-app-border rounded-xl text-xs font-bold text-app-text hover:bg-app-bg transition"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={handleSubmit}
+                    className="flex-1 py-2.5 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-semibold rounded-xl text-xs flex items-center justify-center gap-1 shadow cursor-pointer"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <RefreshCw size={13} className="animate-spin" />
+                        <span className="whitespace-nowrap">Adding…</span>
+                      </>
+                    ) : (
+                      <>
+                        <Plus size={13} />
+                        <span className="whitespace-nowrap">Add product</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
       </SheetLayer>
 
       {/* CATEGORY DRAWER COMPONENT MAP */}
       <SheetLayer>
-      <AnimatePresence>
-        {isManagingCategories && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 0.5 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsManagingCategories(false)}
-              className="absolute inset-0 bg-black/50 z-40"
-            />
-            <motion.div
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="absolute bottom-0 left-0 right-0 h-[85%] bg-app-card rounded-t-[32px] border-t border-app-border shadow-2xl p-5 pb-[calc(1.25rem+var(--inset-bottom))] flex flex-col z-50 overflow-hidden"
-            >
-              <div className="w-12 h-1 bg-app-border rounded-full mx-auto mb-4 shrink-0" />
-              <div className="flex items-center justify-between shrink-0 mb-2">
-                <div>
-                  <h3 className="text-sm font-semibold font-display text-app-text">
-                    Manage Categories
-                  </h3>
-                </div>
-                <button
-                  onClick={() => setIsManagingCategories(false)}
-                  className="px-3 py-1 bg-app-bg border border-app-border text-app-text font-bold rounded-lg text-xs"
-                >
-                  Close
-                </button>
-              </div>
-              <div className="h-[1px] bg-app-border mb-4 shrink-0" />
-              <div className="flex gap-2 mb-4 shrink-0">
-                <input
-                  type="text"
-                  placeholder="Type new category..."
-                  value={newCategoryName}
-                  onChange={(e) => setNewCategoryName(e.target.value)}
-                  className="flex-1 bg-app-bg border border-app-border rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none"
-                />
-                <button
-                  onClick={async () => {
-                    if (!newCategoryName.trim()) return;
-                    if (await addCategory(newCategoryName.trim())) setNewCategoryName('');
-                  }}
-                  className="px-4 py-2 bg-amber-500 text-slate-950 font-semibold rounded-xl text-xs hover:bg-amber-600 transition"
-                >
-                  Create
-                </button>
-              </div>
-              <div className="flex-1 overflow-y-auto flex flex-col gap-2 pb-16">
-                {safeCategories.map((cat) => (
-                  <div
-                    key={cat}
-                    className="bg-app-bg border border-app-border rounded-xl p-2.5 flex items-center justify-between text-xs font-bold text-app-text"
-                  >
-                    {renamingCategory === cat ? (
-                      <form
-                        className="flex flex-1 gap-2"
-                        onSubmit={async (e) => {
-                          e.preventDefault();
-                          const next = renameValue.trim();
-                          if (!next || next === cat) { setRenamingCategory(null); return; }
-                          try {
-                            await updateCategory(cat, next);
-                            setRenamingCategory(null);
-                          } catch (err) {
-                            showToast('Could not rename', toUserMessage(err, 'Please try again.'), undefined, 'error');
-                          }
-                        }}
-                      >
-                        <input
-                          autoFocus
-                          value={renameValue}
-                          onChange={(e) => setRenameValue(e.target.value)}
-                          onKeyDown={(e) => { if (e.key === 'Escape') setRenamingCategory(null); }}
-                          aria-label={`New name for ${cat}`}
-                          className="flex-1 min-w-0 bg-app-card border border-amber-500 rounded-lg px-2 py-1 text-xs text-app-text focus:outline-none"
-                        />
-                        <button type="submit" className="px-2.5 py-1 bg-amber-500 text-slate-950 rounded-lg text-[11px] font-semibold cursor-pointer">Save</button>
-                        <button type="button" onClick={() => setRenamingCategory(null)} aria-label="Cancel" className="p-1 text-slate-400 cursor-pointer"><X size={12} /></button>
-                      </form>
-                    ) : (
-                      <>
-                        <span>{titleCase(cat)}</span>
-                        <button
-                          type="button"
-                          aria-label={`Rename ${cat}`}
-                          onClick={() => { setRenamingCategory(cat); setRenameValue(titleCase(cat)); }}
-                          className="p-1.5 text-slate-400 hover:text-amber-500 cursor-pointer"
-                        >
-                          <Pencil size={12} />
-                        </button>
-                      </>
-                    )}
+        <AnimatePresence>
+          {isManagingCategories && (
+            <>
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 0.5 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setIsManagingCategories(false)}
+                className="absolute inset-0 bg-black/50 z-40"
+              />
+              <motion.div
+                initial={{ y: '100%' }}
+                animate={{ y: 0 }}
+                exit={{ y: '100%' }}
+                transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+                className="absolute bottom-0 left-0 right-0 h-[85%] bg-app-card rounded-t-[32px] border-t border-app-border shadow-2xl p-5 pb-[calc(1.25rem+var(--inset-bottom))] flex flex-col z-50 overflow-hidden"
+              >
+                <div className="w-12 h-1 bg-app-border rounded-full mx-auto mb-4 shrink-0" />
+                <div className="flex items-center justify-between shrink-0 mb-2">
+                  <div>
+                    <h3 className="text-sm font-semibold font-display text-app-text">
+                      Manage Categories
+                    </h3>
                   </div>
-                ))}
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+                  <button
+                    onClick={() => setIsManagingCategories(false)}
+                    className="px-3 py-1 bg-app-bg border border-app-border text-app-text font-bold rounded-lg text-xs"
+                  >
+                    Close
+                  </button>
+                </div>
+                <div className="h-[1px] bg-app-border mb-4 shrink-0" />
+                <div className="flex gap-2 mb-4 shrink-0">
+                  <input
+                    type="text"
+                    placeholder="Type new category..."
+                    value={newCategoryName}
+                    onChange={(e) => setNewCategoryName(e.target.value)}
+                    className="flex-1 bg-app-bg border border-app-border rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none"
+                  />
+                  <button
+                    onClick={async () => {
+                      if (!newCategoryName.trim()) return;
+                      if (await addCategory(newCategoryName.trim()))
+                        setNewCategoryName('');
+                    }}
+                    className="px-4 py-2 bg-amber-500 text-slate-950 font-semibold rounded-xl text-xs hover:bg-amber-600 transition"
+                  >
+                    Create
+                  </button>
+                </div>
+                <div className="flex-1 overflow-y-auto flex flex-col gap-2 pb-16">
+                  {safeCategories.map((cat) => (
+                    <div
+                      key={cat}
+                      className="bg-app-bg border border-app-border rounded-xl p-2.5 flex items-center justify-between text-xs font-bold text-app-text"
+                    >
+                      {renamingCategory === cat ? (
+                        <form
+                          className="flex flex-1 gap-2"
+                          onSubmit={async (e) => {
+                            e.preventDefault();
+                            const next = renameValue.trim();
+                            if (!next || next === cat) {
+                              setRenamingCategory(null);
+                              return;
+                            }
+                            try {
+                              await updateCategory(cat, next);
+                              setRenamingCategory(null);
+                            } catch (err) {
+                              showToast(
+                                'Could not rename',
+                                toUserMessage(err, 'Please try again.'),
+                                undefined,
+                                'error',
+                              );
+                            }
+                          }}
+                        >
+                          <input
+                            autoFocus
+                            value={renameValue}
+                            onChange={(e) => setRenameValue(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Escape') setRenamingCategory(null);
+                            }}
+                            aria-label={`New name for ${cat}`}
+                            className="flex-1 min-w-0 bg-app-card border border-amber-500 rounded-lg px-2 py-1 text-xs text-app-text focus:outline-none"
+                          />
+                          <button
+                            type="submit"
+                            className="px-2.5 py-1 bg-amber-500 text-slate-950 rounded-lg text-[11px] font-semibold cursor-pointer"
+                          >
+                            Save
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setRenamingCategory(null)}
+                            aria-label="Cancel"
+                            className="p-1 text-slate-400 cursor-pointer"
+                          >
+                            <X size={12} />
+                          </button>
+                        </form>
+                      ) : (
+                        <>
+                          <span>{titleCase(cat)}</span>
+                          <button
+                            type="button"
+                            aria-label={`Rename ${cat}`}
+                            onClick={() => {
+                              setRenamingCategory(cat);
+                              setRenameValue(titleCase(cat));
+                            }}
+                            className="p-1.5 text-slate-400 hover:text-amber-500 cursor-pointer"
+                          >
+                            <Pencil size={12} />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
       </SheetLayer>
 
       {/* EDIT DETAILED PRODUCT DRAWER OVERLAY */}
       <SheetLayer>
-      <AnimatePresence>
-        {isEditingProduct && editingProduct && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 0.5 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsEditingProduct(false)}
-              className="absolute inset-0 bg-black/50 z-40"
-            />
-            <motion.div
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="absolute bottom-0 left-0 right-0 h-[92%] bg-app-card rounded-t-[32px] border-t border-app-border shadow-2xl p-5 flex flex-col z-50 overflow-hidden"
-            >
-              <div className="w-12 h-1 bg-app-border rounded-full mx-auto mb-4 shrink-0" />
-              <div className="flex items-center justify-between shrink-0 mb-2">
-                <div>
-                  <h3 className="text-sm font-semibold font-display text-app-text">
-                    Edit Product Details
-                  </h3>
-                </div>
-                <button
-                  onClick={() => setIsEditingProduct(false)}
-                  className="px-3 py-1 bg-app-bg border border-app-border text-app-text font-bold rounded-lg text-xs"
-                >
-                  Close
-                </button>
-              </div>
-              <div className="h-[1px] bg-app-border mb-3 shrink-0" />
-
-              <form
-                onSubmit={handleSaveProductEdit}
-                className="flex-1 overflow-y-auto pr-1 flex flex-col gap-3.5 pb-nav text-xs font-medium"
+        <AnimatePresence>
+          {isEditingProduct && editingProduct && (
+            <>
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 0.5 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setIsEditingProduct(false)}
+                className="absolute inset-0 bg-black/50 z-40"
+              />
+              <motion.div
+                initial={{ y: '100%' }}
+                animate={{ y: 0 }}
+                exit={{ y: '100%' }}
+                transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+                className="absolute bottom-0 left-0 right-0 h-[92%] bg-app-card rounded-t-[32px] border-t border-app-border shadow-2xl p-5 flex flex-col z-50 overflow-hidden"
               >
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold text-app-text-muted">
-                      Product Name *
-                    </label>
-                    <input
-                      type="text"
-                      value={editValues.name}
-                      onChange={(e) =>
-                        setEditValues({ ...editValues, name: e.target.value })
-                      }
-                      className="bg-app-bg border border-app-border rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:border-amber-500"
-                    />
+                <div className="w-12 h-1 bg-app-border rounded-full mx-auto mb-4 shrink-0" />
+                <div className="flex items-center justify-between shrink-0 mb-2">
+                  <div>
+                    <h3 className="text-sm font-semibold font-display text-app-text">
+                      Edit Product Details
+                    </h3>
                   </div>
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold text-app-text-muted">
-                      SKU Code *
-                    </label>
-                    <input
-                      type="text"
-                      value={editValues.sku}
-                      onChange={(e) =>
-                        setEditValues({ ...editValues, sku: e.target.value })
-                      }
-                      className="bg-app-bg border border-app-border rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:border-amber-500"
-                    />
-                  </div>
+                  <button
+                    onClick={() => setIsEditingProduct(false)}
+                    className="px-3 py-1 bg-app-bg border border-app-border text-app-text font-bold rounded-lg text-xs"
+                  >
+                    Close
+                  </button>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold text-app-text-muted">
-                      Category
-                    </label>
-                    <SearchableDropdown
-                      items={safeCategories.map((c) => ({ id: c, label: c }))}
-                      selectedValue={editValues.category}
-                      onChange={(val) =>
-                        setEditValues({ ...editValues, category: val })
-                      }
-                      placeholder="Select category..."
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold text-app-text-muted">
-                      Unit *
-                    </label>
-                    <input
-                      type="text"
-                      value={editValues.unit}
-                      onChange={(e) =>
-                        setEditValues({ ...editValues, unit: e.target.value })
-                      }
-                      className="bg-app-bg border border-app-border rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:border-amber-500"
-                    />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold text-app-text-muted">
-                      Price (KSh) *
-                    </label>
-                    <NumberInput
-                      value={editValues.price === 0 ? '' : editValues.price}
-                      onChange={(v) =>
-                        setEditValues({
-                          ...editValues,
-                          price: (v ?? 0),
-                        })
-                      }
-                      size="sm"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold text-app-text-muted">
-                      Cost (KSh) *
-                    </label>
-                    <NumberInput
-                      value={editValues.cost === 0 ? '' : editValues.cost}
-                      onChange={(v) =>
-                        setEditValues({
-                          ...editValues,
-                          cost: (v ?? 0),
-                        })
-                      }
-                      size="sm"
-                    />
-                  </div>
-                </div>
+                <div className="h-[1px] bg-app-border mb-3 shrink-0" />
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1">
-                    <span className="text-[10px] font-bold text-app-text-muted">
-                      Current stock
-                    </span>
-                    <div className="flex items-center gap-1.5 bg-app-bg border border-app-border rounded-xl pl-3 pr-1 py-1 text-xs text-app-text min-w-0">
-                      <span className="flex-1 min-w-0 truncate tabular-nums py-1">
-                        {(products.find((x) => x.id === editingProduct.id)?.stock ?? editingProduct.stock)} {titleCase(editingProduct.unit)}
-                      </span>
-                      {canAdjustStock && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsEditingProduct(false);
-                            setSelectedProduct(editingProduct);
-                            setIsAdjusting(true);
-                          }}
-                          title="Adjust stock (logged in Stock history)"
-                          aria-label="Adjust stock"
-                          className="shrink-0 p-1.5 rounded-lg text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 cursor-pointer"
-                        >
-                          <SlidersHorizontal size={14} />
-                        </button>
-                      )}
-                    </div>
-                    <span className="text-[10px] text-app-text-muted">Changed only through Adjust stock, so every change is logged.</span>
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold text-app-text-muted">
-                      Min Safety Alert *
-                    </label>
-                    <NumberInput decimals={QTY_DECIMALS}
-                      value={
-                        editValues.minStock === 0 ? '' : editValues.minStock
-                      }
-                      onChange={(v) =>
-                        setEditValues({
-                          ...editValues,
-                          minStock: (v ?? 0),
-                        })
-                      }
-                      size="sm"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="flex items-center gap-3 mt-2">
-                    {/* The Custom Switch Container */}
-                    <Switch
-                      checked={editValues.perishable}
-                      onChange={() =>
-                        setEditValues({
-                          ...editValues,
-                          perishable: !editValues.perishable,
-                        })}
-                      ariaLabel="Perishable"
-                    />
-
-                    {/* Interactive Label */}
-                    <label
-                      className="text-[10px] font-bold text-app-text-muted cursor-pointer select-none"
-                      onClick={() =>
-                        setEditValues({
-                          ...editValues,
-                          perishable: !editValues.perishable,
-                        })
-                      }
-                    >
-                      Perishable Product
-                    </label>
-                  </div>
-
-                  {editValues.perishable && (
+                <form
+                  onSubmit={handleSaveProductEdit}
+                  className="flex-1 overflow-y-auto pr-1 flex flex-col gap-3.5 pb-nav text-xs font-medium"
+                >
+                  <div className="grid grid-cols-2 gap-3">
                     <div className="flex flex-col gap-1">
                       <label className="text-[10px] font-bold text-app-text-muted">
-                        Shelf Life (Days) *
+                        Product Name *
+                      </label>
+                      <input
+                        type="text"
+                        value={editValues.name}
+                        onChange={(e) =>
+                          setEditValues({ ...editValues, name: e.target.value })
+                        }
+                        className="bg-app-bg border border-app-border rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:border-amber-500"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[10px] font-bold text-app-text-muted">
+                        SKU Code *
+                      </label>
+                      <input
+                        type="text"
+                        value={editValues.sku}
+                        onChange={(e) =>
+                          setEditValues({ ...editValues, sku: e.target.value })
+                        }
+                        className="bg-app-bg border border-app-border rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:border-amber-500"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[10px] font-bold text-app-text-muted">
+                        Category
+                      </label>
+                      <SearchableDropdown
+                        items={safeCategories.map((c) => ({ id: c, label: c }))}
+                        selectedValue={editValues.category}
+                        onChange={(val) =>
+                          setEditValues({ ...editValues, category: val })
+                        }
+                        placeholder="Select category..."
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[10px] font-bold text-app-text-muted">
+                        Unit *
+                      </label>
+                      <input
+                        type="text"
+                        value={editValues.unit}
+                        onChange={(e) =>
+                          setEditValues({ ...editValues, unit: e.target.value })
+                        }
+                        className="bg-app-bg border border-app-border rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:border-amber-500"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[10px] font-bold text-app-text-muted">
+                        Price (KSh) *
                       </label>
                       <NumberInput
-                        name="edit-expiryDays"
-                        value={
-                          editValues.expiryDays === 0
-                            ? ''
-                            : editValues.expiryDays
-                        }
+                        value={editValues.price === 0 ? '' : editValues.price}
                         onChange={(v) =>
                           setEditValues({
                             ...editValues,
-                            expiryDays: (v ?? 0),
+                            price: v ?? 0,
                           })
                         }
                         size="sm"
                       />
                     </div>
-                  )}
-                </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[10px] font-bold text-app-text-muted">
+                        Cost (KSh) *
+                      </label>
+                      <NumberInput
+                        value={editValues.cost === 0 ? '' : editValues.cost}
+                        onChange={(v) =>
+                          setEditValues({
+                            ...editValues,
+                            cost: v ?? 0,
+                          })
+                        }
+                        size="sm"
+                      />
+                    </div>
+                  </div>
 
-                <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold text-app-text-muted">
-                    Description / Notes
-                  </label>
-                  <textarea
-                    value={editValues.description}
-                    onChange={(e) =>
-                      setEditValues({
-                        ...editValues,
-                        description: e.target.value,
-                      })
-                    }
-                    rows={2}
-                    placeholder="Describe catalog specifications..."
-                    className="bg-app-bg border border-app-border rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none resize-none"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-bold text-app-text-muted">
-                    Product Image
-                  </label>
-                  <div className="flex items-center gap-3 bg-app-bg border border-app-border rounded-xl p-2">
-                    <img
-                      src={editProductImage}
-                      alt="Product Preview"
-                      className="w-12 h-12 rounded-lg object-cover border border-app-border"
-                    />
-                    <UnifiedUploader
-                      allowedTypes={['image']}
-                      buttonText="Change Image"
-                      onUploadSuccess={(url) => setEditProductImage(url)}
-                      bucketName="product-images"
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[10px] font-bold text-app-text-muted">
+                        Current stock
+                      </span>
+                      <div className="flex items-center gap-1.5 bg-app-bg border border-app-border rounded-xl pl-3 pr-1 py-1 text-xs text-app-text min-w-0">
+                        <span className="flex-1 min-w-0 truncate tabular-nums py-1">
+                          {products.find((x) => x.id === editingProduct.id)
+                            ?.stock ?? editingProduct.stock}{' '}
+                          {titleCase(editingProduct.unit)}
+                        </span>
+                        {canAdjustStock && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsEditingProduct(false);
+                              setSelectedProduct(editingProduct);
+                              setIsAdjusting(true);
+                            }}
+                            title="Adjust stock (logged in Stock history)"
+                            aria-label="Adjust stock"
+                            className="shrink-0 p-1.5 rounded-lg text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 cursor-pointer"
+                          >
+                            <SlidersHorizontal size={14} />
+                          </button>
+                        )}
+                      </div>
+                      <span className="text-[10px] text-app-text-muted">
+                        Changed only through Adjust stock, so every change is
+                        logged.
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[10px] font-bold text-app-text-muted">
+                        Min Safety Alert *
+                      </label>
+                      <NumberInput
+                        decimals={QTY_DECIMALS}
+                        value={
+                          editValues.minStock === 0 ? '' : editValues.minStock
+                        }
+                        onChange={(v) =>
+                          setEditValues({
+                            ...editValues,
+                            minStock: v ?? 0,
+                          })
+                        }
+                        size="sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="flex items-center gap-3 mt-2">
+                      {/* The Custom Switch Container */}
+                      <Switch
+                        checked={editValues.perishable}
+                        onChange={() =>
+                          setEditValues({
+                            ...editValues,
+                            perishable: !editValues.perishable,
+                          })
+                        }
+                        ariaLabel="Perishable"
+                      />
+
+                      {/* Interactive Label */}
+                      <label
+                        className="text-[10px] font-bold text-app-text-muted cursor-pointer select-none"
+                        onClick={() =>
+                          setEditValues({
+                            ...editValues,
+                            perishable: !editValues.perishable,
+                          })
+                        }
+                      >
+                        Perishable Product
+                      </label>
+                    </div>
+
+                    {editValues.perishable && (
+                      <div className="flex flex-col gap-1">
+                        <label className="text-[10px] font-bold text-app-text-muted">
+                          Shelf Life (Days) *
+                        </label>
+                        <NumberInput
+                          name="edit-expiryDays"
+                          value={
+                            editValues.expiryDays === 0
+                              ? ''
+                              : editValues.expiryDays
+                          }
+                          onChange={(v) =>
+                            setEditValues({
+                              ...editValues,
+                              expiryDays: v ?? 0,
+                            })
+                          }
+                          size="sm"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10px] font-bold text-app-text-muted">
+                      Description / Notes
+                    </label>
+                    <textarea
+                      value={editValues.description}
+                      onChange={(e) =>
+                        setEditValues({
+                          ...editValues,
+                          description: e.target.value,
+                        })
+                      }
+                      rows={2}
+                      placeholder="Describe catalog specifications..."
+                      className="bg-app-bg border border-app-border rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none resize-none"
                     />
                   </div>
-                </div>
-              </form>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold text-app-text-muted">
+                      Product Image
+                    </label>
+                    <div className="flex items-center gap-3 bg-app-bg border border-app-border rounded-xl p-2">
+                      <img
+                        src={editProductImage}
+                        alt="Product Preview"
+                        className="w-12 h-12 rounded-lg object-cover border border-app-border"
+                      />
+                      <UnifiedUploader
+                        allowedTypes={['image']}
+                        buttonText="Change Image"
+                        onUploadSuccess={(url) => setEditProductImage(url)}
+                        bucketName="product-images"
+                      />
+                    </div>
+                  </div>
+                </form>
 
-              <div className="absolute bottom-0 left-0 right-0 p-4 pb-[calc(1rem+var(--inset-bottom))] border-t border-app-border bg-app-card flex items-center gap-3 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setIsEditingProduct(false)}
-                  className="px-4 py-2.5 border border-app-border rounded-xl text-xs font-bold text-app-text hover:bg-app-bg transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={isSavingEdit}
-                  onClick={handleSaveProductEdit}
-                  className="flex-1 py-2.5 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-semibold rounded-xl text-xs flex items-center justify-center gap-1 shadow cursor-pointer"
-                >
-                  {isSavingEdit ? (
-                    <>
-                      <RefreshCw size={13} className="animate-spin" />
-                      <span>Saving...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Save size={13} />
-                      <span>Save Changes</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+                <div className="absolute bottom-0 left-0 right-0 p-4 pb-[calc(1rem+var(--inset-bottom))] border-t border-app-border bg-app-card flex items-center gap-3 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingProduct(false)}
+                    className="px-4 py-2.5 border border-app-border rounded-xl text-xs font-bold text-app-text hover:bg-app-bg transition"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSavingEdit}
+                    onClick={handleSaveProductEdit}
+                    className="flex-1 py-2.5 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-semibold rounded-xl text-xs flex items-center justify-center gap-1 shadow cursor-pointer"
+                  >
+                    {isSavingEdit ? (
+                      <>
+                        <RefreshCw size={13} className="animate-spin" />
+                        <span>Saving...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Save size={13} />
+                        <span>Save Changes</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
       </SheetLayer>
 
       {/* FIXED TOAST BANNER SUCCESS POPUP */}

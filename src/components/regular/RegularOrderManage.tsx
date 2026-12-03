@@ -28,7 +28,7 @@ const MODES: { id: PauseKind; label: string }[] = [
 const DEFAULT_PAUSE_DAYS = 7;
 
 const whoText = (orders: RegularOrder[]) =>
-  orders.length === 1 ? `${orders[0].customerName} · ${orders[0].productName}` : `${orders.length} regular orders`;
+  orders.length === 1 ? `${orders[0].customerName}   ${orders[0].productName}` : `${orders.length} regular orders`;
 
 /** Pause one order, or several chosen in the list (bulk). */
 export function PauseSheet({ businessId, orders, today, onClose, onDone }: {
@@ -218,15 +218,15 @@ export function HistorySheet({ businessId, order, today, canEdit, onClose, onDon
   };
 
   return (
-    <FormSheet title={`${order.customerName} · ${order.productName}`} subtitle="Pauses and history" onClose={onClose}>
+    <FormSheet title={`${order.customerName}   ${order.productName}`} subtitle="Pauses and history" onClose={onClose}>
       {order.pauses.length > 0 && (
         <section className="space-y-1.5">
           <h4 className="text-xs font-semibold text-app-text-muted">Pauses</h4>
           {order.pauses.map((p) => (
             <div key={p.id} className="flex items-center gap-2 rounded-xl bg-app-bg px-3 py-2 text-sm">
               <span className="min-w-0 flex-1">
-                {pauseText(p)}{p.reason ? <span className="text-app-text-muted"> · {p.reason}</span> : null}
-                <span className="block text-xs text-app-text-muted">by {p.by}{p.startsOn <= today ? ' · running now' : ''}</span>
+                {pauseText(p)}{p.reason ? <span className="text-app-text-muted">   {p.reason}</span> : null}
+                <span className="block text-xs text-app-text-muted">by {p.by}{p.startsOn <= today ? '   running now' : ''}</span>
               </span>
               {canEdit && <button type="button" className={`${secondaryBtn} py-1.5`} onClick={() => void removePause(p.id)}>Remove</button>}
             </div>
@@ -241,12 +241,12 @@ export function HistorySheet({ businessId, order, today, canEdit, onClose, onDon
         {rows?.map((h) => (
           <li key={h.id} className="rounded-xl ring-1 ring-app-border px-3 py-2 text-sm">
             <p className="font-medium">{ACTION_TEXT[h.action] ?? h.action}
-              {h.pauseFrom && <span className="font-normal"> · {pauseText({ startsOn: h.pauseFrom, endsOn: h.pauseTo })}</span>}
-              {h.action === 'paused' && <span className="font-normal text-app-text-muted"> · {h.autoResume ? 'resumes by itself' : 'until resumed'}</span>}
+              {h.pauseFrom && <span className="font-normal">   {pauseText({ startsOn: h.pauseFrom, endsOn: h.pauseTo })}</span>}
+              {h.action === 'paused' && <span className="font-normal text-app-text-muted">   {h.autoResume ? 'resumes by itself' : 'until resumed'}</span>}
             </p>
             <p className="text-xs text-app-text-muted">
-              {h.by} · {new Date(h.at).toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' })}
-              {h.oldStatus && h.newStatus && h.oldStatus !== h.newStatus ? ` · ${h.oldStatus} → ${h.newStatus}` : ''}
+              {h.by}   {new Date(h.at).toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' })}
+              {h.oldStatus && h.newStatus && h.oldStatus !== h.newStatus ? `   ${h.oldStatus} → ${h.newStatus}` : ''}
             </p>
             {h.reason && <p className="text-xs">Reason: {h.reason}</p>}
             {h.action !== 'created' && Object.entries(h.changes || {})

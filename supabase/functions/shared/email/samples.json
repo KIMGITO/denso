@@ -227,13 +227,43 @@
  "subscription_suspended": {
   "toName": "Mary Wanjiru",
   "payload": {
-   "planName": "Business"
+   "planName": "Business",
+   "reason": "Subscription unpaid since 1 Nov"
   }
  },
  "subscription_reactivated": {
   "toName": "Mary Wanjiru",
   "payload": {
    "planName": "Business"
+  }
+ },
+ "company_deletion_scheduled": {
+  "toName": "Mary Wanjiru",
+  "payload": {
+   "reason": "The owner asked to close the account",
+   "deleteOn": "2026-12-18T02:40:00Z",
+   "daysLeft": 15
+  }
+ },
+ "company_deletion_reminder": {
+  "toName": "Mary Wanjiru",
+  "payload": {
+   "reason": "The owner asked to close the account",
+   "deleteOn": "2026-12-18T02:40:00Z",
+   "daysLeft": 3
+  }
+ },
+ "company_restored": {
+  "toName": "Mary Wanjiru",
+  "payload": {
+   "stillSuspended": false
+  }
+ },
+ "company_deleted": {
+  "toName": "Mary Wanjiru",
+  "payload": {
+   "reason": "The owner asked to close the account",
+   "deletedAt": "2026-12-18T02:40:00Z"
   }
  },
  "order_placed": {

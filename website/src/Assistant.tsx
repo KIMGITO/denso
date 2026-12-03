@@ -102,20 +102,35 @@ export default function Assistant() {
           <Bot size={22} className="shrink-0" aria-hidden />
           <div className="min-w-0">
             <h2 className="truncate text-lg font-semibold">{AI_NAME}</h2>
-            <p className="truncate text-sm text-white/80">{business.name} assistant</p>
+            <p className="truncate text-sm text-white/80">
+              {business.name} assistant
+            </p>
           </div>
         </div>
-        <button onClick={() => setOpen(false)} aria-label="Close assistant" className="grid size-11 shrink-0 place-items-center">
+        <button
+          onClick={() => setOpen(false)}
+          aria-label="Close assistant"
+          className="grid size-11 shrink-0 place-items-center"
+        >
           <X aria-hidden />
         </button>
       </header>
 
-      <div ref={listRef} aria-live="polite" className="flex-1 space-y-3 overflow-y-auto p-4">
+      <div
+        ref={listRef}
+        aria-live="polite"
+        className="flex-1 space-y-3 overflow-y-auto p-4"
+      >
         {messages.map((message) => (
-          <div key={message.id} className={message.from === 'customer' ? 'flex justify-end' : ''}>
+          <div
+            key={message.id}
+            className={message.from === 'customer' ? 'flex justify-end' : ''}
+          >
             <div
               className={`max-w-[85%] rounded-2xl px-4 py-2.5 ${
-                message.from === 'customer' ? 'bg-brand text-on-brand' : 'bg-amber-50 text-ink'
+                message.from === 'customer'
+                  ? 'bg-brand text-on-brand'
+                  : 'bg-amber-50 text-ink'
               }`}
             >
               <p className="break-words">{message.text}</p>
@@ -129,26 +144,39 @@ export default function Assistant() {
                   }}
                   className={`${primaryButton} mt-2 w-full`}
                 >
-                  {added.includes(message.id) ? <Check size={18} aria-hidden /> : <ShoppingCart size={18} aria-hidden />}
+                  {added.includes(message.id) ? (
+                    <Check size={18} aria-hidden />
+                  ) : (
+                    <ShoppingCart size={18} aria-hidden />
+                  )}
                   {added.includes(message.id)
                     ? 'Added to cart'
-                    : `Add to cart · ${formatPrice(business.currency, message.reply.addToCart.total)}`}
+                    : `Add to cart   ${formatPrice(
+                        business.currency,
+                        message.reply.addToCart.total,
+                      )}`}
                 </button>
               )}
               {added.includes(message.id) && (
-                <a href="/cart" onClick={() => setOpen(false)} className="mt-1 inline-block py-1.5 font-medium text-brand-deep underline">
+                <a
+                  href="/cart"
+                  onClick={() => setOpen(false)}
+                  className="mt-1 inline-block py-1.5 font-medium text-brand-deep underline"
+                >
                   Go to cart
                 </a>
               )}
-              {message.reply?.productId && paths.get(message.reply.productId) && !added.includes(message.id) && (
-                <a
-                  href={paths.get(message.reply.productId)}
-                  onClick={() => setOpen(false)}
-                  className="mt-1 mr-4 inline-block py-1.5 font-medium text-brand-deep underline"
-                >
-                  See product
-                </a>
-              )}
+              {message.reply?.productId &&
+                paths.get(message.reply.productId) &&
+                !added.includes(message.id) && (
+                  <a
+                    href={paths.get(message.reply.productId)}
+                    onClick={() => setOpen(false)}
+                    className="mt-1 mr-4 inline-block py-1.5 font-medium text-brand-deep underline"
+                  >
+                    See product
+                  </a>
+                )}
               {message.reply?.link && (
                 <a
                   href={message.reply.link.href}
@@ -177,18 +205,30 @@ export default function Assistant() {
         )}
       </div>
 
-      <form onSubmit={handleSubmit} className="flex gap-2 border-t border-line p-3">
+      <form
+        onSubmit={handleSubmit}
+        className="flex gap-2 border-t border-line p-3"
+      >
         <label className="min-w-0 flex-1">
           <span className="sr-only">Your question</span>
           <input
             value={input}
             maxLength={500}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={pendingProductId ? 'How much would you like?' : 'Ask about our products'}
+            placeholder={
+              pendingProductId
+                ? 'How much would you like?'
+                : 'Ask about our products'
+            }
             className="min-h-11 w-full rounded-lg border border-line px-3 text-base"
           />
         </label>
-        <button type="submit" disabled={busy || !input.trim()} aria-label="Send" className={`${primaryButton} px-3.5`}>
+        <button
+          type="submit"
+          disabled={busy || !input.trim()}
+          aria-label="Send"
+          className={`${primaryButton} px-3.5`}
+        >
           <Send size={18} aria-hidden />
         </button>
       </form>

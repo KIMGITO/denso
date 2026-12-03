@@ -272,17 +272,25 @@ export default function RiderDeliveriesView() {
         {d.trip_id && (
           <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400">
             <Route size={12} /> Trip of {d.trip_size ?? 2}
-            {Number(d.trip_pay) > 0 && ` · ${formatCurrency(Number(d.trip_pay))}`}
+            {Number(d.trip_pay) > 0 &&
+              `   ${formatCurrency(Number(d.trip_pay))}`}
           </p>
         )}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-bold">{d.customer_name}</h3>
           <span className="rounded-full bg-amber-500/10 px-3 py-1 text-xs font-semibold">
-            {currentTab === 'requests' ? (d.source === 'online' ? 'Website order' : 'Till sale') : STATUS_LABELS[d.status]}
+            {currentTab === 'requests'
+              ? d.source === 'online'
+                ? 'Website order'
+                : 'Till sale'
+              : STATUS_LABELS[d.status]}
           </span>
         </div>
         <p className="flex flex-wrap items-center gap-1.5 text-xs text-app-text-muted">
-          <CopyRef value={d.reference} label={d.source === 'online' ? 'order number' : 'receipt'} />
+          <CopyRef
+            value={d.reference}
+            label={d.source === 'online' ? 'order number' : 'receipt'}
+          />
           <Clock size={12} />
           {currentTab === 'requests'
             ? waitingFor(d.created_at ?? d.assigned_at)
@@ -293,17 +301,27 @@ export default function RiderDeliveriesView() {
           <MapPin size={14} className="mt-0.5 shrink-0 text-amber-500" />
           {place || <span className="text-app-text-muted">No location</span>}
         </p>
-        {d.notes && <p className="text-sm text-app-text-muted">Note: {d.notes}</p>}
+        {d.notes && (
+          <p className="text-sm text-app-text-muted">Note: {d.notes}</p>
+        )}
         {showPhone && d.customer_phone && (
-          <a href={`tel:${d.customer_phone}`} className="flex min-h-11 items-center gap-2 text-sm font-medium underline">
+          <a
+            href={`tel:${d.customer_phone}`}
+            className="flex min-h-11 items-center gap-2 text-sm font-medium underline"
+          >
             <Phone size={14} className="text-amber-500" /> {d.customer_phone}
           </a>
         )}
         <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl bg-app-bg p-3 text-sm">
           <span>
-            <span className="font-semibold">{formatCurrency(Number(d.amount))}</span>
+            <span className="font-semibold">
+              {formatCurrency(Number(d.amount))}
+            </span>
             {Number(d.delivery_fee) > 0 && (
-              <span className="text-app-text-muted"> incl. {formatCurrency(Number(d.delivery_fee))} delivery</span>
+              <span className="text-app-text-muted">
+                {' '}
+                incl. {formatCurrency(Number(d.delivery_fee))} delivery
+              </span>
             )}
             <DeliveryPayNote d={d} pay={payOf(d)} />
           </span>
@@ -313,7 +331,9 @@ export default function RiderDeliveriesView() {
             </span>
           )}
           {due > 0 && (
-            <span className="w-full text-xs font-semibold text-amber-600">Not yet paid: {formatCurrency(due)}</span>
+            <span className="w-full text-xs font-semibold text-amber-600">
+              Not yet paid: {formatCurrency(due)}
+            </span>
           )}
         </div>
       </>
@@ -352,7 +372,8 @@ export default function RiderDeliveriesView() {
               <dd className="text-lg font-bold">{formatCurrency(fees)}</dd>
               {kept > 0 && (
                 <dd className="text-[10px] leading-tight text-app-text-muted">
-                  {formatCurrency(fromShop)} from the shop · {formatCurrency(kept)} kept
+                  {formatCurrency(fromShop)} from the shop{' '}
+                  {formatCurrency(kept)} kept
                 </dd>
               )}
             </div>
@@ -361,11 +382,19 @@ export default function RiderDeliveriesView() {
 
         <Tabs<TabId>
           tabs={[
-            { id: 'requests' as const, label: 'Requests', badge: requests?.length ?? 0 },
+            {
+              id: 'requests' as const,
+              label: 'Requests',
+              badge: requests?.length ?? 0,
+            },
             ...(isRider
               ? [
                   { id: 'mine' as const, label: 'Mine', badge: active.length },
-                  { id: 'history' as const, label: 'History', badge: history.length },
+                  {
+                    id: 'history' as const,
+                    label: 'History',
+                    badge: history.length,
+                  },
                 ]
               : []),
             ...(canGroup ? [{ id: 'trips' as const, label: 'Trips' }] : []),
@@ -386,8 +415,15 @@ export default function RiderDeliveriesView() {
               <>
                 {renderDetails(d, false)}
                 {isRider && canComplete && (
-                  <button type="button" disabled={busyKey === keyOf(d)} onClick={() => accept(d)} className={primaryClass}>
-                    {d.trip_id ? `Accept trip (${d.trip_size ?? 2} deliveries)` : 'Accept delivery'}
+                  <button
+                    type="button"
+                    disabled={busyKey === keyOf(d)}
+                    onClick={() => accept(d)}
+                    className={primaryClass}
+                  >
+                    {d.trip_id
+                      ? `Accept trip (${d.trip_size ?? 2} deliveries)`
+                      : 'Accept delivery'}
                   </button>
                 )}
               </>
@@ -404,50 +440,94 @@ export default function RiderDeliveriesView() {
                 {renderDetails(d, true)}
                 {place && (
                   <a
-                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`}
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                      place,
+                    )}`}
                     target="_blank"
                     rel="noreferrer"
                     className="flex min-h-11 items-center gap-2 text-sm font-medium underline"
                   >
-                    <Navigation size={14} className="text-amber-500" /> Open in maps
+                    <Navigation size={14} className="text-amber-500" /> Open in
+                    maps
                   </a>
                 )}
                 {confirmFail === keyOf(d) ? (
                   <div className="flex flex-col gap-2 rounded-xl border border-red-500/40 p-3">
-                    <p className="text-sm">
-                      Mark as not delivered?
-                    </p>
+                    <p className="text-sm">Mark as not delivered?</p>
                     <div className="flex flex-wrap gap-2">
-                      <button type="button" disabled={busy} onClick={() => setStatus(d, 'failed')} className="min-h-11 flex-1 rounded-xl bg-red-500 px-4 text-sm font-bold text-white disabled:opacity-40">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setStatus(d, 'failed')}
+                        className="min-h-11 flex-1 rounded-xl bg-red-500 px-4 text-sm font-bold text-white disabled:opacity-40"
+                      >
                         Yes, not delivered
                       </button>
-                      <button type="button" onClick={() => setConfirmFail(null)} className={secondaryClass}>Back</button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmFail(null)}
+                        className={secondaryClass}
+                      >
+                        Back
+                      </button>
                     </div>
                   </div>
                 ) : (
                   <div className="flex flex-wrap gap-2">
                     {canComplete && d.status === 'assigned' && (
-                      <button type="button" disabled={busy} onClick={() => setStatus(d, 'out_for_delivery')} className={primaryClass}>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setStatus(d, 'out_for_delivery')}
+                        className={primaryClass}
+                      >
                         Start delivery
                       </button>
                     )}
-                    {canComplete && d.status === 'out_for_delivery' && confirmDeliver === keyOf(d) && (
-                      <p className="w-full rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm" role="alert">
-                        {(d.lines?.length ?? 0) - (ticked[keyOf(d)] || []).length} of {d.lines?.length} items not checked. Did {d.customer_name} get everything?
-                      </p>
-                    )}
+                    {canComplete &&
+                      d.status === 'out_for_delivery' &&
+                      confirmDeliver === keyOf(d) && (
+                        <p
+                          className="w-full rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm"
+                          role="alert"
+                        >
+                          {(d.lines?.length ?? 0) -
+                            (ticked[keyOf(d)] || []).length}{' '}
+                          of {d.lines?.length} items not checked. Did{' '}
+                          {d.customer_name} get everything?
+                        </p>
+                      )}
                     {canComplete && d.status === 'out_for_delivery' && (
-                      <button type="button" disabled={busy} onClick={() => deliver(d)} className={primaryClass}>
-                        {confirmDeliver === keyOf(d) ? 'Yes, all delivered' : 'Mark delivered'}
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => deliver(d)}
+                        className={primaryClass}
+                      >
+                        {confirmDeliver === keyOf(d)
+                          ? 'Yes, all delivered'
+                          : 'Mark delivered'}
                       </button>
                     )}
-                    {canComplete && d.status === 'assigned' && !requestsMissing && (
-                      <button type="button" disabled={busy} onClick={() => giveBack(d)} className={secondaryClass}>
-                        {d.trip_id ? 'Give back trip' : 'Give back'}
-                      </button>
-                    )}
+                    {canComplete &&
+                      d.status === 'assigned' &&
+                      !requestsMissing && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => giveBack(d)}
+                          className={secondaryClass}
+                        >
+                          {d.trip_id ? 'Give back trip' : 'Give back'}
+                        </button>
+                      )}
                     {canCancel && (
-                      <button type="button" disabled={busy} onClick={() => setConfirmFail(keyOf(d))} className={secondaryClass}>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setConfirmFail(keyOf(d))}
+                        className={secondaryClass}
+                      >
                         Couldn't deliver
                       </button>
                     )}
@@ -457,13 +537,21 @@ export default function RiderDeliveriesView() {
             );
           })}
 
-        {currentTab === 'history' && renderList(history, 'No past deliveries yet.', (d) => renderDetails(d, true))}
+        {currentTab === 'history' &&
+          renderList(history, 'No past deliveries yet.', (d) =>
+            renderDetails(d, true),
+          )}
 
         {currentTab === 'trips' && canGroup && activeBusinessId && (
-          <DeliveryTripsBoard businessId={activeBusinessId} onChanged={() => load().catch(() => undefined)} />
+          <DeliveryTripsBoard
+            businessId={activeBusinessId}
+            onChanged={() => load().catch(() => undefined)}
+          />
         )}
 
-        {currentTab === 'zones' && activeBusinessId && <DeliveryZonesEditor businessId={activeBusinessId} />}
+        {currentTab === 'zones' && activeBusinessId && (
+          <DeliveryZonesEditor businessId={activeBusinessId} />
+        )}
       </div>
     </div>
   );
@@ -479,14 +567,16 @@ function DeliveryPayNote({ d, pay }: { d: Delivery; pay: number }) {
     return (
       <span className={cls}>
         {goods > 0
-          ? `Collect ${formatCurrency(goods + pay)} cash · keep ${formatCurrency(pay)}`
+          ? `Collect ${formatCurrency(
+              goods + pay,
+            )} cash   keep ${formatCurrency(pay)}`
           : `Collect and keep ${formatCurrency(pay)}`}
       </span>
     );
   }
   return (
     <span className={cls}>
-      Collect nothing · shop pays you {formatCurrency(pay)}
+      Collect nothing shop pays you {formatCurrency(pay)}
     </span>
   );
 }

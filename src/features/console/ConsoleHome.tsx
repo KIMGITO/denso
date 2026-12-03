@@ -190,7 +190,7 @@ export default function ConsoleHome({ onOpen }: { onOpen: (section: 'companies' 
           value={s.companies}
           change={fmtChange(coChange)}
           trend={coChange == null ? undefined : coChange >= 0 ? 'up' : 'down'}
-          note={`${s.by_status.trial ?? 0} on trial · ${s.free_companies} free`}
+          note={`${s.by_status.trial ?? 0} on trial   ${s.free_companies} free`}
           tone="sky"
           spark={g.map((x) => x.companies)}
           onClick={() => onOpen('companies')}
@@ -280,7 +280,7 @@ export default function ConsoleHome({ onOpen }: { onOpen: (section: 'companies' 
             <Meter label="Staff" used={num(u.staff)} allowed={num(u.staff_allowed)} />
             <Meter label="AI questions today" used={num(u.ai_today)} allowed={num(u.ai_cap_today)} note={`${num(u.ai_30_days).toLocaleString()} in the last 30 days`} />
             <Meter label="Storage (database and files)" used={storageUsed} allowed={num(u.storage_allowed_mb) * 1024 * 1024} format={bytes}
-              note={`Database ${bytes(u.database_bytes)} · files ${bytes(u.files_bytes)}`} />
+              note={`Database ${bytes(u.database_bytes)}   files ${bytes(u.files_bytes)}`} />
           </ul>
         </Panel>
 
@@ -289,7 +289,7 @@ export default function ConsoleHome({ onOpen }: { onOpen: (section: 'companies' 
             <RankedBars
               rows={s.busiest.map((b) => ({
                 key: b.tenant_id,
-                label: `${b.name} · ${b.plan}`,
+                label: `${b.name}   ${b.plan}`,
                 value: num(b.load),
                 note: <StatusPill status={b.status} />,
                 color: num(b.load) >= 85 ? 'var(--bad)' : 'var(--viz-1)',

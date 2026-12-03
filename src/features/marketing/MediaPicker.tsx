@@ -112,11 +112,27 @@ export function MediaPicker({ businessId, kind, format, title, onPick, onClose }
             const blocked = fit === 'too_small' || fit === 'wrong_kind';
             return (
               <li key={m.id}>
-                <button type="button" disabled={blocked} onClick={() => onPick(m)} className="block w-full rounded-xl border border-app-border p-2 text-left transition hover:border-brand-500 disabled:cursor-not-allowed disabled:opacity-50">
+                <button
+                  type="button"
+                  disabled={blocked}
+                  onClick={() => onPick(m)}
+                  className="block w-full rounded-xl border border-app-border p-2 text-left transition hover:border-brand-500 disabled:cursor-not-allowed disabled:opacity-50"
+                >
                   <MediaThumb item={m} />
-                  <span className="mt-1.5 block truncate text-xs font-medium text-app-text">{m.title || 'Untitled'}</span>
-                  {m.width && <span className="block text-[11px] text-app-text-muted">{m.width} × {m.height}{m.duration_ms ? ` · ${Math.round(m.duration_ms / 1000)} s` : ''}</span>}
-                  {format && kind !== 'captions' && <FitNote media={m} format={format} />}
+                  <span className="mt-1.5 block truncate text-xs font-medium text-app-text">
+                    {m.title || 'Untitled'}
+                  </span>
+                  {m.width && (
+                    <span className="block text-[11px] text-app-text-muted">
+                      {m.width} × {m.height}
+                      {m.duration_ms
+                        ? `   ${Math.round(m.duration_ms / 1000)} s`
+                        : ''}
+                    </span>
+                  )}
+                  {format && kind !== 'captions' && (
+                    <FitNote media={m} format={format} />
+                  )}
                 </button>
               </li>
             );

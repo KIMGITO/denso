@@ -121,7 +121,7 @@ export default function RegularOrdersView() {
                 <li key={o.id}>
                   <button disabled={!canApprove} onClick={() => setDecide(o)} className="w-full text-left flex items-center gap-3 rounded-xl bg-app-card ring-1 ring-app-border px-3 py-2 hover:bg-app-bg disabled:cursor-default cursor-pointer">
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium truncate">{o.customerName} · {o.productName}</p>
+                      <p className="text-sm font-medium truncate">{o.customerName}   {o.productName}</p>
                       <p className="text-xs text-app-text-muted truncate">
                         {o.status === 'requested' ? 'New: ' : 'Change to: '}{weekText(o.pendingDayQty ?? o.dayQty, o.unit)}
                       </p>
@@ -164,7 +164,7 @@ export default function RegularOrdersView() {
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium">{p.name}</p>
                           <p className="text-xs text-app-text-muted">
-                            {qtyText(p.stock)} in stock · regular orders {qtyText(need)} · usual sales about {qtyText(p.avgOther)} a day
+                            {qtyText(p.stock)} in stock   regular orders {qtyText(need)}   usual sales about {qtyText(p.avgOther)} a day
                           </p>
                           <p className={`text-xs font-medium ${tone}`}>{stockAdvice(p, today)}</p>
                         </div>
@@ -179,7 +179,7 @@ export default function RegularOrdersView() {
               <h2 className="text-sm font-semibold flex items-center gap-2">
                 <Truck size={16} /> {dayLabel(day, today)}
                 <span className="font-normal text-app-text-muted">
-                  {list.length === 0 ? '' : open.length === 0 ? '· all done' : `· ${open.length} still to serve`}
+                  {list.length === 0 ? '' : open.length === 0 ? '  all done' : `  ${open.length} still to serve`}
                 </span>
               </h2>
               {board && list.length === 0 && (
@@ -204,7 +204,7 @@ export default function RegularOrdersView() {
                               {line.state === 'delivered' && <span className="ml-1 text-emerald-600">delivered{line.by ? ` by ${line.by}` : ''}</span>}
                               {line.state === 'skipped' && <span className="ml-1 text-app-text-muted">skipped</span>}
                               {line.state === 'paused' && <span className="ml-1 text-sky-700 dark:text-sky-400">{line.message || 'paused'}</span>}
-                              {order.fulfilment === 'pickup' && line.state !== 'delivered' && <span className="ml-1 text-app-text-muted">· collects</span>}
+                              {order.fulfilment === 'pickup' && line.state !== 'delivered' && <span className="ml-1 text-app-text-muted">  collects</span>}
                             </li>
                           ))}
                         </ul>
@@ -218,7 +218,7 @@ export default function RegularOrdersView() {
                       <div className="mt-2 flex flex-wrap gap-2 justify-end">
                         {canEdit && <button className={`${secondaryBtn} py-1.5`} onClick={() => setChange(c)}>{c.state === 'skipped' ? 'Change' : 'Change / skip'}</button>}
                         {canSell && c.state === 'open' && day <= today && (
-                          <button className={`${primaryBtn} py-1.5`} onClick={() => setDeliver(c)}><Check size={15} /> Delivered · {formatCurrency(c.value)}</button>
+                          <button className={`${primaryBtn} py-1.5`} onClick={() => setDeliver(c)}><Check size={15} /> Delivered   {formatCurrency(c.value)}</button>
                         )}
                       </div>
                     )}

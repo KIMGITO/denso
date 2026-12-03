@@ -57,7 +57,7 @@ footer{margin-top:32px;text-align:center;font-size:13px;color:var(--muted)}foote
 <div class="wrap">
 <header><h1>${escapeHtml(title)}</h1><p>Each shop has its own website. Listed only when the shop asked to be.</p></header>
 <main>${sections || '<section><p>No shops are listed yet.</p></section>'}</main>
-<footer><p><a href="/">${escapeHtml(site.name)} plans and prices</a> · <a href="/terms">Terms of Use</a> · <a href="/privacy">Privacy Policy</a></p></footer>
+<footer><p><a href="/">${escapeHtml(site.name)} plans and prices</a>   <a href="/terms">Terms of Use</a>   <a href="/privacy">Privacy Policy</a></p></footer>
 </div>
 </body>
 </html>`;

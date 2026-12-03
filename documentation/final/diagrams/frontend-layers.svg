@@ -47,8 +47,8 @@
 <polygon fill="#f1f5f9" stroke="#475569" points="661,-101 454,-101 454,-65 667,-65 667,-95 661,-101"/>
 <polyline fill="none" stroke="#475569" points="661,-101 661,-95 "/>
 <polyline fill="none" stroke="#475569" points="667,-95 661,-95 "/>
-<text text-anchor="middle" x="560.5" y="-85.4" font-family="Arial" font-size="9.50">utils/: permissions.ts · screens.ts · shortcuts.ts</text>
-<text text-anchor="middle" x="560.5" y="-75.4" font-family="Arial" font-size="9.50">semver · userError · phoneUtils</text>
+<text text-anchor="middle" x="560.5" y="-85.4" font-family="Arial" font-size="9.50">utils/: permissions.ts   screens.ts   shortcuts.ts</text>
+<text text-anchor="middle" x="560.5" y="-75.4" font-family="Arial" font-size="9.50">semver   userError   phoneUtils</text>
 </g>
 <!-- features&#45;&gt;utils -->
 <g id="edge7" class="edge">

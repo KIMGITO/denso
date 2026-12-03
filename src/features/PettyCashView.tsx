@@ -443,7 +443,7 @@ export default function PettyCashView() {
                 <h2 className="text-sm font-semibold text-app-text">{seesAll ? 'Petty cashbook' : 'My petty cash'}</h2>
                 <p className="text-2xl font-bold text-app-text tabular-nums mt-0.5">{ksh(total)}</p>
                 <p className="text-xs text-app-text-muted">
-                  {active.length} {active.length === 1 ? 'entry' : 'entries'} · {PERIODS.find((p) => p.id === period)!.label.toLowerCase()}
+                  {active.length} {active.length === 1 ? 'entry' : 'entries'}   {PERIODS.find((p) => p.id === period)!.label.toLowerCase()}
                 </p>
               </div>
               <div className="flex bg-app-bg rounded-xl p-1 border border-app-border">
@@ -486,7 +486,7 @@ export default function PettyCashView() {
                 <SwipeRow
                   key={e.id}
                   as="li"
-                  title={`${ksh(e.amount)} · ${e.category}`}
+                  title={`${ksh(e.amount)}   ${e.category}`}
                   subtitle={e.description || undefined}
                   disabled={!canRemove(e)}
                   actions={[{ label: 'Remove', icon: <Trash2 size={18} />, tone: 'red', onClick: () => { setRemoving(e); setReason(''); } }]}
@@ -495,9 +495,9 @@ export default function PettyCashView() {
                   <div className="min-w-0 flex-1">
                     <p className={`text-sm font-medium text-app-text break-words ${e.removed ? 'line-through' : ''}`}>{e.description || e.category}</p>
                     <p className="text-[11px] text-app-text-muted mt-0.5 break-words">
-                      {e.category} · {dayLabel(e.date)} {clock(e.date)}
-                      {seesAll && e.staffName ? ` · ${e.staffName}` : ''}
-                      {e.receiptRef ? ` · ${e.receiptRef}` : ''}
+                      {e.category}   {dayLabel(e.date)} {clock(e.date)}
+                      {seesAll && e.staffName ? `   ${e.staffName}` : ''}
+                      {e.receiptRef ? `   ${e.receiptRef}` : ''}
                     </p>
                     {e.removed && (
                       <p className="text-[11px] text-app-text-muted mt-0.5">

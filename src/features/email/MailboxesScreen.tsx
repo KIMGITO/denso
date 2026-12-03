@@ -1,5 +1,5 @@
 // Mailboxes: the addresses people can write to, and which roles read each one. Owners and Admins
-// always read every mailbox; everyone else needs a role ticked here (and "Read the email inbox"
+// always read every mailbox; Managers, Cashiers and Riders need their role ticked here (and "Read the email inbox"
 // in Roles). In the Console it is where receiving is switched on, by naming the domain Resend
 // receives mail for.
 import React, { useState } from 'react';
@@ -14,11 +14,12 @@ import { cardClass, ErrorBox, primaryClass, ScreenHeading, useLoad } from '../ma
 import {
   loadInboxOverview, saveInboundDomain, saveInboxReplies, saveMailboxRoles, type Mailbox,
 } from '../../services/emailInbox';
-import { STAFF_ROLES } from './labels';
+import { Tabs } from '../../components/TabOptions';
+import { SYSTEM_ROLES } from '../../utils/permissions';
 
-/** Owners and Admins read everything, so they aren't offered. */
-const ALWAYS = new Set(['Owner', 'Admin', 'Administrator']);
-const CHOOSABLE = STAFF_ROLES.filter((r) => !ALWAYS.has(r));
+/** The app's staff roles (Roles screen). Owners and Admins read everything; Suppliers never do. */
+const NOT_OFFERED = new Set(['Owner', 'Admin', 'Supplier']);
+const CHOOSABLE = Object.keys(SYSTEM_ROLES).filter((r) => !NOT_OFFERED.has(r));
 
 function Address({ address }: { address: string | null }) {
   const showToast = useNotificationStore((s) => s.showToast);
@@ -54,26 +55,43 @@ function MailboxRow({ businessId, m, canEdit, onSaved }: { businessId: string | 
     }
   };
   return (
-    <li className="min-w-0 space-y-3 px-4 py-3">
+    <div className="min-w-0 space-y-3 px-4 py-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-app-text">{m.label}</p>
           <p className="text-xs text-app-text-muted">{m.description}</p>
         </div>
-        <p className="shrink-0 text-xs text-app-text-muted">{m.open} open · {m.unread} unread</p>
+        <p className="shrink-0 text-xs text-app-text-muted">
+          {m.open} open {m.unread} unread
+        </p>
       </div>
       <Address address={m.address} />
       {businessId && (
-        <Field group label="Who reads it besides Owners and Admins">
-          <div className="flex flex-wrap gap-x-4 gap-y-2">
+        <Field group label="Who else reads it">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
             {CHOOSABLE.map((role) => (
-              <Checkbox key={role} label={role} disabled={!canEdit} checked={roles.includes(role)} onChange={(on) => toggle(role, on)} />
+              <Checkbox
+                key={role}
+                label={role}
+                disabled={!canEdit}
+                checked={roles.includes(role)}
+                onChange={(on) => toggle(role, on)}
+              />
             ))}
           </div>
         </Field>
       )}
-      {canEdit && changed && <button type="button" className={primaryClass} disabled={saving} onClick={save}>{saving ? 'Saving...' : 'Save'}</button>}
-    </li>
+      {canEdit && changed && (
+        <button
+          type="button"
+          className={primaryClass}
+          disabled={saving}
+          onClick={save}
+        >
+          {saving ? 'Saving...' : 'Save'}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -109,9 +127,11 @@ export default function MailboxesScreen({ businessId }: { businessId: string | n
   const showToast = useNotificationStore((s) => s.showToast);
   const overview = useLoad(() => loadInboxOverview(businessId), [businessId]);
   const [savingReplies, setSavingReplies] = useState(false);
+  const [tab, setTab] = useState<string | null>(null);
   if (overview.error) return <ErrorBox message={overview.error} onRetry={overview.reload} />;
   if (!overview.data) return <p className="text-sm text-app-text-muted">Loading mailboxes...</p>;
   const { domain, canManage, inboxReplies, mailboxes } = overview.data;
+  const current = mailboxes.find((m) => m.mailbox === tab) ?? mailboxes[0];
 
   const setReplies = async (on: boolean) => {
     if (!businessId) return;
@@ -129,9 +149,7 @@ export default function MailboxesScreen({ businessId }: { businessId: string | n
   return (
     <div className="space-y-4">
       <ScreenHeading title="Mailboxes">
-        {businessId
-          ? 'The addresses customers and suppliers can write to. Put Info or Support on your website or receipts. Tick who reads each one.'
-          : 'The platform\'s own addresses. Only platform admins read them.'}
+        {businessId ? 'Your shop\'s email addresses and who reads each.' : 'The platform\'s addresses.'}
       </ScreenHeading>
       {!businessId && canManage && <DomainCard key={domain ?? ''} domain={domain} onSaved={overview.reload} />}
       {businessId && !domain && (
@@ -150,13 +168,18 @@ export default function MailboxesScreen({ businessId }: { businessId: string | n
           />
         </section>
       )}
-      <section className={`${cardClass} !p-0`}>
-        <ul className="divide-y divide-app-border">
-          {mailboxes.map((m) => (
-            <MailboxRow key={`${m.mailbox}:${m.roles.join()}`} businessId={businessId} m={m} canEdit={canManage} onSaved={overview.reload} />
-          ))}
-        </ul>
-      </section>
+      {current && (
+        <section className={`${cardClass} !p-0`}>
+          <Tabs<string>
+            tabs={mailboxes.map((m) => ({ id: m.mailbox, label: m.label }))}
+            activeTab={current.mailbox}
+            onChange={setTab}
+            className="px-3 pt-3 !pb-3"
+            tabClassName="shrink-0 rounded-full whitespace-nowrap"
+          />
+          <MailboxRow key={`${current.mailbox}:${current.roles.join()}`} businessId={businessId} m={current} canEdit={canManage} onSaved={overview.reload} />
+        </section>
+      )}
     </div>
   );
 }

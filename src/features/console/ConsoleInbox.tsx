@@ -47,10 +47,10 @@ export function ModuleRequests() {
           <div key={r.id} className={`${card} space-y-2`}>
             <p className="text-sm font-semibold">{names[r.tenant_id] ?? 'Company'} wants <span className="text-amber-600">{r.module_key.replace(/_/g, ' ')}</span></p>
             <p className="text-xs text-app-text-muted">Price: {price == null ? 'not set (set it in Plans → Add-ons first)' : `${formatMoney(price)} a month`}</p>
-            <p className="text-xs text-app-text-muted">Asked {when(r.created_at)}{r.payment_reference ? ` · their payment ref: ${r.payment_reference}` : ' · no payment ref given'}</p>
+            <p className="text-xs text-app-text-muted">Asked {when(r.created_at)}{r.payment_reference ? `   their payment ref: ${r.payment_reference}` : '   no payment ref given'}</p>
             {theirs.length ? (
               <SearchableDropdown
-                items={theirs.map((p) => ({ id: p.id, label: `${formatMoney(p.amount)} · ${p.method}`, sublabel: `${day(p.paid_on)}${p.reference ? ` · ${p.reference}` : ''}` }))}
+                items={theirs.map((p) => ({ id: p.id, label: `${formatMoney(p.amount)}   ${p.method}`, sublabel: `${day(p.paid_on)}${p.reference ? `   ${p.reference}` : ''}` }))}
                 selectedValue={pick[r.id] ?? ''}
                 onChange={(v) => setPick((x) => ({ ...x, [r.id]: v }))}
                 placeholder="Pick the payment for this module"
@@ -100,13 +100,13 @@ export function SupportMessages() {
             <button type="button" className="flex w-full items-center gap-2 text-left cursor-pointer" onClick={() => setOpenId(openId === bid ? null : bid)}>
               <span className={`h-2.5 w-2.5 rounded-full ${waiting ? 'bg-red-500' : 'bg-emerald-500'}`} />
               <span className="text-sm font-semibold flex-1">{names[list[0].tenant_id] ?? 'Company'}</span>
-              <span className="text-[11px] text-app-text-muted">{waiting ? 'Needs a reply · ' : ''}{when(list[0].created_at)}</span>
+              <span className="text-[11px] text-app-text-muted">{waiting ? 'Needs a reply   ' : ''}{when(list[0].created_at)}</span>
             </button>
             {openId !== bid ? <p className="text-xs text-app-text-muted truncate">{list[0].body}</p> : (
               <>
                 {[...list].reverse().map((m) => (
                   <div key={m.id} className={`rounded-xl p-2.5 text-sm ${m.from_platform ? 'bg-sky-500/10 ml-8' : 'bg-app-bg mr-8'}`}>
-                    <p className="text-[11px] text-app-text-muted">{m.from_platform ? 'You' : m.sender_name ?? 'Them'} · {when(m.created_at)}</p>
+                    <p className="text-[11px] text-app-text-muted">{m.from_platform ? 'You' : m.sender_name ?? 'Them'}   {when(m.created_at)}</p>
                     <p className="whitespace-pre-wrap">{m.body}</p>
                   </div>
                 ))}

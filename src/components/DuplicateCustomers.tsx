@@ -95,64 +95,132 @@ function MergeReview({ first, second, accountIds, onBack, onDone }: {
 
   return (
     <div className="flex flex-col gap-4">
-      <button onClick={onBack} className="self-start flex items-center gap-1 text-xs font-bold text-app-text-muted hover:text-app-text cursor-pointer">
+      <button
+        onClick={onBack}
+        className="self-start flex items-center gap-1 text-xs font-bold text-app-text-muted hover:text-app-text cursor-pointer"
+      >
         <ArrowLeft size={14} /> Back
       </button>
 
       <div>
-        <h4 className="text-xs font-bold text-app-text mb-2">Which record do you keep?</h4>
+        <h4 className="text-xs font-bold text-app-text mb-2">
+          Which record do you keep?
+        </h4>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {[first, second].map((c) => (
-            <label key={c.id} className={`rounded-2xl border p-3 cursor-pointer flex flex-col gap-1 text-xs text-app-text ${keepId === c.id ? 'border-amber-500 bg-amber-500/10' : 'border-app-border'}`}>
+            <label
+              key={c.id}
+              className={`rounded-2xl border p-3 cursor-pointer flex flex-col gap-1 text-xs text-app-text ${
+                keepId === c.id
+                  ? 'border-amber-500 bg-amber-500/10'
+                  : 'border-app-border'
+              }`}
+            >
               <span className="flex items-center gap-2 font-bold text-sm">
-                <input type="radio" name="keep" checked={keepId === c.id} onChange={() => chooseKeep(c.id)} className="accent-amber-500" />
+                <input
+                  type="radio"
+                  name="keep"
+                  checked={keepId === c.id}
+                  onChange={() => chooseKeep(c.id)}
+                  className="accent-amber-500"
+                />
                 {c.name}
               </span>
               {accountIds.includes(c.id) && (
-                <span className="flex items-center gap-1 text-app-text-muted"><Globe size={12} /> Has an online account</span>
+                <span className="flex items-center gap-1 text-app-text-muted">
+                  <Globe size={12} /> Has an online account
+                </span>
               )}
               <span className="text-app-text-muted">{c.phone}</span>
-              <span>Debt {money(c.debtBalance ?? 0)} · Wallet {money(c.walletBalance ?? 0)}</span>
-              <span>{c.loyaltyPoints} points · {purchases(c.purchasesCount)} · {c.tier}</span>
+              <span>
+                Debt {money(c.debtBalance ?? 0)} Wallet{' '}
+                {money(c.walletBalance ?? 0)}
+              </span>
+              <span>
+                {c.loyaltyPoints} points {purchases(c.purchasesCount)} {c.tier}
+              </span>
             </label>
           ))}
         </div>
         <p className="text-[11px] text-app-text-muted mt-2">
-          The kept record's customer type, payment terms, delivery schedule and notes stay.
+          The kept record's customer type, payment terms, delivery schedule and
+          notes stay.
         </p>
       </div>
 
       <div className="flex flex-col gap-3">
-        <Choice label="Name" name="merge-name" options={[keep.name, merge.name]} value={name} onChange={setName} />
-        <Choice label="Phone" name="merge-phone" options={[keep.phone, merge.phone]} value={phone} onChange={setPhone} />
-        <Choice label="Email" name="merge-email" options={[realEmail(keep), realEmail(merge)]} value={email} onChange={setEmail} />
+        <Choice
+          label="Name"
+          name="merge-name"
+          options={[keep.name, merge.name]}
+          value={name}
+          onChange={setName}
+        />
+        <Choice
+          label="Phone"
+          name="merge-phone"
+          options={[keep.phone, merge.phone]}
+          value={phone}
+          onChange={setPhone}
+        />
+        <Choice
+          label="Email"
+          name="merge-email"
+          options={[realEmail(keep), realEmail(merge)]}
+          value={email}
+          onChange={setEmail}
+        />
       </div>
 
       <div className="rounded-2xl bg-app-bg p-3 text-xs text-app-text flex flex-col gap-1">
         <p className="font-bold">After merging</p>
-        <p>Debt {money(result.debt)} · Wallet {money(result.wallet)}</p>
-        <p>{result.points} points · {purchases(result.purchases)} · {result.tier}</p>
-        {result.offset > 0 && <p className="text-app-text-muted">{money(result.offset)} of wallet money clears debt.</p>}
-        <p className="text-app-text-muted">All sales, payments and online logins move to the kept record.</p>
+        <p>
+          Debt {money(result.debt)} Wallet {money(result.wallet)}
+        </p>
+        <p>
+          {result.points} points {purchases(result.purchases)} {result.tier}
+        </p>
+        {result.offset > 0 && (
+          <p className="text-app-text-muted">
+            {money(result.offset)} of wallet money clears debt.
+          </p>
+        )}
+        <p className="text-app-text-muted">
+          All sales, payments and online logins move to the kept record.
+        </p>
       </div>
 
       {confirming ? (
         <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3 flex flex-col gap-2">
           <p className="flex items-start gap-2 text-xs text-app-text">
-            <AlertTriangle size={14} className="text-amber-500 shrink-0 mt-0.5" />
+            <AlertTriangle
+              size={14}
+              className="text-amber-500 shrink-0 mt-0.5"
+            />
             {merge.name}'s record will close. This can't be undone.
           </p>
           <div className="flex gap-2">
-            <button onClick={submit} disabled={busy} className="flex-1 py-2.5 bg-amber-500 text-slate-950 font-bold rounded-xl text-xs disabled:opacity-40 cursor-pointer">
+            <button
+              onClick={submit}
+              disabled={busy}
+              className="flex-1 py-2.5 bg-amber-500 text-slate-950 font-bold rounded-xl text-xs disabled:opacity-40 cursor-pointer"
+            >
               {busy ? 'Merging…' : 'Yes, merge them'}
             </button>
-            <button onClick={() => setConfirming(false)} disabled={busy} className="flex-1 py-2.5 border border-app-border text-app-text font-bold rounded-xl text-xs cursor-pointer">
+            <button
+              onClick={() => setConfirming(false)}
+              disabled={busy}
+              className="flex-1 py-2.5 border border-app-border text-app-text font-bold rounded-xl text-xs cursor-pointer"
+            >
               Go back
             </button>
           </div>
         </div>
       ) : (
-        <button onClick={() => setConfirming(true)} className="py-2.5 bg-amber-500 text-slate-950 font-bold rounded-xl text-xs cursor-pointer">
+        <button
+          onClick={() => setConfirming(true)}
+          className="py-2.5 bg-amber-500 text-slate-950 font-bold rounded-xl text-xs cursor-pointer"
+        >
           Merge records
         </button>
       )}
@@ -259,27 +327,47 @@ export default function DuplicateCustomers({ businessId, customers, onClose, onM
                 const members = group.customerIds.map(byId).filter(Boolean) as Customer[];
                 if (members.length < 2) return null;
                 return (
-                  <div key={group.customerIds.join()} className="rounded-2xl border border-app-border p-3 flex flex-col gap-2">
+                  <div
+                    key={group.customerIds.join()}
+                    className="rounded-2xl border border-app-border p-3 flex flex-col gap-2"
+                  >
                     <p className="text-[11px] font-bold text-app-text-muted">
-                      Same {group.matchOn}: {group.matchOn === 'phone' ? members[0].phone : group.matchValue}
+                      Same {group.matchOn}:{' '}
+                      {group.matchOn === 'phone'
+                        ? members[0].phone
+                        : group.matchValue}
                     </p>
                     {members.map((c) => (
-                      <div key={c.id} className="text-xs text-app-text flex flex-wrap items-center gap-x-2">
+                      <div
+                        key={c.id}
+                        className="text-xs text-app-text flex flex-wrap items-center gap-x-2"
+                      >
                         <span className="font-bold">{c.name}</span>
                         {group.accountCustomerIds.includes(c.id) && (
-                          <span className="flex items-center gap-1 text-app-text-muted"><Globe size={12} /> Online account</span>
+                          <span className="flex items-center gap-1 text-app-text-muted">
+                            <Globe size={12} /> Online account
+                          </span>
                         )}
                         <span className="text-app-text-muted">
-                          Debt {money(c.debtBalance ?? 0)} · {c.loyaltyPoints} points · {purchases(c.purchasesCount)}
+                          Debt {money(c.debtBalance ?? 0)} {c.loyaltyPoints}{' '}
+                          points {purchases(c.purchasesCount)}
                         </span>
                       </div>
                     ))}
                     <div className="flex flex-wrap gap-2 mt-1">
                       <button
-                        onClick={() => setPair({ first: members[0], second: members[1], accountIds: group.accountCustomerIds })}
+                        onClick={() =>
+                          setPair({
+                            first: members[0],
+                            second: members[1],
+                            accountIds: group.accountCustomerIds,
+                          })
+                        }
                         className="px-3 py-2 bg-amber-500 text-slate-950 font-bold rounded-xl text-xs cursor-pointer"
                       >
-                        {members.length > 2 ? `Review first two of ${members.length}` : 'Review and merge'}
+                        {members.length > 2
+                          ? `Review first two of ${members.length}`
+                          : 'Review and merge'}
                       </button>
                       <button
                         onClick={() => dismiss(group)}
