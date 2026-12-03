@@ -1,4 +1,4 @@
-# Response headers on Cloudflare (Workers static assets). Moved from vercel.json.
+# Response headers on Cloudflare (Workers static assets).
 # Docs: https://developers.cloudflare.com/workers/static-assets/headers/
 
 /*

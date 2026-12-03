@@ -1009,3 +1009,11 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.get_my_regular_orders() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_my_regular_orders() TO authenticated;
+
+-- A business on an ended plan is read-only here too, like regular_orders itself.
+DROP TRIGGER IF EXISTS trg_zz_plan_read_only ON public.regular_order_pauses;
+CREATE TRIGGER trg_zz_plan_read_only BEFORE INSERT OR UPDATE OR DELETE ON public.regular_order_pauses
+    FOR EACH ROW EXECUTE FUNCTION public.fn_block_when_read_only();
+DROP TRIGGER IF EXISTS trg_zz_plan_read_only ON public.regular_order_history;
+CREATE TRIGGER trg_zz_plan_read_only BEFORE INSERT OR UPDATE OR DELETE ON public.regular_order_history
+    FOR EACH ROW EXECUTE FUNCTION public.fn_block_when_read_only();

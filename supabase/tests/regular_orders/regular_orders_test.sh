@@ -79,13 +79,17 @@ eq "books balanced" "$(books)" "0.00"
 eq "all done: ringing stops" "$(sql "select count(*) from notifications where business_id='$B' and type='Regular Order' and ring and accepted_at is null")" "0"
 
 echo "== a full refund puts the day back"
+# Money back never exceeds what was received (20261224003), so Bob first pays what he owes.
+OWED=$(debt $BOB)
+ok "Bob pays his debt" "$(as owner "select process_debt_payment('$B', '$BOB', $OWED, 'Cash', 'Bob', null, 'reg-test-dp')")"
+W1=$(sql "select wallet_balance::numeric(14,2) from customers where id='$BOB'")
 S2=$(stock $MILK)
 CN=$(as owner "select create_credit_note('$B', jsonb_build_object('transactionId','$TX','settlement','wallet','reason','Not delivered after all','returnStock',true,'lines',(select jsonb_agg(jsonb_build_object('transactionItemId',id,'quantity',quantity)) from transaction_items where transaction_id='$TX')))")
 ok "owner refunds Bob's sale" "$CN"
 eq "Bob due again" "$(as cash "select l->>'state' from jsonb_array_elements(get_regular_orders('$B','$TODAY','$TODAY')->'lines') l where l->>'orderId'='$R1'")" "due"
 eq "stock back" "$(stock $MILK)" "$(sql "select ($S2 + $TQ)::numeric(14,3)")"
-eq "refund clears the debt it made" "$(debt $BOB)" "$D0"
-eq "and gives back the wallet used" "$(sql "select wallet_balance::numeric(14,2) from customers where id='$BOB'")" "300.00"
+eq "no debt left" "$(debt $BOB)" "0.00"
+eq "the whole sale goes into the wallet" "$(sql "select wallet_balance::numeric(14,2) from customers where id='$BOB'")" "$(sql "select ($W1 + $TOTAL)::numeric(14,2)")"
 eq "books balanced after refund" "$(books)" "0.00"
 has "M-Pesa day without the payment code refused" "$(as cash "select deliver_regular_orders('$B', '$BOB', '$TODAY', jsonb_build_array(jsonb_build_object('orderId','$R1','quantity',$TQ)), 'M-Pesa', null, 0, 'reg-test-5', null)")" "Enter the M-Pesa code"
 TX3=$(as cash "select deliver_regular_orders('$B', '$BOB', '$TODAY', jsonb_build_array(jsonb_build_object('orderId','$R1','quantity',$TQ)), 'M-Pesa', null, 0, 'reg-test-5', null, 'rg12 test9')")

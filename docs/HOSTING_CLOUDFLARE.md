@@ -1,6 +1,6 @@
 # Hosting on Cloudflare
 
-The staff web app and the customer website are hosted on Cloudflare Workers (static assets). They used to be on Vercel. This guide covers what runs where, the one-time setup, moving over from Vercel, and day-to-day deploys and rollbacks. Alerts and incidents are in [ISMS-TD Ch 15 and 17](../documentation/final/ISMS-Technical-Documentation/ISMS-TD.md).
+The staff web app and the customer website are hosted on Cloudflare Workers (static assets). This guide covers what runs where, the one-time setup, and day-to-day deploys and rollbacks. Alerts and incidents are in [ISMS-TD Ch 15 and 17](../documentation/final/ISMS-Technical-Documentation/ISMS-TD.md).
 
 ## 1. What runs where
 
@@ -46,7 +46,7 @@ gh secret set CLOUDFLARE_API_TOKEN
 gh secret set CLOUDFLARE_ACCOUNT_ID
 ```
 
-The builds now happen in CI rather than on Vercel, so every build setting Vercel held must exist in GitHub. Open each Vercel project → Settings → Environment Variables and check:
+The builds happen in CI, so every build setting must exist in GitHub:
 
 | Setting | GitHub | Used by |
 |---|---|---|
@@ -54,10 +54,8 @@ The builds now happen in CI rather than on Vercel, so every build setting Vercel
 | `VITE_AI_NAME`, `VITE_UNSPLASH_ACCESS_KEY` | secrets (already set) | app |
 | `VITE_SITE_URL` | secret: the website's public address, e.g. `https://kaykays.com`. Without it the website asks search engines not to index it | website |
 | `VITE_WEBSITE_SLUG` | secret (defaults to `kaykays`) | website |
-| `VITE_AUTH_PROVIDERS` | **variable**, if it was set on Vercel | app |
+| `VITE_AUTH_PROVIDERS` | **variable**, if you use it | app |
 | `APP_URL`, `WEBSITE_URL` | **variables**: the live addresses checked after each switch. Empty = the workers.dev address | deploy, rollback |
-
-Then delete the old `VERCEL_*` secrets (Settings → Secrets and variables → Actions).
 
 ### 3.3 First deploy
 
@@ -77,7 +75,7 @@ The settings `workers_dev` and `preview_urls` in the config turn both on. If a l
 Supabase only sends people back to addresses it knows. Supabase → **Authentication → URL Configuration**:
 
 - **Site URL:** the website's address.
-- **Redirect URLs:** add both new addresses with `/**`, e.g. `https://kaykays-app.kaykays.workers.dev/**`, `https://kaykays.com/**`. Keep the Vercel ones until Vercel is switched off, then remove them.
+- **Redirect URLs:** add both new addresses with `/**`, e.g. `https://kaykays-app.kaykays.workers.dev/**`, `https://kaykays.com/**`.
 
 Without this, Google sign-in and password-reset links land on the wrong site or fail. Card payments need no change: Paystack sends customers back to the site that started the payment. If you set a callback URL in the Paystack dashboard, update it.
 
@@ -99,13 +97,6 @@ Without this, Google sign-in and password-reset links land on the wrong site or 
    ```
    (Or Workers & Pages → the Worker → Settings → Domains & Routes → Add → Custom domain. Then the config is just a record of it.)
 4. Set the variables `WEBSITE_URL=https://kaykays.com`, `APP_URL=https://app.kaykays.com` and the secret `VITE_SITE_URL=https://kaykays.com`, and add them to Supabase's redirect URLs (3.4).
-
-### 3.6 Moving off Vercel without downtime
-
-1. Do 3.1–3.4 and check both sites on their workers.dev addresses. Vercel keeps serving the old addresses meanwhile.
-2. Point the domain at Cloudflare (3.5). Old and new answer the same during the DNS change, so nobody sees a gap.
-3. Tell staff who use the web app in a browser the new address, or keep the old one working by adding a redirect in the Vercel project for a few weeks.
-4. When nothing has reached Vercel for a week (Vercel → project → Analytics or Logs), delete both Vercel projects and remove the Vercel addresses from Supabase.
 
 ## 4. How a deploy works
 

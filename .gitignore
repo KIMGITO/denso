@@ -23,7 +23,4 @@ android/app/google-services.json
 # Wrangler (Cloudflare) local state
 .wrangler
 website/.wrangler
-# Old Vercel project links (no longer used; safe to delete)
-.vercel
-website/.vercel
 __pycache__/

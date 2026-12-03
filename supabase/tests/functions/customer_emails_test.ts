@@ -53,7 +53,7 @@ Deno.test("only adverts carry the unsubscribe link", () => {
     links: { ...LINKS, unsubscribe: `${SITE}/u` },
   });
   assertStringIncludes(promo.html, "Unsubscribe from these emails");
-  assertStringIncludes(promo.html, `${SITE}/promo/december`);
+  assertStringIncludes(promo.html, `${SITE}/promotions/december`);
   assertEquals(promo.subject, "December deals: 20% off");
   assert(!make("payment_received").html.includes("Unsubscribe"));
 });
