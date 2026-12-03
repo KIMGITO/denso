@@ -1,6 +1,8 @@
-// The Denso Test staff web app: same build as wrangler.jsonc, test database, no custom domains.
+// The Denso Test staff web app: same build as wrangler.jsonc, test database, on the test domain
+// interlockingblockbuilders.co.ke (live is denso.co.ke).
 // Deployed from the "test" branch (release-and-deploy.yml, WEB_CHANNEL=test scripts/deploy-web.sh app).
-// Address: kaykays-app-test.<your-subdomain>.workers.dev
+// Addresses: app.interlockingblockbuilders.co.ke, <business>-app.interlockingblockbuilders.co.ke
+// and kaykays-app-test.<your-subdomain>.workers.dev
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "kaykays-app-test",
@@ -12,5 +14,9 @@
   },
   "workers_dev": true,
   "preview_urls": true,
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  "routes": [
+    { "pattern": "app.interlockingblockbuilders.co.ke", "custom_domain": true },
+    { "pattern": "*-app.interlockingblockbuilders.co.ke/*", "zone_name": "interlockingblockbuilders.co.ke" }
+  ]
 }

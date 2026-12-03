@@ -1,11 +1,13 @@
 // The public legal pages: Terms of Use, Privacy Policy and License Agreement, served on the
-// platform address (https://interlockingblockbuilders.co.ke/terms, /privacy, /license) and at
+// platform address (https://denso.co.ke/terms, /privacy, /license; the test site on its own domain) and at
 // /legal/<page> on every other address. Built at website build time (scripts/prerender.ts)
 // from TERMS.md, PRIVACY.md and LICENSE at the repository root, so the apps, the installers and
 // the web always say the same thing. Plain HTML with its own styles and no scripts.
 import { escapeHtml } from './render';
 
-export const LEGAL_SITE = 'https://interlockingblockbuilders.co.ke';
+const CHANNEL = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_UPDATE_CHANNEL
+  ?? (typeof process !== 'undefined' ? process.env.VITE_UPDATE_CHANNEL : undefined);
+export const LEGAL_SITE = CHANNEL === 'test' ? 'https://interlockingblockbuilders.co.ke' : 'https://denso.co.ke';
 
 export type LegalSlug = 'terms' | 'privacy' | 'license';
 

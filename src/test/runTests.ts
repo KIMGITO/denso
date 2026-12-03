@@ -84,7 +84,7 @@ import { checkLines, creditNotePayload, creditPreview, draftTotals, lineAmounts,
 import { formatHours, minutesWithin, periodRange } from "../utils/workedHours";
 import websiteWorker from "../../website/worker/index";
 import { cleanHost, isAppHost, isFilePath, isSingleShopHost } from "../../website/worker/hosts";
-import { appHostSlug } from "../utils/tenantHost";
+import { appHostSlug, PLATFORM_DOMAIN } from "../utils/tenantHost";
 import { runWebsiteEngineTests } from "./websiteEngineTests";
 import { runMarketingTests } from "./marketingTests";
 import { runJoinCodeTests } from "./joinCodeTests";
@@ -1918,13 +1918,13 @@ runTest("Regular orders: week words, a day's customers, stock outlook", () => {
     eq(isSingleShopHost("shop-website.abc.workers.dev", ""), true, "workers.dev serves the build's shop");
     eq(isSingleShopHost("www.shop.example.co.ke", "shop.example.co.ke, www.shop.example.co.ke"), true, "listed single-shop address");
     eq(isSingleShopHost("milk.shops.test", "shop.example.co.ke"), false, "a shop address is looked up");
-    eq(isAppHost("acme-app.interlockingblockbuilders.co.ke"), true, "<name>-app goes to the app");
-    eq(isAppHost("acme.interlockingblockbuilders.co.ke"), false, "<name> is the shop");
-    eq(isAppHost("app.interlockingblockbuilders.co.ke"), true, "plain app goes to the app");
-    eq(isAppHost("happ.interlockingblockbuilders.co.ke"), false, "a name ending in app is a shop");
-    eq(appHostSlug("Acme-App.interlockingblockbuilders.co.ke"), "acme", "app address locks to acme");
-    eq(appHostSlug("acme.interlockingblockbuilders.co.ke"), null, "shop address has no app lock");
-    eq(appHostSlug("app.interlockingblockbuilders.co.ke"), null, "plain app has no lock");
+    eq(isAppHost(`acme-app.${PLATFORM_DOMAIN}`), true, "<name>-app goes to the app");
+    eq(isAppHost(`acme.${PLATFORM_DOMAIN}`), false, "<name> is the shop");
+    eq(isAppHost(`app.${PLATFORM_DOMAIN}`), true, "plain app goes to the app");
+    eq(isAppHost(`happ.${PLATFORM_DOMAIN}`), false, "a name ending in app is a shop");
+    eq(appHostSlug(`Acme-App.${PLATFORM_DOMAIN}`), "acme", "app address locks to acme");
+    eq(appHostSlug(`acme.${PLATFORM_DOMAIN}`), null, "shop address has no app lock");
+    eq(appHostSlug(`app.${PLATFORM_DOMAIN}`), null, "plain app has no lock");
     eq(isFilePath("/assets/index-abc.js"), true, "scripts are files");
     eq(isFilePath("/products/fresh-milk"), false, "pages are not files");
 

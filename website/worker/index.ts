@@ -26,6 +26,8 @@ interface Env {
   SUPABASE_URL: string;
   SUPABASE_ANON_KEY: string;
   SINGLE_SHOP_HOSTS?: string;
+  /** "1" on the test website (wrangler.test.jsonc): search engines are told to list nothing. */
+  NOINDEX?: string;
 }
 
 interface Ctx {
@@ -132,6 +134,19 @@ async function platformPage(url: URL, env: Env, ctx: Ctx): Promise<Response> {
 
 export default {
   async fetch(request: Request, env: Env, ctx: Ctx): Promise<Response> {
+    if (env.NOINDEX !== '1') return serve(request, env, ctx);
+    // The test website (interlockingblockbuilders.co.ke) must never compete with live shops in search.
+    if (new URL(request.url).pathname === '/robots.txt') {
+      return new Response('User-agent: *\nDisallow: /\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' } });
+    }
+    const res = await serve(request, env, ctx);
+    const out = new Response(res.body, res);
+    out.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    return out;
+  },
+};
+
+async function serve(request: Request, env: Env, ctx: Ctx): Promise<Response> {
     const url = new URL(request.url);
     const host = cleanHost(url.host);
 
@@ -239,5 +254,4 @@ export default {
         },
       }),
     );
-  },
-};
+}

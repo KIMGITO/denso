@@ -43,10 +43,7 @@
     { "pattern": "*.denso.co.ke/*", "zone_name": "denso.co.ke" },
     // Every own domain (Cloudflare for SaaS custom hostnames) arrives on the zone with its own
     // Host header; this catch-all sends it to the Worker. Custom domains above still win.
-    { "pattern": "*/*", "zone_name": "denso.co.ke" },
-    // The old platform domain: kept so its addresses can forward to denso.co.ke.
-    { "pattern": "interlockingblockbuilders.co.ke", "custom_domain": true },
-    { "pattern": "www.interlockingblockbuilders.co.ke", "custom_domain": true },
-    { "pattern": "*.interlockingblockbuilders.co.ke/*", "zone_name": "interlockingblockbuilders.co.ke" }
+    { "pattern": "*/*", "zone_name": "denso.co.ke" }
+    // interlockingblockbuilders.co.ke is the test domain (wrangler.test.jsonc).
   ]
 }
