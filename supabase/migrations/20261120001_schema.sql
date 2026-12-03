@@ -421,7 +421,7 @@ BEGIN
         v_lines := public.acc_l(v_lines, public.acc_account(v_r.business_id, 'inventory'), v_r.total_value);
         v_lines := public.acc_l(v_lines, public.acc_account(v_r.business_id, 'grni'), -v_r.total_value, 'supplier', v_party, v_p.supplier_name);
         RETURN QUERY SELECT v_r.business_id, (v_r.received_at AT TIME ZONE 'Africa/Nairobi')::DATE,
-            'Goods received ' || v_r.number || ' (' || public.fn_purchase_ref(v_p) || ')   ' || COALESCE(v_p.supplier_name, 'Supplier'), v_lines;
+            'Goods received ' || v_r.number || ' (' || public.fn_purchase_ref(v_p) || ') · ' || COALESCE(v_p.supplier_name, 'Supplier'), v_lines;
 
     ELSIF p_type = 'supplier_bill' THEN
         SELECT * INTO v_bill FROM public.supplier_bills WHERE id = p_id;
@@ -434,7 +434,7 @@ BEGIN
             v_lines := public.acc_l(v_lines, public.acc_account(v_bill.business_id, 'payable'), -v_bill.total, 'supplier', v_party, v_bill.supplier_name);
         END IF;
         RETURN QUERY SELECT v_bill.business_id, v_bill.bill_date,
-            'Supplier bill ' || v_bill.number || COALESCE(' (their ' || v_bill.supplier_invoice_no || ')', '') || '   ' || v_bill.supplier_name, v_lines;
+            'Supplier bill ' || v_bill.number || COALESCE(' (their ' || v_bill.supplier_invoice_no || ')', '') || ' · ' || v_bill.supplier_name, v_lines;
 
     ELSIF p_type = 'supplier_return' THEN
         SELECT * INTO v_ret FROM public.supplier_returns WHERE id = p_id;
@@ -443,7 +443,7 @@ BEGIN
         v_lines := public.acc_l(v_lines, public.acc_account(v_ret.business_id, 'payable'), v_ret.total, 'supplier', v_party, v_ret.supplier_name);
         v_lines := public.acc_l(v_lines, public.acc_account(v_ret.business_id, 'inventory'), -v_ret.total);
         RETURN QUERY SELECT v_ret.business_id, (v_ret.created_at AT TIME ZONE 'Africa/Nairobi')::DATE,
-            'Returned to supplier ' || v_ret.number || '   ' || v_ret.supplier_name, v_lines;
+            'Returned to supplier ' || v_ret.number || ' · ' || v_ret.supplier_name, v_lines;
 
     ELSIF p_type IN ('transfer_out', 'transfer_close', 'transfer_in') THEN
         SELECT * INTO v_t FROM public.stock_transfers WHERE id = p_id;
@@ -871,7 +871,7 @@ BEGIN
     IF v_diff <> 0 THEN
         INSERT INTO public.acc_entries (business_id, entry_date, memo, created_by)
         VALUES (p_business_id, v_today, 'Stock value matched to stock on hand'
-                || COALESCE('   ' || NULLIF(trim(p_note), ''), ''), v_by)
+                || COALESCE(' · ' || NULLIF(trim(p_note), ''), ''), v_by)
         RETURNING id INTO v_entry;
         INSERT INTO public.acc_lines (entry_id, business_id, account_id, entry_date, debit, credit)
         VALUES (v_entry, p_business_id, v_inv, v_today, GREATEST(v_diff, 0), GREATEST(-v_diff, 0)),
@@ -926,7 +926,7 @@ BEGIN
         UNION ALL
         SELECT COALESCE(b.supplier_id::TEXT, 'name:' || lower(trim(b.supplier_name))),
                b.supplier_id, b.supplier_name, 'bill', b.purchase_id, b.id,
-               b.number || COALESCE('   ' || b.supplier_invoice_no, ''), b.bill_date::TIMESTAMPTZ, b.due_date,
+               b.number || COALESCE(' · ' || b.supplier_invoice_no, ''), b.bill_date::TIMESTAMPTZ, b.due_date,
                b.total, b.paid
         FROM public.supplier_bills b
         WHERE b.business_id = p_business_id AND b.status IN ('open', 'paid')
@@ -1026,7 +1026,7 @@ BEGIN
         v_b := t.business_id;
         v_date := (t.timestamp AT TIME ZONE 'Africa/Nairobi')::DATE;
         v_cname := COALESCE(NULLIF(t.customer_name, ''), 'Walk-in');
-        v_memo := 'Sale ' || public.fn_receipt_number(t.id) || '   ' || v_cname;
+        v_memo := 'Sale ' || public.fn_receipt_number(t.id) || ' · ' || v_cname;
         IF t.deleted_at IS NULL THEN
             v_deliv := CASE WHEN t.is_delivery THEN COALESCE(t.delivery_fee, 0) ELSE 0 END;
             v_goods := t.final_total - COALESCE(t.tax, 0) - v_deliv;
@@ -1059,7 +1059,7 @@ BEGIN
         v_b := e.business_id;
         v_date := (e.date AT TIME ZONE 'Africa/Nairobi')::DATE;
         v_memo := CASE WHEN e.source = 'petty_cash' THEN 'Petty cash: ' ELSE 'Expense: ' END
-                  || COALESCE(e.category, 'Other') || COALESCE('   ' || NULLIF(e.description, ''), '');
+                  || COALESCE(e.category, 'Other') || COALESCE(' · ' || NULLIF(e.description, ''), '');
         IF e.deleted_at IS NULL AND e.amount > 0 THEN
             v_lines := public.acc_l(v_lines, public.acc_expense_account(v_b, e.category), e.amount);
             v_lines := public.acc_l(v_lines, public.acc_account(v_b, public.acc_money_key(COALESCE(e.payment_method, 'Cash'))), -e.amount);
@@ -1089,31 +1089,31 @@ BEGIN
         END IF;
 
         IF cl.type = 'debt_payment' AND v_ref LIKE 'redeem-%' THEN
-            v_memo := 'Debt paid with loyalty points   ' || v_cname;
+            v_memo := 'Debt paid with loyalty points · ' || v_cname;
             v_lines := public.acc_l(v_lines, public.acc_account(v_b, 'loyalty'), cl.amount);
             v_lines := public.acc_l(v_lines, public.acc_account(v_b, 'receivable'), -cl.amount, 'customer', v_party, v_cname);
         ELSIF cl.type = 'debt_payment' THEN
-            v_memo := 'Debt payment (' || v_method || ')   ' || v_cname;
+            v_memo := 'Debt payment (' || v_method || ') · ' || v_cname;
             v_lines := public.acc_l(v_lines, public.acc_account(v_b, public.acc_money_key(v_method)), cl.amount);
             v_lines := public.acc_l(v_lines, public.acc_account(v_b, 'receivable'), -cl.amount, 'customer', v_party, v_cname);
         ELSIF cl.type = 'wallet_topup' AND v_ref NOT LIKE 'merge-%' THEN
-            v_memo := 'Wallet top-up (' || v_method || ')   ' || v_cname;
+            v_memo := 'Wallet top-up (' || v_method || ') · ' || v_cname;
             v_lines := public.acc_l(v_lines, public.acc_account(v_b, public.acc_money_key(v_method)), cl.amount);
             v_lines := public.acc_l(v_lines, public.acc_account(v_b, 'wallets'), -cl.amount, 'customer', v_party, v_cname);
         ELSIF cl.type = 'wallet_usage' AND cl.transaction_id IS NULL AND v_ref LIKE 'void-%' THEN
-            v_memo := 'Voided wallet top-up (' || v_method || ')   ' || v_cname;
+            v_memo := 'Voided wallet top-up (' || v_method || ') · ' || v_cname;
             v_lines := public.acc_l(v_lines, public.acc_account(v_b, 'wallets'), cl.amount, 'customer', v_party, v_cname);
             v_lines := public.acc_l(v_lines, public.acc_account(v_b, public.acc_money_key(v_method)), -cl.amount);
         ELSIF cl.type = 'wallet_usage' AND cl.transaction_id IS NULL THEN
-            v_memo := 'Wallet money paid debt   ' || v_cname;
+            v_memo := 'Wallet money paid debt · ' || v_cname;
             v_lines := public.acc_l(v_lines, public.acc_account(v_b, 'wallets'), cl.amount, 'customer', v_party, v_cname);
             v_lines := public.acc_l(v_lines, public.acc_account(v_b, 'receivable'), -cl.amount, 'customer', v_party, v_cname);
         ELSIF cl.type = 'debt_adjustment' AND v_ref LIKE 'void-%' THEN
-            v_memo := 'Voided debt payment (' || v_method || ')   ' || v_cname;
+            v_memo := 'Voided debt payment (' || v_method || ') · ' || v_cname;
             v_lines := public.acc_l(v_lines, public.acc_account(v_b, 'receivable'), cl.amount, 'customer', v_party, v_cname);
             v_lines := public.acc_l(v_lines, public.acc_account(v_b, public.acc_money_key(v_method)), -cl.amount);
         ELSIF cl.type IN ('debt_adjustment', 'debt_creation') AND cl.transaction_id IS NULL AND v_ref NOT LIKE 'merge-%' THEN
-            v_memo := 'Debt added by hand   ' || v_cname;
+            v_memo := 'Debt added by hand · ' || v_cname;
             v_lines := public.acc_l(v_lines, public.acc_account(v_b, 'receivable'), cl.amount, 'customer', v_party, v_cname);
             v_lines := public.acc_l(v_lines, public.acc_account(v_b, 'opening'), -cl.amount);
         ELSE
@@ -1127,7 +1127,7 @@ BEGIN
         IF NOT FOUND THEN RETURN; END IF;
         v_b := py.business_id;
         v_date := (COALESCE(py.date, py.created_at) AT TIME ZONE 'Africa/Nairobi')::DATE;
-        v_memo := 'Payment ' || COALESCE(py.reference_code, '') || ' (' || py.method || ')   ' || COALESCE(py.customer_name, py.sender_name, 'Walk-in');
+        v_memo := 'Payment ' || COALESCE(py.reference_code, '') || ' (' || py.method || ') · ' || COALESCE(py.customer_name, py.sender_name, 'Walk-in');
         v_rest := py.amount - COALESCE(py.debt_applied, 0) - COALESCE(py.wallet_applied, 0);
         IF py.status = 'Success' AND v_rest > 0 THEN
             v_lines := public.acc_l(v_lines, public.acc_account(v_b, public.acc_money_key(py.method)), v_rest);
@@ -1140,7 +1140,7 @@ BEGIN
         v_b := pu.business_id;
         v_date := (COALESCE(pu.received_at, pu.date) AT TIME ZONE 'Africa/Nairobi')::DATE;
         v_code := COALESCE(NULLIF(pu.reference_number, ''), 'PO-' || upper(left(replace(pu.id::TEXT, '-', ''), 8)));
-        v_memo := 'Purchase ' || v_code || ' received   ' || COALESCE(pu.supplier_name, 'Supplier');
+        v_memo := 'Purchase ' || v_code || ' received · ' || COALESCE(pu.supplier_name, 'Supplier');
         IF pu.status = 'Received' AND pu.total_amount > 0
            AND NOT EXISTS (SELECT 1 FROM public.purchase_receipts r WHERE r.purchase_id = pu.id) THEN
             v_party := COALESCE(pu.supplier_id::TEXT, 'name:' || lower(trim(COALESCE(pu.supplier_name, ''))));
@@ -1153,7 +1153,7 @@ BEGIN
         IF NOT FOUND THEN RETURN; END IF;
         v_b := sp.business_id;
         v_date := (sp.paid_at AT TIME ZONE 'Africa/Nairobi')::DATE;
-        v_memo := 'Paid supplier (' || sp.method || ')   ' || sp.supplier_name || COALESCE('   ' || NULLIF(sp.reference, ''), '');
+        v_memo := 'Paid supplier (' || sp.method || ') · ' || sp.supplier_name || COALESCE(' · ' || NULLIF(sp.reference, ''), '');
         IF sp.voided_at IS NULL THEN
             v_party := COALESCE(sp.supplier_id::TEXT, 'name:' || lower(trim(sp.supplier_name)));
             v_lines := public.acc_l(v_lines, public.acc_account(v_b, 'payable'), sp.amount, 'supplier', v_party, sp.supplier_name);
@@ -1165,7 +1165,7 @@ BEGIN
         IF NOT FOUND THEN RETURN; END IF;
         v_b := ia.business_id;
         v_date := (ia.timestamp AT TIME ZONE 'Africa/Nairobi')::DATE;
-        v_memo := ia.type::TEXT || ': ' || COALESCE(ia.product_name, '') || COALESCE('   ' || NULLIF(ia.reason, ''), '');
+        v_memo := ia.type::TEXT || ': ' || COALESCE(ia.product_name, '') || COALESCE(' · ' || NULLIF(ia.reason, ''), '');
         IF ia.deleted_at IS NULL AND ia.type::TEXT = 'Restock' AND ia.reason = 'Opening stock' THEN
             -- Stock a product started with (20261119001): it was there before the books.
             SELECT COALESCE(cost, 0) INTO v_cost FROM public.products WHERE id = ia.product_id;
@@ -1340,7 +1340,7 @@ BEGIN
     IF v_diff <> 0 THEN
         INSERT INTO public.acc_entries (business_id, entry_date, memo, created_by)
         VALUES (p_business_id, v_today, v_a.name || ' counted: ' || CASE WHEN v_diff > 0 THEN 'more' ELSE 'less' END || ' than the books'
-                || COALESCE('   ' || NULLIF(trim(p_note), ''), ''), v_by)
+                || COALESCE(' · ' || NULLIF(trim(p_note), ''), ''), v_by)
         RETURNING id INTO v_entry;
         INSERT INTO public.acc_lines (entry_id, business_id, account_id, entry_date, debit, credit)
         VALUES (v_entry, p_business_id, p_account_id, v_today, GREATEST(v_diff, 0), GREATEST(-v_diff, 0)),
@@ -1349,7 +1349,7 @@ BEGIN
     -- The Payments screen balance becomes the counted amount too (not through the entry above,
     -- because the app's balance and the books may have differed before).
     PERFORM public.fn_post_money_asset(p_business_id, v_method, round(p_actual - COALESCE(v_app, 0), 2),
-        'Counted: ' || p_actual || COALESCE('   ' || NULLIF(trim(p_note), ''), ''), NULL, NULL, v_by);
+        'Counted: ' || p_actual || COALESCE(' · ' || NULLIF(trim(p_note), ''), ''), NULL, NULL, v_by);
 
     INSERT INTO public.acc_reconciliations (business_id, account_id, kind, book_balance, actual_balance, app_balance, difference, entry_id, note, recorded_by)
     VALUES (p_business_id, p_account_id, 'money', v_books, p_actual, v_app, v_diff, v_entry, NULLIF(trim(COALESCE(p_note, '')), ''), v_by);
@@ -1502,7 +1502,7 @@ BEGIN
     IF p_type = 'sales_delivery' THEN
         SELECT * INTO v_dl FROM public.sales_deliveries WHERE id = p_id;
         IF NOT FOUND THEN RETURN; END IF;
-        SELECT number || '   ' || customer_name INTO v_o FROM public.sales_orders WHERE id = v_dl.order_id;
+        SELECT number || ' · ' || customer_name INTO v_o FROM public.sales_orders WHERE id = v_dl.order_id;
         IF v_dl.cancelled_at IS NULL AND v_dl.total_cost > 0 THEN
             v_lines := public.acc_l(v_lines, public.acc_account(v_dl.business_id, 'cogs'), v_dl.total_cost);
             v_lines := public.acc_l(v_lines, public.acc_account(v_dl.business_id, 'inventory'), -v_dl.total_cost);
@@ -1520,7 +1520,7 @@ BEGIN
             v_lines := public.acc_l(v_lines, public.acc_account(v_i.business_id, 'delivery'), -v_i.delivery_fee);
             v_lines := public.acc_l(v_lines, public.acc_account(v_i.business_id, 'vat'), -v_i.vat_total);
         END IF;
-        RETURN QUERY SELECT v_i.business_id, v_i.issue_date, 'Invoice ' || v_i.number || '   ' || v_i.customer_name, v_lines;
+        RETURN QUERY SELECT v_i.business_id, v_i.issue_date, 'Invoice ' || v_i.number || ' · ' || v_i.customer_name, v_lines;
 
     ELSIF p_type = 'invoice_payment' THEN
         SELECT * INTO v_p FROM public.invoice_payments WHERE id = p_id;
@@ -1537,7 +1537,7 @@ BEGIN
             v_lines := public.acc_l(v_lines, public.acc_account(v_p.business_id, 'receivable'), -v_p.amount, 'customer', v_party, v_i.customer_name);
         END IF;
         RETURN QUERY SELECT v_p.business_id, (v_p.paid_at AT TIME ZONE 'Africa/Nairobi')::DATE,
-            'Invoice ' || v_i.number || ' paid (' || v_p.method || ')' || COALESCE('   ' || v_p.reference, ''), v_lines;
+            'Invoice ' || v_i.number || ' paid (' || v_p.method || ')' || COALESCE(' · ' || v_p.reference, ''), v_lines;
 
     ELSIF p_type = 'credit_note' THEN
         SELECT * INTO v_c FROM public.credit_notes WHERE id = p_id;
@@ -1564,7 +1564,7 @@ BEGIN
             v_lines := public.acc_l(v_lines, public.acc_account(v_c.business_id, 'cogs'), -v_c.cost_total);
         END IF;
         RETURN QUERY SELECT v_c.business_id, v_c.issue_date,
-            'Credit note ' || v_c.number || ' (' || COALESCE(v_o, '') || ')   ' || v_c.customer_name, v_lines;
+            'Credit note ' || v_c.number || ' (' || COALESCE(v_o, '') || ') · ' || v_c.customer_name, v_lines;
     END IF;
 END;
 $$;
@@ -3635,7 +3635,7 @@ BEGIN
 
     -- Settle it.
     IF v_set = 'refund' THEN
-        PERFORM public.fn_post_money_asset(p_business_id, v_method, -v_total, 'Refund ' || v_no || '   ' || v_cname, NULL, NULL, v_who);
+        PERFORM public.fn_post_money_asset(p_business_id, v_method, -v_total, 'Refund ' || v_no || ' · ' || v_cname, NULL, NULL, v_who);
     ELSIF v_set = 'wallet' THEN
         SELECT COALESCE(wallet_balance, 0), COALESCE(debt_balance, 0) INTO v_wallet, v_debt
         FROM public.customers WHERE id = v_cust FOR UPDATE;
@@ -4195,7 +4195,7 @@ BEGIN
                 INSERT INTO public.inventory_adjustments (business_id, product_id, product_name, type, quantity_adjusted,
                     previous_stock, new_stock, reason, reference_number, staff_name, notes)
                 VALUES (v_o.business_id, v_l.product_id, COALESCE(v_pname, v_l.name), 'Reconciliation', -v_qty,
-                    v_old, GREATEST(0, v_old - v_qty), 'Sold', v_no, v_who, 'Order ' || v_o.number || '   ' || v_o.customer_name);
+                    v_old, GREATEST(0, v_old - v_qty), 'Sold', v_no, v_who, 'Order ' || v_o.number || ' · ' || v_o.customer_name);
             ELSE
                 v_cost := 0;
             END IF;
@@ -11238,7 +11238,7 @@ BEGIN
                     v_prod.stock, v_prod.stock + v_rec,
                     'Received from ' || v_p.supplier_name, v_me, v_no,
                     'Purchase ' || v_ref || ' at KSh ' || v_item.price || ' per ' || v_item.unit
-                        || CASE WHEN v_dmg > 0 THEN '   ' || public.fn_qty(v_dmg) || ' damaged, not added' ELSE '' END
+                        || CASE WHEN v_dmg > 0 THEN ' · ' || public.fn_qty(v_dmg) || ' damaged, not added' ELSE '' END
                 );
                 v_stocked := v_stocked + 1;
 
