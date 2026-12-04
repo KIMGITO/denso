@@ -6,6 +6,16 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Website: Google always on, sign-in sheet, account-load fix, 2-step sign-up, message bubbles (2026-12-04)
+
+Google button no longer waits on a provider check and sits below every form (sign in, sign up, forgot, phone). Anything needing an account opens a bottom sheet with Google first (`askToSignIn`; checkout and idea votes use it). The "couldn't open your account" error for signed-in people came from parallel account loads on each auth event; loads now run one at a time, retry twice, and token refreshes don't reload. Sign-up is 2 steps (email + password, then name + phone) with show-password. Messages grouped by sender and day, times shown once per group, Enter sends on desktop. Website `tsc` and build pass. Not committed, not live.
+
+1. Run the website (`cd website && npm run dev`), sign in with Google, reload several times: the account opens every time, no "couldn't open your account".
+2. Signed out, open `/checkout` with something in the cart: the sheet slides up with "Continue with Google".
+3. Create an account by email: two short steps, then the confirmation email arrives.
+4. Open Account, Messages: bubbles grouped, day labels, time under the last bubble.
+5. Deploy the website (push to the test branch; promote after checking).
+
 ## Website: Google below forms, "sign in to continue" prompts, avatar, password reset by emailed code (2026-12-04)
 
 Forgot password on the website now emails a 6-digit code through our own mail (Resend, via the existing `auth-otp` + `send-email` functions) and signs the person in after they set a new password. Before, it used Supabase's built-in mailer, which only reaches team addresses and is rate-limited, so customers never got the link. Website `tsc` and build pass. Not committed, not live. The sign-up confirmation email still uses Supabase's built-in mailer (step 4).

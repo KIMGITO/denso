@@ -129,13 +129,55 @@ export const useAuth = create<AuthState>((set, get) => ({
   accountError: '',
   otherShop: null,
   setRecovering: (recovering) => set({ recovering }),
-  refreshAccount: async () => {
-    const { session } = get();
+  refreshAccount: () => {
+    // One load at a time. Sign-in fires several auth events together (initial session, signed in,
+    // token refreshed); parallel loads raced on join/switch shop and showed "couldn't open your
+    // account" to people who were signed in. A call made during a load waits, then loads once more.
+    if (accountLoad) {
+      accountReload = true;
+      return accountLoad;
+    }
+    accountLoad = (async () => {
+      try {
+        do {
+          accountReload = false;
+          await loadAccountWithRetry();
+        } while (accountReload);
+      } finally {
+        accountLoad = null;
+      }
+    })();
+    return accountLoad;
+  },
+}));
+
+let accountLoad: Promise<void> | null = null;
+let accountReload = false;
+
+/** A failed load is tried twice more (a fresh token, a slow first request) before the customer sees an error. */
+async function loadAccountWithRetry() {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await loadAccountOnce();
+      return;
+    } catch (err) {
+      if (attempt >= 2 || !useAuth.getState().session) {
+        useAuth.setState({ account: null, otherShop: null, accountError: friendlyError(err, 'We couldn\'t open your account. Please refresh the page and try again.') });
+        throw err;
+      }
+      await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+    }
+  }
+}
+
+async function loadAccountOnce() {
+    const set = useAuth.setState;
+    const { session } = useAuth.getState();
     if (!session) {
       set({ account: null, accountError: '', otherShop: null });
       return;
     }
-    try {
+    {
       // A login is global, a customer record belongs to one shop. Never show (or order with)
       // another company's account on this shop's website.
       const access = await fetchShopAccess(storeSlug());
@@ -145,8 +187,12 @@ export const useAuth = create<AuthState>((set, get) => ({
         try {
           await joinShop(storeSlug());
         } catch (err) {
-          set({ account: null, accountError: '', otherShop: friendlyError(err, 'We couldn\'t open your account here. Please try again.') });
-          return;
+          // Another load may have joined a moment ago: only a shop still not joined is a problem.
+          const again = await fetchShopAccess(storeSlug()).catch(() => null);
+          if (again?.state === 'other' || !again) {
+            set({ account: null, accountError: '', otherShop: friendlyError(err, 'We couldn\'t open your account here. Please try again.') });
+            return;
+          }
         }
       }
       // Already a customer here too (a branch, or a shop joined before): move the account here.
@@ -162,16 +208,15 @@ export const useAuth = create<AuthState>((set, get) => ({
         }
       }
       set({ account, accountError: '', otherShop: null });
-    } catch (err) {
-      set({ account: null, otherShop: null, accountError: friendlyError(err, 'We couldn\'t open your account. Please refresh the page and try again.') });
-      throw err;
     }
-  },
-}));
+}
 
 export function startAuthListener() {
-  const applySession = async (session: Session | null) => {
+  const applySession = async (session: Session | null, event?: string) => {
+    const before = useAuth.getState();
     useAuth.setState({ session });
+    // A token refresh or profile update for the same person changes nothing about their account.
+    if ((event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') && before.account && before.session?.user.id === session?.user.id) return;
     try {
       await useAuth.getState().refreshAccount();
     } catch (err) {
@@ -190,7 +235,7 @@ export function startAuthListener() {
       (window as { google?: { accounts?: { id?: { disableAutoSelect?: () => void } } } }).google?.accounts?.id?.disableAutoSelect?.();
     }
     // Supabase warns against awaiting its own calls inside this callback.
-    setTimeout(() => applySession(session), 0);
+    setTimeout(() => applySession(session, event), 0);
   });
 }
 

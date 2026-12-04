@@ -667,3 +667,28 @@
   .pill-row-center > :first-child { margin-left: auto; }
   .pill-row-center > :last-child { margin-right: auto; }
 }
+
+/* Google sign-in: always the same white button with the Google mark (2026-12-04). */
+.google-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .75rem;
+  min-height: 3.25rem; padding: 0 1.25rem; border-radius: .875rem;
+  background: #fff; color: #1f1f1f; font-weight: 600; font-size: 1rem;
+  border: 1.5px solid #dadce0; transition: background-color .15s, border-color .15s;
+}
+.google-button:hover { background: #f8f9fa; border-color: #c4c7c5; }
+.google-button:focus-visible { outline: 3px solid #4285f4; outline-offset: 2px; }
+.google-button:disabled { opacity: .7; cursor: progress; }
+
+/* Sign-in sheet: slides up on phones, fades in centred on wide screens. */
+.signin-sheet-backdrop { animation: sheet-fade .2s ease-out; }
+.signin-sheet-panel { animation: sheet-up .28s cubic-bezier(.2, .8, .2, 1); }
+@media (min-width: 1024px) { .signin-sheet-panel { animation-name: sheet-fade; } }
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes sheet-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .signin-sheet-panel, .signin-sheet-backdrop { animation: none; } }
+
+/* Messages: the customer's own on the right in the brand colour, the shop's on the left. */
+.chat-scroll { background: color-mix(in srgb, var(--color-sand, #f5f0e8) 45%, #fff); }
+.chat-bubble { border-radius: 1.25rem; }
+.chat-bubble-mine { background: var(--color-brand); color: var(--color-on-brand, #fff); }
+.chat-bubble-theirs { background: #fff; color: inherit; border: 1px solid var(--color-line, #e7e2da); }

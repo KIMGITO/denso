@@ -3,7 +3,7 @@ import { CheckCircle2, Clock, Hammer, Lightbulb, PackageCheck, ThumbsUp } from '
 import { fetchProductIdeas, friendlyError, ProductIdea, suggestProductIdea, voteProductIdea } from '../api';
 import { productPaths } from '../seo';
 import { useAuth, useStorefront } from '../store';
-import { SignInPrompt } from './AuthForms';
+import { askToSignIn, SignInPrompt } from './AuthForms';
 import { ErrorText, fieldClass, PageHeader, pageClass, primaryButton } from '../ui';
 import Breadcrumbs from './Breadcrumbs';
 
@@ -115,6 +115,7 @@ function IdeaCard({ idea, onVoted }: { idea: ProductIdea; onVoted: (idea: Produc
     setError('');
     if (!account) {
       setNeedSignIn(true);
+      askToSignIn('Sign in to vote. Each customer gets one vote per idea.');
       return;
     }
     setBusy(true);

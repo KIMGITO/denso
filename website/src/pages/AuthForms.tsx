@@ -1,4 +1,6 @@
-import { FormEvent, ReactNode, useEffect, useState } from 'react';
+import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
+import { create } from 'zustand';
+import { Eye, EyeOff, X } from 'lucide-react';
 import { CheckCircle2 } from 'lucide-react';
 import { authErrorMessage, createAccount, friendlyError, isProviderEnabled, joinShop, resetPasswordWithCode, saveOffersChoice, sendResetCode, storeSlug, supabase } from '../api';
 import { showGoogleOneTap } from '../GoogleOneTap';
@@ -54,7 +56,8 @@ export const RETURN_KEY = 'kaykays-return-to';
 /** Opens Google/Apple sign-in. Returns a sentence when it can't start, or null when the page is leaving for the provider. */
 async function startProviderSignIn(provider: 'google' | 'apple'): Promise<string | null> {
   const label = provider === 'google' ? 'Google' : 'Apple';
-  if (!(await isProviderEnabled(provider))) return `${label} sign-in isn't available yet. Please use your email for now.`;
+  // Google is always offered (owner's rule, 2026-12-04): no check can hide or block it.
+  if (provider === 'apple' && !(await isProviderEnabled(provider))) return `${label} sign-in isn't available yet. Please use your email for now.`;
   const { error: authError } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: signInReturnUrl() } });
   return authError ? `We couldn't open ${label} sign-in (${authErrorMessage(authError, 'signin')}). Please use your email instead.` : null;
 }
@@ -68,29 +71,85 @@ function OrDivider() {
   );
 }
 
+/** The sign-in sheet: one per page, opened by anything that needs an account. */
+const useSignInSheet = create<{ open: boolean; message: string }>(() => ({ open: false, message: '' }));
+
+/** Opens the sign-in sheet (Google first, email second). Safe to call when already signed in: it then does nothing. */
+export function askToSignIn(message = 'Sign in to continue.') {
+  if (useAuth.getState().session) return;
+  useSignInSheet.setState({ open: true, message });
+}
+
+function rememberReturn() {
+  try { sessionStorage.setItem(RETURN_KEY, window.location.pathname); } catch { /* they can navigate back */ }
+}
+
+/** The big "Continue with Google" button. Always shown; it never waits on any check. */
+function GoogleButton({ onError, className = '' }: { onError: (message: string) => void; className?: string }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        rememberReturn();
+        const problem = await startProviderSignIn('google');
+        if (problem) { onError(problem); setBusy(false); }
+      }}
+      className={`google-button ${className}`}
+    >
+      <GoogleMark /> {busy ? 'Opening Google…' : 'Continue with Google'}
+    </button>
+  );
+}
+
+/** Mounted once in the layout. Slides up from the bottom on phones, sits centred on wide screens. */
+export function SignInSheet() {
+  const { open, message } = useSignInSheet();
+  const session = useAuth((s) => s.session);
+  const [error, setError] = useState('');
+  const panel = useRef<HTMLDivElement>(null);
+  const close = () => { useSignInSheet.setState({ open: false }); setError(''); };
+  useEffect(() => { if (session && open) close(); }, [session, open]);
+  useEffect(() => {
+    if (!open) return;
+    void showGoogleOneTap();
+    panel.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+  if (!open) return null;
+  const goEmail = () => { rememberReturn(); close(); window.location.assign('/account'); };
+  return (
+    <div className="signin-sheet fixed inset-0 z-[80] flex items-end justify-center lg:items-center" role="presentation">
+      <button type="button" aria-label="Close" onClick={close} className="signin-sheet-backdrop absolute inset-0 bg-black/45" />
+      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="signin-sheet-title" className="signin-sheet-panel relative w-full max-w-md rounded-t-3xl bg-white px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] pt-3 shadow-2xl outline-none lg:rounded-3xl lg:pb-7">
+        <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-line lg:hidden" aria-hidden />
+        <button type="button" onClick={close} aria-label="Close" className="absolute right-3 top-3 grid size-11 place-items-center rounded-full text-muted hover:bg-sand"><X size={20} /></button>
+        <h2 id="signin-sheet-title" className="pr-10 text-2xl font-semibold">Sign in to continue</h2>
+        <p className="mt-1.5 text-muted">{message}</p>
+        <GoogleButton onError={setError} className="mt-6 w-full" />
+        <OrDivider />
+        <button type="button" onClick={goEmail} className={`${secondaryButton} w-full`}>Use my email instead</button>
+        <ErrorText>{error}</ErrorText>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Shown instead of a "you need to sign in" error wherever an action needs an account: Google
- * (also offered automatically by One Tap) and a button to the sign-in form. Google returns to this
- * same page; the email form returns here after sign-in.
+ * right there, and the full sign-in sheet for email. Google returns to this same page.
  */
 export function SignInPrompt({ message, className = '' }: { message?: string; className?: string }) {
-  const googleOn = useProviderOn('google');
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const goEmail = () => {
-    try { sessionStorage.setItem(RETURN_KEY, window.location.pathname); } catch { /* they can navigate back */ }
-    window.location.assign('/account');
-  };
-  useEffect(() => { void showGoogleOneTap(); }, []);
   return (
     <div className={`space-y-3 ${className}`}>
       {message && <p>{message}</p>}
-      {googleOn && (
-        <button type="button" disabled={busy} onClick={async () => { setBusy(true); setError(await startProviderSignIn('google') ?? ''); setBusy(false); }} className={`${secondaryButton} w-full`}>
-          <GoogleMark /> Continue with Google
-        </button>
-      )}
-      <button type="button" onClick={goEmail} className={`${primaryButton} w-full`}>Sign in or create an account</button>
+      <GoogleButton onError={setError} className="w-full" />
+      <button type="button" onClick={() => askToSignIn(message)} className={`${primaryButton} w-full`}>Sign in or create an account</button>
       <ErrorText>{error}</ErrorText>
     </div>
   );
@@ -171,9 +230,12 @@ export function AuthForms() {
     }
   };
 
-  const googleOn = useProviderOn('google');
   const appleOn = useProviderOn('apple');
-  const showProviders = !done && (mode === 'signin' || mode === 'signup');
+  const showProviders = !done;
+  // Sign-up is two short steps: email and password, then name and phone.
+  const [signupStep, setSignupStep] = useState<1 | 2>(1);
+  const [showPassword, setShowPassword] = useState(false);
+  const switchMode = (next: Mode) => { setError(''); setSignupStep(1); setMode(next); };
 
   const phoneButton = codeSent ? 'Sign in' : 'Send me a code';
 
@@ -210,6 +272,13 @@ export function AuthForms() {
       if (mode === 'signin') {
         const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
         if (authError) setError(authErrorMessage(authError, 'signin'));
+      } else if (mode === 'signup' && signupStep === 1) {
+        if (password.length < PASSWORD_MIN) {
+          setError(`Your password needs at least ${PASSWORD_MIN} characters.`);
+          return;
+        }
+        setSignupStep(2);
+        return;
       } else if (mode === 'signup') {
         if (!name.trim()) {
           setError(MESSAGES.name);
@@ -277,10 +346,10 @@ export function AuthForms() {
   };
 
   const titles = { signin: 'Welcome back', signup: 'Create your account', forgot: 'Reset your password', phone: 'Use your phone number' };
-  const actions = { signin: 'Sign in', signup: 'Create account', forgot: resetCodeSent ? 'Save new password' : 'Send me a code', phone: 'Send me a code' };
+  const actions = { signin: 'Sign in', signup: signupStep === 1 ? 'Continue' : 'Create account', forgot: resetCodeSent ? 'Save new password' : 'Send me a code', phone: 'Send me a code' };
   const subtitles = {
     signin: 'Sign in to order and follow your deliveries.',
-    signup: 'Name and phone now, the rest later.',
+    signup: signupStep === 1 ? 'Step 1 of 2: your email and a password.' : 'Step 2 of 2: who to deliver to.',
     forgot: resetCodeSent ? `We emailed a 6-digit code to ${email}. Enter it with your new password.` : "Enter your email and we'll send you a code.",
     phone: "We'll text you a code to sign in.",
   };
@@ -319,7 +388,7 @@ export function AuthForms() {
       )}
       {!done && mode !== 'phone' && (
         <form onSubmit={handleSubmit} className="mt-8 space-y-4">
-          {mode === 'signup' && (
+          {mode === 'signup' && signupStep === 2 && (
             <>
               <label className="block font-medium">
                 {F.name.label}
@@ -327,14 +396,17 @@ export function AuthForms() {
               </label>
               <label className="block font-medium">
                 {F.phone.label}
-                <input required type="tel" autoComplete="tel" placeholder={F.phone.placeholder} value={phone} onChange={(e) => setPhone(e.target.value)} className={fieldClass} />
+                <input required type="tel" inputMode="tel" autoComplete="tel" placeholder={F.phone.placeholder} value={phone} onChange={(e) => setPhone(e.target.value)} className={fieldClass} />
+                <span className="mt-1 block text-sm font-normal text-muted">For your rider and M-Pesa. We never share it.</span>
               </label>
             </>
           )}
+          {!(mode === 'signup' && signupStep === 2) && (
           <label className="block font-medium">
             Email
             <input required type="email" autoComplete="email" value={email} disabled={mode === 'forgot' && resetCodeSent} onChange={(e) => setEmail(e.target.value)} className={fieldClass} />
           </label>
+          )}
           {mode === 'forgot' && resetCodeSent && (
             <label className="block font-medium">
               6-digit code
@@ -342,21 +414,27 @@ export function AuthForms() {
               <span className="mt-1 block text-sm font-normal text-muted">Check your spam folder too. The code works for a few minutes.</span>
             </label>
           )}
-          {(mode !== 'forgot' || resetCodeSent) && (
+          {(mode !== 'forgot' || resetCodeSent) && !(mode === 'signup' && signupStep === 2) && (
             <label className="block font-medium">
               {mode === 'forgot' ? 'New password' : 'Password'}
+              <span className="relative block">
               <input
                 required
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 minLength={8}
                 autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className={fieldClass}
+                className={`${fieldClass} pr-12`}
               />
+              <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute right-1 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-muted hover:text-ink">
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+              </span>
+              {mode !== 'signin' && <span className="mt-1 block text-sm font-normal text-muted">At least {PASSWORD_MIN} characters.</span>}
             </label>
           )}
-          {mode === 'signup' && (
+          {mode === 'signup' && signupStep === 2 && (
             <label className="flex min-h-11 items-center gap-3">
               <input type="checkbox" checked={offers} onChange={(e) => setOffers(e.target.checked)} className="size-5 shrink-0 accent-[var(--color-ember)]" />
               <span>Send me offers and news</span>
@@ -366,16 +444,15 @@ export function AuthForms() {
           <button type="submit" disabled={busy} className={`${primaryButton} w-full`}>
             {busy ? 'Please wait…' : actions[mode]}
           </button>
+          {mode === 'signup' && signupStep === 2 && (
+            <button type="button" onClick={() => { setError(''); setSignupStep(1); }} className="block min-h-11 w-full text-muted underline">Back</button>
+          )}
         </form>
       )}
-      {showProviders && (googleOn || appleOn || ENABLED_PROVIDERS.includes('phone')) && (
+      {showProviders && (
         <div className="mt-4 space-y-2">
           <OrDivider />
-          {googleOn && (
-            <button type="button" disabled={busy} onClick={() => signInWith('google')} className={`${secondaryButton} w-full`}>
-              <GoogleMark /> Continue with Google
-            </button>
-          )}
+          <GoogleButton onError={setError} className="w-full" />
           {appleOn && (
             <button type="button" disabled={busy} onClick={() => signInWith('apple')} className={`${secondaryButton} w-full`}>Continue with Apple</button>
           )}
@@ -388,12 +465,12 @@ export function AuthForms() {
         <div className="mt-6 space-y-1 text-center">
           {mode === 'signin' && (
             <>
-              <button onClick={() => setMode('signup')} className="block min-h-11 w-full font-medium text-brand-deep underline">New here? Create an account</button>
-              <button onClick={() => { setResetCodeSent(false); setResetCode(''); setMode('forgot'); }} className="block min-h-11 w-full text-muted underline">Forgot your password?</button>
+              <button onClick={() => switchMode('signup')} className="block min-h-11 w-full font-medium text-brand-deep underline">New here? Create an account</button>
+              <button onClick={() => { setResetCodeSent(false); setResetCode(''); switchMode('forgot'); }} className="block min-h-11 w-full text-muted underline">Forgot your password?</button>
             </>
           )}
           {mode !== 'signin' && (
-            <button onClick={() => setMode('signin')} className="block min-h-11 w-full font-medium text-brand-deep underline">Back to sign in</button>
+            <button onClick={() => switchMode('signin')} className="block min-h-11 w-full font-medium text-brand-deep underline">Back to sign in</button>
           )}
         </div>
       )}

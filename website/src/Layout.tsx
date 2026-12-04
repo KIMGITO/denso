@@ -1,3 +1,4 @@
+import { SignInSheet } from './pages/AuthForms';
 import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import { onConsentChange, setStatsConsent, statsConsent, type StatsConsent } from './visitorCookies';
 import {
@@ -969,6 +970,7 @@ export default function Layout({ section, path, children }: { section: string; p
       <PreviewBar />
       <Header section={section} path={path} />
       <main id="main" className="flex-1">{children}</main>
+      <SignInSheet />
       <Footer />
       <TabBar section={section} />
       <MenuDrawer />
