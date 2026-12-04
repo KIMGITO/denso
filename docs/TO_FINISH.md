@@ -6,6 +6,14 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Websites not updating after promote (2026-12-04)
+
+Commit 65acd44 was "fix ' - ...'" (no colon), so the release read it as no version: test built 1.14.3-179 and main would have built and deployed nothing. Fixed by adfa8fb (`fix:`, goes live as 1.14.4). `npm run ship` now refuses untyped messages; `npm run promote` warns when nothing would deploy. Also in it: search category dropdown list no longer clipped, Company links in the All categories panel.
+
+1. Wait for the Denso Test build of adfa8fb to pass (GitHub Actions, branch test, tagged `test-v1.14.4-…`). Check the test website shows the Company links in "All categories".
+2. **You:** `npm run promote`, type `live`. It should say "Goes live as Denso 1.14.4" with no "NO new version" warning.
+3. When the main run's "Deploy web / Deploy website" is green, open the shop site and check the footer says v1.14.4 (hard refresh once).
+
 ## Website: cart decimals, no spin arrows/scroll bars, regular-order dropdowns, coloured order cards (2026-12-04)
 
 Cart amount box takes 0.6 etc. (`QtyBox` in CartPage). Number-box arrows and scroll bars hidden site-wide (theme.css). Regular-order Product and "How will you receive it?" use `Dropdown`, not `<select>`. Orders list: more space, coloured left edge and tint per status (`STATUS_CARD` in ui.tsx). Website `tsc` passes. Not committed, not live.
