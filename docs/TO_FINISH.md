@@ -14,7 +14,7 @@ Google button no longer waits on a provider check and sits below every form (sig
 2. Signed out, open `/checkout` with something in the cart: the sheet slides up with "Continue with Google".
 3. Create an account by email: two short steps, then the confirmation email arrives.
 4. Open Account, Messages: bubbles grouped, day labels, time under the last bubble.
-5. Deploy the website (push to the test branch; promote after checking).
+5. Shipped to test 2026-12-04 (905b2fa). After steps 1-4 pass on test: `npm run promote`.
 
 ## Website: Google below forms, "sign in to continue" prompts, avatar, password reset by emailed code (2026-12-04)
 
