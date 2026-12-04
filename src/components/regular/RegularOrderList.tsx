@@ -7,7 +7,7 @@ import { CalendarClock, History, MapPin, Pause, Pencil, Play } from 'lucide-reac
 import { Segmented } from '../shared/Choice';
 import { SearchInput } from '../shared/Input';
 import { Checkbox } from '../shared/Checkbox';
-import { primaryBtn, secondaryBtn } from '../shared/FormSheet';
+import { primaryBtn } from '../shared/FormSheet';
 import { formatCurrency } from '../../utils/helpers';
 import {
   dayLabel, everyText, needsDecision, orderState, pauseText, qtyText, weekText, ORDER_STATE_LABEL,
@@ -36,6 +36,13 @@ const MATCH: Record<ListFilter, (o: RegularOrder, s: OrderState) => boolean> = {
   attention: (o, s) => needsAttention(o, s),
   ended: (_o, s) => s === 'ended' || s === 'declined',
 };
+
+// Row actions: one line, each its own colour.
+const ACT = 'shrink-0 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50';
+const NEUTRAL = 'bg-app-bg text-app-text ring-1 ring-app-border hover:bg-app-card';
+const BLUE = 'bg-sky-500/15 text-sky-700 dark:text-sky-300 hover:bg-sky-500/25';
+const AMBER = 'bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25';
+const GREEN = 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25';
 
 export function RegularOrderList({ orders, today, canEdit, canApprove, onEdit, onDecide, onPause, onResume, onHistory }: {
   orders: RegularOrder[];
@@ -84,11 +91,11 @@ export function RegularOrderList({ orders, today, canEdit, canApprove, onEdit, o
       </div>
 
       {canEdit && chosen.length > 0 && (
-        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-2xl bg-app-card ring-1 ring-amber-500/50 p-2 shadow-sm">
-          <span className="text-sm font-medium flex-1 min-w-0">{chosen.length} chosen</span>
-          <button className={`${secondaryBtn} py-1.5`} onClick={() => setPicked(new Set())}>Clear</button>
-          <button className={`${secondaryBtn} py-1.5`} onClick={() => onResume(chosen)}><Play size={14} /> Resume</button>
-          <button className={`${primaryBtn} py-1.5`} onClick={() => onPause(chosen)}><Pause size={14} /> Pause</button>
+        <div className="sticky top-0 z-10 flex flex-nowrap items-center gap-1.5 rounded-2xl bg-app-card ring-1 ring-amber-500/50 p-2 shadow-sm">
+          <span className="text-sm font-semibold flex-1 min-w-0 truncate" aria-label={`${chosen.length} orders ticked`}>{chosen.length}</span>
+          <button className={`${ACT} ${NEUTRAL}`} onClick={() => setPicked(new Set())}>Clear</button>
+          <button className={`${ACT} ${GREEN}`} onClick={() => onResume(chosen)}><Play size={14} /> Resume</button>
+          <button className={`${ACT} ${AMBER}`} onClick={() => onPause(chosen)}><Pause size={14} /> Pause</button>
         </div>
       )}
 
@@ -131,13 +138,13 @@ export function RegularOrderList({ orders, today, canEdit, canApprove, onEdit, o
                   )}
                 </div>
               </div>
-              <div className="mt-2 flex flex-wrap gap-2 justify-end">
-                <button className={`${secondaryBtn} py-1.5`} onClick={() => onHistory(o)}><History size={14} /> History</button>
-                {needsDecision(o) && canApprove && <button className={`${primaryBtn} py-1.5`} onClick={() => onDecide(o)}>Review</button>}
-                {canEdit && !needsDecision(o) && s !== 'declined' && <button className={`${secondaryBtn} py-1.5`} onClick={() => onEdit(o)}><Pencil size={14} /> Change</button>}
-                {canEdit && s === 'running' && <button className={`${secondaryBtn} py-1.5`} onClick={() => onPause([o])}><Pause size={14} /> Pause</button>}
+              <div className="mt-2 flex flex-nowrap gap-1.5 justify-end overflow-x-auto scrollbar-none">
+                <button className={`${ACT} ${NEUTRAL}`} onClick={() => onHistory(o)}><History size={14} /> History</button>
+                {needsDecision(o) && canApprove && <button className={`${primaryBtn} py-1.5 shrink-0`} onClick={() => onDecide(o)}>Review</button>}
+                {canEdit && !needsDecision(o) && s !== 'declined' && <button className={`${ACT} ${BLUE}`} onClick={() => onEdit(o)}><Pencil size={14} /> Change</button>}
+                {canEdit && s === 'running' && <button className={`${ACT} ${AMBER}`} onClick={() => onPause([o])}><Pause size={14} /> Pause</button>}
                 {canEdit && (paused || (s === 'running' && o.pauses.length > 0)) && (
-                  <button className={`${primaryBtn} py-1.5`} onClick={() => onResume([o])}><Play size={14} /> Resume</button>
+                  <button className={`${ACT} ${GREEN}`} onClick={() => onResume([o])}><Play size={14} /> Resume</button>
                 )}
               </div>
             </li>
