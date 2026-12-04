@@ -61,6 +61,42 @@ function dismissedRecently(): boolean {
   }
 }
 
+/**
+ * Opens Google's "Sign in as <name>" box. The automatic call (below) respects a dismissal and
+ * skips the sign-in page; a "sign in to continue" prompt calls this directly, because the
+ * visitor has just asked for something that needs an account.
+ */
+export async function showGoogleOneTap(isCancelled: () => boolean = () => false): Promise<void> {
+  try {
+    if (!CLIENT_ID || window.self !== window.top || !(await isProviderEnabled('google'))) return;
+    await loadScript();
+    const id = window.google?.accounts?.id;
+    if (!id || isCancelled()) return;
+    const nonce = await makeNonce();
+    id.initialize({
+      client_id: CLIENT_ID,
+      nonce: nonce.hashed,
+      auto_select: returning(),    // first time: the visitor confirms "Sign in as ..."
+      cancel_on_tap_outside: true,
+      context: 'signin',
+      itp_support: true,
+      use_fedcm_for_prompt: true,
+      callback: async ({ credential }: { credential: string }) => {
+        const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: credential, nonce: nonce.raw });
+        if (error) console.error('Google One Tap sign-in failed:', error.message);
+      },
+    });
+    id.prompt((n) => {
+      if (n.isDismissedMoment?.() && n.getDismissedReason?.() === 'cancel_called') return;
+      if (n.isDismissedMoment?.()) {
+        try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch { /* ignore */ }
+      }
+    });
+  } catch (err) {
+    console.warn('Google One Tap not shown:', err);
+  }
+}
+
 export function GoogleOneTap({ section }: { section: string }) {
   const ready = useAuth((s) => s.ready);
   const signedIn = useAuth((s) => !!s.session);
@@ -77,36 +113,7 @@ export function GoogleOneTap({ section }: { section: string }) {
     // Not on the sign-in page itself (it has the Google button) or inside an app preview frame.
     if (section === 'account' || window.self !== window.top) return;
     let cancelled = false;
-
-    (async () => {
-      if (!(await isProviderEnabled('google'))) return;
-      await loadScript();
-      const id = window.google?.accounts?.id;
-      if (!id || cancelled) return;
-      const nonce = await makeNonce();
-      id.initialize({
-        client_id: CLIENT_ID,
-        nonce: nonce.hashed,
-        auto_select: returning(),    // first time: the visitor confirms "Sign in as ..."
-        cancel_on_tap_outside: true,
-        context: 'signin',
-        itp_support: true,
-        use_fedcm_for_prompt: true,
-        callback: async ({ credential }: { credential: string }) => {
-          const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: credential, nonce: nonce.raw });
-          if (error) {
-            console.error('Google One Tap sign-in failed:', error.message);
-            return;
-          }
-        },
-      });
-      id.prompt((n) => {
-        if (n.isDismissedMoment?.() && n.getDismissedReason?.() === 'cancel_called') return;
-        if (n.isDismissedMoment?.()) {
-          try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch { /* ignore */ }
-        }
-      });
-    })().catch((err) => console.warn('Google One Tap not shown:', err));
+    void showGoogleOneTap(() => cancelled);
 
     return () => {
       cancelled = true;

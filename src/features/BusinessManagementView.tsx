@@ -882,7 +882,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
               {isMoney &&
                 (hasRolePermission(role, 'payments.view') ||
                   hasRolePermission(role, 'expenses.view')) && (
-                  <AreaAdvisor area="money" />
+                  <AreaAdvisor area="money" floating />
                 )}
               {isMoney && moneyTabs.length > 1 && (
                 <Tabs<typeof activeSubTab>

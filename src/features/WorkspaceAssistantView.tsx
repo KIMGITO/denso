@@ -502,7 +502,7 @@ export default function WorkspaceAssistantView() {
                 onClick={() => handleSendMessage(input)}
                 disabled={!input.trim()}
                 aria-label="Send"
-                className="w-10 h-10 bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-slate-950 rounded-xl transition cursor-pointer flex items-center justify-center"
+                className="size-10 shrink-0 aspect-square p-0 bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-slate-950 rounded-full transition cursor-pointer flex items-center justify-center"
               >
                 <Send size={15} />
               </button>

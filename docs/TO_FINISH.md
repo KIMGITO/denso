@@ -6,6 +6,43 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Website: Google below forms, "sign in to continue" prompts, avatar, password reset by emailed code (2026-12-04)
+
+Forgot password on the website now emails a 6-digit code through our own mail (Resend, via the existing `auth-otp` + `send-email` functions) and signs the person in after they set a new password. Before, it used Supabase's built-in mailer, which only reaches team addresses and is rate-limited, so customers never got the link. Website `tsc` and build pass. Not committed, not live. The sign-up confirmation email still uses Supabase's built-in mailer (step 4).
+
+- [ ] 1. Check the functions are live: `npx supabase functions deploy auth-otp --no-verify-jwt` and `npx supabase functions deploy send-email --no-verify-jwt`.
+- [ ] 2. Deploy the website: `npm run website:deploy:test`, then `npm run website:deploy` after checking test.
+- [ ] 3. On the shop's /account page choose "Forgot your password?", enter a real customer email. A 6-digit code should arrive (check spam); enter it with a new password and you should land signed in.
+- [ ] 4. **You:** Supabase > Authentication > Emails > SMTP Settings: turn on custom SMTP (Resend: host `smtp.resend.com`, port 465, user `resend`, password = the Resend API key, sender = an address on the verified domain). Without it, sign-up confirmation emails reach only team addresses.
+- [ ] 5. Signed out, open a product with reviews, /ideas and /track: each should show "Continue with Google" and a "Sign in or create an account" button, no error text. Sign in: the header icon should become your Google photo, or your initials for an email account.
+
+## Website and app: product page crash, shop sidebar, dropdowns, round send buttons (2026-12-04)
+
+Product pages crashed on load: the cart count was read from `product` before `product` existed (ProductPage.tsx). Fixed. Also: company links under the Shop categories sidebar, a shared website `Dropdown` replaces the raw selects (header categories, Sort by), the review sign-in box is a centred orange card, and every chat send button is a fixed circle (AI assistant, area advisor, shop messages, website chat). `tsc` and the website build pass. Not committed, not live.
+
+- [ ] 1. Deploy the website: `npm run website:deploy:test`, then open `/products/mala` on a wide screen. The product should show with no error.
+- [ ] 2. On /shop (wide screen) check "Company" links under the categories, the header "All categories" list (search box, pick one) and "Sort by".
+- [ ] 3. Ship an app release; the AI assistant, advisor and customer-message send buttons should be round at any width.
+
+## Console: company Settings tab, suspend/delete wait 3 minutes (2026-12-04)
+
+Companies > a company > **Settings** now holds Extend trial, Let them back in / Restore (green) and a red Danger zone (Suspend, Delete). Suspend and Delete wait 3 minutes with a countdown and Cancel, kept on the server (`platform_pending_actions`, 1-minute job). Test: `supabase/tests/saas/danger_delay_test.sh` 32/32, company archive 62/62. `tsc` clean. Not committed, not live.
+
+- [ ] 1. Apply the database change: `bash scripts/db-push.sh` (adds 20261228002), then `bash scripts/check-live-grants.sh`.
+- [ ] 2. In the SQL editor: `SELECT jobname, schedule FROM cron.job WHERE jobname = 'platform-pending-actions';` should show one row, `* * * * *`.
+- [ ] 3. Ship an app release (the Console is in the app).
+- [ ] 4. Console > Companies > a test company > Settings > Suspend, give a reason. A countdown from 3:00 should show; press Cancel and the company should still be active.
+- [ ] 5. Suspend again and wait. At 0:00 it should say "Company suspended". Then press "Let them back in".
+
+## Email: receiving domain won't save, templates say "Sign in again" (2026-12-04)
+
+- [ ] 1. Apply the fix: `bash scripts/db-push.sh` (adds 20261228001), then `bash scripts/check-live-grants.sh`.
+- [ ] 2. Deploy the fixed function: `npx supabase functions deploy email-admin`.
+- [ ] 3. Console > Email > Mailboxes: enter `mail.denso.co.ke`, Save. It should say saved, and the "receiving is not switched on" notice should go away.
+- [ ] 4. Console > Email > Templates: open any template. The preview should load with no "Sign in again".
+- [ ] 5. **You:** in Resend, check that `mail.denso.co.ke` has receiving on and its MX record is Verified, and that the webhook has `email.received` ticked.
+- [ ] 6. Reply to a receipt email from a shop. The reply should appear in that shop's Email > Inbox.
+
 ## Legal pages: SaaS terms, privacy, licence + one-line buttons (2026-12-03)
 
 Terms 1.2, Privacy 1.1 and the License updated for monthly plans: 14-day free trial, no refunds (cancel anytime), 7-day grace then read-only, closed after 30 more days unpaid, 30 days' notice of price changes, 72-hour breach reporting, disputes = 30 days of talks then Kenyan courts, official address denso.co.ke. The Terms / Privacy / License buttons stay on one line and scroll sideways. `tsc` clean, pages build. Not committed, not deployed.

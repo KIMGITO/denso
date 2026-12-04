@@ -81,7 +81,7 @@ function PublishBar({ go }: { go: (screen: WebsiteScreenId) => void }) {
           {status}
           {dirty && <span className="text-amber-600">This screen has unsaved edits.</span>}
         </p>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto *:w-auto *:flex-auto *:whitespace-nowrap sm:*:flex-none">
           <button type="button" className={secondaryClass} disabled={preview.opening} onClick={preview.open}><ExternalLink size={15} /> Preview</button>
           {draft.changed && <button type="button" className={secondaryClass} disabled={busy !== null} onClick={() => setMode('discard')}><Trash2 size={15} /> Throw away</button>}
           <button type="button" className={primaryClass} disabled={!draft.changed || busy !== null || dirty || blockers.length > 0} title={dirty ? 'Save this screen first' : blockers.length ? 'Fix the problems listed first' : undefined} onClick={() => setMode('publish')}>

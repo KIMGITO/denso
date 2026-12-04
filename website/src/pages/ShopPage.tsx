@@ -9,6 +9,8 @@ import { percentOff } from '../adCards';
 import { categoryPath, categoryPaths } from '../seo';
 import type { Product } from '../api';
 import { CategoryBanner } from '../ads/AdSlots';
+import { Dropdown } from '../Dropdown';
+import { COMPANY_LINKS } from '../Layout';
 
 const SORTS = [
   { id: 'featured', label: 'Featured' },
@@ -133,6 +135,14 @@ export default function ShopPage({ route }: { route: Route }) {
               </ul>
             </div>
             <div>
+              <h2 className="eyebrow">Company</h2>
+              <ul className="mt-3 space-y-0.5">
+                {COMPANY_LINKS.map((link) => (
+                  <li key={link.href}><a href={link.href} className="flex min-h-10 items-center rounded-md px-3 text-sm hover:bg-shell hover:text-ember">{link.label}</a></li>
+                ))}
+              </ul>
+            </div>
+            <div>
               <h2 className="eyebrow">Availability</h2>
               <label className="mt-3 flex min-h-10 cursor-pointer items-center gap-3 px-1 font-medium">
                 <input type="checkbox" checked={inStock} onChange={(e) => update({ stock: e.target.checked ? '1' : null })} className="size-5 accent-[var(--color-ink)]" />
@@ -184,12 +194,10 @@ export default function ShopPage({ route }: { route: Route }) {
                 Offers
               </label>
             )}
-            <label className="flex items-center gap-2 text-sm font-medium">
+            <div className="flex items-center gap-2 text-sm font-medium">
               <span className="hidden sm:inline">Sort by</span>
-              <select value={sort} onChange={(e) => update({ sort: e.target.value })} className="h-10 rounded-md border border-line bg-white px-3 text-sm">
-                {SORTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-              </select>
-            </label>
+              <Dropdown label="Sort by" value={sort} onChange={(v) => update({ sort: v })} options={SORTS.map((s) => ({ value: s.id, label: s.label }))} align="right" className="w-48" buttonClassName="h-10 rounded-md border border-line bg-white px-3 normal-case" />
+            </div>
           </div>
 
           {filtersOn && (

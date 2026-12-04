@@ -227,7 +227,7 @@ export default function Assistant() {
           type="submit"
           disabled={busy || !input.trim()}
           aria-label="Send"
-          className={`${primaryButton} px-3.5`}
+          className={`${primaryButton} !size-11 !min-h-0 !min-w-0 shrink-0 aspect-square !rounded-full !p-0`}
         >
           <Send size={18} aria-hidden />
         </button>

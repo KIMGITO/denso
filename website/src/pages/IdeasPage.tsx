@@ -3,6 +3,7 @@ import { CheckCircle2, Clock, Hammer, Lightbulb, PackageCheck, ThumbsUp } from '
 import { fetchProductIdeas, friendlyError, ProductIdea, suggestProductIdea, voteProductIdea } from '../api';
 import { productPaths } from '../seo';
 import { useAuth, useStorefront } from '../store';
+import { SignInPrompt } from './AuthForms';
 import { ErrorText, fieldClass, PageHeader, pageClass, primaryButton } from '../ui';
 import Breadcrumbs from './Breadcrumbs';
 
@@ -60,8 +61,7 @@ function SuggestForm({ onDone }: { onDone: () => Promise<void> }) {
       <p className="mt-1 text-sm text-muted">Tell us what you wish we sold.</p>
       {!account ? (
         <div className="mt-4 rounded-lg bg-shell p-4 text-sm">
-          <p>Sign in to suggest products and vote.</p>
-          <a href="/account" className={`${primaryButton} mt-3 w-full`}>Sign in or create an account</a>
+          <SignInPrompt message="Sign in to suggest products and vote." />
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="mt-4 space-y-3">
@@ -105,6 +105,7 @@ function IdeaCard({ idea, onVoted }: { idea: ProductIdea; onVoted: (idea: Produc
   const { products } = useStorefront();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [needSignIn, setNeedSignIn] = useState(false);
   const status = STATUS[idea.status];
   const StatusIcon = status.icon;
   const productHref = idea.productId ? productPaths(products).get(idea.productId) : undefined;
@@ -113,7 +114,7 @@ function IdeaCard({ idea, onVoted }: { idea: ProductIdea; onVoted: (idea: Produc
   const toggleVote = async () => {
     setError('');
     if (!account) {
-      setError('Please sign in to vote. Each customer gets one vote per idea.');
+      setNeedSignIn(true);
       return;
     }
     setBusy(true);
@@ -172,6 +173,7 @@ function IdeaCard({ idea, onVoted }: { idea: ProductIdea; onVoted: (idea: Produc
           <p className="mt-2 text-xs text-muted">Only you see this until we approve it.</p>
         )}
         {error && <div className="mt-3"><ErrorText>{error}</ErrorText></div>}
+        {needSignIn && !account && <SignInPrompt className="mt-3 max-w-sm" message="Sign in to vote. Each customer gets one vote per idea." />}
       </div>
       {idea.imageUrl && (
         <img src={idea.imageUrl} alt="" loading="lazy" className="hidden size-20 shrink-0 rounded-md object-cover sm:block" />

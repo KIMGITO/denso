@@ -129,7 +129,7 @@ export default function AccountPage({ route }: { route: string[] }) {
     try {
       const back = sessionStorage.getItem(RETURN_KEY);
       sessionStorage.removeItem(RETURN_KEY);
-      if (back && useCart.getState().lines.length > 0) navigate(back, { replace: true });
+      if (back && (back !== '/checkout' || useCart.getState().lines.length > 0)) navigate(back, { replace: true });
     } catch { /* stay on the account page */ }
   }, [account]);
 

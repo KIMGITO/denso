@@ -113,10 +113,11 @@ export default function ProductPage({ path }: { path: string }) {
   const view = useRecent((s) => s.view);
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
-  const inCart = useCart((s) => s.lines.find((l) => l.productId === product?.id)?.quantity ?? 0);
 
   const paths = productPaths(products);
   const product = products.find((p) => paths.get(p.id) === path);
+  // After `product` is looked up: the selector reads it while rendering.
+  const inCart = useCart((s) => s.lines.find((l) => l.productId === product?.id)?.quantity ?? 0);
 
   useEffect(() => {
     if (product) view(product.id);

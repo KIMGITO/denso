@@ -9,10 +9,10 @@ import { useAuth, useCart, usePanels, usePromo, useSite, useStorefront } from '.
 import { maxQuantity } from '../cartRules';
 import { hasStorePicker } from '../stores';
 import { cardClass, ErrorText, fieldClass, formatPrice, Notice, pageClass, perUnit, primaryButton, ProductImage, promotionLabel, roundQty, StockNote, TrustStrip } from '../ui';
-import { AuthForms, FinishAccountForm, JoinShopForm } from './AuthForms';
+import { AuthForms, FinishAccountForm, JoinShopForm, RETURN_KEY } from './AuthForms';
 
 /** Where to send the shopper after a sign-in that leaves the page (Google returns to /account). */
-export const RETURN_KEY = 'kaykays-return-to';
+export { RETURN_KEY };
 
 type Row = { line: CartLine; product: Product };
 

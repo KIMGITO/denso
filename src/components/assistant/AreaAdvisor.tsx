@@ -158,7 +158,7 @@ function AreaAdvisorInner({ area, floating = false, period }: { area: AdvisorAre
           className="flex-1"
         />
         <button type="submit" disabled={busy || !question.trim()} aria-label="Ask"
-          className="grid place-items-center size-11 sm:size-10 shrink-0 rounded-xl bg-amber-500 text-slate-950 cursor-pointer disabled:opacity-50">
+          className="grid place-items-center size-11 sm:size-10 shrink-0 aspect-square p-0 rounded-full bg-amber-500 text-slate-950 cursor-pointer disabled:opacity-50">
           <Send size={16} />
         </button>
       </form>

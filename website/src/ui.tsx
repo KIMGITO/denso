@@ -316,3 +316,15 @@ export function promotionLabel(promo: { kind: 'percent' | 'amount'; value: numbe
   const saving = promo.kind === 'percent' ? `${Number(promo.value)}% off` : `${formatPrice(currency, promo.value)} off`;
   return Number(promo.minOrder) > 0 ? `${saving} orders over ${formatPrice(currency, promo.minOrder!)}` : saving;
 }
+
+/** The picture from a Google sign-in, else the person's initials, in a circle. */
+export function Avatar({ name, imageUrl, size = 28, className = '' }: { name?: string; imageUrl?: string; size?: number; className?: string }) {
+  const [broken, setBroken] = useState(false);
+  const initials = (name ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => Array.from(w)[0]?.toUpperCase()).join('') || '?';
+  const box = { width: size, height: size, fontSize: Math.round(size * 0.4) };
+  return imageUrl && !broken ? (
+    <img src={imageUrl} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} style={box} className={`shrink-0 rounded-full object-cover ${className}`} />
+  ) : (
+    <span aria-hidden style={box} className={`grid shrink-0 place-items-center rounded-full bg-ember font-semibold leading-none text-white ${className}`}>{initials}</span>
+  );
+}

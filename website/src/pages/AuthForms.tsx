@@ -1,6 +1,7 @@
 import { FormEvent, ReactNode, useEffect, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
-import { authErrorMessage, createAccount, friendlyError, isProviderEnabled, joinShop, saveOffersChoice, storeSlug, supabase } from '../api';
+import { authErrorMessage, createAccount, friendlyError, isProviderEnabled, joinShop, resetPasswordWithCode, saveOffersChoice, sendResetCode, storeSlug, supabase } from '../api';
+import { showGoogleOneTap } from '../GoogleOneTap';
 import { shopPictures } from '../shopPictures';
 import { useAuth, useStorefront } from '../store';
 import { ErrorText, fieldClass, primaryButton, secondaryButton } from '../ui';
@@ -45,6 +46,54 @@ function useProviderOn(provider: 'google' | 'apple'): boolean | undefined {
     return () => { live = false; };
   }, [provider]);
   return on;
+}
+
+/** Where the shopper returns after signing in by email from a "sign in to continue" prompt. */
+export const RETURN_KEY = 'kaykays-return-to';
+
+/** Opens Google/Apple sign-in. Returns a sentence when it can't start, or null when the page is leaving for the provider. */
+async function startProviderSignIn(provider: 'google' | 'apple'): Promise<string | null> {
+  const label = provider === 'google' ? 'Google' : 'Apple';
+  if (!(await isProviderEnabled(provider))) return `${label} sign-in isn't available yet. Please use your email for now.`;
+  const { error: authError } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: signInReturnUrl() } });
+  return authError ? `We couldn't open ${label} sign-in (${authErrorMessage(authError, 'signin')}). Please use your email instead.` : null;
+}
+
+/** "- or -" between a form and the Google button. */
+function OrDivider() {
+  return (
+    <p className="flex items-center gap-3 py-1 text-sm text-muted" role="separator">
+      <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
+    </p>
+  );
+}
+
+/**
+ * Shown instead of a "you need to sign in" error wherever an action needs an account: Google
+ * (also offered automatically by One Tap) and a button to the sign-in form. Google returns to this
+ * same page; the email form returns here after sign-in.
+ */
+export function SignInPrompt({ message, className = '' }: { message?: string; className?: string }) {
+  const googleOn = useProviderOn('google');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const goEmail = () => {
+    try { sessionStorage.setItem(RETURN_KEY, window.location.pathname); } catch { /* they can navigate back */ }
+    window.location.assign('/account');
+  };
+  useEffect(() => { void showGoogleOneTap(); }, []);
+  return (
+    <div className={`space-y-3 ${className}`}>
+      {message && <p>{message}</p>}
+      {googleOn && (
+        <button type="button" disabled={busy} onClick={async () => { setBusy(true); setError(await startProviderSignIn('google') ?? ''); setBusy(false); }} className={`${secondaryButton} w-full`}>
+          <GoogleMark /> Continue with Google
+        </button>
+      )}
+      <button type="button" onClick={goEmail} className={`${primaryButton} w-full`}>Sign in or create an account</button>
+      <ErrorText>{error}</ErrorText>
+    </div>
+  );
 }
 
 function GoogleMark() {
@@ -98,6 +147,8 @@ export function AuthForms() {
   const [code, setCode] = useState('');
   const [codeSent, setCodeSent] = useState(false);
   const [offers, setOffers] = useState(false);
+  const [resetCodeSent, setResetCodeSent] = useState(false);
+  const [resetCode, setResetCode] = useState('');
 
   // Someone who declines on Google's page comes back with an error in the address.
   useEffect(() => {
@@ -113,18 +164,9 @@ export function AuthForms() {
   const signInWith = async (provider: 'google' | 'apple') => {
     setError('');
     setBusy(true);
-    const label = provider === 'google' ? 'Google' : 'Apple';
-    if (!(await isProviderEnabled(provider))) {
-      setError(`${label} sign-in isn't available yet. Please use your email for now.`);
-      setBusy(false);
-      return;
-    }
-    const { error: authError } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: { redirectTo: signInReturnUrl() },
-    });
-    if (authError) {
-      setError(`We couldn't open ${label} sign-in (${authErrorMessage(authError, 'signin')}). Please use your email instead.`);
+    const problem = await startProviderSignIn(provider);
+    if (problem) {
+      setError(problem);
       setBusy(false);
     }
   };
@@ -206,13 +248,26 @@ export function AuthForms() {
           setDone('Please check your email and tap the link to confirm your account.');
         }
         // The database has made the account; with a session the auth listener loads it.
+      } else if (!resetCodeSent) {
+        // Step 1: a 6-digit code goes to the email (through our own mail, not Supabase's).
+        await sendResetCode(email.trim());
+        setResetCodeSent(true);
       } else {
-        const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/account` });
-        if (resetError) {
-          setError(authErrorMessage(resetError, 'reset'));
+        // Step 2: the code and a new password, then straight into the account.
+        if (password.length < PASSWORD_MIN) {
+          setError(`Your password needs at least ${PASSWORD_MIN} characters.`);
           return;
         }
-        setDone('If that email has an account, a link to reset your password is on its way.');
+        const problem = await resetPasswordWithCode(email.trim(), resetCode.trim(), password);
+        if (problem) {
+          setError(problem);
+          return;
+        }
+        const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (signInError) {
+          setDone('Your password is changed. Please sign in with it.');
+          setMode('signin');
+        }
       }
     } catch (err) {
       setError(friendlyError(err));
@@ -222,36 +277,16 @@ export function AuthForms() {
   };
 
   const titles = { signin: 'Welcome back', signup: 'Create your account', forgot: 'Reset your password', phone: 'Use your phone number' };
-  const actions = { signin: 'Sign in', signup: 'Create account', forgot: 'Send reset link', phone: 'Send me a code' };
+  const actions = { signin: 'Sign in', signup: 'Create account', forgot: resetCodeSent ? 'Save new password' : 'Send me a code', phone: 'Send me a code' };
   const subtitles = {
     signin: 'Sign in to order and follow your deliveries.',
     signup: 'Name and phone now, the rest later.',
-    forgot: "Enter your email and we'll send you a link.",
+    forgot: resetCodeSent ? `We emailed a 6-digit code to ${email}. Enter it with your new password.` : "Enter your email and we'll send you a code.",
     phone: "We'll text you a code to sign in.",
   };
 
   return (
     <AuthLayout title={titles[mode]} subtitle={subtitles[mode]}>
-      {showProviders && (
-        <div className="mt-8 space-y-2">
-          {googleOn && (
-            <button type="button" disabled={busy} onClick={() => signInWith('google')} className={`${secondaryButton} w-full`}>
-              <GoogleMark /> Continue with Google
-            </button>
-          )}
-          {appleOn && (
-            <button type="button" disabled={busy} onClick={() => signInWith('apple')} className={`${secondaryButton} w-full`}>Continue with Apple</button>
-          )}
-          {ENABLED_PROVIDERS.includes('phone') && (
-            <button type="button" onClick={() => setMode('phone')} className={`${secondaryButton} w-full`}>Continue with phone number</button>
-          )}
-          {(googleOn || appleOn || ENABLED_PROVIDERS.includes('phone')) && (
-            <p className="flex items-center gap-3 pt-3 text-sm text-muted">
-              <span className="h-px flex-1 bg-line" /> or use your email <span className="h-px flex-1 bg-line" />
-            </p>
-          )}
-        </div>
-      )}
       {done && (
         <div role="status" className="card mt-8 p-6 text-center">
           <CheckCircle2 size={36} className="mx-auto text-emerald-700" aria-hidden />
@@ -283,7 +318,7 @@ export function AuthForms() {
         </form>
       )}
       {!done && mode !== 'phone' && (
-        <form onSubmit={handleSubmit} className={`${showProviders ? 'mt-4' : 'mt-8'} space-y-4`}>
+        <form onSubmit={handleSubmit} className="mt-8 space-y-4">
           {mode === 'signup' && (
             <>
               <label className="block font-medium">
@@ -298,11 +333,18 @@ export function AuthForms() {
           )}
           <label className="block font-medium">
             Email
-            <input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={fieldClass} />
+            <input required type="email" autoComplete="email" value={email} disabled={mode === 'forgot' && resetCodeSent} onChange={(e) => setEmail(e.target.value)} className={fieldClass} />
           </label>
-          {mode !== 'forgot' && (
+          {mode === 'forgot' && resetCodeSent && (
             <label className="block font-medium">
-              Password
+              6-digit code
+              <input required inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={resetCode} onChange={(e) => setResetCode(e.target.value)} className={fieldClass} />
+              <span className="mt-1 block text-sm font-normal text-muted">Check your spam folder too. The code works for a few minutes.</span>
+            </label>
+          )}
+          {(mode !== 'forgot' || resetCodeSent) && (
+            <label className="block font-medium">
+              {mode === 'forgot' ? 'New password' : 'Password'}
               <input
                 required
                 type="password"
@@ -326,12 +368,28 @@ export function AuthForms() {
           </button>
         </form>
       )}
+      {showProviders && (googleOn || appleOn || ENABLED_PROVIDERS.includes('phone')) && (
+        <div className="mt-4 space-y-2">
+          <OrDivider />
+          {googleOn && (
+            <button type="button" disabled={busy} onClick={() => signInWith('google')} className={`${secondaryButton} w-full`}>
+              <GoogleMark /> Continue with Google
+            </button>
+          )}
+          {appleOn && (
+            <button type="button" disabled={busy} onClick={() => signInWith('apple')} className={`${secondaryButton} w-full`}>Continue with Apple</button>
+          )}
+          {ENABLED_PROVIDERS.includes('phone') && (
+            <button type="button" onClick={() => setMode('phone')} className={`${secondaryButton} w-full`}>Continue with phone number</button>
+          )}
+        </div>
+      )}
       {!done && (
         <div className="mt-6 space-y-1 text-center">
           {mode === 'signin' && (
             <>
               <button onClick={() => setMode('signup')} className="block min-h-11 w-full font-medium text-brand-deep underline">New here? Create an account</button>
-              <button onClick={() => setMode('forgot')} className="block min-h-11 w-full text-muted underline">Forgot your password?</button>
+              <button onClick={() => { setResetCodeSent(false); setResetCode(''); setMode('forgot'); }} className="block min-h-11 w-full text-muted underline">Forgot your password?</button>
             </>
           )}
           {mode !== 'signin' && (

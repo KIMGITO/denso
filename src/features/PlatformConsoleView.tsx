@@ -312,7 +312,8 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
   const [extra, setExtra] = useState<string[]>([]);
   const [paidMods, setPaidMods] = useState<string[]>([]);
   const [days, setDays] = useState<number | null>(7);
-  const [tab, setTab] = useState<'overview' | 'plan' | 'payments' | 'limits' | 'branches' | 'history'>('overview');
+  const [tab, setTab] = useState<'overview' | 'plan' | 'payments' | 'limits' | 'branches' | 'history' | 'settings'>('overview');
+  const [pending, setPending] = useState<PendingAction | null>(null);
 
   const load = useCallback(async () => {
     const r = await call<TenantDetail>('platform_tenant_detail', { p_tenant_id: row.tenant_id });
@@ -331,6 +332,9 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
     setExtra(Array.isArray(c.modules) ? (c.modules as string[]) : []);
     const { data: paid } = await getSupabase().from('module_requests').select('module_key').eq('tenant_id', row.tenant_id).eq('status', 'approved').not('payment_id', 'is', null);
     setPaidMods(((paid as any[]) ?? []).map((x) => x.module_key));
+    const { data: wait } = await getSupabase().from('platform_pending_actions').select('id, action, reason, run_at')
+      .eq('tenant_id', row.tenant_id).is('cancelled_at', null).is('done_at', null).maybeSingle();
+    setPending((wait as PendingAction | null) ?? null);
   }, [call, row.tenant_id]);
   useEffect(() => {
     load();
@@ -355,20 +359,34 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
       p_agreed_price: (useAgreed || needsAgreed) && effCycle !== 'manual' ? agreed : null,
       p_agreed_note: agreedNote.trim() || null,
     }, effCycle === 'manual' ? 'Saved. Free, no end date.' : effCycle === 'trial' ? 'Saved. On a trial.' : 'Saved. The paid-up date comes from their payments.'));
-  const setSuspended = async (on: boolean) => {
-    const r = await call('platform_set_suspended', { p_tenant_id: row.tenant_id, p_suspended: on, p_reason: suspendReason.trim() || null },
-      on ? 'Company suspended.' : 'Company let back in.');
+  const letBackIn = async () => after(await call('platform_set_suspended', { p_tenant_id: row.tenant_id, p_suspended: false, p_reason: null }, 'Company let back in.'), false);
+  // Suspend and Delete wait 3 minutes on the server (20261228002); Cancel stops them.
+  const suspendCompany = async () => {
+    const r = await call('platform_schedule_action', { p_tenant_id: row.tenant_id, p_action: 'suspend', p_reason: suspendReason.trim() },
+      'Suspends in 3 minutes. You can cancel until then.');
     if (r) {
       setSuspending(false);
       setSuspendReason('');
       after(r, false);
     }
   };
+  const cancelPending = async () => after(await call('platform_cancel_action', { p_tenant_id: row.tenant_id }, 'Cancelled. Nothing changed.'), false);
+  const runDue = useCallback(async () => {
+    const { data, error } = await getSupabase().rpc('platform_run_due_action', { p_tenant_id: row.tenant_id });
+    const res = data as { ran?: boolean; action?: string; error?: string | null } | null;
+    if (!error && res?.ran) {
+      const toast = useNotificationStore.getState().showToast;
+      if (res.error) toast('It did not run', res.error, undefined, 'error');
+      else toast(res.action === 'delete' ? 'Company deleted (kept 14 days)' : 'Company suspended', '', undefined, 'success');
+    }
+    onChanged();
+    load();
+  }, [row.tenant_id, onChanged, load]);
 
   // Delete = archive now (suspended, kept 14 days), deleted for good by the nightly job after.
   const archiveCompany = async () => {
-    const r = await call('platform_archive_company', { p_tenant_id: row.tenant_id, p_reason: deleteReason.trim(), p_confirm_name: deleteName },
-      'Company archived. It is deleted for good in 14 days unless you restore it.');
+    const r = await call('platform_schedule_action', { p_tenant_id: row.tenant_id, p_action: 'delete', p_reason: deleteReason.trim(), p_confirm_name: deleteName },
+      'Deletes in 3 minutes. You can cancel until then.');
     if (r) {
       setDeleting(false);
       setDeleteReason('');
@@ -416,6 +434,7 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
         tabs={[
           { id: 'overview', label: 'Overview' }, { id: 'plan', label: 'Change plan' }, { id: 'payments', label: 'Payments' },
           { id: 'limits', label: 'Limits & modules' }, { id: 'branches', label: 'Branches' }, { id: 'history', label: 'History' },
+          { id: 'settings', label: 'Settings', badge: pending ? 1 : undefined },
         ]}
       />
       {!d ? (
@@ -439,32 +458,15 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
                   sale, customer and record is deleted for good. Restore it before then to keep it.
                 </Note>
               ) : d.subscription.status === 'suspended' && <Note tone="danger">Suspended. Their staff can't sell or change anything.</Note>}
-              {d.subscription.status === 'trial' && (
-                <div className="flex flex-wrap items-end gap-2">
-                  <Field label="Make the trial longer by (days)">
-                    <NumberInput value={days} onChange={setDays} decimals={0} min={1} max={90} className="w-28" />
-                  </Field>
-                </div>
-              )}
-              <ActionBar left="Changes here ask you to confirm first.">
-                {d.subscription.status === 'trial' && (
-                  <ConfirmButton tone="info" label="Extend trial" disabled={busy || !days} question={`Extend ${row.name}'s trial by ${days} days?`} onConfirm={extendTrial} />
-                )}
-                {row.purge_after ? (
-                  <ConfirmButton tone="save" label="Restore company" disabled={busy} question={`Restore ${row.name}?`}
-                    details="It won't be deleted. If it was suspended before, it stays suspended; otherwise their staff can work again." onConfirm={restoreCompany} />
-                ) : (
-                  <>
-                    {d.subscription.status === 'suspended' ? (
-                      <ConfirmButton tone="save" label="Let them back in" disabled={busy} question={`Let ${row.name} back in?`} details="Their staff can work again. No paid days are added." onConfirm={() => setSuspended(false)} />
-                    ) : (
-                      <button type="button" disabled={busy} className={btnStop} onClick={() => setSuspending(true)}>Suspend company</button>
-                    )}
-                    <button type="button" disabled={busy} className={btnStop} onClick={() => setDeleting(true)}>Delete company</button>
-                  </>
-                )}
-              </ActionBar>
+              {pending && <PendingNote pending={pending} name={row.name} onOpen={() => setTab('settings')} />}
             </section>
+          )}
+          {tab === 'settings' && (
+            <CompanySettings
+              row={row} status={d.subscription.status} busy={busy} days={days} setDays={setDays} pending={pending}
+              onExtend={extendTrial} onLetBackIn={letBackIn} onRestore={restoreCompany} onCancel={cancelPending} onDue={runDue}
+              onSuspend={() => setSuspending(true)} onDelete={() => setDeleting(true)}
+            />
           )}
           {tab === 'plan' && (
           <section className={`${card} space-y-3`}>
@@ -642,13 +644,14 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
           footer={
             <div className="flex gap-2 justify-end">
               <button type="button" className={btnQuiet} onClick={() => setDeleting(false)}>Keep it</button>
-              <button type="button" className={btnDanger} disabled={busy || deleteReason.trim().length < 3 || !nameMatches} onClick={archiveCompany}>Delete company</button>
+              <button type="button" className={btnDanger} disabled={busy || deleteReason.trim().length < 3 || !nameMatches} onClick={archiveCompany}>Delete in 3 minutes</button>
             </div>
           }
         >
           <div className="space-y-3 text-sm">
+            <Note tone="warn">It runs 3 minutes after you press Delete. You can cancel until then.</Note>
             <ul className="rounded-xl bg-app-bg p-3 text-xs space-y-1 list-disc pl-5">
-              <li>It is suspended now: all {d.branches.length} {d.branches.length === 1 ? 'branch stops' : 'branches stop'} and {d.branches.reduce((n, b) => n + b.staff, 0)} staff can't sell or change anything.</li>
+              <li>It is suspended: all {d.branches.length} {d.branches.length === 1 ? 'branch stops' : 'branches stop'} and {d.branches.reduce((n, b) => n + b.staff, 0)} staff can't sell or change anything.</li>
               <li>The owner is emailed the reason and the delete date, with reminders 7, 3 and 1 days before, and again when it is deleted or restored.</li>
               <li>It is kept for 14 days. You can restore it until then.</li>
               <li>After 14 days every branch is deleted for good, with its sales ({d.branches.reduce((n, b) => n + b.sales_30_days, 0)} in the last 30 days), stock, customers, books and website. This can't be undone.</li>
@@ -666,11 +669,12 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
           footer={
             <div className="flex gap-2 justify-end">
               <button type="button" className={btnQuiet} onClick={() => setSuspending(false)}>Keep them open</button>
-              <button type="button" className={btnDanger} disabled={busy || suspendReason.trim().length < 3} onClick={() => setSuspended(true)}>Suspend</button>
+              <button type="button" className={btnDanger} disabled={busy || suspendReason.trim().length < 3} onClick={suspendCompany}>Suspend in 3 minutes</button>
             </div>
           }
         >
           <div className="space-y-3 text-sm">
+            <Note tone="warn">It runs 3 minutes after you press Suspend. You can cancel until then.</Note>
             <ul className="rounded-xl bg-app-bg p-3 text-xs space-y-1 list-disc pl-5">
               <li>All {d.branches.length} {d.branches.length === 1 ? 'branch stops' : 'branches stop'} at once: {d.branches.reduce((n, b) => n + b.staff, 0)} staff can't sell or change anything.</li>
               <li>Their {d.branches.filter((b) => b.website_home).length ? 'online shop closes' : 'records stay as they are'}; nothing is deleted.</li>
@@ -680,6 +684,127 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
             <Field label="Why (sent to the owner)"><TextInput value={suspendReason} onChange={(e) => setSuspendReason(e.target.value)} placeholder="e.g. not paid after reminders" autoFocus /></Field>
           </div>
         </FormSheet>
+      )}
+    </div>
+  );
+}
+
+type PendingAction = { id: string; action: 'suspend' | 'delete'; reason: string; run_at: string };
+
+/** Seconds left until a waiting action runs; calls onDue once when it reaches zero. */
+function useCountdown(runAt: string | undefined, onDue: () => void) {
+  const [left, setLeft] = useState(0);
+  useEffect(() => {
+    if (!runAt) return;
+    let fired = false;
+    const tick = () => {
+      const s = Math.max(0, Math.ceil((new Date(runAt).getTime() - Date.now()) / 1000));
+      setLeft(s);
+      if (s === 0 && !fired) {
+        fired = true;
+        // A second after the server time, so the database agrees it is due.
+        setTimeout(onDue, 1000);
+      }
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [runAt, onDue]);
+  return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+}
+
+function PendingNote({ pending, name, onOpen }: { pending: PendingAction; name: string; onOpen: () => void }) {
+  return (
+    <Note tone="danger">
+      {pending.action === 'delete' ? 'Deleting' : 'Suspending'} {name} at {when(pending.run_at)}.{' '}
+      <button type="button" className="underline font-semibold cursor-pointer" onClick={onOpen}>Open Settings to cancel</button>
+    </Note>
+  );
+}
+
+/** Company Settings tab: trial, access, and the danger zone (suspend / delete wait 3 minutes). */
+function CompanySettings({ row, status, busy, days, setDays, pending, onExtend, onLetBackIn, onRestore, onCancel, onDue, onSuspend, onDelete }: {
+  row: TenantRow; status: string; busy: boolean; days: number | null; setDays: (v: number | null) => void; pending: PendingAction | null;
+  onExtend: () => unknown; onLetBackIn: () => unknown; onRestore: () => unknown; onCancel: () => unknown; onDue: () => void;
+  onSuspend: () => void; onDelete: () => void;
+}) {
+  const clock = useCountdown(pending?.run_at, onDue);
+  const archived = !!row.purge_after;
+  const dangerRow = 'flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0';
+  const btnOutlineDanger = 'inline-flex items-center justify-center rounded-xl px-3.5 py-2 text-xs font-semibold border border-red-500/60 text-red-600 dark:text-red-400 hover:bg-red-600 hover:text-white transition disabled:opacity-50 cursor-pointer';
+  return (
+    <div className="space-y-4">
+      {status === 'trial' && !archived && (
+        <section className={`${card} space-y-3`}>
+          <div>
+            <p className="font-semibold">Trial</p>
+            <p className="text-xs text-app-text-muted">Give them more days to try it.</p>
+          </div>
+          <div className="flex flex-wrap items-end gap-2">
+            <Field label="Make the trial longer by (days)">
+              <NumberInput value={days} onChange={setDays} decimals={0} min={1} max={90} className="w-28" />
+            </Field>
+            <ConfirmButton tone="info" label="Extend trial" disabled={busy || !days} question={`Extend ${row.name}'s trial by ${days} days?`} onConfirm={onExtend} />
+          </div>
+        </section>
+      )}
+
+      {(archived || status === 'suspended') && (
+        <section className="rounded-2xl p-4 ring-1 ring-emerald-500/40 bg-emerald-500/5 space-y-3">
+          <div>
+            <p className="font-semibold text-emerald-700 dark:text-emerald-400">{archived ? 'Take it back' : 'Let them back in'}</p>
+            <p className="text-xs text-app-text-muted">
+              {archived
+                ? `Set to be deleted on ${day(row.purge_after)}. Restore it to keep everything.`
+                : 'Their staff can work again. No paid days are added.'}
+            </p>
+          </div>
+          {archived ? (
+            <ConfirmButton tone="save" label="Restore company" disabled={busy} question={`Restore ${row.name}?`}
+              details="It won't be deleted. If it was suspended before, it stays suspended; otherwise their staff can work again." onConfirm={onRestore} />
+          ) : (
+            <ConfirmButton tone="save" label="Let them back in" disabled={busy} question={`Let ${row.name} back in?`} details="Their staff can work again. No paid days are added." onConfirm={onLetBackIn} />
+          )}
+        </section>
+      )}
+
+      {!archived && (
+        <section className="rounded-2xl ring-2 ring-red-500/50 bg-red-500/5 p-4 space-y-3">
+          <div>
+            <p className="font-semibold text-red-600 dark:text-red-400">Danger zone</p>
+            <p className="text-xs text-app-text-muted">These wait 3 minutes after you confirm. You can cancel until then.</p>
+          </div>
+          {pending ? (
+            <div className="rounded-xl bg-red-600 text-white p-4 flex flex-wrap items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="font-bold">{pending.action === 'delete' ? 'Deleting' : 'Suspending'} {row.name} in</p>
+                <p className="text-3xl font-bold tabular-nums">{clock}</p>
+                <p className="text-xs opacity-90 truncate">Why: {pending.reason}</p>
+              </div>
+              <button type="button" disabled={busy} onClick={onCancel}
+                className="rounded-xl bg-white text-red-700 px-4 py-2.5 text-sm font-bold hover:bg-red-50 disabled:opacity-60 cursor-pointer">Cancel</button>
+            </div>
+          ) : (
+            <div className="divide-y divide-red-500/20">
+              {status !== 'suspended' && (
+                <div className={dangerRow}>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold">Suspend company</p>
+                    <p className="text-xs text-app-text-muted">Every branch stops at once and the online shop closes. Nothing is deleted.</p>
+                  </div>
+                  <button type="button" disabled={busy} className={btnOutlineDanger} onClick={onSuspend}>Suspend</button>
+                </div>
+              )}
+              <div className={dangerRow}>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">Delete company</p>
+                  <p className="text-xs text-app-text-muted">Suspended and kept 14 days, then every branch and record is deleted for good.</p>
+                </div>
+                <button type="button" disabled={busy} className={btnOutlineDanger} onClick={onDelete}>Delete</button>
+              </div>
+            </div>
+          )}
+        </section>
       )}
     </div>
   );
@@ -695,6 +820,9 @@ const ACTION_TEXT: Record<string, string> = {
   company_restored: 'Company restored',
   company_purged: 'Company deleted for good',
   company_purge_failed: 'Deleting the company failed',
+  danger_scheduled: 'Suspend or delete started (3 min)',
+  danger_cancelled: 'Suspend or delete cancelled',
+  danger_failed: 'Suspend or delete failed',
   company_ai: 'Their AI set up',
   running_cost: 'Running cost saved',
   running_cost_deleted: 'Running cost removed',

@@ -3,6 +3,7 @@ import { CalendarClock, CheckCircle2, MessageCircle, Truck } from 'lucide-react'
 import { fetchOrder } from '../api';
 import { pointsOn } from '../points';
 import { formatQuantity } from '../ui';
+import { SignInPrompt } from './AuthForms';
 import { CheckoutSteps } from './CartPage';
 import { OrderDiscounts } from './OrdersTab';
 import { Heart, PackageSearch, Search } from 'lucide-react';
@@ -81,10 +82,8 @@ export function TrackPage() {
             <PackageSearch size={40} strokeWidth={1.5} className="mx-auto text-ember" aria-hidden />
             <h2 className="display-md mt-4">Sign in to track your orders</h2>
             <p className="mx-auto mt-2 max-w-md text-muted">Your orders are kept safely in your account. Sign in with the email you ordered with to see every order and its status.</p>
-            <div className="mt-6 pill-row pill-row-center max-w-full gap-3">
-              <a href="/account" className={primaryButton}>Sign in</a>
-              <a href="/help#how-do-i-track-my-order" className={secondaryButton}>How tracking works</a>
-            </div>
+            <SignInPrompt className="mx-auto mt-6 max-w-sm" />
+            <a href="/help#how-do-i-track-my-order" className="mt-4 inline-block text-sm underline">How tracking works</a>
           </div>
         ) : (
           <div className="space-y-8">
@@ -225,7 +224,7 @@ export function OrderConfirmedPage({ orderId }: { orderId: string }) {
     return (
       <div className={`${pageClass} w-narrow text-center`}>
         <h1 className="display-md">Sign in to see your order</h1>
-        <a href="/account" className={`${primaryButton} mt-6`}>Sign in</a>
+        <SignInPrompt className="mx-auto mt-6 max-w-sm" />
       </div>
     );
   }

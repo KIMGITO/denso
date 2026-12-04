@@ -31,7 +31,7 @@ export function ScreenHeading({ title, children, actions }: { title: string; chi
         <h2 className="font-display text-lg font-bold text-app-text">{title}</h2>
         {children && <p className="mt-0.5 text-sm text-app-text-muted">{children}</p>}
       </div>
-      {actions && <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">{actions}</div>}
+      {actions && <div className="flex w-full flex-wrap gap-2 sm:w-auto *:w-auto *:flex-auto *:whitespace-nowrap sm:*:flex-none">{actions}</div>}
     </div>
   );
 }

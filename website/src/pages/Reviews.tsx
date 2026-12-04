@@ -3,6 +3,7 @@ import { BadgeCheck, MessageSquareReply, PenLine, Quote, Star } from 'lucide-rea
 import { fetchMyReviews, friendlyError, MyReview, Review, submitReview } from '../api';
 import { productPaths } from '../seo';
 import { useAuth, useStorefront } from '../store';
+import { SignInPrompt } from './AuthForms';
 import { ErrorText, formatDate, PageHeader, pageClass, Reveal } from '../ui';
 import Breadcrumbs from './Breadcrumbs';
 
@@ -178,10 +179,9 @@ export function ReviewForm({ productId, productName }: { productId: string | nul
   if (!ready) return null;
   if (!account) {
     return (
-      <div className="rounded-xl border border-dashed border-line p-5">
-        <p className="font-semibold">Tried {productName ?? 'our shop'}?</p>
-        <p className="mt-1 text-muted">Sign in to write a review.</p>
-        <a href="/account" className="btn btn-secondary mt-4">Sign in to write a review</a>
+      <div className="mx-auto rounded-2xl border-2 border-ember bg-ember/10 p-6 text-center sm:p-8">
+        <p className="text-xl font-semibold">Tried {productName ?? 'our shop'}?</p>
+        <SignInPrompt className="mx-auto mt-4 max-w-sm" message="Sign in to write a review." />
       </div>
     );
   }

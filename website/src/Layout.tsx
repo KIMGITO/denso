@@ -13,7 +13,8 @@ import { productPaths } from './seo';
 import { external, isCurrentLink, menuLinks } from './engine/navigation';
 import { leavePreview } from './api';
 import { useAuth, useCart, usePanels, useSaved, useStorefront, useToast } from './store';
-import { formatPrice, perUnit, ProductImage } from './ui';
+import { Dropdown } from './Dropdown';
+import { Avatar, formatPrice, perUnit, ProductImage } from './ui';
 import { categoryPath } from './paths';
 
 const iconButton = 'relative grid size-11 place-items-center rounded-full text-ink transition hover:bg-sand';
@@ -34,7 +35,7 @@ const HELP_LINKS = [
   { href: '/contact', label: 'Contact us' },
 ];
 
-const COMPANY_LINKS = [
+export const COMPANY_LINKS = [
   { href: '/about', label: 'About us' },
   { href: '/reviews', label: 'Customer reviews' },
   { href: '/ideas', label: 'Vote & suggest products' },
@@ -134,26 +135,16 @@ function SearchBox({ onSearch, autoFocus, withCategories = false, className = ''
         className="flex h-11 w-full overflow-hidden rounded-md border border-line bg-white focus-within:border-ember"
       >
         {withCategories && categories.length > 1 && (
-          <label className="relative hidden shrink-0 border-r border-line lg:block">
-            <span className="sr-only">Category</span>
-            <select
+          <div className="hidden shrink-0 border-r border-line lg:block">
+            <Dropdown
+              label="Category"
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="h-full max-w-44 appearance-none bg-transparent pl-4 pr-9 text-sm font-medium capitalize focus:outline-none"
-            >
-              <option value="">All categories</option>
-              {categories.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-            <ChevronDown
-              size={15}
-              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted"
-              aria-hidden
+              onChange={setCategory}
+              options={[{ value: '', label: 'All categories' }, ...categories.map((c) => ({ value: c, label: c }))]}
+              className="h-full w-44"
+              buttonClassName="px-4"
             />
-          </label>
+          </div>
         )}
         <label className="relative min-w-0 flex-1">
           <span className="sr-only">Search products</span>
@@ -280,11 +271,21 @@ function StoreButton({ compact = false }: { compact?: boolean }) {
   );
 }
 
+/** The Google profile picture of the signed-in person, if their login has one. */
+function useProfilePhoto(): string | undefined {
+  return useAuth((s) => {
+    const meta = s.session?.user.user_metadata;
+    const url = meta?.avatar_url ?? meta?.picture;
+    return typeof url === 'string' && url.startsWith('https://') ? url : undefined;
+  });
+}
+
 function Header({ section, path }: { section: string; path: string }) {
   const site = useStorefront();
   const { business, settings } = site;
   const { name, logoUrl, contactPhone } = business;
   const account = useAuth((s) => s.account);
+  const photo = useProfilePhoto();
   const savedCount = useSaved((s) => s.ids.length);
   const count = useCartCount();
   const total = useCartTotal();
@@ -326,7 +327,7 @@ function Header({ section, path }: { section: string; path: string }) {
         <SearchBox withCategories className="mx-auto hidden w-full max-w-2xl md:flex" />
         <div className="ml-auto flex shrink-0 items-center gap-1 md:ml-0 lg:gap-4">
           <a href="/account" aria-label={account ? 'My account' : 'Sign in'} className={`${iconButton} lg:flex lg:w-auto lg:gap-2 lg:px-1 lg:hover:bg-transparent lg:hover:text-ember`}>
-            <User size={21} strokeWidth={1.6} aria-hidden />
+            {account ? <Avatar name={account.name} imageUrl={photo} size={28} /> : <User size={21} strokeWidth={1.6} aria-hidden />}
             <span className="hidden text-sm lg:inline">{account ? `Hi, ${account.name.split(' ')[0]}` : 'Sign in'}</span>
           </a>
           <a href="/saved" aria-label={savedCount ? `Saved items, ${savedCount}` : 'Saved items'} className={`${iconButton} hidden sm:grid`}>
@@ -581,6 +582,7 @@ function MenuDrawer() {
   const panel = usePanels((s) => s.panel);
   const close = usePanels((s) => s.close);
   const account = useAuth((s) => s.account);
+  const photo = useProfilePhoto();
   const categories = useCategories();
   const ref = useDrawer(panel === 'menu', close);
   if (panel !== 'menu') return null;
@@ -595,7 +597,7 @@ function MenuDrawer() {
         </div>
         <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
           <a href="/account" className="my-4 flex items-center gap-3 rounded-xl bg-sand p-4">
-            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white"><User size={20} aria-hidden /></span>
+            {account ? <Avatar name={account.name} imageUrl={photo} size={44} /> : <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white"><User size={20} aria-hidden /></span>}
             <span className="min-w-0">
               <span className="block font-medium">{account ? `Hello, ${account.name.split(' ')[0]}` : 'Sign in or create an account'}</span>
               <span className="block text-sm text-muted">{account ? 'Orders, rewards and messages' : pointsOn(site) ? 'Track orders and earn points' : 'Track your orders'}</span>
@@ -729,6 +731,8 @@ function CartDrawer() {
 /** Phones: Home, Category, Points (or Saved), Account and Cart along the bottom. */
 function TabBar({ section }: { section: string }) {
   const site = useStorefront();
+  const account = useAuth((s) => s.account);
+  const photo = useProfilePhoto();
   const count = useCartCount();
   const savedCount = useSaved((s) => s.ids.length);
   const open = usePanels((s) => s.open);
@@ -762,7 +766,7 @@ function TabBar({ section }: { section: string }) {
           </a>
         )}
         <a href="/account" aria-current={section === 'account' ? 'page' : undefined} className={`${item} ${tone(section === 'account' && !window.location.pathname.startsWith('/account/rewards'))}`}>
-          <User size={22} strokeWidth={section === 'account' ? 2.1 : 1.7} aria-hidden /> Account
+          {account ? <Avatar name={account.name} imageUrl={photo} size={24} /> : <User size={22} strokeWidth={section === 'account' ? 2.1 : 1.7} aria-hidden />} Account
         </a>
         <button onClick={() => open('cart')} className={`${item} ${tone(panel === 'cart' || section === 'cart')}`} aria-label={count ? `Cart, ${count} items` : 'Cart'}>
           <span className="relative">

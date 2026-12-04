@@ -98,7 +98,7 @@ export default function MessagesTab({ onRead }: { onRead: () => void }) {
             className="w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-base"
           />
         </label>
-        <button type="submit" disabled={busy} aria-label="Send message" className={`${primaryButton} self-stretch`}>
+        <button type="submit" disabled={busy} aria-label="Send message" className={`${primaryButton} self-end !size-11 !min-h-0 !min-w-0 shrink-0 aspect-square !rounded-full !p-0`}>
           <Send size={18} aria-hidden />
         </button>
       </form>

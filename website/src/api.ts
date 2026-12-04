@@ -451,6 +451,22 @@ async function callFunction<T>(name: string, body: Record<string, unknown>): Pro
   return json as T;
 }
 
+/**
+ * Password reset by emailed code. Supabase's own reset email is not used: its built-in mailer only
+ * reaches the team and is rate-limited, so customers never got the link. The code goes out through
+ * the platform's mail (Resend), the same as in the app. The reply is the same whether or not the
+ * email has an account.
+ */
+export async function sendResetCode(email: string): Promise<void> {
+  await callFunction('auth-otp', { action: 'send', type: 'password_reset', email });
+}
+
+/** Returns a sentence to show when the code or password is refused, or null when the password changed. */
+export async function resetPasswordWithCode(email: string, code: string, password: string): Promise<string | null> {
+  const res = await callFunction<{ success: boolean; error?: string }>('auth-otp', { action: 'reset_password', email, code, password });
+  return res.success ? null : (res.error ?? 'That code is not right, or it has expired. Request a new one.');
+}
+
 /** Whether a sign-in provider is switched on in Supabase. Assumes yes if the check itself fails. */
 export async function isProviderEnabled(provider: 'google' | 'apple'): Promise<boolean> {
   try {

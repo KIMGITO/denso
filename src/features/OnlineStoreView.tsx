@@ -439,7 +439,7 @@ function MessagesTab({ businessId }: { businessId: string }) {
               aria-label="Reply"
               className={inputClass}
             />
-            <button type="submit" disabled={sending} aria-label="Send reply" className={primaryClass}>
+            <button type="submit" disabled={sending} aria-label="Send reply" className={`${primaryClass} !size-10 !min-h-0 !min-w-0 shrink-0 aspect-square !rounded-full !p-0 grid place-items-center`}>
               <Send size={16} />
             </button>
           </form>
