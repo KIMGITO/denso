@@ -56,6 +56,20 @@ NEW_FNS=$(git diff --name-only origin/main "$SHA" -- supabase/functions | cut -d
 [ -z "$NEW_SQL" ] || { echo; echo "Live database changes (applied by GitHub Actions):"; echo "$NEW_SQL"; }
 [ -z "$NEW_FNS" ] || { echo; echo "Edge functions changed (deployed by GitHub Actions):"; echo "$NEW_FNS"; }
 
+# The commits going live, read the way the live release reads them (scripts/release-version.mjs).
+BUMP=$(git log --no-merges --format='%s%x1f%b%x1e' "origin/main..$SHA" | node -e '
+  import("./scripts/release-version.mjs").then((m) => {
+    const raw = require("fs").readFileSync(0, "utf8");
+    const commits = raw.split("\x1e").map((r) => r.trim()).filter(Boolean).map((r) => { const [s, b = ""] = r.split("\x1f"); return m.classifyCommit(s, b); });
+    console.log(m.highestBump(commits));
+  });')
+if [ "$BUMP" = none ]; then
+  echo
+  echo "!! None of these commits starts with feat:/fix:/perf:/refactor:, so live makes NO new version:"
+  echo "   nothing is built and the websites and apps do NOT update. Ship a fix:/feat: commit first."
+  yes_no "Move main anyway (no deploy)? [y/N]" n || stop "nothing would go live."
+fi
+
 echo; echo "!! LIVE: every shop gets this."
 [ "$(ask 'Type live to continue:' '')" = live ] || stop "not confirmed. Nothing sent to live."
 

@@ -31,8 +31,22 @@ if [ -n "$(git status --porcelain)" ]; then
   git status --short
   echo
   echo "Message starts with what it is:  feat: new feature   fix: a fix   wip/docs/chore: no new version"
-  MSG=$(ask "Commit message (empty = cancel):" "")
-  [ -n "$MSG" ] || stop "no message, nothing committed."
+  while :; do
+    MSG=$(ask "Commit message (empty = cancel):" "")
+    [ -n "$MSG" ] || stop "no message, nothing committed."
+    # The same reading the release uses: a message it can't read means no new version, so
+    # promote would put nothing live (the 2026-12-04 "fix ' - ...'" commit, no colon).
+    BUMP=$(node -e 'import("./scripts/release-version.mjs").then(m => { const c = m.classifyCommit(process.argv[1]); console.log(c.type ? c.bump : "unknown"); })' "$MSG")
+    if [ "$BUMP" = unknown ]; then
+      echo "  That message has no type, so it would make no new version and nothing would go live."
+      echo "  Start it like:  fix: website menu links    or    feat: new report"
+      continue
+    fi
+    if [ "$BUMP" = none ] && ! yes_no "  '${MSG%%:*}' makes no new version (nothing goes live when promoted). Use it anyway? [y/N]" n; then
+      continue
+    fi
+    break
+  done
   git add -A && git commit -q -m "$MSG" || stop "the commit failed."
   echo "Committed: $(git log -1 --format='%h %s')"
 else
