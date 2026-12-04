@@ -49,7 +49,10 @@ const HEALTH = {
 };
 
 /** Advice is kept this long per business and period before it is read again. */
-const KEEP_HOURS = 6;
+// Kept until the day or period changes or someone taps reload (the figures rarely change faster).
+const KEEP_HOURS = 24;
+/** A summary from local figures (advisor unreachable) is kept briefly, so Home doesn't retry on every visit. */
+const KEEP_OFFLINE_MS = 30 * 60_000;
 const MS_PER_HOUR = 3_600_000;
 const KEEP_MS = KEEP_HOURS * MS_PER_HOUR;
 /** Wait for the period to settle (tapping through periods) before asking. */
@@ -77,20 +80,21 @@ type AiAdvisoryProps = {
 
 const cacheKey = (businessId: string, p: { start: string; end: string }) => `advisor:${businessId}:${p.start}:${p.end}`;
 
-function readCache(key: string): { at: number; advice: Advice } | null {
+function readCache(key: string): { at: number; advice: Advice; offline?: boolean } | null {
   try {
     const raw = localStorage.getItem(key);
     if (!raw) return null;
     const saved = JSON.parse(raw);
-    return saved?.advice?.headline && Date.now() - Number(saved.at) < KEEP_MS ? saved : null;
+    const age = Date.now() - Number(saved?.at);
+    return saved?.advice?.headline && age < (saved.offline ? KEEP_OFFLINE_MS : KEEP_MS) ? saved : null;
   } catch {
     return null;
   }
 }
 
-function writeCache(key: string, advice: Advice): void {
+function writeCache(key: string, advice: Advice, offline = false): void {
   try {
-    localStorage.setItem(key, JSON.stringify({ at: Date.now(), advice }));
+    localStorage.setItem(key, JSON.stringify({ at: Date.now(), advice, offline }));
   } catch {
     /* storage full or blocked: the advice just isn't kept */
   }
@@ -244,8 +248,10 @@ function AiAdvisoryInner({ businessId, metrics, period, fallback, ready, onClose
       if (!ask) writeCache(cacheKey(businessId, period), fresh);
     } catch (err) {
       console.warn("bi-analyze unavailable, showing a summary built from local figures", err);
-      setAdvice(latest.current.fallback());
+      const local = latest.current.fallback();
+      setAdvice(local);
       setOffline(true);
+      if (!ask) writeCache(cacheKey(businessId, period), local, true);
     } finally {
       setBusy(false);
       setDone({});
@@ -258,7 +264,7 @@ function AiAdvisoryInner({ businessId, metrics, period, fallback, ready, onClose
     const kept = readCache(cacheKey(businessId, period));
     if (kept) {
       setAdvice(kept.advice);
-      setOffline(false);
+      setOffline(!!kept.offline);
       return;
     }
     setAdvice(null);
@@ -400,7 +406,8 @@ function AiAdvisoryInner({ businessId, metrics, period, fallback, ready, onClose
           onChange={(e) => setQuestion(e.target.value)}
           maxLength={300}
           placeholder={`Ask ${AI_NAME}, e.g. Why did profit drop?`}
-          className="flex-1 min-w-0"
+          className="flex-1 min-w-0 !h-12"
+          inputClassName="text-base"
           aria-label={`Ask ${AI_NAME}`}
         />
         <button type="submit" disabled={busy || !question.trim()} className="shrink-0 rounded-full bg-brand-500 px-4 py-2 text-xs font-semibold text-slate-950 cursor-pointer disabled:opacity-50">

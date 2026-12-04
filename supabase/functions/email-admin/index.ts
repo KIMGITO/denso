@@ -47,7 +47,9 @@ Deno.serve(async (req) => {
   if (!TEMPLATES[kind] || !samples[kind]) return errorResponse("Unknown email.", HTTP_BAD_REQUEST);
 
   const userClient = createUserClient(req);
-  const { data: { user } } = await userClient.auth.getUser();
+  // Pass the token itself: with no stored session, getUser() alone can find no user.
+  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+  const { data: { user } } = token ? await userClient.auth.getUser(token) : { data: { user: null } };
   if (!user?.email) return errorResponse("Sign in again.", HTTP_UNAUTHORIZED);
 
   const admin = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "", {
