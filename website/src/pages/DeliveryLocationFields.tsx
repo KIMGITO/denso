@@ -2,6 +2,7 @@ import type { LocationDraft } from '../api';
 import { CUSTOMER_FIELDS as F, LIMITS } from '../customerProfile';
 import { useStorefront } from '../store';
 import { fieldClass, formatPrice } from '../ui';
+import { Dropdown } from '../Dropdown';
 
 /**
  * The delivery location in parts, the same parts staff see in the app: area, estate or street,
@@ -16,18 +17,25 @@ export default function DeliveryLocationFields({ value, onChange, required = fal
 }) {
   const { business, deliveryZones } = useStorefront();
   const set = (key: keyof LocationDraft) => (e: { target: { value: string } }) => onChange({ ...value, [key]: e.target.value });
+  const zoneValue = deliveryZones.some((z) => z.id === value.zoneId) ? value.zoneId : '';
   const optional = <span className="font-normal text-muted"> (optional)</span>;
 
   return (
     <div className="space-y-4">
       {deliveryZones.length > 0 && (
-        <label className="block font-medium">
-          {F.zone.label}
-          <select required={required} value={deliveryZones.some((z) => z.id === value.zoneId) ? value.zoneId : ''} onChange={set('zoneId')} className={fieldClass}>
-            <option value="">{F.zone.placeholder}</option>
-            {deliveryZones.map((z) => <option key={z.id} value={z.id}>{z.name} ({formatPrice(business.currency, z.fee)})</option>)}
-          </select>
-        </label>
+        <div className="relative font-medium">
+          <span>{F.zone.label}</span>
+          <Dropdown
+            label={F.zone.placeholder}
+            value={zoneValue}
+            onChange={(zoneId) => onChange({ ...value, zoneId })}
+            options={deliveryZones.map((z) => ({ value: z.id, label: `${z.name} (${formatPrice(business.currency, z.fee)})` }))}
+            className="mt-1.5"
+            buttonClassName="field mt-0 h-12 px-3 normal-case"
+          />
+          {/* Keeps the browser's "please fill in" check at checkout, now that the list is a custom one. */}
+          {required && <input tabIndex={-1} aria-hidden required value={zoneValue} onChange={() => {}} className="absolute bottom-0 left-4 h-px w-px opacity-0" />}
+        </div>
       )}
       <label className="block font-medium">
         {F.address.label}

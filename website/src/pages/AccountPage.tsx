@@ -1,12 +1,12 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { CalendarClock, Gift, LogOut, MessageSquare, Package, UserRound } from 'lucide-react';
+import { CalendarClock, Gift, LogOut, MessageSquare, Package, Pencil, UserRound } from 'lucide-react';
 import { fetchMessages, fetchMyShops, friendlyError, locationOf, MyShop, supabase, updateProfile } from '../api';
 import { CUSTOMER_FIELDS as F, displayPhone, isValidPhone, MESSAGES, NAME_MAX } from '../customerProfile';
 import DeliveryLocationFields from './DeliveryLocationFields';
-import { useAuth, useCart } from '../store';
+import { useAuth, useCart, useStorefront } from '../store';
 import { navigate } from '../router';
 import { RETURN_KEY } from './CartPage';
-import { ErrorText, fieldClass, Loading, pageClass, primaryButton, secondaryButton } from '../ui';
+import { dangerButton, ErrorText, fieldClass, Loading, pageClass, primaryButton, secondaryButton } from '../ui';
 import { AuthForms, FinishAccountForm, JoinShopForm } from './AuthForms';
 import OrdersTab from './OrdersTab';
 import SchedulesTab from './SchedulesTab';
@@ -24,12 +24,23 @@ const TABS = [
 
 function ProfileTab() {
   const account = useAuth((s) => s.account)!;
+  const { deliveryZones } = useStorefront();
+  const [editing, setEditing] = useState(false);
   const [name, setName] = useState(account.name);
   const [phone, setPhone] = useState(displayPhone(account.phone));
   const [location, setLocation] = useState(locationOf(account));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
+
+  const startEdit = () => {
+    setName(account.name);
+    setPhone(displayPhone(account.phone));
+    setLocation(locationOf(account));
+    setError('');
+    setSaved(false);
+    setEditing(true);
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -42,6 +53,7 @@ function ProfileTab() {
       await updateProfile(name, phone, location);
       await useAuth.getState().refreshAccount();
       setSaved(true);
+      setEditing(false);
     } catch (err) {
       setError(friendlyError(err));
     } finally {
@@ -49,36 +61,80 @@ function ProfileTab() {
     }
   };
 
+  const current = locationOf(account);
+  const zoneName = deliveryZones.find((z) => z.id === current.zoneId)?.name;
+  const row = (label: string, text: string) => (
+    <div className="py-2">
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className="font-medium">{text || <span className="font-normal text-muted">Not set</span>}</dd>
+    </div>
+  );
+
   return (
     <div className="max-w-xl">
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <section className="space-y-4">
-          <h2 className="text-xl font-semibold">Your details</h2>
-          <label className="block font-medium">
-            {F.name.label}
-            <input required maxLength={NAME_MAX} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={fieldClass} />
-          </label>
-          <label className="block font-medium">
-            {F.phone.label}
-            <input required type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={fieldClass} />
-          </label>
-          {account.email && <p className="text-muted">{F.email.label}: {account.email}</p>}
-        </section>
-        <section className="space-y-4 border-t border-line pt-6">
-          <h2 className="text-xl font-semibold">Delivery location</h2>
-          <DeliveryLocationFields value={location} onChange={setLocation} />
-        </section>
-        <ErrorText>{error}</ErrorText>
-        {saved && <p role="status" className="font-medium text-emerald-700">Saved.</p>}
-        <button type="submit" disabled={busy} className={`${primaryButton} w-full sm:w-auto`}>
-          {busy ? 'Saving…' : 'Save changes'}
-        </button>
-      </form>
+      {editing ? (
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <section className="space-y-4">
+            <h2 className="text-xl font-semibold">Your details</h2>
+            <label className="block font-medium">
+              {F.name.label}
+              <input required maxLength={NAME_MAX} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={fieldClass} />
+            </label>
+            <label className="block font-medium">
+              {F.phone.label}
+              <input required type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={fieldClass} />
+            </label>
+            {account.email && <p className="text-muted">{F.email.label}: {account.email}</p>}
+          </section>
+          <section className="space-y-4 border-t border-line pt-6">
+            <h2 className="text-xl font-semibold">Delivery location</h2>
+            <DeliveryLocationFields value={location} onChange={setLocation} />
+          </section>
+          <ErrorText>{error}</ErrorText>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <button type="submit" disabled={busy} className={`${primaryButton} w-full sm:w-auto`}>
+              {busy ? 'Saving…' : 'Save changes'}
+            </button>
+            <button type="button" disabled={busy} onClick={() => setEditing(false)} className={`${secondaryButton} w-full sm:w-auto`}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div className="space-y-6">
+          <section>
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-xl font-semibold">Your details</h2>
+              <button type="button" onClick={startEdit} className={secondaryButton}>
+                <Pencil size={16} aria-hidden /> Edit
+              </button>
+            </div>
+            <dl className="mt-2">
+              {row(F.name.label, account.name)}
+              {row(F.phone.label, displayPhone(account.phone))}
+              {account.email && row(F.email.label, account.email)}
+            </dl>
+          </section>
+          <section className="border-t border-line pt-6">
+            <h2 className="text-xl font-semibold">Delivery location</h2>
+            <dl className="mt-2">
+              {deliveryZones.length > 0 && row(F.zone.label, zoneName ?? '')}
+              {row(F.address.label, current.address)}
+              {row(F.building.label, current.building)}
+              {row(F.landmark.label, current.landmark)}
+              {row(F.notes.label, current.notes)}
+            </dl>
+          </section>
+          {saved && <p role="status" className="font-medium text-emerald-700">Saved.</p>}
+        </div>
+      )}
       <ContactPreferences />
       <MyShops />
-      <button onClick={() => supabase.auth.signOut()} className={`${secondaryButton} mt-8 w-full sm:w-auto`}>
-        <LogOut size={18} aria-hidden /> Sign out
-      </button>
+      <div className="mt-8 flex justify-end border-t border-line pt-6">
+        <button onClick={() => supabase.auth.signOut()} className={`${dangerButton} w-full sm:w-auto`}>
+          <LogOut size={18} aria-hidden /> Sign out
+        </button>
+      </div>
     </div>
   );
 }
@@ -151,7 +207,7 @@ export default function AccountPage({ route }: { route: string[] }) {
           <p className="text-sm text-muted">My account</p>
           <h1 className="display-lg">Hello, {account.name.split(' ')[0]}</h1>
         </div>
-        <button onClick={() => supabase.auth.signOut()} className="hidden min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-muted hover:bg-sand hover:text-ink lg:inline-flex">
+        <button onClick={() => supabase.auth.signOut()} className="ml-auto hidden min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-red-700 hover:bg-red-50 lg:inline-flex">
           <LogOut size={16} aria-hidden /> Sign out
         </button>
       </div>

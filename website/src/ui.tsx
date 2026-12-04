@@ -9,6 +9,7 @@ import { lowStockLeft } from './cartRules';
 
 export const primaryButton = 'btn btn-primary';
 export const secondaryButton = 'btn btn-secondary';
+export const dangerButton = 'btn btn-danger';
 export const fieldClass = 'field';
 export const pageClass = 'site-gutter page-pad';
 export const cardClass = 'card';
@@ -48,6 +49,18 @@ const STATUS_STYLES: Record<OrderStatus, string> = {
   ready_for_pickup: 'bg-sky-100 text-sky-900',
   completed: 'bg-stone-200 text-stone-800',
   cancelled: 'bg-stone-200 text-stone-700',
+};
+
+/** Order cards: a coloured left edge and light tint per status, matching the badge. */
+export const STATUS_CARD: Record<OrderStatus, string> = {
+  pending_payment: 'border-l-amber-500 bg-amber-50/60',
+  payment_failed: 'border-l-red-500 bg-red-50/60',
+  paid: 'border-l-emerald-500 bg-emerald-50/60',
+  preparing: 'border-l-sky-500 bg-sky-50/60',
+  out_for_delivery: 'border-l-indigo-500 bg-indigo-50/60',
+  ready_for_pickup: 'border-l-violet-500 bg-violet-50/60',
+  completed: 'border-l-stone-400 bg-white',
+  cancelled: 'border-l-stone-300 bg-stone-50 opacity-80',
 };
 
 export function StatusBadge({ status }: { status: Order['status'] }) {

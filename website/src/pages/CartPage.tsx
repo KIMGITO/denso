@@ -213,26 +213,14 @@ export default function CartPage() {
                   <div className="flex items-center rounded-full border border-line">
                     <button
                       aria-label={`Less ${product.name}`}
-                      onClick={() => setQuantity(product.id, Math.max(0.5, line.quantity - (line.quantity > 1 ? 1 : 0.5)))}
+                      onClick={() => setQuantity(product.id, Math.max(0.1, roundQty(line.quantity - (line.quantity > 1 ? 1 : 0.1))))}
                       className="grid size-11 place-items-center"
                     >
                       <Minus size={17} aria-hidden />
                     </button>
                     <label>
                       <span className="sr-only">Amount of {product.name} in {product.unit}</span>
-                      <input
-                        type="number"
-                        inputMode="decimal"
-                        min="0.5"
-                        max={maxQuantity(product)}
-                        step="0.5"
-                        value={line.quantity}
-                        onChange={(e) => {
-                          const value = roundQty(Number(e.target.value));
-                          if (value > 0) setQuantity(product.id, value);
-                        }}
-                        className="h-11 w-14 bg-transparent text-center text-base font-semibold"
-                      />
+                      <QtyBox value={line.quantity} max={maxQuantity(product)} onChange={(v) => setQuantity(product.id, v)} />
                     </label>
                     <button aria-label={`More ${product.name}`} disabled={line.quantity + 1 > maxQuantity(product)} onClick={() => setQuantity(product.id, line.quantity + 1)} className="grid size-11 place-items-center disabled:opacity-40">
                       <Plus size={17} aria-hidden />
@@ -593,5 +581,30 @@ function PointsPanel({ rewards, currency, enabled, canUse, maxPoints, value, use
         </div>
       )}
     </div>
+  );
+}
+
+/** Cart amount box: keeps the typed text (e.g. "0." while typing 0.6) and saves any value above 0, 1 decimal. */
+function QtyBox({ value, max, onChange }: { value: number; max: number; onChange: (v: number) => void }) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => {
+    if (roundQty(Number(text)) !== value) setText(String(value));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      value={text}
+      onChange={(e) => {
+        const raw = e.target.value.replace(',', '.');
+        if (!/^\d*\.?\d?$/.test(raw)) return;
+        setText(raw);
+        const v = roundQty(Number(raw));
+        if (v > 0) onChange(Math.min(v, max));
+      }}
+      onBlur={() => setText(String(value))}
+      className="h-11 w-14 bg-transparent text-center text-base font-semibold"
+    />
   );
 }

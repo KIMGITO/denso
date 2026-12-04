@@ -7,7 +7,7 @@ import mpesaLogo from '../assets/payments/mpesa.png';
 import airtelLogo from '../assets/payments/airtel.png';
 import { CheckoutSteps } from './CartPage';
 import { useAuth, useCart, useStorefront } from '../store';
-import { cardClass, ErrorText, fieldClass, formatDateTime, formatPrice, formatQuantity, Loading, primaryButton, secondaryButton, StatusBadge } from '../ui';
+import { cardClass, ErrorText, fieldClass, formatDateTime, formatPrice, formatQuantity, Loading, primaryButton, secondaryButton, STATUS_CARD, StatusBadge } from '../ui';
 
 const PAYABLE = ['pending_payment', 'payment_failed'];
 
@@ -417,18 +417,18 @@ export default function OrdersTab({ orderId }: { orderId?: string }) {
   }
 
   return (
-    <ul className="space-y-3">
+    <ul className="space-y-5">
       {orders.map((order) => (
         <li key={order.id}>
-          <a href={`/account/orders/${order.id}`} className={`${cardClass} block p-4 transition hover:border-brand-deep`}>
+          <a href={`/account/orders/${order.id}`} className={`${cardClass} block border-l-[6px] p-5 shadow-sm transition hover:shadow-md ${STATUS_CARD[order.status]}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-lg font-semibold">Order #{order.order_number}</span>
               <StatusBadge status={order.status} />
             </div>
-            <p className="mt-1 text-muted">
+            <p className="mt-2 line-clamp-2 text-muted">
               {order.online_order_items.map((i) => i.product_name).join(', ')}
             </p>
-            <div className="mt-2 flex flex-wrap justify-between gap-2 text-sm text-muted">
+            <div className="mt-3 flex flex-wrap items-center border-t border-black/5 pt-3 justify-between gap-2 text-sm text-muted">
               <span>{formatDateTime(order.created_at)}</span>
               <span className="text-base font-semibold text-ink">{formatPrice(currency, order.total)}</span>
             </div>

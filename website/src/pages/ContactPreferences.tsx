@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { friendlyError, supabase } from '../api';
 import { ErrorText } from '../ui';
+import { Checkbox } from '../Checkbox';
 
 interface Choices {
   service: boolean;
@@ -38,30 +39,18 @@ export default function ContactPreferences() {
       <h2 className="text-xl font-semibold">Messages from us</h2>
       {choices && (
         <div className="mt-3 space-y-3">
-          <label className="flex min-h-11 items-start gap-3">
-            <input
-              type="checkbox"
-              checked={choices.service}
-              onChange={(e) => change({ ...choices, service: e.target.checked })}
-              className="mt-1 h-5 w-5 shrink-0"
-            />
-            <span>
-              <span className="block font-medium">Order updates and reminders</span>
-              <span className="text-muted">You can still follow orders here.</span>
-            </span>
-          </label>
-          <label className="flex min-h-11 items-start gap-3">
-            <input
-              type="checkbox"
-              checked={choices.promotions}
-              onChange={(e) => change({ ...choices, promotions: e.target.checked })}
-              className="mt-1 h-5 w-5 shrink-0"
-            />
-            <span>
-              <span className="block font-medium">Offers and news</span>
-              <span className="text-muted">Now and then, never too often.</span>
-            </span>
-          </label>
+          <Checkbox
+            checked={choices.service}
+            onChange={(service) => change({ ...choices, service })}
+            label="Order updates and reminders"
+            description="You can still follow orders here."
+          />
+          <Checkbox
+            checked={choices.promotions}
+            onChange={(promotions) => change({ ...choices, promotions })}
+            label="Offers and news"
+            description="Now and then, never too often."
+          />
         </div>
       )}
       <ErrorText>{error}</ErrorText>

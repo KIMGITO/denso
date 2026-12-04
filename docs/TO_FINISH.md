@@ -6,6 +6,15 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Website: cart decimals, no spin arrows/scroll bars, regular-order dropdowns, coloured order cards (2026-12-04)
+
+Cart amount box takes 0.6 etc. (`QtyBox` in CartPage). Number-box arrows and scroll bars hidden site-wide (theme.css). Regular-order Product and "How will you receive it?" use `Dropdown`, not `<select>`. Orders list: more space, coloured left edge and tint per status (`STATUS_CARD` in ui.tsx). Website `tsc` passes. Not committed, not live.
+
+1. Run `cd website && npm run dev`. In the cart type 0.6; it should stay. Number boxes have no arrows, pages scroll with no bar.
+2. Open Account → Regular orders → new order: Product and receive choices open the website dropdown list.
+3. Open Account → Orders: each card has its status colour on the left (amber waiting, red failed, green paid, blue preparing, indigo on the way, violet ready, grey done/cancelled).
+4. Commit and deploy the website.
+
 ## Website: Google always on, sign-in sheet, account-load fix, 2-step sign-up, message bubbles (2026-12-04)
 
 Google button no longer waits on a provider check and sits below every form (sign in, sign up, forgot, phone). Anything needing an account opens a bottom sheet with Google first (`askToSignIn`; checkout and idea votes use it). The "couldn't open your account" error for signed-in people came from parallel account loads on each auth event; loads now run one at a time, retry twice, and token refreshes don't reload. Sign-up is 2 steps (email + password, then name + phone) with show-password. Messages grouped by sender and day, times shown once per group, Enter sends on desktop. Website `tsc` and build pass. Not committed, not live.

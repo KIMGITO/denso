@@ -133,10 +133,10 @@ function SearchBox({ onSearch, autoFocus, withCategories = false, className = ''
       <form
         role="search"
         onSubmit={handleSubmit}
-        className="flex h-11 w-full overflow-hidden rounded-md border border-line bg-white focus-within:border-ember"
+        className="flex h-11 w-full rounded-md border border-line bg-white focus-within:border-ember"
       >
         {withCategories && categories.length > 1 && (
-          <div className="hidden shrink-0 border-r border-line lg:block">
+          <div className="hidden shrink-0 rounded-l-md border-r border-line lg:block">
             <Dropdown
               label="Category"
               value={category}
@@ -174,7 +174,7 @@ function SearchBox({ onSearch, autoFocus, withCategories = false, className = ''
         <button
           type="submit"
           aria-label="Search"
-          className="hidden shrink-0 items-center gap-2 bg-ember px-5 text-sm font-medium text-white transition hover:bg-brand-deep md:flex"
+          className="hidden shrink-0 items-center gap-2 rounded-r-[5px] bg-ember px-5 text-sm font-medium text-white transition hover:bg-brand-deep md:flex"
         >
           <Search size={16} aria-hidden /> Search
         </button>
@@ -425,6 +425,15 @@ function CategoriesDrawer() {
               <span className="text-sm text-muted">{products.length}</span>
             </a>
           </li>
+          <li className="eyebrow px-2 pb-1 pt-4">Company</li>
+          {COMPANY_LINKS.map((link) => (
+            <li key={link.href}>
+              <a href={link.href} onClick={close} className="flex min-h-12 items-center gap-3 rounded-md px-2 hover:bg-shell hover:text-ember">
+                <span className="flex-1">{link.label}</span>
+                <ChevronRight size={17} className="text-muted" aria-hidden />
+              </a>
+            </li>
+          ))}
           {offers > 0 && (
             <li>
               <a href="/shop?offers=1" onClick={close} className="flex min-h-14 items-center gap-3 rounded-md px-2 font-medium hover:bg-shell hover:text-ember">

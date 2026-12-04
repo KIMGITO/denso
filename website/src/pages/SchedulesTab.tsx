@@ -7,6 +7,7 @@ import { CalendarClock, Pencil, Plus, Undo2 } from 'lucide-react';
 import { fetchRegularOrders, friendlyError, requestRegularOrder, withdrawRegularOrderRequest, RegularDay, RegularOrder } from '../api';
 import { useAuth, useStorefront } from '../store';
 import { formatLocation } from '../customerProfile';
+import { Dropdown } from '../Dropdown';
 import { cardClass, ErrorText, fieldClass, formatPrice, Loading, primaryButton, qtyNumber, secondaryButton } from '../ui';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -75,13 +76,17 @@ function OrderForm({ initial, unitOf, onDone }: { initial: Draft; unitOf: (id: s
   return (
     <form onSubmit={handleSubmit} className={`${cardClass} space-y-5 p-5`}>
       {isNew ? (
-        <label className="block font-semibold">
+        <div className="font-semibold">
           Product
-          <select value={draft.productId} onChange={(e) => setDraft({ ...draft, productId: e.target.value })} className={fieldClass} required>
-            <option value="">Choose a product</option>
-            {products.map((p) => <option key={p.id} value={p.id}>{p.name} ({formatPrice(business.currency, p.price)} / {p.unit})</option>)}
-          </select>
-        </label>
+          <Dropdown
+            label="Choose a product"
+            value={draft.productId}
+            onChange={(productId) => setDraft({ ...draft, productId })}
+            options={products.map((p) => ({ value: p.id, label: `${p.name} (${formatPrice(business.currency, p.price)} / ${p.unit})` }))}
+            className="mt-1.5"
+            buttonClassName="field mt-0 h-12 px-3 normal-case"
+          />
+        </div>
       ) : (
         <p className="font-semibold">{product?.name ?? 'Your order'}</p>
       )}
@@ -106,13 +111,17 @@ function OrderForm({ initial, unitOf, onDone }: { initial: Draft; unitOf: (id: s
         <p className="mt-2 text-sm text-muted">{weekText(amounts, unitOf(draft.productId))}</p>
       </fieldset>
 
-      <label className="block font-semibold">
+      <div className="font-semibold">
         How will you receive it?
-        <select value={draft.fulfilment} onChange={(e) => setDraft({ ...draft, fulfilment: e.target.value as Draft['fulfilment'] })} className={fieldClass}>
-          {settings.deliveryEnabled && <option value="delivery">Delivery</option>}
-          <option value="pickup">Pickup</option>
-        </select>
-      </label>
+        <Dropdown
+          label="How will you receive it?"
+          value={draft.fulfilment}
+          onChange={(v) => setDraft({ ...draft, fulfilment: v as Draft['fulfilment'] })}
+          options={[...(settings.deliveryEnabled ? [{ value: 'delivery', label: 'Delivery' }] : []), { value: 'pickup', label: 'Pickup' }]}
+          className="mt-1.5"
+          buttonClassName="field mt-0 h-12 px-3 normal-case"
+        />
+      </div>
       {draft.fulfilment === 'delivery' && (
         <label className="block font-semibold">
           Delivery location
