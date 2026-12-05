@@ -58,6 +58,13 @@ let squashed = new Set();
 try {
   squashed = new Set(readFileSync(join(ARCHIVE, 'SQUASH'), 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')));
 } catch { /* no merge declared */ }
+// Owner-approved withdrawals: files that were on the base but never applied to any database (live or
+// test). One file name per line in supabase/migrations_withdrawn.txt, with the reason as a # line.
+// Only a deletion of a listed file is accepted; every other deletion still stops here.
+let withdrawn = new Set();
+try {
+  withdrawn = new Set(readFileSync('supabase/migrations_withdrawn.txt', 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')));
+} catch { /* none withdrawn */ }
 let archived = new Set();
 try { archived = new Set(readdirSync(ARCHIVE)); } catch { /* no archive */ }
 
@@ -66,6 +73,10 @@ for (const f of baseFiles.keys()) {
   if (files.includes(f)) continue;
   if (squashed.size && archived.has(f)) {
     warnings.push(`${f}: merged into ${[...squashed].join(', ')} (kept in ${ARCHIVE}). Reset live onto the merged files.`);
+    continue;
+  }
+  if (withdrawn.has(f)) {
+    warnings.push(`${f}: withdrawn (listed in supabase/migrations_withdrawn.txt, never applied anywhere).`);
     continue;
   }
   errors.push(`${f}: deleted, but it is on ${base} and may be on live. Undo it in a new migration instead.`);
