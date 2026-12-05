@@ -1,3 +1,4 @@
+import { footerProblem } from "../components/website/FooterEditor";
 import { withBanner, withCards } from "../components/website/LookChoices";
 import { cleanAdCard } from "../../website/src/adCards";
 import { footerColumns, footerTheme } from "../../website/src/footerLook";
@@ -162,5 +163,17 @@ export function runLookChoicesTests(run: Run) {
     eq([card.picture, card.textPlace], ["top", "bottom"], "poster choices kept");
     const strip = cleanAdCard({ kind: "strip", title: "T", picture: "top" }, () => "id");
     eq("picture" in strip, false, "strips carry none");
+  });
+}
+
+export function runFooterEditorTests(run: Run) {
+  run("footer editor: a bad link blocks saving, the original footer is fine", () => {
+    eq(footerProblem(ORIGINAL_LOOK.footer), null, "original");
+    const bad = { ...ORIGINAL_LOOK.footer, columns: [{ source: "own" as const, links: [{ label: "x", href: "http://x.com" }] }] };
+    eq(footerProblem(bad), "A link needs a name and an address starting with / or https://", "http link");
+    const unnamed = { ...ORIGINAL_LOOK.footer, columns: [{ source: "own" as const, links: [{ label: " ", href: "/a" }] }] };
+    eq(footerProblem(unnamed) !== null, true, "no name");
+    const good = { ...ORIGINAL_LOOK.footer, columns: [{ source: "own" as const, links: [{ label: "About", href: "/about" }] }] };
+    eq(footerProblem(good), null, "good link");
   });
 }

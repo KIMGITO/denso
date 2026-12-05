@@ -100,7 +100,7 @@ function pick<T extends string>(raw: unknown, options: { value: T }[], fallback:
 /** Same rule as the database (fn_valid_link): a page on this site, or a secure web address. */
 const PAGE_LINK = /^\/([A-Za-z0-9_~%+=&?.#-][A-Za-z0-9/_~%+=&?.#-]*)?$/;
 const SECURE_LINK = /^https:\/\/[A-Za-z0-9.-]+(\/[^\s<>"']*)?$/;
-function safeFooterHref(raw: unknown): string | null {
+export function safeFooterHref(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   const href = raw.trim();
   return href.length <= LOOK_LIMITS.href && (PAGE_LINK.test(href) || SECURE_LINK.test(href)) ? href : null;
