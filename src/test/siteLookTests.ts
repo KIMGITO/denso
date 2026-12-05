@@ -1,3 +1,4 @@
+import { footerColumns, footerTheme } from "../../website/src/footerLook";
 import { readFileSync } from "fs";
 import { posterButton, posterFrame, posterParts } from "../../website/src/pages/adLook";
 // Website looks: shared options, starting styles and the make-safe function (docs/superpowers/specs/2026-12-05-website-looks-design.md).
@@ -105,5 +106,29 @@ export function runAdLookTests(run: Run) {
     const src = readFileSync("website/src/pages/HomePage.tsx", "utf8");
     const poster = src.slice(src.indexOf("function AdPoster"), src.indexOf("function AdStrip"));
     eq(poster.includes("aspect-["), false, "height only from posterFrame");
+  });
+}
+
+export function runFooterLookTests(run: Run) {
+  const builtIn = {
+    shop: { title: "Shop", links: [{ label: "All", href: "/shop" }] },
+    care: { title: "Customer care", links: [{ label: "Help", href: "/help" }] },
+    account: { title: "My account", links: [{ label: "Me", href: "/account" }] },
+    company: { title: "Company", links: [{ label: "About", href: "/about" }] },
+  };
+  run("footer look: columns hidden, own, renamed", () => {
+    const hidden = ORIGINAL_LOOK.footer.columns.map((c) => ({ ...c, hidden: true }));
+    eq(footerColumns({ columns: hidden }, builtIn), [], "all hidden");
+    eq(footerColumns({ columns: [{ source: "own", title: "Mine", links: [{ label: "A", href: "/a" }] }] }, builtIn), [{ title: "Mine", links: [{ label: "A", href: "/a" }] }], "own");
+    eq(footerColumns({ columns: [{ source: "care", title: "Help" }] }, builtIn)[0].title, "Help", "renamed");
+    eq(footerColumns(ORIGINAL_LOOK.footer, builtIn).map((c) => c.title), ["Shop", "Customer care", "My account", "Company"], "original");
+    eq(footerTheme({ background: "dark" }).band, "bg-hero text-white", "dark band is today's");
+  });
+  run("footer look: the bottom bar never reads the look", () => {
+    const src = readFileSync("website/src/Layout.tsx", "utf8");
+    const bar = src.slice(src.indexOf("{/* bottom bar: fixed */}"), src.indexOf("{/* end bottom bar */}"));
+    eq(bar.includes("Powered by"), true, "has Powered by");
+    eq(bar.includes("Terms") || bar.includes("LEGAL_LINKS"), true, "has legal links");
+    eq(/look/i.test(bar), false, "no look in the bar");
   });
 }
