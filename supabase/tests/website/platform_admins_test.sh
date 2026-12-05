@@ -1,5 +1,5 @@
 #!/bin/bash
-# 20261231004: platform admins add and remove each other, invites wait for a confirmed sign-in,
+# 20261231008: platform admins add and remove each other, invites wait for a confirmed sign-in,
 # the last admin stays, and an admin saves their own profile with no business open.
 # Made-up .test names only. Local test build, never live.
 #   C=supabase_db_isms-seedtest bash supabase/tests/promotions/rebuild.sh
