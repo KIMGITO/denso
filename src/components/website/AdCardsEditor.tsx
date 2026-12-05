@@ -8,11 +8,19 @@ import SearchableDropdown from '../SearchableDropdown';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, ArrowUp, Eye, EyeOff, ImagePlus, Megaphone, Plus, Save, Tag, Trash2, X } from 'lucide-react';
 import UnifiedUploader from '../shared/UnifiedUploader';
+import { Field, TextInput } from '../shared/Input';
+import { Segmented } from '../shared/Choice';
+import { CardStyleCard, withCards } from './LookChoices';
+import { posterButton, posterFrame, posterParts } from '../../../website/src/pages/adLook';
+import type { CardLook, SiteLook } from '../../../website/src/siteLook';
 import type { Industry } from '../../../website/src/engine/brand';
 import OwnProductPictures, { useOwnProductPictures } from './OwnProductPictures';
 import type { ShopPicture } from '../../../website/src/shopPictures';
 import {
   AD_LIMITS,
+  AD_PICTURES,
+  AD_TEXT_PLACES,
+  adLayout,
   AD_TONE_ORDER,
   AD_TONES,
   AdCard,
@@ -22,8 +30,6 @@ import {
   visibleAdCards,
 } from '../../../website/src/adCards';
 
-const inputClass =
-  'w-full rounded-lg border border-app-border bg-app-bg px-3 py-2 text-sm text-app-text outline-none focus:border-brand-500';
 const primaryClass =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-brand-600 disabled:opacity-50';
 const secondaryClass =
@@ -48,7 +54,7 @@ const newId = () => `ad-${Date.now().toString(36)}${Math.random().toString(36).s
 const copyDefaults = (pictures: readonly ShopPicture[], industry?: Industry) => visibleAdCards([], pictures, industry).map((c) => ({ ...c }));
 
 /** A small copy of the card as the website draws it, in the website's colours and font. */
-function CardPreview({ card }: { card: AdCard }) {
+function CardPreview({ card, look }: { card: AdCard; look: CardLook }) {
   const tone = AD_TONES[card.tone ?? (card.kind === 'strip' ? 'ember' : 'cream')];
   const font = 'Poppins, ui-sans-serif, system-ui, sans-serif';
   if (card.kind === 'strip') {
@@ -63,17 +69,17 @@ function CardPreview({ card }: { card: AdCard }) {
       </div>
     );
   }
+  const parts = posterParts(adLayout(card));
+  const link = look.button === 'link';
   return (
-    <div className="relative mx-auto flex aspect-[4/3] w-full max-w-xs overflow-hidden rounded-xl" style={{ background: tone.bg, color: tone.text, fontFamily: font, opacity: card.hidden ? 0.5 : 1 }}>
-      {card.image && (
-        <img src={card.image} alt="" className="absolute bottom-0 right-0 h-[78%] w-[52%]" style={{ objectFit: 'contain', objectPosition: 'bottom', filter: 'drop-shadow(0 10px 12px rgba(35,22,14,0.25))' }} />
-      )}
-      <div className="relative flex w-[62%] flex-col p-4">
+    <div className={`${posterFrame(look)} mx-auto w-full max-w-xs`} style={{ background: tone.bg, color: tone.text, fontFamily: font, opacity: card.hidden ? 0.5 : 1 }}>
+      {card.image && <img src={card.image} alt="" className={parts.image} />}
+      <div className={parts.text} style={parts.box ? { background: `${tone.bg}e6` } : undefined}>
         {card.kicker && <span className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: tone.kicker }}>{card.kicker}</span>}
         <span className="mt-1 text-lg font-semibold leading-tight">{card.title || 'Your headline'}</span>
         {card.body && <span className="mt-1 text-xs" style={{ opacity: 0.8 }}>{card.body}</span>}
         {card.ctaLabel && (
-          <span className="mt-auto inline-flex w-fit items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold" style={{ background: tone.button, color: tone.buttonText }}>
+          <span className={`${posterButton(look.button)} ${parts.buttonGap}`} style={link ? { color: tone.text } : { background: tone.button, color: tone.buttonText }}>
             {card.ctaLabel} <ArrowRight size={12} />
           </span>
         )}
@@ -82,8 +88,9 @@ function CardPreview({ card }: { card: AdCard }) {
   );
 }
 
-function CardEditor({ card, index, total, onChange, onMove, onRemove }: {
+function CardEditor({ card, look, index, total, onChange, onMove, onRemove }: {
   card: AdCard;
+  look: CardLook;
   index: number;
   total: number;
   onChange: (next: AdCard) => void;
@@ -152,12 +159,12 @@ function CardEditor({ card, index, total, onChange, onMove, onRemove }: {
         </div>
       </div>
 
-      <CardPreview card={card} />
+      <CardPreview card={card} look={look} />
 
       <div>
         <p className="text-sm font-medium text-app-text">Colour</p>
         <div
-          className="mt-1.5 flex flex-wrap gap-2"
+          className="mt-1.5 grid grid-cols-3 gap-2 sm:grid-cols-6"
           role="radiogroup"
           aria-label="Card colour"
         >
@@ -173,7 +180,7 @@ function CardEditor({ card, index, total, onChange, onMove, onRemove }: {
                 role="radio"
                 aria-checked={selected}
                 onClick={() => set({ tone: name })}
-                className={`inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-xs font-semibold ${
+                className={`inline-flex h-9 w-full items-center justify-center gap-2 rounded-full border px-3 text-xs font-semibold ${
                   selected
                     ? 'border-brand-500 ring-2 ring-brand-500/40'
                     : 'border-app-border'
@@ -187,85 +194,42 @@ function CardEditor({ card, index, total, onChange, onMove, onRemove }: {
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block text-sm font-medium text-app-text">
-          Small line on top{' '}
-          <span className="font-normal text-app-text-muted">(optional)</span>
-          <input
-            value={card.kicker ?? ''}
-            maxLength={AD_LIMITS.kicker}
-            onChange={(e) => set({ kicker: e.target.value })}
-            placeholder="This week only"
-            className={`${inputClass} mt-1`}
-          />
-        </label>
-        <label className="block text-sm font-medium text-app-text">
-          Headline
-          <input
-            value={card.title}
-            maxLength={AD_LIMITS.title}
-            onChange={(e) => set({ title: e.target.value })}
-            placeholder="20% off snacks"
-            className={`${inputClass} mt-1`}
-          />
-        </label>
+      <div className="grid items-start gap-3 sm:grid-cols-2">
+        <Field label="Small line on top" hint="Optional">
+          <TextInput value={card.kicker ?? ''} maxLength={AD_LIMITS.kicker} onChange={(e) => set({ kicker: e.target.value })} placeholder="This week only" />
+        </Field>
+        <Field label="Headline">
+          <TextInput value={card.title} maxLength={AD_LIMITS.title} onChange={(e) => set({ title: e.target.value })} placeholder="20% off snacks" />
+        </Field>
         {card.kind === 'poster' && (
-          <label className="block text-sm font-medium text-app-text sm:col-span-2">
-            Short line{' '}
-            <span className="font-normal text-app-text-muted">(optional)</span>
-            <input
-              value={card.body ?? ''}
-              maxLength={AD_LIMITS.body}
-              onChange={(e) => set({ body: e.target.value })}
-              placeholder="All flavours, while stocks last."
-              className={`${inputClass} mt-1`}
-            />
-          </label>
+          <Field label="Short line" hint="Optional" className="sm:col-span-2">
+            <TextInput value={card.body ?? ''} maxLength={AD_LIMITS.body} onChange={(e) => set({ body: e.target.value })} placeholder="All flavours, while stocks last." />
+          </Field>
         )}
-        <label className="block text-sm font-medium text-app-text">
-          Button text{' '}
-          <span className="font-normal text-app-text-muted">
-            (empty: no button)
-          </span>
-          <input
-            value={card.ctaLabel ?? ''}
-            maxLength={AD_LIMITS.ctaLabel}
-            onChange={(e) => set({ ctaLabel: e.target.value })}
-            placeholder="Shop now"
-            className={`${inputClass} mt-1`}
+        <Field label="Button text" hint="Leave empty for no button">
+          <TextInput value={card.ctaLabel ?? ''} maxLength={AD_LIMITS.ctaLabel} onChange={(e) => set({ ctaLabel: e.target.value })} placeholder="Shop now" />
+        </Field>
+        <Field label="Card opens" group>
+          <SearchableDropdown
+            items={[
+              ...LINK_CHOICES.map((c) => ({ id: c.href, label: c.label })),
+              { id: 'other', label: 'Other page or web address…' },
+            ]}
+            selectedValue={customLink ? 'other' : card.href || '/shop'}
+            onChange={(v) => {
+              if (v === 'other') setCustomLink(true);
+              else {
+                setCustomLink(false);
+                set({ href: v });
+              }
+            }}
+            placeholder="Choose a page"
           />
-        </label>
-        <label className="block text-sm font-medium text-app-text">
-          Card opens
-          <div className="mt-1">
-            <SearchableDropdown
-              items={[
-                ...LINK_CHOICES.map((c) => ({ id: c.href, label: c.label })),
-                { id: 'other', label: 'Other page or web address…' },
-              ]}
-              selectedValue={customLink ? 'other' : card.href || '/shop'}
-              onChange={(v) => {
-                if (v === 'other') setCustomLink(true);
-                else {
-                  setCustomLink(false);
-                  set({ href: v });
-                }
-              }}
-              placeholder="Choose a page"
-            />
-          </div>
-        </label>
+        </Field>
         {customLink && (
-          <label className="block text-sm font-medium text-app-text sm:col-span-2">
-            Link
-            <input
-              value={card.href ?? ''}
-              maxLength={AD_LIMITS.href}
-              onChange={(e) => set({ href: e.target.value })}
-              placeholder="/shop?category=Snacks or https://wa.me/2547…"
-              className={`${inputClass} mt-1`}
-            />
-          </label>
+          <Field label="Link" className="sm:col-span-2">
+            <TextInput value={card.href ?? ''} maxLength={AD_LIMITS.href} onChange={(e) => set({ href: e.target.value })} placeholder="/shop?category=Snacks or https://wa.me/2547…" />
+          </Field>
         )}
       </div>
 
@@ -325,6 +289,14 @@ function CardEditor({ card, index, total, onChange, onMove, onRemove }: {
               }}
             />
           )}
+          <div className="mt-3 grid items-start gap-3 sm:grid-cols-2">
+            <Field label="Picture place" hint={card.image ? undefined : 'Add a picture to choose where it sits.'} group>
+              <Segmented ariaLabel="Picture place" size="sm" value={adLayout(card).picture} onChange={(v) => set({ picture: v })} options={AD_PICTURES.map((p) => ({ id: p.value, label: p.label, disabled: !card.image }))} />
+            </Field>
+            <Field label="Words sit" group>
+              <Segmented ariaLabel="Where the words sit" size="sm" value={adLayout(card).textPlace} onChange={(v) => set({ textPlace: v })} options={AD_TEXT_PLACES.map((p) => ({ id: p.value, label: p.label }))} />
+            </Field>
+          </div>
         </div>
       )}
     </section>
@@ -332,8 +304,11 @@ function CardEditor({ card, index, total, onChange, onMove, onRemove }: {
 }
 
 /** The advert cards in the website draft. Save puts them in the draft; visitors see them after Publish. */
-export default function AdCardsEditor({ saved, industry, onSave }: {
+export default function AdCardsEditor({ saved, industry, onSave, look, onLook }: {
   saved: AdCard[];
+  /** The site look (the card part is edited here). */
+  look: SiteLook;
+  onLook: (next: SiteLook) => Promise<boolean>;
   industry?: Industry;
   onSave: (next: AdCard[]) => Promise<boolean>;
 }) {
@@ -341,6 +316,11 @@ export default function AdCardsEditor({ saved, industry, onSave }: {
   const [usingBuiltIn, setUsingBuiltIn] = useState(false);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState('');
+  const [style, setStyle] = useState<CardLook>(look.cards);
+  const [savingLook, setSavingLook] = useState(false);
+  const savedStyle = JSON.stringify(look.cards);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => setStyle(look.cards), [savedStyle]);
   const pictures = useOwnProductPictures();
   // Edits in progress are kept when the product photos arrive.
   const touched = useRef(false);
@@ -418,9 +398,21 @@ export default function AdCardsEditor({ saved, industry, onSave }: {
         </div>
       </section>
 
+      <CardStyleCard
+        value={style}
+        onChange={setStyle}
+        dirty={JSON.stringify(style) !== JSON.stringify(look.cards)}
+        saving={savingLook}
+        onSave={async () => {
+          setSavingLook(true);
+          try { await onLook(withCards(look, style)); } finally { setSavingLook(false); }
+        }}
+      />
+
       <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
         {cards.map((card, index) => (
           <CardEditor
+            look={style}
             key={card.id || index}
             card={card}
             index={index}

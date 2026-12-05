@@ -52,6 +52,8 @@ import {
 import { Dropdown } from './Dropdown';
 import { Avatar, formatPrice, perUnit, ProductImage } from './ui';
 import { categoryPath } from './paths';
+import { COLUMN_GRID, footerColumns, footerTheme, type FooterTheme } from './footerLook';
+import { useSiteLook } from './pages/useLook';
 
 const iconButton =
   'relative grid size-11 place-items-center rounded-full text-ink transition hover:bg-sand';
@@ -1450,17 +1452,22 @@ function StorageNotice() {
 function FooterLinks({
   title,
   links,
+  theme,
+  plain = false,
 }: {
   title: string;
   links: { href: string; label: string }[];
+  theme: FooterTheme;
+  /** Always open (the centred footer); otherwise it folds up on phones. */
+  plain?: boolean;
 }) {
   const list = (
-    <ul className="space-y-1 pb-4 lg:mt-4 lg:pb-0">
+    <ul className={`space-y-1 ${plain ? 'pb-2' : 'pb-4 lg:mt-4 lg:pb-0'}`}>
       {links.map((link) => (
         <li key={link.href}>
           <a
             href={link.href}
-            className="inline-block py-1 text-sm capitalize text-white/70 transition hover:text-white"
+            className={`inline-block py-1 text-sm capitalize ${theme.muted} transition ${theme.hover}`}
           >
             {link.label}
           </a>
@@ -1468,29 +1475,37 @@ function FooterLinks({
       ))}
     </ul>
   );
+  if (plain) {
+    return (
+      <nav aria-label={title}>
+        <h3 className={`text-sm font-semibold ${theme.strong}`}>{title}</h3>
+        {list}
+      </nav>
+    );
+  }
   return (
     <nav aria-label={title}>
       {/* Folds up on phones so the footer stays short; always open on wide screens. */}
-      <details className="accordion border-b border-white/15 lg:hidden">
-        <summary className="flex min-h-12 items-center justify-between py-2 text-sm font-medium text-white">
+      <details className={`accordion border-b ${theme.divider} lg:hidden`}>
+        <summary className={`flex min-h-12 items-center justify-between py-2 text-sm font-medium ${theme.strong}`}>
           {title}{' '}
           <ChevronDown
             size={17}
-            className="accordion-icon text-white/60"
+            className={`accordion-icon ${theme.icon}`}
             aria-hidden
           />
         </summary>
         {list}
       </details>
       <div className="hidden lg:block">
-        <h3 className="text-sm font-semibold text-white">{title}</h3>
+        <h3 className={`text-sm font-semibold ${theme.strong}`}>{title}</h3>
         {list}
       </div>
     </nav>
   );
 }
 
-function FooterRating() {
+function FooterRating({ theme }: { theme: FooterTheme }) {
   const { reviews = [] } = useStorefront();
   const count = reviews.length;
   const average = count
@@ -1499,7 +1514,7 @@ function FooterRating() {
   return (
     <a
       href="/reviews"
-      className="inline-flex items-center gap-2 text-sm text-white/70 hover:text-white"
+      className={`inline-flex items-center gap-2 text-sm ${theme.muted} ${theme.hover}`}
     >
       <span className="flex text-star" aria-hidden>
         {[1, 2, 3, 4, 5].map((n) => (
@@ -1513,7 +1528,7 @@ function FooterRating() {
       </span>
       {count ? (
         <span>
-          <strong className="font-medium text-white">
+          <strong className={`font-medium ${theme.strong}`}>
             {average.toFixed(1)}
           </strong>{' '}
           from {count} {count === 1 ? 'review' : 'reviews'}
@@ -1525,118 +1540,156 @@ function FooterRating() {
   );
 }
 
-/** The footer: a dark band with the shop and how to reach it, the link lists, then the legal line. */
+/** The footer: the shop and how to reach it, the link columns (chosen in the app), then the fixed bottom bar. */
 function Footer() {
   const site = useStorefront();
   const { business, settings } = site;
   const account = useAuth((s) => s.account);
   const categories = useCategories().slice(0, 5);
   const whatsapp = settings.whatsapp || business.contactPhone;
-  const contactLine = 'flex items-start gap-3 text-sm text-white/75';
+  const f = useSiteLook().footer;
+  const theme = footerTheme(f);
+  const centred = f.layout === 'centred';
+  const contactLine = `flex items-start gap-3 text-sm ${theme.text}`;
+  const columns = footerColumns(f, {
+    shop: {
+      title: 'Shop',
+      links: [
+        { href: '/shop', label: 'All products' },
+        ...categories.map((c) => ({ href: categoryPath(c), label: c })),
+        { href: '/saved', label: 'Saved items' },
+      ],
+    },
+    care: { title: 'Customer care', links: HELP_LINKS },
+    account: {
+      title: 'My account',
+      links: [
+        { href: '/account', label: account ? 'My account' : 'Sign in / Register' },
+        ...ACCOUNT_LINKS.slice(0, 4),
+      ],
+    },
+    company: { title: 'Company', links: COMPANY_LINKS },
+  });
+  const socials = f.social
+    ? Object.entries(site.brand?.socialLinks ?? {}).filter((e): e is [string, string] => typeof e[1] === 'string' && e[1].startsWith('https://'))
+    : [];
+  const hasContact = Boolean(
+    (f.contact.phone && business.contactPhone) || (f.contact.whatsapp && whatsapp) || (f.contact.email && business.contactEmail) ||
+    (f.contact.address && business.address) || (f.contact.hours && settings.openingHours),
+  );
+  const columnsClass = [
+    'grid',
+    COLUMN_GRID[Math.max(1, columns.length)],
+    centred ? 'lg:grid-cols-none lg:flex lg:flex-wrap lg:justify-center lg:gap-x-16' : 'lg:gap-8',
+    f.layout === 'light' ? 'lg:gap-0 lg:divide-x lg:divide-line [&>nav]:lg:px-6 [&>nav:first-child]:lg:pl-0' : '',
+  ].join(' ');
 
   return (
-    <footer className="mt-auto bg-hero text-white">
+    <footer className={`mt-auto ${theme.band}`}>
       <div className="site-gutter">
-        <div className="grid gap-10 py-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,3fr)] lg:gap-16 lg:py-16">
-          <div className="space-y-5">
-            <a href="/" className="inline-flex items-center gap-3">
-              <img
-                src={business.logoUrl || '/logo.png'}
-                alt=""
-                width="40"
-                height="40"
-                className="size-10 rounded-full bg-white object-cover"
-              />
-              <span className="text-xl font-semibold">{business.name}</span>
-            </a>
-            <p className="max-w-sm text-sm leading-relaxed text-white/70">
-              {business.description || 'Order online and pay with M-Pesa.'}
+        <div className={`grid gap-10 py-12 lg:py-16 ${centred || columns.length === 0 ? '' : 'lg:grid-cols-[minmax(0,1.3fr)_minmax(0,3fr)] lg:gap-16'}`}>
+          <div className={`space-y-5 ${centred ? 'mx-auto flex max-w-2xl flex-col items-center text-center' : ''}`}>
+            {f.layout === 'bigname' ? (
+              <a href="/" className="block text-5xl font-semibold leading-none sm:text-6xl lg:text-7xl">{business.name}</a>
+            ) : (
+              <a href="/" className="inline-flex items-center gap-3">
+                <img
+                  src={business.logoUrl || '/logo.png'}
+                  alt=""
+                  width="40"
+                  height="40"
+                  className="size-10 rounded-full bg-white object-cover"
+                />
+                <span className="text-xl font-semibold">{business.name}</span>
+              </a>
+            )}
+            <p className={`max-w-sm text-sm leading-relaxed ${theme.muted}`}>
+              {f.about || business.description || 'Order online and pay with M-Pesa.'}
             </p>
-            <ul className="space-y-2.5">
-              {business.contactPhone && (
-                <li>
-                  <a
-                    href={`tel:${business.contactPhone.replace(/\s/g, '')}`}
-                    className={`${contactLine} hover:text-white`}
-                  >
-                    <Phone size={16} className="mt-0.5 shrink-0" aria-hidden />{' '}
-                    {business.contactPhone}
-                  </a>
-                </li>
-              )}
-              {whatsapp && (
-                <li>
-                  <a
-                    href={whatsappLink(whatsapp)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`${contactLine} hover:text-white`}
-                  >
-                    <MessageCircle
-                      size={16}
-                      className="mt-0.5 shrink-0"
-                      aria-hidden
-                    />{' '}
-                    WhatsApp us
-                  </a>
-                </li>
-              )}
-              {business.contactEmail && (
-                <li>
-                  <a
-                    href={`mailto:${business.contactEmail}`}
-                    className={`${contactLine} hover:text-white`}
-                  >
-                    <Mail size={16} className="mt-0.5 shrink-0" aria-hidden />{' '}
-                    <span className="min-w-0 break-all">
-                      {business.contactEmail}
+            {hasContact && (
+              <ul className={centred ? 'flex flex-wrap justify-center gap-x-6 gap-y-2' : 'space-y-2.5'}>
+                {f.contact.phone && business.contactPhone && (
+                  <li>
+                    <a
+                      href={`tel:${business.contactPhone.replace(/\s/g, '')}`}
+                      className={`${contactLine} ${theme.hover}`}
+                    >
+                      <Phone size={16} className="mt-0.5 shrink-0" aria-hidden />{' '}
+                      {business.contactPhone}
+                    </a>
+                  </li>
+                )}
+                {f.contact.whatsapp && whatsapp && (
+                  <li>
+                    <a
+                      href={whatsappLink(whatsapp)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`${contactLine} ${theme.hover}`}
+                    >
+                      <MessageCircle
+                        size={16}
+                        className="mt-0.5 shrink-0"
+                        aria-hidden
+                      />{' '}
+                      WhatsApp us
+                    </a>
+                  </li>
+                )}
+                {f.contact.email && business.contactEmail && (
+                  <li>
+                    <a
+                      href={`mailto:${business.contactEmail}`}
+                      className={`${contactLine} ${theme.hover}`}
+                    >
+                      <Mail size={16} className="mt-0.5 shrink-0" aria-hidden />{' '}
+                      <span className="min-w-0 break-all">
+                        {business.contactEmail}
+                      </span>
+                    </a>
+                  </li>
+                )}
+                {f.contact.address && business.address && (
+                  <li className={contactLine}>
+                    <MapPin size={16} className="mt-0.5 shrink-0" aria-hidden />{' '}
+                    {business.address}
+                  </li>
+                )}
+                {f.contact.hours && settings.openingHours && (
+                  <li className={contactLine}>
+                    <Clock size={16} className="mt-0.5 shrink-0" aria-hidden />{' '}
+                    <span className="whitespace-pre-line">
+                      {settings.openingHours}
                     </span>
-                  </a>
-                </li>
-              )}
-              {business.address && (
-                <li className={contactLine}>
-                  <MapPin size={16} className="mt-0.5 shrink-0" aria-hidden />{' '}
-                  {business.address}
-                </li>
-              )}
-              {settings.openingHours && (
-                <li className={contactLine}>
-                  <Clock size={16} className="mt-0.5 shrink-0" aria-hidden />{' '}
-                  <span className="whitespace-pre-line">
-                    {settings.openingHours}
-                  </span>
-                </li>
-              )}
-            </ul>
-            <FooterRating />
+                  </li>
+                )}
+              </ul>
+            )}
+            {f.contact.rating && <FooterRating theme={theme} />}
+            {socials.length > 0 && (
+              <ul className="flex flex-wrap gap-x-4 gap-y-1">
+                {socials.map(([network, url]) => (
+                  <li key={network}>
+                    <a href={url} target="_blank" rel="noopener noreferrer" className={`inline-block py-1 text-sm capitalize ${theme.muted} ${theme.hover}`}>
+                      {network}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
-          <div className="grid lg:grid-cols-4 lg:gap-8">
-            <FooterLinks
-              title="Shop"
-              links={[
-                { href: '/shop', label: 'All products' },
-                ...categories.map((c) => ({ href: categoryPath(c), label: c })),
-                { href: '/saved', label: 'Saved items' },
-              ]}
-            />
-            <FooterLinks title="Customer care" links={HELP_LINKS} />
-            <FooterLinks
-              title="My account"
-              links={[
-                {
-                  href: '/account',
-                  label: account ? 'My account' : 'Sign in / Register',
-                },
-                ...ACCOUNT_LINKS.slice(0, 4),
-              ]}
-            />
-            <FooterLinks title="Company" links={COMPANY_LINKS} />
-          </div>
+          {columns.length > 0 && (
+            <div className={columnsClass}>
+              {columns.map((col) => (
+                <FooterLinks key={col.title + col.links[0]?.href} title={col.title} links={col.links} theme={theme} plain={centred} />
+              ))}
+            </div>
+          )}
         </div>
 
-        <div className="flex flex-col gap-4 border-t border-white/15 py-6 text-xs text-white/60 lg:flex-row lg:items-center lg:justify-between">
+        {/* bottom bar: fixed */}
+        <div className={`flex flex-col gap-4 border-t ${theme.divider} py-6 text-xs ${theme.faint} lg:flex-row lg:items-center lg:justify-between`}>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
             <span>
               © {new Date().getFullYear()} {business.name}
@@ -1645,7 +1698,7 @@ function Footer() {
               <a
                 key={link.href}
                 href={link.href}
-                className="py-1 hover:text-white"
+                className={`py-1 ${theme.hover}`}
               >
                 {link.label}
               </a>
@@ -1659,7 +1712,7 @@ function Footer() {
               href={site.site?.platformUrl || 'https://denso.co.ke'}
               target="_blank"
               rel="noopener"
-              className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-ink shadow-sm transition hover:bg-[var(--color-ember)] hover:text-[var(--color-on-ember)]"
+              className={`inline-flex items-center gap-1.5 rounded-full ${theme.pill} px-3.5 py-1.5 text-xs font-semibold shadow-sm transition hover:bg-[var(--color-ember)] hover:text-[var(--color-on-ember)]`}
             >
               Powered by{' '}
               <span className="font-bold">
@@ -1669,12 +1722,13 @@ function Footer() {
             <button
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
               aria-label="Back to top"
-              className="grid size-9 place-items-center rounded-full border border-white/25 hover:border-white"
+              className={`grid size-9 place-items-center rounded-full border ${theme.topButton}`}
             >
               <ArrowUp size={15} aria-hidden />
             </button>
           </div>
         </div>
+        {/* end bottom bar */}
       </div>
     </footer>
   );
