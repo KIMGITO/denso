@@ -6,6 +6,16 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## One website per company (Part B, 2026-12-05)
+
+A company now has one website address: its main branch's name and own domains. A branch's old address forwards to the company site with that branch picked (`?store=<key>`), only the main branch can hold an own domain (existing branch domains move to the main branch, not primary), the cart re-prices when the shopper switches branch and keeps items that branch doesn't sell under "Not at <branch>", points show per branch plus a total, and a saved delivery area can never belong to another branch. Migration `20261231001_company_website.sql`; tests `supabase/tests/website/company_website_test.sh`, plus `npm test`. Not tested in a browser, not live. Part C (per-company shopper logins) is still to build.
+
+1. Live SQL (read only): `SELECT b.name, d.hostname FROM website_domains d JOIN businesses b ON b.id = d.business_id WHERE NOT b.is_main;` Each row listed is an address that moves to the main branch. Note them down.
+2. Push the database change to test: `bash scripts/db-push.sh`, then `npm run ship`. Open an old branch address: the company site should open with that branch already picked.
+3. **You:** on Denso Test, put 2 items in the cart, switch branch from the picker, and check the prices and the "Not at ..." list; switch back and check they return. Open the Rewards tab and check the points per branch and the total.
+4. Check a branch's website card in the app: it says the branch is part of the company website and gives a copyable branch link.
+5. `npm run promote`, then `bash scripts/check-live-grants.sh`.
+
 ## Company and branch names, Own branch name add-on, several companies (2026-12-05)
 
 Every branch is now "company + place" (Kaykays Westlands); the database sets the name, and a name typed in the app can only be the place. The first branch is the main branch. A branch can carry another name (Zimmerman) only with the paid **Own branch name** add-on, per branch, Pro and Pro Plus; when it lapses the name goes back that night and the own name is kept. The Owner can rename the company twice a year (support any time). An owner can start another company (Business & branches > Start another company); one free trial per person. Existing data: each company's oldest branch becomes main, the company takes the main branch's name, and other branches keep their old name as their place (a branch called "Zimmerman" in company "Kaykays" shows as "Kaykays Zimmerman"). Migration `20261230001_company_branch_names.sql`; tests `supabase/tests/saas/branch_names_test.sh` (76 pass) plus plans, memberships, signup, console, home, website, company archive, tenants and shop access suites pass. `tsc` passes. Not tested in a browser, not live. Part B (website per company) and Part C (per-company shopper logins) are still to build: `docs/superpowers/specs/2026-12-05-companies-branches-website-design.md`.
