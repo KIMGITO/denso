@@ -45,3 +45,13 @@ export function partnerHost(hostname: string): string | null {
   if (clean.startsWith('www.') && isApexHost(clean.slice('www.'.length))) return clean.slice('www.'.length);
   return null;
 }
+
+/**
+ * A non-main branch lives inside the company's website (20261231001). Its link is the company
+ * address with the branch picked; null for the main branch (it is the address itself) or when the
+ * branch has no store key or the company has no address yet.
+ */
+export function branchLink(info: { is_main?: boolean; company_home?: string | null; store_key?: string | null }): string | null {
+  if (info.is_main !== false || !info.company_home || !info.store_key) return null;
+  return `https://${info.company_home}/?store=${info.store_key}`;
+}

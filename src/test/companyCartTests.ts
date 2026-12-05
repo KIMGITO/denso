@@ -1,5 +1,6 @@
 // Part B (2026-12-05): the cart follows the shopper between a company's branches.
 import { rehomeCart, splitCart } from "../../website/src/cartRules";
+import { branchLink } from "../utils/domains";
 import type { CartLine, Product } from "../../website/src/api";
 
 const p = (id: string, name: string, price: number, inStock = true) => ({ id, name, price, inStock }) as unknown as Product;
@@ -34,5 +35,12 @@ export function runCompanyCartTests(run: (name: string, fn: () => void) => void)
   run("Cart: a product sold out at the new branch counts as missing", () => {
     const C = [p("c-milk", "Milk 1L", 62, false)];
     eq(splitCart(rehomeCart(lines, A, C), C).ready.length, 0, "sold out is not ready");
+  });
+
+  run("Web address: a branch gets the company link with its store key; the main branch gets none", () => {
+    eq(branchLink({ is_main: false, company_home: "shop.acme.test", store_key: "acme-west" }), "https://shop.acme.test/?store=acme-west", "branch link");
+    eq(branchLink({ is_main: true, company_home: "shop.acme.test", store_key: "acme" }), null, "main has no branch link");
+    eq(branchLink({ is_main: false, company_home: null, store_key: "acme-west" }), null, "no company address yet");
+    eq(branchLink({ slug: null } as never), null, "older database: no keys");
   });
 }

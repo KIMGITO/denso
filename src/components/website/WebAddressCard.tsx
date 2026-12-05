@@ -13,7 +13,7 @@ import { getSupabase } from '../../services/supabaseClient';
 import { SupabaseService } from '../../services/supabaseService';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { toUserMessage } from '../../utils/userError';
-import { isApexHost, partnerHost } from '../../utils/domains';
+import { branchLink, isApexHost, partnerHost } from '../../utils/domains';
 import { TextInput } from '../shared/Input';
 
 interface DnsRecord {
@@ -48,6 +48,10 @@ export interface EmailDomainInfo {
 }
 
 export interface WebAddressInfo {
+  /** False for a branch of a company: the company's address belongs to its main branch. */
+  is_main?: boolean;
+  company_home?: string | null;
+  store_key?: string | null;
   slug: string | null;
   platform_domain: string | null;
   address: string | null;
@@ -262,6 +266,24 @@ export default function WebAddressCard({ businessId, reloadKey }: { businessId: 
   const typed = hostname.trim();
   const suggestion = domains.length ? null : partnerHost(typed);
   const freeIsHome = !!info.address && info.home === info.address;
+
+  if (info.is_main === false) {
+    const link = branchLink(info);
+    return (
+      <section className="rounded-xl border border-app-border bg-app-card p-4 space-y-3">
+        <h3 className="flex items-center gap-2 font-bold text-app-text"><Globe size={16} /> Web address</h3>
+        <p className="text-sm text-app-text">
+          This branch is part of your company's website{info.company_home ? <> at <span className="font-semibold break-all">{info.company_home}</span></> : null}. Shoppers pick it in the branch picker. Your own domains are set on the main branch.
+        </p>
+        {link && (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-app-border p-3 text-sm">
+            <span className="min-w-0 break-all font-mono text-xs">{link}</span>
+            <button type="button" onClick={() => copy(link)} className={`${buttonClass} ml-auto`}>Copy branch link</button>
+          </div>
+        )}
+      </section>
+    );
+  }
 
   return (
     <section className="rounded-xl border border-app-border bg-app-card p-4 space-y-3">
