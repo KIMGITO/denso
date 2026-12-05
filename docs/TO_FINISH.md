@@ -6,6 +6,77 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Company and branch names, Own branch name add-on, several companies (2026-12-05)
+
+Every branch is now "company + place" (Kaykays Westlands); the database sets the name, and a name typed in the app can only be the place. The first branch is the main branch. A branch can carry another name (Zimmerman) only with the paid **Own branch name** add-on, per branch, Pro and Pro Plus; when it lapses the name goes back that night and the own name is kept. The Owner can rename the company twice a year (support any time). An owner can start another company (Business & branches > Start another company); one free trial per person. Existing data: each company's oldest branch becomes main, the company takes the main branch's name, and other branches keep their old name as their place (a branch called "Zimmerman" in company "Kaykays" shows as "Kaykays Zimmerman"). Migration `20261230001_company_branch_names.sql`; tests `supabase/tests/saas/branch_names_test.sh` (76 pass) plus plans, memberships, signup, console, home, website, company archive, tenants and shop access suites pass. `tsc` passes. Not tested in a browser, not live. Part B (website per company) and Part C (per-company shopper logins) are still to build: `docs/superpowers/specs/2026-12-05-companies-branches-website-design.md`.
+
+1. Before shipping, on live in the SQL editor, list branches whose name will change: `select b.name, t.name as company from businesses b join tenants t on t.id = b.tenant_id where b.deleted_at is null and b.name <> t.name and lower(b.name) not like lower(t.name) || ' %';` Each row will show as company + old name.
+2. Ship to test: `npm run ship` with a `feat:` message (carries the migration to the test DB).
+3. **You:** on Denso Test as Owner, Business & branches: the Company card shows the company name; Rename it, and every branch takes the new name; a third rename in a year is refused with a date.
+4. **You:** add a branch: the box shows the company name in front and asks only for the place; the new branch is named company + place.
+5. **You:** in the Console, set a monthly price for "Own branch name" (Plans > modules). Then as Owner, Add modules > Own branch name > Request for one branch; in the Console record the payment and approve; type a different name for that branch and save: it keeps it.
+6. **You:** Business & branches > Start another company: the plan chooser opens (no trial if you already used one); after the request is approved, the same button starts the company.
+7. **You:** `npm run promote`, type `live`, then `bash scripts/check-live-grants.sh` (new tables tenant_branch_addons and tenant_name_changes need SELECT for authenticated).
+8. A day later: `select jobname, schedule from cron.job where jobname = 'branch-names-refresh';` shows `10 0 * * *`.
+
+## Log ingestion nearly used up: fewer background requests and cron runs (2026-12-05)
+
+Supabase warned that log ingestion was almost used up. On live: about 10,000 API requests a day, nearly all from timers in an app left open (health check 30 s, ringing alerts 30 s, online-store strip 60 s x2 queries, support status 60 s, clock bar 60 s: ~12,000 a day per open device). On top of that, pg_cron logs every run (~6,700 runs a day, five jobs every minute), and the Sales screen re-read 1,000 audit rows on every list refresh (158,000 times since 5 Nov). Changes: timers pause while the app is hidden (`src/utils/visiblePoll.ts`) and back-off where Realtime already covers it (health 5 min, ringing 2 min, online-store 2 min, support 5 min, clock bar 5 min); Sales reads sale edits on load, new sale or refund only; migration `20261230002_quieter_cron.sql` moves expire-order-holds, email-drain, escalate-unaccepted-alerts and auto-clock-out to every 5 minutes. `tsc` passes. Not committed, not live. Still open (not done): Realtime publishes 52 tables while the app listens to ~19, and channels get random names so each remount re-subscribes (2 million change-feed reads, ~5.5 h database time).
+
+1. **You:** in Supabase, Logs & Analytics > Logs Explorer, run each source's count for the last 24 h to see which one fills the logs, e.g. `select count(*) from edge_logs where timestamp > timestamp_sub(current_timestamp(), interval 24 hour)`, then the same for `postgres_logs`, `realtime_logs`, `auth_logs`, `function_logs`. Send the numbers so the biggest one is fixed first.
+2. Ship to test: `npm run ship` with a `fix:` message (carries the migration to the test DB).
+3. On the test DB: `select jobname, schedule from cron.job order by 1;` The four jobs show `*/5 * * * *`; process-schedule-reminders and platform-pending-actions still `* * * * *`.
+4. **You:** on Denso Test, open Sales, make a sale, then refund it: the sale shows its edit history. Leave the app minimised 10 minutes, bring it back: ringing alerts, clock bar and online-store strip refresh at once.
+5. **You:** `npm run promote`, type `live`, then `bash scripts/check-live-grants.sh`.
+6. A day later, in the SQL editor: `select count(*) from cron.job_run_details where start_time > now() - interval '1 day';` should be about 2,000 (was about 6,700), and the log ingestion figure on the Usage page should be climbing more slowly.
+
+## Easier navigation: bottom bar, More page tabs, folding sidebar (2026-12-05)
+
+Owner, Admin, Administrator and Manager phone bar is now Home, Books (Finance & Accounting), Customers, Inventory, More (Sales and Payments & Expenses moved into More). The More page has a sideways strip of group tabs (only groups the person can open; search still covers every group). The desktop sidebar's groups fold, the open screen's group unfolds itself, and a Recent row shows the last 4 screens (saved per device). New helpers in `src/utils/navGroups.ts`; design in `docs/superpowers/specs/2026-12-05-navigation-groups-design.md`. App only, no database change. `npm test` 138 pass, `tsc` passes. Not tested in a browser, not committed, not live.
+
+1. Ship to test: `npm run ship` with a `feat:` message.
+2. **You:** on Denso Test as Owner, on a phone (or a narrow window): the bar shows Home, Finance, Customers, Inventory, More. Open More: a strip of group names sits under the search box; tapping one shows only that group's screens; typing in search lists matches from every group.
+3. **You:** on a wide window: click a group name in the side menu and it folds and unfolds; open a screen from search and its group opens; a "Recent" row appears at the top after you visit a few screens and survives a reload.
+4. **You:** sign in as a Manager without Finance access: the bar shows Home, Customers, Inventory, Payments, More (no empty slot).
+5. **You:** `npm run promote`, type `live`.
+
+## Website screens pinned bar, picture card, problem report colours (2026-12-05)
+
+Website workspace: status, Undo changes, Save to draft, Preview, Throw away and Publish sit in one bar pinned to the top while the screen scrolls (`SaveActions` in `src/features/website/ui.tsx`); the marketing campaign editor pins its status and Publish/Pause/End the same way. Pages > a picture: photo and controls now stack unless the card itself is wide enough (they were squeezed on laptops). Search engines: sharing picture stacks on phones with two equal buttons; Description uses the new shared `TextArea` (`src/components/shared/Input.tsx`). Report a problem: "How bad is it?" choices are coloured (red / amber / grey), "What went wrong?" is a multi-line box; reports show coloured severity and status pills. Console > Problems: severity tabs with counts, worst first, coloured edge, coloured status buttons. App only, no database change. `tsc` passes. Not tested in a browser, not committed, not live.
+
+1. Ship to test: `npm run ship` with a `fix:` message.
+2. **You:** on Denso Test (laptop), Website > Pages > add a picture: Shape, Size, Place and Zoom sit under the photo, not squeezed beside it. Switch to Split view: same.
+3. **You:** Website > Search engines, change the title and scroll down: Undo changes and Save to draft stay in the pinned bar at the top with the status; Save to draft saves. On a phone, the sharing picture's Upload and Remove are two equal buttons with no wrapped words.
+4. **You:** About this app > Report a problem: picking "We can't work" turns red; "What went wrong?" takes more than one line. Console > Problems: the report has a red edge and pill, the "We can't work" tab counts it, and "Being looked at" turns blue when picked.
+5. **You:** `npm run promote`, type `live`.
+
+## Website order codes: 5 letters and digits (2026-12-05)
+
+Website orders are now numbered with a 5-character code that mixes letters and digits (for example K7M2Q; no 0, 1, O, I or L so it is easy to read out). Migration `20261229002_order_codes.sql` keeps the old running number as `order_seq` (internal), gives every existing order a code, and the column `order_number` is now the code, so emails, notifications, M-Pesa prompts, USSD, receipts and search all show it. The website's "Find order" box takes the code. Tests: `website_test.sh` 53 pass, `marketing_test.sh` 122 pass, `tsc` passes for app and website. Not committed, not live.
+
+1. Ship to test: `npm run ship` with a `feat:` message. CI pushes the migration to the test project.
+2. **You:** on the test website place an order. The confirmation, the Orders page and the email show a code like K7M2Q, and "Find order" finds it (lower case works too). Old orders show new codes.
+3. **You:** `npm run promote`, type `live`. Then `bash scripts/check-live-grants.sh` should say "no problems".  The website deploys with the same promote.
+
+## Payment Prompts: last-hour list, clears the bottom nav (2026-12-05)
+
+`src/features/PaymentPromptView.tsx`: Recent prompts shows only prompts sent in the last hour (older ones drop off the list by themselves; the records are kept). The screen now leaves room for the phone's bottom nav. App only, no database change. `tsc` passes. Not committed, not live.
+
+1. Ship to test: `npm run ship` with a `fix:` message.
+2. **You:** on Denso Test (phone), open Payment Prompts and scroll to the bottom: the last prompt in the list sits above the bottom nav, not behind it. A prompt older than an hour is gone from the list; "Paid today" still counts it.
+3. **You:** `npm run promote`, type `live`.
+
+## Restock from supplier, no oversell, La Dicha milk repair (2026-12-05)
+
+Audit: [audits/STOCK_BOOKS_AUDIT_2026-12-05.md](audits/STOCK_BOOKS_AUDIT_2026-12-05.md). Restock through Adjust stock raised the count but never reached the books, so La Dicha's books Stock fell to KSh -23,870.00 while KSh 11,130.00 was on the shelf. Migration `20261229001_restock_from_supplier.sql`: Inventory > Adjust stock > "Restock from supplier" asks who supplied it, the cost of one, and how it was paid or "Not paid yet", and records a purchase, goods received, a supplier bill and the payment (books Stock, We owe suppliers and the Payments balance all move). A plain Restock, damage above the stock and a sale above the stock are now refused. The AI assistant's restock asks the same. Repair script `supabase/repairs/2026-12-05_la_dicha_milk.sql`. Tests: `supabase/tests/buying/restock_from_supplier_test.sh` (41 pass), app `tsc` and `npm test` pass. Not committed, not live.
+
+1. Ship to test: `npm run ship` with a `fix:` message. CI pushes the migration and the `chat` function to the test project.
+2. **You:** on Denso Test, open Inventory, pick a product, Adjust stock > Restock from supplier: type a supplier, keep the cost, choose "Not paid yet", save. A toast says "KSh … owed to …". Suppliers > Buying shows the open bill; Finance shows Stock up by the same amount.
+3. **You:** on Denso Test, try Damage of more than the stock: it is refused with "Only … in stock".
+4. **You:** `npm run promote`, type `live`. Then `bash scripts/check-live-grants.sh` should say "no problems".
+5. **You:** in the Supabase SQL editor of the live project, paste and run all of `supabase/repairs/2026-12-05_la_dicha_milk.sql` once. The last result should show `books_stock` = `shelf_value` (KSh 11,130.00 if nothing was sold since) and `debits_minus_credits` = 0.00.
+6. **You:** in the app, Suppliers > Buying: a bill from "Milk supplier" for KSh 17,500.00 dated 2 Dec, not paid. Pay it there when you pay the supplier (it then comes off the Payments balance you choose). Rename the supplier if you like.
+
 ## Websites not updating after promote (2026-12-04)
 
 Commit 65acd44 was "fix ' - ...'" (no colon), so the release read it as no version: test built 1.14.3-179 and main would have built and deployed nothing. Fixed by adfa8fb (`fix:`, goes live as 1.14.4). `npm run ship` now refuses untyped messages; `npm run promote` warns when nothing would deploy. Also in it: search category dropdown list no longer clipped, Company links in the All categories panel.

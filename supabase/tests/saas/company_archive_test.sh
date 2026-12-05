@@ -29,7 +29,7 @@ mail() { sql "select count(*) || ' ' || coalesce(max(payload->>'reason'), '-') f
 
 echo "--- branches: rename and close (owner)"
 ok "the owner renames a branch" "$(as owner "update businesses set name='Branch 2 Town' where id='$B2' returning name")"
-eq "the new name is kept" "$(sql "select name from businesses where id='$B2'")" "Branch 2 Town"
+eq "the new name is kept, as company + place (20261230001)" "$(sql "select name from businesses where id='$B2'")" "Main Branch 2 Town"
 eq "a cashier can't rename it" "$(as cash "update businesses set name='Hacked' where id='$B2' returning id")" ""
 sql "insert into businesses (id, name, tenant_id) values ('$B3', 'Pop-up', '$T');
      insert into business_memberships (business_id, user_id, role, status) values ('$B3', '$OWNER_USER', 'Owner', 'Active')" >/dev/null
