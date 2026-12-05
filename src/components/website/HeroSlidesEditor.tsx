@@ -9,6 +9,7 @@ import SearchableDropdown from '../SearchableDropdown';
 import { FormEvent, KeyboardEvent, PointerEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Eye, EyeOff, ImagePlus, Minus, Monitor, Move, Plus, RotateCcw, Save, ShoppingCart, Smartphone, Tablet, Trash2, X, ZoomIn } from 'lucide-react';
 import UnifiedUploader from '../shared/UnifiedUploader';
+import { Field, TextInput } from '../shared/Input';
 import OwnProductPictures, { useOwnProductPictures } from './OwnProductPictures';
 import { pictureSet } from '../../../website/src/shopPictures';
 import {
@@ -33,8 +34,6 @@ import {
 import { AD_TONES, AD_TONE_ORDER, AdTone } from '../../../website/src/adCards';
 import type { Industry } from '../../../website/src/engine/brand';
 
-const inputClass =
-  'w-full rounded-lg border border-app-border bg-app-bg px-3 py-2 text-sm text-app-text outline-none focus:border-brand-500';
 const primaryClass =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-brand-600 disabled:opacity-50';
 const secondaryClass =
@@ -486,7 +485,7 @@ function LayoutChoices({ slide, set, onDevice }: { slide: HeroSlide; set: (patch
       </div>
       <div>
         <p className="text-sm font-medium text-app-text">Background</p>
-        <div className="mt-1.5 flex flex-wrap gap-2" role="radiogroup" aria-label="Banner background">
+        <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Banner background">
           {([undefined, ...AD_TONE_ORDER] as (AdTone | undefined)[]).map((tone) => {
             const picked = (slide.tone && slide.tone in AD_TONES ? slide.tone : undefined) === tone;
             const label = tone ? AD_TONES[tone].label : 'Sand pattern';
@@ -497,7 +496,7 @@ function LayoutChoices({ slide, set, onDevice }: { slide: HeroSlide; set: (patch
                 role="radio"
                 aria-checked={picked}
                 onClick={() => set({ tone })}
-                className={`inline-flex items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-xs font-medium transition ${picked ? 'border-brand-500 ring-2 ring-brand-500/30' : 'border-app-border hover:bg-app-bg'}`}
+                className={`inline-flex h-9 w-full items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-xs font-medium transition ${picked ? 'border-brand-500 ring-2 ring-brand-500/30' : 'border-app-border hover:bg-app-bg'}`}
               >
                 <span className="size-6 rounded-full border border-black/10" style={tone ? { background: AD_TONES[tone].bg } : SAND_PANEL} />
                 <span className="text-app-text">{label}</span>
@@ -579,48 +578,35 @@ export function SlideCard({ slide, index, total, onChange, onMove, onRemove }: {
 
       <LayoutChoices slide={slide} set={set} onDevice={setDevice} />
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block text-sm font-medium text-app-text sm:col-span-2">
-          Headline
-          <input value={slide.title} maxLength={HERO_LIMITS.title} onChange={(e) => set({ title: e.target.value })} placeholder="Fresh Stock Daily, Delivered to Your Door" className={`${inputClass} mt-1`} />
-        </label>
-        <label className="block text-sm font-medium text-app-text sm:col-span-2">
-          Short line <span className="font-normal text-app-text-muted">(optional, keep it short for phones)</span>
-          <input value={slide.body ?? ''} maxLength={HERO_LIMITS.body} onChange={(e) => set({ body: e.target.value })} placeholder="Order online and pay with M-Pesa." className={`${inputClass} mt-1`} />
-        </label>
-        <label className="block text-sm font-medium text-app-text">
-          Button text <span className="font-normal text-app-text-muted">(empty: no button)</span>
-          <input value={slide.ctaLabel ?? ''} maxLength={HERO_LIMITS.ctaLabel} onChange={(e) => set({ ctaLabel: e.target.value })} placeholder="Explore shop" className={`${inputClass} mt-1`} />
-        </label>
-        <label className="block text-sm font-medium text-app-text">
-          Button opens
-          <div className="mt-1">
-            <SearchableDropdown
-              items={[...LINK_CHOICES.map((c) => ({ id: c.href, label: c.label })), { id: 'other', label: 'Other page or web address…' }]}
-              selectedValue={customLink ? 'other' : slide.ctaHref || '/shop'}
-              onChange={(v) => {
-                if (v === 'other') {
-                  setCustomLink(true);
-                } else {
-                  setCustomLink(false);
-                  set({ ctaHref: v });
-                }
-              }}
-              placeholder="Choose a page"
-            />
-          </div>
-        </label>
+      <div className="grid items-start gap-3 sm:grid-cols-2">
+        <Field label="Headline" className="sm:col-span-2">
+          <TextInput value={slide.title} maxLength={HERO_LIMITS.title} onChange={(e) => set({ title: e.target.value })} placeholder="Fresh Stock Daily, Delivered to Your Door" />
+        </Field>
+        <Field label="Short line" hint="Optional. Keep it short for phones." className="sm:col-span-2">
+          <TextInput value={slide.body ?? ''} maxLength={HERO_LIMITS.body} onChange={(e) => set({ body: e.target.value })} placeholder="Order online and pay with M-Pesa." />
+        </Field>
+        <Field label="Button text" hint="Leave empty for no button">
+          <TextInput value={slide.ctaLabel ?? ''} maxLength={HERO_LIMITS.ctaLabel} onChange={(e) => set({ ctaLabel: e.target.value })} placeholder="Explore shop" />
+        </Field>
+        <Field label="Button opens" group>
+          <SearchableDropdown
+            items={[...LINK_CHOICES.map((c) => ({ id: c.href, label: c.label })), { id: 'other', label: 'Other page or web address…' }]}
+            selectedValue={customLink ? 'other' : slide.ctaHref || '/shop'}
+            onChange={(v) => {
+              if (v === 'other') {
+                setCustomLink(true);
+              } else {
+                setCustomLink(false);
+                set({ ctaHref: v });
+              }
+            }}
+            placeholder="Choose a page"
+          />
+        </Field>
         {customLink && (
-          <label className="block text-sm font-medium text-app-text sm:col-span-2">
-            Link
-            <input
-              value={slide.ctaHref ?? ''}
-              maxLength={HERO_LIMITS.ctaHref}
-              onChange={(e) => set({ ctaHref: e.target.value })}
-              placeholder="/shop?category=Snacks or https://wa.me/2547…"
-              className={`${inputClass} mt-1`}
-            />
-          </label>
+          <Field label="Link" className="sm:col-span-2">
+            <TextInput value={slide.ctaHref ?? ''} maxLength={HERO_LIMITS.ctaHref} onChange={(e) => set({ ctaHref: e.target.value })} placeholder="/shop?category=Snacks or https://wa.me/2547…" />
+          </Field>
         )}
       </div>
 

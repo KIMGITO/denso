@@ -8,6 +8,7 @@ import SearchableDropdown from '../SearchableDropdown';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, ArrowUp, Eye, EyeOff, ImagePlus, Megaphone, Plus, Save, Tag, Trash2, X } from 'lucide-react';
 import UnifiedUploader from '../shared/UnifiedUploader';
+import { Field, TextInput } from '../shared/Input';
 import type { Industry } from '../../../website/src/engine/brand';
 import OwnProductPictures, { useOwnProductPictures } from './OwnProductPictures';
 import type { ShopPicture } from '../../../website/src/shopPictures';
@@ -22,8 +23,6 @@ import {
   visibleAdCards,
 } from '../../../website/src/adCards';
 
-const inputClass =
-  'w-full rounded-lg border border-app-border bg-app-bg px-3 py-2 text-sm text-app-text outline-none focus:border-brand-500';
 const primaryClass =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-brand-600 disabled:opacity-50';
 const secondaryClass =
@@ -157,7 +156,7 @@ function CardEditor({ card, index, total, onChange, onMove, onRemove }: {
       <div>
         <p className="text-sm font-medium text-app-text">Colour</p>
         <div
-          className="mt-1.5 flex flex-wrap gap-2"
+          className="mt-1.5 grid grid-cols-3 gap-2 sm:grid-cols-6"
           role="radiogroup"
           aria-label="Card colour"
         >
@@ -173,7 +172,7 @@ function CardEditor({ card, index, total, onChange, onMove, onRemove }: {
                 role="radio"
                 aria-checked={selected}
                 onClick={() => set({ tone: name })}
-                className={`inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-xs font-semibold ${
+                className={`inline-flex h-9 w-full items-center justify-center gap-2 rounded-full border px-3 text-xs font-semibold ${
                   selected
                     ? 'border-brand-500 ring-2 ring-brand-500/40'
                     : 'border-app-border'
@@ -187,85 +186,42 @@ function CardEditor({ card, index, total, onChange, onMove, onRemove }: {
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block text-sm font-medium text-app-text">
-          Small line on top{' '}
-          <span className="font-normal text-app-text-muted">(optional)</span>
-          <input
-            value={card.kicker ?? ''}
-            maxLength={AD_LIMITS.kicker}
-            onChange={(e) => set({ kicker: e.target.value })}
-            placeholder="This week only"
-            className={`${inputClass} mt-1`}
-          />
-        </label>
-        <label className="block text-sm font-medium text-app-text">
-          Headline
-          <input
-            value={card.title}
-            maxLength={AD_LIMITS.title}
-            onChange={(e) => set({ title: e.target.value })}
-            placeholder="20% off snacks"
-            className={`${inputClass} mt-1`}
-          />
-        </label>
+      <div className="grid items-start gap-3 sm:grid-cols-2">
+        <Field label="Small line on top" hint="Optional">
+          <TextInput value={card.kicker ?? ''} maxLength={AD_LIMITS.kicker} onChange={(e) => set({ kicker: e.target.value })} placeholder="This week only" />
+        </Field>
+        <Field label="Headline">
+          <TextInput value={card.title} maxLength={AD_LIMITS.title} onChange={(e) => set({ title: e.target.value })} placeholder="20% off snacks" />
+        </Field>
         {card.kind === 'poster' && (
-          <label className="block text-sm font-medium text-app-text sm:col-span-2">
-            Short line{' '}
-            <span className="font-normal text-app-text-muted">(optional)</span>
-            <input
-              value={card.body ?? ''}
-              maxLength={AD_LIMITS.body}
-              onChange={(e) => set({ body: e.target.value })}
-              placeholder="All flavours, while stocks last."
-              className={`${inputClass} mt-1`}
-            />
-          </label>
+          <Field label="Short line" hint="Optional" className="sm:col-span-2">
+            <TextInput value={card.body ?? ''} maxLength={AD_LIMITS.body} onChange={(e) => set({ body: e.target.value })} placeholder="All flavours, while stocks last." />
+          </Field>
         )}
-        <label className="block text-sm font-medium text-app-text">
-          Button text{' '}
-          <span className="font-normal text-app-text-muted">
-            (empty: no button)
-          </span>
-          <input
-            value={card.ctaLabel ?? ''}
-            maxLength={AD_LIMITS.ctaLabel}
-            onChange={(e) => set({ ctaLabel: e.target.value })}
-            placeholder="Shop now"
-            className={`${inputClass} mt-1`}
+        <Field label="Button text" hint="Leave empty for no button">
+          <TextInput value={card.ctaLabel ?? ''} maxLength={AD_LIMITS.ctaLabel} onChange={(e) => set({ ctaLabel: e.target.value })} placeholder="Shop now" />
+        </Field>
+        <Field label="Card opens" group>
+          <SearchableDropdown
+            items={[
+              ...LINK_CHOICES.map((c) => ({ id: c.href, label: c.label })),
+              { id: 'other', label: 'Other page or web address…' },
+            ]}
+            selectedValue={customLink ? 'other' : card.href || '/shop'}
+            onChange={(v) => {
+              if (v === 'other') setCustomLink(true);
+              else {
+                setCustomLink(false);
+                set({ href: v });
+              }
+            }}
+            placeholder="Choose a page"
           />
-        </label>
-        <label className="block text-sm font-medium text-app-text">
-          Card opens
-          <div className="mt-1">
-            <SearchableDropdown
-              items={[
-                ...LINK_CHOICES.map((c) => ({ id: c.href, label: c.label })),
-                { id: 'other', label: 'Other page or web address…' },
-              ]}
-              selectedValue={customLink ? 'other' : card.href || '/shop'}
-              onChange={(v) => {
-                if (v === 'other') setCustomLink(true);
-                else {
-                  setCustomLink(false);
-                  set({ href: v });
-                }
-              }}
-              placeholder="Choose a page"
-            />
-          </div>
-        </label>
+        </Field>
         {customLink && (
-          <label className="block text-sm font-medium text-app-text sm:col-span-2">
-            Link
-            <input
-              value={card.href ?? ''}
-              maxLength={AD_LIMITS.href}
-              onChange={(e) => set({ href: e.target.value })}
-              placeholder="/shop?category=Snacks or https://wa.me/2547…"
-              className={`${inputClass} mt-1`}
-            />
-          </label>
+          <Field label="Link" className="sm:col-span-2">
+            <TextInput value={card.href ?? ''} maxLength={AD_LIMITS.href} onChange={(e) => set({ href: e.target.value })} placeholder="/shop?category=Snacks or https://wa.me/2547…" />
+          </Field>
         )}
       </div>
 

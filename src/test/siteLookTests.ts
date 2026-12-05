@@ -132,3 +132,14 @@ export function runFooterLookTests(run: Run) {
     eq(/look/i.test(bar), false, "no look in the bar");
   });
 }
+
+export function runEditorLayoutTests(run: Run) {
+  run("editor labels are one line: advert and banner editors", () => {
+    for (const file of ["src/components/website/AdCardsEditor.tsx", "src/components/website/HeroSlidesEditor.tsx"]) {
+      const src = readFileSync(file, "utf8");
+      eq(src.includes('<label className="block text-sm'), false, `${file}: hand-made label`);
+      eq(/label="[^"]*\((optional|empty)/.test(src), false, `${file}: hint inside a label`);
+      eq(src.includes("<select"), false, `${file}: raw select`);
+    }
+  });
+}
