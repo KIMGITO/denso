@@ -1,0 +1,45 @@
+// Website looks: shared options, starting styles and the make-safe function (docs/superpowers/specs/2026-12-05-website-looks-design.md).
+import { ORIGINAL_LOOK, STARTING_LOOKS, safeLook, siteLookFor, startingLook } from "../../website/src/siteLook";
+
+type Run = (name: string, fn: () => void) => void;
+
+const eq = (got: unknown, want: unknown, what: string) => {
+  if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
+};
+
+export function runSiteLookTests(run: Run) {
+  run("site look: original is today's look", () => {
+    eq(siteLookFor(undefined, 12345, "original"), ORIGINAL_LOOK, "original");
+  });
+  run("site look: starting look is stable", () => {
+    eq(siteLookFor(undefined, 77, "modern"), siteLookFor(undefined, 77, "modern"), "stable");
+    eq(siteLookFor(undefined, 77, "modern"), startingLook(77), "same as startingLook");
+  });
+  run("site look: starting looks vary", () => {
+    eq(STARTING_LOOKS.length, 8, "count");
+    eq(STARTING_LOOKS[0], ORIGINAL_LOOK, "first is original");
+    const seen = new Set([0, 1, 2, 3, 4, 5, 6, 7].map((s) => JSON.stringify(startingLook(s))));
+    eq(seen.size, 8, "distinct");
+  });
+  run("site look: bad values fall back", () => {
+    const b = safeLook({ banner: { arrows: "star", markers: "lines" } }, ORIGINAL_LOOK).banner;
+    eq(b.arrows, "round", "arrows");
+    eq(b.markers, "lines", "markers");
+  });
+  run("site look: footer limits", () => {
+    const col = (n: number) => ({ source: "own", links: Array.from({ length: n }, (_, i) => ({ label: `L${i}`, href: "/a" })) });
+    eq(safeLook({ footer: { columns: Array.from({ length: 6 }, () => ({ source: "shop" })) } }, ORIGINAL_LOOK).footer.columns.length, 4, "4 columns");
+    eq(safeLook({ footer: { columns: [col(10)] } }, ORIGINAL_LOOK).footer.columns[0].links!.length, 8, "8 links");
+    const bad = [{ label: "a", href: "javascript:alert(1)" }, { label: "b", href: "http://x.com" }, { label: "c", href: "//evil.com" }, { label: "d", href: "/about" }, { label: "e", href: "https://x.com" }];
+    eq(safeLook({ footer: { columns: [{ source: "own", links: bad }] } }, ORIGINAL_LOOK).footer.columns[0].links!.map((l) => l.label), ["d", "e"], "unsafe links dropped");
+    eq(safeLook({ footer: { about: "x".repeat(300) } }, ORIGINAL_LOOK).footer.about!.length, 200, "about cut");
+  });
+  run("site look: non-own columns carry no links", () => {
+    const c = safeLook({ footer: { columns: [{ source: "shop", links: [{ label: "a", href: "/a" }] }] } }, ORIGINAL_LOOK).footer.columns[0];
+    eq("links" in c, false, "no links");
+  });
+  run("site look: no bottom-bar keys survive", () => {
+    const f = safeLook({ footer: { poweredBy: false, legal: [] } }, ORIGINAL_LOOK).footer as unknown as Record<string, unknown>;
+    eq("poweredBy" in f || "legal" in f, false, "bottom bar keys");
+  });
+}
