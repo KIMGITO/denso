@@ -1,4 +1,7 @@
 // Website looks: shared options, starting styles and the make-safe function (docs/superpowers/specs/2026-12-05-website-looks-design.md).
+import type { Storefront } from "../../website/src/api";
+import { homeHtml } from "../../website/src/render";
+import { arrowClass, cornerClass, markerText, slideTextClasses } from "../../website/src/pages/heroLook";
 import { editorLook } from "../services/websiteDraft";
 import { heroLayout, type HeroSlide } from "../../website/src/heroSlides";
 import { adLayout } from "../../website/src/adCards";
@@ -66,5 +69,26 @@ export function runEditorLookTests(run: Run) {
     eq(editorLook({ look: null, brand: { design_preset: "original" } }, 5), ORIGINAL_LOOK, "original");
     const shown = editorLook({ look: null, brand: { design_preset: "modern" } }, 5);
     eq(editorLook({ look: shown, brand: { design_preset: "modern" } }, 5), shown, "saved unchanged");
+  });
+}
+
+export function runHeroLookTests(run: Run) {
+  run("hero look: arrows, corners, markers and the box behind words", () => {
+    eq(arrowClass("none"), null, "no arrows");
+    eq(arrowClass("round")!.includes("rounded-full"), true, "round");
+    eq(markerText("numbers", 1, 4), "2 / 4", "numbers");
+    eq(markerText("dots", 0, 4), null, "dots");
+    eq(cornerClass("square"), "rounded-none", "square");
+    eq(cornerClass("rounded"), "rounded-2xl", "original corners");
+    eq(slideTextClasses({ side: "background", align: "left", place: "top" }).includes("bg-black/55"), true, "shaded box");
+    eq(slideTextClasses({ side: "right", align: "left", place: "bottom" }), "", "plain column");
+  });
+  run("hero look: a store with arrows none still renders", () => {
+    const store = {
+      business: { name: "Look Shop", description: "", address: null, contactEmail: null, contactPhone: null, logoUrl: null, coverImageUrl: null, primaryColor: null, currency: "KSh", paymentMethods: [] },
+      settings: { deliveryEnabled: true, deliveryFee: 0, minOrder: 0, assistantEnabled: false },
+      products: [], look: { banner: { arrows: "none" } }, lookSeed: 3,
+    } as unknown as Storefront;
+    eq(homeHtml(store, "<ul></ul>", "<ul></ul>").includes("Look Shop"), true, "renders");
   });
 }

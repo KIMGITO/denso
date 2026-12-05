@@ -6,6 +6,8 @@ import type { HeroSlide } from '../../website/src/heroSlides';
 import type { AdCard } from '../../website/src/adCards';
 import { siteLookFor, type SiteLook } from '../../website/src/siteLook';
 import type { HomeSection } from '../../website/src/engine/layout';
+import { presetFor } from '../../website/src/engine/tokens';
+import type { PublicBrand } from '../../website/src/engine/brand';
 import type { MenuLink } from '../../website/src/engine/navigation';
 import type { ShopSeo } from '../../website/src/api';
 import type { BrandRecord } from './websiteBrand';
@@ -29,9 +31,13 @@ export interface WebsiteDocument {
 
 export type WebsitePart = keyof WebsiteDocument;
 
-/** The look the editor shows: the saved one, else what the website itself would use. Saving it unchanged keeps what the owner sees. */
-export const editorLook = (doc: { look: unknown; brand: { design_preset?: string | null } | null | undefined }, seed: number | undefined): SiteLook =>
-  siteLookFor(doc.look, seed, doc.brand?.design_preset ?? undefined);
+/** The look the editor shows: the saved one, else what the website itself would use (sites on the original design keep today's look). */
+export const editorLook = (doc: { look: unknown; brand: { design_preset?: string | null; personality?: string | null; industry?: string | null } | null | undefined }, seed: number | undefined): SiteLook =>
+  siteLookFor(doc.look, seed, presetFor({
+    designPreset: (doc.brand?.design_preset ?? undefined) as PublicBrand['designPreset'],
+    personality: (doc.brand?.personality ?? undefined) as PublicBrand['personality'],
+    industry: (doc.brand?.industry ?? undefined) as PublicBrand['industry'],
+  } as PublicBrand));
 
 export interface PublishedInfo {
   number: number;

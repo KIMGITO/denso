@@ -58,7 +58,8 @@ const ALL_ON: FooterContact = { phone: true, whatsapp: true, email: true, addres
 
 /** Today's look, exactly. Sites on the "original" design use it. */
 export const ORIGINAL_LOOK: SiteLook = {
-  banner: { arrows: 'round', markers: 'dots', markerPlace: 'under', corners: 'rounded', motion: 'slide', jump: 'notch', width: 'inset' },
+  // Today's banner has no markers, so the original look has none either.
+  banner: { arrows: 'round', markers: 'none', markerPlace: 'under', corners: 'rounded', motion: 'slide', jump: 'notch', width: 'inset' },
   cards: { height: 'standard', corners: 'rounded', button: 'pill' },
   footer: { layout: 'columns', background: 'dark', columns: BUILT_IN_COLUMNS.map((c) => ({ ...c })), contact: { ...ALL_ON }, social: true },
 };
