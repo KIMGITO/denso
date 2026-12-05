@@ -5,7 +5,7 @@
 export type HostAnswer =
   | { kind: 'none' }
   | { kind: 'platform' }
-  | { kind: 'redirect'; host: string }
+  | { kind: 'redirect'; host: string; /** A branch's store key: the page opens with that branch picked (20261231001). */ store?: string }
   | { kind: 'closed'; name: string }
   | {
       kind: 'shop';
@@ -48,8 +48,13 @@ export const isAppHost = (host: string) =>
 export const isFilePath = (pathname: string) =>
   pathname.startsWith('/assets/') || /\.[a-z0-9]{2,5}$/i.test(pathname.split('/').pop() ?? '');
 
-/** The same page at the shop's home address (keeps the path and query). */
-export const redirectTo = (url: URL, host: string) => `https://${host}${url.pathname}${url.search}`;
+/** The same page at the shop's home address (keeps the path and query; `store` picks a branch). */
+export function redirectTo(url: URL, host: string, store?: string): string {
+  const query = new URLSearchParams(url.search);
+  if (store && /^[a-z0-9-]{1,60}$/.test(store)) query.set('store', store);
+  const search = query.toString();
+  return `https://${host}${url.pathname}${search ? `?${search}` : ''}`;
+}
 
 /**
  * The edge-cache key for a database answer. Everything the answer depends on (the function and

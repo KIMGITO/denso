@@ -48,6 +48,23 @@ export function rememberStore(slug: string) {
   } catch { /* it just won't be remembered */ }
 }
 
+/**
+ * A branch link (<company address>/?store=<key>, what a branch's old address forwards to) picks
+ * that branch on this device. The key is checked here and again when the shop loads
+ * (loadStartingStore drops one that isn't a branch of this company). The param is then removed.
+ */
+export function takeStoreParam(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const url = new URL(window.location.href);
+    const key = url.searchParams.get('store');
+    if (key === null) return;
+    if (/^[a-z0-9-]{1,60}$/.test(key)) rememberStore(key);
+    url.searchParams.delete('store');
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  } catch { /* the branch just isn't preselected */ }
+}
+
 const SUPABASE_URL: string = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY: string = import.meta.env.VITE_SUPABASE_ANON_KEY;
 

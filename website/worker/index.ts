@@ -179,7 +179,7 @@ async function serve(request: Request, env: Env, ctx: Ctx): Promise<Response> {
 
     switch (answer?.kind) {
       case 'redirect':
-        return Response.redirect(redirectTo(url, answer.host), 301);
+        return Response.redirect(redirectTo(url, answer.host, answer.store), 301);
       case 'closed':
         return plainPage(answer.name, 'This shop is not open online right now.', 404);
       case 'platform':

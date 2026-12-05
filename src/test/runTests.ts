@@ -83,7 +83,7 @@ import { balanceSheet, checkDraft, profitAndLoss, quickLines, QUICK_ENTRIES, tri
 import { checkLines, creditNotePayload, creditPreview, draftTotals, lineAmounts, refundPreview, termsDaysOf, termsSetting, toInvoiceDocument, type InvoiceLineRow } from "../services/salesDocs";
 import { formatHours, minutesWithin, periodRange } from "../utils/workedHours";
 import websiteWorker from "../../website/worker/index";
-import { cleanHost, isAppHost, isFilePath, isSingleShopHost } from "../../website/worker/hosts";
+import { cleanHost, isAppHost, isFilePath, isSingleShopHost, redirectTo } from "../../website/worker/hosts";
 import { appHostSlug, PLATFORM_DOMAIN } from "../utils/tenantHost";
 import { runWebsiteEngineTests } from "./websiteEngineTests";
 import { runMarketingTests } from "./marketingTests";
@@ -1949,6 +1949,7 @@ runTest("Regular orders: week words, a day's customers, stock outlook", () => {
     const answers: Record<string, object> = {
       "milk.shops.test": { kind: "shop", slug: "milk", host: "milk.shops.test", powered_by: true, orders_open: true, platform_name: "Shopsy", platform_url: "https://shops.test" },
       "old.shops.test": { kind: "redirect", host: "milk.shops.test" },
+      "west.shops.test": { kind: "redirect", host: "milk.shops.test", store: "milk-west" },
       "shut.shops.test": { kind: "closed", name: "Shut Shop" },
       "shops.test": { kind: "platform" },
       "www.shops.test": { kind: "platform" },
@@ -2008,6 +2009,11 @@ runTest("Regular orders: week words, a day's customers, stock outlook", () => {
     const moved = await get("https://old.shops.test/shop?x=1");
     eq(moved.status, 301, "old name redirects");
     eq(moved.headers.get("Location"), "https://milk.shops.test/shop?x=1", "keeps the path");
+    eq((await get("https://west.shops.test/shop?x=1")).headers.get("Location"), "https://milk.shops.test/shop?x=1&store=milk-west", "a branch's address opens the company shop with that branch picked");
+    eq(redirectTo(new URL("https://a.x/p?q=1"), "b.y", "acme-west"), "https://b.y/p?q=1&store=acme-west", "redirectTo adds the branch");
+    eq(redirectTo(new URL("https://a.x/p?store=old"), "b.y", "new"), "https://b.y/p?store=new", "redirectTo replaces an old store value");
+    eq(redirectTo(new URL("https://a.x/p"), "b.y"), "https://b.y/p", "redirectTo without a branch is unchanged");
+    eq(redirectTo(new URL("https://a.x/p"), "b.y", "Bad Value!"), "https://b.y/p", "a bad store key is dropped");
     const shut = await get("https://shut.shops.test/");
     eq(shut.status, 404, "closed shop");
     eq((await shut.text()).includes("not open online"), true, "closed message");

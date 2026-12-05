@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
-import { fetchStorefront, storeSlug, switchMyStore, takeEmbeddedStorefront } from './api';
+import { fetchStorefront, storeSlug, switchMyStore, takeEmbeddedStorefront, takeStoreParam } from './api';
 import { hasStorePicker, loadStartingStore } from './stores';
 import { applyBrand } from './engine/apply';
 import { Route, startLinkInterceptor, useRoute } from './router';
@@ -37,6 +37,7 @@ startAuthListener();
 startLinkInterceptor();
 
 // The shop the server put in the page: drawn straight away, then refreshed (load below).
+takeStoreParam();
 const embedded = takeEmbeddedStorefront();
 if (embedded) {
   applyBrand(embedded);
