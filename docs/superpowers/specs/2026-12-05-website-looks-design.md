@@ -1,6 +1,6 @@
 # Website looks: banner, advert card and footer styles
 
-Date: 2026-12-05. Status: design, awaiting owner approval.
+Date: 2026-12-05. Status: approved by the owner 2026-12-05. Plan: docs/superpowers/plans/2026-12-05-website-looks.md.
 
 ## Why
 
