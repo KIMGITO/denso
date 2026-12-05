@@ -1,7 +1,8 @@
 import { Fragment, TouchEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, ChevronLeft, ChevronRight, ShoppingCart, Tag } from 'lucide-react';
 import { Product } from '../api';
-import { AdCard, AD_TONES, visibleAdCards } from '../adCards';
+import { AdCard, AD_TONES, adLayout, visibleAdCards } from '../adCards';
+import { posterButton, posterFrame, posterParts } from './adLook';
 import { shopPictures } from '../shopPictures';
 import { useRecent, useStorefront } from '../store';
 import { HeroSlide, heroLayout, safeHref, visibleHeroSlides } from '../heroSlides';
@@ -275,29 +276,25 @@ function CategoryCircles({ title, gap }: { title: string; gap: string }) {
   );
 }
 
-/** One advert: brand colour panel, short text and a pill on the left, a picture on the right. */
+/** One advert: a brand colour panel with short words, a button and a picture. Shape and places come from the site look. */
 function AdPoster({ card }: { card: AdCard }) {
   const tone = AD_TONES[card.tone ?? 'cream'];
+  const cards = useSiteLook().cards;
+  const parts = posterParts(adLayout(card));
+  const link = cards.button === 'link';
   return (
     <a
       href={safeHref(card.href)}
-      className="group relative flex aspect-[4/3] overflow-hidden rounded-xl sm:aspect-[4/3]"
+      className={posterFrame(cards)}
       style={{ background: tone.bg, color: tone.text }}
     >
-      {card.image && (
-        <img
-          src={card.image}
-          alt=""
-          loading="lazy"
-          className="absolute bottom-0 right-0 h-[78%] w-[52%] object-contain object-bottom drop-shadow-[0_12px_14px_rgba(35,22,14,0.25)] transition duration-700 group-hover:scale-105"
-        />
-      )}
-      <span className="relative z-10 flex w-[62%] flex-col p-4 sm:p-5 lg:p-6">
+      {card.image && <img src={card.image} alt="" loading="lazy" className={parts.image} />}
+      <span className={parts.text} style={parts.box ? { background: `${tone.bg}e6` } : undefined}>
         {card.kicker && <span className="text-xs font-semibold sm:text-sm" style={{ color: tone.kicker }}>{card.kicker}</span>}
         <span className="mt-1 text-lg font-semibold leading-tight sm:text-xl lg:text-2xl">{card.title}</span>
         {card.body && <span className="mt-1.5 line-clamp-3 text-xs opacity-80 sm:text-sm">{card.body}</span>}
         {card.ctaLabel && (
-          <span className="mt-auto inline-flex w-fit items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold sm:text-sm" style={{ background: tone.button, color: tone.buttonText }}>
+          <span className={`${posterButton(cards.button)} ${parts.buttonGap}`} style={link ? { color: tone.text } : { background: tone.button, color: tone.buttonText }}>
             {card.ctaLabel} <ArrowRight size={13} aria-hidden />
           </span>
         )}

@@ -1,3 +1,5 @@
+import { readFileSync } from "fs";
+import { posterButton, posterFrame, posterParts } from "../../website/src/pages/adLook";
 // Website looks: shared options, starting styles and the make-safe function (docs/superpowers/specs/2026-12-05-website-looks-design.md).
 import type { Storefront } from "../../website/src/api";
 import { homeHtml } from "../../website/src/render";
@@ -90,5 +92,18 @@ export function runHeroLookTests(run: Run) {
       products: [], look: { banner: { arrows: "none" } }, lookSeed: 3,
     } as unknown as Storefront;
     eq(homeHtml(store, "<ul></ul>", "<ul></ul>").includes("Look Shop"), true, "renders");
+  });
+}
+
+export function runAdLookTests(run: Run) {
+  run("ad look: height, text place and one height per row", () => {
+    eq(posterFrame({ height: "standard", corners: "rounded", button: "pill" }).includes("aspect-[4/3]"), true, "standard");
+    eq(posterFrame({ height: "standard", corners: "rounded", button: "pill" }), "group relative flex aspect-[4/3] overflow-hidden rounded-xl", "original classes");
+    eq(posterParts({ picture: "background", textPlace: "bottom" }).text.includes("self-end"), true, "bottom");
+    eq(posterParts({ picture: "right", textPlace: "bottom" }).text.includes("justify-end"), true, "justify");
+    eq(posterButton("link").includes("underline"), true, "link");
+    const src = readFileSync("website/src/pages/HomePage.tsx", "utf8");
+    const poster = src.slice(src.indexOf("function AdPoster"), src.indexOf("function AdStrip"));
+    eq(poster.includes("aspect-["), false, "height only from posterFrame");
   });
 }
