@@ -24,6 +24,8 @@ delete from website_domains; delete from business_email_domains; delete from web
 update platform_settings set platform_domain='denso.test', legacy_platform_domains='{}', directory_enabled=false where id;
 update businesses set website_slug='kitchen', website_prefer_subdomain=false where id='$B1';
 update businesses set website_slug='bakery', website_prefer_subdomain=false where id='$B2';
+insert into tenants (id, name, owner_user_id) select 'c9000000-0000-0000-0000-000000000009', 'Bakery Co', owner_user_id from tenants where id=(select tenant_id from businesses where id='$B1');
+update businesses set tenant_id='c9000000-0000-0000-0000-000000000009', is_main=true where id='$B2';
 update tenant_subscriptions set plan_code='pro_plus', status='active' where tenant_id in (select tenant_id from businesses where id in ('$B1','$B2'));" >/dev/null
 
 echo "--- the platform moves to a new domain; old addresses forward"
