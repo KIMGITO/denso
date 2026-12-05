@@ -28,7 +28,7 @@ const MAILBOX_GROUPS: Readonly<Record<string, ReadonlyArray<string>>> = {
   feedback: ["review_request"],
   welcome: ["welcome", "business_created"],
   offers: ["promotion"],
-  accounts: ["verification_code", "signup", "password_reset", "account_created"],
+  accounts: ["verification_code", "signup", "password_reset", "shopper_code", "shopper_reset", "account_created"],
   security: ["password_changed", "email_changed", "new_device_login", "role_changed", "member_removed"],
   team: ["invitation", "invitation_accepted", "invitation_revoked", "member_joined"],
   messages: ["customer_message"],

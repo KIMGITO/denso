@@ -123,6 +123,15 @@ Deno.serve(async (req) => {
       return await deliver(admin, CODE_KINDS[type], to, null, { code }, String(vars.name ?? ""));
     }
 
+    if (type === "shopper_code" || type === "shopper_reset") {
+      // Shop-auth only (service key): the code goes out in the shop's name.
+      if (!isBackend) return reply({ success: false, error: "This email can't be sent from here." }, HTTP_FORBIDDEN);
+      const code = String(vars.code ?? "");
+      const businessId = String(body.businessId || "");
+      if (!CODE.test(code) || !businessId) return reply({ success: false, error: "The code or shop is missing." }, HTTP_BAD_REQUEST);
+      return await deliver(admin, type, to, businessId, { code }, String(vars.name ?? ""));
+    }
+
     if (type === "customer_message") {
       const businessId = String(body.businessId || "");
       if (!businessId) return reply({ success: false, error: "Choose a shop first." }, HTTP_BAD_REQUEST);

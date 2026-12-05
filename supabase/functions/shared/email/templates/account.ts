@@ -35,6 +35,35 @@ export const ACCOUNT: Readonly<Record<string, Template>> = {
     ],
     why: "You're getting this because a password reset was asked for on this account.",
   },
+  // Shopper emails: in the shop's name only (identity "business"), never the platform's.
+  shopper_code: {
+    text: {
+      subject: "Your {{business_name}} code: {{code}}",
+      preheader: "Enter it on our website to confirm your email. It works for {{expiry_minutes}} minutes.",
+      heading: "Confirm your email",
+      intro: "Hello {{first_name}},\n\nEnter this code on the {{business_name}} website to finish setting up your account.",
+    },
+    vars: (c) => ({ code: str(c.p.code), expiry_minutes: minutes(c.p.expiryMinutes) }),
+    body: (c) => [
+      { t: "code", code: str(c.p.code), caption: `Works once, for ${minutes(c.p.expiryMinutes)} minutes.` },
+      { t: "small", text: "If you didn't sign up, ignore this email." },
+    ],
+    why: "You're getting this because someone signed up with this email address.",
+  },
+  shopper_reset: {
+    text: {
+      subject: "Your {{business_name}} password reset code",
+      preheader: "Your code works for {{expiry_minutes}} minutes.",
+      heading: "Reset your password",
+      intro: "Hello {{first_name}},\n\nEnter this code on the {{business_name}} website to choose a new password.",
+    },
+    vars: (c) => ({ code: str(c.p.code), expiry_minutes: minutes(c.p.expiryMinutes) }),
+    body: (c) => [
+      { t: "code", code: str(c.p.code), caption: `Works once, for ${minutes(c.p.expiryMinutes)} minutes.` },
+      { t: "notice", tone: "info", text: "Didn't ask for this? Ignore this email. Your password stays the same." },
+    ],
+    why: "You're getting this because a password reset was asked for on this account.",
+  },
   account_created: {
     text: {
       subject: "Your {{platform_name}} account is ready",

@@ -1,0 +1,104 @@
+// The shop-auth actions, with every outside call behind Deps so tests can fake them.
+import { GoogleClaims, looksLikeEmail, normaliseEmail, PASSWORD_MIN } from "../shared/shopperLogin.ts";
+
+export interface Session { access_token: string; refresh_token: string }
+
+export interface Deps {
+  tenantKnown(shop: string): Promise<boolean>;
+  find(shop: string, email: string): Promise<string | null>;
+  findGoogle(shop: string, sub: string): Promise<string | null>;
+  /** Makes the login (alias email) and returns its id; the database makes the account and map row. */
+  createUser(a: { shop: string; email: string; password: string; confirmed: boolean; meta: Record<string, unknown> }): Promise<string>;
+  isConfirmed(id: string): Promise<boolean>;
+  confirm(id: string): Promise<void>;
+  setPassword(id: string, password: string): Promise<boolean>;
+  issueCode(id: string, kind: "signup" | "password_reset"): Promise<string | null>;
+  checkCode(id: string, kind: "signup" | "password_reset", code: string, consume: boolean): Promise<boolean>;
+  mail(kind: "shopper_code" | "shopper_reset", shop: string, to: string, code: string, name: string): Promise<void>;
+  signIn(id: string, password: string): Promise<Session | null>;
+  sessionFor(id: string): Promise<Session>;
+  verifyGoogle(credential: string, nonce: string): Promise<GoogleClaims>;
+}
+
+export interface Reply { success: boolean; error?: string; session?: Session }
+
+export const WRONG_LOGIN = "That email or password is not right.";
+const WRONG_CODE = "That code is not right, or it has expired. Request a new one.";
+const OK: Reply = { success: true };
+
+export async function run(body: Record<string, unknown>, d: Deps): Promise<Reply> {
+  const shop = String(body.shop ?? "").trim().toLowerCase();
+  const email = normaliseEmail(String(body.email ?? ""));
+  const password = String(body.password ?? "");
+  if (!shop || !(await d.tenantKnown(shop))) return { success: false, error: "This shop is not available." };
+
+  switch (body.action) {
+    case "signup": {
+      if (!looksLikeEmail(email)) return { success: false, error: "Please enter a valid email address." };
+      if (password.length < PASSWORD_MIN) return { success: false, error: `Your password needs at least ${PASSWORD_MIN} characters.` };
+      const name = String(body.name ?? "").trim();
+      const existing = await d.find(shop, email);
+      // Same reply whether or not the email is already registered here.
+      if (existing) return OK;
+      const id = await d.createUser({
+        shop, email, password, confirmed: false,
+        meta: { name, customer_phone: String(body.phone ?? ""), account_type: "customer", offers: body.offers === true, shop_slug: shop, real_email: email },
+      });
+      const code = await d.issueCode(id, "signup");
+      if (code) await d.mail("shopper_code", shop, email, code, name);
+      return OK;
+    }
+    case "confirm": {
+      const id = await d.find(shop, email);
+      if (!id || !(await d.checkCode(id, "signup", String(body.code ?? ""), true))) return { success: false, error: WRONG_CODE };
+      await d.confirm(id);
+      const session = await d.signIn(id, password);
+      return session ? { success: true, session } : OK;
+    }
+    case "signin": {
+      const id = await d.find(shop, email);
+      const session = id && (await d.isConfirmed(id)) ? await d.signIn(id, password) : null;
+      return session ? { success: true, session } : { success: false, error: WRONG_LOGIN };
+    }
+    case "reset_send": {
+      const id = await d.find(shop, email);
+      if (id) {
+        const code = await d.issueCode(id, "password_reset");
+        if (code) await d.mail("shopper_reset", shop, email, code, "");
+      }
+      return OK;
+    }
+    case "reset": {
+      if (password.length < PASSWORD_MIN) return { success: false, error: `Your password needs at least ${PASSWORD_MIN} characters.` };
+      const id = await d.find(shop, email);
+      if (!id || !(await d.checkCode(id, "password_reset", String(body.code ?? ""), false))) return { success: false, error: WRONG_CODE };
+      if (!(await d.setPassword(id, password))) return { success: false, error: "This password could not be used. Please choose a different one." };
+      await d.checkCode(id, "password_reset", String(body.code ?? ""), true);
+      await d.confirm(id);
+      const session = await d.signIn(id, password);
+      return session ? { success: true, session } : OK;
+    }
+    case "google": {
+      let claims: GoogleClaims;
+      try {
+        claims = await d.verifyGoogle(String(body.credential ?? ""), String(body.nonce ?? ""));
+      } catch {
+        return { success: false, error: "Google sign-in failed. Please try again." };
+      }
+      let id = await d.findGoogle(shop, claims.sub);
+      if (!id) {
+        // An email/password login with the same verified email at THIS company is the same person.
+        id = await d.find(shop, claims.email);
+      }
+      if (!id) {
+        id = await d.createUser({
+          shop, email: claims.email, password: crypto.randomUUID() + crypto.randomUUID(), confirmed: true,
+          meta: { name: claims.name ?? "", customer_phone: String(body.phone ?? ""), account_type: "customer", shop_slug: shop, real_email: claims.email, google_sub: claims.sub },
+        });
+      }
+      return { success: true, session: await d.sessionFor(id) };
+    }
+    default:
+      return { success: false, error: "Invalid request." };
+  }
+}

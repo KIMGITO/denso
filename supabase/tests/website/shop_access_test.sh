@@ -1,8 +1,7 @@
 #!/bin/bash
-# One login at several shops (20261225001 + 20261225002): a shop A customer on shop B's website is
-# told they are not a customer there (never shown shop A's account), can't order into shop A from
-# shop B, joins shop B only by pressing Join (a NEW customer record, nothing copied), and each
-# shop's staff still see only their own record. Also: campaign page addresses are fixed once
+# Shop access (20261225001): a shop A customer on shop B's website is told they are not a customer
+# there (never shown shop A's account), can't switch or order into shop A from shop B (each company
+# has its own shopper logins, 20261231003), and each shop's staff still see only their own record. Also: campaign page addresses are fixed once
 # published, and two shops may use the same address.
 #   C=supabase_db_isms-seedtest bash supabase/tests/marketing/rebuild.sh
 #   C=supabase_db_isms-seedtest bash supabase/tests/marketing/marketing_test.sh   (optional, run it first)
@@ -48,32 +47,14 @@ has "names only the customer's own shop" "$(as shopper "select my_shop_access('o
 has "visitors can't ask" "$(sql "SET role anon; select my_shop_access('mainshop')")" "permission denied"
 
 echo "--- shop B can't use shop A's account"
-has "switching to another company is refused" "$(as shopper "select switch_my_store('othershop')")" "Join this shop first"
-has "ordering at another company is refused" "$(as shopper "select place_online_order_at('othershop', '[{\"productId\":\"$P1\",\"quantity\":1}]', 'pickup', '', '')")" "Join this shop first"
+has "switching to another company is refused" "$(as shopper "select switch_my_store('othershop')")" "same shop"
+has "ordering at another company is refused" "$(as shopper "select place_online_order_at('othershop', '[{\"productId\":\"$P1\",\"quantity\":1}]', 'pickup', '', '')")" "same shop"
 eq "account stays at shop A" "$(sql "select business_id from customer_accounts where id='${UID_OF[shopper]}'")" "$B1"
 eq "shop B got no customer" "$(sql "select count(*) from customers where business_id='$B3' and name='Shopper'")" "0"
-
-echo "--- joining shop B"
-eq "join returns the shop" "$(first "$(as shopper "select join_shop('othershop')")")" "othershop"
-eq "account is now at shop B" "$(sql "select business_id from customer_accounts where id='${UID_OF[shopper]}'")" "$B3"
-eq "shop B has its own new customer" "$(sql "select count(*) from customers where business_id='$B3' and name='Shopper'")" "1"
-eq "shop A's customer is untouched" "$(sql "select business_id||'|'||coalesce(deleted_at::text,'') from customers where id='c9000000-0000-0000-0000-000000000000'")" "$B1|"
-eq "not the same customer record" "$(sql "select customer_id <> 'c9000000-0000-0000-0000-000000000000' from customer_accounts where id='${UID_OF[shopper]}'")" "t"
-eq "joining twice adds nothing" "$(first "$(as shopper "select join_shop('othershop'); select count(*) from customers where business_id='$B3' and name='Shopper'")" | tail -1)" "othershop"
-eq "still one customer at shop B" "$(sql "select count(*) from customers where business_id='$B3' and name='Shopper'")" "1"
-has "shop A now counts as joined" "$(as shopper "select my_shop_access('mainshop')")" '"state": "joined"'
-eq "back to shop A" "$(first "$(as shopper "select switch_my_store('mainshop')")")" "mainshop"
-eq "shop A's record again" "$(sql "select customer_id from customer_accounts where id='${UID_OF[shopper]}'")" "c9000000-0000-0000-0000-000000000000"
-eq "my shops lists both" "$(as shopper "select jsonb_array_length(my_shops())")" "2"
 
 echo "--- each shop's staff see only their own record"
 eq "shop B's owner can't see shop A's customer" "$(as stranger "select count(*) from customers where id='c9000000-0000-0000-0000-000000000000'")" "0"
 eq "shop A's owner can't see shop B's customer" "$(as owner "select count(*) from customers where business_id='$B3'")" "0"
-
-echo "--- shop closed online: can't join"
-sql "update tenant_subscriptions set status = 'suspended' where tenant_id = '$T3'; delete from customer_account_stores where account_id='${UID_OF[shopper]}' and business_id='$B3'" >/dev/null
-has "a closed shop refuses" "$(as shopper "select join_shop('othershop')")" "not taking new customers"
-sql "update tenant_subscriptions set status = '$OLD_STATUS' where tenant_id = '$T3'" >/dev/null
 
 echo "--- campaign page addresses"
 sql "insert into marketing_campaigns (business_id, name, landing_slug, starts_at) values ('$B1', 'Xmas A', 'xmas', now()), ('$B3', 'Xmas B', 'xmas', now())" >/dev/null

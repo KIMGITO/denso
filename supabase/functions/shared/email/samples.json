@@ -1392,5 +1392,19 @@
    "quotedBy": "Peter Otieno",
    "quotedAt": "2026-12-01T09:00:00+03:00"
   }
+ },
+ "shopper_code": {
+  "toName": "Mary Wanjiru",
+  "payload": {
+   "code": "482913",
+   "expiryMinutes": 10
+  }
+ },
+ "shopper_reset": {
+  "toName": "Mary Wanjiru",
+  "payload": {
+   "code": "771204",
+   "expiryMinutes": 10
+  }
  }
 }
