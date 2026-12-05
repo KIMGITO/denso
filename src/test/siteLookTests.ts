@@ -1,3 +1,5 @@
+import { withBanner, withCards } from "../components/website/LookChoices";
+import { cleanAdCard } from "../../website/src/adCards";
 import { footerColumns, footerTheme } from "../../website/src/footerLook";
 import { readFileSync } from "fs";
 import { posterButton, posterFrame, posterParts } from "../../website/src/pages/adLook";
@@ -141,5 +143,24 @@ export function runEditorLayoutTests(run: Run) {
       eq(/label="[^"]*\((optional|empty)/.test(src), false, `${file}: hint inside a label`);
       eq(src.includes("<select"), false, `${file}: raw select`);
     }
+  });
+}
+
+export function runLookChoicesTests(run: Run) {
+  run("look choices: editors use LookChoices, banner has the background side, saving keeps the shown look", () => {
+    const hero = readFileSync("src/components/website/HeroSlidesEditor.tsx", "utf8");
+    const ads = readFileSync("src/components/website/AdCardsEditor.tsx", "utf8");
+    eq(hero.includes("BannerStyleCard") && hero.includes("'background'"), true, "banner editor");
+    eq(ads.includes("CardStyleCard") && ads.includes("AD_PICTURES"), true, "card editor");
+    const shown = editorLook({ look: null, brand: { design_preset: "modern" } }, 6);
+    eq(withBanner(shown, {}), shown, "no change keeps the look");
+    eq(withBanner(shown, { arrows: "pill" }).cards, shown.cards, "only the banner changes");
+    eq(withCards(shown, { height: "tall" }).banner, shown.banner, "only the cards change");
+  });
+  run("look choices: a slide and a card keep their new choices when cleaned for saving", () => {
+    const card = cleanAdCard({ kind: "poster", title: "T", image: "https://x.test/a.png", picture: "top", textPlace: "bottom" }, () => "id");
+    eq([card.picture, card.textPlace], ["top", "bottom"], "poster choices kept");
+    const strip = cleanAdCard({ kind: "strip", title: "T", picture: "top" }, () => "id");
+    eq("picture" in strip, false, "strips carry none");
   });
 }

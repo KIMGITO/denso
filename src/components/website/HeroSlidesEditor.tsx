@@ -10,6 +10,11 @@ import { FormEvent, KeyboardEvent, PointerEvent, useCallback, useEffect, useRef,
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Eye, EyeOff, ImagePlus, Minus, Monitor, Move, Plus, RotateCcw, Save, ShoppingCart, Smartphone, Tablet, Trash2, X, ZoomIn } from 'lucide-react';
 import UnifiedUploader from '../shared/UnifiedUploader';
 import { Field, TextInput } from '../shared/Input';
+import { Segmented } from '../shared/Choice';
+import { BannerStyleCard, withBanner } from './LookChoices';
+import { arrowClass, markerText } from '../../../website/src/pages/heroLook';
+import { HERO_ALIGNS, HERO_PLACES } from '../../../website/src/heroSlides';
+import type { BannerLook, SiteLook } from '../../../website/src/siteLook';
 import OwnProductPictures, { useOwnProductPictures } from './OwnProductPictures';
 import { pictureSet } from '../../../website/src/shopPictures';
 import {
@@ -83,6 +88,8 @@ function cleanSlide(slide: HeroSlide): HeroSlide {
   const layout = heroLayout(slide);
   if (layout.phone !== 'beside') out.phone = layout.phone;
   if (layout.side !== 'right') out.side = layout.side;
+  if (layout.align !== 'left') out.align = layout.align;
+  if (layout.side === 'background' && layout.place !== 'bottom') out.place = layout.place;
   if (layout.tone) out.tone = slide.tone;
   if (slide.hidden) out.hidden = true;
   return out;
@@ -295,7 +302,7 @@ const SAND_PANEL = {
  * The website banner drawn at a real screen width with the website's own sizes (HomePage.tsx and
  * theme.css), then scaled down to fit, so staff see what a phone, tablet or computer shows.
  */
-function DevicePreview({ slide, device }: { slide: HeroSlide; device: Device }) {
+function DevicePreview({ slide, device, look }: { slide: HeroSlide; device: Device; look: BannerLook }) {
   const width = DEVICES.find((d) => d.value === device)!.width;
   const outerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
@@ -316,13 +323,14 @@ function DevicePreview({ slide, device }: { slide: HeroSlide; device: Device }) 
     return () => observer.disconnect();
   }, [width]);
 
-  const { phone, side, tone } = heroLayout(slide);
+  const { phone, side, tone, align, place } = heroLayout(slide);
+  const behind = side === 'background';
   const isPhone = device === 'phone';
   const md = width >= 768;
   const lg = width >= 1024;
   const beside = phone === 'beside';
   const stacked = isPhone && !beside;
-  const showPictures = !(isPhone && phone === 'none');
+  const showPictures = !(isPhone && phone === 'none') && !behind;
   const columns = isPhone
     ? (beside ? '1.2fr 1fr' : '1fr')
     : side === 'left' ? (md ? '1fr 1.15fr' : '1fr 1.2fr') : (md ? '1.15fr 1fr' : '1.2fr 1fr');
@@ -334,12 +342,17 @@ function DevicePreview({ slide, device }: { slide: HeroSlide; device: Device }) 
   const boxes = heroBoxes(slide.images.length, slide.positions);
 
   const text = (
-    <div style={{ textAlign: stacked ? 'center' : 'left', minWidth: 0 }}>
-      <p style={{ fontSize: titleSize, lineHeight: isPhone ? 1.25 : 1.15, fontWeight: 500, letterSpacing: '-0.015em', maxWidth: '18ch', margin: stacked ? '0 auto' : 0, textWrap: 'balance' } as React.CSSProperties}>
+    <div
+      style={{
+        textAlign: stacked || align === 'centre' ? 'center' : 'left', minWidth: 0,
+        ...(behind ? { position: 'relative', zIndex: 1, background: 'rgb(0 0 0 / 0.55)', color: '#fff', borderRadius: 12, padding: isPhone ? 16 : 24, maxWidth: 576, width: '100%', margin: align === 'centre' ? '0 auto' : 0, alignSelf: place === 'top' ? 'start' : place === 'middle' ? 'center' : 'end' } : {}),
+      }}
+    >
+      <p style={{ fontSize: titleSize, lineHeight: isPhone ? 1.25 : 1.15, fontWeight: 500, letterSpacing: '-0.015em', maxWidth: '18ch', margin: stacked || align === 'centre' ? '0 auto' : 0, textWrap: 'balance' } as React.CSSProperties}>
         {slide.title || 'Your headline'}
       </p>
       {slide.body?.trim() && (
-        <p style={{ marginTop: isPhone ? 6 : 12, fontSize: isPhone ? 12 : 15, color: muted, opacity: tone ? 0.8 : 1 }}>{slide.body}</p>
+        <p style={{ marginTop: isPhone ? 6 : 12, fontSize: isPhone ? 12 : 15, color: behind ? '#fff' : muted, opacity: tone || behind ? 0.85 : 1 }}>{slide.body}</p>
       )}
       {slide.ctaLabel?.trim() && (
         <span
@@ -372,39 +385,66 @@ function DevicePreview({ slide, device }: { slide: HeroSlide; device: Device }) 
     </div>
   );
 
-  const arrow = { position: 'absolute' as const, top: '50%', transform: 'translateY(-50%)', width: 36, height: 36, borderRadius: 999, background: '#fff', display: 'grid', placeItems: 'center', boxShadow: '0 4px 14px rgba(35,22,14,0.12)', color: '#23160e' };
+  const shape = arrowClass(look.arrows);
+  const arrow = {
+    position: 'absolute' as const, top: '50%', transform: 'translateY(-50%)', display: 'grid', placeItems: 'center',
+    boxShadow: '0 4px 14px rgba(35,22,14,0.12)', color: '#23160e', background: look.arrows === 'bar' ? 'rgb(255 255 255 / 0.85)' : '#fff',
+    width: look.arrows === 'pill' ? 48 : look.arrows === 'bar' ? 28 : 36, height: look.arrows === 'bar' ? 80 : 36,
+    borderRadius: look.arrows === 'round' || look.arrows === 'pill' ? 999 : 6,
+  };
   const notch = isPhone ? 72 : 88;
+  const radius = look.width === 'full' ? 0 : look.corners === 'square' ? 0 : look.corners === 'slight' ? 8 : 16;
+  const showMarkers = look.markers !== 'none' && slide.images.length >= 0;
+  const markers = showMarkers && (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600 }}>
+      {look.markers === 'numbers'
+        ? markerText('numbers', 0, 3)
+        : [0, 1, 2].map((i) => (
+            <span key={i} style={{ display: 'block', background: 'currentColor', borderRadius: 999, height: look.markers === 'lines' ? 4 : 8, width: look.markers === 'lines' ? (i === 0 ? 32 : 20) : (i === 0 ? 20 : 8), opacity: i === 0 ? 1 : 0.35 }} />
+          ))}
+    </span>
+  );
+  const roomBelow = look.jump !== 'none' || (showMarkers && look.markerPlace === 'under');
 
   return (
     <div ref={outerRef} className="w-full overflow-hidden rounded-xl" style={{ height: fit.height || undefined, background: '#fffdf9' }}>
       <div
         ref={innerRef}
-        style={{ width, transform: `scale(${fit.scale})`, transformOrigin: 'top left', padding: `${isPhone ? 12 : 24}px ${gutter}px 0`, color: '#23160e', fontFamily: 'Poppins, ui-sans-serif, system-ui, sans-serif', opacity: slide.hidden ? 0.5 : 1 }}
+        style={{ width, transform: `scale(${fit.scale})`, transformOrigin: 'top left', padding: `${isPhone ? 12 : 24}px ${look.width === 'full' ? 0 : gutter}px 0`, color: '#23160e', fontFamily: 'Poppins, ui-sans-serif, system-ui, sans-serif', opacity: slide.hidden ? 0.5 : 1 }}
       >
-        <div style={{ position: 'relative', paddingBottom: isPhone ? 28 : 36 }}>
-          <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 16, ...SAND_PANEL }}>
+        <div style={{ position: 'relative', paddingBottom: roomBelow ? (isPhone ? 28 : 36) : 0 }}>
+          <div style={{ position: 'relative', overflow: 'hidden', borderRadius: radius, ...SAND_PANEL }}>
             <div
               style={{
-                display: 'grid', gridTemplateColumns: columns, alignItems: 'center', gap: isPhone ? 12 : 24,
-                padding: isPhone ? '24px 16px 44px' : lg ? '56px 80px 80px' : '48px 64px 64px',
+                position: 'relative', display: 'grid', gridTemplateColumns: behind ? '1fr' : columns, alignItems: 'center', gap: isPhone ? 12 : 24,
+                padding: isPhone ? '24px 16px 44px' : lg ? '56px 80px 80px' : '48px 64px 64px', minHeight: behind ? (isPhone ? 304 : 384) : undefined,
                 ...(tone ? { background: tone.bg, color: tone.text } : {}),
               }}
             >
+              {behind && slide.images[0] && <img src={slide.images[0]} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}
               {text}
               {pictures}
             </div>
-            {!isPhone && (
+            {!isPhone && shape && (
               <>
                 <span style={{ ...arrow, left: lg ? 20 : 12 }}><ChevronLeft size={18} /></span>
                 <span style={{ ...arrow, right: lg ? 20 : 12 }}><ChevronRight size={18} /></span>
               </>
             )}
+            {showMarkers && look.markerPlace === 'inside' && (
+              <span style={{ position: 'absolute', left: '50%', bottom: 12, transform: 'translateX(-50%)', background: 'rgb(0 0 0 / 0.4)', color: '#fff', borderRadius: 999, padding: '2px 10px' }}>{markers}</span>
+            )}
           </div>
-          <div style={{ position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)', width: notch, height: notch, borderRadius: 999, background: '#fffdf9', display: 'grid', placeItems: 'center' }}>
-            <span style={{ width: isPhone ? 44 : 56, height: isPhone ? 44 : 56, borderRadius: 999, background: '#c2571a', color: '#fff', display: 'grid', placeItems: 'center' }}>
-              <ArrowDown size={20} />
-            </span>
-          </div>
+          {showMarkers && look.markerPlace === 'under' && (
+            <div style={{ position: 'absolute', bottom: 0, height: isPhone ? 28 : 36, display: 'flex', alignItems: 'center', ...(look.jump === 'none' ? { left: '50%', transform: 'translateX(-50%)' } : { left: 12 }) }}>{markers}</div>
+          )}
+          {look.jump !== 'none' && (
+            <div style={{ position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)', width: look.jump === 'notch' ? notch : undefined, height: look.jump === 'notch' ? notch : undefined, borderRadius: 999, background: look.jump === 'notch' ? '#fffdf9' : 'transparent', display: 'grid', placeItems: 'center' }}>
+              <span style={{ width: look.jump === 'plain' ? 40 : isPhone ? 44 : 56, height: look.jump === 'plain' ? 40 : isPhone ? 44 : 56, borderRadius: 999, background: '#c2571a', color: '#fff', display: 'grid', placeItems: 'center' }}>
+                <ArrowDown size={20} />
+              </span>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -432,7 +472,9 @@ function LayoutGlyph({ arrangement, wide = false }: { arrangement: HeroPhoneLayo
       // Phones are drawn upright, wider screens on their side.
       style={{ width: wide ? 54 : 28, height: wide ? 34 : 42, padding: wide ? 6 : 4, flexDirection: column ? 'column' : 'row' }}
     >
-      {arrangement === 'none' ? words : first ? <>{picture}{words}</> : <>{words}{picture}</>}
+      {arrangement === 'background' ? (
+        <span className="flex size-full items-end rounded-[2px] p-[2px]" style={{ background: '#f3b04a' }}><span className="block w-3/4 rounded-[2px] bg-black/55 p-[2px]">{bar('100%', '#ffffff')}</span></span>
+      ) : arrangement === 'none' ? words : first ? <>{picture}{words}</> : <>{words}{picture}</>}
     </span>
   );
 }
@@ -442,7 +484,7 @@ const choiceClass = (picked: boolean) =>
 
 /** How the slide arranges itself on each kind of screen, and its colour. */
 function LayoutChoices({ slide, set, onDevice }: { slide: HeroSlide; set: (patch: Partial<HeroSlide>) => void; onDevice: (d: Device) => void }) {
-  const { phone, side } = heroLayout(slide);
+  const { phone, side, align, place } = heroLayout(slide);
   const phoneHint = HERO_PHONE_LAYOUTS.find((l) => l.value === phone)?.hint;
   return (
     <div className="space-y-3">
@@ -467,7 +509,7 @@ function LayoutChoices({ slide, set, onDevice }: { slide: HeroSlide; set: (patch
       </div>
       <div>
         <p className="text-sm font-medium text-app-text">On tablets and computers</p>
-        <div className="mt-1.5 grid grid-cols-2 gap-2 sm:max-w-md" role="radiogroup" aria-label="Pictures on wider screens">
+        <div className="mt-1.5 grid grid-cols-1 gap-2 min-[480px]:grid-cols-3 sm:max-w-xl" role="radiogroup" aria-label="Pictures on wider screens">
           {HERO_SIDES.map((choice) => (
             <button
               key={choice.value}
@@ -482,6 +524,16 @@ function LayoutChoices({ slide, set, onDevice }: { slide: HeroSlide; set: (patch
             </button>
           ))}
         </div>
+      </div>
+      <div className="grid items-start gap-3 sm:max-w-xl sm:grid-cols-2">
+        <Field label="Words" group>
+          <Segmented ariaLabel="Words" size="sm" value={align} onChange={(v) => set({ align: v })} options={HERO_ALIGNS.map((a) => ({ id: a.value, label: a.label }))} />
+        </Field>
+        {side === 'background' && (
+          <Field label="Words sit" hint="On a shaded box over the picture." group>
+            <Segmented ariaLabel="Where the words sit" size="sm" value={place} onChange={(v) => set({ place: v })} options={HERO_PLACES.map((a) => ({ id: a.value, label: a.label }))} />
+          </Field>
+        )}
       </div>
       <div>
         <p className="text-sm font-medium text-app-text">Background</p>
@@ -509,8 +561,9 @@ function LayoutChoices({ slide, set, onDevice }: { slide: HeroSlide; set: (patch
   );
 }
 
-export function SlideCard({ slide, index, total, onChange, onMove, onRemove }: {
+export function SlideCard({ slide, look, index, total, onChange, onMove, onRemove }: {
   slide: HeroSlide;
+  look: BannerLook;
   index: number;
   total: number;
   onChange: (next: HeroSlide) => void;
@@ -572,7 +625,7 @@ export function SlideCard({ slide, index, total, onChange, onMove, onRemove }: {
           </div>
         </div>
         <div className={device === 'phone' ? 'mx-auto max-w-[390px]' : ''}>
-          <DevicePreview slide={slide} device={device} />
+          <DevicePreview slide={slide} device={device} look={look} />
         </div>
       </div>
 
@@ -670,8 +723,11 @@ export function SlideCard({ slide, index, total, onChange, onMove, onRemove }: {
  * visitors see them after Publish. With none saved the website shows the built-in slides for
  * the shop's industry, so editing starts from those.
  */
-export default function HeroSlidesEditor({ saved, industry, onSave }: {
+export default function HeroSlidesEditor({ saved, industry, onSave, look, onLook }: {
   saved: HeroSlide[];
+  /** The site look (banner part is edited here). */
+  look: SiteLook;
+  onLook: (next: SiteLook) => Promise<boolean>;
   industry?: Industry;
   onSave: (next: HeroSlide[]) => Promise<boolean>;
 }) {
@@ -679,6 +735,9 @@ export default function HeroSlidesEditor({ saved, industry, onSave }: {
   const [usingBuiltIn, setUsingBuiltIn] = useState(false);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState('');
+  const [banner, setBanner] = useState<BannerLook>(look.banner);
+  const [savingLook, setSavingLook] = useState(false);
+  useEffect(() => setBanner(look.banner), [look.banner]);
   // The built-in slides carry this shop's own product photos, as the website shows them.
   const pictures = useOwnProductPictures();
   const builtIn = useCallback(
@@ -753,10 +812,22 @@ export default function HeroSlidesEditor({ saved, industry, onSave }: {
         )}
       </section>
 
+      <BannerStyleCard
+        value={banner}
+        onChange={setBanner}
+        dirty={JSON.stringify(banner) !== JSON.stringify(look.banner)}
+        saving={savingLook}
+        onSave={async () => {
+          setSavingLook(true);
+          try { await onLook(withBanner(look, banner)); } finally { setSavingLook(false); }
+        }}
+      />
+
       {slides.map((slide, index) => (
         <SlideCard
           key={slide.id || index}
           slide={slide}
+          look={banner}
           index={index}
           total={slides.length}
           onChange={(next) => edit(slides.map((s, i) => (i === index ? next : s)))}

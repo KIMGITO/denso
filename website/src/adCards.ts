@@ -122,6 +122,12 @@ export function cleanAdCard(card: AdCard, newId: () => string): AdCard {
   if (card.href?.trim()) out.href = card.href.trim();
   if (card.image) out.image = card.image;
   if (card.tone && card.tone in AD_TONES) out.tone = card.tone;
+  // Only posters carry a picture place and text place; the defaults are left out.
+  if (card.kind === 'poster') {
+    const layout = adLayout(card);
+    if (layout.picture !== 'right') out.picture = layout.picture;
+    if (layout.textPlace !== 'top') out.textPlace = layout.textPlace;
+  }
   if (card.hidden) out.hidden = true;
   return out;
 }

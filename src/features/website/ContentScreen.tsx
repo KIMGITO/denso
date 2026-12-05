@@ -6,6 +6,7 @@ import HeroSlidesEditor from '../../components/website/HeroSlidesEditor';
 import AdCardsEditor from '../../components/website/AdCardsEditor';
 import { GuidesTab } from '../OnlineStoreView';
 import { toPublicBrand } from '../../services/websiteBrand';
+import { editorLook } from '../../services/websiteDraft';
 import { ScreenHeading, useSaveToDraft } from './ui';
 import { useWebsiteDraft } from './useWebsiteDraft';
 
@@ -16,6 +17,8 @@ export default function ContentScreen() {
   const businessId = useWebsiteDraft((s) => s.businessId!);
   const doc = useWebsiteDraft((s) => s.draft!.document);
   const industry = useMemo(() => toPublicBrand(doc.brand).industry, [doc.brand]);
+  const lookSeed = useWebsiteDraft((s) => s.draft!.lookSeed);
+  const look = useMemo(() => editorLook(doc, lookSeed), [doc, lookSeed]);
   const save = useSaveToDraft();
 
   return (
@@ -32,8 +35,8 @@ export default function ContentScreen() {
         value={part}
         onChange={setPart}
       />
-      {part === 'banner' && <HeroSlidesEditor saved={doc.heroSlides} industry={industry} onSave={(heroSlides) => save({ heroSlides }, 'Home banner')} />}
-      {part === 'adverts' && <AdCardsEditor saved={doc.adCards} industry={industry} onSave={(adCards) => save({ adCards }, 'Adverts')} />}
+      {part === 'banner' && <HeroSlidesEditor saved={doc.heroSlides} industry={industry} look={look} onLook={(next) => save({ look: next }, 'Banner style')} onSave={(heroSlides) => save({ heroSlides }, 'Home banner')} />}
+      {part === 'adverts' && <AdCardsEditor saved={doc.adCards} industry={industry} look={look} onLook={(next) => save({ look: next }, 'Card style')} onSave={(adCards) => save({ adCards }, 'Adverts')} />}
       {part === 'guides' && <GuidesTab businessId={businessId} />}
     </div>
   );
