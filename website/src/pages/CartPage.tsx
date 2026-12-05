@@ -9,7 +9,7 @@ import { useAuth, useCart, usePanels, usePromo, useSite, useStorefront } from '.
 import { maxQuantity } from '../cartRules';
 import { hasStorePicker } from '../stores';
 import { cardClass, ErrorText, fieldClass, formatPrice, Notice, pageClass, perUnit, primaryButton, ProductImage, promotionLabel, roundQty, StockNote, TrustStrip } from '../ui';
-import { askToSignIn, AuthForms, FinishAccountForm, JoinShopForm, RETURN_KEY } from './AuthForms';
+import { askToSignIn, AuthForms, FinishAccountForm, RETURN_KEY } from './AuthForms';
 
 /** Where to send the shopper after a sign-in that leaves the page (Google returns to /account). */
 export { RETURN_KEY };
@@ -290,7 +290,6 @@ export function CheckoutPage() {
   const ready = useAuth((s) => s.ready);
   const session = useAuth((s) => s.session);
   const account = useAuth((s) => s.account);
-  const otherShop = useAuth((s) => s.otherShop);
   const setPromo = usePromo((s) => s.setCode);
   const subtotal = subtotalOf(rows);
   const { code: promoCode, result: promo, error: promoError } = usePromoCheck(subtotal);
@@ -346,7 +345,7 @@ export function CheckoutPage() {
       </>
     );
   }
-  if (!account) return otherShop ? <JoinShopForm /> : <FinishAccountForm />;
+  if (!account) return <FinishAccountForm />;
 
   // A saved area from another branch doesn't count here.
   const zone = deliveryZones.find((z) => z.id === location.zoneId);

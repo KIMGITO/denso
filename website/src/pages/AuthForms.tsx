@@ -2,65 +2,20 @@ import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { Eye, EyeOff, X } from 'lucide-react';
 import { CheckCircle2 } from 'lucide-react';
-import { authErrorMessage, createAccount, friendlyError, isProviderEnabled, joinShop, resetPasswordWithCode, saveOffersChoice, sendResetCode, storeSlug, supabase } from '../api';
-import { showGoogleOneTap } from '../GoogleOneTap';
+import { authErrorMessage, createAccount, friendlyError, saveOffersChoice, shopConfirm, shopReset, shopSendReset, shopSignIn, shopSignUp, supabase } from '../api';
+import { showGoogleOneTap, signInWithGoogle } from '../GoogleOneTap';
 import { shopPictures } from '../shopPictures';
 import { useAuth, useStorefront } from '../store';
 import { ErrorText, fieldClass, primaryButton, secondaryButton } from '../ui';
-import { CUSTOMER_FIELDS as F, isValidPhone, MESSAGES, NAME_MAX, normalizePhone } from '../customerProfile';
+import { CUSTOMER_FIELDS as F, isValidPhone, MESSAGES, NAME_MAX } from '../customerProfile';
 
-type Mode = 'signin' | 'signup' | 'forgot' | 'phone';
-
-// Google shows by default, but only once Supabase says the provider is on (a button that can't
-// work is never shown). Phone and Apple only appear once listed here, after they work in Supabase.
-const ENABLED_PROVIDERS = (import.meta.env.VITE_AUTH_PROVIDERS ?? 'google').split(',').map((p: string) => p.trim());
+type Mode = 'signin' | 'signup' | 'forgot' | 'confirm';
 
 /** Shortest password Supabase Auth accepts for a customer here. */
 const PASSWORD_MIN = 8;
 
-const toE164 = (phone: string) => normalizePhone(phone) ?? phone;
-
-/**
- * Where a provider sign-in comes back to: this same page on this same shop address (the shop's
- * own subdomain or domain), so a customer is never sent to another shop or a general page. Only
- * the path is kept, never a host from the address bar. Supabase must allow
- * https://*.<shops domain>/** (and each shop's own domain) as redirect URLs.
- */
-export function signInReturnUrl(): string {
-  const path = window.location.pathname.startsWith('/') && !window.location.pathname.startsWith('//') ? window.location.pathname : '/account';
-  return `${window.location.origin}${path}`;
-}
-
-/** Hides provider buttons Supabase has switched off. Undefined while checking. */
-function useProviderOn(provider: 'google' | 'apple'): boolean | undefined {
-  const [on, setOn] = useState<boolean | undefined>(undefined);
-  useEffect(() => {
-    let live = true;
-    if (!ENABLED_PROVIDERS.includes(provider)) {
-      setOn(false);
-      return;
-    }
-    const load = async () => {
-      const v = await isProviderEnabled(provider);
-      if (live) setOn(v);
-    };
-    void load();
-    return () => { live = false; };
-  }, [provider]);
-  return on;
-}
-
 /** Where the shopper returns after signing in by email from a "sign in to continue" prompt. */
 export const RETURN_KEY = 'kaykays-return-to';
-
-/** Opens Google/Apple sign-in. Returns a sentence when it can't start, or null when the page is leaving for the provider. */
-async function startProviderSignIn(provider: 'google' | 'apple'): Promise<string | null> {
-  const label = provider === 'google' ? 'Google' : 'Apple';
-  // Google is always offered (owner's rule, 2026-12-04): no check can hide or block it.
-  if (provider === 'apple' && !(await isProviderEnabled(provider))) return `${label} sign-in isn't available yet. Please use your email for now.`;
-  const { error: authError } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: signInReturnUrl() } });
-  return authError ? `We couldn't open ${label} sign-in (${authErrorMessage(authError, 'signin')}). Please use your email instead.` : null;
-}
 
 /** "- or -" between a form and the Google button. */
 function OrDivider() {
@@ -94,8 +49,9 @@ function GoogleButton({ onError, className = '' }: { onError: (message: string) 
       onClick={async () => {
         setBusy(true);
         rememberReturn();
-        const problem = await startProviderSignIn('google');
-        if (problem) { onError(problem); setBusy(false); }
+        const problem = await signInWithGoogle();
+        if (problem) onError(problem);
+        setBusy(false);
       }}
       className={`google-button ${className}`}
     >
@@ -203,8 +159,7 @@ export function AuthForms() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
-  const [code, setCode] = useState('');
-  const [codeSent, setCodeSent] = useState(false);
+  const [signupCode, setSignupCode] = useState('');
   const [offers, setOffers] = useState(false);
   const [resetCodeSent, setResetCodeSent] = useState(false);
   const [resetCode, setResetCode] = useState('');
@@ -220,49 +175,11 @@ export function AuthForms() {
     }
   }, []);
 
-  const signInWith = async (provider: 'google' | 'apple') => {
-    setError('');
-    setBusy(true);
-    const problem = await startProviderSignIn(provider);
-    if (problem) {
-      setError(problem);
-      setBusy(false);
-    }
-  };
-
-  const appleOn = useProviderOn('apple');
-  const showProviders = !done;
+  const showProviders = !done && mode !== 'confirm';
   // Sign-up is two short steps: email and password, then name and phone.
   const [signupStep, setSignupStep] = useState<1 | 2>(1);
   const [showPassword, setShowPassword] = useState(false);
   const switchMode = (next: Mode) => { setError(''); setSignupStep(1); setMode(next); };
-
-  const phoneButton = codeSent ? 'Sign in' : 'Send me a code';
-
-  const handlePhone = async (e: FormEvent) => {
-    e.preventDefault();
-    setError('');
-    if (!isValidPhone(phone)) {
-      setError(MESSAGES.phone);
-      return;
-    }
-    setBusy(true);
-    try {
-      if (!codeSent) {
-        const { error: authError } = await supabase.auth.signInWithOtp({
-          phone: toE164(phone),
-          options: { data: { account_type: 'customer' } },
-        });
-        if (authError) setError(authErrorMessage(authError, 'phone'));
-        else setCodeSent(true);
-      } else {
-        const { error: authError } = await supabase.auth.verifyOtp({ phone: toE164(phone), token: code, type: 'sms' });
-        if (authError) setError(authErrorMessage(authError, 'code'));
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -270,8 +187,8 @@ export function AuthForms() {
     setBusy(true);
     try {
       if (mode === 'signin') {
-        const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
-        if (authError) setError(authErrorMessage(authError, 'signin'));
+        const problem = await shopSignIn(email, password);
+        if (problem) setError(problem);
       } else if (mode === 'signup' && signupStep === 1) {
         if (password.length < PASSWORD_MIN) {
           setError(`Your password needs at least ${PASSWORD_MIN} characters.`);
@@ -292,34 +209,16 @@ export function AuthForms() {
           setError(MESSAGES.phone);
           return;
         }
-        const { error: authError, data } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            // Not "phone": the staff signup trigger copies that key into public.users, where it must be unique,
-            // and customers may share a number, such as one family M-Pesa line.
-            // shop_slug lets the database make the customer at sign-up (20261218002), so they appear
-            // in the shop's Customers list even if they confirm their email on another device.
-            data: { name, customer_phone: phone, account_type: 'customer', offers, shop_slug: storeSlug() },
-            emailRedirectTo: `${window.location.origin}/account`,
-          },
-        });
-        if (authError) {
-          setError(authErrorMessage(authError, 'signup'));
-        } else if (data.user && (data.user.identities ?? []).length === 0) {
-          // Supabase answers a sign-up for an existing email with an empty user instead of an error.
-          // The email may belong to a customer of another shop on the platform; never say so.
-          // A sign-in link goes to that email instead, and the same words show as for a new
-          // account. Opening the link signs them in here, and this shop gets its own record.
-          await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/account` } });
-          setDone('Please check your email and tap the link to confirm your account.');
-        } else if (!data.session) {
-          setDone('Please check your email and tap the link to confirm your account.');
-        }
-        // The database has made the account; with a session the auth listener loads it.
+        const problem = await shopSignUp({ name, phone, email, password, offers });
+        if (problem) setError(problem);
+        else switchMode('confirm');
+      } else if (mode === 'confirm') {
+        const problem = await shopConfirm(email.trim(), signupCode.trim(), password);
+        if (problem) setError(problem);
+        else setSignupCode('');
       } else if (!resetCodeSent) {
         // Step 1: a 6-digit code goes to the email (through our own mail, not Supabase's).
-        await sendResetCode(email.trim());
+        await shopSendReset(email.trim());
         setResetCodeSent(true);
       } else {
         // Step 2: the code and a new password, then straight into the account.
@@ -327,16 +226,8 @@ export function AuthForms() {
           setError(`Your password needs at least ${PASSWORD_MIN} characters.`);
           return;
         }
-        const problem = await resetPasswordWithCode(email.trim(), resetCode.trim(), password);
-        if (problem) {
-          setError(problem);
-          return;
-        }
-        const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-        if (signInError) {
-          setDone('Your password is changed. Please sign in with it.');
-          setMode('signin');
-        }
+        const problem = await shopReset(email.trim(), resetCode.trim(), password);
+        if (problem) setError(problem);
       }
     } catch (err) {
       setError(friendlyError(err));
@@ -345,13 +236,13 @@ export function AuthForms() {
     }
   };
 
-  const titles = { signin: 'Welcome back', signup: 'Create your account', forgot: 'Reset your password', phone: 'Use your phone number' };
-  const actions = { signin: 'Sign in', signup: signupStep === 1 ? 'Continue' : 'Create account', forgot: resetCodeSent ? 'Save new password' : 'Send me a code', phone: 'Send me a code' };
+  const titles = { signin: 'Welcome back', signup: 'Create your account', forgot: 'Reset your password', confirm: 'Confirm your email' };
+  const actions = { signin: 'Sign in', signup: signupStep === 1 ? 'Continue' : 'Create account', forgot: resetCodeSent ? 'Save new password' : 'Send me a code', confirm: 'Confirm and sign in' };
   const subtitles = {
     signin: 'Sign in to order and follow your deliveries.',
     signup: signupStep === 1 ? 'Step 1 of 2: your email and a password.' : 'Step 2 of 2: who to deliver to.',
     forgot: resetCodeSent ? `We emailed a 6-digit code to ${email}. Enter it with your new password.` : "Enter your email and we'll send you a code.",
-    phone: "We'll text you a code to sign in.",
+    confirm: `We emailed a 6-digit code to ${email}. Enter it here and your account is ready.`,
   };
 
   return (
@@ -368,26 +259,15 @@ export function AuthForms() {
           </button>
         </div>
       )}
-      {!done && mode === 'phone' && (
-        <form onSubmit={handlePhone} className="mt-8 space-y-4">
-          <label className="block font-medium">
-            {F.phone.label}
-            <input required type="tel" autoComplete="tel" placeholder={F.phone.placeholder} value={phone} disabled={codeSent} onChange={(e) => setPhone(e.target.value)} className={fieldClass} />
-          </label>
-          {codeSent && (
+      {!done && (
+        <form onSubmit={handleSubmit} className="mt-8 space-y-4">
+          {mode === 'confirm' && (
             <label className="block font-medium">
-              Code we sent you
-              <input required inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} className={fieldClass} />
+              6-digit code
+              <input required inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={signupCode} onChange={(e) => setSignupCode(e.target.value)} className={fieldClass} />
+              <span className="mt-1 block text-sm font-normal text-muted">Check your spam folder too. The code works for a few minutes.</span>
             </label>
           )}
-          <ErrorText>{error}</ErrorText>
-          <button type="submit" disabled={busy} className={`${primaryButton} w-full`}>
-            {busy ? 'Please wait…' : phoneButton}
-          </button>
-        </form>
-      )}
-      {!done && mode !== 'phone' && (
-        <form onSubmit={handleSubmit} className="mt-8 space-y-4">
           {mode === 'signup' && signupStep === 2 && (
             <>
               <label className="block font-medium">
@@ -401,7 +281,7 @@ export function AuthForms() {
               </label>
             </>
           )}
-          {!(mode === 'signup' && signupStep === 2) && (
+          {mode !== 'confirm' && !(mode === 'signup' && signupStep === 2) && (
           <label className="block font-medium">
             Email
             <input required type="email" autoComplete="email" value={email} disabled={mode === 'forgot' && resetCodeSent} onChange={(e) => setEmail(e.target.value)} className={fieldClass} />
@@ -414,7 +294,7 @@ export function AuthForms() {
               <span className="mt-1 block text-sm font-normal text-muted">Check your spam folder too. The code works for a few minutes.</span>
             </label>
           )}
-          {(mode !== 'forgot' || resetCodeSent) && !(mode === 'signup' && signupStep === 2) && (
+          {mode !== 'confirm' && (mode !== 'forgot' || resetCodeSent) && !(mode === 'signup' && signupStep === 2) && (
             <label className="block font-medium">
               {mode === 'forgot' ? 'New password' : 'Password'}
               <span className="relative block">
@@ -453,12 +333,6 @@ export function AuthForms() {
         <div className="mt-4 space-y-2">
           <OrDivider />
           <GoogleButton onError={setError} className="w-full" />
-          {appleOn && (
-            <button type="button" disabled={busy} onClick={() => signInWith('apple')} className={`${secondaryButton} w-full`}>Continue with Apple</button>
-          )}
-          {ENABLED_PROVIDERS.includes('phone') && (
-            <button type="button" onClick={() => setMode('phone')} className={`${secondaryButton} w-full`}>Continue with phone number</button>
-          )}
         </div>
       )}
       {!done && (
@@ -543,43 +417,6 @@ export function FinishAccountForm() {
         <ErrorText>{error}</ErrorText>
         <button type="submit" disabled={busy} className={`${primaryButton} w-full`}>{busy ? 'Please wait…' : 'Continue'}</button>
       </form>
-    </AuthLayout>
-  );
-}
-
-/**
- * Signed in, but this shop's own customer record couldn't be made (the store joins silently
- * when someone signs in here; 2026-12-03). Shows only the reason, never another shop's name.
- * Nothing from any other shop (orders, points, debts, addresses) comes along.
- */
-export function JoinShopForm() {
-  const site = useStorefront();
-  const session = useAuth((s) => s.session);
-  const reason = useAuth((s) => s.otherShop);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  const join = async () => {
-    setError('');
-    setBusy(true);
-    try {
-      await joinShop(storeSlug());
-      await useAuth.getState().refreshAccount();
-    } catch (err) {
-      setError(friendlyError(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <AuthLayout title={`Shop at ${site.business.name}`} subtitle={`You're signed in as ${session?.user.email ?? 'your account'}.`}>
-      <p className="mt-6 text-muted">{reason}</p>
-      <ErrorText>{error}</ErrorText>
-      <div className="mt-6 space-y-2">
-        <button type="button" disabled={busy} onClick={join} className={`${primaryButton} w-full`}>{busy ? 'Please wait…' : 'Try again'}</button>
-        <button type="button" disabled={busy} onClick={() => void supabase.auth.signOut()} className={`${secondaryButton} w-full`}>Use a different login</button>
-      </div>
     </AuthLayout>
   );
 }

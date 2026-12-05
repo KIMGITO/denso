@@ -7,7 +7,7 @@ import { useAuth, useCart, useStorefront } from '../store';
 import { navigate } from '../router';
 import { RETURN_KEY } from './CartPage';
 import { dangerButton, ErrorText, fieldClass, Loading, pageClass, primaryButton, secondaryButton } from '../ui';
-import { AuthForms, FinishAccountForm, JoinShopForm } from './AuthForms';
+import { AuthForms, FinishAccountForm } from './AuthForms';
 import OrdersTab from './OrdersTab';
 import SchedulesTab from './SchedulesTab';
 import MessagesTab from './MessagesTab';
@@ -175,7 +175,6 @@ export default function AccountPage({ route }: { route: string[] }) {
   const ready = useAuth((s) => s.ready);
   const session = useAuth((s) => s.session);
   const account = useAuth((s) => s.account);
-  const otherShop = useAuth((s) => s.otherShop);
   const [unread, setUnread] = useState(0);
   const tab = TABS.some((t) => t.id === route[0]) ? route[0] : 'orders';
 
@@ -198,7 +197,7 @@ export default function AccountPage({ route }: { route: string[] }) {
 
   if (!ready) return <Loading />;
   if (!session) return <AuthForms />;
-  if (!account) return otherShop ? <JoinShopForm /> : <FinishAccountForm />;
+  if (!account) return <FinishAccountForm />;
 
   return (
     <div className={`${pageClass} w-standard`}>

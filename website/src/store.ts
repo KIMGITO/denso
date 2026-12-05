@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Session } from '@supabase/supabase-js';
-import { Account, CartLine, createAccount, fetchAccount, fetchShopAccess, friendlyError, joinShop, Product, saveOffersChoice, storeSlug, Storefront, supabase, switchMyStore } from './api';
+import { Account, CartLine, createAccount, fetchAccount, fetchShopAccess, friendlyError, Product, saveOffersChoice, storeSlug, Storefront, supabase, switchMyStore } from './api';
 import { capQuantity } from './cartRules';
 
 const safeStorage = createJSONStorage(() => ({
@@ -109,11 +109,6 @@ interface AuthState {
   refreshAccount: () => Promise<void>;
   /** Why the account couldn't be loaded or created, in words a customer understands. */
   accountError: string;
-  /**
-   * Signed in, but a customer of another company's shop (named here), not this one. The account
-   * is then not loaded on this website: the customer is asked to join this shop instead.
-   */
-  otherShop: string | null;
   setRecovering: (recovering: boolean) => void;
 }
 
@@ -123,7 +118,6 @@ export const useAuth = create<AuthState>((set, get) => ({
   account: null,
   recovering: false,
   accountError: '',
-  otherShop: null,
   setRecovering: (recovering) => set({ recovering }),
   refreshAccount: () => {
     // One load at a time. Sign-in fires several auth events together (initial session, signed in,
@@ -158,7 +152,7 @@ async function loadAccountWithRetry() {
       return;
     } catch (err) {
       if (attempt >= 2 || !useAuth.getState().session) {
-        useAuth.setState({ account: null, otherShop: null, accountError: friendlyError(err, 'We couldn\'t open your account. Please refresh the page and try again.') });
+        useAuth.setState({ account: null, accountError: friendlyError(err, 'We couldn\'t open your account. Please refresh the page and try again.') });
         throw err;
       }
       await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
@@ -170,7 +164,7 @@ async function loadAccountOnce() {
     const set = useAuth.setState;
     const { session } = useAuth.getState();
     if (!session) {
-      set({ account: null, accountError: '', otherShop: null });
+      set({ account: null, accountError: '' });
       return;
     }
     {
@@ -178,18 +172,9 @@ async function loadAccountOnce() {
       // another company's account on this shop's website.
       const access = await fetchShopAccess(storeSlug());
       if (access?.state === 'other') {
-        // Signed in on this shop's website: this shop gets its own customer record, silently.
-        // Nothing tells the customer about any other shop (owner's rule, 2026-12-03).
-        try {
-          await joinShop(storeSlug());
-        } catch (err) {
-          // Another load may have joined a moment ago: only a shop still not joined is a problem.
-          const again = await fetchShopAccess(storeSlug()).catch(() => null);
-          if (again?.state === 'other' || !again) {
-            set({ account: null, accountError: '', otherShop: friendlyError(err, 'We couldn\'t open your account here. Please try again.') });
-            return;
-          }
-        }
+        // A login that belongs to another company never opens an account here, and no company is named.
+        set({ account: null, accountError: 'This login can\'t be used on this website. Please sign in with your email, or create an account.' });
+        return;
       }
       // Already a customer here too (a branch, or a shop joined before): move the account here.
       if (access?.state === 'branch' || access?.state === 'joined') await switchMyStore(storeSlug());
@@ -203,7 +188,7 @@ async function loadAccountOnce() {
           account = await fetchAccount();
         }
       }
-      set({ account, accountError: '', otherShop: null });
+      set({ account, accountError: '' });
     }
 }
 

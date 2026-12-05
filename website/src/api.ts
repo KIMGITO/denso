@@ -471,20 +471,28 @@ async function callFunction<T>(name: string, body: Record<string, unknown>): Pro
 }
 
 /**
- * Password reset by emailed code. Supabase's own reset email is not used: its built-in mailer only
- * reaches the team and is rate-limited, so customers never got the link. The code goes out through
- * the platform's mail (Resend), the same as in the app. The reply is the same whether or not the
- * email has an account.
+ * Shopper logins belong to one company (Part C). Every call goes to the shop-auth function with the
+ * shop's address; the answer is the same whether or not an email is registered. A session that comes
+ * back is handed to Supabase so the rest of the site works as before.
  */
-export async function sendResetCode(email: string): Promise<void> {
-  await callFunction('auth-otp', { action: 'send', type: 'password_reset', email });
+async function shopAuth(action: string, body: Record<string, unknown>): Promise<{ success: boolean; error?: string; session?: { access_token: string; refresh_token: string } }> {
+  const res = await callFunction<{ success: boolean; error?: string; session?: { access_token: string; refresh_token: string } }>('shop-auth', { action, shop: storeSlug(), ...body });
+  if (res.session) {
+    const { error } = await supabase.auth.setSession(res.session);
+    if (error) throw error;
+  }
+  return res;
 }
 
-/** Returns a sentence to show when the code or password is refused, or null when the password changed. */
-export async function resetPasswordWithCode(email: string, code: string, password: string): Promise<string | null> {
-  const res = await callFunction<{ success: boolean; error?: string }>('auth-otp', { action: 'reset_password', email, code, password });
-  return res.success ? null : (res.error ?? 'That code is not right, or it has expired. Request a new one.');
-}
+/** Each returns a sentence to show when refused, or null when it worked. */
+const problem = (r: { success: boolean; error?: string }): string | null => (r.success ? null : (r.error ?? 'Something went wrong. Please try again.'));
+
+export const shopSignUp = async (f: { name: string; phone: string; email: string; password: string; offers: boolean }) => problem(await shopAuth('signup', f));
+export const shopConfirm = async (email: string, code: string, password: string) => problem(await shopAuth('confirm', { email, code, password }));
+export const shopSignIn = async (email: string, password: string) => problem(await shopAuth('signin', { email, password }));
+export const shopSendReset = async (email: string) => problem(await shopAuth('reset_send', { email }));
+export const shopReset = async (email: string, code: string, password: string) => problem(await shopAuth('reset', { email, code, password }));
+export const shopGoogle = async (credential: string, nonce: string) => problem(await shopAuth('google', { credential, nonce }));
 
 /** Whether a sign-in provider is switched on in Supabase. Assumes yes if the check itself fails. */
 export async function isProviderEnabled(provider: 'google' | 'apple'): Promise<boolean> {
@@ -637,19 +645,6 @@ export async function fetchShopAccess(slug: string): Promise<ShopAccess | null> 
   } catch (err) {
     const code = (err as { code?: string }).code;
     if (code === 'PGRST202' || code === '42883') return null;
-    throw err;
-  }
-}
-
-/** "Join <shop>": a new customer record at this shop for the same login (20261225002). */
-export async function joinShop(slug: string): Promise<void> {
-  try {
-    await rpc<string>('join_shop', { p_slug: slug });
-  } catch (err) {
-    const code = (err as { code?: string }).code;
-    if (code === 'PGRST202' || code === '42883') {
-      throw Object.assign(new Error('join_shop missing'), { customerMessage: 'This shop can\'t add existing accounts yet. Please sign in with a different email to shop here.' });
-    }
     throw err;
   }
 }

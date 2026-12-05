@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { isProviderEnabled, supabase } from './api';
+import { shopGoogle } from './api';
 import { useAuth } from './store';
 
 /*
@@ -26,7 +26,7 @@ function returning(): boolean {
 
 interface GoogleId {
   initialize: (config: Record<string, unknown>) => void;
-  prompt: (listener?: (n: { isDismissedMoment?: () => boolean; getDismissedReason?: () => string }) => void) => void;
+  prompt: (listener?: (n: { isDismissedMoment?: () => boolean; getDismissedReason?: () => string; isNotDisplayed?: () => boolean; isSkippedMoment?: () => boolean }) => void) => void;
   cancel: () => void;
 }
 declare global {
@@ -68,7 +68,7 @@ function dismissedRecently(): boolean {
  */
 export async function showGoogleOneTap(isCancelled: () => boolean = () => false): Promise<void> {
   try {
-    if (!CLIENT_ID || window.self !== window.top || !(await isProviderEnabled('google'))) return;
+    if (!CLIENT_ID || window.self !== window.top) return;
     await loadScript();
     const id = window.google?.accounts?.id;
     if (!id || isCancelled()) return;
@@ -82,8 +82,8 @@ export async function showGoogleOneTap(isCancelled: () => boolean = () => false)
       itp_support: true,
       use_fedcm_for_prompt: true,
       callback: async ({ credential }: { credential: string }) => {
-        const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: credential, nonce: nonce.raw });
-        if (error) console.error('Google One Tap sign-in failed:', error.message);
+        const problem = await shopGoogle(credential, nonce.raw);
+        if (problem) console.error('Google One Tap sign-in failed:', problem);
       },
     });
     id.prompt((n) => {
@@ -122,4 +122,37 @@ export function GoogleOneTap({ section }: { section: string }) {
   }, [ready, signedIn, section]);
 
   return null;
+}
+
+/**
+ * The "Continue with Google" button: opens Google's own sign-in box and signs in through the shop's
+ * own login (shop-auth). Returns a sentence when the box can't open, or null when it did.
+ */
+export async function signInWithGoogle(): Promise<string | null> {
+  const unavailable = "Google sign-in isn't available right now. Please use your email instead.";
+  try {
+    if (!CLIENT_ID) return unavailable;
+    await loadScript();
+    const id = window.google?.accounts?.id;
+    if (!id) return unavailable;
+    const nonce = await makeNonce();
+    let failed = '';
+    id.initialize({
+      client_id: CLIENT_ID,
+      nonce: nonce.hashed,
+      use_fedcm_for_prompt: true,
+      callback: async ({ credential }: { credential: string }) => {
+        const problem = await shopGoogle(credential, nonce.raw);
+        if (problem) failed = problem;
+      },
+    });
+    return await new Promise<string | null>((resolve) => {
+      id.prompt((n) => {
+        if (n.isNotDisplayed?.() || n.isSkippedMoment?.()) resolve(unavailable);
+        else resolve(failed || null);
+      });
+    });
+  } catch {
+    return unavailable;
+  }
 }
