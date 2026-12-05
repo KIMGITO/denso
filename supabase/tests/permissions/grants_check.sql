@@ -65,7 +65,9 @@ SELECT problem FROM (
                             -- ended plan must still be stored (money rule 1).
                             'daraja_callbacks', 'mpesa_callback_tokens',
                             -- A receipt or order email must still go out for a shop on an ended plan.
-                            'email_outbox')
+                            'email_outbox',
+                            -- Add-on purchases are written only by billing functions, never by a branch user.
+                            'tenant_branch_addons')
       AND NOT EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgrelid = c.oid AND t.tgname = 'trg_zz_plan_read_only')
 ) problems
 ORDER BY 1;
