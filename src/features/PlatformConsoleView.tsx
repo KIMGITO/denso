@@ -8,8 +8,8 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Activity, ArrowLeft, Bot, Bug, Info, Building2, CheckCircle2, ClipboardList, Coins, ExternalLink, Home, LayoutGrid,
-  LifeBuoy, LogOut, Mail, Moon, Plus, Receipt, Settings2, Sun, Tags, Wallet, XCircle,
+  Activity, ArrowLeft, Bot, Bug, Info, Building2, CheckCircle2, ClipboardList, Coins, Database, ExternalLink, Home, LayoutGrid,
+  LifeBuoy, LogOut, Mail, Moon, Plus, Receipt, Settings2, ShieldCheck, Sun, Tags, UserRound, Wallet, XCircle,
 } from 'lucide-react';
 import { getSupabase } from '../services/supabaseClient';
 import { useAuthStore } from '../stores/authStore';
@@ -33,27 +33,30 @@ import { AiSection, CompanyAi } from './console/ConsoleAi';
 import { ModuleRequests, SupportMessages } from './console/ConsoleInbox';
 import ProblemReports from './console/ConsoleProblems';
 import PlatformGetFound from './console/PlatformGetFound';
+import { AdminsSection, ConsoleProfile } from './console/ConsoleTeam';
 import ConsoleMoney, { CompanyPayments, RecordPaymentSheet, RunningCostsSection } from './console/ConsoleMoney';
 
-type Section = 'home' | 'requests' | 'modules' | 'messages' | 'problems' | 'companies' | 'money' | 'support' | 'plans' | 'costs' | 'running_costs' | 'settings' | 'email' | 'ai' | 'activity' | 'about';
+type Section = 'profile' | 'admins' | 'home' | 'requests' | 'modules' | 'messages' | 'problems' | 'companies' | 'money' | 'support' | 'plans' | 'costs' | 'running_costs' | 'settings' | 'email' | 'ai' | 'activity' | 'about';
 
 const SECTIONS: NavSection<Section>[] = [
-  { id: 'home', group: 'Platform', label: 'Home', description: 'Money, growth, break-even, use', icon: Home, keywords: 'overview charts statistics' },
-  { id: 'requests', group: 'Platform', label: 'Requests', description: 'Sign-ups and plan changes to approve', icon: ClipboardList, keywords: 'approve signup payment' },
-  { id: 'modules', group: 'Platform', label: 'Module requests', description: 'Modules companies asked for; approve once paid', icon: LayoutGrid, keywords: 'addon module approve' },
-  { id: 'messages', group: 'Platform', label: 'Messages', description: 'Support messages from companies', icon: LifeBuoy, keywords: 'chat help support inbox' },
-  { id: 'problems', group: 'Platform', label: 'Problem reports', description: 'Problems companies reported; resend alerts', icon: Bug, keywords: 'bug report problem issue telegram alert' },
-  { id: 'companies', group: 'Platform', label: 'Companies', description: 'Plans, add-ons, limits, trials', icon: Building2, keywords: 'tenant business suspend' },
-  { id: 'money', group: 'Platform', label: 'Money', description: 'Payments received and who owes', icon: Wallet, keywords: 'payment billing paid owe mpesa cash' },
-  { id: 'support', group: 'Platform', label: 'Support', description: 'Branches whose owner let you in', icon: LifeBuoy, keywords: 'help access open branch' },
-  { id: 'plans', group: 'Prices', label: 'Plans and prices', description: 'Plan and add-on prices', icon: Tags },
-  { id: 'running_costs', group: 'Prices', label: 'Our running costs', description: 'What the platform costs us; break-even', icon: Receipt, keywords: 'expenses break even supabase' },
-  { id: 'costs', group: 'Prices', label: 'Costs paid to others', description: 'Estimates the plan page shows', icon: Coins, keywords: 'safaricom sms card domain' },
+  { id: 'home', group: 'Today', label: 'Home', description: 'Money, growth, break-even, use', icon: Home, keywords: 'overview charts statistics' },
+  { id: 'requests', group: 'Today', label: 'Requests', description: 'Sign-ups and plan changes to approve', icon: ClipboardList, keywords: 'approve signup payment' },
+  { id: 'modules', group: 'Today', label: 'Module requests', description: 'Modules companies asked for; approve once paid', icon: LayoutGrid, keywords: 'addon module approve' },
+  { id: 'messages', group: 'Today', label: 'Messages', description: 'Support messages from companies', icon: LifeBuoy, keywords: 'chat help support inbox' },
+  { id: 'problems', group: 'Today', label: 'Problem reports', description: 'Problems companies reported; resend alerts', icon: Bug, keywords: 'bug report problem issue telegram alert' },
+  { id: 'companies', group: 'Companies and money', label: 'Companies', description: 'Plans, add-ons, limits, trials', icon: Building2, keywords: 'tenant business suspend' },
+  { id: 'money', group: 'Companies and money', label: 'Money', description: 'Payments received and who owes', icon: Wallet, keywords: 'payment billing paid owe mpesa cash' },
+  { id: 'support', group: 'Companies and money', label: 'Support', description: 'Branches whose owner let you in', icon: LifeBuoy, keywords: 'help access open branch' },
+  { id: 'plans', group: 'Prices and costs', label: 'Plans and prices', description: 'Plan and add-on prices', icon: Tags },
+  { id: 'running_costs', group: 'Prices and costs', label: 'Our running costs', description: 'What the platform costs us; break-even', icon: Receipt, keywords: 'expenses break even supabase' },
+  { id: 'costs', group: 'Prices and costs', label: 'Costs paid to others', description: 'Estimates the plan page shows', icon: Coins, keywords: 'safaricom sms card domain' },
   { id: 'settings', group: 'Setup', label: 'Platform settings', description: 'Name, domain, trial, VAT, terms', icon: Settings2, keywords: 'domain trial vat terms app url' },
   { id: 'email', group: 'Setup', label: 'Email', description: 'Platform emails, sending and logs', icon: Mail, keywords: 'email template invitation resend bounce log' },
   { id: 'ai', group: 'Setup', label: 'AI', description: 'Provider and model for every company', icon: Bot },
   { id: 'activity', group: 'Setup', label: 'Activity', description: 'What platform admins changed', icon: Activity, keywords: 'audit log' },
-  { id: 'about', group: 'Setup', label: 'About this app', description: 'Version and app updates', icon: Info, keywords: 'update version upgrade install download release' },
+  { id: 'profile', group: 'You and your team', label: 'My profile', description: 'Your name, phone, picture, sign out', icon: UserRound, keywords: 'account me avatar photo password sign out logout' },
+  { id: 'admins', group: 'You and your team', label: 'Platform admins', description: 'Add or remove other admins', icon: ShieldCheck, keywords: 'admin add invite team access remove people' },
+  { id: 'about', group: 'You and your team', label: 'About this app', description: 'Version and app updates', icon: Info, keywords: 'update version upgrade install download release' },
 ];
 
 /** The phone's bottom bar: the busiest sections, then everything else. */
@@ -845,6 +848,10 @@ const ACTION_TEXT: Record<string, string> = {
   module_requested: 'Module requested',
   module_approved: 'Module approved',
   module_rejected: 'Module turned down',
+  admin_added: 'Platform admin added',
+  admin_invited: 'Platform admin invited',
+  admin_invite_cancelled: 'Admin invite cancelled',
+  admin_removed: 'Platform admin removed',
 };
 
 function actionText(action: string, details: Record<string, unknown>): string {
@@ -1335,6 +1342,23 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose 
     loadCatalogue();
   }, [loadCatalogue]);
 
+  // What is waiting for a decision, shown on the list so nothing hides behind a tap.
+  const [waiting, setWaiting] = useState<Partial<Record<Section, number>>>({});
+  useEffect(() => {
+    let live = true;
+    const sb = getSupabase();
+    Promise.all([
+      sb.rpc('platform_requests', { p_include_decided: false }),
+      sb.from('module_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+    ]).then(([r, m]) => {
+      if (!live) return;
+      const pending = ((r.data as Array<{ status: string }> | null) ?? []).filter((x) => x.status === 'pending').length;
+      setWaiting({ requests: pending, modules: m.count ?? 0 });
+    });
+    return () => { live = false; };
+  }, [section]);
+  const sections = useMemo(() => SECTIONS.map((x) => ({ ...x, badge: waiting[x.id] || undefined })), [waiting]);
+
   const body = (() => {
     switch (section) {
       case 'home': return <ConsoleHome onOpen={go} />;
@@ -1352,6 +1376,8 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose 
       case 'email': return <EmailWorkspace businessId={null} canEdit embedded />;
       case 'ai': return <AiSection />;
       case 'activity': return <ActivitySection />;
+      case 'profile': return <ConsoleProfile onOpenAdmins={() => go('admins')} />;
+      case 'admins': return <AdminsSection />;
       case 'about': return <AboutView />;
     }
   })();
@@ -1363,17 +1389,17 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose 
           <button type="button" onClick={onClose} className="p-2 -ml-2 rounded-lg text-app-text-muted hover:bg-app-bg cursor-pointer" aria-label="Leave the console" title="Leave the console">
             <ArrowLeft size={18} />
           </button>
-          <div className="min-w-0 flex-1">
+          <button type="button" onClick={() => go('profile')} className="min-w-0 flex-1 text-left cursor-pointer" title="My profile" aria-label="Open my profile">
             <p className="text-sm font-semibold truncate">Platform console</p>
             <p className="text-[11px] text-app-text-muted truncate">{user?.name ?? ''}   platform admin</p>
-          </div>
+          </button>
           <button type="button" onClick={onToggleTheme} className="p-2 rounded-lg text-app-text-muted hover:bg-app-bg cursor-pointer" aria-label="Light or dark">{themeMode === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>
           <button type="button" onClick={() => void logout()} className="p-2 rounded-lg text-app-text-muted hover:bg-app-bg cursor-pointer" aria-label="Sign out" title="Sign out"><LogOut size={18} /></button>
         </div>
       </header>
       <main className="flex-1 min-h-0 w-full overflow-y-auto overscroll-contain px-[2px] pt-[2px] pb-[calc(var(--mobile-nav-room)+0.5rem)] md:pb-[calc(var(--inset-bottom)+24px)]">
         <SectionNav<Section>
-          sections={SECTIONS}
+          sections={sections}
           active={section}
           onSelect={setSection}
           phoneOpen={phoneOpen}

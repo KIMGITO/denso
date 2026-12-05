@@ -6,6 +6,16 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Console: easier to find, My profile, Platform admins (2026-12-05)
+
+The console list is regrouped (Today, Companies and money, Prices and costs, Setup, You and your team), shows how many Requests and Module requests are waiting, and tapping your name in the header opens **My profile** (works with no business open). **Platform admins** (under You and your team) adds admins by email: a confirmed account becomes an admin at once, anyone else waits as an invite and becomes an admin the first time they sign in with that email confirmed. The last admin can't be removed, nobody removes themselves, and every change shows in Activity. Code and tests done (26 checks in `supabase/tests/website/platform_admins_test.sh`), not on live.
+
+1. Apply the database change: `scripts/db-push.sh`, then `bash scripts/check-live-grants.sh`.
+2. Ship the app the usual way (test first, then `npm run promote`).
+3. **You:** open the console > You and your team > Platform admins. Add a second admin with an email you control. If the account exists it appears in the list straight away; if not, sign up with that email, confirm it, and sign in: the console entry should appear.
+4. **You:** open My profile, change your phone, save, and see the toast "Your details are saved." Open Activity: "Platform admin added" should be listed.
+
+
 ## Per-company shopper logins (Part C, 2026-12-05)
 
 Design: [superpowers/specs/2026-12-05-shopper-logins-per-company-design.md](superpowers/specs/2026-12-05-shopper-logins-per-company-design.md). A shopper's login belongs to one company: the same email can have a different password at each company, and no shop shows that others exist. Email + password and Google only; phone code and Apple are gone from shop websites. Existing shoppers keep their login and are mapped to their company. `20261225002_customer_join_shop.sql` is deleted (it was never on live). Code and tests done, not on live.
