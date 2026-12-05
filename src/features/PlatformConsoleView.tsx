@@ -32,6 +32,7 @@ import { EmailWorkspace } from './email/EmailView';
 import { AiSection, CompanyAi } from './console/ConsoleAi';
 import { ModuleRequests, SupportMessages } from './console/ConsoleInbox';
 import ProblemReports from './console/ConsoleProblems';
+import PlatformGetFound from './console/PlatformGetFound';
 import ConsoleMoney, { CompanyPayments, RecordPaymentSheet, RunningCostsSection } from './console/ConsoleMoney';
 
 type Section = 'home' | 'requests' | 'modules' | 'messages' | 'problems' | 'companies' | 'money' | 'support' | 'plans' | 'costs' | 'running_costs' | 'settings' | 'email' | 'ai' | 'activity' | 'about';
@@ -1105,7 +1106,7 @@ interface PlatformSettings {
 function SettingsSection() {
   const { call, busy } = useCall();
   const [s, setS] = useState<PlatformSettings | null>(null);
-  const [tab, setTab] = useState<'name' | 'trial' | 'pay'>('name');
+  const [tab, setTab] = useState<'name' | 'trial' | 'pay' | 'find'>('name');
   useEffect(() => {
     getSupabase().from('platform_settings').select('*').maybeSingle().then(({ data }) => setS(data as PlatformSettings));
   }, []);
@@ -1129,7 +1130,7 @@ function SettingsSection() {
 
   return (
     <div className="space-y-4">
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'name', label: 'Name & addresses' }, { id: 'trial', label: 'Trial & unpaid' }, { id: 'pay', label: 'Paying' }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'name', label: 'Name & addresses' }, { id: 'trial', label: 'Trial & unpaid' }, { id: 'pay', label: 'Paying' }, { id: 'find', label: 'Get found' }]} />
       {tab === 'name' && (
       <div className={`${card} space-y-3`}>
         <h4 className="font-semibold text-sm">Name and addresses</h4>
@@ -1193,9 +1194,12 @@ function SettingsSection() {
         </div>
       </div>
       )}
+      {tab === 'find' && <PlatformGetFound />}
+      {tab !== 'find' && (
       <ActionBar left="One save covers all three tabs.">
         <ConfirmButton tone="save" label="Save settings" disabled={busy} question="Save platform settings?" details="These apply to every company and the plans page at once." onConfirm={save} />
       </ActionBar>
+      )}
     </div>
   );
 }

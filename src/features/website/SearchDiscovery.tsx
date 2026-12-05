@@ -13,10 +13,10 @@ import { useNotificationStore } from '../../stores/notificationStore';
 import { toUserMessage } from '../../utils/userError';
 import { cardClass, primaryClass, secondaryClass } from './ui';
 
-type Engine = 'google' | 'bing' | 'indexnow';
+export type Engine = 'google' | 'bing' | 'indexnow';
 type SearchStatus = 'not_submitted' | 'submitted' | 'discovered' | 'crawled' | 'indexed' | 'excluded' | 'error';
 
-interface StatusRow {
+export interface StatusRow {
   hostname: string;
   engine: Engine;
   status: SearchStatus;
@@ -25,13 +25,13 @@ interface StatusRow {
   updated_at: string;
 }
 
-interface Check {
+export interface Check {
   id: 'https' | 'http_redirect' | 'canonical' | 'indexable' | 'robots' | 'sitemap';
   ok: boolean;
   detail: string;
 }
 
-const CHECK_NAMES: Record<Check['id'], string> = {
+export const CHECK_NAMES: Record<Check['id'], string> = {
   https: 'Opens over https',
   http_redirect: 'http:// goes to https://',
   canonical: 'Pages name the home address',
@@ -41,7 +41,7 @@ const CHECK_NAMES: Record<Check['id'], string> = {
 };
 
 /** The words Search Console and Bing use, in the order a page moves through them. */
-const STATUSES: { id: SearchStatus; label: string; sublabel: string }[] = [
+export const STATUSES: { id: SearchStatus; label: string; sublabel: string }[] = [
   { id: 'not_submitted', label: 'Not sent yet', sublabel: 'The sitemap has not been given to this search engine' },
   { id: 'submitted', label: 'Sitemap sent', sublabel: 'Given to the search engine; nothing read yet' },
   { id: 'discovered', label: 'Discovered', sublabel: 'Found, not read yet ("Discovered - currently not indexed")' },
@@ -52,7 +52,7 @@ const STATUSES: { id: SearchStatus; label: string; sublabel: string }[] = [
 ];
 const statusLabel = (s: SearchStatus | undefined) => STATUSES.find((x) => x.id === s)?.label ?? 'Not sent yet';
 
-const when = (iso: string) => new Date(iso).toLocaleString('en-KE', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+export const when = (iso: string) => new Date(iso).toLocaleString('en-KE', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 export default function SearchDiscovery({ businessId, hidden }: { businessId: string; hidden: boolean }) {
   const [home, setHome] = useState<string | null>(null);
@@ -190,7 +190,7 @@ export default function SearchDiscovery({ businessId, hidden }: { businessId: st
 }
 
 /** One numbered step: title on the left, its button pinned right on the same line. */
-function Step({ n, title, action, children }: { n: number; title: string; action?: React.ReactNode; children: React.ReactNode }) {
+export function Step({ n, title, action, children }: { n: number; title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="space-y-3 rounded-lg border border-app-border p-3 sm:p-4">
       <div className="flex flex-nowrap items-center justify-between gap-3">
@@ -205,7 +205,7 @@ function Step({ n, title, action, children }: { n: number; title: string; action
   );
 }
 
-function StatusPicker({ label, row, onChange }: { label: string; row: StatusRow | undefined; onChange: (v: string) => void }) {
+export function StatusPicker({ label, row, onChange }: { label: string; row: StatusRow | undefined; onChange: (v: string) => void }) {
   return (
     <div className="space-y-1">
       <span className="block text-sm font-medium text-app-text">{label}</span>
