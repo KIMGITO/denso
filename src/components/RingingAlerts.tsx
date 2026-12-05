@@ -11,6 +11,9 @@ import { useBusinessStore } from '../stores/businessStore';
 import { useNotificationStore } from '../stores/notificationStore';
 import { getSupabase } from '../services/supabaseClient';
 import { canOpenScreen } from '../utils/screens';
+import { everyWhileVisible } from '../utils/visiblePoll';
+import { listenTable } from '../services/realtimeHub';
+import { toUuid } from '../utils/idUtils';
 import { RingToneService } from '../services/notifications/notificationTone';
 import {
   acceptAlert,
@@ -24,7 +27,8 @@ import {
   type RingingAlert,
 } from '../services/notifications/ringingAlerts';
 
-const REFRESH_MS = 30000;
+// Realtime brings new alerts at once; this is only a fallback if the connection dropped.
+const REFRESH_MS = 2 * 60_000;
 
 function timeAgo(iso: string): string {
   const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
@@ -92,7 +96,7 @@ export default function RingingAlerts({ businessId, onOpen }: {
       return;
     }
     load();
-    const timer = setInterval(load, REFRESH_MS);
+    const stopPoll = everyWhileVisible(load, REFRESH_MS);
     const onFocus = () => load();
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onFocus);
@@ -102,18 +106,15 @@ export default function RingingAlerts({ businessId, onOpen }: {
       if (pending) clearTimeout(pending);
       pending = setTimeout(load, 500);
     };
-    const channel = getSupabase()
-      .channel(`ringing-alerts:${activeBusinessId}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `business_id=eq.${activeBusinessId}` }, reload)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'notifications', filter: `business_id=eq.${activeBusinessId}` }, reload)
-      .subscribe();
+    // The shop's one shared notifications channel (realtimeHub), also used by realtimeService.
+    const stopListening = listenTable('notifications', `business_id=eq.${toUuid(activeBusinessId)}`, reload);
 
     return () => {
-      clearInterval(timer);
+      stopPoll();
       if (pending) clearTimeout(pending);
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onFocus);
-      getSupabase().removeChannel(channel);
+      stopListening();
     };
   }, [currentEmployee?.id, activeBusinessId, load]);
 

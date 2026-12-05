@@ -1,6 +1,8 @@
 // Shared pieces of the Website workspace: styles, a screen heading, saving into the draft with a
 // message, and the live brand preview (the website's own design tokens on a small page).
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Save, Undo2 } from 'lucide-react';
 import { buildTokens } from '../../../website/src/engine/tokens';
 import { fontStack } from '../../../website/src/engine/brand';
 import { menuLinks } from '../../../website/src/engine/navigation';
@@ -33,6 +35,41 @@ export function ScreenHeading({ title, children, actions }: { title: string; chi
       </div>
       {actions && <div className="flex w-full flex-wrap gap-2 sm:w-auto *:w-auto *:flex-auto *:whitespace-nowrap sm:*:flex-none">{actions}</div>}
     </div>
+  );
+}
+
+/**
+ * Where a screen's Undo / Save to draft buttons go. The Website workspace fills it with a spot in
+ * its pinned top bar, so saving stays in reach while the screen scrolls; anywhere else it is
+ * empty and the buttons show in the page.
+ */
+export const SaveActionsSlot = createContext<HTMLElement | null>(null);
+
+/**
+ * Undo changes + Save to draft for a screen's form. Render it inside the <form>; Save submits
+ * that form even when the buttons are shown up in the pinned bar.
+ */
+export function SaveActions({ onUndo, disabled }: { onUndo: () => void; disabled?: boolean }) {
+  const slot = useContext(SaveActionsSlot);
+  const anchor = useRef<HTMLSpanElement>(null);
+  // The bar sits outside the form, so a submit button there can't submit it by itself.
+  const submit = () => anchor.current?.closest('form')?.requestSubmit();
+  const buttons = (
+    <>
+      <button type="button" className={secondaryClass} onClick={onUndo} title="Undo changes" aria-label="Undo changes">
+        <Undo2 size={15} /> <span className="max-sm:hidden">Undo changes</span>
+      </button>
+      <button type="button" className={primaryClass} disabled={disabled} onClick={submit}>
+        <Save size={16} /> Save to draft
+      </button>
+    </>
+  );
+  return (
+    <span ref={anchor} className="contents">
+      {/* Keeps Enter in a text box saving, as before the buttons moved into the bar. */}
+      <button type="submit" hidden disabled={disabled} tabIndex={-1} aria-hidden />
+      {slot ? createPortal(buttons, slot) : <span className="flex flex-wrap justify-end gap-2">{buttons}</span>}
+    </span>
   );
 }
 

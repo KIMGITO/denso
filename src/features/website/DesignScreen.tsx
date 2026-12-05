@@ -2,7 +2,7 @@
 // treatment together; each can then be changed on its own. "Automatic" means: from the design.
 // Fonts come only from the website's allow-list (engine/brand.ts FONTS = fn_website_fonts()).
 import { useMemo } from 'react';
-import { Check, Save, Undo2 } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { Segmented } from '../../components/shared/Choice';
 import SearchableDropdown from '../../components/SearchableDropdown';
 import { FONTS, fontStack, INDUSTRIES, PERSONALITIES, PresetId } from '../../../website/src/engine/brand';
@@ -10,7 +10,7 @@ import { PRESETS } from '../../../website/src/engine/presets';
 import { presetFor } from '../../../website/src/engine/tokens';
 import { toPublicBrand, type BrandRecord } from '../../services/websiteBrand';
 import { useBusinessStore } from '../../stores/businessStore';
-import { BrandPreview, cardClass, labelClass, primaryClass, ScreenHeading, secondaryClass, useLocalPart, useSaveToDraft } from './ui';
+import { BrandPreview, cardClass, labelClass, ScreenHeading, useLocalPart, useSaveToDraft, SaveActions } from './ui';
 import { useWebsiteDraft } from './useWebsiteDraft';
 
 const AUTO = 'auto';
@@ -69,15 +69,10 @@ export default function DesignScreen() {
     <form onSubmit={async (e) => { e.preventDefault(); await save({ brand: b }, 'Design'); }} className="space-y-4">
       <ScreenHeading
         title="Design"
-        actions={part.dirty && (
-          <>
-            <button type="button" className={secondaryClass} onClick={part.reset}><Undo2 size={15} /> Undo changes</button>
-            <button type="submit" className={primaryClass} disabled={busy !== null}><Save size={16} /> Save to draft</button>
-          </>
-        )}
       >
         Pick a design approach, then change single details if you want. Colours are on the Brand screen.
       </ScreenHeading>
+      {part.dirty && <SaveActions onUndo={part.reset} disabled={busy !== null} />}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start">
         <div className="space-y-4">

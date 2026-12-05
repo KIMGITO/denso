@@ -13,6 +13,7 @@ import {
   ArrowRight, ArrowRightLeft, Check, Hand, PackageCheck, Plus, RotateCcw, Search, Send, ShieldCheck, Trash2, Truck, X,
 } from 'lucide-react';
 import { getSupabase } from '../services/supabaseClient';
+import { listenTable } from '../services/realtimeHub';
 import { useBusinessStore } from '../stores/businessStore';
 import { useAuthStore } from '../stores/authStore';
 import { useAppStore } from '../stores/appStore';
@@ -218,14 +219,12 @@ export default function StockTransfersView() {
   useEffect(() => {
     if (!businessId) return;
     const id = toUuid(businessId);
-    const channel = getSupabase()
-      .channel(`stock-transfers-${id}-${Math.random().toString(36).slice(2, 8)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'stock_transfers', filter: `from_business_id=eq.${id}` }, () => void load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'stock_transfers', filter: `to_business_id=eq.${id}` }, () => void load())
-      .subscribe();
-    return () => {
-      void getSupabase().removeChannel(channel);
-    };
+    // Shared with the menu's pending count (transferPendingStore): same two channels.
+    const stops = [
+      listenTable('stock_transfers', `from_business_id=eq.${id}`, () => void load()),
+      listenTable('stock_transfers', `to_business_id=eq.${id}`, () => void load()),
+    ];
+    return () => stops.forEach((stop) => stop());
   }, [businessId, load]);
 
   const incoming = transfers.filter((t) => t.status === 'in_transit' && t.direction === 'in');

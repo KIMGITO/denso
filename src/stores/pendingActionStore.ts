@@ -20,6 +20,7 @@ import { useCartStore } from './cartStore';
 import { useUiStore } from './uiStore';
 import { isMoneyMethod } from '../utils/paymentMethods';
 import { formatCurrency } from '../utils/helpers';
+import { restockFromSupplier } from '../services/restock';
 
 interface PendingActionInput {
   type: PendingActionType;
@@ -180,7 +181,12 @@ export const evaluateValidation = (
       const qty = parseFloat(params.quantity) || 0;
       if (qty <= 0) errors.push('Enter how many to add or remove.');
       if (prod && params.type === 'damage' && prod.stock < qty) {
-        warnings.push(`Removing ${qty} but only ${prod.stock} ${prod.name} in stock.`);
+        errors.push(`Removing ${qty} but only ${prod.stock} ${prod.name} in stock.`);
+      }
+      if (params.type !== 'damage') {
+        // Stock that came in is a purchase (20261229001): supplier, cost and payment are recorded.
+        if (!String(params.supplierName || '').trim()) errors.push('Say who supplied it.');
+        if (!(parseFloat(params.unitCost) > 0) && !(prod && prod.cost > 0)) errors.push('Enter what one cost.');
       }
     }
   }
@@ -409,15 +415,23 @@ export const usePendingActionStore = create<PendingActionState>((set, get) => {
 
           case 'adjust_stock': {
             const prod = findProduct(params.productId, params.productName)!;
-            const adjType = params.type === 'damage' ? 'Damage' : 'Restock';
             const qty = parseFloat(params.quantity) || 0;
-            await useInventoryStore.getState().adjustStock(
-              prod.id,
-              adjType === 'Damage' ? -qty : qty,
-              adjType,
-              params.reason || 'Through the assistant'
-            );
-            doneMessage = `${prod.name}: ${adjType === 'Damage' ? 'removed' : 'added'} ${qty}.`;
+            if (params.type === 'damage') {
+              await useInventoryStore.getState().adjustStock(prod.id, -qty, 'Damage', params.reason || 'Through the assistant');
+              doneMessage = `${prod.name}: removed ${qty}.`;
+            } else {
+              const paid = isMoneyMethod(params.paidMethod) ? params.paidMethod : null;
+              const r = await restockFromSupplier({
+                productId: prod.id,
+                quantity: qty,
+                unitCost: parseFloat(params.unitCost) > 0 ? parseFloat(params.unitCost) : prod.cost,
+                supplierId: null,
+                supplierName: String(params.supplierName || ''),
+                paidMethod: paid,
+                note: params.reason || 'Through the assistant',
+              });
+              doneMessage = `${prod.name}: added ${qty}. ${formatCurrency(r.total)} ${r.owed ? 'owed to' : 'paid to'} ${params.supplierName}.`;
+            }
             break;
           }
 

@@ -44,8 +44,20 @@ import { titleCase, searchMatch } from '../utils/stringUtils';
 import { useUiStore } from '../stores/uiStore';
 import UnifiedUploader from '../components/shared/UnifiedUploader';
 import { Switch } from '../components/shared/Switch';
-import { NumberInput } from '../components/shared/Input';
-import { QTY_DECIMALS } from '../utils/money';
+import { NumberInput, TextInput } from '../components/shared/Input';
+import { Segmented } from '../components/shared/Choice';
+import { QTY_DECIMALS, formatMoney, roundMoney } from '../utils/money';
+import { listSuppliers, type Supplier } from '../services/operations';
+import { restockFromSupplier } from '../services/restock';
+import { usePaymentMethods } from '../hooks/usePaymentMethods';
+import { useBusinessStore } from '../stores/businessStore';
+import type { MoneyMethod } from '../types';
+
+// Restock: who supplied it ('__new' = someone without a supplier record) and how it was paid.
+const NEW_SUPPLIER = '__new';
+/** What the stock sheet's quantity box starts at. */
+const DEFAULT_ADJUST_QTY = 10;
+type PaidHow = 'owed' | MoneyMethod;
 
 export default function InventoryView() {
   const {
@@ -73,6 +85,16 @@ export default function InventoryView() {
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [isDeletingProduct, setIsDeletingProduct] = useState(false);
   const [isAdjustingStock, setIsAdjustingStock] = useState(false);
+  // Restock from supplier
+  const activeBusinessId = useBusinessStore((s) => s.activeBusinessId);
+  const payMethods = usePaymentMethods();
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [supplierId, setSupplierId] = useState<string>(NEW_SUPPLIER);
+  const [supplierName, setSupplierName] = useState('');
+  const [unitCost, setUnitCost] = useState<number>(0);
+  const [paidHow, setPaidHow] = useState<PaidHow>('owed');
+  const [payRef, setPayRef] = useState('');
+  const [saveAsCost, setSaveAsCost] = useState(true);
 
   // Product editing form state
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -120,6 +142,10 @@ export default function InventoryView() {
     : false;
   const canAdjustStock = currentEmployee
     ? hasRolePermission(currentEmployee.role, 'inventory.adjust_stock')
+    : false;
+  // Restock records a purchase, so it needs buying rights too (the database checks the same).
+  const canRestockBought = currentEmployee
+    ? hasRolePermission(currentEmployee.role, 'purchases.create') || hasRolePermission(currentEmployee.role, 'purchases.manage')
     : false;
   const canViewHistory = currentEmployee
     ? hasRolePermission(currentEmployee.role, 'inventory.stock_history')
@@ -295,8 +321,85 @@ export default function InventoryView() {
     }
   };
 
+  // Each time the stock sheet opens: today's cost, not paid yet, and the supplier list.
+  const adjustingId = isAdjusting ? selectedProduct?.id : undefined;
+  useEffect(() => {
+    if (!adjustingId || !selectedProduct) return;
+    setAdjustmentType(canRestockBought ? 'Restock' : 'Damage');
+    setUnitCost(selectedProduct.cost || 0);
+    setPaidHow('owed');
+    setPayRef('');
+    setSaveAsCost(true);
+    setSupplierId(NEW_SUPPLIER);
+    setSupplierName('');
+    if (!activeBusinessId || !canRestockBought) return;
+    let live = true;
+    const load = async () => {
+      let list: Supplier[] = [];
+      try {
+        list = await listSuppliers(activeBusinessId);
+      } catch {
+        list = [];
+      }
+      if (live) setSuppliers(list);
+    };
+    void load();
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [adjustingId]);
+
+  const restockTotal = roundMoney(adjustQty * unitCost);
+
+  const handleRestock = async () => {
+    if (!selectedProduct || isAdjustingStock) return;
+    const chosen = suppliers.find((x) => x.id === supplierId);
+    const name = chosen ? chosen.name : supplierName.trim();
+    if (adjustQty <= 0) {
+      showToast('Check the quantity', 'Enter how much arrived.', undefined, 'info');
+      return;
+    }
+    if (!name) {
+      showToast('Who supplied it?', 'Choose the supplier or type their name.', undefined, 'info');
+      return;
+    }
+    if (unitCost <= 0) {
+      showToast('Check the cost', `Enter what one ${selectedProduct.unit || 'unit'} cost.`, undefined, 'info');
+      return;
+    }
+    setIsAdjustingStock(true);
+    try {
+      const r = await restockFromSupplier({
+        productId: selectedProduct.id,
+        quantity: adjustQty,
+        unitCost,
+        supplierId: chosen ? chosen.id : null,
+        supplierName: name,
+        paidMethod: paidHow === 'owed' ? null : paidHow,
+        reference: payRef,
+        note: reason,
+        updateCost: saveAsCost,
+      });
+      setIsAdjusting(false);
+      setReason('');
+      setAdjustQty(DEFAULT_ADJUST_QTY);
+      showToast(
+        'Stock added',
+        r.owed
+          ? `${formatMoney(r.total)} owed to ${name} (bill ${r.bill}).`
+          : `${formatMoney(r.total)} paid to ${name} by ${paidHow}.`,
+        undefined,
+        'success',
+      );
+    } catch (err: unknown) {
+      showToast('Not saved', toUserMessage(err, 'Could not add the stock.'), undefined, 'error');
+    } finally {
+      setIsAdjustingStock(false);
+    }
+  };
+
   const handleAdjustStock = async () => {
     if (!selectedProduct || isAdjustingStock) return;
+    if (adjustmentType === 'Restock') return handleRestock();
 
     if (adjustQty <= 0) {
       showToast('Check the quantity', 'The adjustment must be more than zero.', undefined, 'info');
@@ -311,13 +414,6 @@ export default function InventoryView() {
       finalStockValue > selectedProduct.stock
     ) {
       showToast('Check the quantity', 'Damage must lower the stock.', undefined, 'info');
-      return;
-    }
-    if (
-      adjustmentType === 'Restock' &&
-      finalStockValue < selectedProduct.stock
-    ) {
-      showToast('Check the quantity', 'A restock must raise the stock.', undefined, 'info');
       return;
     }
 
@@ -671,14 +767,16 @@ export default function InventoryView() {
               <div className="grid grid-cols-2 gap-2 bg-app-bg p-1 rounded-xl border border-app-border">
                 <button
                   onClick={() => setAdjustmentType('Restock')}
-                  className={`py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
+                  disabled={!canRestockBought}
+                  title={canRestockBought ? 'Stock that arrived from a supplier' : 'Restocking records a purchase; ask someone who can buy stock'}
+                  className={`disabled:opacity-40 disabled:cursor-not-allowed py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
                     adjustmentType === 'Restock'
                       ? 'bg-amber-500 text-slate-950 shadow'
                       : 'text-app-text-muted'
                   }`}
                 >
                   <Plus size={12} />
-                  <span>Restock (+)</span>
+                  <span>Restock from supplier (+)</span>
                 </button>
                 <button
                   onClick={() => setAdjustmentType('Damage')}
@@ -765,16 +863,82 @@ export default function InventoryView() {
                 </span>
               </div>
             </div>
+            {adjustmentType === 'Restock' && (
+              <>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[11px] font-semibold text-app-text-muted">Supplier</label>
+                  <SearchableDropdown
+                    items={[
+                      { id: NEW_SUPPLIER, label: 'Someone else (type the name)' },
+                      ...suppliers.map((x) => ({ id: x.id, label: x.name, sublabel: x.phone || undefined })),
+                    ]}
+                    selectedValue={supplierId}
+                    onChange={setSupplierId}
+                    placeholder="Choose the supplier"
+                    searchPlaceholder="Search suppliers"
+                  />
+                  {supplierId === NEW_SUPPLIER && (
+                    <TextInput
+                      placeholder="Supplier's name, e.g. Milk supplier"
+                      value={supplierName}
+                      onChange={(e) => setSupplierName(e.target.value)}
+                    />
+                  )}
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[11px] font-semibold text-app-text-muted">
+                    Cost of one {selectedProduct.unit || 'unit'}
+                  </label>
+                  <NumberInput
+                    prefix="KSh"
+                    decimals={2}
+                    value={unitCost === 0 ? '' : unitCost}
+                    placeholder="0.00"
+                    onChange={(v) => setUnitCost(v ?? 0)}
+                  />
+                  {roundMoney(unitCost) !== roundMoney(selectedProduct.cost) && unitCost > 0 && (
+                    <Switch
+                      checked={saveAsCost}
+                      onChange={setSaveAsCost}
+                      label={`Make ${formatMoney(unitCost)} the cost price`}
+                      description={`Now ${formatMoney(selectedProduct.cost)}`}
+                    />
+                  )}
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[11px] font-semibold text-app-text-muted">Paid how</label>
+                  <Segmented<PaidHow>
+                    size="sm"
+                    ariaLabel="Paid how"
+                    value={paidHow}
+                    onChange={setPaidHow}
+                    options={[
+                      { id: 'owed', label: 'Not paid yet' },
+                      ...payMethods.map((m) => ({ id: m as PaidHow, label: m })),
+                    ]}
+                  />
+                  {paidHow !== 'owed' && (
+                    <TextInput
+                      placeholder={paidHow === 'Cash' ? 'Receipt number (optional)' : 'Payment code (optional)'}
+                      value={payRef}
+                      onChange={(e) => setPayRef(e.target.value)}
+                    />
+                  )}
+                </div>
+                <div className="bg-app-bg p-3 border border-app-border rounded-xl flex justify-between text-xs font-bold">
+                  <span>{paidHow === 'owed' ? 'Owed to the supplier' : `Paid by ${paidHow}`}</span>
+                  <span className="tabular-nums">{formatMoney(restockTotal)}</span>
+                </div>
+              </>
+            )}
             <div className="flex flex-col gap-1.5">
               <label className="text-[11px] font-semibold text-app-text-muted">
-                Reason
+                {adjustmentType === 'Restock' ? 'Note' : 'Reason'}
               </label>
-              <input
-                type="text"
-                placeholder="e.g. Delivery from Brookside, 2 spilt"
+              <TextInput
+                placeholder={adjustmentType === 'Restock' ? 'e.g. Morning delivery' : 'e.g. 2 spilt'}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                className="bg-app-bg border border-app-border rounded-xl px-3 py-2.5 text-xs text-app-text focus:outline-none"
               />
             </div>
           </div>

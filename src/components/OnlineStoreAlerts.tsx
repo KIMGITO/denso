@@ -7,8 +7,9 @@ import { useAppStore } from '../stores/appStore';
 import { useBusinessStore } from '../stores/businessStore';
 import { getSupabase } from '../services/supabaseClient';
 import { hasRolePermission } from '../utils/permissions';
+import { everyWhileVisible } from '../utils/visiblePoll';
 
-const REFRESH_MS = 60000;
+const REFRESH_MS = 2 * 60_000;
 
 function plural(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? '' : 's'}`;
@@ -45,8 +46,10 @@ export default function OnlineStoreAlerts() {
     };
 
     load();
-    const timer = setInterval(load, REFRESH_MS);
-    return () => clearInterval(timer);
+    const stopPoll = everyWhileVisible(load, REFRESH_MS);
+    const onVisible = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { stopPoll(); document.removeEventListener('visibilitychange', onVisible); };
   }, [allowed, activeBusinessId]);
 
   if (!allowed || (counts.orders === 0 && counts.messages === 0)) return null;

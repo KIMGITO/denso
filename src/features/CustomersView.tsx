@@ -1,403 +1,130 @@
-import { CopyRef } from '../components/shared/CopyRef';
+// Customers: the list on the left (the whole screen on phones) and the open customer's page.
+// The page and its sheets live in ./customers/ (docs/superpowers/specs/2026-12-05-customer-detail-design.md).
+import React, { useEffect, useState } from 'react';
+import { ChevronDown, RefreshCw, ShieldAlert, Award } from 'lucide-react';
 import { confirmDelete } from '../components/DeleteImpact';
+import { appDialog } from '../components/AppDialog';
 import { toUserMessage } from '../utils/userError';
-import { customerName } from '../utils/stringUtils';
-import { SheetLayer } from '../components/shared/SheetLayer';
-import {
-  FormSheet,
-  primaryBtn,
-  secondaryBtn,
-} from '../components/shared/FormSheet';
-import { useBusinessStore } from '../stores/businessStore';
-import { useUiStore } from '../stores/uiStore';
-import { InvoiceSheet } from '../components/invoices/InvoiceSheet';
-import { usePointsEnabled } from '../services/loyalty/pointValue';
-import {
-  listInvoices,
-  IssuedInvoice,
-  setInvoiceArchived,
-  deleteInvoice,
-} from '../services/invoice/invoiceData';
-import { SwipeRow } from '../components/shared/SwipeRow';
-import type { InvoiceDocument } from '../services/invoice/types';
-import { formatInvoiceDate } from '../services/invoice/invoiceDraft';
-import React, { useState, useEffect } from 'react';
+import { titleCase, searchMatch } from '../utils/stringUtils';
+import { FormSheet, primaryBtn, secondaryBtn } from '../components/shared/FormSheet';
+import { Field, TextArea } from '../components/shared/Input';
 import { useOverlay } from '../hooks/useOverlay';
 import { useAppStore } from '../stores/appStore';
 import { useCustomerStore } from '../stores/customerStore';
-import {
-  UserPlus,
-  Search,
-  Phone,
-  Mail,
-  Award,
-  CheckCircle2,
-  Star,
-  ShieldAlert,
-  X,
-  ChevronRight,
-  Trash2,
-  Send,
-  Share2,
-  Check,
-  ArrowLeft,
-  RefreshCw,
-  Coins,
-  ShoppingBag,
-  CreditCard,
-  Wallet,
-  ChevronDown,
-  MapPin,
-  ChevronUp,
-  Filter,
-  FileText,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Archive,
-  ArchiveRestore,
-} from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { useUiStore } from '../stores/uiStore';
+import { usePointsEnabled } from '../services/loyalty/pointValue';
+import { hasRolePermission, type PermissionCode } from '../utils/permissions';
+import { normalizePhone } from '../../website/src/customerProfile';
 import CustomerDetailsFields, {
-  CustomerDetailsDraft,
-  DetailsErrors,
   checkDetails,
-  detailsOf,
   detailsToCustomer,
   emptyDetails,
   useDeliveryZones,
+  type CustomerDetailsDraft,
+  type DetailsErrors,
 } from '../components/CustomerDetailsFields';
-import { hasRolePermission } from '../utils/permissions';
-import { formatCurrency, formatDate } from '../utils/helpers';
-import SearchableDropdown from '../components/SearchableDropdown';
-import { Tabs } from '../components/TabOptions';
-import { titleCase, searchMatch, getFirstName } from '../utils/stringUtils';
-import {
-  formatLocation,
-  normalizePhone,
-} from '../../website/src/customerProfile';
-import { formatReceiptNumber } from '../utils/idUtils';
-import { SupabaseService } from '../services/supabaseService';
-import { ReceiptShareService } from '../services/receipt/ReceiptShareService';
-import { ReceiptSheet } from '../components/receipts/ReceiptSheet';
-import {
-  Transaction,
-  DebtPayment,
-  CustomerLedgerEntry,
-  CUSTOMER_TYPE_LABELS,
-  PAYMENT_TERMS_LABELS,
-  DELIVERY_FREQUENCY_LABELS,
-  type MoneyMethod,
-} from '../types';
-import { usePaymentMethods } from '../hooks/usePaymentMethods';
-import { openPaymentPrompt, usePromptProviders } from './PaymentPromptView';
-import CustomerGroupFields, {
-  CustomerGroupValues,
-} from '../components/CustomerGroupFields';
+import CustomerGroupFields, { type CustomerGroupValues } from '../components/CustomerGroupFields';
 import DuplicateCustomers from '../components/DuplicateCustomers';
-import {
-  findDuplicateCustomers,
-  phoneKey,
-  eraseCustomer,
-} from '../services/customerMerge';
-import CustomerRewards from '../components/CustomerRewards';
-import CustomerReferralCard from '../components/loyalty/CustomerReferralCard';
-import CustomerRegularOrders from '../components/regular/CustomerRegularOrders';
-import { appDialog } from '../components/AppDialog';
-import { GroupPicker } from '../components/messaging/GroupPicker';
-import { groupMatcher } from '../services/messaging/customerGroups';
-import { useMessageContext } from '../hooks/useMessageContext';
-import { Field, NumberInput } from '../components/shared/Input';
-import { moneyNumber } from '../utils/money';
+import { InvoiceSheet } from '../components/invoices/InvoiceSheet';
 import { EmailDocumentSheet } from '../components/EmailDocumentSheet';
-import { NO_EMAIL_PLACEHOLDER } from '../services/customerMerge';
+import { eraseCustomer, findDuplicateCustomers, phoneKey, NO_EMAIL_PLACEHOLDER } from '../services/customerMerge';
+import type { Customer } from '../types';
+import { CustomerList } from './customers/CustomerList';
+import { CustomerDetail } from './customers/CustomerDetail';
 
-// Dynamically synthesize retro-modern digital workspace sounds using Web Audio API
-const playSfx = (type: 'send' | 'receive' | 'save') => {
+const NEW_GROUPS: CustomerGroupValues = {
+  customerType: 'individual',
+  paymentTerms: 'pay_now',
+  deliveryFrequency: 'none',
+  notifyService: true,
+  notifyPromotions: false,
+};
+
+const LIST_COLLAPSED_KEY = 'kkm_loyalty_list_collapsed';
+
+const readCollapsed = () => {
   try {
-    const AudioContextClass =
-      window.AudioContext || (window as any).webkitAudioContext;
-    if (!AudioContextClass) return;
-    const ctx = new AudioContextClass();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    if (type === 'send') {
-      // Light digital pop
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(580, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(1100, ctx.currentTime + 0.12);
-      gain.gain.setValueAtTime(0.08, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.12);
-    } else if (type === 'receive') {
-      // High-pitched notification chime
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(950, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(750, ctx.currentTime + 0.18);
-      gain.gain.setValueAtTime(0.1, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.18);
-    } else if (type === 'save') {
-      // Warm twin success notes
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(450, ctx.currentTime);
-      osc.frequency.setValueAtTime(900, ctx.currentTime + 0.08);
-      gain.gain.setValueAtTime(0.06, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.22);
-    }
-  } catch (e) {
-    console.warn(
-      'Web Audio API not supported or suspended by browser policies.',
-      e,
-    );
+    return localStorage.getItem(LIST_COLLAPSED_KEY) === '1';
+  } catch {
+    return false;
   }
 };
 
-const customerGroupLabels = (c: {
-  customerType?: keyof typeof CUSTOMER_TYPE_LABELS;
-  paymentTerms?: keyof typeof PAYMENT_TERMS_LABELS;
-  deliveryFrequency?: keyof typeof DELIVERY_FREQUENCY_LABELS;
-}) => [
-  CUSTOMER_TYPE_LABELS[c.customerType ?? 'individual'],
-  PAYMENT_TERMS_LABELS[c.paymentTerms ?? 'pay_now'],
-  DELIVERY_FREQUENCY_LABELS[c.deliveryFrequency ?? 'none'],
-];
-
 export default function CustomersView() {
-  const [receiptTx, setReceiptTx] = useState<Transaction | null>(null);
-  const {
-    customers,
-    addCustomer,
-    currentEmployee,
-    updateCustomer,
-    deleteCustomer,
-    products,
-    selectedCustomerId,
-    setSelectedCustomerId,
-    transactions,
-    debtPayments,
-    showToast,
-    activeBusinessId,
-    payCustomerDebt,
-    depositCustomerWallet,
-    spendCustomerWallet,
-    adjustCustomerDebt,
-  } = useAppStore();
-  // The phone's back button closes a customer's details before leaving the screen.
+  const { customers, addCustomer, currentEmployee, deleteCustomer, selectedCustomerId, setSelectedCustomerId, showToast, activeBusinessId } =
+    useAppStore();
+  // The phone's back button closes a customer's page before leaving the screen.
   useOverlay(!!selectedCustomerId, () => setSelectedCustomerId(null), 'screen');
-  const pointsOn = usePointsEnabled(activeBusinessId); // off: points are hidden here
-  // Variables, groups and buying history for messages and group filters.
-  const { ctx: messageCtx } = useMessageContext(activeBusinessId);
+  const pointsOn = usePointsEnabled(activeBusinessId);
+  const zones = useDeliveryZones(activeBusinessId);
+  const role = currentEmployee?.role;
+  const can = (permission: PermissionCode) => (role ? hasRolePermission(role, permission) : false);
+  const perms = {
+    view: can('customers.view'),
+    create: can('customers.create'),
+    delete: can('customers.delete'),
+    merge: can('customers.manage'),
+    invoice: can('customers.debts'),
+  };
+
   const [searchQuery, setSearchQuery] = useState('');
-  const [groupFilter, setGroupFilter] = useState<string[]>([]);
-  const [newGroups, setNewGroups] = useState<CustomerGroupValues>({
-    customerType: 'individual',
-    paymentTerms: 'pay_now',
-    deliveryFrequency: 'none',
-    notifyService: true,
-    notifyPromotions: false,
-  });
-  const [editGroups, setEditGroups] = useState<CustomerGroupValues>({
-    customerType: 'individual',
-    paymentTerms: 'pay_now',
-    deliveryFrequency: 'none',
-    notifyService: true,
-    notifyPromotions: false,
-  });
-  const [isAdding, setIsAdding] = useState(false);
-  const [activeDetailTab, setActiveDetailTab] = useState<
-    'money' | 'overview' | 'history' | 'invoice' | 'message' | 'ledger'
-  >('money');
-  // Invoices: a new one for this customer, or one issued earlier.
-  const [invoiceFor, setInvoiceFor] = useState<
-    (typeof customers)[number] | null
-  >(null);
-  const [openInvoice, setOpenInvoice] = useState<InvoiceDocument | null>(null);
-  // Account statement by email: the last 90 days of the account and its balance, PDF attached.
-  const [statementFor, setStatementFor] = useState<(typeof customers)[number] | null>(null);
-  const [invoices, setInvoices] = useState<IssuedInvoice[]>([]);
-  const [invoicesState, setInvoicesState] = useState<
-    'idle' | 'loading' | 'error'
-  >('idle');
-  const [invoicesError, setInvoicesError] = useState('');
-  const [invoiceView, setInvoiceView] = useState<'active' | 'archived'>(
-    'active',
-  );
-  const [payMethod, setPayMethod] = useState<MoneyMethod>('M-Pesa');
-  // Only the methods this business has switched on.
-  const payMethods = usePaymentMethods();
-  const promptProviders = usePromptProviders();
-  useEffect(() => {
-    if (!payMethods.includes(payMethod)) setPayMethod(payMethods[0]);
-  }, [payMethods, payMethod]);
-  const [adjustNote, setAdjustNote] = useState('');
-  const [ledgerEntries, setLedgerEntries] = useState<any[]>([]);
-  const [loadingLedger, setLoadingLedger] = useState(false);
-
-  // Customer History & Event Log State
-  const [historyFilter, setHistoryFilter] = useState<
-    'all' | 'sales' | 'credit' | 'wallet'
-  >('all');
-  const [historySearch, setHistorySearch] = useState('');
-  const [historyDateRange, setHistoryDateRange] = useState<
-    'all' | '7days' | '30days'
-  >('all');
-  const [customerDebtPayments, setCustomerDebtPayments] = useState<
-    DebtPayment[]
-  >([]);
-  const [loadingHistory, setLoadingHistory] = useState(false);
-  const [expandedTxId, setExpandedTxId] = useState<string | null>(null);
-
-  // Local state for profile edits within detail panel
-  const [editDetails, setEditDetails] =
-    useState<CustomerDetailsDraft>(emptyDetails);
-  const [editErrors, setEditErrors] = useState<DetailsErrors>({});
-  const [editTier, setEditTier] = useState<'Bronze' | 'Silver' | 'Gold'>(
-    'Bronze',
-  );
-  const [editPoints, setEditPoints] = useState(0);
-  const [editDescription, setEditDescription] = useState('');
-
-  // Local state for manual balance adjustments
-  const [adjustAmt, setAdjustAmt] = useState<number>(0);
-
-  // Local state for manual message typing
-  const [messageText, setMessageText] = useState('');
-
-  const [successMsg, setSuccessMsg] = useState('');
-
-  const [isSavingProfile, setIsSavingProfile] = useState(false);
-  const [isAddingDebt, setIsAddingDebt] = useState(false);
-  const [isPayingDebt, setIsPayingDebt] = useState(false);
-  const [isDepositingWallet, setIsDepositingWallet] = useState(false);
-  const [isSpendingWallet, setIsSpendingWallet] = useState(false);
-  const [isDeletingCustomer, setIsDeletingCustomer] = useState(false);
-
-  useEffect(() => {
-    if (
-      selectedCustomerId &&
-      (activeDetailTab === 'ledger' || activeDetailTab === 'history')
-    ) {
-      setLoadingLedger(true);
-      setLoadingHistory(true);
-      Promise.all([
-        SupabaseService.fetchCustomerLedger(selectedCustomerId).catch((err) => {
-          console.warn('Failed to fetch customer ledger:', err);
-          return [];
-        }),
-        SupabaseService.fetchDebtPayments(selectedCustomerId).catch((err) => {
-          console.warn('Failed to fetch debt payments:', err);
-          return [];
-        }),
-      ])
-        .then(([entries, payments]) => {
-          setLedgerEntries(entries || []);
-          setCustomerDebtPayments(payments || []);
-        })
-        .catch((err) => {
-          showToast(
-            'Something went wrong',
-            toUserMessage(err, 'Could not load history.'),
-            undefined,
-            'error',
-          );
-        })
-        .finally(() => {
-          setLoadingLedger(false);
-          setLoadingHistory(false);
-        });
-    }
-  }, [activeDetailTab, selectedCustomerId]);
-
-  // Centralized permission validations
-  const canViewCustomers = currentEmployee
-    ? hasRolePermission(currentEmployee.role, 'customers.view')
-    : false;
-  const canAdjustPoints = currentEmployee
-    ? hasRolePermission(currentEmployee.role, 'loyalty.adjust')
-    : false;
-  const canCreateCustomers = currentEmployee
-    ? hasRolePermission(currentEmployee.role, 'customers.create')
-    : false;
-  const canDeleteCustomers = currentEmployee
-    ? hasRolePermission(currentEmployee.role, 'customers.delete')
-    : false;
-  const canEraseCustomers = currentEmployee
-    ? hasRolePermission(currentEmployee.role, 'customers.erase')
-    : false;
-  const canMergeCustomers = currentEmployee
-    ? hasRolePermission(currentEmployee.role, 'customers.manage')
-    : false;
-  const canInvoice = currentEmployee
-    ? hasRolePermission(currentEmployee.role, 'customers.debts')
-    : false;
-  const [showDuplicates, setShowDuplicates] = useState(false);
-  // The points report shows in the right panel instead of a customer.
-  // Wide screens: the customer list can fold away to give the customer more room (remembered).
-  const [listCollapsed, setListCollapsed] = useState(() => {
-    try {
-      return localStorage.getItem('kkm_loyalty_list_collapsed') === '1';
-    } catch {
-      return false;
-    }
-  });
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [listCollapsed, setListCollapsed] = useState(readCollapsed);
   const toggleList = () =>
     setListCollapsed((v) => {
       try {
-        localStorage.setItem('kkm_loyalty_list_collapsed', v ? '0' : '1');
+        localStorage.setItem(LIST_COLLAPSED_KEY, v ? '0' : '1');
       } catch {
         /* storage blocked */
       }
       return !v;
     });
-  const openCustomer = (id: string) => {
-    setSelectedCustomerId(id);
-  };
 
+  // Invoice or statement started from a list row (the customer need not be open).
+  const [invoiceFor, setInvoiceFor] = useState<Customer | null>(null);
+  const [statementFor, setStatementFor] = useState<Customer | null>(null);
+
+  // Duplicates: count on the button, the merge sheet when tapped.
+  const [showDuplicates, setShowDuplicates] = useState(false);
   const [duplicateCount, setDuplicateCount] = useState(0);
+  const refreshDuplicateCount = React.useCallback(async () => {
+    if (!perms.merge || !activeBusinessId) return;
+    try {
+      setDuplicateCount((await findDuplicateCustomers(activeBusinessId)).length);
+    } catch (err) {
+      console.error('Could not check for duplicate customers:', err);
+    }
+  }, [perms.merge, activeBusinessId]);
+  useEffect(() => {
+    void refreshDuplicateCount();
+  }, [refreshDuplicateCount, customers.length]);
 
-  const refreshDuplicateCount = React.useCallback(() => {
-    if (!canMergeCustomers || !activeBusinessId) return;
-    findDuplicateCustomers(activeBusinessId)
-      .then((groups) => setDuplicateCount(groups.length))
-      .catch((err) =>
-        console.error('Could not check for duplicate customers:', err),
-      );
-  }, [canMergeCustomers, activeBusinessId]);
-
-  useEffect(refreshDuplicateCount, [refreshDuplicateCount, customers.length]);
+  // A record found by search (account entry or invoice) opens its customer; the page does the rest.
+  const searchTarget = useUiStore((st) => st.searchTarget);
+  useEffect(() => {
+    if ((searchTarget?.kind === 'ledger' || searchTarget?.kind === 'invoice') && searchTarget.customerId !== selectedCustomerId) {
+      setSelectedCustomerId(searchTarget.customerId);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchTarget]);
 
   // New customer: full name and phone are needed; everything else can be added now or later.
-  const [newDetails, setNewDetails] =
-    useState<CustomerDetailsDraft>(emptyDetails);
+  const [isAdding, setIsAdding] = useState(false);
+  const [newDetails, setNewDetails] = useState<CustomerDetailsDraft>(emptyDetails);
   const [newErrors, setNewErrors] = useState<DetailsErrors>({});
+  const [newGroups, setNewGroups] = useState<CustomerGroupValues>(NEW_GROUPS);
   const [newDescription, setNewDescription] = useState('');
   const [newMore, setNewMore] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const zones = useDeliveryZones(activeBusinessId);
+  const enteredPhoneKey = phoneKey(normalizePhone(newDetails.phone, newDetails.countryCode) ?? '');
+  const samePhoneCustomer = enteredPhoneKey ? customers.find((c) => phoneKey(c.phone) === enteredPhoneKey) : undefined;
 
   const resetForm = () => {
     setNewDetails(emptyDetails());
     setNewErrors({});
     setNewDescription('');
     setNewMore(false);
-    setNewGroups({
-      customerType: 'individual',
-      paymentTerms: 'pay_now',
-      deliveryFrequency: 'none',
-      notifyService: true,
-      notifyPromotions: false,
-    });
+    setNewGroups(NEW_GROUPS);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -408,2590 +135,121 @@ export default function CustomersView() {
     setIsSubmitting(true);
     try {
       const details = detailsToCustomer(newDetails);
-      await addCustomer({
-        ...details,
-        loyaltyPoints: 0,
-        tier: 'Bronze',
-        description: newDescription,
-        ...newGroups,
-      } as any);
+      await addCustomer({ ...details, loyaltyPoints: 0, tier: 'Bronze', description: newDescription, ...newGroups } as Customer);
       setIsAdding(false);
       resetForm();
-      showToast('Customer added', details.name!, undefined, 'success');
-    } catch (err: any) {
-      showToast(
-        'Not added',
-        toUserMessage(err, 'Could not add the customer.'),
-        undefined,
-        'error',
-      );
+      showToast('Customer added', details.name ?? '', undefined, 'success');
+    } catch (err) {
+      showToast('Not added', toUserMessage(err, 'Could not add the customer.'), undefined, 'error');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const selectedCustomer = customers.find((c) => c.id === selectedCustomerId);
-  const shopName =
-    useBusinessStore(
-      (st) => st.businesses.find((b) => b.id === st.activeBusinessId)?.name,
-    ) || 'us';
-
-  const enteredPhoneKey = phoneKey(
-    normalizePhone(newDetails.phone, newDetails.countryCode) ?? '',
-  );
-  const samePhoneCustomer = enteredPhoneKey
-    ? customers.find((c) => phoneKey(c.phone) === enteredPhoneKey)
-    : undefined;
-
-  // Unified History Event Timeline Builder
-  const historyEvents = React.useMemo(() => {
-    if (!selectedCustomerId) return [];
-
-    const events: Array<{
-      id: string;
-      eventType: 'sale' | 'credit_payment' | 'wallet_ledger';
-      timestamp: string;
-      title: string;
-      subtitle?: string;
-      amount: number;
-      paymentStatusLabel?: string;
-      paymentStatusStyle?: string;
-      paymentMethod?: string;
-      rawSale?: Transaction;
-      rawPayment?: DebtPayment;
-      rawLedger?: CustomerLedgerEntry;
-    }> = [];
-
-    // 1. Sales Done (Transactions)
-    const custTxs = transactions.filter(
-      (t) => t.customerId === selectedCustomerId,
-    );
-    custTxs.forEach((tx) => {
-      const isCredit =
-        tx.paymentMethod === 'Credit_Debt' ||
-        tx.paymentMethod === 'Credit' ||
-        (tx.paymentMethod as string) === 'Account';
-      const isWallet = (tx.paymentMethod as string) === 'Wallet';
-
-      let statusLabel = `Paid (${tx.paymentMethod || 'Cash'})`;
-      let statusStyle =
-        'bg-emerald-500/10 text-emerald-500 border-emerald-500/30';
-
-      if (isCredit) {
-        statusLabel = 'Credit Debt (Unpaid)';
-        statusStyle = 'bg-red-500/10 text-red-500 border-red-500/30';
-      } else if (isWallet) {
-        statusLabel = 'Paid via Wallet';
-        statusStyle = 'bg-purple-500/10 text-purple-400 border-purple-500/30';
-      } else if (tx.paymentMethod === 'Cash') {
-        statusLabel = 'Paid in Full (Cash)';
-      } else if (tx.paymentMethod === 'M-Pesa') {
-        statusLabel = 'Paid in Full (M-Pesa)';
-      } else if (tx.paymentMethod === 'Card') {
-        statusLabel = 'Paid in Full (Card)';
-      } else if (tx.paymentMethod === 'Bank') {
-        statusLabel = 'Paid in Full (Bank)';
-      }
-
-      events.push({
-        id: `sale-${tx.id}`,
-        eventType: 'sale',
-        timestamp: tx.timestamp,
-        title: isCredit ? 'Credit Sale Transaction' : 'Sale Transaction',
-        subtitle: `Receipt #${formatReceiptNumber(tx.id)}`,
-        amount: tx.finalTotal,
-        paymentStatusLabel: statusLabel,
-        paymentStatusStyle: statusStyle,
-        paymentMethod: tx.paymentMethod,
-        rawSale: tx,
-      });
-    });
-
-    // 2. Credit Repayments
-    const mergedPaymentsMap = new Map<string, DebtPayment>();
-    (debtPayments || [])
-      .filter((dp) => dp.customerId === selectedCustomerId)
-      .forEach((dp) => mergedPaymentsMap.set(dp.id, dp));
-    (customerDebtPayments || []).forEach((dp) =>
-      mergedPaymentsMap.set(dp.id, dp),
-    );
-
-    mergedPaymentsMap.forEach((dp) => {
-      events.push({
-        id: `credit-${dp.id}`,
-        eventType: 'credit_payment',
-        timestamp: dp.created_at || new Date().toISOString(),
-        title: 'Credit / Debt Repayment',
-        subtitle: `Paid via ${dp.paymentMethod || 'Cash'}`,
-        amount: dp.amountPaid,
-        paymentStatusLabel: 'Debt Repayment Received',
-        paymentStatusStyle:
-          'bg-emerald-500/10 text-emerald-500 border-emerald-500/30',
-        paymentMethod: dp.paymentMethod,
-        rawPayment: dp,
-      });
-    });
-
-    // 3. Wallet & Balance Ledger Events
-    (ledgerEntries || []).forEach((entry: CustomerLedgerEntry) => {
-      if (
-        entry.type === 'wallet_topup' ||
-        entry.type === 'wallet_usage' ||
-        entry.type === 'debt_adjustment' ||
-        entry.type === 'referral_reward' ||
-        entry.type === 'referral_reversal'
-      ) {
-        let title = 'Wallet & Balance Adjustment';
-        let statusStyle = 'bg-blue-500/10 text-blue-400 border-blue-500/30';
-
-        if (entry.type === 'wallet_topup') {
-          title = 'Wallet Deposit / Top-Up';
-          statusStyle =
-            'bg-emerald-500/10 text-emerald-400 border-emerald-500/30';
-        } else if (entry.type === 'wallet_usage') {
-          title = 'Wallet Balance Spent';
-          statusStyle = 'bg-purple-500/10 text-purple-400 border-purple-500/30';
-        } else if (entry.type === 'referral_reward') {
-          title = 'Referral Reward (wallet credit)';
-          statusStyle =
-            'bg-emerald-500/10 text-emerald-400 border-emerald-500/30';
-        } else if (entry.type === 'referral_reversal') {
-          title = 'Referral Reward Taken Back';
-          statusStyle = 'bg-red-500/10 text-red-400 border-red-500/30';
-        }
-
-        events.push({
-          id: `ledger-${entry.id}`,
-          eventType: 'wallet_ledger',
-          timestamp: entry.created_at || new Date().toISOString(),
-          title,
-          subtitle: entry.recordedBy
-            ? `Recorded by ${entry.recordedBy}`
-            : undefined,
-          amount: entry.amount,
-          paymentStatusLabel: titleCase(entry.type.replace('_', ' ')),
-          paymentStatusStyle: statusStyle,
-          rawLedger: entry,
-        });
-      }
-    });
-
-    // Sort newest first
-    events.sort(
-      (a, b) =>
-        new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-    );
-
-    return events;
-  }, [
-    selectedCustomerId,
-    transactions,
-    debtPayments,
-    customerDebtPayments,
-    ledgerEntries,
-  ]);
-
-  // Filtered timeline based on category, date range, and search
-  const filteredHistoryEvents = React.useMemo(() => {
-    return historyEvents.filter((ev) => {
-      // Category filter
-      if (historyFilter === 'sales' && ev.eventType !== 'sale') return false;
-      if (historyFilter === 'credit' && ev.eventType !== 'credit_payment')
-        return false;
-      if (historyFilter === 'wallet' && ev.eventType !== 'wallet_ledger')
-        return false;
-
-      // Date Range filter
-      if (historyDateRange !== 'all') {
-        const evDate = new Date(ev.timestamp).getTime();
-        const now = Date.now();
-        const days = historyDateRange === '7days' ? 7 : 30;
-        if (now - evDate > days * 24 * 60 * 60 * 1000) return false;
-      }
-
-      // Search Query
-      if (historySearch.trim()) {
-        const q = historySearch.toLowerCase();
-        const matchesTitle = ev.title.toLowerCase().includes(q);
-        const matchesSubtitle = ev.subtitle?.toLowerCase().includes(q);
-        const matchesMethod = ev.paymentMethod?.toLowerCase().includes(q);
-
-        let matchesProduct = false;
-        if (ev.rawSale && ev.rawSale.items) {
-          matchesProduct = ev.rawSale.items.some((it: any) =>
-            it.product?.name?.toLowerCase().includes(q),
-          );
-        }
-
-        let matchesNote = false;
-        if (ev.rawSale?.note)
-          matchesNote = ev.rawSale.note.toLowerCase().includes(q);
-        if (ev.rawPayment?.note)
-          matchesNote = ev.rawPayment.note.toLowerCase().includes(q);
-        if (ev.rawLedger?.note)
-          matchesNote = ev.rawLedger.note.toLowerCase().includes(q);
-
-        if (
-          !matchesTitle &&
-          !matchesSubtitle &&
-          !matchesMethod &&
-          !matchesProduct &&
-          !matchesNote
-        ) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-  }, [historyEvents, historyFilter, historyDateRange, historySearch]);
-
-  // History Statistics metrics
-  const historyStats = React.useMemo(() => {
-    const saleEvents = historyEvents.filter((e) => e.eventType === 'sale');
-    const creditPaymentEvents = historyEvents.filter(
-      (e) => e.eventType === 'credit_payment',
-    );
-
-    const totalSalesAmt = saleEvents.reduce(
-      (acc, curr) => acc + (curr.amount || 0),
-      0,
-    );
-    const creditSalesAmt = saleEvents
-      .filter(
-        (e) =>
-          e.rawSale?.paymentMethod === 'Credit_Debt' ||
-          e.rawSale?.paymentMethod === 'Credit',
-      )
-      .reduce((acc, curr) => acc + (curr.amount || 0), 0);
-
-    const totalRepaymentsAmt = creditPaymentEvents.reduce(
-      (acc, curr) => acc + (curr.amount || 0),
-      0,
-    );
-
-    return {
-      salesCount: saleEvents.length,
-      totalSalesAmt,
-      creditSalesAmt,
-      totalRepaymentsAmt,
-    };
-  }, [historyEvents]);
-
-  useEffect(() => {
-    if (selectedCustomer) {
-      setEditDetails(detailsOf(selectedCustomer));
-      setEditErrors({});
-      setEditTier(selectedCustomer.tier);
-      setEditPoints(selectedCustomer.loyaltyPoints);
-      setEditDescription(selectedCustomer.description || '');
-      setEditGroups({
-        customerType: selectedCustomer.customerType ?? 'individual',
-        paymentTerms: selectedCustomer.paymentTerms ?? 'pay_now',
-        deliveryFrequency: selectedCustomer.deliveryFrequency ?? 'none',
-        notifyService: selectedCustomer.notifyService ?? true,
-        notifyPromotions: selectedCustomer.notifyPromotions ?? false,
-      });
-      setAdjustAmt(0);
-      setMessageText('');
-      setSuccessMsg('');
-    }
-  }, [selectedCustomerId, selectedCustomer]);
-
-  // An invoice found by search opens on its customer's invoices.
-  const searchTarget = useUiStore((st) => st.searchTarget);
-  // An account entry found by search: open its customer (the effect below opens their history),
-  // or switch to history straight away when that customer is already open.
-  useEffect(() => {
-    if (searchTarget?.kind !== 'ledger') return;
-    if (searchTarget.customerId !== selectedCustomerId) {
-      setSelectedCustomerId(searchTarget.customerId);
-      return;
-    }
-    setActiveDetailTab('history');
-    setHistoryFilter('all');
-    useUiStore.getState().setSearchTarget(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchTarget]);
-
-  // A different customer starts on their money; their invoices load when that tab opens.
-  // An account entry found by search (LDG-…) opens their history, where search highlights it.
-  useEffect(() => {
-    const target = useUiStore.getState().searchTarget;
-    if (target?.kind === 'ledger' && target.customerId === selectedCustomerId) {
-      setActiveDetailTab('history');
-      setHistoryFilter('all');
-      useUiStore.getState().setSearchTarget(null);
-    } else {
-      setActiveDetailTab(
-        target?.kind === 'invoice' && target.customerId === selectedCustomerId
-          ? 'invoice'
-          : 'money',
-      );
-    }
-    setInvoices([]);
-    setInvoicesState('idle');
-    setInvoiceView('active');
-  }, [selectedCustomerId]);
-
-  const loadInvoices = React.useCallback(() => {
-    if (!selectedCustomerId) return;
-    setInvoicesState('loading');
-    listInvoices(selectedCustomerId)
-      .then((rows) => {
-        setInvoices(rows);
-        setInvoicesState('idle');
-      })
-      .catch((err) => {
-        setInvoicesError(toUserMessage(err, 'Could not load invoices.'));
-        setInvoicesState('error');
-      });
-  }, [selectedCustomerId]);
-
-  useEffect(() => {
-    if (activeDetailTab === 'invoice') loadInvoices();
-  }, [activeDetailTab, loadInvoices]);
-
-  useEffect(() => {
-    if (
-      searchTarget?.kind !== 'invoice' ||
-      searchTarget.customerId !== selectedCustomerId
-    )
-      return;
-    if (activeDetailTab !== 'invoice') {
-      setActiveDetailTab('invoice');
-      return;
-    }
-    if (invoicesState === 'error') {
-      useUiStore.getState().setSearchTarget(null);
-      return;
-    }
-    const found = invoices.find((i) => i.id === searchTarget.invoiceId);
-    if (!found) return; // still loading
-    if (found.archivedAt) setInvoiceView('archived');
-    setOpenInvoice(found.document);
-    useUiStore.getState().setSearchTarget(null);
-  }, [
-    searchTarget,
-    selectedCustomerId,
-    activeDetailTab,
-    invoices,
-    invoicesState,
-  ]);
-
-  const removeCustomer = async (cust: { id: string; name: string }) => {
-    if (
-      !(await confirmDelete({ kind: 'customer', id: cust.id, name: cust.name }))
-    )
-      return;
-    setIsDeletingCustomer(true);
+  const removeCustomer = async (cust: Customer) => {
+    if (!(await confirmDelete({ kind: 'customer', id: cust.id, name: cust.name }))) return;
+    setIsDeleting(true);
     try {
       await deleteCustomer(cust.id);
       if (selectedCustomerId === cust.id) setSelectedCustomerId(null);
-      showToast(
-        'Customer deleted',
-        `${cust.name} was deleted.`,
-        undefined,
-        'success',
-      );
-    } catch (err: any) {
-      showToast(
-        'Not deleted',
-        toUserMessage(err, 'Could not delete the customer.'),
-        undefined,
-        'error',
-      );
-    } finally {
-      setIsDeletingCustomer(false);
-    }
-  };
-
-  const erasePersonalDetails = async (cust: { id: string; name: string }) => {
-    if (
-      !(await appDialog.confirm({
-        title: `Erase ${cust.name}'s details?`,
-        message:
-          'Their name, phone, email, delivery details and website account are removed for good. Their sales stay, as tax law requires, under "Erased customer".',
-        confirmLabel: 'Erase',
-        destructive: true,
-      }))
-    )
-      return;
-    setIsDeletingCustomer(true);
-    try {
-      await eraseCustomer(cust.id);
-      useCustomerStore
-        .getState()
-        .setCustomers(customers.filter((x) => x.id !== cust.id));
-      if (selectedCustomerId === cust.id) setSelectedCustomerId(null);
-      showToast(
-        'Details erased',
-        "The customer's personal details were removed.",
-        undefined,
-        'success',
-      );
-    } catch (err: any) {
-      showToast(
-        'Not erased',
-        toUserMessage(err, "Could not erase the customer's details."),
-        undefined,
-        'error',
-      );
-    } finally {
-      setIsDeletingCustomer(false);
-    }
-  };
-
-  const toggleInvoiceArchived = async (inv: IssuedInvoice) => {
-    const archive = !inv.archivedAt;
-    const stamp = archive ? new Date().toISOString() : null;
-    setInvoices((list) =>
-      list.map((i) => (i.id === inv.id ? { ...i, archivedAt: stamp } : i)),
-    );
-    try {
-      await setInvoiceArchived(inv.id, archive);
-      showToast(
-        archive ? 'Invoice archived' : 'Invoice restored',
-        archive
-          ? `${inv.invoiceNo} is under Archived.`
-          : `${inv.invoiceNo} is back in the list.`,
-        undefined,
-        'success',
-      );
+      showToast('Customer deleted', `${cust.name} was deleted.`, undefined, 'success');
     } catch (err) {
-      setInvoices((list) =>
-        list.map((i) =>
-          i.id === inv.id ? { ...i, archivedAt: inv.archivedAt } : i,
-        ),
-      );
-      showToast(
-        'Invoices',
-        toUserMessage(err, 'Could not change that invoice.'),
-        undefined,
-        'error',
-      );
+      showToast('Not deleted', toUserMessage(err, 'Could not delete the customer.'), undefined, 'error');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
-  const removeInvoice = async (inv: IssuedInvoice) => {
+  const erasePersonalDetails = async (cust: Customer) => {
     const ok = await appDialog.confirm({
-      title: `Delete invoice ${inv.invoiceNo}?`,
-      message: 'Deleted for good. The debt stays.',
-      confirmLabel: 'Delete',
+      title: `Erase ${cust.name}'s details?`,
+      message:
+        'Their name, phone, email, delivery details and website account are removed for good. Their sales stay, as tax law requires, under "Erased customer". Settle debt and wallet first.',
+      confirmLabel: 'Erase',
       destructive: true,
     });
     if (!ok) return;
+    setIsDeleting(true);
     try {
-      await deleteInvoice(inv.id);
-      setInvoices((list) => list.filter((i) => i.id !== inv.id));
-      showToast(
-        'Invoice deleted',
-        `${inv.invoiceNo} was deleted.`,
-        undefined,
-        'success',
-      );
+      await eraseCustomer(cust.id);
+      useCustomerStore.getState().setCustomers(customers.filter((x) => x.id !== cust.id));
+      if (selectedCustomerId === cust.id) setSelectedCustomerId(null);
+      showToast('Details erased', "The customer's personal details were removed.", undefined, 'success');
     } catch (err) {
-      showToast(
-        'Invoices',
-        toUserMessage(err, 'Could not delete that invoice.'),
-        undefined,
-        'error',
-      );
+      showToast('Not erased', toUserMessage(err, "Could not erase the customer's details."), undefined, 'error');
+    } finally {
+      setIsDeleting(false);
     }
   };
-
-  // Groups such as "Owes money" and "Gold" (see customerGroups.ts).
-  const matchesGroup = React.useMemo(
-    () => groupMatcher(groupFilter, messageCtx),
-    [groupFilter, messageCtx],
-  );
 
   const filteredCustomers = customers.filter(
     (c) =>
-      matchesGroup(c) &&
-      (searchMatch(c.name, searchQuery) ||
-        searchMatch(c.phone, searchQuery) ||
-        searchMatch(c.email, searchQuery) ||
-        searchMatch(c.tier, searchQuery)),
+      searchMatch(c.name, searchQuery) ||
+      searchMatch(c.phone, searchQuery) ||
+      searchMatch(c.email, searchQuery) ||
+      searchMatch(c.accountNumber ?? '', searchQuery) ||
+      searchMatch(c.tier, searchQuery),
   );
-  // Generate automated debt breakdown text for WhatsApp
-  const getDebtBreakdownMessage = (cust: typeof selectedCustomer) => {
-    if (!cust) return '';
-    const debtTx = transactions.filter(
-      (t) =>
-        t.customerId === cust.id &&
-        (t.paymentMethod === 'Credit_Debt' || t.paymentMethod === 'Credit'),
-    );
 
-    let itemSummary = '';
-    let totalTax = 0;
-    let totalDelivery = 0;
-    const itemMap = new Map<
-      string,
-      { name: string; qty: number; price: number }
-    >();
-
-    debtTx.forEach((tx) => {
-      tx.items.forEach((item) => {
-        const key = item.product.id;
-        const current = itemMap.get(key) || {
-          name: item.product.name,
-          qty: 0,
-          price: item.product.price,
-        };
-        current.qty += item.quantity;
-        itemMap.set(key, current);
-      });
-      totalTax += tx.tax || 0;
-      if (tx.isDelivery && tx.deliveryFee) {
-        totalDelivery += tx.deliveryFee;
-      }
-    });
-
-    itemMap.forEach((val) => {
-      itemSummary += `• ${val.name} x ${val.qty} (${formatCurrency(
-        val.price * val.qty,
-      )})\n`;
-    });
-
-    let msg = `Hi *${getFirstName(cust.name)}*,\n\n`;
-    msg += `This is a friendly statement regarding your outstanding balance of *${formatCurrency(
-      cust.debtBalance || 0,
-    )}* at ${shopName}.\n\n`;
-    if (itemSummary) {
-      msg += `*Included Products:*\n${itemSummary}\n`;
-    }
-    if (totalDelivery > 0) {
-      msg += `*Delivery Fees:* ${formatCurrency(totalDelivery)}\n`;
-    }
-    if (totalTax > 0) {
-      msg += `*VAT:* ${formatCurrency(totalTax)}\n`;
-    }
-    msg += `\nPlease settle this balance at your earliest convenience. Thank you!`;
-    return msg;
-  };
-
-  if (!canViewCustomers) {
+  if (!perms.view) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-6 bg-app-bg text-center font-sans">
-        <div className="p-4 bg-red-500/10 rounded-2xl border border-red-500/20 text-red-500 max-w-sm flex flex-col items-center gap-2.5 shadow">
+      <div className="flex-1 flex flex-col items-center justify-center p-6 bg-app-bg text-center">
+        <div className="p-4 bg-red-500/10 rounded-2xl ring-1 ring-red-500/20 text-red-600 dark:text-red-400 max-w-sm flex flex-col items-center gap-2.5">
           <ShieldAlert size={36} />
-          <div>
-            <h4 className="font-semibold text-sm">No access</h4>
-            <p className="text-[11px] text-app-text-muted mt-1 leading-relaxed">
-              Your operator account role (
-              <strong>{currentEmployee?.role || 'Guest'}</strong>) can't open
-              customers.
-            </p>
-          </div>
+          <h4 className="font-semibold text-sm">No access</h4>
+          <p className="text-sm text-app-text-muted">Your role ({role || 'Guest'}) can't open customers.</p>
         </div>
       </div>
     );
   }
 
-  // Runs a money action and reports it; the amount and note clear when it worked.
-  const runMoney = async (
-    setFlag: (busy: boolean) => void,
-    run: () => Promise<unknown>,
-    done: { banner: string; title: string; text: string },
-  ) => {
-    setFlag(true);
-    try {
-      await run();
-      playSfx('save');
-      setAdjustAmt(0);
-      setAdjustNote('');
-      setSuccessMsg(done.banner);
-      setTimeout(() => setSuccessMsg(''), 3000);
-      showToast(done.title, done.text, undefined, 'success');
-    } catch (err) {
-      showToast(
-        'Not saved',
-        toUserMessage(err, 'That did not go through. Try again.'),
-        undefined,
-        'error',
-      );
-    } finally {
-      setFlag(false);
-    }
-  };
-
-  const tierTone = (tier?: string) =>
-    tier === 'Gold'
-      ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
-      : tier === 'Silver'
-      ? 'bg-slate-500/15 text-slate-600 dark:text-slate-300'
-      : 'bg-orange-500/15 text-orange-600 dark:text-orange-400';
-  const initials = (name: string) =>
-    name
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((w) => w.charAt(0).toUpperCase())
-      .join('') || '?';
-  const openTab = (tab: typeof activeDetailTab) => {
-    setActiveDetailTab(tab);
-    setSuccessMsg('');
-    requestAnimationFrame(() =>
-      document
-        .getElementById('customer-tabs')
-        ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-    );
-  };
-
   return (
-    <div className="flex-1 flex flex-col lg:flex-row h-full bg-app-bg text-app-text relative overflow-hidden font-sans">
-      {/* LIST: on phones it's the whole screen until a customer is opened */}
+    <div className="flex-1 flex flex-col lg:flex-row h-full bg-app-bg text-app-text relative overflow-hidden">
       <div
         className={`w-full lg:w-80 xl:w-[21rem] shrink-0 flex-col lg:border-r border-app-border h-full min-h-0 bg-app-card ${
           selectedCustomerId ? 'hidden lg:flex' : 'flex'
         } ${listCollapsed ? 'lg:!hidden' : ''}`}
       >
-        {/* Title and actions */}
-        <div className="px-4 pt-4 pb-3 shrink-0 space-y-2.5">
-          <div className="flex items-center gap-2">
-            <div className="min-w-0 flex-1">
-              <h2 className="text-lg font-semibold text-app-text leading-tight">
-                Customers
-              </h2>
-              <span className="text-xs text-app-text-muted">
-                {filteredCustomers.length}{' '}
-                {filteredCustomers.length === 1 ? 'customer' : 'customers'}
-              </span>
-            </div>
-            <button
-              onClick={toggleList}
-              aria-label="Hide the customer list"
-              title="Hide the list for more room"
-              className="hidden lg:grid place-items-center size-9 rounded-xl text-app-text-muted hover:bg-app-bg cursor-pointer"
-            >
-              <PanelLeftClose size={18} />
-            </button>
-          </div>
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {canMergeCustomers && (
-              <button
-                onClick={() => setShowDuplicates(true)}
-                className="relative px-3 py-2 rounded-xl bg-app-bg text-app-text text-sm font-medium cursor-pointer"
-              >
-                Duplicates
-                {duplicateCount > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-amber-500 text-slate-950 text-[11px] font-semibold grid place-items-center">
-                    {duplicateCount}
-                  </span>
-                )}
-              </button>
-            )}
-            {canCreateCustomers && (
-              <button
-                onClick={() => {
-                  resetForm();
-                  setIsAdding(true);
-                }}
-                data-shortcut="new"
-                className="ml-auto px-3.5 py-2 bg-amber-500 text-slate-950 font-semibold rounded-xl text-sm flex items-center gap-1.5 hover:bg-amber-600 cursor-pointer"
-              >
-                <UserPlus size={16} />
-                <span>Add</span>
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Search and filter */}
-        <div className="px-3 pb-3 shrink-0 flex flex-col gap-2">
-          <div className="relative">
-            <Search
-              size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-app-text-muted"
-            />
-            <input
-              type="search"
-              placeholder="Name, phone or account no."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-app-bg text-sm pl-9 pr-3 py-2.5 rounded-xl focus:outline-none text-app-text"
-            />
-          </div>
-        </div>
-
-        {/* Customers */}
-        <div className="flex-1 min-h-0 overflow-y-auto pb-nav">
-          {filteredCustomers.length === 0 ? (
-            <div className="px-6 py-16 text-center">
-              <p className="text-sm font-medium text-app-text">
-                No customers found
-              </p>
-              <p className="text-xs text-app-text-muted mt-1">
-                {searchQuery || groupFilter.length
-                  ? 'Try another search or group.'
-                  : 'Add your first customer with the Add button.'}
-              </p>
-            </div>
-          ) : (
-            <div className="divide-y divide-app-border">
-              {filteredCustomers.map((c) => {
-                const isSelected = selectedCustomerId === c.id;
-                const debt = c.debtBalance || 0;
-                const offline =
-                  (c as any).sync_status && (c as any).sync_status !== 'synced';
-                return (
-                  <SwipeRow
-                    key={c.id}
-                    searchId={`cust-${c.id}`}
-                    title={customerName(c.name)}
-                    subtitle={`${c.phone}${
-                      debt > 0 ? `   owes ${formatCurrency(debt)}` : ''
-                    }`}
-                    actions={[
-                      {
-                        label: 'Delete',
-                        icon: <Trash2 size={18} />,
-                        tone: 'red',
-                        hidden: !canDeleteCustomers,
-                        disabled: isDeletingCustomer,
-                        onClick: () => removeCustomer(c),
-                      },
-                    ]}
-                    more={[
-                      {
-                        label: 'Open',
-                        icon: <ChevronRight size={16} />,
-                        onClick: () => openCustomer(c.id),
-                      },
-                      {
-                        label: 'Make invoice',
-                        icon: <FileText size={16} />,
-                        hidden: !canInvoice || debt <= 0,
-                        onClick: () => setInvoiceFor(c),
-                      },
-                      {
-                        label: 'Email statement',
-                        icon: <Mail size={16} />,
-                        hidden: !canInvoice,
-                        onClick: () => setStatementFor(c),
-                      },
-                      {
-                        label: 'Delete customer',
-                        icon: <Trash2 size={16} />,
-                        tone: 'red',
-                        hidden: !canDeleteCustomers,
-                        disabled: isDeletingCustomer,
-                        onClick: () => removeCustomer(c),
-                      },
-                    ]}
-                  >
-                    <button
-                      onClick={() => openCustomer(c.id)}
-                      className={`w-full text-left flex items-center gap-3 px-4 py-3 cursor-pointer ${
-                        isSelected ? 'bg-amber-500/10' : 'hover:bg-app-bg'
-                      }`}
-                    >
-                      <span
-                        className={`grid place-items-center size-10 rounded-full shrink-0 text-sm font-semibold ${tierTone(
-                          c.tier,
-                        )}`}
-                      >
-                        {initials(c.name)}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1.5 min-w-0">
-                          <span className="text-sm font-medium text-app-text truncate">
-                            {customerName(c.name)}
-                          </span>
-                          {offline && (
-                            <span
-                              className="shrink-0 size-1.5 rounded-full bg-amber-500"
-                              title="Not synced yet"
-                            />
-                          )}
-                        </span>
-                        <span className="block text-xs text-app-text-muted truncate">
-                          {c.phone}
-                          {c.tier ? `   ${c.tier}` : ''}
-                        </span>
-                      </span>
-                      <span className="text-right shrink-0">
-                        {debt > 0 ? (
-                          <>
-                            <span className="block text-sm font-semibold text-red-600 dark:text-red-400 tabular-nums">
-                              {formatCurrency(debt)}
-                            </span>
-                            <span className="block text-[11px] text-app-text-muted">
-                              owes
-                            </span>
-                          </>
-                        ) : pointsOn ? (
-                          <>
-                            <span className="block text-sm font-semibold text-app-text tabular-nums">
-                              {(c.loyaltyPoints || 0).toLocaleString()}
-                            </span>
-                            <span className="block text-[11px] text-app-text-muted">
-                              points
-                            </span>
-                          </>
-                        ) : null}
-                      </span>
-                    </button>
-                  </SwipeRow>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        <CustomerList
+          customers={filteredCustomers}
+          selectedId={selectedCustomerId}
+          search={searchQuery}
+          onSearch={setSearchQuery}
+          pointsOn={pointsOn}
+          duplicateCount={duplicateCount}
+          can={perms}
+          busy={isDeleting}
+          onOpen={setSelectedCustomerId}
+          onAdd={() => {
+            resetForm();
+            setIsAdding(true);
+          }}
+          onDuplicates={() => setShowDuplicates(true)}
+          onHide={toggleList}
+          onInvoice={setInvoiceFor}
+          onStatement={setStatementFor}
+          onDelete={removeCustomer}
+        />
       </div>
 
-      {/* CUSTOMER: one scroll on phones; side panel on large screens */}
-      <div
-        className={`relative flex-1 min-w-0 flex-col h-full min-h-0 bg-app-bg ${
-          !selectedCustomerId ? 'hidden lg:flex' : 'flex'
-        }`}
-      >
-        {/* Brings the folded customer list back (wide screens) */}
-        {listCollapsed && (
-          <button
-            onClick={toggleList}
-            aria-label="Show the customer list"
-            title="Show the customer list"
-            className="hidden lg:flex absolute left-2 top-3 z-30 items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-app-card ring-1 ring-app-border text-sm font-medium shadow-sm hover:bg-app-bg cursor-pointer"
-          >
-            <PanelLeftOpen size={16} /> Customers
-          </button>
-        )}
-        {selectedCustomer ? (
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
-            {/* Top bar: back, name, close */}
-            <div className="sticky top-0 z-20 h-14 bg-app-bg/95 backdrop-blur px-2 flex items-center gap-1 lg:hidden">
-              <button
-                onClick={() => setSelectedCustomerId(null)}
-                aria-label="Back to customers"
-                className="p-2 rounded-xl text-app-text hover:bg-app-card"
-              >
-                <ArrowLeft size={20} />
-              </button>
-              <span className="text-sm font-semibold text-app-text truncate">
-                {customerName(selectedCustomer.name)}
-              </span>
-            </div>
-
-            <div
-              className={`px-3 pb-nav lg:px-5 lg:pb-6 max-w-5xl mx-auto w-full ${
-                listCollapsed ? 'lg:pt-14' : 'lg:pt-4'
-              }`}
-            >
-              {/* Who they are */}
-              <aside className="bg-app-card rounded-2xl p-3 mb-3 lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-4 lg:items-start">
-                <div className="min-w-0">
-                  <div className="flex items-start gap-3">
-                    <span
-                      className={`grid place-items-center size-10 rounded-full shrink-0 text-sm font-semibold ${tierTone(
-                        selectedCustomer.tier,
-                      )}`}
-                    >
-                      {initials(selectedCustomer.name)}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 justify-between flex-wrap">
-                        <h2 className="text-base font-semibold text-app-text truncate">
-                          {customerName(selectedCustomer.name)}
-                        </h2>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-medium flex items-center gap-1 ${tierTone(
-                            selectedCustomer.tier,
-                          )}`}
-                        >
-                          <Award size={11} />
-                          {selectedCustomer.tier}
-                        </span>
-                      </div>
-                      <p className="text-xs text-app-text-muted mt-0.5">
-                        {selectedCustomer.phone}
-                        {selectedCustomer.accountNumber
-                          ? `   Acc. ${selectedCustomer.accountNumber}`
-                          : ''}
-                      </p>
-                      {(() => {
-                        const where = formatLocation({
-                          zoneName: zones.find(
-                            (z) => z.id === selectedCustomer.deliveryZoneId,
-                          )?.name,
-                          address: selectedCustomer.deliveryAddress,
-                          building: selectedCustomer.deliveryBuilding,
-                          landmark: selectedCustomer.deliveryLandmark,
-                        });
-                        return where ? (
-                          <p className="flex items-start gap-1 text-xs text-app-text-muted mt-0.5">
-                            <MapPin size={12} className="mt-0.5 shrink-0" />{' '}
-                            <span className="min-w-0">{where}</span>
-                          </p>
-                        ) : null;
-                      })()}
-                      {customerGroupLabels(selectedCustomer).length > 0 && (
-                        <div className="flex flex-wrap gap-1 mt-1.5">
-                          {customerGroupLabels(selectedCustomer).map(
-                            (label) => (
-                              <span
-                                key={label}
-                                className="px-2 py-0.5 rounded-full bg-app-bg text-[11px] text-app-text-muted"
-                              >
-                                {label}
-                              </span>
-                            ),
-                          )}
-                        </div>
-                      )}
-                    </div>
-                    <button
-                      onClick={() => setSelectedCustomerId(null)}
-                      className="hidden lg:flex p-1.5 rounded-lg text-app-text-muted hover:text-app-text hover:bg-app-bg cursor-pointer"
-                      title="Close"
-                    >
-                      <X size={16} />
-                    </button>
-                  </div>
-
-                  {/* Balances */}
-                  <div
-                    className={`grid ${
-                      pointsOn ? 'grid-cols-3' : 'grid-cols-2'
-                    } gap-1.5 mt-3`}
-                  >
-                    <div
-                      className={`rounded-lg px-2.5 py-1.5 ${
-                        (selectedCustomer.walletBalance || 0) > 0
-                          ? 'bg-emerald-500/10'
-                          : 'bg-app-bg'
-                      }`}
-                    >
-                      <div className="text-[11px] text-app-text-muted">
-                        Wallet (KSh)
-                      </div>
-                      <div
-                        className={`text-sm font-semibold tabular-nums leading-tight break-all ${
-                          (selectedCustomer.walletBalance || 0) > 0
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-app-text'
-                        }`}
-                      >
-                        {(selectedCustomer.walletBalance || 0).toLocaleString(
-                          'en-KE',
-                          { maximumFractionDigits: 2 },
-                        )}
-                      </div>
-                    </div>
-                    {pointsOn && (
-                      <div className="rounded-lg bg-app-bg px-2.5 py-1.5">
-                        <div className="text-[11px] text-app-text-muted">
-                          Points
-                        </div>
-                        <div className="text-sm font-semibold text-amber-600 dark:text-amber-400 tabular-nums flex items-center gap-1">
-                          <Star size={12} className="fill-current" />
-                          {(
-                            selectedCustomer.loyaltyPoints || 0
-                          ).toLocaleString()}
-                        </div>
-                      </div>
-                    )}
-                    <div
-                      className={`rounded-lg px-2.5 py-1.5 ${
-                        (selectedCustomer.debtBalance || 0) > 0
-                          ? 'bg-red-500/10'
-                          : 'bg-app-bg'
-                      }`}
-                    >
-                      <div className="text-[11px] text-app-text-muted">
-                        Owes (KSh)
-                      </div>
-                      <div
-                        className={`text-sm font-semibold tabular-nums leading-tight break-all ${
-                          (selectedCustomer.debtBalance || 0) > 0
-                            ? 'text-red-600 dark:text-red-400'
-                            : 'text-app-text'
-                        }`}
-                      >
-                        {(selectedCustomer.debtBalance || 0).toLocaleString(
-                          'en-KE',
-                          { maximumFractionDigits: 2 },
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Quick actions: what people come here to do */}
-                  <div className="grid grid-cols-4 gap-1.5 mt-2">
-                    <a
-                      href={`tel:${selectedCustomer.phone}`}
-                      className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-lg bg-app-bg py-1.5 px-1 text-app-text hover:bg-app-border/50"
-                    >
-                      <Phone size={15} />
-                      <span className="text-[11px] font-medium">Call</span>
-                    </a>
-                    <button
-                      onClick={() => openTab('message')}
-                      className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-lg bg-app-bg py-1.5 px-1 text-app-text hover:bg-app-border/50 cursor-pointer"
-                    >
-                      <Send size={15} />
-                      <span className="text-[11px] font-medium">Message</span>
-                    </button>
-                    <button
-                      onClick={() => openTab('money')}
-                      className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-lg bg-app-bg py-1.5 px-1 text-app-text hover:bg-app-border/50 cursor-pointer"
-                    >
-                      <Wallet size={15} />
-                      <span className="text-[11px] font-medium">
-                        Pay / top up
-                      </span>
-                    </button>
-                    <button
-                      onClick={() =>
-                        canInvoice && (selectedCustomer.debtBalance || 0) > 0
-                          ? setInvoiceFor(selectedCustomer)
-                          : openTab('invoice')
-                      }
-                      className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-lg bg-app-bg py-1.5 px-1 text-app-text hover:bg-app-border/50 cursor-pointer"
-                    >
-                      <FileText size={15} />
-                      <span className="text-[11px] font-medium">Invoice</span>
-                    </button>
-                  </div>
-                </div>
-                <div className="mt-2 lg:mt-0">
-                  <CustomerRewards
-                    customer={selectedCustomer}
-                    formatCurrency={formatCurrency}
-                  />
-                  <CustomerReferralCard customer={selectedCustomer} />
-                  <CustomerRegularOrders customer={selectedCustomer} />
-                </div>
-              </aside>
-
-              {/* Sections */}
-              <section
-                id="customer-tabs"
-                className="bg-app-card rounded-2xl px-3 pb-4 sm:px-4 scroll-mt-14"
-              >
-                {/* Pinned while the section scrolls: under the phone's top bar, at the top on wider screens */}
-                <div className="sticky top-14 lg:top-0 z-10 bg-app-card -mx-3 sm:-mx-4 px-3 sm:px-4 pt-3 mb-3 rounded-t-2xl">
-                  <Tabs<typeof activeDetailTab>
-                    tabs={[
-                      { id: 'overview', label: 'Profile' },
-                      { id: 'ledger', label: 'Ledger' },
-                      { id: 'history', label: 'History' },
-                    ]}
-                    activeTab={activeDetailTab}
-                    onChange={(tab) => {
-                      setActiveDetailTab(tab);
-                      setSuccessMsg('');
-                    }}
-                    className="!pb-2.5"
-                  />
-                </div>
-
-                {/* Scrollable Viewport */}
-                <div>
-                  {/* MONEY TAB: debt payments, wallet, debt added by hand */}
-                  {activeDetailTab === 'money' &&
-                    (() => {
-                      const debt = selectedCustomer.debtBalance || 0;
-                      const wallet = selectedCustomer.walletBalance || 0;
-                      const amount = adjustAmt;
-                      const cashier = currentEmployee?.name || 'System';
-                      const card = 'rounded-2xl ring-1 ring-app-border p-4';
-                      const action =
-                        'w-full py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
-                      return (
-                        <div className="flex flex-col gap-3">
-                          <div className="rounded-2xl bg-app-bg p-4">
-                            <label
-                              htmlFor="money-amount"
-                              className="block text-xs font-medium text-app-text-muted mb-1"
-                            >
-                              Amount (KSh)
-                            </label>
-                            <NumberInput
-                              id="money-amount"
-                              min={0}
-                              placeholder="0"
-                              value={amount === 0 ? '' : amount}
-                              onChange={(v) =>
-                                setAdjustAmt(Math.max(0, (v ?? NaN) || 0))
-                              }
-                              className="w-full"
-                              inputClassName="font-semibold tabular-nums"
-                            />
-                            <label
-                              htmlFor="money-note"
-                              className="block text-xs font-medium text-app-text-muted mt-3 mb-1"
-                            >
-                              Note (optional)
-                            </label>
-                            <input
-                              id="money-note"
-                              type="text"
-                              value={adjustNote}
-                              onChange={(e) => setAdjustNote(e.target.value)}
-                              placeholder="M-Pesa code, reason…"
-                              className="w-full bg-app-card rounded-xl px-3 py-2.5 text-sm text-app-text focus:outline-none focus:ring-2 focus:ring-amber-500"
-                            />
-                          </div>
-
-                          <div className="grid gap-3 lg:grid-cols-2">
-                            <div className={card}>
-                              <div className="flex items-baseline justify-between gap-2">
-                                <h4 className="text-sm font-semibold">
-                                  Debt payment
-                                </h4>
-                                <span
-                                  className={`text-sm font-semibold tabular-nums ${
-                                    debt > 0
-                                      ? 'text-red-600 dark:text-red-400'
-                                      : 'text-app-text-muted'
-                                  }`}
-                                >
-                                  Owes {formatCurrency(debt)}
-                                </span>
-                              </div>
-                              <p className="text-xs text-app-text-muted mt-0.5">
-                                Money paid towards what they owe.
-                              </p>
-                              <div
-                                className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3"
-                                role="radiogroup"
-                                aria-label="Paid by"
-                              >
-                                {payMethods.map((m) => (
-                                  <button
-                                    key={m}
-                                    type="button"
-                                    role="radio"
-                                    aria-checked={payMethod === m}
-                                    onClick={() => setPayMethod(m)}
-                                    className={`py-2 rounded-xl text-sm font-medium cursor-pointer ring-1 ${
-                                      payMethod === m
-                                        ? 'bg-amber-500/10 ring-amber-500 text-amber-700 dark:text-amber-400'
-                                        : 'ring-app-border text-app-text-muted'
-                                    }`}
-                                  >
-                                    {m}
-                                  </button>
-                                ))}
-                              </div>
-                              {promptProviders.length > 0 && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    openPaymentPrompt({
-                                      customerId: selectedCustomer.id,
-                                      phone: selectedCustomer.phone,
-                                      amount: amount > 0 ? amount : debt,
-                                    })
-                                  }
-                                  className="mt-2 mr-3 text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
-                                >
-                                  Send a payment prompt to their phone →
-                                </button>
-                              )}
-                              {debt > 0 && amount !== debt && (
-                                <button
-                                  type="button"
-                                  onClick={() => setAdjustAmt(debt)}
-                                  className="mt-2 text-xs font-medium text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
-                                >
-                                  Pay all {formatCurrency(debt)}
-                                </button>
-                              )}
-                              {amount > debt && debt > 0 && (
-                                <p className="mt-2 text-xs text-red-600 dark:text-red-400">
-                                  That is more than they owe.
-                                </p>
-                              )}
-                              <button
-                                type="button"
-                                disabled={
-                                  amount <= 0 ||
-                                  debt <= 0 ||
-                                  amount > debt ||
-                                  isPayingDebt
-                                }
-                                onClick={() =>
-                                  runMoney(
-                                    setIsPayingDebt,
-                                    () =>
-                                      payCustomerDebt(
-                                        selectedCustomer.id,
-                                        amount,
-                                        payMethod,
-                                        cashier,
-                                        adjustNote,
-                                        `pay-${Date.now()}`,
-                                      ),
-                                    {
-                                      banner: 'Payment recorded.',
-                                      title: 'Payment recorded',
-                                      text: `${formatCurrency(
-                                        amount,
-                                      )} by ${payMethod} from ${
-                                        selectedCustomer.name
-                                      }.`,
-                                    },
-                                  )
-                                }
-                                className={`${action} mt-3 bg-emerald-600 hover:bg-emerald-700 text-white`}
-                              >
-                                {isPayingDebt ? (
-                                  <RefreshCw
-                                    size={15}
-                                    className="animate-spin"
-                                  />
-                                ) : (
-                                  <Check size={15} />
-                                )}{' '}
-                                Record payment
-                              </button>
-                            </div>
-
-                            <div className={card}>
-                              <div className="flex items-baseline justify-between gap-2">
-                                <h4 className="text-sm font-semibold">
-                                  Wallet
-                                </h4>
-                                <span className="text-sm font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
-                                  {formatCurrency(wallet)}
-                                </span>
-                              </div>
-                              <p className="text-xs text-app-text-muted mt-0.5">
-                                Money kept for their next purchases.
-                              </p>
-                              <div className="grid grid-cols-2 gap-2 mt-3">
-                                <button
-                                  type="button"
-                                  disabled={amount <= 0 || isDepositingWallet}
-                                  onClick={() =>
-                                    runMoney(
-                                      setIsDepositingWallet,
-                                      () =>
-                                        depositCustomerWallet(
-                                          selectedCustomer.id,
-                                          amount,
-                                          cashier,
-                                          adjustNote,
-                                          `dep-${Date.now()}`,
-                                        ),
-                                      {
-                                        banner: 'Added to the wallet.',
-                                        title: 'Wallet topped up',
-                                        text: `${formatCurrency(
-                                          amount,
-                                        )} added for ${selectedCustomer.name}.`,
-                                      },
-                                    )
-                                  }
-                                  className={`${action} bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20`}
-                                >
-                                  {isDepositingWallet ? (
-                                    <RefreshCw
-                                      size={15}
-                                      className="animate-spin"
-                                    />
-                                  ) : null}{' '}
-                                  Add
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={
-                                    amount <= 0 ||
-                                    wallet < amount ||
-                                    isSpendingWallet
-                                  }
-                                  onClick={() =>
-                                    runMoney(
-                                      setIsSpendingWallet,
-                                      () =>
-                                        spendCustomerWallet(
-                                          selectedCustomer.id,
-                                          amount,
-                                          cashier,
-                                          adjustNote,
-                                          `spend-${Date.now()}`,
-                                        ),
-                                      {
-                                        banner: 'Taken from the wallet.',
-                                        title: 'Wallet used',
-                                        text: `${formatCurrency(
-                                          amount,
-                                        )} used from ${
-                                          selectedCustomer.name
-                                        }'s wallet.`,
-                                      },
-                                    )
-                                  }
-                                  className={`${action} bg-app-bg hover:bg-app-border/50 text-app-text`}
-                                >
-                                  {isSpendingWallet ? (
-                                    <RefreshCw
-                                      size={15}
-                                      className="animate-spin"
-                                    />
-                                  ) : null}{' '}
-                                  Use
-                                </button>
-                              </div>
-                              {amount > wallet && amount > 0 && (
-                                <p className="mt-2 text-xs text-app-text-muted">
-                                  The wallet has less than this, so it can only
-                                  be added.
-                                </p>
-                              )}
-                            </div>
-                          </div>
-
-                          <div className={card}>
-                            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                              <div className="min-w-0 flex-1">
-                                <h4 className="text-sm font-semibold">
-                                  Add to their debt
-                                </h4>
-                                <p className="text-xs text-app-text-muted mt-0.5">
-                                  For an old balance owed outside a sale.
-                                </p>
-                              </div>
-                              <button
-                                type="button"
-                                disabled={amount <= 0 || isAddingDebt}
-                                onClick={() =>
-                                  runMoney(
-                                    setIsAddingDebt,
-                                    () =>
-                                      adjustCustomerDebt(
-                                        selectedCustomer.id,
-                                        amount,
-                                        'add',
-                                        cashier,
-                                        adjustNote,
-                                        `debt-${Date.now()}`,
-                                      ),
-                                    {
-                                      banner: 'Added to their debt.',
-                                      title: 'Debt added',
-                                      text: `${formatCurrency(
-                                        amount,
-                                      )} added to what ${
-                                        selectedCustomer.name
-                                      } owes.`,
-                                    },
-                                  )
-                                }
-                                className={`${action} sm:w-auto sm:px-4 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20`}
-                              >
-                                {isAddingDebt ? (
-                                  <RefreshCw
-                                    size={15}
-                                    className="animate-spin"
-                                  />
-                                ) : null}{' '}
-                                Add to debt
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })()}
-
-                  {/* 1. OVERVIEW & PROFILE TAB */}
-                  {activeDetailTab === 'overview' && (
-                    <div className="flex flex-col gap-4 text-xs">
-                      {/* Basic Info editing */}
-                      <div className="flex flex-col gap-3 bg-app-bg p-4 border border-app-border rounded-2xl">
-                        <h4 className="text-sm font-semibold text-app-text">
-                          Details
-                        </h4>
-
-                        <CustomerDetailsFields
-                          value={editDetails}
-                          onChange={setEditDetails}
-                          errors={editErrors}
-                          zones={zones}
-                        />
-
-                        <CustomerGroupFields
-                          values={editGroups}
-                          onChange={(key, value) =>
-                            setEditGroups((prev) => ({ ...prev, [key]: value }))
-                          }
-                        />
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div className="flex flex-col gap-1">
-                            <label className="text-xs font-medium text-app-text-muted">
-                              Points
-                            </label>
-                            <NumberInput
-                              value={editPoints}
-                              disabled={!canAdjustPoints}
-                              onChange={(v) =>
-                                setEditPoints(
-                                  (v == null ? NaN : Math.trunc(v)) || 0,
-                                )
-                              }
-                              className=""
-                              inputClassName="tabular-nums"
-                            />
-                          </div>
-
-                          <div className="flex flex-col gap-1">
-                            <label className="text-xs font-medium text-app-text-muted">
-                              Tier
-                            </label>
-                            <SearchableDropdown
-                              items={[
-                                { id: 'Bronze', label: 'Bronze Tier Club' },
-                                { id: 'Silver', label: 'Silver Tier Club' },
-                                { id: 'Gold', label: 'Gold Tier Club' },
-                              ]}
-                              selectedValue={editTier}
-                              onChange={(val) => setEditTier(val as any)}
-                              placeholder="Select badge..."
-                            />
-                          </div>
-                        </div>
-
-                        <div className="flex flex-col gap-1">
-                          <label className="text-xs font-medium text-app-text-muted">
-                            Notes
-                          </label>
-                          <textarea
-                            rows={3}
-                            value={editDescription}
-                            onChange={(e) => setEditDescription(e.target.value)}
-                            className="bg-app-card border border-app-border rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:border-amber-500 font-sans font-medium"
-                            placeholder="Add customer descriptions or notes..."
-                          />
-                        </div>
-
-                        <button
-                          type="button"
-                          disabled={isSavingProfile}
-                          onClick={async () => {
-                            const errs = checkDetails(editDetails);
-                            setEditErrors(errs);
-                            if (Object.keys(errs).length) return;
-                            setIsSavingProfile(true);
-                            try {
-                              await updateCustomer({
-                                ...selectedCustomer,
-                                ...detailsToCustomer(editDetails),
-                                tier: editTier,
-                                loyaltyPoints: editPoints,
-                                description: editDescription,
-                                ...editGroups,
-                              });
-                              playSfx('save');
-                              showToast(
-                                'Saved',
-                                editDetails.name.trim(),
-                                undefined,
-                                'success',
-                              );
-                            } catch (err: any) {
-                              showToast(
-                                'Not saved',
-                                toUserMessage(
-                                  err,
-                                  'Could not save the customer.',
-                                ),
-                                undefined,
-                                'error',
-                              );
-                            } finally {
-                              setIsSavingProfile(false);
-                            }
-                          }}
-                          className="w-full mt-2.5 py-2.5 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-semibold rounded-xl text-sm transition cursor-pointer flex items-center justify-center gap-1.5"
-                        >
-                          {isSavingProfile ? (
-                            <>
-                              <RefreshCw size={13} className="animate-spin" />
-                              <span>Saving…</span>
-                            </>
-                          ) : (
-                            'Save changes'
-                          )}
-                        </button>
-                      </div>
-
-                      {/* Dangerous Action: Delete Profile */}
-                      {canDeleteCustomers && (
-                        <div className="bg-red-500/5 p-4 border border-red-500/15 rounded-2xl flex flex-col gap-2 mt-2">
-                          <div>
-                            <h4 className="text-[10px] font-semibold text-red-500 font-display">
-                              Delete customer
-                            </h4>
-                            <p className="text-[11px] text-app-text-muted mt-0.5 font-bold">
-                              Points, wallet and history are lost.
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            disabled={isDeletingCustomer}
-                            onClick={() => removeCustomer(selectedCustomer)}
-                            className="w-full py-2 bg-red-500 hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-1 transition cursor-pointer"
-                          >
-                            {isDeletingCustomer ? (
-                              <>
-                                <RefreshCw size={13} className="animate-spin" />
-                                <span>Deleting…</span>
-                              </>
-                            ) : (
-                              <>
-                                <Trash2 size={13} />
-                                <span>Delete customer</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      )}
-
-                      {/* The customer asks for their data to be erased (Data Protection Act 2019) */}
-                      {canEraseCustomers && (
-                        <div className="bg-red-500/5 p-4 border border-red-500/15 rounded-2xl flex flex-col gap-2">
-                          <div>
-                            <h4 className="text-sm font-semibold text-red-500">
-                              Erase personal details
-                            </h4>
-                            <p className="text-xs text-app-text-muted mt-0.5">
-                              When the customer asks. Sales are kept for tax.
-                              Settle debt and wallet first.
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            disabled={isDeletingCustomer}
-                            onClick={() =>
-                              erasePersonalDetails(selectedCustomer)
-                            }
-                            className="w-full py-2 border border-red-500 text-red-500 hover:bg-red-500/10 disabled:opacity-50 disabled:cursor-not-allowed font-semibold rounded-xl text-xs flex items-center justify-center gap-1 transition cursor-pointer"
-                          >
-                            <Trash2 size={13} />
-                            <span>Erase personal details</span>
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* 5. CUSTOMER LEDGER TAB */}
-                  {activeDetailTab === 'ledger' && (
-                    <div className="flex flex-col gap-2.5 text-xs">
-                      <div className="flex items-center justify-between border-b border-app-border/40 pb-1.5 mb-1">
-                        <h4 className="text-sm font-semibold text-app-text">
-                          Wallet and debt record
-                        </h4>
-                        <button
-                          onClick={async () => {
-                            setLoadingLedger(true);
-                            try {
-                              const entries =
-                                await SupabaseService.fetchCustomerLedger(
-                                  selectedCustomer.id,
-                                );
-                              setLedgerEntries(entries);
-                            } finally {
-                              setLoadingLedger(false);
-                            }
-                          }}
-                          className="text-[11px] font-semibold text-amber-500 hover:underline transition cursor-pointer"
-                        >
-                          Refresh
-                        </button>
-                      </div>
-
-                      {loadingLedger ? (
-                        <div className="py-8 text-center text-xs text-app-text-muted font-bold flex items-center justify-center gap-2">
-                          <RefreshCw
-                            size={12}
-                            className="animate-spin text-amber-500"
-                          />
-                          <span>Loading ledger history...</span>
-                        </div>
-                      ) : ledgerEntries.length === 0 ? (
-                        <div className="p-8 text-center text-xs text-app-text-muted bg-app-bg border border-app-border rounded-2xl font-bold">
-                          No ledger transactions recorded yet for this customer.
-                        </div>
-                      ) : (
-                        <div className="flex flex-col gap-2">
-                          {ledgerEntries.map((entry) => {
-                            let typeLabel = entry.type;
-                            let typeColor = 'text-app-text';
-                            let amountSign = '';
-
-                            switch (entry.type) {
-                              case 'wallet_topup':
-                                typeLabel = 'Wallet Top-up';
-                                typeColor = 'text-emerald-500';
-                                amountSign = '+';
-                                break;
-                              case 'wallet_usage':
-                                typeLabel = 'Wallet Spending';
-                                typeColor = 'text-amber-500';
-                                amountSign = '-';
-                                break;
-                              case 'debt_creation':
-                                typeLabel = 'Debt Incurred';
-                                typeColor = 'text-red-500';
-                                amountSign = '+';
-                                break;
-                              case 'debt_payment':
-                                typeLabel = 'Debt Payment';
-                                typeColor = 'text-emerald-500';
-                                amountSign = '-';
-                                break;
-                              case 'debt_adjustment':
-                                typeLabel = 'Debt Adjustment';
-                                typeColor = 'text-blue-500';
-                                break;
-                              case 'refund':
-                                typeLabel = 'Refund';
-                                typeColor = 'text-purple-500';
-                                amountSign = '+';
-                                break;
-                              case 'referral_reward':
-                                typeLabel = 'Referral Reward';
-                                typeColor = 'text-emerald-500';
-                                amountSign = '+';
-                                break;
-                              case 'referral_reversal':
-                                typeLabel = 'Referral Reward Taken Back';
-                                typeColor = 'text-red-500';
-                                amountSign = '-';
-                                break;
-                            }
-
-                            return (
-                              <div
-                                key={entry.id}
-                                className="bg-app-bg p-3 border border-app-border rounded-2xl flex flex-col gap-1 shadow-xs"
-                              >
-                                <div className="flex justify-between items-center text-[10.5px]">
-                                  <span
-                                    className={`font-semibold ${typeColor}`}
-                                  >
-                                    {typeLabel}
-                                  </span>
-                                  <span className="text-app-text-muted text-[11px] font-bold">
-                                    {entry.created_at
-                                      ? new Date(
-                                          entry.created_at,
-                                        ).toLocaleString()
-                                      : ''}
-                                  </span>
-                                </div>
-
-                                <div className="flex justify-between items-center font-bold text-xs mt-1">
-                                  <span className="text-app-text-muted">
-                                    Amount:
-                                  </span>
-                                  <span
-                                    className={`font-mono font-semibold ${typeColor}`}
-                                  >
-                                    {amountSign}KSh {moneyNumber(entry.amount)}
-                                  </span>
-                                </div>
-
-                                <div className="grid grid-cols-2 gap-2 text-[10px] text-app-text-muted border-t border-app-border/40 pt-1.5 mt-1 font-bold">
-                                  <div>
-                                    Wallet: KSh{' '}
-                                    {moneyNumber(entry.walletBalance)}
-                                  </div>
-                                  <div className="text-right">
-                                    Debt: {formatCurrency(entry.debtBalance)}
-                                  </div>
-                                </div>
-
-                                {entry.note && (
-                                  <div className="text-[10px] text-app-text-muted bg-app-card border border-app-border/40 p-1.5 rounded-lg mt-1 font-medium italic">
-                                    Note: {entry.note}
-                                  </div>
-                                )}
-                                {entry.recordedBy && (
-                                  <div className="text-[11px] text-app-text-muted text-right font-bold mt-0.5">
-                                    Recorded By: {entry.recordedBy}
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* 2. CUSTOMER HISTORY & EVENT LOG TAB */}
-                  {activeDetailTab === 'history' && (
-                    <div className="flex flex-col gap-4 text-xs">
-                      {/* Summary Metric Header */}
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                        <div className="bg-app-bg p-3 border border-app-border rounded-2xl flex flex-col gap-1">
-                          <span className="text-xs text-app-text-muted">
-                            Total Sales Done
-                          </span>
-                          <span className="text-sm font-semibold font-mono text-amber-500">
-                            {formatCurrency(historyStats.totalSalesAmt)}
-                          </span>
-                          <span className="text-[11px] font-semibold text-app-text-muted">
-                            {historyStats.salesCount} transaction
-                            {historyStats.salesCount === 1 ? '' : 's'}
-                          </span>
-                        </div>
-                        <div className="bg-app-bg p-3 border border-app-border rounded-2xl flex flex-col gap-1">
-                          <span className="text-xs text-app-text-muted">
-                            Credit Sales (Unpaid)
-                          </span>
-                          <span className="text-sm font-semibold font-mono text-red-500">
-                            {formatCurrency(historyStats.creditSalesAmt)}
-                          </span>
-                          <span className="text-[11px] font-semibold text-app-text-muted">
-                            Purchases on Credit
-                          </span>
-                        </div>
-                        <div className="bg-app-bg p-3 border border-app-border rounded-2xl flex flex-col gap-1">
-                          <span className="text-xs text-app-text-muted">
-                            Credit Repayments
-                          </span>
-                          <span className="text-sm font-semibold font-mono text-emerald-500">
-                            {formatCurrency(historyStats.totalRepaymentsAmt)}
-                          </span>
-                          <span className="text-[11px] font-semibold text-app-text-muted">
-                            Paid for Debt
-                          </span>
-                        </div>
-                        <div className="bg-app-bg p-3 border border-app-border rounded-2xl flex flex-col gap-1">
-                          <span className="text-xs text-app-text-muted">
-                            Current Debt / Wallet
-                          </span>
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-xs font-semibold font-mono text-red-500">
-                              D:{' '}
-                              {formatCurrency(
-                                selectedCustomer.debtBalance || 0,
-                              )}
-                            </span>
-                            <span className="text-[10px] text-app-text-muted">
-                              |
-                            </span>
-                            <span className="text-xs font-semibold font-mono text-emerald-500">
-                              W:{' '}
-                              {formatCurrency(
-                                selectedCustomer.walletBalance || 0,
-                              )}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Search & Filter Controls */}
-                      <div className="bg-app-bg p-3 border border-app-border rounded-2xl flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between">
-                        {/* Category Filter Chips */}
-                        <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
-                          {[
-                            { id: 'all', label: 'All Events' },
-                            { id: 'sales', label: 'Sales & Purchases' },
-                            { id: 'credit', label: 'Credit Repayments' },
-                            { id: 'wallet', label: 'Wallet & Ledger' },
-                          ].map((f) => (
-                            <button
-                              key={f.id}
-                              onClick={() => setHistoryFilter(f.id as any)}
-                              className={`px-3 py-1.5 rounded-xl text-[10px] font-semibold transition cursor-pointer border shrink-0 ${
-                                historyFilter === f.id
-                                  ? 'bg-amber-500 text-black border-amber-500 font-semibold'
-                                  : 'bg-app-card border-app-border/60 text-app-text-muted hover:text-app-text'
-                              }`}
-                            >
-                              {f.label}
-                            </button>
-                          ))}
-                        </div>
-
-                        {/* Date Range & Search Input */}
-                        <div className="flex items-center gap-2">
-                          <SearchableDropdown
-                            className="sm:w-36"
-                            items={[
-                              { id: 'all', label: 'All Time' },
-                              { id: '7days', label: 'Last 7 Days' },
-                              { id: '30days', label: 'Last 30 Days' },
-                            ]}
-                            selectedValue={historyDateRange}
-                            onChange={(value) =>
-                              setHistoryDateRange(
-                                value as typeof historyDateRange,
-                              )
-                            }
-                            placeholder="Date range"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Event Timeline List */}
-                      {loadingHistory ? (
-                        <div className="p-8 text-center text-xs text-app-text-muted bg-app-bg border border-app-border rounded-2xl font-bold flex items-center justify-center gap-2">
-                          <RefreshCw className="w-4 h-4 animate-spin text-amber-500" />
-                          Loading history events...
-                        </div>
-                      ) : filteredHistoryEvents.length === 0 ? (
-                        <div className="p-8 text-center text-xs text-app-text-muted bg-app-bg border border-app-border rounded-2xl font-bold">
-                          {historySearch ||
-                          historyFilter !== 'all' ||
-                          historyDateRange !== 'all'
-                            ? 'No history events match your selected filters.'
-                            : 'No history events recorded yet for this customer.'}
-                        </div>
-                      ) : (
-                        <div className="flex flex-col gap-3">
-                          {filteredHistoryEvents.map((ev) => {
-                            const evDateStr = new Date(
-                              ev.timestamp,
-                            ).toLocaleString(undefined, {
-                              year: 'numeric',
-                              month: 'short',
-                              day: 'numeric',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            });
-
-                            // RENDER SALE EVENT
-                            if (ev.eventType === 'sale' && ev.rawSale) {
-                              const tx: Transaction = ev.rawSale;
-                              const isExpanded = expandedTxId === tx.id;
-
-                              return (
-                                <div
-                                  key={ev.id}
-                                  className="bg-app-bg p-4 border border-app-border rounded-2xl flex flex-col gap-3 shadow-xs hover:border-app-border/80 transition"
-                                >
-                                  {/* Event Header */}
-                                  <div className="flex flex-wrap justify-between items-start gap-2">
-                                    <div className="flex items-center gap-2.5">
-                                      <div className="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shrink-0">
-                                        <ShoppingBag className="w-4 h-4" />
-                                      </div>
-                                      <div>
-                                        <div className="flex items-center gap-2 flex-wrap">
-                                          <span className="font-semibold text-app-text text-xs">
-                                            {ev.title}
-                                          </span>
-                                          <span
-                                            className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${ev.paymentStatusStyle}`}
-                                          >
-                                            {ev.paymentStatusLabel}
-                                          </span>
-                                        </div>
-                                        <div className="flex items-center gap-2 text-[10px] text-app-text-muted font-mono mt-0.5">
-                                          <span>{ev.subtitle}</span>
-                                          <span>•</span>
-                                          <span>{evDateStr}</span>
-                                        </div>
-                                      </div>
-                                    </div>
-
-                                    <div className="flex items-center gap-2">
-                                      <span className="text-sm font-semibold font-mono text-amber-500">
-                                        {formatCurrency(tx.finalTotal)}
-                                      </span>
-                                      <button
-                                        onClick={() =>
-                                          setExpandedTxId(
-                                            isExpanded ? null : tx.id,
-                                          )
-                                        }
-                                        className="p-1 text-app-text-muted hover:text-app-text rounded-lg hover:bg-app-card transition cursor-pointer"
-                                        title={
-                                          isExpanded
-                                            ? 'Collapse products'
-                                            : 'Expand products details'
-                                        }
-                                      >
-                                        {isExpanded ? (
-                                          <ChevronUp className="w-4 h-4" />
-                                        ) : (
-                                          <ChevronDown className="w-4 h-4" />
-                                        )}
-                                      </button>
-                                    </div>
-                                  </div>
-
-                                  {/* Products Itemized Table */}
-                                  {isExpanded && (
-                                    <div className="bg-app-card border border-app-border/60 rounded-xl p-3 flex flex-col gap-2">
-                                      <div className="text-[11px] font-semibold text-app-text-muted border-b border-app-border/40 pb-1 flex justify-between">
-                                        <span>
-                                          Products Purchased (
-                                          {tx.items?.length || 0})
-                                        </span>
-                                        <span>Amount</span>
-                                      </div>
-
-                                      <div className="flex flex-col gap-1.5">
-                                        {tx.items?.map((item, idx) => {
-                                          const lineTotal =
-                                            (item.product?.price || 0) *
-                                            item.quantity;
-                                          return (
-                                            <div
-                                              key={idx}
-                                              className="flex justify-between items-center text-[11px]"
-                                            >
-                                              <div className="flex items-center gap-1.5">
-                                                <span className="font-bold text-app-text">
-                                                  {item.product?.name || 'Item'}
-                                                </span>
-                                                <span className="text-[10px] font-semibold text-amber-500 bg-amber-500/10 px-1.5 py-0.2 rounded-md">
-                                                  x{item.quantity}
-                                                </span>
-                                                <span className="text-[10px] text-app-text-muted font-mono">
-                                                  @{' '}
-                                                  {formatCurrency(
-                                                    item.product?.price || 0,
-                                                  )}
-                                                </span>
-                                              </div>
-                                              <span className="font-mono font-bold text-app-text">
-                                                {formatCurrency(lineTotal)}
-                                              </span>
-                                            </div>
-                                          );
-                                        })}
-                                      </div>
-
-                                      {/* Financial Details (subtotal, tax, discount, delivery) */}
-                                      <div className="border-t border-app-border/40 pt-2 mt-1 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] font-semibold text-app-text-muted">
-                                        <div>
-                                          Subtotal:{' '}
-                                          <span className="font-mono text-app-text">
-                                            {formatCurrency(tx.total)}
-                                          </span>
-                                        </div>
-                                        {tx.discount > 0 && (
-                                          <div>
-                                            Discount:{' '}
-                                            <span className="font-mono text-emerald-500">
-                                              -{formatCurrency(tx.discount)}
-                                            </span>
-                                          </div>
-                                        )}
-                                        {tx.tax > 0 && (
-                                          <div>
-                                            Tax:{' '}
-                                            <span className="font-mono text-app-text">
-                                              {formatCurrency(tx.tax)}
-                                            </span>
-                                          </div>
-                                        )}
-                                        {tx.isDelivery && (
-                                          <div>
-                                            Delivery:{' '}
-                                            <span className="font-mono text-blue-400">
-                                              {formatCurrency(
-                                                tx.deliveryFee || 0,
-                                              )}
-                                            </span>
-                                          </div>
-                                        )}
-                                      </div>
-                                    </div>
-                                  )}
-
-                                  {/* Footer details: Payment Status & Staff & Receipt Share */}
-                                  <div className="flex flex-wrap justify-between items-center text-[10px] text-app-text-muted font-semibold pt-0.5">
-                                    <div className="flex items-center gap-3">
-                                      <span>
-                                        Method:{' '}
-                                        <strong className="text-app-text font-semibold">
-                                          {tx.paymentMethod}
-                                        </strong>
-                                      </span>
-                                      <span>
-                                        Staff:{' '}
-                                        <strong className="text-app-text font-semibold">
-                                          {tx.staffName || 'Cashier'}
-                                        </strong>
-                                      </span>
-                                      {tx.riderName && (
-                                        <span>
-                                          Rider:{' '}
-                                          <strong className="text-blue-400 font-semibold">
-                                            {tx.riderName}
-                                          </strong>
-                                        </span>
-                                      )}
-                                    </div>
-
-                                    <button
-                                      onClick={() => setReceiptTx(tx)}
-                                      className="flex items-center gap-1 text-[10px] font-semibold text-amber-500 hover:text-amber-400 transition cursor-pointer"
-                                    >
-                                      <Share2 className="w-3 h-3" />
-                                      <span>Receipt</span>
-                                    </button>
-                                  </div>
-                                </div>
-                              );
-                            }
-
-                            // RENDER CREDIT / DEBT REPAYMENT EVENT
-                            if (
-                              ev.eventType === 'credit_payment' &&
-                              ev.rawPayment
-                            ) {
-                              const dp: DebtPayment = ev.rawPayment;
-                              return (
-                                <div
-                                  key={ev.id}
-                                  className="bg-app-bg p-4 border border-emerald-500/30 rounded-2xl flex flex-col gap-2.5 shadow-xs"
-                                >
-                                  <div className="flex flex-wrap justify-between items-start gap-2">
-                                    <div className="flex items-center gap-2.5">
-                                      <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 shrink-0">
-                                        <CreditCard className="w-4 h-4" />
-                                      </div>
-                                      <div>
-                                        <div className="flex items-center gap-2 flex-wrap">
-                                          <span className="font-semibold text-app-text text-xs">
-                                            {ev.title}
-                                          </span>
-                                          <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/30">
-                                            Credit Payment
-                                          </span>
-                                        </div>
-                                        <div className="text-[10px] text-app-text-muted font-mono mt-0.5">
-                                          {evDateStr} • Paid via{' '}
-                                          {dp.paymentMethod || 'Cash'}
-                                        </div>
-                                      </div>
-                                    </div>
-
-                                    <div className="text-right">
-                                      <span className="text-sm font-semibold font-mono text-emerald-500">
-                                        + {formatCurrency(dp.amountPaid)}
-                                      </span>
-                                      <div className="text-[11px] font-bold text-app-text-muted font-mono">
-                                        Remaining Debt:{' '}
-                                        {formatCurrency(dp.remainingDebt)}
-                                      </div>
-                                    </div>
-                                  </div>
-
-                                  {(dp.note || dp.recordedBy) && (
-                                    <div className="bg-app-card border border-app-border/40 rounded-xl p-2 flex justify-between items-center text-[10px] text-app-text-muted font-medium">
-                                      {dp.note && (
-                                        <span>
-                                          Note:{' '}
-                                          <i className="text-app-text font-normal">
-                                            {dp.note}
-                                          </i>
-                                        </span>
-                                      )}
-                                      {dp.recordedBy && (
-                                        <span className="ml-auto font-bold text-app-text-muted">
-                                          Recorded By: {dp.recordedBy}
-                                        </span>
-                                      )}
-                                    </div>
-                                  )}
-                                </div>
-                              );
-                            }
-
-                            // RENDER WALLET / LEDGER ADJUSTMENT EVENT
-                            if (
-                              ev.eventType === 'wallet_ledger' &&
-                              ev.rawLedger
-                            ) {
-                              const entry: CustomerLedgerEntry = ev.rawLedger;
-                              const isDeposit =
-                                entry.type === 'wallet_topup' ||
-                                entry.type === 'referral_reward';
-                              const isSpent =
-                                entry.type === 'wallet_usage' ||
-                                entry.type === 'referral_reversal';
-
-                              return (
-                                <div
-                                  key={ev.id}
-                                  data-search-id={ev.id}
-                                  className="bg-app-bg p-4 border border-app-border rounded-2xl flex flex-col gap-2.5 shadow-xs"
-                                >
-                                  <div className="flex flex-wrap justify-between items-start gap-2">
-                                    <div className="flex items-center gap-2.5">
-                                      <div
-                                        className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                                          isDeposit
-                                            ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-500'
-                                            : isSpent
-                                            ? 'bg-purple-500/10 border border-purple-500/20 text-purple-400'
-                                            : 'bg-blue-500/10 border border-blue-500/20 text-blue-400'
-                                        }`}
-                                      >
-                                        <Wallet className="w-4 h-4" />
-                                      </div>
-                                      <div>
-                                        <div className="flex items-center gap-2 flex-wrap">
-                                          <span className="font-semibold text-app-text text-xs">
-                                            {ev.title}
-                                          </span>
-                                          <span
-                                            className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${ev.paymentStatusStyle}`}
-                                          >
-                                            {ev.paymentStatusLabel}
-                                          </span>
-                                        </div>
-                                        <div className="flex items-center gap-1.5 text-[10px] text-app-text-muted font-mono mt-0.5">
-                                          {evDateStr}
-                                          {entry.refNo && (
-                                            <CopyRef
-                                              value={entry.refNo}
-                                              label="account entry"
-                                            />
-                                          )}
-                                        </div>
-                                      </div>
-                                    </div>
-
-                                    <div className="text-right">
-                                      <span
-                                        className={`text-sm font-semibold font-mono ${
-                                          isDeposit
-                                            ? 'text-emerald-500'
-                                            : isSpent
-                                            ? 'text-purple-400'
-                                            : 'text-blue-400'
-                                        }`}
-                                      >
-                                        {isDeposit ? '+' : isSpent ? '-' : ''}{' '}
-                                        {formatCurrency(entry.amount)}
-                                      </span>
-                                      <div className="text-[11px] font-bold text-app-text-muted font-mono">
-                                        Wallet:{' '}
-                                        {formatCurrency(entry.walletBalance)} |
-                                        Debt:{' '}
-                                        {formatCurrency(entry.debtBalance)}
-                                      </div>
-                                    </div>
-                                  </div>
-
-                                  {(entry.note || entry.recordedBy) && (
-                                    <div className="bg-app-card border border-app-border/40 rounded-xl p-2 flex justify-between items-center text-[10px] text-app-text-muted font-medium">
-                                      {entry.note && (
-                                        <span>
-                                          Note:{' '}
-                                          <i className="text-app-text font-normal">
-                                            {entry.note}
-                                          </i>
-                                        </span>
-                                      )}
-                                      {entry.recordedBy && (
-                                        <span className="ml-auto font-bold text-app-text-muted">
-                                          Recorded By: {entry.recordedBy}
-                                        </span>
-                                      )}
-                                    </div>
-                                  )}
-                                </div>
-                              );
-                            }
-
-                            return null;
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* 3. SEND MESSAGE TAB: pick a ready text (or type), then send */}
-                  {activeDetailTab === 'message' && (
-                    <div className="bg-app-bg p-3 sm:p-4 rounded-2xl flex flex-col gap-3">
-                      <div className="flex flex-wrap gap-1.5">
-                        {[
-                          ...((selectedCustomer.debtBalance || 0) > 0
-                            ? [
-                                {
-                                  label: 'Payment reminder',
-                                  text: `Hi ${getFirstName(
-                                    selectedCustomer.name,
-                                  )}, this is a reminder that your balance at ${shopName} is ${formatCurrency(
-                                    selectedCustomer.debtBalance || 0,
-                                  )}. Please pay when you can. Thank you!`,
-                                },
-                                {
-                                  label: 'What they owe, item by item',
-                                  text: getDebtBreakdownMessage(
-                                    selectedCustomer,
-                                  ),
-                                },
-                              ]
-                            : []),
-                          {
-                            label: 'Thank you',
-                            text: `Hi ${getFirstName(
-                              selectedCustomer.name,
-                            )}, thank you for shopping at ${shopName}. We appreciate you!`,
-                          },
-                          ...(pointsOn
-                            ? [
-                                {
-                                  label: 'Points',
-                                  text: `Hi ${getFirstName(
-                                    selectedCustomer.name,
-                                  )}, you have ${
-                                    selectedCustomer.loyaltyPoints || 0
-                                  } loyalty points at ${shopName}.`,
-                                },
-                              ]
-                            : []),
-                          ...((selectedCustomer.walletBalance || 0) > 0
-                            ? [
-                                {
-                                  label: 'Wallet',
-                                  text: `Hi ${getFirstName(
-                                    selectedCustomer.name,
-                                  )}, your wallet balance at ${shopName} is ${formatCurrency(
-                                    selectedCustomer.walletBalance || 0,
-                                  )}.`,
-                                },
-                              ]
-                            : []),
-                        ].map((t) => (
-                          <button
-                            key={t.label}
-                            type="button"
-                            onClick={() => setMessageText(t.text)}
-                            className="rounded-full px-3 py-1.5 bg-app-card ring-1 ring-app-border hover:ring-amber-500/50 text-xs font-medium text-app-text cursor-pointer"
-                          >
-                            {t.label}
-                          </button>
-                        ))}
-                      </div>
-
-                      <textarea
-                        rows={6}
-                        value={messageText}
-                        onChange={(e) => setMessageText(e.target.value)}
-                        aria-label="Message"
-                        placeholder="Pick one above or type a message"
-                        className="bg-app-card ring-1 ring-app-border rounded-xl px-3.5 py-3 text-sm text-app-text focus:outline-none focus:ring-amber-500 leading-relaxed"
-                      />
-
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          disabled={
-                            !messageText.trim() || !selectedCustomer.phone
-                          }
-                          onClick={() =>
-                            ReceiptShareService.shareTextViaWhatsApp(
-                              selectedCustomer.phone,
-                              messageText,
-                            )
-                          }
-                          className="h-11 bg-[#25D366] text-white hover:bg-[#20ba59] font-semibold rounded-xl text-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
-                        >
-                          <Send size={15} /> WhatsApp
-                        </button>
-                        <button
-                          type="button"
-                          disabled={
-                            !messageText.trim() || !selectedCustomer.email
-                          }
-                          onClick={() =>
-                            ReceiptShareService.shareTextViaEmail(
-                              selectedCustomer.email,
-                              `Your account at ${shopName}`,
-                              messageText,
-                            )
-                          }
-                          className="h-11 bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold rounded-xl text-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
-                        >
-                          <Mail size={15} /> Email
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* 4. INVOICES TAB */}
-                  {activeDetailTab === 'invoice' && (
-                    <div className="flex flex-col gap-4">
-                      <div className="rounded-2xl bg-app-bg p-4 flex flex-col sm:flex-row sm:items-center gap-3">
-                        <div className="min-w-0 flex-1">
-                          <div className="text-xs text-app-text-muted">
-                            Owes now
-                          </div>
-                          <div
-                            className={`text-xl font-semibold tabular-nums ${
-                              (selectedCustomer.debtBalance || 0) > 0
-                                ? 'text-red-600 dark:text-red-400'
-                                : ''
-                            }`}
-                          >
-                            {formatCurrency(selectedCustomer.debtBalance || 0)}
-                          </div>
-                          <p className="text-xs text-app-text-muted mt-0.5">
-                            {(selectedCustomer.debtBalance || 0) > 0
-                              ? 'An invoice lists every unpaid credit sale, delivery and balance, and gets the next invoice number.'
-                              : 'Nothing is owed, so there is nothing to invoice.'}
-                          </p>
-                        </div>
-                        {canInvoice && (
-                          <button
-                            type="button"
-                            disabled={(selectedCustomer.debtBalance || 0) <= 0}
-                            onClick={() => setInvoiceFor(selectedCustomer)}
-                            className="shrink-0 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                          >
-                            <FileText size={16} /> Make invoice
-                          </button>
-                        )}
-                        {canInvoice && (
-                          <button
-                            type="button"
-                            onClick={() => setStatementFor(selectedCustomer)}
-                            className="shrink-0 px-4 py-2.5 rounded-xl ring-1 ring-app-border hover:bg-app-bg text-app-text text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
-                          >
-                            <Mail size={16} /> Email statement
-                          </button>
-                        )}
-                      </div>
-
-                      <div>
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                          <h4 className="text-sm font-semibold">
-                            {invoiceView === 'archived'
-                              ? 'Archived invoices'
-                              : 'Invoices sent'}
-                          </h4>
-                          <div className="flex items-center gap-3">
-                            {(invoiceView === 'archived' ||
-                              invoices.some((i) => i.archivedAt)) && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setInvoiceView(
-                                    invoiceView === 'archived'
-                                      ? 'active'
-                                      : 'archived',
-                                  )
-                                }
-                                className="text-xs font-medium text-app-text-muted hover:text-app-text flex items-center gap-1 cursor-pointer"
-                              >
-                                {invoiceView === 'archived' ? (
-                                  <>
-                                    <ArrowLeft size={13} /> Back
-                                  </>
-                                ) : (
-                                  <>
-                                    <Archive size={13} /> Archived (
-                                    {
-                                      invoices.filter((i) => i.archivedAt)
-                                        .length
-                                    }
-                                    )
-                                  </>
-                                )}
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={loadInvoices}
-                              className="text-xs font-medium text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
-                            >
-                              Refresh
-                            </button>
-                          </div>
-                        </div>
-                        {(() => {
-                          const shown = invoices.filter((i) =>
-                            invoiceView === 'archived'
-                              ? !!i.archivedAt
-                              : !i.archivedAt,
-                          );
-                          if (invoicesState === 'loading')
-                            return (
-                              <div className="py-8 flex justify-center text-app-text-muted">
-                                <RefreshCw size={16} className="animate-spin" />
-                              </div>
-                            );
-                          if (invoicesState === 'error')
-                            return (
-                              <p className="p-4 rounded-2xl bg-app-bg text-sm text-app-text-muted">
-                                {invoicesError}
-                              </p>
-                            );
-                          if (shown.length === 0) {
-                            return (
-                              <p className="p-4 rounded-2xl bg-app-bg text-sm text-app-text-muted">
-                                {invoiceView === 'archived'
-                                  ? 'No archived invoices.'
-                                  : invoices.length > 0
-                                  ? 'Every invoice is archived.'
-                                  : 'No invoices yet.'}
-                              </p>
-                            );
-                          }
-                          return (
-                            <>
-                              <ul className="rounded-2xl bg-app-bg divide-y divide-app-border/60 overflow-hidden">
-                                {shown.map((inv) => {
-                                  const archived = !!inv.archivedAt;
-                                  const archiveAction = {
-                                    label: archived ? 'Restore' : 'Archive',
-                                    icon: archived ? (
-                                      <ArchiveRestore size={18} />
-                                    ) : (
-                                      <Archive size={18} />
-                                    ),
-                                    tone: 'sky' as const,
-                                    hidden: !canInvoice,
-                                    onClick: () => toggleInvoiceArchived(inv),
-                                  };
-                                  const deleteAction = {
-                                    label: 'Delete',
-                                    icon: <Trash2 size={18} />,
-                                    tone: 'red' as const,
-                                    hidden: !canInvoice,
-                                    onClick: () => removeInvoice(inv),
-                                  };
-                                  return (
-                                    <SwipeRow
-                                      key={inv.id}
-                                      as="li"
-                                      surfaceClassName="bg-app-bg"
-                                      title={`Invoice ${inv.invoiceNo}`}
-                                      subtitle={`${formatInvoiceDate(
-                                        inv.issuedAt,
-                                      )}   ${formatCurrency(inv.balanceDue)}`}
-                                      actions={[archiveAction, deleteAction]}
-                                      more={[
-                                        {
-                                          label: 'Open and share',
-                                          icon: <FileText size={16} />,
-                                          onClick: () =>
-                                            setOpenInvoice(inv.document),
-                                        },
-                                        {
-                                          ...archiveAction,
-                                          icon: archived ? (
-                                            <ArchiveRestore size={16} />
-                                          ) : (
-                                            <Archive size={16} />
-                                          ),
-                                        },
-                                        {
-                                          ...deleteAction,
-                                          icon: <Trash2 size={16} />,
-                                        },
-                                      ]}
-                                    >
-                                      <div className="flex items-center group">
-                                        <button
-                                          type="button"
-                                          onClick={() =>
-                                            setOpenInvoice(inv.document)
-                                          }
-                                          className="flex-1 min-w-0 flex items-center gap-3 px-4 py-3 text-left hover:bg-app-card cursor-pointer"
-                                        >
-                                          <span className="size-9 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 grid place-items-center shrink-0">
-                                            <FileText size={16} />
-                                          </span>
-                                          <span className="min-w-0 flex-1">
-                                            <span className="block text-sm font-medium">
-                                              {inv.invoiceNo}
-                                            </span>
-                                            <span className="block text-xs text-app-text-muted truncate">
-                                              {formatInvoiceDate(inv.issuedAt)}
-                                              {inv.createdBy
-                                                ? `   by ${inv.createdBy}`
-                                                : ''}
-                                            </span>
-                                          </span>
-                                          <span className="text-sm font-semibold tabular-nums shrink-0">
-                                            {formatCurrency(inv.balanceDue)}
-                                          </span>
-                                        </button>
-                                        {canInvoice && (
-                                          // Desktop: buttons on hover. Phones swipe or hold instead.
-                                          <div className="hidden md:flex items-center gap-0.5 pr-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                                            <button
-                                              type="button"
-                                              onClick={() =>
-                                                toggleInvoiceArchived(inv)
-                                              }
-                                              title={
-                                                archived ? 'Restore' : 'Archive'
-                                              }
-                                              aria-label={
-                                                archived
-                                                  ? 'Restore invoice'
-                                                  : 'Archive invoice'
-                                              }
-                                              className="p-1.5 rounded-lg text-app-text-muted hover:text-sky-600 hover:bg-app-card cursor-pointer"
-                                            >
-                                              {archived ? (
-                                                <ArchiveRestore size={15} />
-                                              ) : (
-                                                <Archive size={15} />
-                                              )}
-                                            </button>
-                                            <button
-                                              type="button"
-                                              onClick={() => removeInvoice(inv)}
-                                              title="Delete"
-                                              aria-label="Delete invoice"
-                                              className="p-1.5 rounded-lg text-app-text-muted hover:text-red-500 hover:bg-app-card cursor-pointer"
-                                            >
-                                              <Trash2 size={15} />
-                                            </button>
-                                          </div>
-                                        )}
-                                      </div>
-                                    </SwipeRow>
-                                  );
-                                })}
-                              </ul>
-                              {canInvoice && (
-                                <p className="mt-2 text-center text-[11px] text-app-text-muted md:hidden">
-                                  Swipe an invoice left to archive or delete  
-                                  hold for more
-                                </p>
-                              )}
-                            </>
-                          );
-                        })()}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Confirmation after an action */}
-                {successMsg && (
-                  <div className="mt-3 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 px-3 py-2.5 rounded-xl flex items-center gap-2 text-sm font-medium">
-                    <CheckCircle2 size={16} className="shrink-0" />
-                    <span>{successMsg}</span>
-                  </div>
-                )}
-              </section>
-            </div>
-          </div>
+      <div className={`relative flex-1 min-w-0 flex-col h-full min-h-0 bg-app-bg ${selectedCustomerId ? 'flex' : 'hidden lg:flex'}`}>
+        {selectedCustomerId ? (
+          <CustomerDetail
+            customerId={selectedCustomerId}
+            listCollapsed={listCollapsed}
+            onClose={() => setSelectedCustomerId(null)}
+            onOpenList={toggleList}
+            onDelete={removeCustomer}
+            onErase={erasePersonalDetails}
+          />
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-app-text-muted">
             <div className="max-w-xs flex flex-col items-center gap-3">
-              <div className="p-3 bg-amber-500/10 text-amber-500 rounded-full">
+              <div className="p-3 bg-amber-500/10 text-amber-600 rounded-full">
                 <Award size={24} />
               </div>
-              <h3 className="text-base font-semibold text-app-text">
-                Pick a customer
-              </h3>
-              <p className="text-sm leading-relaxed">
-                Debt, payments, invoices and purchases.
-              </p>
+              <h3 className="text-base font-semibold text-app-text">Pick a customer</h3>
+              <p className="text-sm">Debt, payments, invoices and purchases.</p>
             </div>
           </div>
         )}
@@ -3006,19 +264,20 @@ export default function CustomersView() {
           onClose={() => setStatementFor(null)}
         />
       )}
-      <InvoiceSheet
-        customer={invoiceFor}
-        issued={openInvoice}
-        onClose={() => {
-          setInvoiceFor(null);
-          setOpenInvoice(null);
-        }}
-        onIssued={() => {
-          if (activeDetailTab === 'invoice') loadInvoices();
-        }}
-      />
+      <InvoiceSheet customer={invoiceFor} onClose={() => setInvoiceFor(null)} />
 
-      {/* Add Customer: bottom sheet on phones, centred card on computers */}
+      {showDuplicates && activeBusinessId && (
+        <DuplicateCustomers
+          businessId={activeBusinessId}
+          customers={customers}
+          onClose={() => {
+            setShowDuplicates(false);
+            void refreshDuplicateCount();
+          }}
+          onMerged={setSelectedCustomerId}
+        />
+      )}
+
       {isAdding && (
         <FormSheet
           title="New customer"
@@ -3036,30 +295,14 @@ export default function CustomersView() {
               >
                 Cancel
               </button>
-              <button
-                type="submit"
-                form="new-customer-form"
-                disabled={isSubmitting}
-                className={`${primaryBtn} flex-1 sm:flex-none`}
-              >
-                {isSubmitting ? (
-                  <>
-                    <RefreshCw size={14} className="animate-spin" />
-                    <span>Adding…</span>
-                  </>
-                ) : (
-                  <span className="whitespace-nowrap">Add customer</span>
-                )}
+              <button type="submit" form="new-customer-form" disabled={isSubmitting} className={`${primaryBtn} flex-1 sm:flex-none`}>
+                {isSubmitting && <RefreshCw size={14} className="animate-spin" />}
+                <span className="whitespace-nowrap">{isSubmitting ? 'Adding…' : 'Add customer'}</span>
               </button>
             </>
           }
         >
-          <form
-            id="new-customer-form"
-            onSubmit={handleSubmit}
-            noValidate
-            className="flex flex-col gap-3"
-          >
+          <form id="new-customer-form" onSubmit={handleSubmit} noValidate className="flex flex-col gap-3">
             <CustomerDetailsFields
               value={newDetails}
               onChange={setNewDetails}
@@ -3067,18 +310,15 @@ export default function CustomersView() {
               zones={zones}
               phoneExtra={
                 samePhoneCustomer && (
-                  <div className="mt-1.5 flex items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-app-text">
-                    <span>
-                      {titleCase(samePhoneCustomer.name)} already has this
-                      number.
-                    </span>
+                  <div className="mt-1.5 flex items-center justify-between gap-2 rounded-xl ring-1 ring-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-app-text">
+                    <span>{titleCase(samePhoneCustomer.name)} already has this number.</span>
                     <button
                       type="button"
                       onClick={() => {
                         setIsAdding(false);
                         setSelectedCustomerId(samePhoneCustomer.id);
                       }}
-                      className="shrink-0 font-semibold text-amber-600 dark:text-amber-400 underline cursor-pointer"
+                      className="shrink-0 font-semibold text-amber-700 dark:text-amber-400 underline cursor-pointer"
                     >
                       Open
                     </button>
@@ -3086,48 +326,26 @@ export default function CustomersView() {
                 )
               }
             />
-
             <button
               type="button"
               onClick={() => setNewMore((v) => !v)}
               aria-expanded={newMore}
-              className="flex items-center justify-between rounded-xl border border-app-border px-3 py-2.5 text-sm font-medium text-app-text cursor-pointer"
+              className="flex items-center justify-between rounded-xl ring-1 ring-app-border px-3 min-h-11 text-sm font-medium text-app-text cursor-pointer"
             >
               Type, payment terms and notes
-              <ChevronDown
-                size={16}
-                className={`transition-transform ${
-                  newMore ? 'rotate-180' : ''
-                }`}
-              />
+              <ChevronDown size={16} className={`transition-transform ${newMore ? 'rotate-180' : ''}`} />
             </button>
             {newMore && (
               <>
-                <CustomerGroupFields
-                  values={newGroups}
-                  onChange={(key, value) =>
-                    setNewGroups((prev) => ({ ...prev, [key]: value }))
-                  }
-                />
+                <CustomerGroupFields values={newGroups} onChange={(key, value) => setNewGroups((prev) => ({ ...prev, [key]: value }))} />
                 <Field label="Notes">
-                  <textarea
-                    rows={2}
-                    placeholder="e.g. Prefers delivery after 5 pm"
-                    value={newDescription}
-                    onChange={(e) => setNewDescription(e.target.value)}
-                    className="w-full bg-app-bg border border-app-border rounded-xl px-3 py-2 text-sm text-app-text focus:outline-none focus:border-amber-500"
-                  />
+                  <TextArea rows={2} placeholder="e.g. Prefers delivery after 5 pm" value={newDescription} onChange={(e) => setNewDescription(e.target.value)} />
                 </Field>
               </>
             )}
           </form>
         </FormSheet>
       )}
-
-      <ReceiptSheet
-        transaction={receiptTx}
-        onClose={() => setReceiptTx(null)}
-      />
     </div>
   );
 }

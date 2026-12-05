@@ -114,9 +114,11 @@ export function ImageCard({ block, onStart, onStyle, onField, onReplace }: CardP
   const cropped = style.ratio !== 'auto' || style.zoom > 1;
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <div className="w-full shrink-0 sm:w-56">
+    // Side by side only when the card itself has room (about 36rem), not when the screen does:
+    // beside the pages list and in split view a laptop leaves the card narrow.
+    <div className="@container space-y-3">
+      <div className="flex flex-col gap-3 @xl:flex-row">
+        <div className="w-full max-w-sm shrink-0 @xl:w-56">
           <div className="relative overflow-hidden rounded-lg border border-app-border bg-app-bg" style={css.frame}>
             <img
               src={block.src}

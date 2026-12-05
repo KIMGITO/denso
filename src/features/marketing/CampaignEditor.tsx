@@ -180,41 +180,43 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={secondaryClass} onClick={onClose}><ArrowLeft size={15} /> Campaigns</button>
-        {campaign && <StatusBadge status={status} />}
-        {campaign?.published_at && <span className="text-xs text-app-text-muted">Published {formatInZone(campaign.published_at, tz)}</span>}
+      {/* Pinned to the top of the scrolling area: status and Publish/Pause/End stay in reach. */}
+      <div className="sticky top-0 z-20 -mx-4 -mt-4 bg-app-bg/95 px-4 pb-2 pt-2 backdrop-blur sm:-mx-6 sm:-mt-6 sm:px-6 sm:pt-3">
+        <div className={`${cardClass} flex flex-wrap items-center gap-2 p-3 shadow-sm`}>
+          <button type="button" className={`${secondaryClass} !w-auto`} onClick={onClose} aria-label="Campaigns"><ArrowLeft size={15} /> <span className="max-sm:hidden">Campaigns</span></button>
+          {campaign && <StatusBadge status={status} />}
+          {campaign?.published_at && <span className="text-xs text-app-text-muted max-sm:hidden">Published {formatInZone(campaign.published_at, tz)}</span>}
+          {campaign && canManage && (
+            <div className="ml-auto flex flex-wrap justify-end gap-2 [&>button]:w-auto [&>button]:whitespace-nowrap">
+              <button type="button" className={secondaryClass} disabled={busy !== null} onClick={preview} title="Open on my website" aria-label="Open on my website"><ExternalLink size={15} /> <span className="max-sm:hidden">Open on my website</span></button>
+              <button type="button" className={secondaryClass} disabled={busy !== null} onClick={duplicate} title="Copy" aria-label="Copy"><Copy size={15} /> <span className="max-sm:hidden">Copy</span></button>
+              {actionButtons.filter((b) => b.show).map((b) => (
+                <button key={b.action} type="button" disabled={busy !== null || (b.action === 'publish' && problems.length > 0)}
+                  title={b.action === 'publish' && problems.length > 0 ? problems.join(' ') : undefined}
+                  className={b.action === 'publish' ? primaryClass : b.danger ? dangerClass : secondaryClass}
+                  onClick={() => (b.ask ? setConfirm(b.action) : act(b.action))}>
+                  {b.icon} {b.action === 'publish' && campaign && new Date(campaign.starts_at) > new Date() ? 'Schedule' : b.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {confirm && (
+          <div role="alertdialog" className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-app-text">
+            {actionButtons.find((b) => b.action === confirm)?.ask}
+            <span className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+              <button type="button" className={secondaryClass} onClick={() => setConfirm(null)}>Keep it</button>
+              <button type="button" className={primaryClass} disabled={busy !== null} onClick={() => act(confirm)}>Yes</button>
+            </span>
+          </div>
+        )}
       </div>
 
       <ScreenHeading
         title={isNew ? 'New campaign' : campaign!.name}
-        actions={campaign && canManage ? (
-          <>
-            <button type="button" className={secondaryClass} disabled={busy !== null} onClick={preview}><ExternalLink size={15} /> Open on my website</button>
-            <button type="button" className={secondaryClass} disabled={busy !== null} onClick={duplicate}><Copy size={15} /> Copy</button>
-            {actionButtons.filter((b) => b.show).map((b) => (
-              <button key={b.action} type="button" disabled={busy !== null || (b.action === 'publish' && problems.length > 0)}
-                title={b.action === 'publish' && problems.length > 0 ? problems.join(' ') : undefined}
-                className={b.action === 'publish' ? primaryClass : b.danger ? dangerClass : secondaryClass}
-                onClick={() => (b.ask ? setConfirm(b.action) : act(b.action))}>
-                {b.icon} {b.action === 'publish' && campaign && new Date(campaign.starts_at) > new Date() ? 'Schedule' : b.label}
-              </button>
-            ))}
-          </>
-        ) : undefined}
       >
         {isNew ? 'Name it, set its dates, then add its creatives. Nothing shows on your website until you publish.' : `Times are in ${tz}.`}
       </ScreenHeading>
-
-      {confirm && (
-        <div role="alertdialog" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-app-text">
-          {actionButtons.find((b) => b.action === confirm)?.ask}
-          <span className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-            <button type="button" className={secondaryClass} onClick={() => setConfirm(null)}>Keep it</button>
-            <button type="button" className={primaryClass} disabled={busy !== null} onClick={() => act(confirm)}>Yes</button>
-          </span>
-        </div>
-      )}
 
       {campaign && status === 'draft' && problems.length > 0 && (
         <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-app-text">

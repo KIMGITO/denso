@@ -90,6 +90,7 @@ import { runMarketingTests } from "./marketingTests";
 import { runJoinCodeTests } from "./joinCodeTests";
 import { runCameraOrderTests } from "./cameraOrderTests";
 import { runNavGroupTests } from "./navGroupTests";
+import { runRealtimeHubTests } from "./realtimeHubTests";
 import { runCustomerDetailTests } from "./customerDetailTests";
 
 function runTest(name: string, fn: () => void) {
@@ -115,6 +116,7 @@ runMarketingTests(runTest);
 runJoinCodeTests(runTest);
 runCameraOrderTests(runTest);
 runNavGroupTests(runTest);
+runRealtimeHubTests(runTest);
 runCustomerDetailTests(runTest);
 
 runTest("Alarm times read the same when set, listed and rung", () => {

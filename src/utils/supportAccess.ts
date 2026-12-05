@@ -8,6 +8,7 @@ import { SupabaseService } from "../services/supabaseService";
 import { useAuthStore } from "../stores/authStore";
 import { useBusinessStore } from "../stores/businessStore";
 import { markBranchChosen } from "./branchChoice";
+import { everyWhileVisible } from "./visiblePoll";
 
 export interface SupportStatus {
   open: boolean;
@@ -44,10 +45,11 @@ export function useSupportStatus(businessId: string | null | undefined): [Suppor
 
   useEffect(() => {
     load();
-    const t = window.setInterval(load, 60_000);
+    // Changes made here fire EVENT and the end time has its own timer below; this catches the rest.
+    const stopPoll = everyWhileVisible(load, 5 * 60_000);
     window.addEventListener(EVENT, load);
     return () => {
-      window.clearInterval(t);
+      stopPoll();
       window.removeEventListener(EVENT, load);
     };
   }, [load]);

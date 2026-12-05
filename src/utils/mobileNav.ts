@@ -4,6 +4,7 @@
 
 export const MAX_BOTTOM_TABS = 5;
 export const MORE_TAB_ID = 'more';
+const HALF = 2;
 
 const NEVER_ON_BAR = new Set(['settings', 'about']);
 
@@ -11,10 +12,12 @@ const NEVER_ON_BAR = new Set(['settings', 'about']);
 const ROLE_PRIORITY: Record<string, string[]> = {
   Cashier: ['dashboard', 'pos', 'sell', 'sales', 'customers'],
   Rider: ['deliveries', 'dashboard', 'ai', 'profile'],
-  Owner: ['home', 'sales', 'money', 'inventory', 'customers'],
-  Admin: ['home', 'sales', 'money', 'inventory', 'customers'],
-  Administrator: ['home', 'sales', 'money', 'inventory', 'customers'],
-  Manager: ['home', 'sales', 'money', 'inventory', 'customers'],
+  // Management: Home, Books (finance + accounting), Customers, Inventory, then More.
+  // If one is not allowed, the next in this list fills the slot.
+  Owner: ['home', 'finance', 'customers', 'inventory', 'money', 'sales'],
+  Admin: ['home', 'finance', 'customers', 'inventory', 'money', 'sales'],
+  Administrator: ['home', 'finance', 'customers', 'inventory', 'money', 'sales'],
+  Manager: ['home', 'finance', 'customers', 'inventory', 'money', 'sales'],
 };
 
 // Used for roles without their own list, and to order everything else.
@@ -49,7 +52,7 @@ export function arrangeMobileNav(allowedTabIds: string[], role: string | undefin
   if (role === 'Cashier' && primary.includes('sell')) {
     const withoutSell = primary.filter((id) => id !== 'sell');
     const slots = needsMore ? [...withoutSell, MORE_TAB_ID] : withoutSell;
-    const middle = Math.floor(slots.length / 2);
+    const middle = Math.floor(slots.length / HALF);
     slots.splice(middle, 0, 'sell');
     return { primary: slots, overflow };
   }

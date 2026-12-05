@@ -98,6 +98,9 @@ const FIELDS: Partial<Record<PendingActionType, Field[]>> = {
     { key: 'productName', label: 'Product', kind: 'product', aliases: ['productId'] },
     { key: 'type', label: 'What happened', kind: 'radio', options: [['restock', 'Stock came in'], ['damage', 'Damaged / lost']] },
     { key: 'quantity', label: 'How many', kind: 'number' },
+    { key: 'supplierName', label: 'Supplier (stock that came in)', kind: 'text', placeholder: 'Who supplied it' },
+    { key: 'unitCost', label: 'Cost of one (stock that came in)', kind: 'number' },
+    { key: 'paidMethod', label: 'Paid how (stock that came in)', kind: 'radio', options: [['owed', 'Not paid yet'], ['Cash', 'Cash'], ['M-Pesa', 'M-Pesa'], ['Bank', 'Bank']] },
     { key: 'reason', label: 'Reason', kind: 'text', placeholder: 'Optional' },
   ],
   create_expense: [

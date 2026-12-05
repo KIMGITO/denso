@@ -78,6 +78,11 @@ export default function ModulesSupportCard({ businessId }: { businessId: string 
                 >
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold">{m.name}</p>
+                    {m.key === 'own_branch_name' && (
+                      <p className="text-xs text-app-text-muted">
+                        For this branch only: it can carry a name other than the company name. Pro and Pro Plus.
+                      </p>
+                    )}
                     <p className="text-xs text-app-text-muted">
                       {m.addon_monthly_price != null
                         ? `${formatMoney(
@@ -99,7 +104,7 @@ export default function ModulesSupportCard({ businessId }: { businessId: string 
                   </div>
                   {m.addon_monthly_price != null &&
                     r?.status !== 'pending' &&
-                    r?.status !== 'approved' && (
+                    (r?.status !== 'approved' || m.key === 'own_branch_name') && (
                       <ConfirmButton
                         tone="info"
                         label="Request"

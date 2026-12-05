@@ -8,17 +8,17 @@
 //   Keywords: a note for whoever writes the words; search engines don't read a keyword tag.
 // Below it, Get found (SearchDiscovery) works on the live website.
 import { useEffect, useMemo, useState } from 'react';
-import { Save, Trash2, Undo2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import UnifiedUploader from '../../components/shared/UnifiedUploader';
 import SearchableDropdown from '../../components/SearchableDropdown';
-import { Field, TextInput } from '../../components/shared/Input';
+import { Field, TextArea, TextInput } from '../../components/shared/Input';
 import { Switch } from '../../components/shared/Switch';
 import { Checkbox } from '../../components/shared/Checkbox';
 import { getSupabase } from '../../services/supabaseClient';
 import type { ShopSeo, Storefront } from '../../../website/src/api';
 import { categoryPaths, productPaths } from '../../../website/src/seo';
 import { INFO_PAGES } from '../../../website/src/infoPages';
-import { cardClass, hintClass, inputClass, labelClass, primaryClass, ScreenHeading, secondaryClass, useLocalPart, useSaveToDraft } from './ui';
+import { cardClass, ScreenHeading, secondaryClass, useLocalPart, useSaveToDraft, SaveActions } from './ui';
 import { useWebsiteDraft } from './useWebsiteDraft';
 import { useBusinessStore } from '../../stores/businessStore';
 import SearchDiscovery from './SearchDiscovery';
@@ -140,15 +140,10 @@ export default function SeoScreen() {
       <form onSubmit={async (e) => { e.preventDefault(); if (codesOk) await save({ seo: tidy(seo) }, 'Search engine settings'); }} className="space-y-4">
         <ScreenHeading
           title="Search engines"
-          actions={part.dirty && (
-            <>
-              <button type="button" className={secondaryClass} onClick={part.reset}><Undo2 size={15} /> Undo changes</button>
-              <button type="submit" className={primaryClass} disabled={busy !== null || !codesOk}><Save size={16} /> Save to draft</button>
-            </>
-          )}
         >
           How your website appears on Google and when its link is shared. Every page gets a title and description from its name; change any of them here.
         </ScreenHeading>
+        {part.dirty && <SaveActions onUndo={part.reset} disabled={busy !== null || !codesOk} />}
 
         <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
           <section className={`${cardClass} space-y-3`}>
@@ -156,21 +151,20 @@ export default function SeoScreen() {
             <Field label="Title" hint={`Name the business and what it offers. Empty uses "${autoTitle}". ${seo.title?.length ?? 0} of ${LIMITS.title} letters${(seo.title?.length ?? 0) > SHOWN.title ? '; search results may cut the end off' : ''}.`}>
               <TextInput maxLength={LIMITS.title} value={seo.title ?? ''} placeholder={autoTitle} onChange={(e) => set({ title: e.target.value })} />
             </Field>
-            <label className={labelClass}>
-              Description
-              <span className={hintClass}>One or two sentences: what you sell, where, and why order from you. {seo.description?.length ?? 0} of {LIMITS.description} letters.</span>
-              <textarea rows={DESCRIPTION_ROWS} maxLength={LIMITS.description} value={seo.description ?? ''} placeholder={autoDescription} onChange={(e) => set({ description: e.target.value })} className={`${inputClass} mt-1`} />
-            </label>
-            <div className="flex items-center gap-3">
-              <div className="aspect-[1.91/1] w-32 shrink-0 overflow-hidden rounded-lg border border-app-border bg-app-bg">
+            <Field label="Description" hint={`One or two sentences: what you sell, where, and why order from you. ${seo.description?.length ?? 0} of ${LIMITS.description} letters.`}>
+              <TextArea rows={DESCRIPTION_ROWS} maxLength={LIMITS.description} value={seo.description ?? ''} placeholder={autoDescription} onChange={(e) => set({ description: e.target.value })} />
+            </Field>
+            {/* Phones: picture on top, then the words, then two equal buttons. Wider: one row. */}
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="aspect-[1.91/1] w-full shrink-0 overflow-hidden rounded-lg border border-app-border bg-app-bg sm:w-32">
                 {seo.shareImage && <img src={seo.shareImage} alt="" className="size-full object-cover" />}
               </div>
-              <div>
+              <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-app-text">Sharing picture</p>
                 <p className="text-xs text-app-text-muted">Shown when the link is shared on WhatsApp or social media.</p>
-                <div className="mt-1.5 flex gap-2">
-                  <UnifiedUploader allowedTypes={['image']} bucketName="business-logos" cropAspect={SHARE_ASPECT} outputWidth={SHARE_WIDTH} title="Sharing picture" buttonText={seo.shareImage ? 'Change' : 'Upload'} onUploadSuccess={(url) => set({ shareImage: url })} />
-                  {seo.shareImage && <button type="button" className={secondaryClass} onClick={() => set({ shareImage: undefined })}>Remove</button>}
+                <div className="mt-1.5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                  <UnifiedUploader allowedTypes={['image']} bucketName="business-logos" cropAspect={SHARE_ASPECT} outputWidth={SHARE_WIDTH} title="Sharing picture" className="min-h-10 min-w-0 justify-center whitespace-nowrap" buttonText={seo.shareImage ? 'Change' : 'Upload'} onUploadSuccess={(url) => set({ shareImage: url })} />
+                  {seo.shareImage && <button type="button" className={`${secondaryClass} min-w-0 whitespace-nowrap`} onClick={() => set({ shareImage: undefined })}>Remove</button>}
                 </div>
               </div>
             </div>

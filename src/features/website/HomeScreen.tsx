@@ -4,7 +4,7 @@
 // Sections that have nothing to show (no reviews yet, no guides) stay hidden on the website by
 // themselves, so the outline says so instead of pretending they are there.
 import { useMemo } from 'react';
-import { ArrowDown, ArrowUp, Eye, EyeOff, RotateCcw, Save, Undo2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Eye, EyeOff, RotateCcw } from 'lucide-react';
 import { Segmented } from '../../components/shared/Choice';
 import {
   composeHome,
@@ -19,7 +19,7 @@ import {
   VARIANT_LABELS,
 } from '../../../website/src/engine/layout';
 import { toPublicBrand } from '../../services/websiteBrand';
-import { cardClass, inputClass, primaryClass, ScreenHeading, secondaryClass, iconButtonClass, useLocalPart, useSaveToDraft } from './ui';
+import { cardClass, inputClass, ScreenHeading, secondaryClass, iconButtonClass, useLocalPart, useSaveToDraft, SaveActions } from './ui';
 import { useWebsiteDraft } from './useWebsiteDraft';
 
 export default function HomeScreen() {
@@ -51,17 +51,12 @@ export default function HomeScreen() {
     <form onSubmit={async (e) => { e.preventDefault(); await save({ home: part.value && part.value.length > 0 ? normaliseHome(part.value) : null }, 'Home page'); }} className="space-y-4">
       <ScreenHeading
         title="Home page"
-        actions={part.dirty && (
-          <>
-            <button type="button" className={secondaryClass} onClick={part.reset}><Undo2 size={15} /> Undo changes</button>
-            <button type="submit" className={primaryClass} disabled={busy !== null}><Save size={16} /> Save to draft</button>
-          </>
-        )}
       >
         {following
           ? 'Your home page follows the layout suggested for your industry and design. Change anything below to make it your own.'
           : 'Your own layout. Sections with nothing to show (no reviews or guides yet) stay hidden on the website by themselves.'}
       </ScreenHeading>
+      {part.dirty && <SaveActions onUndo={part.reset} disabled={busy !== null} />}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start">
         <ol className="space-y-2">

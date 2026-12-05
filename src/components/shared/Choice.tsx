@@ -19,6 +19,8 @@ export interface ChoiceOption<T extends string> {
   tone?: string;
   disabled?: boolean;
   count?: number;
+  /** Colour classes for this option while it is picked, in Segmented and FilterChips, e.g. "bg-red-600 text-white". */
+  selectedClass?: string;
 }
 
 const SEGMENT_SIZE = {
@@ -49,9 +51,9 @@ export function Segmented<T extends string>({ options, value, onChange, size = '
             aria-checked={on}
             disabled={o.disabled}
             onClick={() => onChange(o.id)}
-            className={`min-w-0 inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${SEGMENT_SIZE[size]} ${on ? 'bg-app-card text-app-text shadow-sm ring-1 ring-app-border' : 'text-app-text-muted hover:text-app-text'}`}
+            className={`min-w-0 inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${SEGMENT_SIZE[size]} ${on ? (o.selectedClass ?? 'bg-app-card text-app-text shadow-sm ring-1 ring-app-border') : 'text-app-text-muted hover:text-app-text'}`}
           >
-            {o.icon && <span className={`shrink-0 [&>svg]:size-3.5 ${on ? 'text-amber-600 dark:text-amber-400' : ''}`}>{o.icon}</span>}
+            {o.icon && <span className={`shrink-0 [&>svg]:size-3.5 ${on && !o.selectedClass ? 'text-amber-600 dark:text-amber-400' : ''}`}>{o.icon}</span>}
             <span className="truncate">{o.label}</span>
             {o.count != null && <span className="shrink-0 tabular-nums opacity-70">{o.count}</span>}
           </button>
@@ -147,7 +149,7 @@ export function FilterChips<T extends string>({ options, value, onChange, ariaLa
             aria-checked={on}
             onClick={() => onChange(o.id)}
             className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium cursor-pointer transition ${
-              on ? 'bg-app-text text-app-bg' : 'bg-app-card text-app-text ring-1 ring-app-border'
+              on ? (o.selectedClass ?? 'bg-app-text text-app-bg') : 'bg-app-card text-app-text ring-1 ring-app-border'
             }`}
           >
             {o.icon && <span className="shrink-0 [&>svg]:size-3.5">{o.icon}</span>}

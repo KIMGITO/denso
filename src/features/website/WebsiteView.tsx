@@ -8,7 +8,8 @@ import {
 } from 'lucide-react';
 import { useBusinessStore } from '../../stores/businessStore';
 import { useNotificationStore } from '../../stores/notificationStore';
-import { cardClass, inputClass, primaryClass, secondaryClass } from './ui';
+import { Field, TextArea } from '../../components/shared/Input';
+import { cardClass, primaryClass, SaveActionsSlot, secondaryClass } from './ui';
 import { useReadiness } from './useReadiness';
 import { useWebsiteDraft } from './useWebsiteDraft';
 import OverviewScreen from './OverviewScreen';
@@ -37,9 +38,12 @@ const SCREENS: { id: WebsiteScreenId; label: string; icon: React.ElementType }[]
   { id: 'stats', label: 'Statistics', icon: BarChart3 },
 ];
 
+/** Longest note kept with a published version. */
+const NOTE_MAX = 200;
+
 const time = (iso: string) => new Date(iso).toLocaleString('en-KE', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
-function PublishBar({ go }: { go: (screen: WebsiteScreenId) => void }) {
+function PublishBar({ go, setSlot }: { go: (screen: WebsiteScreenId) => void; setSlot: (el: HTMLSpanElement | null) => void }) {
   const { readiness } = useReadiness();
   const blockers = readiness?.blockers ?? [];
   const draft = useWebsiteDraft((s) => s.draft!);
@@ -74,16 +78,20 @@ function PublishBar({ go }: { go: (screen: WebsiteScreenId) => void }) {
   };
 
   return (
-    <div className={`${cardClass} space-y-2`}>
+    <div className={`${cardClass} space-y-2 p-3 shadow-sm sm:p-4`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex items-center gap-2 text-sm text-app-text" role="status">
+        <p className="flex min-w-0 flex-1 basis-60 items-center gap-2 text-sm text-app-text" role="status" title={status}>
           <span className={`size-2.5 shrink-0 rounded-full ${draft.changed ? 'bg-amber-500' : 'bg-emerald-500'}`} aria-hidden />
-          {status}
-          {dirty && <span className="text-amber-600">This screen has unsaved edits.</span>}
+          <span className="min-w-0 truncate">
+            {status}
+            {dirty && <span className="text-amber-600"> This screen has unsaved edits.</span>}
+          </span>
         </p>
-        <div className="flex w-full flex-wrap gap-2 sm:w-auto *:w-auto *:flex-auto *:whitespace-nowrap sm:*:flex-none">
-          <button type="button" className={secondaryClass} disabled={preview.opening} onClick={preview.open}><ExternalLink size={15} /> Preview</button>
-          {draft.changed && <button type="button" className={secondaryClass} disabled={busy !== null} onClick={() => setMode('discard')}><Trash2 size={15} /> Throw away</button>}
+        {/* The screen's own Undo / Save to draft land in the slot, ahead of Preview and Publish. */}
+        <div className="flex w-full flex-wrap justify-end gap-2 sm:w-auto [&_button]:w-auto [&_button]:flex-auto [&_button]:whitespace-nowrap sm:[&_button]:flex-none">
+          <span ref={setSlot} className="contents" />
+          <button type="button" className={secondaryClass} disabled={preview.opening} onClick={preview.open} title="Preview" aria-label="Preview"><ExternalLink size={15} /> <span className="max-sm:hidden">Preview</span></button>
+          {draft.changed && <button type="button" className={secondaryClass} disabled={busy !== null} onClick={() => setMode('discard')} title="Throw away" aria-label="Throw away"><Trash2 size={15} /> <span className="max-sm:hidden">Throw away</span></button>}
           <button type="button" className={primaryClass} disabled={!draft.changed || busy !== null || dirty || blockers.length > 0} title={dirty ? 'Save this screen first' : blockers.length ? 'Fix the problems listed first' : undefined} onClick={() => setMode('publish')}>
             <Send size={15} /> Publish
           </button>
@@ -103,10 +111,9 @@ function PublishBar({ go }: { go: (screen: WebsiteScreenId) => void }) {
       )}
       {mode === 'publish' && (
         <div className="flex flex-wrap items-end gap-2 border-t border-app-border pt-2">
-          <label className="min-w-56 flex-1 text-sm font-medium text-app-text">
-            What changed? (optional)
-            <input autoFocus maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} placeholder="New colours and home page" className={`${inputClass} mt-1`} />
-          </label>
+          <Field label="What changed? (optional)" className="min-w-56 flex-1">
+            <TextArea autoFocus rows={2} maxLength={NOTE_MAX} showCount value={note} onChange={(e) => setNote(e.target.value)} placeholder="New colours and home page" />
+          </Field>
           <button type="button" className={primaryClass} disabled={busy !== null} onClick={doPublish}>{busy === 'publishing' ? 'Publishing…' : 'Publish now'}</button>
           <button type="button" className={secondaryClass} onClick={() => setMode('idle')}>Cancel</button>
         </div>
@@ -131,6 +138,7 @@ export default function WebsiteView() {
   const load = useWebsiteDraft((s) => s.load);
   const [screen, setScreen] = useState<WebsiteScreenId>('overview');
   const [leaving, setLeaving] = useState<WebsiteScreenId | null>(null);
+  const [slot, setSlot] = useState<HTMLSpanElement | null>(null);
 
   useEffect(() => {
     if (businessId) load(businessId);
@@ -193,8 +201,11 @@ export default function WebsiteView() {
         )}
         {businessId && !loadError && !ready && <p className="text-sm text-app-text-muted">Opening the website…</p>}
         {ready && (
+          <SaveActionsSlot.Provider value={slot}>
           <div className="space-y-4">
-            <PublishBar go={go} />
+            {/* Pinned to the top of the scrolling area: status, Save, Preview and Publish stay in reach. */}
+            <div className="sticky top-0 z-20 -mx-4 -mt-4 space-y-2 bg-app-bg/95 px-4 pb-2 pt-2 backdrop-blur sm:-mx-6 sm:-mt-6 sm:px-6 sm:pt-3">
+            <PublishBar go={go} setSlot={setSlot} />
             {leaving && (
               <div role="alertdialog" aria-label="Unsaved edits" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-app-text">
                 This screen has edits that are not saved to the draft. Leave without saving them?
@@ -204,8 +215,10 @@ export default function WebsiteView() {
                 </span>
               </div>
             )}
+            </div>
             {body}
           </div>
+          </SaveActionsSlot.Provider>
         )}
       </div>
     </div>

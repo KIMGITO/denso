@@ -113,10 +113,17 @@ export default function SalesView() {
   const seesEdits = hasRolePermission(role, "audit.view" as any);
   const [edits, setEdits] = useState<Map<string, AuditEntry[]>>(new Map());
   const [editsOf, setEditsOf] = useState<Transaction | null>(null);
+  // Re-read when a sale is added or a refund/edit is made, not on every list refresh: the list
+  // is replaced on each realtime change, which made this 1000-row read run ~160k times (2026-12-05).
   useEffect(() => {
     if (!businessId || !seesEdits) return;
-    listSaleEdits(businessId).then(setEdits).catch(() => undefined);
-  }, [businessId, seesEdits, transactions]);
+    const load = async (): Promise<void> => {
+      try { setEdits(await listSaleEdits(businessId)); } catch { /* keep the last edits shown */ }
+    };
+    void load();
+    window.addEventListener(REFUND_EVENT, load);
+    return () => window.removeEventListener(REFUND_EVENT, load);
+  }, [businessId, seesEdits, transactions.length]);
 
   // One day open at a time; today starts open.
   const [activeOpenSection, setActiveOpenSection] = useState<string>("today");

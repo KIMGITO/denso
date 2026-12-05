@@ -2,6 +2,7 @@
 import { AppError } from "../utils/userError";
 import { roundMoney } from "../utils/money";
 import { getSupabase } from "./supabaseClient";
+import { listenTable } from "./realtimeHub";
 import { toUuid } from "../utils/idUtils";
 import { customerName, readableIds } from "../utils/stringUtils";
 import { enabledMethods } from "../utils/paymentMethods";
@@ -488,20 +489,9 @@ export class SupabaseService {
 
     this.fetchMoneyAssets(businessId).then(callback).catch(console.error);
 
-    const supabase = getSupabase();
-    const filterString = `business_id=eq.${businessId}`;
-    const channel = supabase
-      .channel(`realtime-money-assets-${businessId}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "money_assets", filter: filterString },
-        () => {
-          this.fetchMoneyAssets(businessId).then(callback).catch(console.error);
-        }
-      )
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
+    return listenTable("money_assets", `business_id=eq.${businessId}`, () => {
+      this.fetchMoneyAssets(businessId).then(callback).catch(console.error);
+    });
   }
 
   // ==========================================
@@ -658,25 +648,10 @@ export class SupabaseService {
 
     this.fetchBusinessDebtPayments(businessId).then(callback).catch(console.error);
 
-    const supabase = getSupabase();
-    const filterString = `business_id=eq.${businessId}`;
-    const channel = supabase
-      .channel("realtime-business-debt-payments")
-      .on(
-        "postgres_changes", 
-        { 
-          event: "*", 
-          schema: "public", 
-          table: "debt_payments", 
-          filter: filterString 
-        }, 
-        () => {
-          this.fetchBusinessDebtPayments(businessId).then(callback).catch(console.error);
-        }
-      )
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
+    // A fixed channel name used to throw for a second screen; the shared channel doesn't.
+    return listenTable("debt_payments", `business_id=eq.${businessId}`, () => {
+      this.fetchBusinessDebtPayments(businessId).then(callback).catch(console.error);
+    });
   }
 
   // ==========================================
@@ -1395,57 +1370,25 @@ export class SupabaseService {
     }
   }
 
-  /** Subscribe to real-time changes on the schedules table for a given business.
-   *  Returns the channel so the caller can unsubscribe. */
+  /** Follows the business's schedules live (shared channel, realtimeHub). Returns the stop function. */
   static subscribeToSchedules(
     businessId: string,
     onInsert: (row: DbSchedule) => void,
     onUpdate: (row: DbSchedule) => void,
     onDelete: (id: string) => void,
-  ) {
-    const supabase = getSupabase();
-    const channel = supabase
-      .channel(`schedules:${businessId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'schedules',
-          filter: `business_id=eq.${toUuid(businessId)}`,
-        },
-        (payload) => onInsert(SupabaseService.mapScheduleRow(payload.new))
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'schedules',
-          filter: `business_id=eq.${toUuid(businessId)}`,
-        },
-        (payload) => {
-          const row = SupabaseService.mapScheduleRow(payload.new);
-          // If soft-deleted, treat as delete
-          if (row.deletedAt) {
-            onDelete(row.id);
-          } else {
-            onUpdate(row);
-          }
-        }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: 'DELETE',
-          schema: 'public',
-          table: 'schedules',
-          filter: `business_id=eq.${toUuid(businessId)}`,
-        },
-        (payload) => onDelete(payload.old.id)
-      )
-      .subscribe();
-    return channel;
+  ): () => void {
+    return listenTable('schedules', `business_id=eq.${toUuid(businessId)}`, (change) => {
+      if (change.eventType === 'DELETE') {
+        const id = (change.old as { id?: string }).id;
+        if (id) onDelete(id);
+        return;
+      }
+      const row = SupabaseService.mapScheduleRow(change.new as any);
+      // Soft-deleted counts as deleted.
+      if (row.deletedAt) onDelete(row.id);
+      else if (change.eventType === 'INSERT') onInsert(row);
+      else onUpdate(row);
+    });
   }
 
   static async fetchOpenCreditPayments(customerId: string): Promise<any[]> {

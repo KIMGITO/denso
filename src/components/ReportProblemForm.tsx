@@ -15,7 +15,8 @@ import {
 import { useUiStore } from '../stores/uiStore';
 import { SCREENS, SCREEN_BY_ID } from '../utils/screens';
 import { Segmented } from './shared/Choice';
-import { TextInput } from './shared/Input';
+import { TextArea } from './shared/Input';
+import { SEVERITY_TONE, severityPill, statusPill } from './problemReportTones';
 import SearchableDropdown from './SearchableDropdown';
 import { toUserMessage } from '../utils/userError';
 
@@ -23,11 +24,10 @@ const NOT_SURE = 'not-sure';
 /** How many of the business's reports the list shows. */
 const REPORTS_SHOWN = 20;
 
-const STATUS_CHIP: Record<string, string> = {
-  resolved: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-  in_progress: 'bg-sky-500/10 text-sky-700 dark:text-sky-400',
-  open: 'bg-app-card text-app-text-muted',
-};
+/** Longest "What went wrong?" answer (the server keeps 200). */
+const SUMMARY_MAX = 200;
+/** Longest "What were you doing" answer. */
+const DETAILS_MAX = 4000;
 
 /** The screen the user came from before opening About (where the problem most likely was). */
 function lastScreen(): string {
@@ -86,7 +86,7 @@ export function ReportProblemForm({ businessId }: { businessId: string }) {
           <div className="flex flex-col gap-1.5">
             <span className="text-xs font-semibold text-app-text-muted">How bad is it?</span>
             <Segmented<ProblemSeverity>
-              options={(Object.keys(SEVERITY_LABEL) as ProblemSeverity[]).map((key) => ({ id: key, label: SEVERITY_LABEL[key] }))}
+              options={(Object.keys(SEVERITY_LABEL) as ProblemSeverity[]).map((key) => ({ id: key, label: SEVERITY_LABEL[key], selectedClass: SEVERITY_TONE[key].selected }))}
               value={severity}
               onChange={setSeverity}
               size="sm"
@@ -96,10 +96,12 @@ export function ReportProblemForm({ businessId }: { businessId: string }) {
 
           <label className="flex flex-col gap-1">
             <span className="text-xs font-semibold text-app-text-muted">What went wrong?</span>
-            <TextInput
+            <TextArea
+              rows={2}
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
-              maxLength={200}
+              maxLength={SUMMARY_MAX}
+              showCount
               required
               placeholder="e.g. M-Pesa payments are not showing"
             />
@@ -112,12 +114,11 @@ export function ReportProblemForm({ businessId }: { businessId: string }) {
 
           <label className="flex flex-col gap-1">
             <span className="text-xs font-semibold text-app-text-muted">What were you doing when it happened? (optional)</span>
-            <textarea
+            <TextArea
               value={details}
               onChange={(e) => setDetails(e.target.value)}
-              maxLength={4000}
+              maxLength={DETAILS_MAX}
               placeholder="Steps, and any message you saw"
-              className="w-full px-3 py-2.5 rounded-xl bg-app-bg border border-app-border focus:border-emerald-500 focus:outline-none resize-y"
             />
           </label>
 
@@ -182,10 +183,10 @@ function YourReports({ businessId, refreshKey }: { businessId: string; refreshKe
       {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
       <ul className="mt-2 space-y-2">
         {reports.slice(0, REPORTS_SHOWN).map((r) => (
-          <li key={r.id} className="rounded-xl bg-app-bg p-2.5 text-xs">
+          <li key={r.id} className={`rounded-xl border-l-4 bg-app-bg p-2.5 text-xs ${SEVERITY_TONE[r.severity]?.edge ?? SEVERITY_TONE.minor.edge}`}>
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-app-text break-words">
+                <p className="text-sm font-medium text-app-text break-words whitespace-pre-line">
                   {r.summary}
                 </p>
                 <p className="text-app-text-muted">
@@ -202,12 +203,9 @@ function YourReports({ businessId, refreshKey }: { businessId: string; refreshKe
                   )}
                 </p>
               </div>
-              <span
-                className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                  STATUS_CHIP[r.status] ?? STATUS_CHIP.open
-                }`}
-              >
-                {REPORT_STATUS_LABEL[r.status] ?? r.status}
+              <span className="flex shrink-0 flex-col items-end gap-1">
+                <span className={statusPill(r.status)}>{REPORT_STATUS_LABEL[r.status] ?? r.status}</span>
+                <span className={severityPill(r.severity)}>{SEVERITY_LABEL[r.severity] ?? r.severity}</span>
               </span>
             </div>
             {r.statusNote && (

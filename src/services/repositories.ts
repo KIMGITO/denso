@@ -4,6 +4,8 @@
 
 import { AppError } from "../utils/userError";
 import { getSupabase } from "./supabaseClient";
+import { listenTable, listenTables } from "./realtimeHub";
+import { everyWhileVisible } from "../utils/visiblePoll";
 import { toUuid } from "../utils/idUtils";
 import { customerName, dbText } from "../utils/stringUtils";
 import { OPEN_TILL_STATUSES } from "../types";
@@ -201,22 +203,13 @@ export class ProductRepository {
     }
 
     const activeBusinessId = getActiveBusinessId();
-    const supabase = getSupabase();
-    const channelId = Math.random().toString(36).substring(2, 10);
-
-    const channel = supabase
-      .channel(`realtime-products-${activeBusinessId}-${channelId}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "products", filter: `business_id=eq.${activeBusinessId}` },
-        (payload: any) => { if (!list.apply(payload)) this.getAll().then((all) => list.set(all)).catch(console.error); }
-      )
-      .subscribe();
+    const stopListening = listenTable("products", `business_id=eq.${activeBusinessId}`,
+      (payload: any) => { if (!list.apply(payload)) this.getAll().then((all) => list.set(all)).catch(console.error); });
 
     return () => {
       if (this.reloadActive === reload) this.reloadActive = null;
       list.stop();
-      supabase.removeChannel(channel);
+      stopListening();
     };
   }
 
@@ -396,7 +389,7 @@ export class TransactionRepository {
   }
 
   public static subscribe(callback: (transactions: SQLiteRow<Transaction>[]) => void): () => void {
-    let activeChannel: any = null;
+    let stopListening: (() => void) | null = null;
     let isCancelled = false;
 
     // A live change fetches only the sales that changed and merges them in. Reloading every
@@ -443,20 +436,8 @@ export class TransactionRepository {
       if (typeof global !== "undefined" && (global as any).IS_TEST) return;
       try {
         const activeBusinessId = getActiveBusinessId();
-        const supabase = getSupabase();
         const filterString = `business_id=eq.${activeBusinessId}`;
-        const channelId = Math.random().toString(36).substring(2, 10);
-
-        activeChannel = supabase
-          .channel(`realtime-transactions-${activeBusinessId}-${channelId}`)
-          .on(
-            "postgres_changes",
-            { 
-              event: "*", 
-              schema: "public", 
-              table: "transactions", 
-              filter: filterString 
-            },
+        stopListening = listenTable("transactions", filterString,
             (payload: any) => {
               const id = payload?.new?.id ?? payload?.old?.id;
               if (!id) {
@@ -466,9 +447,7 @@ export class TransactionRepository {
               changed.add(String(id));
               if (flushTimer) clearTimeout(flushTimer);
               flushTimer = setTimeout(() => void flush(), 700);
-            }
-          )
-          .subscribe();
+            });
       } catch (err) {
         console.error("Lazy subscribe error:", err);
       }
@@ -478,10 +457,7 @@ export class TransactionRepository {
       isCancelled = true;
       if (this.reloadActive === reload) this.reloadActive = null;
       if (flushTimer) clearTimeout(flushTimer);
-      if (activeChannel) {
-        const supabase = getSupabase();
-        supabase.removeChannel(activeChannel); 
-      }
+      stopListening?.();
     };
   }
 
@@ -630,21 +606,14 @@ export class CustomerRepository {
     }
 
     const activeBusinessId = getActiveBusinessId();
-    const supabase = getSupabase();
-    const channelId = Math.random().toString(36).substring(2, 10);
-
-    const filterString = `business_id=eq.${activeBusinessId}`;
-    const channel = supabase
-      .channel(`realtime-customers-${activeBusinessId}-${channelId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "customers", filter: filterString }, (payload: any) => {
-        if (!list.apply(payload)) this.getAll().then((all) => list.set(all)).catch(console.error);
-      })
-      .subscribe();
+    const stopListening = listenTable("customers", `business_id=eq.${activeBusinessId}`, (payload: any) => {
+      if (!list.apply(payload)) this.getAll().then((all) => list.set(all)).catch(console.error);
+    });
 
     return () => {
       if (this.reloadActive === reload) this.reloadActive = null;
       list.stop();
-      supabase.removeChannel(channel);
+      stopListening();
     };
   }
 
@@ -765,19 +734,8 @@ export class ExpenseRepository {
   }
 
   const activeBusinessId = getActiveBusinessId();
-  const supabase = getSupabase();
-  const channelId = Math.random().toString(36).substring(2, 10);
-
-  const channel = supabase
-    .channel(`realtime-expenses-${activeBusinessId}-${channelId}`)
-    .on( // 1. Attach the callback listener first!
-      "postgres_changes",
-      { event: "*", schema: "public", table: "expenses", filter: `business_id=eq.${activeBusinessId}` },
-      () => { this.getAll().then(callback).catch(console.error); }
-    )
-    .subscribe(); // 2. Call subscribe() at the very end! 👈 FIXED HERE
-
-  return () => { supabase.removeChannel(channel); };
+  return listenTable("expenses", `business_id=eq.${activeBusinessId}`,
+    () => { this.getAll().then(callback).catch(console.error); });
 }
 
   public static async add(expense: Omit<Expense, "id" | "created_at" | "updated_at">): Promise<SQLiteRow<Expense>> {
@@ -887,19 +845,8 @@ export class ExpenseCategoryRepository {
     }
 
     const activeBusinessId = getActiveBusinessId();
-    const supabase = getSupabase();
-    const channelId = Math.random().toString(36).substring(2, 10);
-
-    const channel = supabase
-      .channel(`realtime-expense-categories-${activeBusinessId}-${channelId}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "expense_categories", filter: `business_id=eq.${activeBusinessId}` },
-        () => { this.getAll().then(callback).catch(console.error); }
-      )
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
+    return listenTable("expense_categories", `business_id=eq.${activeBusinessId}`,
+      () => { this.getAll().then(callback).catch(console.error); });
   }
 
   public static async add(category: Omit<ExpenseCategory, "id" | "created_at" | "updated_at">): Promise<SQLiteRow<ExpenseCategory>> {
@@ -1003,19 +950,8 @@ export class InventoryAdjustmentRepository {
     }
 
     const activeBusinessId = getActiveBusinessId();
-    const supabase = getSupabase();
-    const channelId = Math.random().toString(36).substring(2, 10);
-
-    const channel = supabase
-      .channel(`realtime-adjustments-${activeBusinessId}-${channelId}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "inventory_adjustments", filter: `business_id=eq.${activeBusinessId}` },
-        () => { this.getAll().then(callback).catch(console.error); }
-      )
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
+    return listenTable("inventory_adjustments", `business_id=eq.${activeBusinessId}`,
+      () => { this.getAll().then(callback).catch(console.error); });
   }
 
   public static async add(adjustment: Omit<InventoryAdjustment, "id" | "timestamp">): Promise<SQLiteRow<InventoryAdjustment>> {
@@ -1104,19 +1040,8 @@ export class PaymentRepository {
     }
 
     const activeBusinessId = getActiveBusinessId();
-    const supabase = getSupabase();
-    const channelId = Math.random().toString(36).substring(2, 10);
-
-    const channel = supabase
-      .channel(`realtime-payments-${activeBusinessId}-${channelId}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "payments", filter: `business_id=eq.${activeBusinessId}` },
-        () => { this.getAll().then(callback).catch(console.error); }
-      )
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
+    return listenTable("payments", `business_id=eq.${activeBusinessId}`,
+      () => { this.getAll().then(callback).catch(console.error); });
   }
 
   /**
@@ -1299,19 +1224,8 @@ export class MoneyAssetRepository {
     }
 
     const activeBusinessId = getActiveBusinessId();
-    const supabase = getSupabase();
-    const channelId = Math.random().toString(36).substring(2, 10);
-
-    const channel = supabase
-      .channel(`realtime-money-assets-${activeBusinessId}-${channelId}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "money_assets", filter: `business_id=eq.${activeBusinessId}` },
-        () => { this.getAll().then(callback).catch(console.error); }
-      )
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
+    return listenTable("money_assets", `business_id=eq.${activeBusinessId}`,
+      () => { this.getAll().then(callback).catch(console.error); });
   }
 }
 
@@ -1357,19 +1271,8 @@ export class ProductionBatchRepository {
     }
 
     const activeBusinessId = getActiveBusinessId();
-    const supabase = getSupabase();
-    const channelId = Math.random().toString(36).substring(2, 10);
-
-    const channel = supabase
-      .channel(`realtime-production-batches-${activeBusinessId}-${channelId}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "production_batches", filter: `business_id=eq.${activeBusinessId}` },
-        () => { this.getAll().then(callback).catch(console.error); }
-      )
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
+    return listenTable("production_batches", `business_id=eq.${activeBusinessId}`,
+      () => { this.getAll().then(callback).catch(console.error); });
   }
 }
 // ─────────────────────────────────────────────
@@ -1647,17 +1550,8 @@ export class MpesaRepository {
     }
 
     const activeBusinessId = getActiveBusinessId();
-    const supabase = getSupabase();
-    const channelId = Math.random().toString(36).substring(2, 10);
-    const filter = `business_id=eq.${activeBusinessId}`;
-    const channel = supabase
-      .channel(`realtime-mpesa-${activeBusinessId}-${channelId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "mpesa_till_payments", filter }, load)
-      .on("postgres_changes", { event: "*", schema: "public", table: "mpesa_transactions", filter }, load)
-      .on("postgres_changes", { event: "*", schema: "public", table: "mpesa_till_allocations", filter }, load)
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
+    return listenTables(["mpesa_till_payments", "mpesa_transactions", "mpesa_till_allocations"],
+      `business_id=eq.${activeBusinessId}`, load);
   }
 }
 
@@ -1820,17 +1714,12 @@ export class PromptRepository {
     }
 
     const activeBusinessId = getActiveBusinessId();
-    const supabase = getSupabase();
-    const channelId = Math.random().toString(36).substring(2, 10);
-    const filter = `business_id=eq.${activeBusinessId}`;
-    let channel = supabase.channel(`realtime-prompts-${activeBusinessId}-${channelId}`);
-    if (options.mpesa) channel = channel.on("postgres_changes", { event: "*", schema: "public", table: "mpesa_transactions", filter }, load);
-    if (options.airtel) channel = channel.on("postgres_changes", { event: "*", schema: "public", table: "airtel_transactions", filter }, load);
-    channel.subscribe();
+    const tables = [options.mpesa && "mpesa_transactions", options.airtel && "airtel_transactions"].filter(Boolean) as string[];
+    const stopListening = listenTables(tables, `business_id=eq.${activeBusinessId}`, load);
     // Realtime can drop on a weak connection; a slow poll keeps a waiting screen honest.
-    const timer = setInterval(load, 15000);
+    const stopPoll = everyWhileVisible(load, 15000);
 
-    return () => { alive = false; clearInterval(timer); supabase.removeChannel(channel); };
+    return () => { alive = false; stopPoll(); stopListening(); };
   }
 
   /**
@@ -1896,18 +1785,8 @@ export class ProductCategoryRepository {
     }
 
     const activeBusinessId = getActiveBusinessId();
-    const supabase = getSupabase();
-    const channelId = Math.random().toString(36).substring(2, 10);
-    const channel = supabase
-      .channel(`realtime-product-categories-${activeBusinessId}-${channelId}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "product_categories", filter: `business_id=eq.${activeBusinessId}` },
-        () => { this.getAll().then(callback).catch(console.error); }
-      )
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
+    return listenTable("product_categories", `business_id=eq.${activeBusinessId}`,
+      () => { this.getAll().then(callback).catch(console.error); });
   }
 
   public static async add(name: string, createdBy: string): Promise<void> {
@@ -2078,12 +1957,7 @@ export class CardRepository {
     this.getRecent().then(callback).catch(console.error);
     if (typeof global !== "undefined" && (global as any).IS_TEST) return () => {};
     const businessId = getActiveBusinessId();
-    const supabase = getSupabase();
-    const channel = supabase
-      .channel(`realtime-card-payments-${businessId}-${Math.random().toString(36).slice(2, 10)}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "card_payments", filter: `business_id=eq.${businessId}` },
-        () => { this.getRecent().then(callback).catch(console.error); })
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    return listenTable("card_payments", `business_id=eq.${businessId}`,
+      () => { this.getRecent().then(callback).catch(console.error); });
   }
 }

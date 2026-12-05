@@ -87,7 +87,7 @@ function nextOrderStatus(order: StaffOrder): { status: string; label: string } |
 
 interface StaffOrder {
   id: string;
-  order_number: number;
+  order_number: string;
   status: string;
   fulfilment: 'delivery' | 'pickup';
   customer_name: string;

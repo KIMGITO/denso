@@ -3,16 +3,17 @@
 // here, marked "Alert not sent", with Send again. Status: open → being looked at → fixed; the
 // note is shown to the company under Your reports.
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import {
   loadProblemReports, retryProblemReport, setProblemReportStatus,
   REPORT_STATUS_LABEL, SEVERITY_LABEL,
-  type ReportStatus, type SavedProblemReport,
+  type ProblemSeverity, type ReportStatus, type SavedProblemReport,
 } from '../../services/problemReportService';
 import { SCREEN_BY_ID } from '../../utils/screens';
 import { TextInput } from '../../components/shared/Input';
-import { Segmented } from '../../components/shared/Choice';
+import { FilterChips, Segmented } from '../../components/shared/Choice';
+import { SEVERITY_ORDER, SEVERITY_TONE, STATUS_TONE, severityPill, statusPill } from '../../components/problemReportTones';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { toUserMessage } from '../../utils/userError';
 import { Note, card, when, btnQuiet } from './common';
@@ -25,11 +26,11 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'All' },
 ];
 
-const SEVERITY_TONE: Record<string, string> = {
-  blocking: 'text-red-600',
-  broken: 'text-amber-600',
-  minor: 'text-app-text-muted',
-};
+type SeverityFilter = 'all' | ProblemSeverity;
+
+/** Worst first; reports of the same severity stay newest first, as loaded. */
+const worstFirst = (a: SavedProblemReport, b: SavedProblemReport) =>
+  (SEVERITY_ORDER[a.severity] ?? SEVERITY_ORDER.minor) - (SEVERITY_ORDER[b.severity] ?? SEVERITY_ORDER.minor);
 
 const toast = (title: string, msg: string, kind: 'success' | 'error') =>
   useNotificationStore.getState().showToast(title, msg, undefined, kind);
@@ -40,6 +41,22 @@ export function ProblemReports() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [severity, setSeverity] = useState<SeverityFilter>('all');
+
+  const shown = useMemo(
+    () => (rows ?? []).filter((r) => severity === 'all' || r.severity === severity).sort(worstFirst),
+    [rows, severity],
+  );
+  const severityTabs = useMemo(() => [
+    { id: 'all' as SeverityFilter, label: 'All', count: rows?.length },
+    ...(Object.keys(SEVERITY_LABEL) as ProblemSeverity[]).map((k) => ({
+      id: k as SeverityFilter,
+      label: SEVERITY_LABEL[k],
+      count: rows?.filter((r) => r.severity === k).length,
+      selectedClass: SEVERITY_TONE[k].selected,
+      icon: <span className={`block size-2 rounded-full ${SEVERITY_TONE[k].dot}`} />,
+    })),
+  ], [rows]);
 
   const load = useCallback(async () => {
     try {
@@ -96,37 +113,38 @@ export function ProblemReports() {
           <RefreshCw size={14} />
         </button>
       </div>
+      <FilterChips<SeverityFilter> options={severityTabs} value={severity} onChange={setSeverity} ariaLabel="How bad" />
       {error && <Note tone="danger">{error}</Note>}
       {!rows && !error && (
         <p className="text-sm text-app-text-muted">Loading...</p>
       )}
-      {rows && rows.length === 0 && (
+      {rows && shown.length === 0 && (
         <p className={`${card} text-sm text-app-text-muted`}>
           No reports here.
         </p>
       )}
-      {rows?.map((r) => (
-        <div key={r.id} className={`${card} space-y-2`}>
+      {shown.map((r) => (
+        <div key={r.id} className={`${card} space-y-2 border-l-4 ${SEVERITY_TONE[r.severity]?.edge ?? SEVERITY_TONE.minor.edge}`}>
           <div className="flex flex-wrap items-start gap-2">
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold break-words">{r.summary}</p>
+              <p className="text-sm font-semibold break-words whitespace-pre-line">{r.summary}</p>
               <p className="text-xs text-app-text-muted">
                 <span className="font-mono">{r.reference}</span>{' '}
                 {r.businessName ?? 'Company'} {r.reporter} {when(r.createdAt)}
               </p>
-              <p className="text-xs text-app-text-muted">
-                <span className={SEVERITY_TONE[r.severity] ?? ''}>
+              <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-app-text-muted">
+                <span className={severityPill(r.severity)}>
                   {SEVERITY_LABEL[r.severity] ?? r.severity}
                 </span>
-                {'   '}
-                {r.screen
-                  ? SCREEN_BY_ID.get(r.screen as never)?.title ?? r.screen
-                  : 'Screen not given'}
-                {'   '}
-                {r.appVersion ?? '?'} on {r.platform ?? '?'}
+                <span>
+                  {r.screen
+                    ? SCREEN_BY_ID.get(r.screen as never)?.title ?? r.screen
+                    : 'Screen not given'}
+                </span>
+                <span>{r.appVersion ?? '?'} on {r.platform ?? '?'}</span>
               </p>
             </div>
-            <span className="rounded-full bg-app-bg px-2 py-0.5 text-[11px] font-medium">
+            <span className={statusPill(r.status)}>
               {REPORT_STATUS_LABEL[r.status] ?? r.status}
             </span>
           </div>
@@ -170,7 +188,7 @@ export function ProblemReports() {
             />
             <Segmented<ReportStatus>
               options={(Object.keys(REPORT_STATUS_LABEL) as ReportStatus[]).map(
-                (s) => ({ id: s, label: REPORT_STATUS_LABEL[s] }),
+                (s) => ({ id: s, label: REPORT_STATUS_LABEL[s], selectedClass: STATUS_TONE[s].selected }),
               )}
               value={r.status}
               onChange={(s) => void setStatus(r, s)}

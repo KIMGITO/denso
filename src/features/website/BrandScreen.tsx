@@ -3,7 +3,7 @@
 // colours, socials and hours appear across the site. Audience, positioning and guidelines stay
 // private (never sent to the website). Saved into the draft; Publish shows it.
 import React, { useMemo, useState } from 'react';
-import { Copy, ImagePlus, Save, Trash2, Undo2 } from 'lucide-react';
+import { Copy, ImagePlus, Save, Trash2 } from 'lucide-react';
 import UnifiedUploader from '../../components/shared/UnifiedUploader';
 import SearchableDropdown from '../../components/SearchableDropdown';
 import { Segmented } from '../../components/shared/Choice';
@@ -22,7 +22,7 @@ import { BrandRecord, loadBrand } from '../../services/websiteBrand';
 import { useBusinessStore } from '../../stores/businessStore';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { toUserMessage } from '../../utils/userError';
-import { BrandPreview, cardClass, hintClass, inputClass, labelClass, primaryClass, ScreenHeading, secondaryClass, iconButtonClass, useLocalPart, useSaveToDraft } from './ui';
+import { BrandPreview, cardClass, hintClass, inputClass, labelClass, ScreenHeading, secondaryClass, iconButtonClass, useLocalPart, useSaveToDraft, SaveActions } from './ui';
 import { useWebsiteDraft } from './useWebsiteDraft';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -245,15 +245,10 @@ export default function BrandScreen() {
     <form onSubmit={submit} className="space-y-4">
       <ScreenHeading
         title="Brand"
-        actions={dirty && (
-          <>
-            <button type="button" className={secondaryClass} onClick={() => { brandPart.reset(); contactPart.reset(); }}><Undo2 size={15} /> Undo changes</button>
-            <button type="submit" className={primaryClass} disabled={busy !== null || Boolean(badSocial)}><Save size={16} /> Save to draft</button>
-          </>
-        )}
       >
         What your business is and how it speaks. The industry and personality choose the starting design, layout and words.
       </ScreenHeading>
+      {dirty && <SaveActions onUndo={() => { brandPart.reset(); contactPart.reset(); }} disabled={busy !== null || Boolean(badSocial)} />}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start">
         <div className="space-y-4">

@@ -10,6 +10,8 @@ import { useAuthStore } from '../stores/authStore';
 import { useBusinessStore } from '../stores/businessStore';
 import { formatCurrency } from '../utils/helpers';
 import { getSupabase, isSupabaseConfigured } from '../services/supabaseClient';
+import { everyWhileVisible } from '../utils/visiblePoll';
+import { listenTable } from '../services/realtimeHub';
 
 const LONG_SHIFT_HOURS = 10;
 /** How long "Still working?" waits before the database clocks the person out (20261130002). */
@@ -78,23 +80,19 @@ export default function ClockBar() {
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', refresh);
     window.addEventListener('online', refresh);
-    const poll = setInterval(refresh, 60000);
+    // Realtime reports shift changes at once; this is only a fallback.
+    const stopPoll = everyWhileVisible(refresh, 5 * 60_000);
 
-    let channel: any = null;
-    if (isSupabaseConfigured()) {
-      const supabase = getSupabase();
-      channel = supabase
-        .channel(`shift-watch-${employeeId}-${Date.now()}`)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'shifts', filter: `employee_id=eq.${employeeId}` }, refresh)
-        .subscribe();
-    }
+    const stopListening = isSupabaseConfigured()
+      ? listenTable('shifts', `employee_id=eq.${employeeId}`, refresh)
+      : null;
 
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('focus', refresh);
       window.removeEventListener('online', refresh);
-      clearInterval(poll);
-      if (channel) getSupabase().removeChannel(channel);
+      stopPoll();
+      stopListening?.();
     };
   }, [employeeId, activeBusinessId, restoreActiveShift]);
 

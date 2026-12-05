@@ -979,7 +979,7 @@ export default function PageEditor({
           {BADGES[b.type]}
         </span>
         <div className="min-w-0 flex-1">{content}</div>
-        <div className={`shrink-0 flex-col gap-0.5 sm:flex-row ${selected ? 'flex' : 'hidden sm:flex sm:pointer-events-none sm:opacity-0 sm:group-hover:pointer-events-auto sm:group-hover:opacity-60'}`}>
+        <div className={`shrink-0 flex-col gap-0.5 ${b.type === 'img' ? '' : 'sm:flex-row'} ${selected ? 'flex' : 'hidden sm:flex sm:pointer-events-none sm:opacity-0 sm:group-hover:pointer-events-auto sm:group-hover:opacity-60'}`}>
           <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => moveBlock(b.id, -1)} disabled={i === 0} className="rounded p-1 text-app-text-muted hover:bg-app-bg hover:text-app-text disabled:opacity-30" aria-label="Move up">
             <ArrowUp size={15} />
           </button>

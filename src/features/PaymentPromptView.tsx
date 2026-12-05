@@ -32,6 +32,8 @@ import ProviderLogo from '../components/payments/ProviderLogo';
 import { usePromptReadiness } from '../hooks/usePromptReadiness';
 
 const WALK_IN = '__walk_in__';
+/** Recent prompts stay in the list for an hour after they were sent. */
+const LIST_FOR_MS = 60 * 60_000;
 
 export const PROVIDERS: Record<PromptProvider, { name: string; method: 'M-Pesa' | 'Airtel Money'; permission: 'payments.mpesa' | 'payments.airtel'; on: string; ring: string }> = {
   mpesa: { name: 'M-Pesa', method: 'M-Pesa', permission: 'payments.mpesa', on: 'bg-emerald-600 text-white', ring: 'border-emerald-600' },
@@ -242,6 +244,11 @@ export default function PaymentPromptView() {
   const [prompts, setPrompts] = useState<PaymentPrompt[]>([]);
   const [filter, setFilter] = useState<'all' | 'Pending' | 'Completed' | 'Failed'>('all');
   const phoneRef = useRef<HTMLInputElement>(null);
+  const [minuteNow, setMinuteNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setMinuteNow(Date.now()), 60_000);
+    return () => clearInterval(t);
+  }, []);
 
   // Filled in from elsewhere (a customer's page).
   const prefill = usePromptPrefill((s) => s.prefill);
@@ -329,13 +336,17 @@ export default function PaymentPromptView() {
   const todays = prompts.filter((p) => new Date(p.createdAt).toDateString() === today);
   const paidToday = todays.filter((p) => p.status === 'Completed').reduce((s, p) => s + p.amount, 0);
   const waiting = prompts.filter((p) => p.status === 'Pending' && Date.now() - new Date(p.createdAt).getTime() < 5 * 60_000).length;
-  const listed = prompts.filter((p) => filter === 'all' || p.status === filter).slice(0, 40);
+  // The list shows only the last hour; older prompts drop off by themselves (the records stay).
+  const listed = prompts
+    .filter((p) => minuteNow - new Date(p.createdAt).getTime() < LIST_FOR_MS)
+    .filter((p) => filter === 'all' || p.status === filter)
+    .slice(0, 40);
 
   // Nobody can be prompted: say why and where to fix it.
   if (providers.length === 0) {
     return (
       <div className="h-full overflow-y-auto">
-        <div className="max-w-xl mx-auto px-4 py-8">
+        <div className="max-w-xl mx-auto px-4 pt-8 pb-nav">
           <section className="bg-app-card border border-app-border rounded-2xl p-5 text-center">
             <Smartphone size={28} className="mx-auto text-app-text-muted mb-2" />
             <h2 className="text-base font-bold text-app-text mb-1">No payment prompts available</h2>
@@ -357,7 +368,7 @@ export default function PaymentPromptView() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="max-w-6xl mx-auto px-4 py-4 sm:py-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+      <div className="max-w-6xl mx-auto px-4 pt-4 sm:pt-6 pb-nav grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
         <div className="flex flex-col gap-4 min-w-0">
           {followed ? (
             <Tracker
@@ -461,6 +472,7 @@ export default function PaymentPromptView() {
           <section className="bg-app-card border border-app-border rounded-2xl p-3 sm:p-4">
             <div className="flex items-center justify-between gap-2 mb-2">
               <h3 className="text-sm font-bold text-app-text">Recent prompts</h3>
+              <span className="text-[11px] text-app-text-muted">Last hour</span>
             </div>
             <div className="flex gap-1 mb-2 overflow-x-auto" role="tablist" aria-label="Show">
               {([['all', 'All'], ['Pending', 'Waiting'], ['Completed', 'Paid'], ['Failed', 'Cancelled or failed']] as const).map(([id, text]) => (
@@ -477,7 +489,7 @@ export default function PaymentPromptView() {
               ))}
             </div>
             {listed.length === 0 ? (
-              <p className="text-sm text-app-text-muted py-6 text-center">No prompts yet.</p>
+              <p className="text-sm text-app-text-muted py-6 text-center">No prompts in the last hour.</p>
             ) : (
               <ul className="divide-y divide-app-border/40">
                 {listed.map((p) => (

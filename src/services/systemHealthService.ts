@@ -17,10 +17,12 @@ export class SystemHealthService {
     // Run first check immediately
     this.checkAll();
 
-    // Setup periodic check every 30 seconds
+    // Every 5 minutes while visible: each check is a server request (and log line), and a
+    // failed request elsewhere already reports a lost connection.
     this.checkIntervalId = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       this.checkAll();
-    }, 30000);
+    }, 5 * 60_000);
   }
 
   /**

@@ -62,7 +62,7 @@ export function TrackPage() {
 
   const find = (e: FormEvent) => {
     e.preventDefault();
-    const match = orders?.find((o) => String(o.order_number) === number.replace(/\D/g, ''));
+    const match = orders?.find((o) => o.order_number.toUpperCase() === number.replace(/[^a-z0-9]/gi, '').toUpperCase());
     if (match) navigate(`/account/orders/${match.id}`);
     else setNotFound(true);
   };
@@ -91,10 +91,11 @@ export function TrackPage() {
               <label className="block flex-1 font-medium">
                 Order number
                 <input
-                  inputMode="numeric"
+                  autoCapitalize="characters"
+                  maxLength={8}
                   value={number}
-                  onChange={(e) => { setNumber(e.target.value); setNotFound(false); }}
-                  placeholder="For example 1024"
+                  onChange={(e) => { setNumber(e.target.value.toUpperCase()); setNotFound(false); }}
+                  placeholder="For example K7M2Q"
                   className="field"
                 />
               </label>

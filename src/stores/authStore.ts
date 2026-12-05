@@ -73,7 +73,7 @@ interface AuthState {
   signUpOwner: (name: string, email: string, phone: string, password?: string) => Promise<{ success: boolean; error?: string }>;
   verifyEmailCode: (email: string, code: string) => Promise<{ success: boolean; error?: string }>;
   /** planCode: platform admin only, a new company on that plan without payment. */
-  createBusinessWithOwner: (name: string, type: string, country: string, currency: string, logoUrl?: string, description?: string, address?: string, planCode?: string) => Promise<{ success: boolean; error?: string }>;
+  createBusinessWithOwner: (name: string, type: string, country: string, currency: string, logoUrl?: string, description?: string, address?: string, planCode?: string, newCompany?: boolean) => Promise<{ success: boolean; error?: string; hint?: string }>;
   loginOnline: (emailOrPhone: string, password?: string) => Promise<{ success: boolean; error?: string; emailConfirmRequired?: boolean }>;
   inviteUser: (name: string, email: string, phone: string, role: EmployeeRole, optionalMessage?: string) => Promise<{ success: boolean; error?: string; invitation?: Invitation }>;
   /** Opens another business after the server confirms the membership. False = refused. */
@@ -926,7 +926,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
     verifyEmailCode: async (email, code) => AuthOtpService.verifySignupCode(email.trim(), code.trim()),
 
     // Create Business with Owner (via PostgreSQL RPC to bypass RLS dependencies)
-    createBusinessWithOwner: async (name, type, country, currency, logoUrl, description, address, planCode) => {
+    createBusinessWithOwner: async (name, type, country, currency, logoUrl, description, address, planCode, newCompany) => {
       try {
         const supabase = getSupabase();
         
@@ -938,7 +938,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
           p_logo_url: logoUrl || "",
           p_description: description || `${name} branch`,
           p_address: address || `${country} Outlet`,
-          ...(planCode ? { p_plan_code: planCode, p_new_company: true } : {}),
+          ...(planCode ? { p_plan_code: planCode } : {}),
+          ...(planCode || newCompany ? { p_new_company: true } : {}),
         });
 
         if (rpcErr) throw rpcErr;
@@ -959,7 +960,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
         return { success: true };
       } catch (err: any) {
-        return { success: false, error: toUserMessage(err, "Failed to configure business workspace.") };
+        return { success: false, error: toUserMessage(err, "Failed to configure business workspace."), hint: err?.hint };
       }
     },
 

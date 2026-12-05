@@ -1,13 +1,15 @@
 // Phones: the floating bottom bar (hides on scroll or double-tap), its "More" sheet with
 // every other screen grouped and searchable, and the edge handle on the Assistant page.
+import { useState } from 'react';
 import { useAppStore } from '../stores/appStore';
 import type { ActiveBusiness, ThemeMode } from './types';
+import { groupsFor, pickGroup } from '../utils/navGroups';
 import { useNavPendingCounts } from '../hooks/useNavPendingCounts';
 import { sumPending } from '../utils/navBadges';
 import CountBadge from '../components/shared/CountBadge';
 import { Search, X, Sun, Moon, ChevronRight, Menu } from 'lucide-react';
 import { arrangeMobileNav, MORE_TAB_ID } from '../utils/mobileNav';
-import { canOpenScreen, SCREEN_BY_ID, SCREEN_GROUPS, screenOrder } from '../utils/screens';
+import { canOpenScreen, SCREEN_BY_ID, SCREEN_GROUPS, screenOrder, type ScreenGroup } from '../utils/screens';
 import { motion, AnimatePresence, useDragControls } from 'motion/react';
 import { MOBILE_TABS } from './navConfig';
 
@@ -40,6 +42,8 @@ export function MobileNav({
   const { currentEmployee, activeTab, setActiveTab, showNav, setShowNav } = useAppStore();
   const pending = useNavPendingCounts(currentEmployee?.role, unreadNotificationsCount);
   const moreDragControls = useDragControls();
+  // Which group tab is open on the More page (falls back if that group disappears).
+  const [moreGroup, setMoreGroup] = useState<ScreenGroup | null>(null);
   return (
     <>
       {/* Edge handle that shows/hides the bottom nav: only on the AI page,
@@ -195,6 +199,11 @@ export function MobileNav({
                     [tab.label, screen?.title, screen?.description, ...(screen?.keywords ?? [])]
                       .some((text) => text?.toLowerCase().includes(query)),
                   );
+                // Group tabs: only groups this person can reach; a single group needs no strip,
+                // and searching looks across every group.
+                const available = groupsFor(overflowTabs.map((tab) => tab.id));
+                const showGroupTabs = available.length > 1 && !query;
+                const currentGroup = showGroupTabs ? pickGroup(moreGroup, available) : null;
                 const open = (id: string) => {
                   setIsMoreOpen(false);
                   setMoreQuery('');
@@ -328,6 +337,34 @@ export function MobileNav({
                         </div>
                       </div>
 
+                      {showGroupTabs && (
+                        <div
+                          role="tablist"
+                          aria-label="Screen groups"
+                          className="shrink-0 flex gap-2 overflow-x-auto overscroll-x-contain px-3 pb-2 [scrollbar-width:none]"
+                        >
+                          {available.map((group) => {
+                            const selected = group === currentGroup;
+                            return (
+                              <button
+                                key={group}
+                                type="button"
+                                role="tab"
+                                aria-selected={selected}
+                                onClick={() => setMoreGroup(group)}
+                                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold border transition cursor-pointer ${
+                                  selected
+                                    ? 'bg-amber-500 text-slate-950 border-amber-500'
+                                    : 'bg-app-bg text-app-text-muted border-app-border hover:text-app-text'
+                                }`}
+                              >
+                                {group}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
                       <div className="flex-1 overflow-y-auto overscroll-contain px-3 pb-4">
                         {rows.length === 0 && (
                           <p className="py-8 text-center text-sm text-app-text-muted">
@@ -340,6 +377,7 @@ export function MobileNav({
                               (screen?.group ?? 'You & the app') === group,
                           );
                           if (inGroup.length === 0) return null;
+                          if (showGroupTabs && group !== currentGroup) return null;
                           return (
                             <section key={group} className="mb-3">
                               <h3 className="px-2 pt-2 pb-1 text-[11px] font-bold text-app-text-muted">

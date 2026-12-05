@@ -5,6 +5,7 @@
 // a safe "something changed" signal.
 import { create } from 'zustand';
 import { getSupabase } from '../services/supabaseClient';
+import { listenTable } from '../services/realtimeHub';
 import { toUuid } from '../utils/idUtils';
 import { loadUnreadCount } from '../services/emailInbox';
 import { onBranchChange, useBusinessStore } from './businessStore';
@@ -48,15 +49,12 @@ export const useEmailInboxStore = create<State>((set) => {
     if (!businessId) return;
     const id = toUuid(businessId);
     void load();
-    const channel = getSupabase()
-      .channel(`nav-email-${id}-${Math.random().toString(36).slice(2, 8)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'email_threads', filter: `business_id=eq.${id}` }, later)
-      .subscribe();
+    const stopListening = listenTable('email_threads', `business_id=eq.${id}`, later);
     const onFocus = () => later();
     window.addEventListener('focus', onFocus);
     channelCleanup = () => {
       window.removeEventListener('focus', onFocus);
-      void getSupabase().removeChannel(channel);
+      stopListening();
     };
   };
   return {

@@ -1,87 +1,69 @@
 // src/services/realtimeService.ts
-import { isSupabaseConfigured, getSupabase } from "./supabaseClient";
-import { useBusinessStore } from "../stores/businessStore";
+//
+// App-wide live updates that no single screen owns: the open shop's notifications, its
+// integration settings and the shop record itself.
+//
+// Before 2026-12-05 these three channels had no filter, so the Realtime server checked every
+// notification of every shop on the platform against every signed-in device, and each device
+// then reloaded its own notifications. Now each one follows only the open shop, through the
+// shared channels in realtimeHub (RingingAlerts reuses the same notifications channel).
+import { isSupabaseConfigured } from "./supabaseClient";
+import { onBranchChange, useBusinessStore } from "../stores/businessStore";
 import { NotificationRepository } from "./notifications/notificationRepository";
 import { SupabaseService } from "./supabaseService";
+import { closeIdleTables, listenTable } from "./realtimeHub";
+import { toUuid } from "../utils/idUtils";
+
+/** Runs a reload; a failed one is logged and the screen keeps what it had. */
+async function quietly(reload: () => Promise<unknown>): Promise<void> {
+  try { await reload(); } catch (err) { console.error(err); }
+}
 
 class RealtimeService {
-  private channels: any[] = [];
+  private stops: Array<() => void> = [];
+  private stopBranchWatch: (() => void) | null = null;
 
-  constructor() {
-    this.initRealtimeSubscriptions();
+  public initRealtimeSubscriptions(): void {
+    if ((globalThis as { IS_TEST?: boolean }).IS_TEST) return;
+    if (!isSupabaseConfigured()) return;
+
+    this.follow(useBusinessStore.getState().activeBusinessId);
+    if (!this.stopBranchWatch) this.stopBranchWatch = onBranchChange((id) => this.follow(id));
   }
 
-  public initRealtimeSubscriptions() {
-    if (typeof global !== "undefined" && (global as any).IS_TEST) {
-      return;
-    }
-
-    if (!isSupabaseConfigured()) {
-      console.log("Supabase is not configured yet. Realtime channels will activate once configured.");
-      return;
-    }
-
-    // Clear any previous channels
-    this.unsubscribeAll();
-
-    const supabase = getSupabase();
-    // Products, sales and customers are followed by their own repositories (filtered by
-    // business); the unfiltered copies that used to be here did nothing with the events.
-    const tables = ["notifications", "integration_configurations", "businesses"];
-
-    tables.forEach((table) => {
-      const channelName = `realtime-${table}-sync-trigger`;
-
-      // Clean up any existing duplicate channel with this name from the Supabase client cache
-      const existing = supabase.getChannels().find(
-        (ch) => ch.topic === channelName || ch.topic === `realtime:${channelName}`
-      );
-      if (existing) {
-        console.log(`Removing existing duplicate channel for table "${table}":`, existing.topic);
-        supabase.removeChannel(existing);
-      }
-
-      console.log(`Subscribing to Supabase Realtime channel for table: ${table}`);
-      const channel = supabase
-        .channel(channelName)
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: table },
-          (payload) => {
-            
-            // Only fetch the specific table that changed, avoiding global sync storms
-            if (table === "notifications") {
-              const activeBizId = useBusinessStore.getState().activeBusinessId;
-              if (activeBizId) {
-                NotificationRepository.loadFromSupabase(activeBizId).catch(console.error);
-              }
-            } else if (table === "integration_configurations") {
-              useBusinessStore.getState().fetchAllIntegrationConfigs().catch(console.error);
-            } else if (table === "businesses") {
-              SupabaseService.fetchBusinesses().then((fetchedBiz) => {
-                if (fetchedBiz && fetchedBiz.length > 0) {
-                  useBusinessStore.getState().setBusinesses(fetchedBiz);
-                }
-              }).catch(console.error);
-            }
-          }
-        )
-        .subscribe((status) => {
-          console.log(`Realtime subscription status for "${table}":`, status);
-        });
-
-      this.channels.push(channel);
-    });
+  private follow(businessId: string | null): void {
+    this.stopFollowing();
+    if (!businessId) return;
+    const id = toUuid(businessId);
+    this.stops = [
+      listenTable("notifications", `business_id=eq.${id}`, () => {
+        void quietly(() => NotificationRepository.loadFromSupabase(businessId));
+      }),
+      listenTable("integration_configurations", `business_id=eq.${id}`, () => {
+        void quietly(() => useBusinessStore.getState().fetchAllIntegrationConfigs());
+      }),
+      listenTable("businesses", `id=eq.${id}`, async () => {
+        try {
+          const fetched = await SupabaseService.fetchBusinesses();
+          if (fetched && fetched.length > 0) useBusinessStore.getState().setBusinesses(fetched);
+        } catch (err) {
+          console.error(err);
+        }
+      }),
+    ];
   }
 
-  public unsubscribeAll() {
-    const supabase = isSupabaseConfigured() ? getSupabase() : null;
-    if (supabase && this.channels.length > 0) {
-      this.channels.forEach((channel) => {
-        supabase.removeChannel(channel);
-      });
-      this.channels = [];
-    }
+  private stopFollowing(): void {
+    this.stops.forEach((stop) => stop());
+    this.stops = [];
+  }
+
+  /** Sign-out: stop following, and close the shared channels nobody listens to any more. */
+  public unsubscribeAll(): void {
+    this.stopFollowing();
+    this.stopBranchWatch?.();
+    this.stopBranchWatch = null;
+    closeIdleTables();
   }
 }
 

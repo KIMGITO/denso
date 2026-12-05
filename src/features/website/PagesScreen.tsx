@@ -2,12 +2,12 @@
 // standard text (kept up to date with delivery areas, minimum order and points) until the shop
 // writes its own. Saved into the draft; Publish shows it.
 import React, { useEffect, useState } from 'react';
-import { BookOpen, RefreshCw, Save, Undo2 } from 'lucide-react';
+import { BookOpen, RefreshCw } from 'lucide-react';
 import PageEditor from '../../components/website/PageEditor';
 import { defaultInfoPageText, INFO_PAGES, InfoPageId } from '../../../website/src/infoPages';
 import type { Storefront } from '../../../website/src/api';
 import { getSupabase } from '../../services/supabaseClient';
-import { cardClass, primaryClass, ScreenHeading, secondaryClass, useLocalPart, useSaveToDraft } from './ui';
+import { cardClass, ScreenHeading, secondaryClass, useLocalPart, useSaveToDraft, SaveActions } from './ui';
 import { useWebsiteDraft } from './useWebsiteDraft';
 
 /** The live storefront, for the standard page text (it names delivery areas, fees and points). */
@@ -48,15 +48,10 @@ export default function PagesScreen() {
     <form onSubmit={submit} className="space-y-4">
       <ScreenHeading
         title="Pages"
-        actions={part.dirty && (
-          <>
-            <button type="button" className={secondaryClass} onClick={part.reset}><Undo2 size={15} /> Undo changes</button>
-            <button type="submit" className={primaryClass} disabled={busy !== null}><Save size={16} /> Save to draft</button>
-          </>
-        )}
       >
         Every page starts with standard text that stays up to date by itself. Write your own where you want to.
       </ScreenHeading>
+      {part.dirty && <SaveActions onUndo={part.reset} disabled={busy !== null} />}
 
       <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
         <nav className={`${cardClass} p-2`} aria-label="Website pages">

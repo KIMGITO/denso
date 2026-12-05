@@ -4,6 +4,7 @@
 // Transfers screen; opening the screen changes nothing, only receiving/sending clears them.
 import { create } from 'zustand';
 import { getSupabase } from '../services/supabaseClient';
+import { listenTable } from '../services/realtimeHub';
 import { toUuid } from '../utils/idUtils';
 import { onBranchChange, useBusinessStore } from './businessStore';
 
@@ -37,12 +38,11 @@ export const useTransferPendingStore = create<State>((set) => {
     if (!businessId) return;
     const id = toUuid(businessId);
     void load(businessId);
-    const channel = getSupabase()
-      .channel(`nav-transfers-${id}-${Math.random().toString(36).slice(2, 8)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'stock_transfers', filter: `from_business_id=eq.${id}` }, () => void load(businessId))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'stock_transfers', filter: `to_business_id=eq.${id}` }, () => void load(businessId))
-      .subscribe();
-    channelCleanup = () => void getSupabase().removeChannel(channel);
+    const stops = [
+      listenTable('stock_transfers', `from_business_id=eq.${id}`, () => void load(businessId)),
+      listenTable('stock_transfers', `to_business_id=eq.${id}`, () => void load(businessId)),
+    ];
+    channelCleanup = () => stops.forEach((stop) => stop());
   };
   return {
     pendingCount: 0,

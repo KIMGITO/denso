@@ -8,6 +8,27 @@ import CountBadge from '../components/shared/CountBadge';
 import { Zap, Boxes, Receipt, Users, Bot, Sun, Moon, HelpCircle, ChevronLeft, ChevronRight, Key, User, Clock, ShoppingCart, Heart, Settings, MessageSquare, Home, Building, Globe, Megaphone, ShoppingBag, BadgePercent, Coins, FlaskConical, Truck, Activity, Mail, Info, Wallet, History, ArrowRightLeft, PieChart, ClipboardList, Send, FileBarChart, CalendarClock } from 'lucide-react';
 import { canOpenScreen, SCREEN_BY_ID, screenOrder, type ScreenId } from '../utils/screens';
 import { GO_TO_KEYS, goToLabel } from '../utils/shortcuts';
+import { groupOf, parseStored, pushRecent } from '../utils/navGroups';
+
+const FOLDED_KEY = 'isms.nav.folded';
+const RECENT_KEY = 'isms.nav.recent';
+
+/** Saved list from this device; storage can be empty, blocked or hold junk. */
+function readSaved(key: string): string[] {
+  try {
+    return parseStored<string[]>(localStorage.getItem(key), []);
+  } catch {
+    return [];
+  }
+}
+
+function writeSaved(key: string, value: string[]): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage blocked: the menu still works, it just forgets next time.
+  }
+}
 import { MONEY_PERMISSIONS, BUYING_PERMISSIONS, FINANCE_PERMISSIONS, PROMPT_PERMISSIONS, TRANSFER_PERMISSIONS, STOCK_REPORT_PERMISSIONS, PROMOTION_PERMISSIONS, MARKETING_PERMISSIONS, REGULAR_ORDER_PERMISSIONS, EMAIL_PERMISSIONS } from './navConfig';
 
 
@@ -36,6 +57,23 @@ export function Sidebar({
 }) {
   const { currentEmployee, activeTab, setActiveTab, showToast } = useAppStore();
   const pending = useNavPendingCounts(currentEmployee?.role, unreadNotificationsCount);
+  // Folded group names and the last few screens, kept on this device only.
+  const [folded, setFolded] = React.useState<string[]>(() => readSaved(FOLDED_KEY));
+  const [recent, setRecent] = React.useState<string[]>(() => readSaved(RECENT_KEY));
+  React.useEffect(() => {
+    // Opening a screen (by any route) unfolds its group and adds it to Recent.
+    const group = groupOf(activeTab as string);
+    setFolded((prev) => (prev.includes(group) ? prev.filter((name) => name !== group) : prev));
+    setRecent((prev) => pushRecent(prev, activeTab as string));
+  }, [activeTab]);
+  React.useEffect(() => writeSaved(FOLDED_KEY, folded), [folded]);
+  React.useEffect(() => writeSaved(RECENT_KEY, recent), [recent]);
+  const toggleGroup = (group: string) =>
+    setFolded((prev) => (prev.includes(group) ? prev.filter((name) => name !== group) : [...prev, group]));
+  const recentScreens = recent
+    .filter((id) => id !== activeTab && currentEmployee && canOpenScreen(currentEmployee.role, id))
+    .map((id) => SCREEN_BY_ID.get(id as ScreenId))
+    .filter((screen): screen is NonNullable<typeof screen> => Boolean(screen));
   return (
     <>
       {/* SIDEBAR NAVIGATION FOR LARGE SCREENS & TABLETS */}
@@ -233,6 +271,23 @@ export function Sidebar({
 
         {/* Navigation items (Sidebar) */}
         <nav className="flex-1 p-2.5 flex flex-col gap-1 overflow-y-auto">
+          {!isSidebarCollapsed && recentScreens.length > 0 && (
+            <div className="px-1 pb-2 mb-1 border-b border-app-border/60">
+              <div className="px-2 pb-1 text-[10px] font-bold text-app-text-muted">Recent</div>
+              <div className="flex flex-wrap gap-1.5 px-1">
+                {recentScreens.map((screen) => (
+                  <button
+                    key={screen.id}
+                    type="button"
+                    onClick={() => setActiveTab(screen.id as any)}
+                    className="rounded-full border border-app-border bg-app-bg px-2.5 py-1 text-[11px] font-semibold text-app-text-muted hover:text-app-text hover:border-amber-500/40 cursor-pointer"
+                  >
+                    {screen.title}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {[
             {
               id: 'home',
@@ -423,8 +478,19 @@ export function Sidebar({
                 {startsGroup && group && (
                   isSidebarCollapsed
                     ? index > 0 && <div className="my-1 mx-2 border-t border-app-border/60" aria-hidden="true" />
-                    : <div className={`px-3 pb-1 text-[10px] font-bold text-app-text-muted ${index > 0 ? 'pt-3' : ''}`}>{group}</div>
+                    : (
+                      <button
+                        type="button"
+                        onClick={() => toggleGroup(group)}
+                        aria-expanded={!folded.includes(group)}
+                        className={`w-full flex items-center justify-between px-3 pb-1 text-[10px] font-bold text-app-text-muted hover:text-app-text cursor-pointer ${index > 0 ? 'pt-3' : ''}`}
+                      >
+                        <span>{group}</span>
+                        <ChevronRight size={12} className={`transition-transform ${folded.includes(group) ? '' : 'rotate-90'}`} aria-hidden="true" />
+                      </button>
+                    )
                 )}
+                {!(group && !isSidebarCollapsed && folded.includes(group)) && (
                 <button
                   id={`sidebar-tab-${tab.id}`}
                   onClick={() => setActiveTab(tab.id as any)}
@@ -494,6 +560,7 @@ export function Sidebar({
                     <div className="absolute left-0 top-3 bottom-3 w-1 bg-amber-500 rounded-r" />
                   )}
                 </button>
+                )}
                 </React.Fragment>
               );
             })}

@@ -22,7 +22,9 @@ interface BusinessState {
     contactEmail?: string,
     contactPhone?: string,
     timezone?: string,
-    defaultPaymentMethods?: string[]
+    defaultPaymentMethods?: string[],
+    /** The company the branch joins (the open branch's company); the database checks it is theirs. */
+    tenantId?: string
   ) => Promise<Business | null>;
   updateBusiness: (
     id: string,
@@ -169,7 +171,7 @@ export const useBusinessStore = create<BusinessState>((set, get) => {
 
     addBusiness: async (
       name, description, address, logoUrl, businessType, country, currency,
-      coverImageUrl, contactEmail, contactPhone, timezone, defaultPaymentMethods
+      coverImageUrl, contactEmail, contactPhone, timezone, defaultPaymentMethods, tenantId
     ) => {
       // How many branches the company may have is the plan's limit, checked by the database
       // (fn_check_branch_limit); its message says what the plan allows.
@@ -184,7 +186,8 @@ export const useBusinessStore = create<BusinessState>((set, get) => {
           p_currency: currency || "Ksh",
           p_logo_url: logoUrl || "",
           p_description: description || `${name} branch`,
-          p_address: address || ""
+          p_address: address || "",
+          ...(tenantId ? { p_tenant_id: tenantId } : {}),
         });
 
         if (rpcErr) throw rpcErr;
@@ -239,8 +242,8 @@ export const useBusinessStore = create<BusinessState>((set, get) => {
         }
 
         useNotificationStore.getState().showToast(
-          "Business created",
-          `${name} is ready.`,
+          "Branch created",
+          `${get().businesses.find((b) => b.id === newBizId)?.name ?? name} is ready.`,
           undefined,
           "success"
         );
@@ -313,8 +316,10 @@ export const useBusinessStore = create<BusinessState>((set, get) => {
           tax_percentage: next.taxPercentage,
         };
 
-        const { error } = await supabase.from("businesses").update(payload).eq("id", id);
+        // The database sets the shown name (company + place, or the branch's own name).
+        const { data: saved, error } = await supabase.from("businesses").update(payload).eq("id", id).select("name").maybeSingle();
         if (error) throw error;
+        if (saved?.name) next.name = saved.name;
 
         const updated = get().businesses.map((b) => (b.id === id ? { ...b, ...next } : b));
         localStorage.setItem(localBusinessesKey, JSON.stringify(updated));

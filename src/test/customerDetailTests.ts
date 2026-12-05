@@ -5,6 +5,7 @@ import { buildTimeline, filterTimeline } from "../features/customers/customerTim
 import { messageTemplates } from "../features/customers/sheets/messageTemplates";
 import { NO_EMAIL_PLACEHOLDER } from "../services/customerMerge";
 import type { Customer, CustomerLedgerEntry, DebtPayment, Transaction } from "../types";
+import { readFileSync, readdirSync } from "node:fs";
 
 type Run = (name: string, fn: () => void) => void;
 const eq = (got: unknown, want: unknown, what: string) => {
@@ -99,6 +100,17 @@ export function runCustomerDetailTests(runTest: Run) {
     const reminder = messageTemplates(cust({ debtBalance: SALE_TOTAL }), "Kay Kays", false, "")[0].text;
     eq(reminder.includes("KSh 500.00"), true, "reminder has the 2-decimal amount");
     eq(labels(cust({ walletBalance: TOPUP }), true), ["Thank you", "Points", "Wallet"], "points on and a wallet");
+  });
+
+  runTest("Customer page: screens use shared boxes, 2-decimal money and no text under 12px", () => {
+    const dir = "src/features/customers";
+    const files = [
+      "src/features/CustomersView.tsx",
+      ...readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".tsx")).map((f) => `${dir}/${f}`),
+    ];
+    const banned = ["<select", "<input", "<textarea", "toLocaleString(", "toFixed(", "text-[10px]", "text-[11px]"];
+    const found = files.flatMap((f) => banned.filter((b) => readFileSync(f, "utf8").includes(b)).map((b) => `${f}: ${b}`));
+    eq(found, [], "rule breaks");
   });
 
   runTest("Customer page: filterTimeline by kind and by date range", () => {

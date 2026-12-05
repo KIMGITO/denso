@@ -164,6 +164,71 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
   );
 });
 
+/** Lines a TextArea shows before anything is typed. */
+const TEXTAREA_ROWS = 3;
+/** Tallest a TextArea grows (about 12 lines) before it scrolls instead. */
+const TEXTAREA_MAX_PX = 320;
+/** The top and bottom border, which scrollHeight leaves out. */
+const TEXTAREA_BORDER_PX = 2;
+
+/** Points a forwarded ref at the element, whichever kind of ref the caller passed. */
+function setRef<T>(ref: React.ForwardedRef<T>, el: T | null) {
+  if (typeof ref === 'function') ref(el);
+  else if (ref) Object.assign(ref, { current: el });
+}
+
+export interface TextAreaProps extends Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'size'> {
+  size?: Size;
+  invalid?: boolean;
+  /** Shows "12 of 200" under the box when maxLength is set. */
+  showCount?: boolean;
+}
+
+/**
+ * The app's multi-line text box: the same border, background and focus ring as TextInput, and
+ * it grows with what is typed (up to about 12 lines, then it scrolls). Use it for descriptions,
+ * notes and "what went wrong" answers, never a bare <textarea>.
+ */
+export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function TextArea(
+  { size = 'md', invalid, showCount, className = '', rows = TEXTAREA_ROWS, disabled, value, maxLength, onChange, ...rest },
+  ref,
+) {
+  const own = useRef<HTMLTextAreaElement | null>(null);
+  const grow = () => {
+    const el = own.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight + TEXTAREA_BORDER_PX, TEXTAREA_MAX_PX)}px`;
+  };
+  useEffect(grow, [value]);
+  const length = typeof value === 'string' ? value.length : 0;
+  return (
+    <span className={`block min-w-0 ${ownWidth(className) ? 'shrink-0' : 'w-full'} ${className}`}>
+      <textarea
+        ref={(el) => {
+          own.current = el;
+          setRef(ref, el);
+        }}
+        rows={rows}
+        disabled={disabled}
+        value={value}
+        maxLength={maxLength}
+        aria-invalid={invalid || undefined}
+        onChange={onChange}
+        className={`block w-full min-w-0 resize-y rounded-xl border bg-app-bg text-sm text-app-text placeholder:text-app-text-muted/70 outline-none transition-colors focus:ring-1 ${
+          invalid ? 'border-red-500 focus:ring-red-500' : 'border-app-border focus:ring-amber-500 focus:border-amber-500/60'
+        } ${size === 'sm' ? 'px-2.5 py-1.5' : 'px-3 py-2.5'} ${disabled ? 'opacity-60' : ''}`}
+        {...rest}
+      />
+      {showCount && maxLength != null && (
+        <span className={`mt-1 block text-right text-[11px] tabular-nums ${length >= maxLength ? 'text-amber-600' : 'text-app-text-muted'}`}>
+          {length} of {maxLength}
+        </span>
+      )}
+    </span>
+  );
+});
+
 /** A search box with a clear button. */
 export function SearchInput({ value, onChange, placeholder = 'Search', className = '', size = 'md', autoFocus }: {
   value: string;

@@ -41,7 +41,7 @@ insert into business_memberships (business_id, user_id, role, status) select '$B
 update businesses set website_slug='mainshop' where id='$B1'; update businesses set website_slug='othershop' where id='$B3';
 insert into auth.sessions (id, user_id) values ('5e550000-0000-0000-0000-000000000000', '${UID_OF[owner]}'), ('5e550000-0000-0000-0000-000000000002', '${UID_OF[cash]}') on conflict do nothing;
 insert into customer_accounts (id, business_id, name, phone) values ('${UID_OF[shopper]}', '$B1', 'Shopper', '0711999999') on conflict do nothing;
-delete from marketing_conversions; delete from online_orders where order_number in (9001, 9002); delete from marketing_campaigns; delete from website_media; delete from marketing_placements; delete from marketing_ad_seen;
+delete from marketing_conversions; delete from online_orders where order_number in ('9001', '9002'); delete from marketing_campaigns; delete from website_media; delete from marketing_placements; delete from marketing_ad_seen;
 delete from storage.objects where bucket_id='website-media'; delete from storage.objects where name like '%/direct.webp';" >/dev/null
 
 echo "--- the migration runs twice"

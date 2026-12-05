@@ -37,7 +37,9 @@ import type { MoneyMethod } from "../types";
 import { Switch } from '../components/shared/Switch';
 import { appDialog } from '../components/AppDialog';
 import { useKraStatus } from '../services/kra/kraService';
-import { NumberInput } from '../components/shared/Input';
+import { NumberInput, TextInput, Field } from '../components/shared/Input';
+import CompanyNameCard from './business/CompanyNameCard';
+import { useBranchNaming, branchNamePreview } from './business/useBranchNaming';
 import { formatCurrency } from '../utils/helpers';
 
 // Shown only until the business's own list has loaded.
@@ -86,6 +88,14 @@ export default function BusinessManagementView({ section = "business" }: { secti
   } = useAppStore();
 
   const activeBiz = businesses.find(b => b.id === activeBusinessId);
+  // Branch names are company + place (the database builds them); naming has the parts.
+  const { naming, reload: reloadNaming } = useBranchNaming(activeBusinessId);
+  const [place, setPlace] = useState("");
+  useEffect(() => {
+    if (naming) setPlace(naming.place_label || "");
+  }, [naming]);
+  /** The name sent on save: company + place, or the branch's own name while it has the add-on. */
+  const nameToSave = () => (naming && !naming.own_name_active ? branchNamePreview(naming.company_name, place) : name.trim());
   // VAT can only be charged once KRA eTIMS is connected (the receipts must be signed)
   const { status: kraStatus } = useKraStatus(activeBusinessId);
   const kraConnected = kraStatus?.connected === true;
@@ -362,7 +372,9 @@ export default function BusinessManagementView({ section = "business" }: { secti
   const validateForm = (): boolean => {
     const errs: { [key: string]: string } = {};
 
-    if (!name.trim()) {
+    if (naming && !naming.own_name_active) {
+      if (!naming.is_main && !place.trim()) errs.name = "Type the branch's place, e.g. Westlands.";
+    } else if (!name.trim()) {
       errs.name = "Business name is required.";
     }
 
@@ -405,7 +417,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
       
       await updateBusiness(
         activeBusinessId,
-        name.trim(),
+        nameToSave(),
         description.trim(),
         address.trim(),
         logoUrl.trim(),
@@ -422,6 +434,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
       );
 
       showToast("Saved", "Your business details are updated.", undefined, "success");
+      void reloadNaming();
     } catch (err: any) {
       console.error("Failed to update business configuration:", err);
       showToast("Update failed", toUserMessage(err, "Could not save business details."), undefined, "error");
@@ -469,7 +482,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
     e.preventDefault();
 
     if (!newBizName.trim()) {
-      showToast("Name needed", "Type the branch or business name.", undefined, "error");
+      showToast("Place needed", "Type the branch's place, e.g. Westlands.", undefined, "error");
       return;
     }
 
@@ -483,7 +496,9 @@ export default function BusinessManagementView({ section = "business" }: { secti
         newBizLogo.trim(),
         finalBizType,
         newBizCountry,
-        newBizCurrency.trim()
+        newBizCurrency.trim(),
+        undefined, undefined, undefined, undefined, undefined,
+        naming?.tenant_id
       );
 
       if (created) {
@@ -533,6 +548,10 @@ export default function BusinessManagementView({ section = "business" }: { secti
       {!isMoney && <PlanUsageCard />}
 
       {/* The Owner lets platform support into this branch for a while */}
+      {!isMoney && activeBusinessId && naming && (
+        <CompanyNameCard businessId={activeBusinessId} naming={naming} onChanged={() => void reloadNaming()} />
+      )}
+
       {!isMoney && isOwner && activeBusinessId && (
         <SupportAccessCard businessId={activeBusinessId} />
       )}
@@ -739,19 +758,21 @@ export default function BusinessManagementView({ section = "business" }: { secti
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Name */}
-                <div className="flex flex-col gap-1">
-                  <label className="text-[10px] text-app-text-muted font-bold">
-                    Branch / Business Name *
-                  </label>
-                  <input
-                    type="text"
+                <Field
+                  label="Place *"
+                  hint={naming && newBizName.trim()
+                    ? `Branch name: ${branchNamePreview(naming.company_name, newBizName)}`
+                    : "Branches are named company + place."}
+                >
+                  <TextInput
                     required
-                    placeholder="e.g. Town Centre branch"
+                    prefix={naming?.company_name}
+                    placeholder="e.g. Westlands"
                     value={newBizName}
                     onChange={(e) => setNewBizName(e.target.value)}
-                    className="bg-app-bg text-app-text border border-app-border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500 font-bold"
+                    maxLength={60}
                   />
-                </div>
+                </Field>
 
                 {/* Type of business */}
                 <div className="flex flex-col gap-1">
@@ -920,27 +941,40 @@ export default function BusinessManagementView({ section = "business" }: { secti
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {/* Business Name */}
-                        <div className="flex flex-col gap-1">
-                          <label className="text-[10px] text-app-text-muted font-bold">
-                            Business / Branch Name *
-                          </label>
-                          <input
-                            type="text"
-                            placeholder="e.g. Westlands branch"
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            className={`bg-app-bg text-app-text border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500 font-bold ${
-                              errors.name
-                                ? 'border-red-500'
-                                : 'border-app-border'
-                            }`}
-                          />
-                          {errors.name && (
-                            <span className="text-[11px] text-red-500 font-medium">
-                              {errors.name}
-                            </span>
-                          )}
-                        </div>
+                        {naming && !naming.own_name_active ? (
+                          <Field
+                            label={naming.is_main ? "Place (optional for the main branch)" : "Place *"}
+                            error={errors.name}
+                            hint={naming.addon_allowed && !naming.is_main
+                              ? "A different name for this branch needs the Own branch name add-on (Add modules below)."
+                              : `Shown as ${branchNamePreview(naming.company_name, place)}.`}
+                          >
+                            <TextInput
+                              prefix={naming.company_name}
+                              placeholder={naming.is_main ? "" : "e.g. Westlands"}
+                              value={place}
+                              onChange={(e) => setPlace(e.target.value)}
+                              invalid={!!errors.name}
+                              maxLength={60}
+                            />
+                          </Field>
+                        ) : (
+                          <Field
+                            label="Branch name *"
+                            error={errors.name}
+                            hint={naming?.own_name_until
+                              ? `Own branch name add-on, paid until ${new Date(naming.own_name_until).toLocaleDateString()}. Type ${branchNamePreview(naming.company_name, naming.place_label)} to use the plain name.`
+                              : undefined}
+                          >
+                            <TextInput
+                              placeholder="e.g. Westlands branch"
+                              value={name}
+                              onChange={(e) => setName(e.target.value)}
+                              invalid={!!errors.name}
+                              maxLength={80}
+                            />
+                          </Field>
+                        )}
 
                         {/* Business Type */}
                         <div className="flex flex-col gap-1">

@@ -2,11 +2,11 @@
 // industry (engine/navigation.ts defaultMenu). Links go to a page of the website or to a secure
 // web address; the database refuses anything else (fn_valid_link).
 import React, { useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Plus, RotateCcw, Save, Trash2, Undo2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import SearchableDropdown from '../../components/SearchableDropdown';
 import { defaultMenu, MENU_LIMITS, MENU_PAGES, MenuLink, safeMenuHref } from '../../../website/src/engine/navigation';
 import { toPublicBrand } from '../../services/websiteBrand';
-import { cardClass, inputClass, labelClass, primaryClass, ScreenHeading, secondaryClass, iconButtonClass, useLocalPart, useSaveToDraft } from './ui';
+import { cardClass, inputClass, labelClass, ScreenHeading, secondaryClass, iconButtonClass, useLocalPart, useSaveToDraft, SaveActions } from './ui';
 import { useWebsiteDraft } from './useWebsiteDraft';
 
 const OWN = 'own';
@@ -88,17 +88,12 @@ export default function MenuScreen() {
     <form onSubmit={submit} className="space-y-4">
       <ScreenHeading
         title="Menu"
-        actions={part.dirty && (
-          <>
-            <button type="button" className={secondaryClass} onClick={part.reset}><Undo2 size={15} /> Undo changes</button>
-            <button type="submit" className={primaryClass} disabled={busy !== null || problem}><Save size={16} /> Save to draft</button>
-          </>
-        )}
       >
         {following
           ? 'The links across the top of your website, as suggested for your industry. Offers shows only while a product has an offer price.'
           : `Your own menu, up to ${MENU_LIMITS.links} links. On phones the same links show as buttons on the home page.`}
       </ScreenHeading>
+      {part.dirty && <SaveActions onUndo={part.reset} disabled={busy !== null || problem} />}
 
       <ol className="space-y-2">
         {links.map((link, index) => (

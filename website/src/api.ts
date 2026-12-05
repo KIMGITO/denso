@@ -256,7 +256,7 @@ export type OrderStatus =
 
 export interface Order {
   id: string;
-  order_number: number;
+  order_number: string;
   status: OrderStatus;
   fulfilment: 'delivery' | 'pickup';
   delivery_address: string | null;

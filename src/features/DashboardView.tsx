@@ -200,7 +200,7 @@ export default function DashboardView() {
       });
 
     // Real-time subscription
-    const channel = SupabaseService.subscribeToSchedules(
+    const stopSchedules = SupabaseService.subscribeToSchedules(
       activeBusinessId,
       // INSERT
       (row) =>
@@ -217,9 +217,7 @@ export default function DashboardView() {
       (id) => setSchedules((prev) => prev.filter((s) => s.id !== id)),
     );
 
-    return () => {
-      channel.unsubscribe();
-    };
+    return stopSchedules;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeBusinessId]);
 
