@@ -2,6 +2,8 @@
 // shared layout, trial link, home, plans, directory, sitemap.
 import { platformPage, trialHref, trialLabel } from "../../website/worker/platformLayout";
 import type { PublicPlans } from "../../website/worker/platformLayout";
+import { homePageHtml } from "../../website/worker/homePage";
+import { plansPageHtml } from "../../website/worker/plansPage";
 
 type Run = (name: string, fn: () => void) => void;
 const eq = (got: unknown, want: unknown, what: string) => {
@@ -36,5 +38,32 @@ export function runPlatformPagesTests(runTest: Run) {
     const evil = platformPage({ title: 'a<b>"c', description: 'd"<x>', path: "/", siteUrl: "https://denso.test", site: { ...SITE, name: 'a<b>"c' }, plans: { ...PLANS, platform_name: 'a<b>"c' }, body: "" });
     ok(!evil.includes("a<b>") && !evil.includes("<x>"), "names and descriptions are escaped everywhere");
     ok(!evil.includes('a<b>"c'), "no raw name in the page");
+  });
+
+  runTest("Platform home page: trial first, tiles, steps, questions", () => {
+    const html = homePageHtml(PLANS, "https://denso.test", SITE);
+    ok(html.includes('<link rel="canonical" href="https://denso.test/">'), "home canonical");
+    ok(html.includes("14 days free") && html.includes("Start free trial"), "the trial is the first thing offered");
+    eq((html.match(/class="tile[ "]/g) ?? []).length, 6, "six tiles");
+    eq((html.match(/class="step[ "]/g) ?? []).length, 3, "three steps");
+    ok((html.match(/<details/g) ?? []).length >= 6, "questions are on the page as plain text");
+    ok(html.includes('"@type":"FAQPage"'), "the questions are also structured data");
+    ok(html.includes('href="/plans"') && html.includes("Starter") && html.includes("Pro Plus"), "plans preview links to /plans");
+    const none = homePageHtml({ ...PLANS, trial_enabled: false, app_url: null }, "https://denso.test", SITE);
+    ok(!none.includes("Start free trial") && !none.includes("?plan="), "no trial and no app address: no trial button and no broken link");
+    ok(none.includes("Choose a plan"), "the button says Choose a plan");
+  });
+
+  runTest("Platform plans page: own address, yearly switch, comparison table", () => {
+    const monthly = plansPageHtml(PLANS, "monthly", "https://denso.test", SITE);
+    ok(monthly.includes('<link rel="canonical" href="https://denso.test/plans">'), "plans canonical is /plans");
+    ok(monthly.includes("a month") && !monthly.includes("a year"), "monthly prices");
+    ok(monthly.includes("<table") && monthly.includes("Branches"), "comparison table");
+    const yearly = plansPageHtml(PLANS, "annual", "https://denso.test", SITE);
+    ok(yearly.includes("a year") && yearly.includes("cycle=annual"), "yearly prices and the switch");
+    const none = plansPageHtml({ ...PLANS, app_url: null }, "monthly", "https://denso.test", SITE);
+    ok(!none.includes("?plan=") && none.includes("Sign-up opens soon"), "no app address: no sign-up links");
+    const odd = plansPageHtml({ ...PLANS, plans: [{ ...PLANS.plans[0], name: 'S<i>"x' }] }, "monthly", "https://denso.test", SITE);
+    ok(!odd.includes("S<i>"), "plan names are escaped");
   });
 }

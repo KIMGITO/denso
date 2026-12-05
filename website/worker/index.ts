@@ -16,6 +16,7 @@ import type { LandingCampaign } from '../src/seo';
 import { escapeHtml, publicPaths, renderRoute, robotsTxt, ShopTag, sitemapFile, sitemapXml } from '../src/render';
 import { cleanHost, HostAnswer, isAppHost, isFilePath, isSingleShopHost, needsHttps, redirectTo, rpcCacheKey, sitemapName } from './hosts';
 import { PlatformSite, plansPageHtml, PublicPlans } from './plansPage';
+import { homePageHtml } from './homePage';
 import { directoryPageHtml, DirectoryShop } from './directoryPage';
 import { isLegalSlug, LEGAL_PAGES } from '../src/legalPages';
 
@@ -100,7 +101,7 @@ async function platformPage(url: URL, env: Env, ctx: Ctx): Promise<Response> {
     return withHeaders(new Response(`User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } }));
   }
   if (url.pathname === '/sitemap.xml') {
-    const paths = ['/', ...(site?.directory ? ['/shops'] : []), ...LEGAL_PAGES.map((p) => `/${p.slug}`)];
+    const paths = ['/', '/plans', ...(site?.directory ? ['/shops'] : []), ...LEGAL_PAGES.map((p) => `/${p.slug}`)];
     return withHeaders(new Response(sitemapXml(siteUrl, paths), { headers: { 'Content-Type': 'application/xml; charset=utf-8' } }));
   }
   if (url.pathname === '/shops' && site?.directory) {
@@ -114,7 +115,8 @@ async function platformPage(url: URL, env: Env, ctx: Ctx): Promise<Response> {
   // https://regex101.com/?regex=%5E%5C%2F%2B%7C%5C%2F%2B%24&testString=%2Fterms%2F
   const legal = url.pathname.replace(/^\/+|\/+$/g, '');
   if (isLegalSlug(legal)) return legalPage(url, env, legal);
-  if (url.pathname !== '/' && url.pathname !== '/plans' && url.pathname !== '/pricing') {
+  if (url.pathname === '/pricing') return Response.redirect(`${siteUrl}/plans${url.search}`, 301);
+  if (url.pathname !== '/' && url.pathname !== '/plans') {
     return plainPage('Nothing here', 'This page does not exist.', 404);
   }
   let data: PublicPlans | null;
@@ -125,8 +127,9 @@ async function platformPage(url: URL, env: Env, ctx: Ctx): Promise<Response> {
   }
   if (!data) return plainPage('Coming soon', 'This page is being set up.', 200);
   const cycle = url.searchParams.get('cycle') === 'annual' ? 'annual' : 'monthly';
+  const html = url.pathname === '/' ? homePageHtml(data, siteUrl, site) : plansPageHtml(data, cycle, siteUrl, site);
   return withHeaders(
-    new Response(plansPageHtml(data, cycle, siteUrl, site), {
+    new Response(html, {
       headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=60' },
     }),
   );
