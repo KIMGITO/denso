@@ -12,4 +12,6 @@ regexes = [
   # Safaricom's public Daraja sandbox passkey (shortcode 174379), printed in Safaricom's own
   # docs. It was in daraja_test.ts in de228c9 before the test switched to a made-up one.
   '''\bbfb279f9aa9bdbcf158e97dd71a467cd2e0c893059b10f78e6b72ada1ed2c919\b''',
+  # A made-up 0123456789abcdef pattern used as a test value for the IndexNow key file test.
+  '''\b0123456789abcdef0123456789abcdef\b''',
 ]
