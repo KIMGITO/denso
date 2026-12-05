@@ -47,7 +47,7 @@ has "too short is refused" "$(as owner "update businesses set website_slug='ab' 
 ok "a branch takes its first name (not a change)" "$(as owner "update businesses set website_slug='second' where id='$B2'")"
 eq "a first name leaves two changes" "$(as owner "select website_address_info('$B2')->>'changes_left'")" "2"
 ok "first change" "$(as owner "update businesses set website_slug='second-shop' where id='$B2'")"
-eq "the old name sends visitors on" "$(anon "select resolve_website_host('second.shops.test')->>'host'")" "second-shop.shops.test"
+eq "a branch's old name sends visitors to the company site" "$(anon "select resolve_website_host('second.shops.test')->>'host'")" "mainshop.shops.test"
 eq "the old name redirects" "$(kind 'second.shops.test')" "redirect"
 has "another shop can't take a name in its 90 days" "$(as owner "update businesses set website_slug='second' where id='$B1'")" "used that website name recently"
 ok "second change" "$(as owner "update businesses set website_slug='branch-two' where id='$B2'")"
@@ -65,7 +65,7 @@ has "an address must be one" "$(as owner "select website_domain_start('$B1','not
 has "the platform's own domain is refused" "$(as owner "select website_domain_start('$B1','x.shops.test')")" "belongs to the platform"
 R=$(as owner "select website_domain_start('$B1','HTTPS://Shop.Example.co.ke/home')")
 has "the owner adds an address (cleaned)" "$R" '"hostname": "shop.example.co.ke"'
-has "another shop can't use it" "$(as owner "select website_domain_start('$B2','shop.example.co.ke')")" "already in use"
+has "a branch can't hold an address (only the main branch does)" "$(as owner "select website_domain_start('$B2','shop.example.co.ke')")" "Only the main branch"
 eq "a pending address isn't served" "$(kind 'shop.example.co.ke')" "none"
 sql "update website_domains set status='active', cf_hostname_id='cf1' where business_id='$B1'" >/dev/null
 eq "an active address serves the shop" "$(anon "select resolve_website_host('shop.example.co.ke')->>'slug'")" "mainshop"
@@ -79,7 +79,7 @@ as admin "select platform_change_plan('$T','pro','manual'); select platform_set_
 eq "Pro without the Online store: closed" "$(kind 'mainshop.shops.test')" "closed"
 eq "and the own domain stops too" "$(kind 'shop.example.co.ke')" "closed"
 eq "the storefront is empty" "$(anon "select get_public_storefront('mainshop') is null")" "t"
-has "Pro can't add an own address without the add-on" "$(as owner "select website_domain_start('$B2','two.example.co.ke')")" "does not include your own web address"
+has "Pro can't add an own address without the add-on" "$(as owner "select website_domain_start('$B1','two.example.co.ke')")" "does not include your own web address"
 has "no order reaches a closed shop" "$(sql "insert into online_orders (order_number, business_id, customer_name, customer_phone, fulfilment, subtotal, total) values (999001, '$B1', 'A', '0700', 'pickup', 1, 1)")" "not taking online orders"
 as admin "select platform_set_addons('$T', array['online_store'])" >/dev/null
 R=$(anon "select resolve_website_host('mainshop.shops.test')")
