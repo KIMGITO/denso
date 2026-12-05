@@ -19,7 +19,7 @@ export interface WebsiteDocument {
   home: HomeSection[] | null;
   heroSlides: HeroSlide[];
   adCards: AdCard[];
-  /** Shape of the banner, advert cards and footer (20261231002); null = the site's starting look. */
+  /** Shape of the banner, advert cards and footer (20261231005); null = the site's starting look. */
   look: SiteLook | null;
   pages: Record<string, string>;
   /** Header menu; null = the menu for the shop's industry. */

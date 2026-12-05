@@ -150,7 +150,7 @@
 ### Task 3: Database: store, check and serve the look
 
 **Files:**
-- Create: `supabase/migrations/20261231002_website_looks.sql`
+- Create: `supabase/migrations/20261231005_website_looks.sql`
 - Create: `supabase/tests/website/site_look_test.sh` (pattern: `supabase/tests/website/drafts_test.sh`)
 
 **Interfaces:**

@@ -1,3 +1,4 @@
+-- destructive-ok: the old number moves to order_seq, and a new text column keeps the name order_number, so older apps still read order_number (they now get the code).
 -- Website orders get a 5-character code (letters and digits mixed, e.g. K7M2Q) instead of
 -- 1, 2, 3. The old running number stays as order_seq (internal only). The new text column
 -- keeps the name order_number, so every message, email, receipt and search that already

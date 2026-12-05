@@ -1,5 +1,5 @@
 #!/bin/bash
-# Website looks (20261231002): the look part, its checks, the new slide and card choices, the
+# Website looks (20261231005): the look part, its checks, the new slide and card choices, the
 # starting-style seed, and that nothing a visitor sees changes before Publish.
 #   C=supabase_db_isms-seedtest bash supabase/tests/promotions/rebuild.sh
 #   C=supabase_db_isms-seedtest bash supabase/tests/website/site_look_test.sh
@@ -20,7 +20,7 @@ delete from website_drafts where business_id in ('$B1','$B2'); delete from websi
 update website_settings set look=null, home=null, hero_slides='[]', ad_cards='[]' where business_id in ('$B1','$B2');" >/dev/null
 
 echo "--- the migration runs twice"
-out=$(docker exec -i $C psql -U postgres -q -d $DB -v ON_ERROR_STOP=1 -1 < "$M/20261231002_website_looks.sql" 2>&1 | grep ERROR || true)
+out=$(docker exec -i $C psql -U postgres -q -d $DB -v ON_ERROR_STOP=1 -1 < "$M/20261231005_website_looks.sql" 2>&1 | grep ERROR || true)
 eq "migration is repeatable" "$out" ""
 
 echo "--- saving a look"

@@ -1,7 +1,7 @@
 // Website > Content > Footer: the layout, colours, link columns and contact lines of the website
 // footer (website/src/siteLook.ts). The bottom line (copyright, Terms, Privacy, version, Powered by)
 // is fixed on every site and is not editable here. Saved into the draft; the database checks it again
-// (fn_valid_site_look, 20261231002).
+// (fn_valid_site_look, 20261231005).
 import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, Save, Trash2 } from 'lucide-react';
 import { Segmented } from '../shared/Choice';

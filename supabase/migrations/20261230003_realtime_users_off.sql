@@ -1,3 +1,4 @@
+-- destructive-ok: only removes the users table from the Realtime publication; the table stays and nothing in any app version listens to it.
 -- Stop sending users-table changes to Realtime (2026-12-05).
 --
 -- Nothing in the app or website follows public.users live (every Realtime listener is in
