@@ -318,7 +318,9 @@ export default function AdCardsEditor({ saved, industry, onSave, look, onLook }:
   const [problem, setProblem] = useState('');
   const [style, setStyle] = useState<CardLook>(look.cards);
   const [savingLook, setSavingLook] = useState(false);
-  useEffect(() => setStyle(look.cards), [look.cards]);
+  const savedStyle = JSON.stringify(look.cards);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => setStyle(look.cards), [savedStyle]);
   const pictures = useOwnProductPictures();
   // Edits in progress are kept when the product photos arrive.
   const touched = useRef(false);

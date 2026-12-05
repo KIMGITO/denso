@@ -61,7 +61,7 @@ export const ORIGINAL_LOOK: SiteLook = {
   // Today's banner has no markers, so the original look has none either.
   banner: { arrows: 'round', markers: 'none', markerPlace: 'under', corners: 'rounded', motion: 'slide', jump: 'notch', width: 'inset' },
   cards: { height: 'standard', corners: 'rounded', button: 'pill' },
-  footer: { layout: 'columns', background: 'dark', columns: BUILT_IN_COLUMNS.map((c) => ({ ...c })), contact: { ...ALL_ON }, social: true },
+  footer: { layout: 'columns', background: 'dark', columns: BUILT_IN_COLUMNS.map((c) => ({ ...c })), contact: { ...ALL_ON }, social: false },
 };
 
 const mk = (
@@ -70,7 +70,7 @@ const mk = (
 ): SiteLook => ({
   banner: { ...ORIGINAL_LOOK.banner, ...banner },
   cards: { ...ORIGINAL_LOOK.cards, ...cards },
-  footer: { ...ORIGINAL_LOOK.footer, columns: BUILT_IN_COLUMNS.map((c) => ({ ...c })), contact: { ...ALL_ON }, ...footer },
+  footer: { ...ORIGINAL_LOOK.footer, columns: BUILT_IN_COLUMNS.map((c) => ({ ...c })), contact: { ...ALL_ON }, social: true, ...footer },
 });
 
 /** Hand-picked whole looks that go well together. Not every combination: only these. */

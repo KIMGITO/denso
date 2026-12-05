@@ -737,7 +737,9 @@ export default function HeroSlidesEditor({ saved, industry, onSave, look, onLook
   const [problem, setProblem] = useState('');
   const [banner, setBanner] = useState<BannerLook>(look.banner);
   const [savingLook, setSavingLook] = useState(false);
-  useEffect(() => setBanner(look.banner), [look.banner]);
+  const savedBanner = JSON.stringify(look.banner);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => setBanner(look.banner), [savedBanner]);
   // The built-in slides carry this shop's own product photos, as the website shows them.
   const pictures = useOwnProductPictures();
   const builtIn = useCallback(

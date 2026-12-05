@@ -82,7 +82,9 @@ function FooterPreview({ f }: { f: FooterLook }) {
 export default function FooterEditor({ look, onSave }: { look: SiteLook; onSave: (next: SiteLook) => Promise<boolean> }) {
   const [footer, setFooter] = useState<FooterLook>(look.footer);
   const [saving, setSaving] = useState(false);
-  useEffect(() => setFooter(look.footer), [look.footer]);
+  const savedFooter = JSON.stringify(look.footer);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => setFooter(look.footer), [savedFooter]);
   const dirty = JSON.stringify(footer) !== JSON.stringify(look.footer);
   const problem = footerProblem(footer);
   const set = (patch: Partial<FooterLook>) => setFooter((f) => ({ ...f, ...patch }));
@@ -105,7 +107,8 @@ export default function FooterEditor({ look, onSave }: { look: SiteLook; onSave:
   const save = async () => {
     if (problem) return;
     setSaving(true);
-    try { await onSave({ ...look, footer }); } finally { setSaving(false); }
+    const tidy: FooterLook = { ...footer, columns: footer.columns.map((c) => (c.links ? { ...c, links: c.links.map((l) => ({ label: l.label.trim(), href: l.href.trim() })) } : c)) };
+    try { await onSave({ ...look, footer: tidy }); } finally { setSaving(false); }
   };
   const o = LOOK_OPTIONS.footer;
 
