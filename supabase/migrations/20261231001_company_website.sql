@@ -477,3 +477,29 @@ AS $$
     LEFT JOIN public.loyalty_settings s ON s.business_id = c.business_id
     WHERE a.id = auth.uid();
 $$;
+
+-- ============================================================================================
+-- A saved delivery area always belongs to the branch the row is for.
+-- ============================================================================================
+CREATE OR REPLACE FUNCTION public.fn_account_zone_branch() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+    IF NEW.delivery_zone_id IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM public.delivery_zones z WHERE z.id = NEW.delivery_zone_id AND z.business_id = NEW.business_id) THEN
+        NEW.delivery_zone_id := NULL;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.fn_account_zone_branch() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS trg_account_zone_branch ON public.customer_accounts;
+CREATE TRIGGER trg_account_zone_branch BEFORE INSERT OR UPDATE OF delivery_zone_id, business_id ON public.customer_accounts
+    FOR EACH ROW EXECUTE FUNCTION public.fn_account_zone_branch();
+DROP TRIGGER IF EXISTS trg_account_store_zone_branch ON public.customer_account_stores;
+CREATE TRIGGER trg_account_store_zone_branch BEFORE INSERT OR UPDATE OF delivery_zone_id, business_id ON public.customer_account_stores
+    FOR EACH ROW EXECUTE FUNCTION public.fn_account_zone_branch();
+-- Clear any that are already wrong.
+UPDATE public.customer_accounts a SET delivery_zone_id = NULL WHERE a.delivery_zone_id IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM public.delivery_zones z WHERE z.id = a.delivery_zone_id AND z.business_id = a.business_id);
+UPDATE public.customer_account_stores a SET delivery_zone_id = NULL WHERE a.delivery_zone_id IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM public.delivery_zones z WHERE z.id = a.delivery_zone_id AND z.business_id = a.business_id);

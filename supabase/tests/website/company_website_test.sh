@@ -73,4 +73,18 @@ eq "points are this branch's" "$(jq -r .points <<<"$R" 2>/dev/null || echo "$R")
 eq "total adds the branches" "$(jq -r .totalPoints <<<"$R")" "140"
 eq "two branches, only the current one flagged" "$(jq -r '[.branches[] | select(.current)] | length' <<<"$R")/$(jq -r '.branches | length' <<<"$R")" "1/2"
 eq "the current one is the branch" "$(jq -r '.branches[] | select(.current) | .points' <<<"$R")" "40"
+echo "--- delivery places only from the picked branch"
+ZM=d9100000-0000-0000-0000-000000000000; ZW=d9200000-0000-0000-0000-000000000000
+sql "delete from delivery_zones where id in ('$ZM','$ZW');
+insert into delivery_zones (id, business_id, name, fee) values ('$ZM','$M','Main Town',100),('$ZW','$W','West Town',150);
+update customer_accounts set business_id='$M', customer_id='$CM', delivery_zone_id='$ZM' where id='${UID_OF[shopper]}';
+delete from customer_account_stores where account_id='${UID_OF[shopper]}' and business_id='$W';" >/dev/null
+as shopper "select switch_my_store('acme-west')" >/dev/null
+eq "after switching, the saved area is not the other branch's" "$(sql "select coalesce(delivery_zone_id::text,'none') from customer_accounts where id='${UID_OF[shopper]}'")" "none"
+eq "the branch's list is exactly its own active zones" "$(anon "select string_agg(z->>'name', ',') from jsonb_array_elements(get_public_storefront('acme-west')->'deliveryZones') z")" "West Town"
+eq "the main branch's list is its own" "$(anon "select string_agg(z->>'name', ',') from jsonb_array_elements(get_public_storefront('acme')->'deliveryZones') z")" "Main Town"
+sql "insert into products (id, business_id, name, price, stock_quantity) values ('d9300000-0000-0000-0000-000000000000','$W','Tea',50,10) on conflict (id) do nothing" >/dev/null
+has "another branch's area can't be used for an order" "$(as shopper "select place_online_order_at('acme-west', '[{\"productId\":\"d9300000-0000-0000-0000-000000000000\",\"quantity\":1}]'::jsonb, 'delivery', 'Somewhere 1', '', '$ZM'::uuid, 0, null)")" "choose your delivery area"
+has "a saved area from another branch is refused by the database" "$(sql "update customer_accounts set delivery_zone_id='$ZM' where id='${UID_OF[shopper]}'; select coalesce(delivery_zone_id::text,'none') from customer_accounts where id='${UID_OF[shopper]}'")" "none"
+has "the same on the per-branch saved area" "$(sql "update customer_account_stores set delivery_zone_id='$ZW' where account_id='${UID_OF[shopper]}' and business_id='$M'; select coalesce(delivery_zone_id::text,'none') from customer_account_stores where account_id='${UID_OF[shopper]}' and business_id='$M'")" "none"
 echo; echo "passed $PASS, failed $FAIL"; [ $FAIL -eq 0 ]
