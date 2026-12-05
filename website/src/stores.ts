@@ -3,19 +3,18 @@
 // points and messages go to that branch), and keeps cart items the new branch also sells.
 import { fetchStorefront, rememberStore, Storefront, switchMyStore, WEBSITE_SLUG } from './api';
 import { useAuth, useCart, useSite } from './store';
+import { rehomeCart, splitCart } from './cartRules';
 import { applyBrand } from './engine/apply';
 
 /** The branches a customer can pick from. The picker only shows with two or more. */
 export const storesOf = (site: Pick<Storefront, 'stores'> | null | undefined) => site?.stores ?? [];
 export const hasStorePicker = (site: Pick<Storefront, 'stores'> | null | undefined) => storesOf(site).length >= 2;
 
-const normalise = (name: string) => name.trim().toLowerCase().replace(/\s+/g, ' ');
-
 /**
- * Switches to another branch. Returns how many cart lines could not come along (the new branch
- * doesn't sell them), so the page can say so. Throws a customer-ready error when it can't switch.
+ * Switches to another branch. Returns how many cart lines the new branch doesn't sell (they stay
+ * in the cart, flagged), so the page can say so. Throws a customer-ready error when it can't switch.
  */
-export async function changeStore(slug: string): Promise<{ dropped: number }> {
+export async function changeStore(slug: string): Promise<{ missing: number }> {
   const current = useSite.getState().site;
   const next = await fetchStorefront(slug);
   if (!next) {
@@ -25,21 +24,16 @@ export async function changeStore(slug: string): Promise<{ dropped: number }> {
   if (useAuth.getState().account) await switchMyStore(slug);
   rememberStore(slug);
 
-  // Products are per branch, so cart lines are matched to the new branch's products by name.
+  // Products are per branch: lines are matched to the new branch's products by name, and the
+  // ones it doesn't sell stay in the cart, flagged there, so switching back restores them.
   const { lines } = useCart.getState();
-  const byName = new Map(next.products.filter((p) => p.inStock).map((p) => [normalise(p.name), p.id]));
-  const oldProducts = new Map((current?.products ?? []).map((p) => [p.id, p]));
-  const kept: typeof lines = [];
-  for (const line of lines) {
-    const old = oldProducts.get(line.productId);
-    const id = old ? byName.get(normalise(old.name)) : next.products.some((p) => p.id === line.productId) ? line.productId : undefined;
-    if (id) kept.push({ productId: id, quantity: line.quantity });
-  }
-  useCart.setState({ lines: kept });
+  const moved = rehomeCart(lines, current?.products ?? [], next.products);
+  useCart.setState({ lines: moved });
+  const missing = splitCart(moved, next.products).missing.length;
 
   applyBrand(next);
   useSite.getState().setSite(next);
-  return { dropped: lines.length - kept.length };
+  return { missing };
 }
 
 /**

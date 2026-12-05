@@ -37,7 +37,7 @@ export const useCart = create<CartState>()(
           return {
             lines: existing
               ? s.lines.map((l) => (l.productId === productId ? { ...l, quantity: next } : l))
-              : [...s.lines, { productId, quantity: next }],
+              : [...s.lines, { productId, quantity: next, name: product?.name }],
           };
         }),
       setQuantity: (productId, quantity) =>
@@ -80,12 +80,8 @@ function fitCartTo(products: Product[]) {
 export const useSite = create<SiteState>((set, get) => ({
   site: null,
   setSite: (site) => {
-    // A saved cart can name products this shop no longer has (another branch, or products added
-    // again since). They can't be shown or ordered, so they leave the cart.
-    const ids = new Set(site.products.map((p) => p.id));
-    const { lines } = useCart.getState();
-    const kept = lines.filter((l) => ids.has(l.productId));
-    if (kept.length !== lines.length) useCart.setState({ lines: kept });
+    // A cart line this shop has no product for stays (the cart lists it as not sold here, and it
+    // is left out of checkout), so switching back to the branch that sells it brings it back.
     set({ site });
     fitCartTo(site.products);
   },

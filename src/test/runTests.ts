@@ -92,6 +92,7 @@ import { runCameraOrderTests } from "./cameraOrderTests";
 import { runNavGroupTests } from "./navGroupTests";
 import { runRealtimeHubTests } from "./realtimeHubTests";
 import { runCustomerDetailTests } from "./customerDetailTests";
+import { runCompanyCartTests } from "./companyCartTests";
 
 function runTest(name: string, fn: () => void) {
   try {
@@ -1922,6 +1923,8 @@ runTest("Regular orders: week words, a day's customers, stock outlook", () => {
   }
 })();
 
+
+runCompanyCartTests(runTest);
 
 (async () => {
   const name = "Website Worker: each address gets its own shop, unknown addresses name nobody";

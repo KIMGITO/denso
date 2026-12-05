@@ -769,15 +769,15 @@ function StorePicker() {
     setBusy(true);
     setError('');
     try {
-      const { dropped } = await changeStore(choice);
+      const { missing } = await changeStore(choice);
       close();
       const name =
         stores.find((s) => s.slug === choice)?.name ?? 'the new store';
       show(
-        dropped > 0
-          ? `Now at ${name}. ${dropped} ${
-              dropped === 1 ? 'item' : 'items'
-            } not sold here left your cart.`
+        missing > 0
+          ? `Now at ${name}. ${missing} ${
+              missing === 1 ? 'item isn\'t' : 'items aren\'t'
+            } sold here. They stay in your cart in case you switch back.`
           : `Now shopping at ${name}.`,
       );
     } catch (err) {

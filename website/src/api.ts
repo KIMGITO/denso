@@ -295,6 +295,8 @@ export interface Order {
 export interface CartLine {
   productId: string;
   quantity: number;
+  /** The product's name when it was added: how the line finds its product at another branch. */
+  name?: string;
 }
 
 /** A regular order: one product with an amount for each day, Sunday first (20261130005). */

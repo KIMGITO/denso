@@ -24,6 +24,14 @@ function useCartRows(): Row[] {
     .filter((row): row is Row => Boolean(row.product));
 }
 
+/** Cart lines this branch has no product for: kept, listed as not sold here, left out of checkout. */
+function useMissingLines(): CartLine[] {
+  const { products } = useStorefront();
+  const lines = useCart((s) => s.lines);
+  const ids = new Set(products.map((p) => p.id));
+  return lines.filter((l) => !ids.has(l.productId));
+}
+
 const subtotalOf = (rows: Row[]) => rows.reduce((sum, { line, product }) => sum + product.price * line.quantity, 0);
 
 /** Cart, then sign-in and details, then payment on the order page. */
@@ -160,13 +168,14 @@ export default function CartPage() {
   const { products, business, settings } = site;
   const { setQuantity, remove, reduced, clearReduced } = useCart();
   const rows = useCartRows();
+  const missing = useMissingLines();
   const paths = productPaths(products);
   const subtotal = subtotalOf(rows);
   const { result: promo } = usePromoCheck(subtotal);
 
   useFreshAvailability(rows.map((r) => r.product.id));
 
-  if (rows.length === 0) {
+  if (rows.length === 0 && missing.length === 0) {
     return (
       <Notice title="Your cart is empty" body="Add something from our shop, or ask our assistant what we have today.">
         <a href="/shop" className={`${primaryButton} mt-6`}>Go to the shop</a>
@@ -231,6 +240,22 @@ export default function CartPage() {
               </div>
             </li>
           ))}
+          {missing.length > 0 && (
+            <li className={`${cardClass} p-4`}>
+              <h2 className="text-lg font-medium">Not at {business.name}</h2>
+              <p className="text-sm text-muted">These stay in your cart if you switch back, but they are left out of this order.</p>
+              <ul className="mt-2 divide-y divide-line">
+                {missing.map((line) => (
+                  <li key={line.productId} className="flex items-center justify-between gap-2 py-1">
+                    <span className="min-w-0 truncate">{line.name ?? 'An item'} × {line.quantity}</span>
+                    <button type="button" onClick={() => remove(line.productId)} aria-label={`Remove ${line.name ?? 'item'}`} className="grid size-11 shrink-0 place-items-center text-muted hover:text-red-700">
+                      <Trash2 size={19} aria-hidden />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          )}
         </ul>
 
         <aside className={`${cardClass} space-y-5 p-5 lg:sticky lg:top-36`} aria-label="Order summary">
@@ -244,8 +269,8 @@ export default function CartPage() {
           </dl>
           <DeliveryEstimate />
           {shortBy > 0 && <p className="rounded-lg bg-amber-50 p-3 text-sm">Add {formatPrice(business.currency, shortBy)} more to reach the minimum order of {formatPrice(business.currency, settings.minOrder)}.</p>}
-          <button onClick={() => navigate('/checkout')} disabled={shortBy > 0 || rows.some((r) => !r.product.inStock)} className="btn btn-accent min-h-12 w-full">
-            <Lock size={17} aria-hidden /> Checkout
+          <button onClick={() => navigate('/checkout')} disabled={rows.length === 0 || shortBy > 0 || rows.some((r) => !r.product.inStock)} className="btn btn-accent min-h-12 w-full">
+            <Lock size={17} aria-hidden /> {rows.length === 0 ? `Remove items not at ${business.name}` : 'Checkout'}
           </button>
           <p className="text-center text-sm text-muted">Secure payment with M-Pesa on your phone</p>
         </aside>
