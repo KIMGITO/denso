@@ -89,6 +89,11 @@ export function trialHref(plans: PublicPlans | null): string {
   return signupLink(plans.app_url, 'trial', 'monthly') ?? '/plans';
 }
 
+/** Every page of the platform's own sitemap (the legal slugs match LEGAL_PAGES in src/legalPages.ts; a test checks it). */
+export function platformPaths(site: PlatformSite | null): string[] {
+  return ['/', '/plans', ...(site?.directory ? ['/shops'] : []), '/terms', '/privacy', '/license'];
+}
+
 export const trialLabel = (plans: PublicPlans | null): string => (plans?.trial_enabled && trialHref(plans) !== '/plans' ? 'Start free trial' : 'Choose a plan');
 
 export const PLATFORM_CSS = `:root{--bg:#fffdf9;--card:#fff;--text:#1f2937;--muted:#6b7280;--line:#e5e7eb;--accent:#f59e0b;--accent-text:#0f172a;--link:#b45309;color-scheme:light}
@@ -126,6 +131,8 @@ export interface PlatformPageOptions {
   extraHead?: string;
   /** noindex pages (a directory that is switched off). */
   noindex?: boolean;
+  /** Put in front of every link, so the page works on any address (legal pages shown on shop addresses). Default: none. */
+  linkBase?: string;
 }
 
 /** One whole platform page: head, header, body, footer. */
@@ -133,7 +140,9 @@ export function platformPage(o: PlatformPageOptions): string {
   const name = o.plans?.platform_name || o.site?.name || 'Denso';
   const canonical = `${o.siteUrl}${o.path}`;
   const signIn = o.plans?.app_url && /^https:\/\//.test(o.plans.app_url) ? o.plans.app_url : null;
-  const link = (href: string, label: string) => `<a href="${href}">${escapeHtml(label)}</a>`;
+  const base = o.linkBase ?? '';
+  const at = (href: string) => (href.startsWith('/') ? `${base}${href}` : href);
+  const link = (href: string, label: string) => `<a href="${escapeHtml(at(href))}">${escapeHtml(label)}</a>`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -152,10 +161,10 @@ ${o.extraHead ?? ''}
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <a class="brand" href="/"><img src="/logo.png" alt="" width="30" height="30">${escapeHtml(name)}</a>
+  <a class="brand" href="${escapeHtml(at('/'))}"><img src="${escapeHtml(at('/logo.png'))}" alt="" width="30" height="30">${escapeHtml(name)}</a>
   <nav aria-label="Main">
     ${link('/plans', 'Plans')}${o.site?.directory ? link('/shops', 'Shops') : ''}${signIn ? `<a href="${escapeHtml(signIn)}">Sign in</a>` : ''}
-    <a class="btn small-btn" href="${escapeHtml(trialHref(o.plans))}">${trialLabel(o.plans)}</a>
+    <a class="btn small-btn" href="${escapeHtml(at(trialHref(o.plans)))}">${trialLabel(o.plans)}</a>
   </nav>
 </div></header>
 <main class="wrap">

@@ -4,6 +4,7 @@
 // from TERMS.md, PRIVACY.md and LICENSE at the repository root, so the apps, the installers and
 // the web always say the same thing. Plain HTML with its own styles and no scripts.
 import { escapeHtml } from './render';
+import { platformPage, type PlatformSite, type PublicPlans } from '../worker/platformLayout';
 
 const CHANNEL = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_UPDATE_CHANNEL
   ?? (typeof process !== 'undefined' ? process.env.VITE_UPDATE_CHANNEL : undefined);
@@ -183,61 +184,69 @@ export function licenseDoc(source: string): LegalDoc {
   return { title, version: '', bodyHtml: sub + rest.map(licenseBlock).join('\n') };
 }
 
-const STYLE = `
-:root{--bg:#fbfaf7;--card:#fff;--text:#1c1d21;--muted:#5b5f69;--line:#e6e3dc;--accent:#1d5bd8;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#121316;--card:#1a1c20;--text:#ecedf0;--muted:#a3a7b1;--line:#2b2e34;--accent:#7aa6ff;color-scheme:dark}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-a{color:var(--accent);overflow-wrap:anywhere}
-header,main,footer{max-width:46rem;margin:0 auto;padding-inline:20px}
-header{padding-block:28px 8px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:baseline;justify-content:space-between}
-.brand{font-weight:700;font-size:1.1rem;color:var(--text);text-decoration:none}
-nav{display:flex;flex-wrap:nowrap;gap:6px;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain}
-nav::-webkit-scrollbar{display:none}
-nav a{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal;padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--muted);text-decoration:none;font-size:.9rem}
-nav a[aria-current=page]{background:var(--text);border-color:var(--text);color:var(--bg)}
-main{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px 24px 32px;margin-block:16px}
-@media (max-width:40rem){main{border-radius:0;border-inline:0}}
-h1{font-size:1.75rem;line-height:1.25;margin:0 0 4px}
-.version{color:var(--muted);font-size:.9rem;margin:0 0 20px}
-.sub{color:var(--muted)}
-h2{font-size:1.1rem;margin:28px 0 6px}
-p,li{margin:0 0 10px}
-ul,ol{padding-left:1.4rem;margin:0 0 12px}
-ol.letters{list-style:none;padding-left:0}
-footer{padding-block:8px 40px;color:var(--muted);font-size:.875rem}
-`;
+const LEGAL_CSS = `
+.legal{display:grid;gap:24px;grid-template-columns:minmax(0,1fr);align-items:start}
+@media (min-width:62rem){.legal{grid-template-columns:15rem minmax(0,44rem)}.toc{position:sticky;top:76px}}
+.toc{border:1px solid var(--line);border-radius:14px;padding:12px 16px;background:var(--card);font-size:14px}
+.toc summary{font-weight:700;cursor:pointer}.toc ol{margin:8px 0 0;padding-left:1.1rem}.toc li{margin:0 0 4px}.toc a{text-decoration:none;color:var(--text)}.toc a:hover{text-decoration:underline}
+@media (min-width:62rem){.toc summary{pointer-events:none;cursor:default}}
+.doc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px 24px 32px;min-width:0}
+@media (max-width:40rem){.doc{border-radius:0;border-inline:0;margin-inline:-16px;padding-inline:16px}}
+.doc h1{margin:0 0 4px;font-size:1.75rem}.doc h2{font-size:1.15rem;margin:28px 0 6px;scroll-margin-top:76px}.doc p,.doc li{margin:0 0 10px;overflow-wrap:anywhere}
+.doc ul,.doc ol{padding-left:1.4rem;margin:0 0 12px}.doc ol.letters{list-style:none;padding-left:0}
+.version{color:var(--muted);font-size:.9rem;margin:0 0 20px}.sub{color:var(--muted)}
+.pills{display:flex;gap:6px;overflow-x:auto;margin:0 0 16px;scrollbar-width:none}.pills a{flex:0 0 auto;white-space:nowrap;padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--muted);text-decoration:none;font-size:14px}
+.pills a[aria-current=page]{background:var(--text);border-color:var(--text);color:var(--bg)}
+.owner{margin-top:28px;color:var(--muted);font-size:.875rem}`;
 
-/** One complete legal page. Links between the pages are relative to `base` ("" or "/legal"). */
-export function legalPageHtml(slug: LegalSlug, doc: LegalDoc, base = ''): string {
+/** The headings of a page's body get ids, and a list of them goes beside the page. */
+function withSections(bodyHtml: string): { body: string; toc: string } {
+  const titles: string[] = [];
+  const body = bodyHtml.replace(/<h2>(.*?)<\/h2>/g, (_m, inner: string) => {
+    titles.push(inner);
+    return `<h2 id="s${titles.length}">${inner}</h2>`;
+  });
+  const toc = titles.length
+    ? `<aside><details class="toc" open><summary>On this page</summary><ol>${titles.map((t, i) => `<li><a href="#s${i + 1}">${t.replace(/<[^>]*>/g, '')}</a></li>`).join('')}</ol></details></aside>`
+    : '';
+  return { body, toc };
+}
+
+/** Who the page is shown with: the platform's settings and plans (for the trial button). Without them the frame still works. */
+export interface LegalFrame {
+  site: PlatformSite | null;
+  plans: PublicPlans | null;
+}
+
+/** One complete legal page on the platform's shared frame. Links between the pages are relative to `base` ("" or "/legal"). */
+export function legalPageHtml(slug: LegalSlug, doc: LegalDoc, base = '', frame: LegalFrame = { site: null, plans: null }): string {
   const page = LEGAL_PAGES.find((p) => p.slug === slug) ?? LEGAL_PAGES[0];
-  const nav = LEGAL_PAGES.map(
+  const pills = LEGAL_PAGES.map(
     (p) => `<a href="${base}/${p.slug}"${p.slug === slug ? ' aria-current="page"' : ''}>${escapeHtml(p.title)}</a>`,
   ).join('');
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(page.title)} | Denso</title>
-<meta name="description" content="${escapeHtml(page.description)}">
-<link rel="canonical" href="${LEGAL_SITE}/${slug}">
-<style>${STYLE}</style>
-</head>
-<body>
-<header><a class="brand" href="${LEGAL_SITE}/">Denso</a><nav aria-label="Legal">${nav}</nav></header>
-<main>
+  const { body: sectioned, toc } = withSections(doc.bodyHtml);
+  const body = `<div class="legal">
+${toc}
+<article class="doc">
+<nav class="pills" aria-label="Legal">${pills}</nav>
 <h1>${escapeHtml(doc.title || page.title)}</h1>
 ${doc.version ? `<p class="version">${escapeHtml(doc.version)}</p>` : ''}
-${doc.bodyHtml}
-</main>
-<footer>Dennis Kimanthi Gitonga, trading as Codensons, Kenya. ${linked('kimanthidennis02@gmail.com')}, +254 743 952 173.</footer>
-</body>
-</html>
-`;
+${sectioned}
+<p class="owner">Dennis Kimanthi Gitonga, trading as Codensons, Kenya. ${linked('kimanthidennis02@gmail.com')}, +254 743 952 173.</p>
+</article>
+</div>`;
+  return platformPage({
+    title: `${page.title} | Denso`, description: page.description, path: `/${slug}`, siteUrl: LEGAL_SITE,
+    site: frame.site, plans: frame.plans, body, extraHead: `<style>${LEGAL_CSS}</style>`, linkBase: LEGAL_SITE,
+  });
+}
+
+/** The parsed text of a page (written next to its page so the Worker can draw it on the live frame). */
+export function legalDoc(slug: LegalSlug, source: string): LegalDoc {
+  return slug === 'license' ? licenseDoc(source) : markdownDoc(source);
 }
 
 /** The page for a slug from its source file's text. */
 export function buildLegalPage(slug: LegalSlug, source: string, base = ''): string {
-  return legalPageHtml(slug, slug === 'license' ? licenseDoc(source) : markdownDoc(source), base);
+  return legalPageHtml(slug, legalDoc(slug, source), base);
 }

@@ -16,9 +16,10 @@ import type { LandingCampaign } from '../src/seo';
 import { escapeHtml, publicPaths, renderRoute, robotsTxt, ShopTag, sitemapFile, sitemapXml } from '../src/render';
 import { cleanHost, HostAnswer, isAppHost, isFilePath, isSingleShopHost, needsHttps, redirectTo, rpcCacheKey, sitemapName } from './hosts';
 import { PlatformSite, plansPageHtml, PublicPlans } from './plansPage';
+import { platformPaths } from './platformLayout';
 import { homePageHtml } from './homePage';
 import { directoryPageHtml, DirectoryShop } from './directoryPage';
-import { isLegalSlug, LEGAL_PAGES } from '../src/legalPages';
+import { isLegalSlug, legalPageHtml } from '../src/legalPages';
 
 interface Env {
   ASSETS: { fetch(request: Request | string): Promise<Response> };
@@ -81,10 +82,25 @@ async function cachedRpc<T>(env: Env, ctx: Ctx, fn: string, args: Record<string,
  * A legal page (Terms of Use, Privacy Policy, License Agreement), prerendered at build time into
  * legal/<slug>/index.html (scripts/prerender.ts, src/legalPages.ts).
  */
-async function legalPage(url: URL, env: Env, slug: string): Promise<Response> {
+async function legalPage(url: URL, env: Env, ctx: Ctx, slug: string): Promise<Response> {
+  const headers = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' };
+  // The text is drawn on the live header (trial button, plans) when the pieces are there; else the page built with the site.
+  const [site, plans, docRes] = await Promise.all([
+    cachedRpc<PlatformSite>(env, ctx, 'get_platform_site', {}, 300).catch(() => null),
+    cachedRpc<PublicPlans>(env, ctx, 'get_public_plans', {}, 300).catch(() => null),
+    env.ASSETS.fetch(new Request(`${url.origin}/legal/${slug}/doc.json`)),
+  ]);
+  if (docRes.ok && isLegalSlug(slug)) {
+    try {
+      const doc = await docRes.json() as { title: string; version: string; bodyHtml: string };
+      return withHeaders(new Response(legalPageHtml(slug, doc, url.pathname.startsWith('/legal/') ? '/legal' : '', { site, plans }), { headers }));
+    } catch {
+      // Falls back to the page built with the site.
+    }
+  }
   const res = await env.ASSETS.fetch(new Request(`${url.origin}/legal/${slug}`));
   if (!res.ok) return plainPage('Please try again', 'This page could not be shown just now.', 503);
-  return withHeaders(new Response(res.body, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' } }));
+  return withHeaders(new Response(res.body, { headers }));
 }
 
 /**
@@ -101,20 +117,21 @@ async function platformPage(url: URL, env: Env, ctx: Ctx): Promise<Response> {
     return withHeaders(new Response(`User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } }));
   }
   if (url.pathname === '/sitemap.xml') {
-    const paths = ['/', '/plans', ...(site?.directory ? ['/shops'] : []), ...LEGAL_PAGES.map((p) => `/${p.slug}`)];
+    const paths = platformPaths(site);
     return withHeaders(new Response(sitemapXml(siteUrl, paths), { headers: { 'Content-Type': 'application/xml; charset=utf-8' } }));
   }
-  if (url.pathname === '/shops' && site?.directory) {
-    const shops = await cachedRpc<DirectoryShop[]>(env, ctx, 'get_public_directory', {}, 300).catch(() => null);
-    if (!shops) return plainPage('Please try again', 'The list of shops could not be loaded just now.', 503);
-    return withHeaders(new Response(directoryPageHtml(site, shops, siteUrl), {
+  if (url.pathname === '/shops') {
+    const plans = await cachedRpc<PublicPlans>(env, ctx, 'get_public_plans', {}, 300).catch(() => null);
+    const shops = site?.directory ? await cachedRpc<DirectoryShop[]>(env, ctx, 'get_public_directory', {}, 300).catch(() => null) : [];
+    if (!site || !shops) return plainPage('Please try again', 'The list of shops could not be loaded just now.', 503);
+    return withHeaders(new Response(directoryPageHtml(site, shops, siteUrl, plans), {
       headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' },
     }));
   }
   // Slashes at either end of the path. Matches both in "/terms/"; rejects the middle one of "/a/b".
   // https://regex101.com/?regex=%5E%5C%2F%2B%7C%5C%2F%2B%24&testString=%2Fterms%2F
   const legal = url.pathname.replace(/^\/+|\/+$/g, '');
-  if (isLegalSlug(legal)) return legalPage(url, env, legal);
+  if (isLegalSlug(legal)) return legalPage(url, env, ctx, legal);
   if (url.pathname === '/pricing') return Response.redirect(`${siteUrl}/plans${url.search}`, 301);
   if (url.pathname !== '/' && url.pathname !== '/plans') {
     return plainPage('Nothing here', 'This page does not exist.', 404);
@@ -171,7 +188,12 @@ async function serve(request: Request, env: Env, ctx: Ctx): Promise<Response> {
     // Captures the page in "/legal/terms" or "/legal/terms/"; rejects "/legal" and "/legal/a/b".
     // https://regex101.com/?regex=%5E%5C%2Flegal%5C%2F%28%5Ba-z%5D%2B%29%5C%2F%3F%24&testString=%2Flegal%2Fterms%2F
     const legalPath = /^\/legal\/([a-z]+)\/?$/.exec(url.pathname);
-    if (legalPath && isLegalSlug(legalPath[1])) return legalPage(url, env, legalPath[1]);
+    if (legalPath && isLegalSlug(legalPath[1])) {
+      // On the platform's own address the page lives at /terms, not /legal/terms: one address for search engines.
+      const own = await cachedRpc<HostAnswer>(env, ctx, 'resolve_website_host', { p_host: host }, 60).catch(() => null);
+      if (own?.kind === 'platform') return Response.redirect(`https://${host}/${legalPath[1]}`, 301);
+      return legalPage(url, env, ctx, legalPath[1]);
+    }
 
     let answer: HostAnswer | null;
     try {

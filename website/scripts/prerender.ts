@@ -11,7 +11,7 @@ import { config } from 'dotenv';
 import type { Storefront } from '../src/api';
 import { metaForRoute } from '../src/seo';
 import { pageHtml, robotsTxt, shopPages, sitemapXml } from '../src/render';
-import { buildLegalPage, LEGAL_PAGES } from '../src/legalPages';
+import { buildLegalPage, LEGAL_PAGES, legalDoc } from '../src/legalPages';
 
 const root = join(import.meta.dirname, '..');
 const dist = join(root, 'dist');
@@ -47,7 +47,10 @@ async function main() {
   for (const page of LEGAL_PAGES) {
     const file = join(dist, 'legal', page.slug, 'index.html');
     mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, buildLegalPage(page.slug, readFileSync(join(root, '..', page.file), 'utf8'), '/legal'));
+    const source = readFileSync(join(root, '..', page.file), 'utf8');
+    writeFileSync(file, buildLegalPage(page.slug, source, '/legal'));
+    // The text itself, so the Worker can draw the page on the live header (trial button, plans).
+    writeFileSync(join(dirname(file), 'doc.json'), JSON.stringify(legalDoc(page.slug, source)));
   }
   console.log(`[prerender] Wrote ${LEGAL_PAGES.length} legal pages.`);
 
