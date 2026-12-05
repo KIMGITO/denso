@@ -6,6 +6,25 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## denso.co.ke pages, Get found, and email replies (2026-12-05)
+
+Design: [superpowers/specs/2026-12-05-platform-pages-get-found-design.md](superpowers/specs/2026-12-05-platform-pages-get-found-design.md). The platform address now has a trial-led home page, its own `/plans`, restyled `/terms`, `/privacy` and `/license` (with a section list), and `/shops` that always answers. Console > Settings > Get found guides getting denso.co.ke listed on Google and Bing. The shop guide has clearer wording. Branch `platform-pages-get-found`, committed, not live.
+
+**Email replies do not show** because `mail.denso.co.ke` has no MX record, so replies never reach Resend (checked 2026-12-05 against Cloudflare, Google and 1.1.1.1 DNS). Steps 1 and 2 fix that.
+
+1. **You:** Resend > Domains > open `mail.denso.co.ke` > Receiving > turn **Enable Receiving** on, and copy the MX value it shows.
+2. **You:** Cloudflare > `denso.co.ke` > DNS > add record: type MX, name `mail`, the value from step 1, priority 10, then in Resend press "I've added the record". It should say **Verified**.
+3. **You:** Resend > Webhooks > the `email-webhook` endpoint: tick **email.received**. Resend > API Keys: the key in `RESEND_API_KEY` must be **Full access**.
+4. **You:** Console > Email > Mailboxes: the receiving domain should read `mail.denso.co.ke` (if it is empty, enter it and Save; needs the "Email: receiving domain won't save" steps below first).
+5. Check: reply to a receipt email from a shop. Within a minute the reply should appear in Resend > Receiving, then in that shop's Email > Inbox.
+6. Apply the database change: `bash scripts/db-push.sh`, then `bash scripts/check-live-grants.sh`. It should print no problems (adds `20261231002`).
+7. Deploy the function: `npx supabase functions deploy website-domain`. Then `curl -s https://<project>.supabase.co/functions/v1/website-domain -X POST -d '{"action":"platform_launch_check"}'` should answer 401 or 403 (not 200) without a login.
+8. Deploy the website: `bash scripts/deploy-web.sh`. Open https://denso.co.ke/ (shows "Start free trial"), /plans, /terms, /shops (shows a page, not "Nothing here"), and https://denso.co.ke/legal/terms (goes to /terms). Open https://denso.co.ke/sitemap.xml: it should list `/`, `/plans`, `/terms`, `/privacy`, `/license` (and `/shops` once the directory is on).
+9. Ship an app release so the Console has the new tab.
+10. **You:** Console > Settings > Get found > **Check live site**. Every line should be green.
+11. **You:** open Search Console, add the Domain property `denso.co.ke` (verify with the TXT record; the Google verification TXT is already on the domain, so it may already be verified), then in Sitemaps submit `https://denso.co.ke/sitemap.xml`. In URL inspection press "Request indexing" for the home page and /plans.
+12. **You:** in Get found press **Send pages** (Bing and others), and in Bing Webmaster Tools choose "Import from Google Search Console". After a few days, record what Search Console shows with the two pickers. Searching `site:denso.co.ke` on Google shows what is listed.
+
 ## One website per company (Part B, 2026-12-05)
 
 A company now has one website address: its main branch's name and own domains. A branch's old address forwards to the company site with that branch picked (`?store=<key>`), only the main branch can hold an own domain (existing branch domains move to the main branch, not primary), the cart re-prices when the shopper switches branch and keeps items that branch doesn't sell under "Not at <branch>", points show per branch plus a total, and a saved delivery area can never belong to another branch. Migration `20261231001_company_website.sql`; tests `supabase/tests/website/company_website_test.sh`, plus `npm test`. Not tested in a browser, not live. Part C (per-company shopper logins) is still to build.
