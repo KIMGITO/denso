@@ -6,6 +6,16 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Per-company shopper logins (Part C, 2026-12-05)
+
+Design: [superpowers/specs/2026-12-05-shopper-logins-per-company-design.md](superpowers/specs/2026-12-05-shopper-logins-per-company-design.md). A shopper's login belongs to one company: the same email can have a different password at each company, and no shop shows that others exist. Email + password and Google only; phone code and Apple are gone from shop websites. Existing shoppers keep their login and are mapped to their company. `20261225002_customer_join_shop.sql` is deleted (it was never on live). Code and tests done, not on live.
+
+1. Apply the database change: `scripts/db-push.sh`, then `bash scripts/check-live-grants.sh`. Check: `select count(*) from shopper_logins;` equals the number of shopper accounts.
+2. **You:** set the function secrets: `npx supabase secrets set GOOGLE_CLIENT_ID=<the same Web client ID the website uses> ALIAS_DOMAIN=<a domain you own, e.g. shoppers.denso.co.ke>` (the alias address is never mailed).
+3. Deploy the functions: `npx supabase functions deploy shop-auth --no-verify-jwt`, then `npx supabase functions deploy send-email`.
+4. Deploy the website (the usual website deploy). It must go out after step 3.
+5. **You:** sign up on two companies' websites with one email and two different passwords. A 6-digit code should arrive from each shop (in that shop's name), and each sign-in should open only that shop's account. Try "Continue with Google" on one of them.
+
 ## denso.co.ke pages, Get found, and email replies (2026-12-05)
 
 Design: [superpowers/specs/2026-12-05-platform-pages-get-found-design.md](superpowers/specs/2026-12-05-platform-pages-get-found-design.md). The platform address now has a trial-led home page, its own `/plans`, restyled `/terms`, `/privacy` and `/license` (with a section list), and `/shops` that always answers. Console > Settings > Get found guides getting denso.co.ke listed on Google and Bing. The shop guide has clearer wording. Branch `platform-pages-get-found`, committed, not live.
@@ -252,7 +262,7 @@ Website: a customer of shop A who signs in on shop B is no longer shown shop A's
 
 Migrations: `20261225001_shop_access_promo_pages.sql` (safe) and `20261225002_customer_join_shop.sql` (**needs the owner's approval first**). Tests: `supabase/tests/website/shop_access_test.sh` 28/28, `marketing_test.sh` 122/122, `npm test` and both `tsc` pass. Not committed, not on test or live.
 
-1. **You:** approve or refuse `20261225002` (joining another company's shop with the same login). If refused, delete the file before step 3; the website then says "This shop can't add existing accounts yet".
+1. Done 2026-12-05: `20261225002` is deleted. Per-company shopper logins (Part C, above) replace it; skip this step.
 2. **You:** in Supabase → Authentication → URL Configuration, add the redirect URLs `https://*.interlockingblockbuilders.co.ke/**` and each shop's own domain (`https://<domain>/**`), on test and on live. In Authentication → Providers → Google, check it is on with the same Web client ID as `VITE_GOOGLE_CLIENT_ID`. In Google Cloud → Credentials → that client, add each shop address under Authorised JavaScript origins (One Tap needs them).
 3. Apply on test: `npm run ship` (test). Then sign in with Google on one test shop, open a second test shop of another company: it should say "Shop at <shop>" with a Join button, not show the first shop's orders. Press Join, place an order, and check it appears only in the second shop's Online Orders.
 4. On test, publish a campaign with a page address and only a home banner picture. Open `/promotions/<address>`, refresh it, and open it on a phone: the offer should show, not "This offer is not running". Try changing the address: the app should refuse.
