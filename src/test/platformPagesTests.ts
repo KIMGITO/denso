@@ -4,7 +4,7 @@ import { platformPage, trialHref, trialLabel } from "../../website/worker/platfo
 import type { PublicPlans } from "../../website/worker/platformLayout";
 import { homePageHtml } from "../../website/worker/homePage";
 import { plansPageHtml } from "../../website/worker/plansPage";
-import { platformPaths } from "../../website/worker/platformLayout";
+import { platformKeyFile, platformPaths } from "../../website/worker/platformLayout";
 import { directoryPageHtml } from "../../website/worker/directoryPage";
 import { buildLegalPage, LEGAL_PAGES, LEGAL_SITE } from "../../website/src/legalPages";
 import { readFileSync } from "node:fs";
@@ -91,5 +91,13 @@ export function runPlatformPagesTests(runTest: Run) {
       ok(html.includes(`href="${LEGAL_SITE}/plans"`), `${page.slug} links to the platform's plans, whatever address it is shown on`);
       ok(html.includes(`<link rel="canonical" href="${LEGAL_SITE}/${page.slug}">`), `${page.slug} canonical`);
     }
+  });
+
+  runTest("Platform IndexNow key file: served only at its own address", () => {
+    const site = { ...SITE, indexnowKey: "0123456789abcdef0123456789abcdef" };
+    eq(platformKeyFile(site, "/0123456789abcdef0123456789abcdef.txt"), "0123456789abcdef0123456789abcdef", "the key proves the site's owner sent the pages");
+    eq(platformKeyFile(site, "/other.txt"), null, "any other .txt is not the key");
+    eq(platformKeyFile({ ...SITE }, "/undefined.txt"), null, "no key set: nothing is served");
+    eq(platformKeyFile(null, "/x.txt"), null, "no platform settings: nothing is served");
   });
 }

@@ -62,6 +62,8 @@ export interface PlatformSite {
   googleVerification: string | null;
   bingVerification: string | null;
   directory: boolean;
+  /** IndexNow's proof of ownership, served at /<key>.txt (20261231002). */
+  indexnowKey?: string;
 }
 
 /** JSON-LD sits inside a script tag, so "<" must not be able to close it. */
@@ -92,6 +94,11 @@ export function trialHref(plans: PublicPlans | null): string {
 /** Every page of the platform's own sitemap (the legal slugs match LEGAL_PAGES in src/legalPages.ts; a test checks it). */
 export function platformPaths(site: PlatformSite | null): string[] {
   return ['/', '/plans', ...(site?.directory ? ['/shops'] : []), '/terms', '/privacy', '/license'];
+}
+
+/** The IndexNow key when the request is for its file (/<key>.txt), else null. */
+export function platformKeyFile(site: PlatformSite | null, pathname: string): string | null {
+  return site?.indexnowKey && pathname === `/${site.indexnowKey}.txt` ? site.indexnowKey : null;
 }
 
 export const trialLabel = (plans: PublicPlans | null): string => (plans?.trial_enabled && trialHref(plans) !== '/plans' ? 'Start free trial' : 'Choose a plan');

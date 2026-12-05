@@ -16,7 +16,7 @@ import type { LandingCampaign } from '../src/seo';
 import { escapeHtml, publicPaths, renderRoute, robotsTxt, ShopTag, sitemapFile, sitemapXml } from '../src/render';
 import { cleanHost, HostAnswer, isAppHost, isFilePath, isSingleShopHost, needsHttps, redirectTo, rpcCacheKey, sitemapName } from './hosts';
 import { PlatformSite, plansPageHtml, PublicPlans } from './plansPage';
-import { platformPaths } from './platformLayout';
+import { platformKeyFile, platformPaths } from './platformLayout';
 import { homePageHtml } from './homePage';
 import { directoryPageHtml, DirectoryShop } from './directoryPage';
 import { isLegalSlug, legalPageHtml } from '../src/legalPages';
@@ -116,6 +116,8 @@ async function platformPage(url: URL, env: Env, ctx: Ctx): Promise<Response> {
   if (url.pathname === '/robots.txt') {
     return withHeaders(new Response(`User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } }));
   }
+  const key = platformKeyFile(site, url.pathname);
+  if (key) return withHeaders(new Response(key, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } }));
   if (url.pathname === '/sitemap.xml') {
     const paths = platformPaths(site);
     return withHeaders(new Response(sitemapXml(siteUrl, paths), { headers: { 'Content-Type': 'application/xml; charset=utf-8' } }));

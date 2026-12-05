@@ -107,7 +107,7 @@ export async function launchCheck(home: string): Promise<Check[]> {
     {
       id: "robots",
       ok: robots.status === HTTP_OK && robots.body.includes(`Sitemap: ${base}/sitemap.xml`) && !DISALLOW_ALL.test(robots.body),
-      detail: robots.status === HTTP_OK ? "robots.txt allows the shop and names its sitemap." : `robots.txt answered ${answered(robots)}.`,
+      detail: robots.status === HTTP_OK ? "robots.txt allows search engines and names the sitemap." : `robots.txt answered ${answered(robots)}.`,
     },
     sitemapCheck(home, sitemap, locs, foreign),
   ];
@@ -135,22 +135,45 @@ async function postIndexNow(home: string, key: string, urls: string[]): Promise<
   }
 }
 
+export interface IndexNowResult {
+  ok: boolean;
+  detail: string;
+  urls: number;
+}
+
+/** Reads the sitemap and posts its pages to IndexNow. `sent` is false when there was nothing to send. No record is kept here. */
+async function sendSitemap(home: string, key: string): Promise<IndexNowResult & { sent: boolean }> {
+  const base = `https://${home}`;
+  const sitemap = await probe(`${base}/sitemap.xml`);
+  if (sitemap.status !== HTTP_OK) return { ok: false, detail: "The sitemap could not be read. Run the launch checks first.", urls: 0, sent: false };
+  const urls = (await allPages(base, sitemap)).filter((u) => u.startsWith(`${base}/`)).slice(0, INDEXNOW_MAX);
+  if (!urls.length) return { ok: false, detail: "The sitemap lists no pages yet.", urls: 0, sent: false };
+  const failure = await postIndexNow(home, key, urls);
+  return { ok: !failure, detail: failure ?? `${urls.length} pages sent.`, urls: urls.length, sent: true };
+}
+
 /**
  * Sends the website's sitemap addresses to IndexNow (Bing, Yandex and others; Google does not
  * take IndexNow) and records the answer. "Submitted" only: it never says a page is listed.
  */
-export async function indexNow(admin: Db, businessId: string, home: string, key: string): Promise<{ ok: boolean; detail: string; urls: number }> {
-  const base = `https://${home}`;
-  const sitemap = await probe(`${base}/sitemap.xml`);
-  if (sitemap.status !== HTTP_OK) return { ok: false, detail: "The sitemap could not be read. Run the launch checks first.", urls: 0 };
-  const urls = (await allPages(base, sitemap)).filter((u) => u.startsWith(`${base}/`)).slice(0, INDEXNOW_MAX);
-  if (!urls.length) return { ok: false, detail: "The sitemap lists no pages yet.", urls: 0 };
-  const failure = await postIndexNow(home, key, urls);
-  const detail = failure ?? `${urls.length} pages sent.`;
+export async function indexNow(admin: Db, businessId: string, home: string, key: string): Promise<IndexNowResult> {
+  const { sent, ...result } = await sendSitemap(home, key);
+  if (!sent) return result;
   const { error } = await admin.from("website_search_status").upsert({
-    business_id: businessId, hostname: home, engine: "indexnow", status: failure ? "error" : "submitted",
-    detail, urls: urls.length, updated_at: new Date().toISOString(),
+    business_id: businessId, hostname: home, engine: "indexnow", status: result.ok ? "submitted" : "error",
+    detail: result.detail, urls: result.urls, updated_at: new Date().toISOString(),
   });
   if (error) console.error("[website-domain] indexnow status", error.message);
-  return { ok: !failure, detail, urls: urls.length };
+  return result;
+}
+
+/** The same for the platform's own address (Console > Settings > Get found); recorded in platform_search_status. */
+export async function platformIndexNow(admin: Db, home: string, key: string): Promise<IndexNowResult> {
+  const { sent, ...result } = await sendSitemap(home, key);
+  if (!sent) return result;
+  const { error } = await admin.from("platform_search_status").upsert({
+    engine: "indexnow", status: result.ok ? "submitted" : "error", detail: result.detail, urls: result.urls, updated_at: new Date().toISOString(),
+  });
+  if (error) console.error("[website-domain] platform indexnow status", error.message);
+  return result;
 }

@@ -10,6 +10,8 @@
 //   email_add {businessId, domain}   register the business's sending domain with Resend
 //   email_check {businessId}         ask Resend to verify it now
 //   email_remove {businessId}        take it off
+//   platform_launch_check / platform_indexnow   the same two for the platform's own address
+//                                    (Console > Settings > Get found); platform admins only
 //   recheck_all                      every address and sending domain, oldest check first (the
 //                                    nightly job website_domains_recheck; service key only)
 // Who may do it and whether the plan allows it are checked by the database functions, called
@@ -28,7 +30,7 @@ import {
 import { matchesAnySecret } from "../shared/guard.ts";
 import { cfConfig, createHostname, deleteHostname, domainRow, getHostname } from "./cloudflare.ts";
 import { createDomain, deleteDomain, emailRecords, getDomain, resendConfigured, storeDomain, verifyDomain } from "./resend.ts";
-import { indexNow, launchCheck } from "./launch.ts";
+import { indexNow, launchCheck, platformIndexNow } from "./launch.ts";
 import {
   type AddressInfo, type Db, HTTP_BAD_GATEWAY, HTTP_BAD_REQUEST, HTTP_CONFLICT, HTTP_FORBIDDEN, HTTP_NOT_ALLOWED,
   HTTP_NOT_FOUND, HTTP_SERVER_ERROR, HTTP_UNAUTHORIZED, HTTP_UNAVAILABLE, inTurn, RECHECK_BATCH,
@@ -200,6 +202,28 @@ const needsCloudflare = (run: (ctx: Ctx) => Promise<Response>) => (ctx: Ctx) =>
 const needsResend = (run: (ctx: Ctx) => Promise<Response>) => (ctx: Ctx) =>
   resendConfigured() ? run(ctx) : Promise.resolve(errorResponse("Branded email isn't switched on yet. Please contact us.", HTTP_UNAVAILABLE, "NOT_CONFIGURED"));
 
+/** The platform's own address: its checks and IndexNow. Only a platform admin (the database says who). */
+async function platformAction(req: Request, action: string): Promise<Response> {
+  const user = createUserClient(req);
+  const { data: who } = await user.auth.getUser();
+  if (!who?.user) return errorResponse("Sign in again.", HTTP_UNAUTHORIZED);
+  const { data: isAdmin } = await user.rpc("is_platform_admin");
+  if (isAdmin !== true) return errorResponse("Only a platform admin can do this.", HTTP_FORBIDDEN);
+  const limited = await enforceRateLimit(`website-domain:${who.user.id}`, RATE_LIMIT, RATE_WINDOW_S);
+  if (limited) return limited;
+  const admin = adminClient();
+  const { data: st } = await admin.from("platform_settings").select("platform_domain, indexnow_key").eq("id", true).maybeSingle();
+  if (!st?.platform_domain) return errorResponse("Set the platform domain first (Settings > Name and addresses).", HTTP_CONFLICT);
+  try {
+    if (action === "platform_launch_check") return jsonResponse({ home: st.platform_domain, checks: await launchCheck(st.platform_domain) });
+    const result = await platformIndexNow(admin, st.platform_domain, st.indexnow_key);
+    return result.ok ? jsonResponse(result) : errorResponse(result.detail, HTTP_BAD_GATEWAY);
+  } catch (err) {
+    console.error("[website-domain]", action, (err as Error).message);
+    return errorResponse("That didn't go through. Please try again.", HTTP_SERVER_ERROR);
+  }
+}
+
 const ACTIONS: Record<string, (ctx: Ctx) => Promise<Response>> = {
   add: needsCloudflare(addAddress),
   check: needsCloudflare(checkAddresses),
@@ -227,6 +251,7 @@ Deno.serve(async (req) => {
     return errorResponse("Invalid JSON payload", HTTP_BAD_REQUEST);
   }
 
+  if (body?.action === "platform_launch_check" || body?.action === "platform_indexnow") return platformAction(req, body.action);
   if (body?.action === "recheck_all") {
     const bearer = (req.headers.get("Authorization") || "").replace(BEARER, "").trim();
     if (!matchesAnySecret(bearer, [Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")])) return errorResponse("Not allowed.", HTTP_UNAUTHORIZED);
