@@ -9,6 +9,8 @@ import { shopPictures } from '../shopPictures';
 import { productPaths } from '../seo';
 import { categoryPath } from '../paths';
 import { useStorefront } from '../store';
+import { bannerGutter, cornerClass, tileCornerClass } from './heroLook';
+import { useSiteLook } from './useLook';
 import { NoPicture, perUnit, ProductImage } from '../ui';
 import ProductCard, { CartStepper, PriceLine } from './ProductCard';
 
@@ -31,6 +33,7 @@ const shopLink = (category: string) => categoryPath(category);
  */
 export function HeroStatement({ variant }: { variant: string }) {
   const { business, brand, heroSlides, articles, products } = useStorefront();
+  const look = useSiteLook().banner;
   const pictures = shopPictures(products);
   const saved = (heroSlides ?? []).length > 0;
   const first = visibleHeroSlides(heroSlides, articles.length > 0, pictures, brand?.industry)[0];
@@ -43,8 +46,8 @@ export function HeroStatement({ variant }: { variant: string }) {
 
   if (variant === 'banner' || !picture) {
     return (
-      <section className="site-gutter pt-3 sm:pt-6" aria-label="Welcome">
-        <div className="rounded-2xl bg-hero px-5 py-12 text-white sm:px-12 sm:py-20 lg:px-16 lg:py-24">
+      <section className={`${bannerGutter(look.width)}pt-3 sm:pt-6`} aria-label="Welcome">
+        <div className={`${look.width === 'full' ? 'rounded-none' : cornerClass(look.corners)} bg-hero px-5 py-12 text-white sm:px-12 sm:py-20 lg:px-16 lg:py-24`}>
           <p className="text-sm font-medium opacity-80">{business.name}</p>
           <h1 className="display-xl mt-2 max-w-[20ch]">{title}</h1>
           {body && <p className="mt-3 max-w-xl text-sm opacity-85 sm:text-base">{body}</p>}
@@ -69,7 +72,7 @@ export function HeroStatement({ variant }: { variant: string }) {
             <a href={second.href} className="btn btn-secondary">{second.label}</a>
           </div>
         </div>
-        <div className="product-media overflow-hidden rounded-xl bg-sand sm:max-h-[34rem] sm:w-full">
+        <div className={`product-media overflow-hidden ${tileCornerClass(look.corners)} bg-sand sm:max-h-[34rem] sm:w-full`}>
           <img src={picture} alt="" fetchPriority="high" className="size-full [object-fit:var(--img-fit,cover)]" />
         </div>
       </div>

@@ -20,13 +20,19 @@ export interface HeroSlide {
   phone?: HeroPhoneLayout;
   /** Tablets and computers: which side the pictures are on. Missing: right. */
   side?: HeroSide;
+  /** Words: left-aligned (missing) or centred. */
+  align?: HeroAlign;
+  /** With the picture behind the words: where the words sit. Missing: bottom. */
+  place?: HeroPlace;
   /** Background colour. Missing: the soft sand panel with its dotted pattern. */
   tone?: AdTone;
   hidden?: boolean;
 }
 
 export type HeroPhoneLayout = 'beside' | 'above' | 'below' | 'none';
-export type HeroSide = 'right' | 'left';
+export type HeroSide = 'right' | 'left' | 'background';
+export type HeroAlign = 'left' | 'centre';
+export type HeroPlace = 'top' | 'middle' | 'bottom';
 
 /** Phone arrangements staff choose from, in the app's words. */
 export const HERO_PHONE_LAYOUTS: { value: HeroPhoneLayout; label: string; hint: string }[] = [
@@ -39,14 +45,30 @@ export const HERO_PHONE_LAYOUTS: { value: HeroPhoneLayout; label: string; hint: 
 export const HERO_SIDES: { value: HeroSide; label: string }[] = [
   { value: 'right', label: 'Pictures on the right' },
   { value: 'left', label: 'Pictures on the left' },
+  { value: 'background', label: 'Behind the words' },
+];
+
+export const HERO_ALIGNS: { value: HeroAlign; label: string }[] = [
+  { value: 'left', label: 'Left' },
+  { value: 'centre', label: 'Centred' },
+];
+
+export const HERO_PLACES: { value: HeroPlace; label: string }[] = [
+  { value: 'top', label: 'Top' },
+  { value: 'middle', label: 'Middle' },
+  { value: 'bottom', label: 'Bottom' },
 ];
 
 /** The slide's choices with defaults filled in; unknown values (from an older or newer app) fall back. */
-export function heroLayout(slide: Pick<HeroSlide, 'phone' | 'side' | 'tone'>) {
+export function heroLayout(slide: Pick<HeroSlide, 'phone' | 'side' | 'tone' | 'images'> & Partial<Pick<HeroSlide, 'align' | 'place'>>) {
   const phone: HeroPhoneLayout = HERO_PHONE_LAYOUTS.some((l) => l.value === slide.phone) ? slide.phone! : 'beside';
-  const side: HeroSide = slide.side === 'left' ? 'left' : 'right';
+  const hasPicture = (slide.images ?? []).length > 0;
+  // A picture behind the words needs a picture: without one it is the plain layout, never an empty dark box.
+  const side: HeroSide = slide.side === 'left' ? 'left' : slide.side === 'background' && hasPicture ? 'background' : 'right';
+  const align: HeroAlign = slide.align === 'centre' ? 'centre' : 'left';
+  const place: HeroPlace = slide.place === 'top' || slide.place === 'middle' ? slide.place : 'bottom';
   const tone = slide.tone && slide.tone in AD_TONES ? AD_TONES[slide.tone] : null;
-  return { phone, side, tone };
+  return { phone, side, align, place, tone };
 }
 
 /** A picture's box in the square display, in percent of its size: left, top, width, height. */
