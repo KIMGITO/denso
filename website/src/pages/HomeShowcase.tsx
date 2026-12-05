@@ -18,8 +18,6 @@ import { NoPicture, perUnit, ProductImage, tintFor } from '../ui';
 import ProductCard, { CartStepper, OfferRibbon, PriceLine } from './ProductCard';
 import { reviewStats, Stars } from './Reviews';
 import { HeroStatement, topCategories } from './HomeSections';
-import { bannerGutter, cornerClass, tileCornerClass } from './heroLook';
-import { useSiteLook } from './useLook';
 import { categoryPath } from '../paths';
 
 const reducedMotion = () =>
@@ -47,12 +45,11 @@ function useHeroWords() {
 /** One big picture across the page, the words on a card over its lower corner. */
 export function HeroOverlay() {
   const words = useHeroWords();
-  const look = useSiteLook().banner;
   const picture = words.pictures[0];
   if (!picture) return <HeroStatement variant="banner" />;
   return (
-    <section className={`${bannerGutter(look.width)}pt-3 sm:pt-6`} aria-label="Welcome">
-      <div className={`relative overflow-hidden ${look.width === 'full' ? 'rounded-none' : cornerClass(look.corners)} bg-sand`}>
+    <section className="site-gutter pt-3 sm:pt-6" aria-label="Welcome">
+      <div className="relative overflow-hidden rounded-2xl bg-sand">
         <img src={picture} alt="" fetchPriority="high" className="aspect-[4/5] w-full object-cover min-[480px]:aspect-[4/3] md:aspect-[21/9]" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent md:bg-gradient-to-r md:from-black/45 md:via-black/5" aria-hidden />
         <div className="absolute inset-x-3 bottom-3 rounded-xl bg-cream/95 p-4 shadow-soft backdrop-blur sm:inset-x-auto sm:bottom-6 sm:left-6 sm:max-w-md sm:p-6 lg:bottom-10 lg:left-10 lg:max-w-lg lg:p-8">
@@ -74,7 +71,7 @@ export function HeroCollage() {
   const words = useHeroWords();
   const [a, b, c] = words.pictures;
   if (!c) return <HeroStatement variant="statement" />;
-  const tile = `size-full overflow-hidden ${tileCornerClass(useSiteLook().banner.corners)} bg-sand`;
+  const tile = 'size-full overflow-hidden rounded-xl bg-sand';
   return (
     <section className="site-gutter pt-3 sm:pt-6" aria-label="Welcome">
       <div className="grid items-center gap-6 md:grid-cols-[1fr_1.15fr] lg:gap-12">

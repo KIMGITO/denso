@@ -16,8 +16,6 @@ import { presetFor } from '../engine/tokens';
 import { HeroAds, PromoCards, VideoAds } from '../ads/AdSlots';
 import { CategoryPhotos, CustomerCards, HeroCollage, HeroOverlay, ProductSpotlight, QuoteSlider } from './HomeShowcase';
 import { categoryPath } from '../paths';
-import { arrowClass, cornerClass, markerText, slideTextClasses } from './heroLook';
-import { useSiteLook } from './useLook';
 
 const SLIDE_MS = 7000;
 
@@ -29,19 +27,9 @@ const prefersReducedMotion = () =>
  * Phones (under 640px) follow `phone`; wider screens put the pictures on `side`.
  */
 function slideClasses(slide: HeroSlide) {
-  const { phone, side, align, place } = heroLayout(slide);
+  const { phone, side } = heroLayout(slide);
   const pictures = slide.images.length > 0;
   const beside = pictures && phone === 'beside';
-  if (side === 'background') {
-    // The picture fills the slide; the words sit in a shaded box at the chosen place (heroLook.ts).
-    return {
-      grid: 'relative grid w-full shrink-0 grid-cols-1 items-center px-4 pb-11 pt-6 min-h-[19rem] sm:min-h-[24rem] sm:px-16 sm:pb-16 sm:pt-12 lg:px-20 lg:pb-20 lg:pt-14',
-      text: slideTextClasses({ side, align, place }),
-      title: align === 'centre' ? 'mx-auto' : '',
-      picture: phone === 'none' ? 'max-sm:hidden' : '',
-      body: 'opacity-85',
-    };
-  }
   // A slide without pictures (a shop with no product photos yet) is words only, across the panel.
   const grid = [
     'grid w-full shrink-0 items-center gap-3 px-4 pb-11 pt-6 sm:gap-6 sm:px-16 sm:pb-16 sm:pt-12 lg:px-20 lg:pb-20 lg:pt-14',
@@ -49,8 +37,8 @@ function slideClasses(slide: HeroSlide) {
     !pictures ? '' : side === 'left' ? 'sm:grid-cols-[1fr_1.2fr] md:grid-cols-[1fr_1.15fr]' : 'sm:grid-cols-[1.2fr_1fr] md:grid-cols-[1.15fr_1fr]',
   ].join(' ');
   // Stacked on a phone: the words are centred under or over the pictures.
-  const text = [beside || phone === 'none' ? '' : 'max-sm:text-center', slideTextClasses({ side, align, place })].filter(Boolean).join(' ');
-  const title = [beside || phone === 'none' ? '' : 'max-sm:mx-auto', align === 'centre' ? 'sm:mx-auto' : ''].filter(Boolean).join(' ');
+  const text = beside || phone === 'none' ? '' : 'max-sm:text-center';
+  const title = beside || phone === 'none' ? '' : 'max-sm:mx-auto';
   const picture = [
     phone === 'none' ? 'max-sm:hidden' : '',
     phone === 'above' ? 'max-sm:-order-1' : '',
@@ -58,7 +46,7 @@ function slideClasses(slide: HeroSlide) {
     beside ? 'max-w-[10rem] min-[400px]:max-w-[11rem]' : 'max-w-[12rem] min-[400px]:max-w-[14rem]',
     'sm:max-w-[19rem] lg:max-w-[24rem]',
   ].join(' ');
-  return { grid, text, title, picture, body: '' };
+  return { grid, text, title, picture };
 }
 
 /**
@@ -68,7 +56,6 @@ function slideClasses(slide: HeroSlide) {
  */
 function Hero() {
   const { articles, heroSlides, products, brand } = useStorefront();
-  const look = useSiteLook().banner;
   const slides = visibleHeroSlides(heroSlides, articles.length > 0, shopPictures(products), brand?.industry);
   const count = slides.length;
   const [rawActive, setActive] = useState(0);
@@ -80,10 +67,10 @@ function Hero() {
   const goTo = useCallback((index: number) => setActive((index + count) % count), [count]);
 
   useEffect(() => {
-    if (paused || count < 2 || look.motion === 'none') return;
+    if (paused || count < 2) return;
     const timer = setTimeout(() => { if (!document.hidden) goTo(active + 1); }, SLIDE_MS);
     return () => clearTimeout(timer);
-  }, [active, paused, count, goTo, look.motion]);
+  }, [active, paused, count, goTo]);
 
   const onTouchEnd = (e: TouchEvent) => {
     if (touchStart.current === null) return;
@@ -92,28 +79,13 @@ function Hero() {
     if (count > 1 && Math.abs(distance) > 45) goTo(active + (distance < 0 ? 1 : -1));
   };
 
-  const shape = arrowClass(look.arrows);
-  const arrow = `absolute top-1/2 z-10 hidden -translate-y-1/2 place-items-center sm:grid ${shape ?? ''}`;
-  const full = look.width === 'full';
-  const fade = look.motion === 'fade';
-  const markersUnder = count > 1 && look.markers !== 'none' && look.markerPlace === 'under';
-  const roomBelow = look.jump !== 'none' || markersUnder;
-  const marker = (index: number, inside: boolean) => {
-    const on = index === active;
-    const text = markerText(look.markers, index, count);
-    if (text) return on ? <span key={index} className="px-1 text-xs font-semibold" aria-current="true">{text}</span> : null;
-    return (
-      <button key={index} onClick={() => goTo(index)} aria-label={`Show slide ${index + 1}`} aria-current={on} className="grid place-items-center p-1">
-        <span className={`block bg-current transition-all ${look.markers === 'lines' ? 'h-1 rounded-full' : 'h-2 rounded-full'} ${look.markers === 'lines' ? (on ? 'w-8' : 'w-5') : (on ? 'w-5' : 'w-2')} ${on ? 'opacity-100' : 'opacity-35'} ${inside ? 'text-white' : ''}`} />
-      </button>
-    );
-  };
+  const arrow = 'absolute top-1/2 z-10 hidden size-9 -translate-y-1/2 place-items-center rounded-full bg-white text-ink shadow-soft transition hover:bg-ember hover:text-white sm:grid';
 
   return (
-    <section className={`${full ? '' : 'site-gutter '}pt-3 sm:pt-6`} aria-roledescription="carousel" aria-label="Welcome">
-      <div className={`relative ${roomBelow ? 'pb-7 sm:pb-9' : ''}`}>
+    <section className="site-gutter pt-3 sm:pt-6" aria-roledescription="carousel" aria-label="Welcome">
+      <div className="relative pb-7 sm:pb-9">
         <div
-          className={`soft-panel relative touch-pan-y overflow-hidden ${full ? 'rounded-none' : cornerClass(look.corners)}`}
+          className="soft-panel relative touch-pan-y overflow-hidden rounded-2xl"
           // Only a real mouse pauses it: a tap on a phone would otherwise pause it for good.
           onPointerEnter={(e) => { if (e.pointerType === 'mouse') setPaused(true); }}
           onPointerLeave={(e) => { if (e.pointerType === 'mouse') setPaused(prefersReducedMotion()); }}
@@ -122,8 +94,8 @@ function Hero() {
         >
           {/* The slides sit side by side on a track that slides left, so the hero visibly moves. */}
           <div
-            className={fade ? 'grid' : `flex ${look.motion === 'none' ? '' : 'transition-transform duration-700 ease-[cubic-bezier(0.2,0.7,0.2,1)]'} motion-reduce:transition-none`}
-            style={fade ? undefined : { transform: `translateX(-${active * 100}%)` }}
+            className="flex transition-transform duration-700 ease-[cubic-bezier(0.2,0.7,0.2,1)] motion-reduce:transition-none"
+            style={{ transform: `translateX(-${active * 100}%)` }}
           >
           {slides.map((slide, index) => {
             const isActive = index === active;
@@ -138,14 +110,14 @@ function Hero() {
                 aria-label={`${index + 1} of ${count}`}
                 aria-hidden={!isActive}
                 {...({ inert: !isActive } as object)}
-                className={`${layout.grid}${fade ? ` col-start-1 row-start-1 transition-opacity duration-700 motion-reduce:transition-none ${isActive ? 'opacity-100' : 'pointer-events-none opacity-0'}` : ''}`}
+                className={layout.grid}
                 // A chosen colour covers the sand panel for this slide only.
                 style={tone ? { background: tone.bg, color: tone.text } : undefined}
               >
                 <div className={layout.text}>
                   <Heading className={`display-xl max-w-[18ch] max-sm:text-[1.3125rem] max-sm:leading-tight ${layout.title}`}>{slide.title}</Heading>
                   {slide.body?.trim() && (
-                    <p className={`mt-1.5 text-xs sm:mt-3 sm:text-[0.9375rem] ${tone || layout.body ? 'opacity-80' : 'text-muted'}`}>{slide.body}</p>
+                    <p className={`mt-1.5 text-xs sm:mt-3 sm:text-[0.9375rem] ${tone ? 'opacity-80' : 'text-muted'}`}>{slide.body}</p>
                   )}
                   {slide.ctaLabel?.trim() && (
                     <a
@@ -157,10 +129,7 @@ function Hero() {
                     </a>
                   )}
                 </div>
-                {slide.images.length > 0 && heroLayout(slide).side === 'background' && (
-                  <img src={slide.images[0]} alt="" loading={index === 0 ? 'eager' : 'lazy'} className={`absolute inset-0 size-full object-cover ${layout.picture}`} />
-                )}
-                {slide.images.length > 0 && heroLayout(slide).side !== 'background' && (
+                {slide.images.length > 0 && (
                   <ProductDisplay images={slide.images} positions={slide.positions} title={slide.title} eager={index === 0} className={layout.picture} />
                 )}
               </div>
@@ -168,13 +137,7 @@ function Hero() {
           })}
           </div>
 
-          {count > 1 && look.markers !== 'none' && look.markerPlace === 'inside' && (
-            <div className="absolute inset-x-0 bottom-3 z-10 flex justify-center">
-              <div className="flex items-center rounded-full bg-black/40 px-2 py-0.5 text-white">{Array.from({ length: count }, (_, i) => marker(i, true))}</div>
-            </div>
-          )}
-
-          {count > 1 && shape && (
+          {count > 1 && (
             <>
               <button onClick={() => goTo(active - 1)} aria-label="Previous slide" className={`${arrow} left-3 lg:left-5`}>
                 <ChevronLeft size={18} aria-hidden />
@@ -186,25 +149,12 @@ function Hero() {
           )}
         </div>
 
-        {markersUnder && (
-          <div className={`absolute bottom-0 flex h-7 items-center sm:h-9 ${look.jump === 'none' ? 'left-1/2 -translate-x-1/2' : 'left-3 sm:left-5'}`}>
-            {Array.from({ length: count }, (_, i) => marker(i, false))}
-          </div>
-        )}
-
         {/* The notch: a page-coloured circle biting into the panel, holding the jump button. */}
-        {look.jump === 'notch' && (
-          <div className="absolute bottom-0 left-1/2 grid size-[4.5rem] -translate-x-1/2 place-items-center rounded-full bg-cream sm:size-[5.5rem]">
-            <a href="#popular" aria-label="Jump to products" className="grid size-11 place-items-center rounded-full bg-ember text-white shadow-soft transition hover:bg-brand-deep sm:size-14">
-              <ArrowDown size={20} aria-hidden />
-            </a>
-          </div>
-        )}
-        {look.jump === 'plain' && (
-          <a href="#popular" aria-label="Jump to products" className="absolute bottom-0 left-1/2 grid size-10 -translate-x-1/2 place-items-center rounded-full bg-ember text-white shadow-soft transition hover:bg-brand-deep sm:size-11">
-            <ArrowDown size={18} aria-hidden />
+        <div className="absolute bottom-0 left-1/2 grid size-[4.5rem] -translate-x-1/2 place-items-center rounded-full bg-cream sm:size-[5.5rem]">
+          <a href="#popular" aria-label="Jump to products" className="grid size-11 place-items-center rounded-full bg-ember text-white shadow-soft transition hover:bg-brand-deep sm:size-14">
+            <ArrowDown size={20} aria-hidden />
           </a>
-        )}
+        </div>
       </div>
     </section>
   );

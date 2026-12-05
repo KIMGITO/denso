@@ -20,35 +20,7 @@ export interface AdCard {
   /** A cut-out or photo, on the right of the card. */
   image?: string;
   tone?: AdTone;
-  /** Poster cards: where the picture sits. Missing: right. */
-  picture?: AdPicture;
-  /** Poster cards: where the words sit. Missing: top. */
-  textPlace?: AdTextPlace;
   hidden?: boolean;
-}
-
-export type AdPicture = 'right' | 'left' | 'top' | 'background';
-export type AdTextPlace = 'top' | 'middle' | 'bottom';
-
-export const AD_PICTURES: { value: AdPicture; label: string }[] = [
-  { value: 'right', label: 'Right' },
-  { value: 'left', label: 'Left' },
-  { value: 'top', label: 'Above the words' },
-  { value: 'background', label: 'Behind the words' },
-];
-
-export const AD_TEXT_PLACES: { value: AdTextPlace; label: string }[] = [
-  { value: 'top', label: 'Top' },
-  { value: 'middle', label: 'Middle' },
-  { value: 'bottom', label: 'Bottom' },
-];
-
-/** A poster's picture and text place, unknown values falling back; a picture setting needs a picture. */
-export function adLayout(card: Pick<AdCard, 'image'> & Partial<Pick<AdCard, 'picture' | 'textPlace'>>): { picture: AdPicture; textPlace: AdTextPlace } {
-  const wanted = AD_PICTURES.some((p) => p.value === card.picture) ? card.picture! : 'right';
-  const picture: AdPicture = card.image ? wanted : 'right';
-  const textPlace: AdTextPlace = card.textPlace === 'middle' || card.textPlace === 'bottom' ? card.textPlace : 'top';
-  return { picture, textPlace };
 }
 
 export const AD_LIMITS = { cards: 9, title: 60, body: 120, kicker: 30, ctaLabel: 24, href: 300 } as const;

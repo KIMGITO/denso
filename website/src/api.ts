@@ -179,10 +179,6 @@ export interface Storefront {
   promotions?: Promotion[];
   /** Advert cards from Online Store > Adverts (20261114006). Empty or missing: built-in cards. */
   adCards?: AdCard[];
-  /** The shop's saved banner, card and footer look (20261231002); read it with siteLookFor. */
-  look?: unknown;
-  /** A number made from the business id: picks the starting look when none is saved. */
-  lookSeed?: number;
   /** About the platform this shop runs on (20261204004). Missing on older databases. */
   site?: {
     ordersOpen: boolean;

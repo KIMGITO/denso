@@ -86,7 +86,6 @@ import websiteWorker from "../../website/worker/index";
 import { cleanHost, isAppHost, isFilePath, isSingleShopHost, redirectTo } from "../../website/worker/hosts";
 import { appHostSlug, PLATFORM_DOMAIN } from "../utils/tenantHost";
 import { runWebsiteEngineTests } from "./websiteEngineTests";
-import { runSiteLookTests, runSlideCardLayoutTests, runEditorLookTests, runHeroLookTests } from "./siteLookTests";
 import { runMarketingTests } from "./marketingTests";
 import { runJoinCodeTests } from "./joinCodeTests";
 import { runCameraOrderTests } from "./cameraOrderTests";
@@ -115,10 +114,6 @@ console.log("🚀 Starting Application Unit Tests...");
 const SCHEMA_SQL = readFileSync("supabase/migrations/20261120001_schema.sql", "utf8");
 
 runWebsiteEngineTests(runTest);
-runSiteLookTests(runTest);
-runSlideCardLayoutTests(runTest);
-runEditorLookTests(runTest);
-runHeroLookTests(runTest);
 runMarketingTests(runTest);
 runJoinCodeTests(runTest);
 runCameraOrderTests(runTest);
