@@ -33,7 +33,7 @@ function world() {
     sessionFor: async (id) => ({ access_token: id, refresh_token: "r" }),
     verifyGoogle: async () => ({ sub: "s", email: "g@x.test" }),
   };
-  return { d, logins, sent };
+  return { d, logins, sent, confirmed };
 }
 const signup = (shop: string, email: string, password: string) => ({ action: "signup", shop, email, password, name: "N", phone: "0712345678" });
 
@@ -108,4 +108,23 @@ Deno.test("Google tokens that are wrong are refused", async () => {
   await assertRejects(() => verifyGoogleIdToken(unverified.jwt, o(unverified.keys)));
   const bad = await token({}, true);
   await assertRejects(() => verifyGoogleIdToken(bad.jwt, o(bad.keys)));
+});
+
+Deno.test("signing up again before confirming sends a fresh code, and the latest password wins", async () => {
+  const w = world();
+  await run(signup("acme", "a@x.test", "password-one"), w.d);
+  await run(signup("acme", "a@x.test", "password-two"), w.d);
+  assertEquals(w.sent.length, 2);
+  assertEquals(w.logins.size, 1);
+  await run({ action: "confirm", shop: "acme", email: "a@x.test", code: "123456", password: "password-two" }, w.d);
+  assertEquals((await run({ action: "signin", shop: "acme", email: "a@x.test", password: "password-two" }, w.d)).success, true);
+  assertEquals((await run({ action: "signin", shop: "acme", email: "a@x.test", password: "password-one" }, w.d)).success, false);
+});
+Deno.test("Google sign-in on an unconfirmed email login confirms it and drops the password someone else set", async () => {
+  const w = world();
+  await run(signup("acme", "g@x.test", "attacker-pass"), w.d); // never confirmed
+  const r = await run({ action: "google", shop: "acme", credential: "t", nonce: "n" }, w.d);
+  assertEquals(r.success, true);
+  assert(w.confirmed.has(w.logins.get("acme|g@x.test")!));
+  assertEquals((await run({ action: "signin", shop: "acme", email: "g@x.test", password: "attacker-pass" }, w.d)).success, false);
 });

@@ -38,8 +38,15 @@ export async function run(body: Record<string, unknown>, d: Deps): Promise<Reply
       if (password.length < PASSWORD_MIN) return { success: false, error: `Your password needs at least ${PASSWORD_MIN} characters.` };
       const name = String(body.name ?? "").trim();
       const existing = await d.find(shop, email);
-      // Same reply whether or not the email is already registered here.
-      if (existing) return OK;
+      // Same reply whether or not the email is already registered here. A login that was never
+      // confirmed gets a fresh code and the newest password (the code only reaches the inbox owner).
+      if (existing) {
+        if (!(await d.isConfirmed(existing)) && (await d.setPassword(existing, password))) {
+          const again = await d.issueCode(existing, "signup");
+          if (again) await d.mail("shopper_code", shop, email, again, name);
+        }
+        return OK;
+      }
       const id = await d.createUser({
         shop, email, password, confirmed: false,
         meta: { name, customer_phone: String(body.phone ?? ""), account_type: "customer", offers: body.offers === true, shop_slug: shop, real_email: email },
@@ -89,6 +96,12 @@ export async function run(body: Record<string, unknown>, d: Deps): Promise<Reply
       if (!id) {
         // An email/password login with the same verified email at THIS company is the same person.
         id = await d.find(shop, claims.email);
+        // Google has proven the inbox. A login nobody confirmed may have been made by someone else
+        // with a password of their choosing: confirm it and replace that password.
+        if (id && !(await d.isConfirmed(id))) {
+          await d.setPassword(id, crypto.randomUUID() + crypto.randomUUID());
+          await d.confirm(id);
+        }
       }
       if (!id) {
         id = await d.createUser({
