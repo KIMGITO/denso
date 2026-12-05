@@ -368,9 +368,9 @@ export function runWebsiteEngineTests(runTest: Run) {
       const html = buildLegalPage(page.slug, source);
       ok(html.includes(`<link rel="canonical" href="${LEGAL_SITE}/${page.slug}">`), `${page.slug} has its canonical address`);
       ok(!/kaykay/i.test(html), `${page.slug} names the app Denso, not KayKay's`);
-      ok(!/<script/i.test(html), `${page.slug} runs no scripts`);
+      ok(!/<script(?! type="application\/ld\+json")/i.test(html), `${page.slug} runs no scripts (structured data only)`);
       ok(html.includes("+254 743 952 173"), `${page.slug} shows the developer's phone`);
-      ok((html.match(/<h2>/g) ?? []).length >= 8, `${page.slug} keeps its sections`);
+      ok((html.match(/<h2[ >]/g) ?? []).length >= 8, `${page.slug} keeps its sections`);
       eq(LEGAL_LINKS[page.slug].url, `${LEGAL_SITE}/${page.slug}`, `the app links ${page.slug} where the website serves it`);
     }
     const md = markdownDoc("# T\n\nVersion 2\n\n## A **b**\n\n- one\n- two <x>\n\nSee https://a.b/c. Mail me@x.co.");

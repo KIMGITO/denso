@@ -86,7 +86,7 @@ import websiteWorker from "../../website/worker/index";
 import { cleanHost, isAppHost, isFilePath, isSingleShopHost, redirectTo } from "../../website/worker/hosts";
 import { appHostSlug, PLATFORM_DOMAIN } from "../utils/tenantHost";
 import { runWebsiteEngineTests } from "./websiteEngineTests";
-import { runSiteLookTests } from "./siteLookTests";
+import { runSiteLookTests, runSlideCardLayoutTests } from "./siteLookTests";
 import { runMarketingTests } from "./marketingTests";
 import { runJoinCodeTests } from "./joinCodeTests";
 import { runCameraOrderTests } from "./cameraOrderTests";
@@ -116,6 +116,7 @@ const SCHEMA_SQL = readFileSync("supabase/migrations/20261120001_schema.sql", "u
 
 runWebsiteEngineTests(runTest);
 runSiteLookTests(runTest);
+runSlideCardLayoutTests(runTest);
 runMarketingTests(runTest);
 runJoinCodeTests(runTest);
 runCameraOrderTests(runTest);

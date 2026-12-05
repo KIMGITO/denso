@@ -4,6 +4,10 @@ import { platformPage, trialHref, trialLabel } from "../../website/worker/platfo
 import type { PublicPlans } from "../../website/worker/platformLayout";
 import { homePageHtml } from "../../website/worker/homePage";
 import { plansPageHtml } from "../../website/worker/plansPage";
+import { platformPaths } from "../../website/worker/platformLayout";
+import { directoryPageHtml } from "../../website/worker/directoryPage";
+import { buildLegalPage, LEGAL_PAGES, LEGAL_SITE } from "../../website/src/legalPages";
+import { readFileSync } from "node:fs";
 
 type Run = (name: string, fn: () => void) => void;
 const eq = (got: unknown, want: unknown, what: string) => {
@@ -65,5 +69,27 @@ export function runPlatformPagesTests(runTest: Run) {
     ok(!none.includes("?plan=") && none.includes("Sign-up opens soon"), "no app address: no sign-up links");
     const odd = plansPageHtml({ ...PLANS, plans: [{ ...PLANS.plans[0], name: 'S<i>"x' }] }, "monthly", "https://denso.test", SITE);
     ok(!odd.includes("S<i>"), "plan names are escaped");
+  });
+
+  runTest("Platform directory: never a 404, polite when empty, out of the sitemap when off", () => {
+    const empty = directoryPageHtml(SITE, [], "https://denso.test", PLANS);
+    ok(empty.includes("No shops are listed yet") && empty.includes("Start free trial"), "an empty directory says so and still leads to the trial");
+    ok(!empty.includes('content="noindex"'), "an open but empty directory may be listed");
+    const off = directoryPageHtml({ ...SITE, directory: false }, [], "https://denso.test", PLANS);
+    ok(off.includes('content="noindex"') && off.includes("not open yet"), "a switched-off directory says so and is noindex");
+    const full = directoryPageHtml(SITE, [{ name: 'Milk <Co>', url: "https://milk.denso.test", industry: "food_grocery", town: "Nairobi" }], "https://denso.test", PLANS);
+    ok(full.includes("Milk &lt;Co&gt;") && full.includes('href="https://milk.denso.test"'), "shops are escaped and link to their own address");
+    eq(platformPaths(SITE), ["/", "/plans", "/shops", "/terms", "/privacy", "/license"], "sitemap lists plans, shops and the legal pages");
+    eq(platformPaths({ ...SITE, directory: false }), ["/", "/plans", "/terms", "/privacy", "/license"], "no /shops in the sitemap while the directory is off");
+  });
+
+  runTest("Legal pages: shared frame, section list, absolute links", () => {
+    for (const page of LEGAL_PAGES) {
+      const html = buildLegalPage(page.slug, readFileSync(page.file, "utf8"), "/legal");
+      ok(html.includes('class="toc"') && /href="#s1"/.test(html), `${page.slug} has a list of its sections`);
+      ok(/<h2 id="s1">/.test(html), `${page.slug} sections have ids the list points to`);
+      ok(html.includes(`href="${LEGAL_SITE}/plans"`), `${page.slug} links to the platform's plans, whatever address it is shown on`);
+      ok(html.includes(`<link rel="canonical" href="${LEGAL_SITE}/${page.slug}">`), `${page.slug} canonical`);
+    }
   });
 }

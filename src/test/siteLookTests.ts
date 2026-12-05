@@ -1,4 +1,6 @@
 // Website looks: shared options, starting styles and the make-safe function (docs/superpowers/specs/2026-12-05-website-looks-design.md).
+import { heroLayout, type HeroSlide } from "../../website/src/heroSlides";
+import { adLayout } from "../../website/src/adCards";
 import { ORIGINAL_LOOK, STARTING_LOOKS, safeLook, siteLookFor, startingLook } from "../../website/src/siteLook";
 
 type Run = (name: string, fn: () => void) => void;
@@ -41,5 +43,18 @@ export function runSiteLookTests(run: Run) {
   run("site look: no bottom-bar keys survive", () => {
     const f = safeLook({ footer: { poweredBy: false, legal: [] } }, ORIGINAL_LOOK).footer as unknown as Record<string, unknown>;
     eq("poweredBy" in f || "legal" in f, false, "bottom bar keys");
+  });
+}
+
+export function runSlideCardLayoutTests(run: Run) {
+  run("heroLayout falls back: background needs a picture", () => {
+    eq(heroLayout({ id: "a", title: "t", images: [], side: "background" } as HeroSlide).side, "right", "no picture");
+    eq(heroLayout({ id: "a", title: "t", images: ["x"], side: "background" } as HeroSlide).side, "background", "with picture");
+    eq(heroLayout({ images: [], align: "middle" } as unknown as HeroSlide).align, "left", "bad align");
+  });
+  run("adLayout falls back", () => {
+    eq(adLayout({ picture: "background" }).picture, "right", "no image");
+    eq(adLayout({ image: "x", picture: "background" }).picture, "background", "with image");
+    eq(adLayout({ textPlace: "side" as never }).textPlace, "top", "bad place");
   });
 }
