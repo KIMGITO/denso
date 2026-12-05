@@ -2,6 +2,7 @@
 // balances, which actions work, what the pay sheet refuses, and the one activity timeline.
 import { balanceSummary, payBlockReason, quickActionState } from "../features/customers/customerSummary";
 import { buildTimeline, filterTimeline } from "../features/customers/customerTimeline";
+import { messageTemplates } from "../features/customers/sheets/messageTemplates";
 import { NO_EMAIL_PLACEHOLDER } from "../services/customerMerge";
 import type { Customer, CustomerLedgerEntry, DebtPayment, Transaction } from "../types";
 
@@ -89,6 +90,15 @@ export function runCustomerDetailTests(runTest: Run) {
       ledger: [ledger({ id: "l3", type: "debt_payment", amount: PAID, created_at: near })],
     });
     eq(evs.length, 1, "one event");
+  });
+
+  runTest("Customer page: messageTemplates offers only the texts that fit the customer", () => {
+    const labels = (c: Customer, pointsOn: boolean) => messageTemplates(c, "Kay Kays", pointsOn, "").map((t) => t.label);
+    eq(labels(cust({}), false), ["Thank you"], "nothing owed, no wallet, points off");
+    eq(labels(cust({ debtBalance: SALE_TOTAL }), false).slice(0, ALL_EVENTS), ["Payment reminder", "What they owe, item by item", "Thank you"], "owes");
+    const reminder = messageTemplates(cust({ debtBalance: SALE_TOTAL }), "Kay Kays", false, "")[0].text;
+    eq(reminder.includes("KSh 500.00"), true, "reminder has the 2-decimal amount");
+    eq(labels(cust({ walletBalance: TOPUP }), true), ["Thank you", "Points", "Wallet"], "points on and a wallet");
   });
 
   runTest("Customer page: filterTimeline by kind and by date range", () => {

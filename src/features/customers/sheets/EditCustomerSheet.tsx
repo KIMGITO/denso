@@ -1,0 +1,109 @@
+// Edit a customer's details, groups, points, tier and notes in a sheet.
+import React, { useState } from 'react';
+import { RefreshCw } from 'lucide-react';
+import { FormSheet, primaryBtn } from '../../../components/shared/FormSheet';
+import { Field, NumberInput, TextArea } from '../../../components/shared/Input';
+import SearchableDropdown from '../../../components/SearchableDropdown';
+import CustomerDetailsFields, {
+  checkDetails,
+  detailsOf,
+  detailsToCustomer,
+  useDeliveryZones,
+  type CustomerDetailsDraft,
+  type DetailsErrors,
+} from '../../../components/CustomerDetailsFields';
+import CustomerGroupFields, { type CustomerGroupValues } from '../../../components/CustomerGroupFields';
+import { useAppStore } from '../../../stores/appStore';
+import { hasRolePermission } from '../../../utils/permissions';
+import { toUserMessage } from '../../../utils/userError';
+import type { Customer, CustomerTier } from '../../../types';
+
+interface Props {
+  customer: Customer;
+  onClose: () => void;
+}
+
+const TIERS: { id: CustomerTier; label: string }[] = [
+  { id: 'Bronze', label: 'Bronze' },
+  { id: 'Silver', label: 'Silver' },
+  { id: 'Gold', label: 'Gold' },
+];
+
+const groupsOf = (c: Customer): CustomerGroupValues => ({
+  customerType: c.customerType ?? 'individual',
+  paymentTerms: c.paymentTerms ?? 'pay_now',
+  deliveryFrequency: c.deliveryFrequency ?? 'none',
+  notifyService: c.notifyService ?? true,
+  notifyPromotions: c.notifyPromotions ?? false,
+});
+
+export function EditCustomerSheet({ customer, onClose }: Props) {
+  const { currentEmployee, updateCustomer, showToast, activeBusinessId } = useAppStore();
+  const zones = useDeliveryZones(activeBusinessId);
+  const canAdjustPoints = currentEmployee ? hasRolePermission(currentEmployee.role, 'loyalty.adjust') : false;
+  const [details, setDetails] = useState<CustomerDetailsDraft>(() => detailsOf(customer));
+  const [errors, setErrors] = useState<DetailsErrors>({});
+  const [groups, setGroups] = useState<CustomerGroupValues>(() => groupsOf(customer));
+  const [tier, setTier] = useState<CustomerTier>(customer.tier);
+  const [points, setPoints] = useState(customer.loyaltyPoints || 0);
+  const [notes, setNotes] = useState(customer.description || '');
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    const errs = checkDetails(details);
+    setErrors(errs);
+    if (Object.keys(errs).length) return;
+    setSaving(true);
+    try {
+      await updateCustomer({
+        ...customer,
+        ...detailsToCustomer(details),
+        tier,
+        loyaltyPoints: points,
+        description: notes,
+        ...groups,
+      });
+      showToast('Saved', details.name.trim(), undefined, 'success');
+      onClose();
+    } catch (err) {
+      showToast('Not saved', toUserMessage(err, 'Could not save the customer.'), undefined, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <FormSheet
+      title={`Edit ${customer.name}`}
+      onClose={onClose}
+      wide
+      footer={
+        <button type="button" disabled={saving} onClick={save} className={`${primaryBtn} w-full h-11`}>
+          {saving && <RefreshCw size={16} className="animate-spin" />}
+          {saving ? 'Saving…' : 'Save changes'}
+        </button>
+      }
+    >
+      <CustomerDetailsFields value={details} onChange={setDetails} errors={errors} zones={zones} />
+      <CustomerGroupFields values={groups} onChange={(key, value) => setGroups((prev) => ({ ...prev, [key]: value }))} />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <Field label="Points" hint={canAdjustPoints ? undefined : 'Only managers can change points.'}>
+          <NumberInput
+            value={points}
+            disabled={!canAdjustPoints}
+            onChange={(v) => setPoints(Math.trunc(v ?? 0))}
+            inputClassName="tabular-nums"
+          />
+        </Field>
+        <Field label="Tier">
+          <SearchableDropdown items={TIERS} selectedValue={tier} onChange={(v) => setTier(v as CustomerTier)} placeholder="Choose a tier" />
+        </Field>
+      </div>
+      <Field label="Notes">
+        <TextArea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Anything to remember about this customer" />
+      </Field>
+    </FormSheet>
+  );
+}
+
+export default EditCustomerSheet;
