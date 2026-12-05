@@ -4,6 +4,7 @@
 // decides who may do it (business.update); nothing here is trusted for that.
 import type { HeroSlide } from '../../website/src/heroSlides';
 import type { AdCard } from '../../website/src/adCards';
+import { siteLookFor, type SiteLook } from '../../website/src/siteLook';
 import type { HomeSection } from '../../website/src/engine/layout';
 import type { MenuLink } from '../../website/src/engine/navigation';
 import type { ShopSeo } from '../../website/src/api';
@@ -16,6 +17,8 @@ export interface WebsiteDocument {
   home: HomeSection[] | null;
   heroSlides: HeroSlide[];
   adCards: AdCard[];
+  /** Shape of the banner, advert cards and footer (20261231002); null = the site's starting look. */
+  look: SiteLook | null;
   pages: Record<string, string>;
   /** Header menu; null = the menu for the shop's industry. */
   navigation: { header: MenuLink[] } | null;
@@ -25,6 +28,10 @@ export interface WebsiteDocument {
 }
 
 export type WebsitePart = keyof WebsiteDocument;
+
+/** The look the editor shows: the saved one, else what the website itself would use. Saving it unchanged keeps what the owner sees. */
+export const editorLook = (doc: { look: unknown; brand: { design_preset?: string | null } | null | undefined }, seed: number | undefined): SiteLook =>
+  siteLookFor(doc.look, seed, doc.brand?.design_preset ?? undefined);
 
 export interface PublishedInfo {
   number: number;
@@ -42,6 +49,8 @@ export interface DraftState {
   savedAt: string | null;
   savedBy: string | null;
   published: PublishedInfo | null;
+  /** A number made from the business id: picks the starting look of a site that has none saved. */
+  lookSeed?: number;
 }
 
 export interface WebsiteVersion {

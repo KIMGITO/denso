@@ -96,14 +96,13 @@ function pick<T extends string>(raw: unknown, options: { value: T }[], fallback:
   return options.some((o) => o.value === raw) ? (raw as T) : fallback;
 }
 
-/** Same rule as the database: a page on this site (not //) or a secure web address. */
+/** Same rule as the database (fn_valid_link): a page on this site, or a secure web address. */
+const PAGE_LINK = /^\/([A-Za-z0-9_~%+=&?.#-][A-Za-z0-9/_~%+=&?.#-]*)?$/;
+const SECURE_LINK = /^https:\/\/[A-Za-z0-9.-]+(\/[^\s<>"']*)?$/;
 function safeFooterHref(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   const href = raw.trim();
-  if (!href || href.length > LOOK_LIMITS.href) return null;
-  if (href.startsWith('/') && !href.startsWith('//')) return href;
-  if (href.startsWith('https://') && href.length > 'https://'.length) return href;
-  return null;
+  return href.length <= LOOK_LIMITS.href && (PAGE_LINK.test(href) || SECURE_LINK.test(href)) ? href : null;
 }
 
 const SOURCES: FooterSource[] = ['shop', 'care', 'account', 'company', 'own'];

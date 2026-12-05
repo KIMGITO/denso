@@ -1,4 +1,5 @@
 // Website looks: shared options, starting styles and the make-safe function (docs/superpowers/specs/2026-12-05-website-looks-design.md).
+import { editorLook } from "../services/websiteDraft";
 import { heroLayout, type HeroSlide } from "../../website/src/heroSlides";
 import { adLayout } from "../../website/src/adCards";
 import { ORIGINAL_LOOK, STARTING_LOOKS, safeLook, siteLookFor, startingLook } from "../../website/src/siteLook";
@@ -56,5 +57,14 @@ export function runSlideCardLayoutTests(run: Run) {
     eq(adLayout({ picture: "background" }).picture, "right", "no image");
     eq(adLayout({ image: "x", picture: "background" }).picture, "background", "with image");
     eq(adLayout({ textPlace: "side" as never }).textPlace, "top", "bad place");
+  });
+}
+
+export function runEditorLookTests(run: Run) {
+  run("editor look: an old draft with no look shows the starting style, and saving keeps it", () => {
+    eq(editorLook({ look: null, brand: { design_preset: "modern" } }, 5), startingLook(5), "starting style");
+    eq(editorLook({ look: null, brand: { design_preset: "original" } }, 5), ORIGINAL_LOOK, "original");
+    const shown = editorLook({ look: null, brand: { design_preset: "modern" } }, 5);
+    eq(editorLook({ look: shown, brand: { design_preset: "modern" } }, 5), shown, "saved unchanged");
   });
 }
