@@ -6,57 +6,10 @@
 import { escapeHtml } from '../src/render';
 import { formatPrice } from '../src/numbers';
 
-export interface PublicPlan {
-  code: string;
-  name: string;
-  kind: 'subscription' | 'perpetual' | string;
-  description: string | null;
-  monthly_price: number | null;
-  annual_price: number | null;
-  one_time_price: number | null;
-  setup_fee: number | null;
-  max_branches: number;
-  max_staff: number;
-  storage_mb: number;
-  ai_daily_cap: number;
-  addons_allowed: boolean;
-  show_powered_by: boolean;
-  modules: string[];
-}
-
-export interface PublicModule {
-  key: string;
-  name: string;
-  tier: string;
-  addable: boolean;
-  addon_monthly_price: number | null;
-  addon_annual_price: number | null;
-}
-
-export interface PublicPlans {
-  platform_name: string | null;
-  app_url: string | null;
-  trial_enabled: boolean;
-  trial_days: number;
-  vat_percent: number;
-  terms_url: string | null;
-  contact_text: string | null;
-  plans: PublicPlan[];
-  modules: PublicModule[];
-}
-
-export type Cycle = 'monthly' | 'annual';
+export * from './platformLayout';
+import { PublicPlan, PublicPlans, Cycle, signupLink, platformHead, PlatformSite } from './platformLayout';
 
 const money = (n: number) => formatPrice('KSh', Number(n) || 0);
-
-/** The sign-up address for a plan, or null when the app's address isn't set yet. */
-export function signupLink(appUrl: string | null, plan: string, cycle: Cycle): string | null {
-  if (!appUrl || !/^https:\/\//.test(appUrl)) return null;
-  const u = new URL(appUrl);
-  u.searchParams.set('plan', plan);
-  if (plan !== 'trial') u.searchParams.set('cycle', cycle);
-  return u.toString();
-}
 
 function priceLine(p: PublicPlan, cycle: Cycle): string {
   if (p.kind === 'perpetual') {
@@ -88,34 +41,6 @@ function planCard(p: PublicPlan, data: PublicPlans, cycle: Cycle, highlight: boo
   <ul>${lines.map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ul>
   ${link ? `<a class="btn" href="${escapeHtml(link)}">Choose ${escapeHtml(p.name)}</a>` : '<p class="small">Sign-up opens soon.</p>'}
 </article>`;
-}
-
-/** get_platform_site (20261226001): the platform's own public settings. */
-export interface PlatformSite {
-  name: string;
-  domain: string | null;
-  appUrl: string | null;
-  googleVerification: string | null;
-  bingVerification: string | null;
-  directory: boolean;
-}
-
-/** JSON-LD sits inside a script tag, so "<" must not be able to close it. */
-const ldJson = (data: object) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
-
-/** The platform's head extras: search verification codes and who the platform is. */
-export function platformHead(site: PlatformSite | null, siteUrl: string, name: string, description: string): string {
-  return [
-    site?.googleVerification && `<meta name="google-site-verification" content="${escapeHtml(site.googleVerification)}">`,
-    site?.bingVerification && `<meta name="msvalidate.01" content="${escapeHtml(site.bingVerification)}">`,
-    `<meta property="og:site_name" content="${escapeHtml(name)}">`,
-    ldJson({ '@context': 'https://schema.org', '@type': 'Organization', name, url: `${siteUrl}/`, logo: `${siteUrl}/logo.png` }),
-    ldJson({ '@context': 'https://schema.org', '@type': 'WebSite', name, url: `${siteUrl}/` }),
-    ldJson({
-      '@context': 'https://schema.org', '@type': 'SoftwareApplication', name, description,
-      applicationCategory: 'BusinessApplication', operatingSystem: 'Android, Windows, Linux, Web',
-    }),
-  ].filter(Boolean).join('\n');
 }
 
 /** The whole page. */
