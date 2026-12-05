@@ -126,6 +126,11 @@ export default function SearchDiscovery({ businessId, hidden }: { businessId: st
         <p className="mt-0.5 text-sm text-app-text-muted">
           For the live website at <span className="font-mono text-app-text">{home}</span>. Search engines decide when, and whether, to list pages; sending the sitemap only tells them where to look.
         </p>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-app-text-muted">
+          <li><b className="text-app-text">Days to weeks.</b> A new website is usually read within days and listed within a few weeks. Pressing the buttons again does not make it faster.</li>
+          <li><b className="text-app-text">Check what is listed</b> by searching <span className="font-mono">site:{home}</span> on Google. No results means nothing is listed yet.</li>
+          <li><b className="text-app-text">Sent is not listed.</b> This page only says "Listed" after you choose it from what Search Console shows.</li>
+        </ul>
         {hidden && <p className="mt-2 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-app-text">Search engines are asked not to list this website (Who can find it, above). Turn that off and publish first.</p>}
       </div>
 
@@ -153,6 +158,7 @@ export default function SearchDiscovery({ businessId, hidden }: { businessId: st
           Open <ExternalLink size={14} aria-hidden />
         </a>
       )}>
+        <p className="text-sm text-app-text-muted">Search Console is Google's free tool. It shows whether Google has read your pages, and lets you send the sitemap and ask Google to read a page.</p>
         <ol className="list-decimal space-y-1 pl-5 text-sm text-app-text-muted">
           <li>Add a property.</li>
           <li>Own domain: choose "Domain" and add the TXT record Google shows at your domain company. Free address: choose "URL prefix" with <span className="font-mono">{base}/</span> and the "HTML tag" method; paste the code above under Verification codes, save and publish, then press Verify.</li>
