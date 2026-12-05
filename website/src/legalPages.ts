@@ -188,7 +188,7 @@ const LEGAL_CSS = `
 .legal{display:grid;gap:24px;grid-template-columns:minmax(0,1fr);align-items:start}
 @media (min-width:62rem){.legal{grid-template-columns:15rem minmax(0,44rem)}.toc{position:sticky;top:76px}}
 .toc{border:1px solid var(--line);border-radius:14px;padding:12px 16px;background:var(--card);font-size:14px}
-.toc summary{font-weight:700;cursor:pointer}.toc ol{margin:8px 0 0;padding-left:1.1rem}.toc li{margin:0 0 4px}.toc a{text-decoration:none;color:var(--text)}.toc a:hover{text-decoration:underline}
+.toc summary{font-weight:700;cursor:pointer}.toc ol{margin:8px 0 0;padding-left:0;list-style:none}.toc li{margin:0 0 4px}.toc a{text-decoration:none;color:var(--text)}.toc a:hover{text-decoration:underline}
 @media (min-width:62rem){.toc summary{pointer-events:none;cursor:default}}
 .doc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px 24px 32px;min-width:0}
 @media (max-width:40rem){.doc{border-radius:0;border-inline:0;margin-inline:-16px;padding-inline:16px}}

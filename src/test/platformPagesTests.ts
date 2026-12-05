@@ -88,6 +88,7 @@ export function runPlatformPagesTests(runTest: Run) {
       const html = buildLegalPage(page.slug, readFileSync(page.file, "utf8"), "/legal");
       ok(html.includes('class="toc"') && /href="#s1"/.test(html), `${page.slug} has a list of its sections`);
       ok(/<h2 id="s1">/.test(html), `${page.slug} sections have ids the list points to`);
+      ok(/\.toc ol\{[^}]*list-style:none/.test(html), `${page.slug} section list is not numbered twice (headings carry their numbers)`);
       ok(html.includes(`href="${LEGAL_SITE}/plans"`), `${page.slug} links to the platform's plans, whatever address it is shown on`);
       ok(html.includes(`<link rel="canonical" href="${LEGAL_SITE}/${page.slug}">`), `${page.slug} canonical`);
     }
