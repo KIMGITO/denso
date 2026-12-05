@@ -89,6 +89,8 @@ import { runWebsiteEngineTests } from "./websiteEngineTests";
 import { runMarketingTests } from "./marketingTests";
 import { runJoinCodeTests } from "./joinCodeTests";
 import { runCameraOrderTests } from "./cameraOrderTests";
+import { runNavGroupTests } from "./navGroupTests";
+import { runCustomerDetailTests } from "./customerDetailTests";
 
 function runTest(name: string, fn: () => void) {
   try {
@@ -112,6 +114,8 @@ runWebsiteEngineTests(runTest);
 runMarketingTests(runTest);
 runJoinCodeTests(runTest);
 runCameraOrderTests(runTest);
+runNavGroupTests(runTest);
+runCustomerDetailTests(runTest);
 
 runTest("Alarm times read the same when set, listed and rung", () => {
   const cases: [string, string][] = [["13:38", "1:38 PM"], ["00:05", "12:05 AM"], ["12:00", "12:00 PM"], ["09:30:00", "9:30 AM"], ["23:59", "11:59 PM"]];
@@ -567,6 +571,18 @@ runTest("Mobile nav keeps at most 5 slots, Settings off the bar, Sell centred fo
     if (reachable.join() !== [...allowed].sort().join()) throw new Error(`${role}: a tab is unreachable`);
     if (overflow.length > 0 && !primary.includes(MORE_TAB_ID)) throw new Error(`${role}: overflow without More`);
     if (role === "Cashier" && primary[2] !== "sell") throw new Error(`Cashier middle slot is ${primary[2]}`);
+  }
+});
+
+runTest("Mobile bar: management roles get Home, Books, Customers, Inventory, More", () => {
+  const withBooks = ["home", "sales", "money", "finance", "inventory", "customers", "settings", "profile"];
+  const noBooks = withBooks.filter((id) => id !== "finance");
+  for (const role of ["Owner", "Admin", "Administrator", "Manager"]) {
+    const a = arrangeMobileNav(withBooks, role);
+    if (a.primary.join() !== "home,finance,customers,inventory,more") throw new Error(`${role}: bar is ${a.primary.join()}`);
+    if (!a.overflow.includes("sales") || !a.overflow.includes("money")) throw new Error(`${role}: Sales and Payments should be in More`);
+    const b = arrangeMobileNav(noBooks, role);
+    if (b.primary.join() !== "home,customers,inventory,money,more") throw new Error(`${role} without Books: bar is ${b.primary.join()}`);
   }
 });
 
