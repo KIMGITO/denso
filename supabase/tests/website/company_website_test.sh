@@ -57,4 +57,20 @@ echo "--- the app card"
 eq "branch: not main, points at the company home" "$(as owner "select (website_address_info('$W')->>'is_main')||','||(website_address_info('$W')->>'company_home')||','||(website_address_info('$W')->>'store_key')")" "false,shop.acme.test,acme-west"
 eq "main: is main" "$(as owner "select website_address_info('$M')->>'is_main'")" "true"
 
+echo "--- points per branch plus a total"
+UID_OF[shopper]=a9000000-0000-0000-0000-000000000000
+CM=c9100000-0000-0000-0000-000000000000; CW=c9200000-0000-0000-0000-000000000000; CX=c9300000-0000-0000-0000-000000000000
+sql "SET session_replication_role = replica;
+INSERT INTO auth.users (id, email, aud, role) VALUES ('${UID_OF[shopper]}','shopper@t.test','authenticated','authenticated') ON CONFLICT DO NOTHING;
+SET session_replication_role = origin;
+delete from customer_account_stores where account_id='${UID_OF[shopper]}'; delete from customer_accounts where id='${UID_OF[shopper]}';
+delete from customers where id in ('$CM','$CW','$CX');
+insert into customers (id, business_id, name, phone, loyalty_points) values ('$CM','$M','Shopper','0711999999',100),('$CW','$W','Shopper','0711999999',40);
+insert into customer_accounts (id, business_id, customer_id, name, phone) values ('${UID_OF[shopper]}','$W','$CW','Shopper','0711999999');
+insert into customer_account_stores (account_id, business_id, customer_id) values ('${UID_OF[shopper]}','$M','$CM');" >/dev/null
+R=$(as shopper "select get_my_rewards()")
+eq "points are this branch's" "$(jq -r .points <<<"$R" 2>/dev/null || echo "$R")" "40"
+eq "total adds the branches" "$(jq -r .totalPoints <<<"$R")" "140"
+eq "two branches, only the current one flagged" "$(jq -r '[.branches[] | select(.current)] | length' <<<"$R")/$(jq -r '.branches | length' <<<"$R")" "1/2"
+eq "the current one is the branch" "$(jq -r '.branches[] | select(.current) | .points' <<<"$R")" "40"
 echo; echo "passed $PASS, failed $FAIL"; [ $FAIL -eq 0 ]

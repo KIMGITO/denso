@@ -438,3 +438,42 @@ BEGIN
             'host', public.fn_website_home_host(v_id)));
 END;
 $function$;
+
+-- ============================================================================================
+-- Points: this branch's, each branch's, and the total (a shopper spends only this branch's).
+-- ============================================================================================
+CREATE OR REPLACE FUNCTION public.get_my_rewards() RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public'
+AS $$
+    SELECT jsonb_build_object(
+        'points', c.loyalty_points,
+        'tier', c.tier,
+        'wallet', c.wallet_balance,
+        'debt', c.debt_balance,
+        'pointValue', public.fn_point_value(c.business_id, c.tier),
+        'minRedeem', COALESCE(s.min_redeem_points, 100),
+        'enabled', COALESCE(s.points_enabled, TRUE),
+        'branches', COALESCE((
+            SELECT jsonb_agg(jsonb_build_object('name', x.name, 'slug', x.website_slug,
+                                                'points', k.loyalty_points, 'current', k.id = c.id)
+                             ORDER BY x.is_main DESC, x.name)
+            FROM (SELECT DISTINCT st.customer_id FROM public.customer_account_stores st WHERE st.account_id = a.id
+                  UNION SELECT a.customer_id) l
+            JOIN public.customers k ON k.id = l.customer_id AND k.deleted_at IS NULL
+            JOIN public.businesses x ON x.id = k.business_id AND x.deleted_at IS NULL
+            WHERE x.tenant_id IS NOT DISTINCT FROM (SELECT b.tenant_id FROM public.businesses b WHERE b.id = c.business_id)
+        ), '[]'::jsonb),
+        'totalPoints', COALESCE((
+            SELECT sum(k.loyalty_points)
+            FROM (SELECT DISTINCT st.customer_id FROM public.customer_account_stores st WHERE st.account_id = a.id
+                  UNION SELECT a.customer_id) l
+            JOIN public.customers k ON k.id = l.customer_id AND k.deleted_at IS NULL
+            JOIN public.businesses x ON x.id = k.business_id AND x.deleted_at IS NULL
+            WHERE x.tenant_id IS NOT DISTINCT FROM (SELECT b.tenant_id FROM public.businesses b WHERE b.id = c.business_id)
+        ), 0)
+    )
+    FROM public.customer_accounts a
+    JOIN public.customers c ON c.id = a.customer_id
+    LEFT JOIN public.loyalty_settings s ON s.business_id = c.business_id
+    WHERE a.id = auth.uid();
+$$;

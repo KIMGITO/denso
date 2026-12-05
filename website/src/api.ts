@@ -694,6 +694,9 @@ export interface Rewards {
   minRedeem: number;
   /** False when the shop has switched points off. Missing means on. */
   enabled?: boolean;
+  /** Points at each branch of the company, and all together (20261231001; missing on an older database). */
+  branches?: { name: string; slug: string | null; points: number; current: boolean }[];
+  totalPoints?: number;
 }
 
 export const fetchRewards = () => rpc<Rewards | null>('get_my_rewards', {});
