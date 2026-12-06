@@ -58,13 +58,6 @@ let squashed = new Set();
 try {
   squashed = new Set(readFileSync(join(ARCHIVE, 'SQUASH'), 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')));
 } catch { /* no merge declared */ }
-// Owner-approved withdrawals: files that were on the base but never applied to any database (live or
-// test). One file name per line in supabase/migrations_withdrawn.txt, with the reason as a # line.
-// Only a deletion of a listed file is accepted; every other deletion still stops here.
-let withdrawn = new Set();
-try {
-  withdrawn = new Set(readFileSync('supabase/migrations_withdrawn.txt', 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')));
-} catch { /* none withdrawn */ }
 let archived = new Set();
 try { archived = new Set(readdirSync(ARCHIVE)); } catch { /* no archive */ }
 
@@ -75,12 +68,14 @@ for (const f of baseFiles.keys()) {
     warnings.push(`${f}: merged into ${[...squashed].join(', ')} (kept in ${ARCHIVE}). Reset live onto the merged files.`);
     continue;
   }
-  if (withdrawn.has(f)) {
-    warnings.push(`${f}: withdrawn (listed in supabase/migrations_withdrawn.txt, never applied anywhere).`);
-    continue;
-  }
   errors.push(`${f}: deleted, but it is on ${base} and may be on live. Undo it in a new migration instead.`);
 }
+
+// A file the project already has on origin/main is not new, even when the base is another branch
+// (test): the test database may have applied it there, so it must stay in the folder.
+const onMain = (f) => {
+  try { git('cat-file', '-e', `origin/main:${DIR}/${f}`); return true; } catch { return false; }
+};
 
 let checked = 0;
 for (const f of files) {
@@ -90,7 +85,7 @@ for (const f of files) {
   checked++;
   if (onBase !== undefined) {
     warnings.push(`${f}: changed, but it is already on ${base}. If it is on live, live keeps the old text; put the change in a new migration.`);
-  } else if (newestOnBase && f < newestOnBase && !squashed.has(f)) {
+  } else if (newestOnBase && f < newestOnBase && !squashed.has(f) && !onMain(f)) {
     errors.push(`${f}: sorts before ${newestOnBase}, which is already on ${base}. Give it a newer version number.`);
   }
   const ok = /--\s*destructive-ok:\s*\S/i.test(text);

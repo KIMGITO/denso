@@ -1,5 +1,0 @@
-# Migrations deleted on purpose because they were never applied to the live or test database.
-# check-migrations.mjs accepts the deletion of a file named here. Add a line only with the owner's OK.
-# 2026-12-05: the silent "join another shop" login was replaced by per-company shopper logins
-# (20261231003_shopper_logins.sql). Owner decided to delete it; it was never applied anywhere.
-20261225002_customer_join_shop.sql
