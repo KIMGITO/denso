@@ -16,7 +16,10 @@ SELECT problem FROM (
           'get_preview_campaigns', 'get_preview_storefront', 'get_product_availability', 'get_public_campaigns', 'get_product_ideas', 'get_platform_site', 'get_public_directory', 'get_public_plans', 'get_public_storefront',
           'get_user_business_ids', 'is_owner_or_admin', 'record_website_view', 'record_website_visit', 'report_crash', 'resolve_website_host', 'session_is_live',
           'submit_website_feedback', 'track_ad_events', 'uuid_generate_v4', 'vat_allowed',
-          'website_accepts_airtel', 'website_accepts_cards')
+          'website_accepts_airtel', 'website_accepts_cards',
+          -- Backups (20261231010): the runner has no login, so these two refuse anything without
+          -- its secret key (sha256 checked); app_maintenance only answers on/off, before sign-in.
+          'record_backup_run', 'backup_pinned_names', 'app_maintenance')
     UNION ALL
     -- 2. Server-only functions (passwords, codes, payment callbacks, books): no app role at all.
     SELECT r.rolname || ' can call server-only ' || p.proname
