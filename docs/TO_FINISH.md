@@ -6,6 +6,14 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## CI no longer applies migrations (2026-12-06)
+
+The release run refused `20261229002_order_codes.sql` (renames) and `20261230003_realtime_users_off.sql` (drops), so the "Apply migrations" step was removed from `release-and-deploy.yml`. CI still deploys edge functions; migrations are pushed by hand.
+
+1. **You:** take a backup of the target database first (the two migrations above rename and drop).
+2. Apply from the terminal: `SUPABASE_TARGET=test bash scripts/db-push.sh` (type `yes` when asked); later `SUPABASE_TARGET=live bash scripts/db-push.sh`. It should end with the grants check passing and nothing pending.
+3. Commit and push the workflow change. The next run's "Database and functions" job should go green without an "Apply migrations" step.
+
 ## New DS logo, splash and loader (2026-12-06)
 
 The Denso mark is now the DS monogram: an amber-gradient D (`#FFC83D` to `#FF7A00`) with a slanted S, black on light screens and white on dark ones. Every picture comes from `python3 scripts/denso-icon/generate.py` (app icons, Android launcher, notification and splash screens, desktop icons, favicon, website logo and loader). The app's opening screen plays the new splash: the D draws itself, the S slides in, "Denso" fills with amber while maths symbols tick through it, then the dashes draw out. The loader is the mark with three dots that light up in turn. Sent to test, not on live. Checked as still frames in Chrome only, not yet on a phone or a desktop build.

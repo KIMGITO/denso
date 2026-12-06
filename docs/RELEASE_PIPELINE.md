@@ -35,17 +35,15 @@ create a new repo called `ISMS` or `kaykays-releases`: that would break the redi
 Runs on every push to `test` (test project) and `main` (live project), after all checks and
 builds pass and before anything is published, so apps never arrive ahead of their database.
 
-- Migrations: `scripts/db-push.sh` with `SUPABASE_TARGET=test|live`: the database must hold
-  exactly the migration texts in the repo (drift check), destructive migrations are refused
-  (`scripts/ship-db-guard.mjs`), then the push and the grants check. DB tests aren't repeated;
-  the "Database checks" job already ran them on that commit.
+- Migrations: not applied by CI. Apply them by hand from your computer before pushing:
+  `SUPABASE_TARGET=test bash scripts/db-push.sh` (or `live`), which runs the drift check,
+  the push and the grants check.
 - Edge functions: every folder in `supabase/functions` with an `index.ts`, deployed with
   `--use-api`. Whether a function checks the sign-in at the gateway comes from
   `supabase/config.toml` (`verify_jwt`), so the config is the one place to change it.
 - Function secrets (`supabase secrets set`) are not touched; set those by hand per project.
 - If this job fails, nothing is published and shops keep the previous version.
-- A destructive change (dropping a column, deleting rows) is done by hand after a backup:
-  `bash scripts/db-push.sh` from your computer, then promote as usual.
+- A destructive change (dropping a column, deleting rows): take a backup first.
 
 `main` can't take anything else: the release run's first step ("Only tested commits go live")
 stops any main commit that has no successful test build. GitHub Free has no branch protection
