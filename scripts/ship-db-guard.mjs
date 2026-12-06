@@ -9,6 +9,13 @@
 import { readFileSync } from 'node:fs';
 import { DESTRUCTIVE, SHIP_ONLY, findDestructive } from './lib/destructive-sql.mjs';
 
+// The test project holds only made-up data (owner, 2026-12-06), so a destructive migration may
+// be applied there by CI. Live is never skipped: SUPABASE_TARGET must be exactly "test".
+if (process.env.SUPABASE_TARGET === 'test') {
+  console.log('Test project: destructive migrations are allowed here (made-up data only). Live stays strict.');
+  process.exit(0);
+}
+
 let bad = 0;
 for (const f of process.argv.slice(2)) {
   for (const what of findDestructive(readFileSync(f, 'utf8'), [...DESTRUCTIVE, ...SHIP_ONLY])) {
