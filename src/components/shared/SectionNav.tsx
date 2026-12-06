@@ -10,6 +10,8 @@ export interface NavSection<T extends string> {
   icon: React.ElementType;
   /** Extra words people might search for. */
   keywords?: string;
+  /** A count of things waiting, shown beside the name. */
+  badge?: number;
 }
 
 interface SectionNavProps<T extends string> {
@@ -135,7 +137,7 @@ export function SectionNav<T extends string>({
                           onSelect(section.id);
                           setOpenOnPhone(true);
                         }}
-                        className={`flex w-full min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+                        className={`relative flex w-full min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
                           c ? 'md:justify-center md:px-0' : ''
                         } ${isActive ? 'md:bg-amber-500/10 md:text-amber-500 text-app-text' : 'text-app-text hover:bg-app-card'}`}
                       >
@@ -144,6 +146,9 @@ export function SectionNav<T extends string>({
                           <span className="block text-xs font-bold">{section.label}</span>
                           <span className="block truncate text-[10px] font-medium text-app-text-muted">{section.description}</span>
                         </span>
+                        {!!section.badge && (
+                          <span className={`shrink-0 rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white ${c ? 'md:absolute md:right-1 md:top-1' : ''}`} aria-label={`${section.badge} waiting`}>{section.badge}</span>
+                        )}
                         <ChevronRight size={14} className="shrink-0 text-app-text-muted md:hidden" />
                       </button>
                     </li>

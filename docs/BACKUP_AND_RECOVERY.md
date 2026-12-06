@@ -1,6 +1,6 @@
 # Backup and Recovery Plan
 
-> **Being replaced (2026-12-03).** The approved new design, with step-by-step backup and restore instructions, is in [BACKUP_AND_RESTORE_RUNBOOK.md](BACKUP_AND_RESTORE_RUNBOOK.md). It is not built yet: until then no automatic backup is running (the hourly job below has never succeeded, its secrets were never set).
+> **Replaced for the database (2026-12-06).** The database backup now follows [BACKUP_AND_RESTORE_RUNBOOK.md](BACKUP_AND_RESTORE_RUNBOOK.md); `backup-database.yml` and `restore-drill.yml` are deleted. Sections 2 and 4.3 to 4.5 (keys, offline copy) still apply. Old note:  The approved new design, with step-by-step backup and restore instructions, is in [BACKUP_AND_RESTORE_RUNBOOK.md](BACKUP_AND_RESTORE_RUNBOOK.md). It is not built yet: until then no automatic backup is running (the hourly job below has never succeeded, its secrets were never set).
 
 What KayKay's backs up, where, how often, how long it is kept, and how to restore it. Deployment and alerts are in [ISMS-TD Ch 15 and 17](../documentation/final/ISMS-Technical-Documentation/ISMS-TD.md).
 

@@ -40,16 +40,6 @@ const NEW_GROUPS: CustomerGroupValues = {
   notifyPromotions: false,
 };
 
-const LIST_COLLAPSED_KEY = 'kkm_loyalty_list_collapsed';
-
-const readCollapsed = () => {
-  try {
-    return localStorage.getItem(LIST_COLLAPSED_KEY) === '1';
-  } catch {
-    return false;
-  }
-};
-
 export default function CustomersView() {
   const { customers, addCustomer, currentEmployee, deleteCustomer, selectedCustomerId, setSelectedCustomerId, showToast, activeBusinessId } =
     useAppStore();
@@ -69,16 +59,12 @@ export default function CustomersView() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
-  const [listCollapsed, setListCollapsed] = useState(readCollapsed);
-  const toggleList = () =>
-    setListCollapsed((v) => {
-      try {
-        localStorage.setItem(LIST_COLLAPSED_KEY, v ? '0' : '1');
-      } catch {
-        /* storage blocked */
-      }
-      return !v;
-    });
+  // The list folds away while a customer is open and returns when it is closed.
+  const [listCollapsed, setListCollapsed] = useState(!!selectedCustomerId);
+  useEffect(() => {
+    setListCollapsed(!!selectedCustomerId);
+  }, [selectedCustomerId]);
+  const toggleList = () => setListCollapsed((v) => !v);
 
   // Invoice or statement started from a list row (the customer need not be open).
   const [invoiceFor, setInvoiceFor] = useState<Customer | null>(null);

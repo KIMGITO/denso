@@ -54,10 +54,15 @@ export function usePlatformAdmin(userId: string | null | undefined): boolean {
       return;
     }
     let live = true;
-    getSupabase()
-      .rpc('is_platform_admin')
-      .then(({ data, error }) => {
-        const v = !error && data === true;
+    const sb = getSupabase();
+    // Not an admin yet? An admin may have invited this email: claim it (the server checks the email is confirmed).
+    sb.rpc('is_platform_admin')
+      .then(async ({ data, error }) => {
+        let v = !error && data === true;
+        if (!v && !error) {
+          const claimed = await sb.rpc('platform_admin_claim');
+          v = !claimed.error && claimed.data === true;
+        }
         answers.set(userId, v);
         if (live) setYes(v);
       });

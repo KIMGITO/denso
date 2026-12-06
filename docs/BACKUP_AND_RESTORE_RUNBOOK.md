@@ -1,6 +1,6 @@
 # Database Backup and Restore Runbook
 
-**Status: PLANNED, approved design 2026-12-03, not built yet.** The commands below work once build stages 1 to 4 are done (section 9). Until then, the current plan is in [BACKUP_AND_RECOVERY.md](BACKUP_AND_RECOVERY.md), and no automatic backup is running. When the build is finished, this runbook replaces that document.
+**Status: BUILT 2026-12-06, not yet switched on.** The code is written and the database part is tested on a test database, but nothing has run against R2, GitHub or the live Supabase yet. Do section 10 first. Until step 5 of section 10 shows a green backup, no automatic backup is running. [BACKUP_AND_RECOVERY.md](BACKUP_AND_RECOVERY.md) is the old plan and is kept only for the non-database parts (signing keys, offline copy).
 
 Who this is for: the owner, and anyone the owner asks to run a restore in an emergency. Follow the steps in order. Do not skip a check.
 
@@ -84,7 +84,7 @@ scripts/db-backup.sh list daily      # only the daily copies
 
 Use this when records were deleted or changed by mistake, or to see what the data looked like at a time. Live keeps running.
 
-**Needs:** Docker, the R2 read key in `~/.config/kaykays-backup/env`, the private key from the password manager.
+**Needs:** Docker, `age`, `zstd`, the R2 read key in `~/.config/kaykays-backup/env`, and `AGE_KEY_FILE` pointing at `owner.key` fetched from the password manager.
 
 1. Find the backup from **before** the problem: `scripts/db-backup.sh list`
 2. Load it into a private local copy:
@@ -93,7 +93,7 @@ Use this when records were deleted or changed by mistake, or to see what the dat
    ```
    It asks for the private key, checks the checksum, opens the file, loads it into a local Supabase, removes scheduled jobs and Vault keys from the copy (so it cannot touch live services), and checks every table's row count.
 3. Check: the last line must say `Check passed: N tables, N rows, all match the backup.` If not, stop and try the backup before it.
-4. Look at the data: Studio at http://127.0.0.1:55423, or `scripts/db-backup.sh psql`.
+4. Look at the data: `scripts/db-backup.sh psql` (or any SQL tool on 127.0.0.1:55422, user `postgres`, password `restore`).
 5. Copy back only the rows that are needed, using an SQL script that you review before running it on live. (A tool for one business's rows is a later stage.)
 6. Finish: `scripts/db-backup.sh stop`, then delete the opened files in `~/kaykays-backups`.
 
@@ -159,7 +159,7 @@ Use this when records were deleted or changed by mistake, or to see what the dat
 1. Make the two age key pairs on your own computer: `age-keygen -o owner.key` and `age-keygen -o drill.key`. Put `owner.key` in the password manager and on the USB, then delete it from the computer. Keep only the public lines (`age1...`).
 2. Cloudflare: approve creating bucket `denso-db-backups` (public access off). Make an R2 token with Object Read & Write on that bucket only for the runner, and one with Object Read only for your computer.
 3. Supabase SQL editor: run the `backup_reader` script from the build to create the read-only login. Copy its session pooler URL.
-4. GitHub, repo `denso-backup-runner` > Settings > Secrets: `SUPABASE_DB_URL`, `AGE_RECIPIENTS` (both public keys), `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `APP_STATUS_KEY`.
+4. GitHub, repo `denso-backup-runner` > Settings > Secrets: `SUPABASE_DB_URL`, `AGE_RECIPIENTS` (both public keys, one per line), `DRILL_KEY` (the contents of `drill.key`, for the weekly restore test), `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `APP_STATUS_KEY` (a long random key: `openssl rand -hex 32`; then in the SQL editor `SELECT public.set_backup_status_key('<the same key>');`), and for the daily files copy `SUPABASE_S3_ENDPOINT`, `SUPABASE_S3_KEY_ID`, `SUPABASE_S3_SECRET`, `SUPABASE_S3_REGION` (Supabase > Project Settings > Storage > S3 Connection).
 5. Run the workflow once by hand. A silent `Backup OK` message should arrive in Telegram, and Platform Console > Backups should show it.
 6. Run section 6 once with that backup. It must end with `Check passed`.
 

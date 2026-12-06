@@ -132,9 +132,9 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: Array<
 
 /** Colour of a logged action: red = stops/voids, amber = warnings, green = money in / approvals, blue = the rest. */
 export function actionTone(action: string): Tone | 'success' {
-  if (/unsuspend|recorded|approved|allowed|restored/.test(action)) return 'success';
-  if (/void|suspend|reject|deleted|archived|purge/.test(action)) return 'danger';
-  if (/extended|requested|limits|support_opened/.test(action)) return 'warn';
+  if (/unsuspend|recorded|approved|allowed|restored|admin_added/.test(action)) return 'success';
+  if (/void|suspend|reject|deleted|archived|purge|admin_removed/.test(action)) return 'danger';
+  if (/extended|requested|limits|support_opened|admin_invite/.test(action)) return 'warn';
   return 'info';
 }
 export const TONE_DOT: Record<Tone | 'success', string> = {

@@ -1,0 +1,58 @@
+name: Backup second copy
+
+# Once a day: copy the newest daily database backup from Cloudflare R2 into this PRIVATE repo's
+# Actions artifacts (kept 7 days), so one more place holds a copy if R2 is ever lost. The file is
+# locked with age: it cannot be opened without the owner's private key. Plan: docs/BACKUP_AND_RESTORE_RUNBOOK.md.
+#
+# Secrets (this repo): R2_READ_ACCESS_KEY_ID, R2_READ_SECRET_ACCESS_KEY (R2 token, Object Read only),
+# CLOUDFLARE_ACCOUNT_ID (already set), TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID (already set).
+
+on:
+  schedule:
+    - cron: "40 0 * * *" # after the 00:07 UTC daily backup
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  copy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_READ_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_READ_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+      BUCKET: ${{ vars.BACKUP_BUCKET || 'denso-db-backups' }}
+    steps:
+      - name: Check settings
+        run: |
+          [ -n "$AWS_ACCESS_KEY_ID" ] && [ -n "$AWS_SECRET_ACCESS_KEY" ] || { echo "::error::Set the R2_READ_ACCESS_KEY_ID and R2_READ_SECRET_ACCESS_KEY secrets."; exit 1; }
+      - name: Download the newest daily backup
+        run: |
+          set -euo pipefail
+          key="$(aws --endpoint-url "$ENDPOINT" s3api list-objects-v2 --bucket "$BUCKET" --prefix db/daily/ \
+            --query 'Contents[?ends_with(Key, `.tar.zst.age`)].Key' --output text | tr '\t' '\n' | sort | tail -1)"
+          [ -n "$key" ] && [ "$key" != None ] || { echo "No daily backup yet"; exit 1; }
+          mkdir copy
+          aws --endpoint-url "$ENDPOINT" s3 cp --only-show-errors "s3://$BUCKET/$key" copy/
+          aws --endpoint-url "$ENDPOINT" s3 cp --only-show-errors "s3://$BUCKET/${key%.tar.zst.age}.sha256" copy/
+          (cd copy && sha256sum -c ./*.sha256)
+      - uses: actions/upload-artifact@v6
+        with:
+          name: db-backup-second-copy
+          path: copy/
+          retention-days: 7
+          compression-level: 0
+      - name: Tell Telegram
+        if: failure()
+        uses: ./.github/actions/telegram-notify
+        with:
+          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          chat_id: ${{ secrets.TELEGRAM_CHAT_ID }}
+          status: failure
+          title: Backup second copy failed
+          details: "The daily copy of the database backup into GitHub did not complete. R2 still holds the backups. Open the run."
