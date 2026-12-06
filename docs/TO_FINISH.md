@@ -6,13 +6,12 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
-## CI no longer applies migrations (2026-12-06)
+## Two blocked migrations approved for CI (2026-12-06)
 
-The release run refused `20261229002_order_codes.sql` (renames) and `20261230003_realtime_users_off.sql` (drops), so the "Apply migrations" step was removed from `release-and-deploy.yml`. CI still deploys edge functions; migrations are pushed by hand.
+The live release run refused `20261229002_order_codes.sql` (renames) and `20261230003_realtime_users_off.sql` (drops). The owner approved both (live holds seed data only), so `scripts/ship-db-guard.mjs` lists them by name; every other destructive file is still blocked. CI applies migrations as before.
 
-1. **You:** take a backup of the target database first (the two migrations above rename and drop).
-2. Apply from the terminal: `SUPABASE_TARGET=test bash scripts/db-push.sh` (type `yes` when asked); later `SUPABASE_TARGET=live bash scripts/db-push.sh`. It should end with the grants check passing and nothing pending.
-3. Commit and push the workflow change. The next run's "Database and functions" job should go green without an "Apply migrations" step.
+1. Ship to test (done 2026-12-06). The "Database and functions" job should pass on test.
+2. `npm run promote`. The live run's "Apply migrations" step should print `APPROVED` for the two files and end with nothing pending.
 
 ## New DS logo, splash and loader (2026-12-06)
 

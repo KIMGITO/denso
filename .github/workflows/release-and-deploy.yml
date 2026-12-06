@@ -641,7 +641,9 @@ jobs:
           [ -z "$missing" ] || { echo "::error::Set these repository secrets:$missing (docs/RELEASE_PIPELINE.md)"; exit 1; }
       - name: Link the ${{ github.ref_name == 'test' && 'test' || 'live' }} project
         run: supabase link --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
-      # Migrations are applied by hand from the terminal (bash scripts/db-push.sh), not here.
+      # The Database checks job above ran every DB test on this commit, so they aren't repeated.
+      - name: Apply migrations
+        run: SKIP_DB_TESTS=1 CI_CONFIRM=yes bash scripts/db-push.sh
       - name: Deploy edge functions
         run: |
           set -euo pipefail

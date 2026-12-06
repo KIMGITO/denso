@@ -16,8 +16,16 @@ if (process.env.SUPABASE_TARGET === 'test') {
   process.exit(0);
 }
 
+// Reviewed one by one and approved by the owner for CI (2026-12-06: live holds seed data only).
+// Add a file here only with the owner's say-so; everything else stays blocked.
+const APPROVED = new Set([
+  '20261229002_order_codes.sql', // renames order_number -> order_seq, adds a text order_number
+  '20261230003_realtime_users_off.sql', // removes users from the Realtime publication only
+]);
+
 let bad = 0;
 for (const f of process.argv.slice(2)) {
+  if (APPROVED.has(f.split('/').pop())) { console.log(`APPROVED ${f} (owner-approved, see ship-db-guard.mjs)`); continue; }
   for (const what of findDestructive(readFileSync(f, 'utf8'), [...DESTRUCTIVE, ...SHIP_ONLY])) {
     console.log(`BLOCKED  ${f}: ${what}`);
     bad++;
