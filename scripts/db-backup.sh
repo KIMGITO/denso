@@ -1,29 +1,28 @@
 #!/usr/bin/env bash
-# Denso database backups: take, store, list, download and restore them.
-# The same script runs in CI (backup-database.yml, restore-drill.yml) and on the developer's machine.
-# The full plan is in docs/BACKUP_AND_RECOVERY.md.
+# Denso database backups, owner's side: list, look at an old copy, roll live back, restore into a new project.
+# The backups are made by the runner repo (backup-runner/, run hourly by the Cloudflare Worker).
+# The step-by-step is in docs/BACKUP_AND_RESTORE_RUNBOOK.md. Needs: age, zstd, docker, psql, aws (or docker), gh, jq.
 #
-#   scripts/db-backup.sh list [hourly|daily|weekly|monthly]   what backups exist (newest first)
-#   scripts/db-backup.sh get [NAME|latest|FILE]               download, check and open one
-#   scripts/db-backup.sh restore [NAME|latest|FILE]           load one into a private local Supabase
-#                                                             (FILE: a .tar.gz.gpg on disk, e.g. the USB copy)
-#   scripts/db-backup.sh check                                restored row counts = the backup's?
-#   scripts/db-backup.sh psql                                 SQL prompt on the restored copy
-#   scripts/db-backup.sh stop                                 stop and delete the restored copy
-#   scripts/db-backup.sh now                                  take a backup right away (runs the workflow)
+#   scripts/db-backup.sh list [daily|hourly]          every backup, newest first, with size and status
+#   scripts/db-backup.sh now                          take a backup right now (runs the runner workflow, waits)
+#   scripts/db-backup.sh restore NAME|latest          open a copy in a private local database (live untouched)
+#   scripts/db-backup.sh check                        local copy's row counts = the backup's?
+#   scripts/db-backup.sh psql                         SQL prompt on the local copy
+#   scripts/db-backup.sh stop                         stop and delete the local copy
+#   scripts/db-backup.sh restore-production NAME      ROLL LIVE BACK (needs an approved request in the console)
+#   scripts/db-backup.sh restore-production --resume  carry on after it stopped halfway
+#   scripts/db-backup.sh restore-project NAME --db-url URL     load into a NEW Supabase project
+#   scripts/db-backup.sh files-restore --project-url URL --service-key KEY    put uploaded files back
+#   scripts/db-backup.sh cron-restore --db-url URL    turn the scheduled jobs on in a restored project
+#   scripts/db-backup.sh maintenance on|off           app refuses sales (on) or works again (off)
 #
-#   CI only:
-#   scripts/db-backup.sh make OUT_DIR                         dump, check, encrypt (needs SUPABASE_DB_URL)
-#   scripts/db-backup.sh upload FILE TIER...                  store in R2 under each tier
-#   scripts/db-backup.sh prune                                delete copies older than each tier keeps
-#
-# Settings come from the environment, or from ~/.config/kaykays-backup/env on the developer's machine:
-#   BACKUP_PASSPHRASE       opens the backups (asked for if not set)
-#   R2_ACCESS_KEY_ID        Cloudflare R2 API token (Object Read & Write on the bucket)
-#   R2_SECRET_ACCESS_KEY
+# Settings: environment, or ~/.config/kaykays-backup/env (chmod 600):
+#   R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY    R2 token, Object READ ONLY on the bucket
 #   CLOUDFLARE_ACCOUNT_ID
-#   BACKUP_BUCKET           default kaykays-backups
-# Without the R2 settings the backups are read from this repository's GitHub Actions artifacts (gh CLI).
+#   AGE_KEY_FILE      path of owner.key (the private key). Fetch it from the password manager, delete after use.
+#   SUPABASE_DB_URL   live admin database login (only restore-production, maintenance, cron-restore on live)
+#   BACKUP_BUCKET     default denso-db-backups
+#   RUNNER_REPO       default KIMGITO/denso-backup-runner
 
 set -euo pipefail
 
@@ -32,316 +31,307 @@ CONFIG_FILE="${KAYKAYS_BACKUP_CONFIG:-$HOME/.config/kaykays-backup/env}"
 [ -f "$CONFIG_FILE" ] && . "$CONFIG_FILE"
 
 BACKUP_HOME="${KAYKAYS_BACKUP_HOME:-$HOME/kaykays-backups}"
-BACKUP_BUCKET="${BACKUP_BUCKET:-kaykays-backups}"
-RESTORE_PROJECT="$BACKUP_HOME/restore-project"
-RESTORE_ID="kaykays-restore"
-RESTORE_DB_PORT=55422
-RESTORE_STUDIO_PORT=55423
-RESTORE_CONTAINER="supabase_db_${RESTORE_ID}"
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-CORE_TABLES="businesses transactions transaction_items products customers employees"
-
-# How long each tier is kept, in days.
-declare -A KEEP_DAYS=([hourly]=3 [daily]=35 [weekly]=183 [monthly]=400)
-TIERS="hourly daily weekly monthly"
+BACKUP_BUCKET="${BACKUP_BUCKET:-denso-db-backups}"
+RUNNER_REPO="${RUNNER_REPO:-KIMGITO/denso-backup-runner}"
+PG_IMAGE="${RESTORE_PG_IMAGE:-supabase/postgres:17.6.1.066}"
+LOCAL_CONTAINER="denso-restore"
+LOCAL_PORT=55422
+LOCAL_PW=restore
+STATE_FILE="$BACKUP_HOME/restore-production.state"
 
 die() { echo "error: $*" >&2; exit 1; }
 say() { echo "==> $*" >&2; }
 
-supabase_cli() {
-  if command -v supabase >/dev/null 2>&1; then supabase "$@"; else npx --yes supabase "$@"; fi
-}
-
 have_r2() { [ -n "${R2_ACCESS_KEY_ID:-}" ] && [ -n "${R2_SECRET_ACCESS_KEY:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; }
 
-# aws CLI against R2. Uses the Docker image when the CLI is not installed. Runs in the current directory.
 r2() {
+  have_r2 || die "Set the R2 settings in $CONFIG_FILE."
   local endpoint="https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com"
-  local -a envs=(
-    AWS_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID" AWS_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY"
-    AWS_DEFAULT_REGION=auto AWS_REQUEST_CHECKSUM_CALCULATION=when_required
-    AWS_RESPONSE_CHECKSUM_VALIDATION=when_required AWS_PAGER=""
-  )
   if command -v aws >/dev/null 2>&1; then
-    env "${envs[@]}" aws --endpoint-url "$endpoint" "$@"
+    AWS_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID" AWS_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY" AWS_DEFAULT_REGION=auto \
+      AWS_REQUEST_CHECKSUM_CALCULATION=when_required AWS_RESPONSE_CHECKSUM_VALIDATION=when_required AWS_PAGER="" \
+      aws --endpoint-url "$endpoint" "$@"
   else
-    local -a dargs=()
-    for e in "${envs[@]}"; do dargs+=(-e "$e"); done
-    docker run --rm -i "${dargs[@]}" -v "$PWD:/aws" -w /aws -u "$(id -u):$(id -g)" \
+    docker run --rm -i -e AWS_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID" -e AWS_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY" \
+      -e AWS_DEFAULT_REGION=auto -e AWS_REQUEST_CHECKSUM_CALCULATION=when_required \
+      -e AWS_RESPONSE_CHECKSUM_VALIDATION=when_required -v "$PWD:/aws" -w /aws -u "$(id -u):$(id -g)" \
       amazon/aws-cli:2.27.0 --endpoint-url "$endpoint" "$@"
   fi
 }
 
-# Backup names, newest first: "NAME<TAB>TIER" lines.
+need() { command -v "$1" >/dev/null 2>&1 || die "$1 is not installed."; }
+
+# "NAME<TAB>TIER<TAB>SIZE_MB" for every backup, newest first.
 list_names() {
-  local only="${1:-}"
-  if have_r2; then
-    local t
-    for t in $TIERS; do
-      [ -n "$only" ] && [ "$only" != "$t" ] && continue
-      r2 s3api list-objects-v2 --bucket "$BACKUP_BUCKET" --prefix "$t/" \
-        --query 'Contents[].Key' --output text 2>/dev/null | tr '\t' '\n' \
-        | grep '\.tar\.gz\.gpg$' | sed "s#^$t/##; s#\.tar\.gz\.gpg\$##; s#\$#\t$t#" || true
-    done | sort -r
-  else
-    command -v gh >/dev/null || die "Set the R2 settings in $CONFIG_FILE, or install the gh CLI."
-    (cd "$REPO_ROOT" && gh api 'repos/{owner}/{repo}/actions/artifacts?per_page=100' --paginate \
-      --jq '.artifacts[] | select(.expired|not) | select(.name|startswith("kaykays-db-")) | .name') \
-      | sort -ru | sed 's#$#\tartifact#'
-  fi
+  local only="${1:-}" tier
+  for tier in daily hourly; do
+    [ -n "$only" ] && [ "$only" != "$tier" ] && continue
+    r2 s3api list-objects-v2 --bucket "$BACKUP_BUCKET" --prefix "db/$tier/" \
+      --query 'Contents[?ends_with(Key, `.tar.zst.age`)].[Key,Size]' --output text 2>/dev/null \
+      | grep -v '^None' | awk -v t="$tier" '{ n=$1; sub(/^.*\//, "", n); sub(/\.tar\.zst\.age$/, "", n); printf "%s\t%s\t%.1f\n", n, t, $2/1048576 }' || true
+  done | sort -r
 }
 
 resolve_name() {
   local want="${1:-latest}" line
-  if [ "$want" = latest ]; then
-    line="$(list_names | head -1)"
-  else
-    line="$(list_names | awk -F'\t' -v n="$want" '$1==n' | head -1)"
-  fi
+  if [ "$want" = latest ]; then line="$(list_names | head -1)"
+  else line="$(list_names | awk -F'\t' -v n="$want" '$1==n' | head -1)"; fi
   [ -n "$line" ] || die "No backup called '$want'. See: scripts/db-backup.sh list"
   echo "$line"
 }
 
-open_with_passphrase() { # FILE DEST_DIR
-  if [ -n "${BACKUP_PASSPHRASE:-}" ]; then
-    gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 -d "$1" 3<<<"$BACKUP_PASSPHRASE" | tar -xzf - -C "$2"
-  else
-    gpg --quiet -d "$1" | tar -xzf - -C "$2"
-  fi
-}
-
 cmd_list() {
-  local rows; rows="$(list_names "${1:-}")"
-  [ -n "$rows" ] || { echo "No backups found."; return; }
-  printf '%-26s %s\n' NAME WHERE
-  echo "$rows" | awk -F'\t' '{printf "%-26s %s\n", $1, $2}'
-}
-
-# Prints the folder holding roles.sql, schema.sql, data.sql.
-cmd_get() {
-  local line name tier dir
-  if [ -f "${1:-}" ]; then # a local file, e.g. from the offline USB copy
-    name="$(basename "$1" .tar.gz.gpg)"; dir="$BACKUP_HOME/$name"
-    [ -f "$dir/data.sql" ] && { say "Already opened: $dir"; echo "$dir"; return; }
-    mkdir -p "$dir"
-    local sum="${1%.tar.gz.gpg}.sha256"
-    if [ -f "$sum" ]; then (cd "$(dirname "$1")" && sha256sum -c --quiet "$(basename "$sum")") || die "Checksum does not match."; fi
-    say "Opening $name (needs BACKUP_PASSPHRASE)"
-    open_with_passphrase "$1" "$dir"
-    echo "$dir"; return
-  fi
-  line="$(resolve_name "${1:-latest}")"; name="${line%%$'\t'*}"; tier="${line##*$'\t'}"
-  dir="$BACKUP_HOME/$name"
-  if [ -f "$dir/data.sql" ]; then say "Already opened: $dir"; echo "$dir"; return; fi
-  mkdir -p "$dir/download"
-  say "Downloading $name ($tier)"
-  if [ "$tier" = artifact ]; then
-    (cd "$REPO_ROOT" && gh run download -n "$name" -D "$dir/download")
-  else
-    (cd "$dir/download" && r2 s3 cp --only-show-errors "s3://$BACKUP_BUCKET/$tier/$name.tar.gz.gpg" . \
-      && r2 s3 cp --only-show-errors "s3://$BACKUP_BUCKET/$tier/$name.sha256" .)
-  fi
-  (cd "$dir/download" && sha256sum -c --quiet "$name.sha256") || die "Checksum does not match: the download is damaged."
-  say "Opening (needs BACKUP_PASSPHRASE)"
-  open_with_passphrase "$dir/download/$name.tar.gz.gpg" "$dir"
-  rm -rf "$dir/download"
-  say "Opened into $dir (taken $(cat "$dir/taken-at.txt" 2>/dev/null || echo '?'))"
-  echo "$dir"
-}
-
-restored_psql() { docker exec -i "$RESTORE_CONTAINER" psql -U supabase_admin -d postgres "$@"; }
-
-cmd_restore() {
-  local dir; dir="$(cmd_get "${1:-latest}")"
-  command -v docker >/dev/null || die "Docker is needed for the local copy."
-
-  if docker ps -a --format '{{.Names}}' | grep -qx "$RESTORE_CONTAINER"; then
-    say "Removing the previous local copy"
-    (cd "$RESTORE_PROJECT" && supabase_cli stop --no-backup >/dev/null 2>&1) || true
-  fi
-  rm -rf "$RESTORE_PROJECT"; mkdir -p "$RESTORE_PROJECT"
-  (cd "$RESTORE_PROJECT" && supabase_cli init --force >/dev/null 2>&1 || supabase_cli init >/dev/null)
-  local cfg="$RESTORE_PROJECT/supabase/config.toml"
-  # Own name and ports, so it never clashes with the development stack. Same Postgres as live.
-  sed -i -E \
-    -e "s/^project_id = .*/project_id = \"$RESTORE_ID\"/" \
-    -e "s/^major_version = .*/major_version = 17/" \
-    "$cfg"
-  python3 - "$cfg" <<'PY'
-import re, sys
-p = sys.argv[1]; s = open(p).read()
-ports = {"api": 55421, "db": 55422, "studio": 55423, "inbucket": 55424, "analytics": 55427}
-for section, port in ports.items():
-    s = re.sub(r"(\[%s\][^\[]*?\nport = )\d+" % section, r"\g<1>%d" % port, s, count=1, flags=re.S)
-s = re.sub(r"(\[db\][^\[]*?\nshadow_port = )\d+", r"\g<1>55420", s, count=1, flags=re.S)
-s = re.sub(r"(\[db.pooler\][^\[]*?\nport = )\d+", r"\g<1>55429", s, count=1, flags=re.S)
-open(p, "w").write(s)
-PY
-
-  say "Starting a private local Supabase (database + Studio)"
-  local skip="realtime,storage-api,imgproxy,edge-runtime,logflare,vector,supavisor,mailpit,gotrue"
-  [ "${RESTORE_DB_ONLY:-0}" = 1 ] && skip="$skip,studio,kong,postgrest,postgres-meta"
-  # The CLI's own health wait is short; a first start on a busy machine takes longer. Wait here instead.
-  (cd "$RESTORE_PROJECT" && supabase_cli start -x "$skip" --ignore-health-check) >/dev/null 2>&1 || true
-  docker ps --format '{{.Names}}' | grep -qx "$RESTORE_CONTAINER" || die "The local database did not start (see: cd $RESTORE_PROJECT && supabase start --debug)."
-  local waited=0
-  until docker exec "$RESTORE_CONTAINER" pg_isready -q -U postgres -h 127.0.0.1 2>/dev/null; do
-    [ "$waited" -ge 600 ] && die "The local database was not ready after 10 minutes."
-    sleep 5; waited=$((waited + 5))
-  done
-  say "Local database ready after ${waited}s"
-
-  say "Loading the backup (roles, schema, data)"
-  {
-    cat "$dir/roles.sql" "$dir/schema.sql"
-    echo "SET session_replication_role = replica;"
-    cat "$dir/data.sql"
-  } | restored_psql -q -v ON_ERROR_STOP=1 --single-transaction >/dev/null
-
-  # This copy must never act on the live world: no scheduled jobs, no stored keys to call live services.
-  restored_psql -q -v ON_ERROR_STOP=1 >/dev/null <<'SQL'
-DO $$ BEGIN
-  PERFORM cron.unschedule(jobid) FROM cron.job;
-EXCEPTION WHEN OTHERS THEN RAISE NOTICE 'cron: %', SQLERRM; END $$;
-DO $$ BEGIN
-  DELETE FROM vault.secrets;
-EXCEPTION WHEN OTHERS THEN RAISE NOTICE 'vault: %', SQLERRM; END $$;
-SQL
-
-  echo "$dir" > "$RESTORE_PROJECT/.restored-from"
-  cmd_check
-  cat <<EOF
-
-Restored $(basename "$dir") (taken $(cat "$dir/taken-at.txt" 2>/dev/null || echo '?'), code $(cut -c1-7 "$dir/code-commit.txt" 2>/dev/null || echo '?')).
-  Studio:    http://127.0.0.1:$RESTORE_STUDIO_PORT   (Table Editor and SQL Editor)
-  Database:  postgresql://postgres:postgres@127.0.0.1:$RESTORE_DB_PORT/postgres   (DBeaver, TablePlus, psql)
-  SQL here:  scripts/db-backup.sh psql
-  Finished:  scripts/db-backup.sh stop
-Scheduled jobs and Vault keys were removed from this copy, so it cannot call live services.
-EOF
-}
-
-cmd_check() {
-  [ -f "$RESTORE_PROJECT/.restored-from" ] || die "Nothing restored yet. Run: scripts/db-backup.sh restore"
-  local dir; dir="$(cat "$RESTORE_PROJECT/.restored-from")"
-  local counts="$dir/row-counts.tsv"
-  [ -f "$counts" ] || { awk -f <(count_rows_awk) "$dir/data.sql" > "$counts"; }
-  local sql; sql="$(awk -F'\t' '{printf "%sSELECT %s AS t, %s AS want, count(*) AS got FROM %s\n", (NR>1?"UNION ALL ":""), "$q$"$1"$q$", $2, $1}' "$counts")"
-  [ -n "$sql" ] || die "The backup lists no tables."
-  local bad
-  bad="$(restored_psql -tA -F $'\t' -c "SELECT t, want, got FROM ($sql) x WHERE want <> got" 2>&1)" || die "Row check failed: $bad"
-  if [ -n "$bad" ]; then
-    echo "$bad" | awk -F'\t' '{printf "  %s: backup has %s rows, restored %s\n", $1, $2, $3}' >&2
-    die "Restored copy does not match the backup."
-  fi
-  local t
-  for t in $CORE_TABLES; do
-    restored_psql -tAc "SELECT 1 FROM public.$t LIMIT 0" >/dev/null 2>&1 || die "public.$t is missing after restore."
-  done
-  say "Check passed: $(wc -l < "$counts") tables, $(awk -F'\t' '{s+=$2} END{print s+0}' "$counts") rows, all match the backup."
-}
-
-cmd_psql() { docker exec -it "$RESTORE_CONTAINER" psql -U postgres -d postgres "$@"; }
-
-cmd_stop() {
-  [ -d "$RESTORE_PROJECT/supabase" ] || { echo "No local copy running."; return; }
-  (cd "$RESTORE_PROJECT" && supabase_cli stop --no-backup) || true
-  rm -rf "$RESTORE_PROJECT"
-  say "Local copy stopped and deleted. Opened backups stay in $BACKUP_HOME (delete them when done)."
+  have_r2 || die "Set the R2 settings in $CONFIG_FILE."
+  printf '%-44s %-8s %s\n' NAME TIER SIZE
+  list_names "${1:-}" | awk -F'\t' '{ printf "%-44s %-8s %s MB\n", $1, $2, $3 }'
 }
 
 cmd_now() {
-  (cd "$REPO_ROOT" && gh workflow run backup-database.yml)
-  say "Started. Follow it with: gh run watch \$(gh run list --workflow backup-database.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
+  need gh
+  say "Starting a backup (kept as a daily copy too)"
+  gh workflow run backup.yml -R "$RUNNER_REPO" -f job=backup -f daily=true
+  sleep 8
+  local id
+  id="$(gh run list -R "$RUNNER_REPO" --workflow backup.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
+  gh run watch "$id" -R "$RUNNER_REPO" --exit-status
 }
 
-# Rows per table in a --use-copy data dump: "table<TAB>rows".
-count_rows_awk() {
-  cat <<'AWK'
-/^COPY / { t = $2; n = 0; inblock = 1; next }
-inblock && /^\\\.$/ { print t "\t" n; inblock = 0; next }
-inblock { n++ }
-AWK
+# Download, check the checksum, unlock. Prints the folder with the opened files.
+open_backup() { # NAME TIER
+  local name="$1" tier="$2" dir="$BACKUP_HOME/open/$1"
+  need age; need zstd
+  [ -n "${AGE_KEY_FILE:-}" ] && [ -f "$AGE_KEY_FILE" ] || die "Set AGE_KEY_FILE to the owner.key file (from the password manager)."
+  mkdir -p "$BACKUP_HOME/dl" "$dir"
+  (cd "$BACKUP_HOME/dl" \
+    && r2 s3 cp --only-show-errors "s3://$BACKUP_BUCKET/db/$tier/$name.tar.zst.age" . \
+    && r2 s3 cp --only-show-errors "s3://$BACKUP_BUCKET/db/$tier/$name.sha256" . \
+    && sha256sum -c "$name.sha256" >&2) || die "The downloaded file does not match its checksum."
+  age -d -i "$AGE_KEY_FILE" "$BACKUP_HOME/dl/$name.tar.zst.age" | zstd -d -q | tar -x -C "$dir"
+  echo "$dir"
 }
 
-cmd_make() {
-  local out="${1:?make OUT_DIR}"
-  [ -n "${SUPABASE_DB_URL:-}" ] || die "SUPABASE_DB_URL is not set."
-  [ -n "${BACKUP_PASSPHRASE:-}" ] || die "BACKUP_PASSPHRASE is not set."
-  [ "${#BACKUP_PASSPHRASE}" -ge 20 ] || die "BACKUP_PASSPHRASE is shorter than 20 characters."
-  mkdir -p "$out"
-  local work; work="$(mktemp -d)"
-  trap 'rm -rf "$work"' RETURN
+local_psql() { docker exec -i -e PGPASSWORD="$LOCAL_PW" "$LOCAL_CONTAINER" psql -U postgres -X -q "$@"; }
 
-  supabase_cli db dump --db-url "$SUPABASE_DB_URL" -f "$work/roles.sql" --role-only
-  supabase_cli db dump --db-url "$SUPABASE_DB_URL" -f "$work/schema.sql"
-  supabase_cli db dump --db-url "$SUPABASE_DB_URL" -f "$work/data.sql" --use-copy --data-only
-  git -C "$REPO_ROOT" rev-parse HEAD > "$work/code-commit.txt"
-  ls "$REPO_ROOT/supabase/migrations" | tail -1 > "$work/latest-migration-in-repo.txt"
-  date -u +%Y-%m-%dT%H:%M:%SZ > "$work/taken-at.txt"
-  awk -f <(count_rows_awk) "$work/data.sql" > "$work/row-counts.tsv"
-
-  # A dump that "succeeds" but is empty or missing core tables is worse than a failure.
-  local t
-  for t in $CORE_TABLES; do
-    grep -q "^COPY \"public\".\"$t\" \|^COPY public.$t " "$work/data.sql" \
-      || die "The data dump has no rows section for public.$t."
-  done
-  grep -q "CREATE TABLE" "$work/schema.sql" || die "The schema dump has no tables."
-  local size; size=$(stat -c %s "$work/data.sql")
-  [ "$size" -gt 5000 ] || die "The data dump is only $size bytes."
-
-  local name; name="kaykays-db-$(date -u +%Y%m%d-%H%M)"
-  tar -czf - -C "$work" . \
-    | gpg --batch --yes --symmetric --cipher-algo AES256 --pinentry-mode loopback \
-          --passphrase-fd 3 -o "$out/$name.tar.gz.gpg" 3<<<"$BACKUP_PASSPHRASE"
-  (cd "$out" && sha256sum "$name.tar.gz.gpg" > "$name.sha256")
-  # Prove it opens before calling it a backup.
-  gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 -d "$out/$name.tar.gz.gpg" 3<<<"$BACKUP_PASSPHRASE" \
-    | tar -tzf - >/dev/null
-  say "Made $name: data $(numfmt --to=iec "$size"), $(wc -l < "$work/row-counts.tsv") tables"
-  echo "$name"
+start_local() {
+  need docker
+  docker rm -f "$LOCAL_CONTAINER" >/dev/null 2>&1 || true
+  docker run -d --name "$LOCAL_CONTAINER" -e POSTGRES_PASSWORD="$LOCAL_PW" -p "127.0.0.1:$LOCAL_PORT:5432" "$PG_IMAGE" >/dev/null
+  local _
+  for _ in $(seq 1 60); do docker exec "$LOCAL_CONTAINER" pg_isready -U postgres -q && return 0; sleep 2; done
+  die "The local database did not start."
 }
 
-cmd_upload() {
-  local file="${1:?upload FILE TIER...}"; shift
-  have_r2 || die "R2 settings are not set."
-  local name dir t; name="$(basename "$file" .tar.gz.gpg)"; dir="$(dirname "$file")"
-  for t in "$@"; do
-    (cd "$dir" && r2 s3 cp --only-show-errors "$name.tar.gz.gpg" "s3://$BACKUP_BUCKET/$t/$name.tar.gz.gpg" \
-      && r2 s3 cp --only-show-errors "$name.sha256" "s3://$BACKUP_BUCKET/$t/$name.sha256")
-    say "Stored in $t/"
-  done
+# Load an opened backup into the local database, take away anything that could reach live services.
+load_local() { # DIR
+  local dir="$1"
+  [ -s "$dir/roles.sql" ] && local_psql -d postgres < "$dir/roles.sql" >/dev/null 2>&1 || true
+  { echo "SET session_replication_role = replica;"; cat "$dir/database.sql"; } \
+    | local_psql -d postgres -v ON_ERROR_STOP=0 >/dev/null 2>"$dir/load-errors.txt" || true
+  # The copy must not be able to call live: no secrets, no scheduled jobs.
+  local_psql -d postgres -c "delete from vault.secrets" >/dev/null 2>&1 || true
+  local_psql -d postgres -c "delete from cron.job" >/dev/null 2>&1 || true
+  say "Load errors (some are normal, e.g. roles that already exist): $(grep -c '^ERROR' "$dir/load-errors.txt" || true), see $dir/load-errors.txt"
 }
 
-cmd_prune() {
-  have_r2 || die "R2 settings are not set."
-  local t cutoff keys k
-  for t in $TIERS; do
-    cutoff="$(date -u -d "-${KEEP_DAYS[$t]} days" +%Y-%m-%dT%H:%M:%S)"
-    keys="$(r2 s3api list-objects-v2 --bucket "$BACKUP_BUCKET" --prefix "$t/" \
-      --query "Contents[?LastModified<'$cutoff'].Key" --output text 2>/dev/null | tr '\t' '\n' | grep -v '^None$' || true)"
-    [ -n "$keys" ] || continue
-    # Never empty a tier: keep its newest copy whatever its age.
-    local newest; newest="$(list_names "$t" | head -1 | cut -f1)"
-    for k in $keys; do
-      [[ "$k" == "$t/$newest."* ]] && continue
-      r2 s3 rm --only-show-errors "s3://$BACKUP_BUCKET/$k"
-    done
-    say "Pruned $t/ older than ${KEEP_DAYS[$t]} days"
+# Row counts: backup's list vs the database behind $1 (a psql command prefix). Prints the verdict line.
+compare_counts() { # DIR  PSQL_CMD...
+  local dir="$1"; shift
+  local bad=0 n=0 tbl want got
+  while IFS=$'\t' read -r tbl want; do
+    [ -n "$tbl" ] || continue
+    got="$("$@" -At -c "select count(*) from \"${tbl%%.*}\".\"${tbl#*.}\"" 2>/dev/null || echo missing)"
+    n=$(( n + 1 ))
+    if [ "$got" != "$want" ]; then bad=$(( bad + 1 )); echo "MISMATCH $tbl: backup $want, restored $got" >&2; fi
+  done < "$dir/row-counts.tsv"
+  local rows; rows="$(awk -F'\t' '{s+=$2} END {print s+0}' "$dir/row-counts.tsv")"
+  if [ "$bad" -eq 0 ]; then echo "Check passed: $n tables, $rows rows, all match the backup."; return 0; fi
+  echo "Check FAILED: $bad of $n tables do not match."; return 1
+}
+
+cmd_restore() {
+  local line name tier dir
+  line="$(resolve_name "${1:-latest}")"; name="$(cut -f1 <<<"$line")"; tier="$(cut -f2 <<<"$line")"
+  say "Opening $name"
+  dir="$(open_backup "$name" "$tier")"
+  echo "$name" > "$BACKUP_HOME/local-restore.txt"
+  say "Starting a private local database and loading it (a few minutes)"
+  start_local
+  load_local "$dir"
+  cmd_check
+  say "Look at it with: scripts/db-backup.sh psql   (port $LOCAL_PORT, user postgres, password $LOCAL_PW)"
+  say "Finish with: scripts/db-backup.sh stop, then delete $BACKUP_HOME/open and $BACKUP_HOME/dl"
+}
+
+cmd_check() {
+  local name dir; name="$(cat "$BACKUP_HOME/local-restore.txt" 2>/dev/null)" || die "Nothing restored here. Run: restore NAME"
+  dir="$BACKUP_HOME/open/$name"
+  compare_counts "$dir" docker exec -i -e PGPASSWORD="$LOCAL_PW" "$LOCAL_CONTAINER" psql -U postgres -X -q -d postgres
+}
+
+cmd_psql() { docker exec -it -e PGPASSWORD="$LOCAL_PW" "$LOCAL_CONTAINER" psql -U postgres -d postgres "$@"; }
+cmd_stop() { docker rm -f -v "$LOCAL_CONTAINER" >/dev/null 2>&1 || true; say "Local copy removed. Delete $BACKUP_HOME/open and $BACKUP_HOME/dl when done."; }
+
+live_psql() { need psql; [ -n "${SUPABASE_DB_URL:-}" ] || die "Set SUPABASE_DB_URL (live admin login)."; psql "$SUPABASE_DB_URL" -X -q -At -v ON_ERROR_STOP=1 "$@"; }
+
+cmd_maintenance() {
+  case "${1:-}" in
+    on) live_psql -c "select public.backup_maintenance_set(true)" >/dev/null; say "Maintenance mode ON: sales are refused." ;;
+    off) live_psql -c "select public.backup_maintenance_set(false)" >/dev/null; say "Maintenance mode OFF." ;;
+    *) die "maintenance on|off" ;;
+  esac
+}
+
+# Rows of the tables live replaces: public, auth, storage (vault and migration history stay as they are).
+live_tables() { awk -F'\t' '$1 ~ /^(public|auth|storage)\./ {print $1}' "$1/row-counts.tsv"; }
+
+cmd_restore_production() {
+  need psql; need docker
+  local name tier dir request step
+  if [ "${1:-}" = "--resume" ]; then
+    [ -f "$STATE_FILE" ] || die "Nothing to resume."
+    . "$STATE_FILE"
+  else
+    local line; line="$(resolve_name "${1:?restore-production NAME}")"; name="$(cut -f1 <<<"$line")"; tier="$(cut -f2 <<<"$line")"
+    step=start
+  fi
+  save_state() { mkdir -p "$BACKUP_HOME"; printf 'name=%q\ntier=%q\nrequest=%q\nstep=%q\n' "$name" "$tier" "${request:-}" "$1" > "$STATE_FILE"; step="$1"; }
+
+  if [ "$step" = start ]; then
+    say "1/9 Checking there is an approved request for $name"
+    request="$(live_psql -c "select public.backup_restore_begin('$name')")" || die "No open request. Request the restore in the console first."
+    save_state requested
+  fi
+  if [ "$step" = requested ]; then
+    say "2/9 Safety backup of live as it is now (kept 30 days)"
+    cmd_now
+    local safety; safety="$(list_names hourly | head -1 | cut -f1)"
+    live_psql -c "select public.backup_pin('$safety', 30)" >/dev/null
+    say "Safety backup: $safety"
+    save_state safety
+  fi
+  dir="$BACKUP_HOME/open/$name"
+  if [ "$step" = safety ]; then
+    say "3/9 Maintenance mode on"; cmd_maintenance on
+    save_state maintenance
+  fi
+  if [ "$step" = maintenance ]; then
+    say "4/9 Opening and loading the backup into a local copy to check it"
+    dir="$(open_backup "$name" "$tier")"; start_local; load_local "$dir"
+    echo "$name" > "$BACKUP_HOME/local-restore.txt"
+    compare_counts "$dir" docker exec -i -e PGPASSWORD="$LOCAL_PW" "$LOCAL_CONTAINER" psql -U postgres -X -q -d postgres \
+      || { live_psql -c "select public.backup_restore_finish('$request', false, 'backup copy failed its own check')" >/dev/null; die "The backup did not load cleanly. Live is untouched. Maintenance stays on: 'maintenance off' when ready."; }
+    save_state checked
+  fi
+  if [ "$step" = checked ]; then
+    say "5/9 Comparing the backup's schema version with live"
+    local mine live_mig
+    mine="$(jq -r .latest_migration "$dir/manifest.json")"
+    live_mig="$(live_psql -c "select max(version) from supabase_migrations.schema_migrations")"
+    [ "$mine" = "$live_mig" ] || die "The backup is at migration $mine but live is at $live_mig. Restoring would put an older shape of data into a newer database. Restore into a new project instead (runbook section 8), or ask the developer."
+    save_state schema_ok
+  fi
+  if [ "$step" = schema_ok ]; then
+    say "6/9 Replacing live data in ONE transaction (all or nothing)"
+    dir="${dir:-$BACKUP_HOME/open/$name}"
+    local sql="$BACKUP_HOME/replace-live.sql" tables
+    tables="$(live_tables "$dir" | sed 's/\([^.]*\)\.\(.*\)/"\1"."\2"/' | paste -sd, -)"
+    {
+      echo "BEGIN;"
+      echo "SET LOCAL session_replication_role = replica;"
+      echo "TRUNCATE $tables RESTART IDENTITY;"
+      # Only the COPY blocks and counters of the tables above.
+      awk '
+        /^COPY "(public|auth|storage)"\./ { keep = 1 }
+        keep { print }
+        keep && /^\\\.$/ { keep = 0 }
+      ' "$dir/database.sql"
+      grep -E "^SELECT pg_catalog\.setval\('\"(public|auth|storage)\"" "$dir/database.sql" || true
+      echo "COMMIT;"
+    } > "$sql"
+    live_psql -f "$sql" >/dev/null || { live_psql -c "select public.backup_restore_finish('$request', false, 'replace failed; live left as it was')" >/dev/null; die "The replace failed and was rolled back. Live is as it was. Maintenance stays on."; }
+    save_state replaced
+  fi
+  if [ "$step" = replaced ]; then
+    say "7/9 Checking live's row counts"
+    dir="${dir:-$BACKUP_HOME/open/$name}"
+    local bad=0 tbl want got
+    while IFS=$'\t' read -r tbl want; do
+      [ -n "$tbl" ] || continue
+      got="$(live_psql -c "select count(*) from \"${tbl%%.*}\".\"${tbl#*.}\"")"
+      [ "$got" = "$want" ] || { bad=$(( bad + 1 )); echo "MISMATCH $tbl: backup $want, live $got" >&2; }
+    done < <(awk -F'\t' '$1 ~ /^(public|auth|storage)\./' "$dir/row-counts.tsv")
+    if [ "$bad" -ne 0 ]; then
+      live_psql -c "select public.backup_restore_finish('$request', false, '$bad tables do not match after the restore')" >/dev/null
+      die "$bad tables do not match. Maintenance stays on. Restore the safety backup (pinned) the same way."
+    fi
+    save_state verified
+  fi
+  if [ "$step" = verified ]; then
+    say "8/9 Turning the app back on"; cmd_maintenance off
+    say "9/9 Recording the result"
+    live_psql -c "select public.backup_restore_finish('$request', true, 'all tables match')" >/dev/null
+    rm -f "$STATE_FILE"
+    say "Restore finished. Now check by hand (runbook section 7, step 4)."
+  fi
+}
+
+cmd_restore_project() {
+  need psql; need docker
+  local name="${1:?restore-project NAME --db-url URL}" url="" line tier dir; shift
+  while [ $# -gt 0 ]; do case "$1" in --db-url) url="$2"; shift 2 ;; *) die "unknown option $1" ;; esac; done
+  [ -n "$url" ] || die "--db-url is required (the new project's session pooler URL)."
+  line="$(resolve_name "$name")"; name="$(cut -f1 <<<"$line")"; tier="$(cut -f2 <<<"$line")"
+  dir="$(open_backup "$name" "$tier")"
+  say "Loading roles, schema, data (a few minutes). Scheduled jobs stay off."
+  [ -s "$dir/roles.sql" ] && psql "$url" -X -q < "$dir/roles.sql" >/dev/null 2>&1 || true
+  { echo "SET session_replication_role = replica;"; cat "$dir/database.sql"; } | psql "$url" -X -q -v ON_ERROR_STOP=0 >/dev/null 2>"$dir/load-errors.txt" || true
+  say "Load errors: $(grep -c '^ERROR' "$dir/load-errors.txt" || true) (see $dir/load-errors.txt)"
+  compare_counts "$dir" psql "$url" -X -q
+}
+
+cmd_cron_restore() {
+  local url=""; while [ $# -gt 0 ]; do case "$1" in --db-url) url="$2"; shift 2 ;; *) die "unknown option $1" ;; esac; done
+  [ -n "$url" ] || die "--db-url is required."
+  local name dir; name="$(resolve_name latest | cut -f1)"
+  dir="$BACKUP_HOME/open/$name"; [ -f "$dir/cron-jobs.json" ] || dir="$(open_backup "$name" "$(resolve_name latest | cut -f2)")"
+  jq -r '.[] | "select cron.schedule(" + (.jobname // "null" | if . == "null" then "null" else @sh end) + ", " + (.schedule | @sh) + ", " + (.command | @sh) + ");"' "$dir/cron-jobs.json" \
+    | sed "s/'null'/null/" | psql "$url" -X -q -At
+  say "Scheduled jobs restored. Check: SELECT jobname FROM cron.job;"
+}
+
+cmd_files_restore() {
+  need rclone
+  local purl="" skey=""
+  while [ $# -gt 0 ]; do case "$1" in --project-url) purl="$2"; shift 2 ;; --service-key) skey="$2"; shift 2 ;; *) die "unknown option $1" ;; esac; done
+  [ -n "$purl" ] && [ -n "$skey" ] || die "--project-url and --service-key are required."
+  have_r2 || die "Set the R2 settings."
+  export RCLONE_CONFIG_SRC_TYPE=s3 RCLONE_CONFIG_SRC_PROVIDER=Cloudflare RCLONE_CONFIG_SRC_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID" \
+    RCLONE_CONFIG_SRC_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY" RCLONE_CONFIG_SRC_ENDPOINT="https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com"
+  local tmp="$BACKUP_HOME/files"; mkdir -p "$tmp"
+  rclone copy "SRC:$BACKUP_BUCKET/files/current" "$tmp" --transfers 8 --stats 0
+  local b f
+  for b in "$tmp"/*/; do
+    b="$(basename "$b")"
+    # Make the bucket if the project does not have it yet (public buckets stay public in the schema restore).
+    curl -sS -o /dev/null -X POST "${purl%/}/storage/v1/bucket" -H "Authorization: Bearer $skey" -H 'Content-Type: application/json' -d "{\"id\":\"$b\",\"name\":\"$b\"}" || true
+    (cd "$tmp/$b" && find . -type f | while read -r f; do
+      curl -sS -o /dev/null -X POST "${purl%/}/storage/v1/object/$b/${f#./}" -H "Authorization: Bearer $skey" -H 'x-upsert: true' --data-binary "@$f"
+    done)
+    say "Uploaded bucket $b"
   done
 }
 
 case "${1:-}" in
   list) shift; cmd_list "$@" ;;
-  get) shift; cmd_get "$@" >/dev/null ;;
+  now) cmd_now ;;
   restore) shift; cmd_restore "$@" ;;
   check) cmd_check ;;
   psql) shift; cmd_psql "$@" ;;
   stop) cmd_stop ;;
-  now) cmd_now ;;
-  make) shift; cmd_make "$@" ;;
-  upload) shift; cmd_upload "$@" ;;
-  prune) cmd_prune ;;
-  *) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  restore-production) shift; cmd_restore_production "$@" ;;
+  restore-project) shift; cmd_restore_project "$@" ;;
+  files-restore) shift; cmd_files_restore "$@" ;;
+  cron-restore) shift; cmd_cron_restore "$@" ;;
+  maintenance) shift; cmd_maintenance "$@" ;;
+  *) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

@@ -308,7 +308,7 @@ export default function App() {
             <div className="flex-1 flex flex-col justify-center items-center bg-slate-950 text-slate-100 min-h-dvh">
               <div className="text-center space-y-4">
                 <div className="flex justify-center mt-4">
-                  <img src="/denso-animated-dark.svg" width={240} height={76} alt="Denso" />
+                  <img src="/denso-animated-dark.svg" width={240} height={164} alt="Denso" />
                 </div>
               </div>
             </div>
@@ -362,7 +362,7 @@ export default function App() {
           ) : currentUser && currentUser.isVerified && currentEmployee && !showBranchChooser && !planReady ? (
             /* The plan of this branch is not known yet: nothing opens until it is */
             <div className="flex-1 flex flex-col justify-center items-center bg-slate-950 text-slate-100 min-h-dvh">
-              <img src="/denso-loader.svg" width={96} height={96} alt="Loading" />
+              <img src="/denso-loader-dark.svg" width={96} height={96} alt="Loading" />
             </div>
           ) : !currentUser ||
             !currentUser.isVerified ||

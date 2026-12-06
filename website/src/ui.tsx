@@ -80,19 +80,39 @@ export function ProductImage({ product, width = 640, fit = 'cover' }: {
   width?: number;
   fit?: 'cover' | 'contain' | 'brand';
 }) {
+  const shopLogo = useSite((s) => s.site?.business.logoUrl) || null;
   const [failed, setFailed] = useState(false);
-  if (!product.image || failed) return <NoPicture text={product.name} label={product.name} />;
+  const [logoFailed, setLogoFailed] = useState(false);
+  if (product.image && !failed) {
+    return (
+      <img
+        src={product.image}
+        alt={product.name}
+        loading="lazy"
+        width={width}
+        onError={() => setFailed(true)}
+        className={`size-full ${fit === 'brand' ? '[object-fit:var(--img-fit,contain)]' : fit === 'contain' ? 'object-contain' : 'object-cover'}`}
+      />
+    );
+  }
+  // No product photo: the shop's logo, and if the shop has none (or it won't load), the platform logo.
+  const logo = shopLogo && !logoFailed ? shopLogo : PLATFORM_LOGO;
   return (
-    <img
-      src={product.image}
-      alt={product.name}
-      loading="lazy"
-      width={width}
-      onError={() => setFailed(true)}
-      className={`size-full ${fit === 'brand' ? '[object-fit:var(--img-fit,contain)]' : fit === 'contain' ? 'object-contain' : 'object-cover'}`}
-    />
+    <span className="grid size-full place-items-center bg-white p-[12%]">
+      <img
+        src={logo}
+        alt={product.name}
+        loading="lazy"
+        width={width}
+        onError={() => (logo === PLATFORM_LOGO ? undefined : setLogoFailed(true))}
+        className="max-h-full max-w-full object-contain"
+      />
+    </span>
   );
 }
+
+/** The platform's own logo (website/public/logo.png), the last stand-in for a missing picture. */
+const PLATFORM_LOGO = '/logo.png';
 
 /** Stands in for a missing photo: a soft colour with the first letter, never another shop's picture. */
 export function NoPicture({ text, label }: { text: string; label?: string }) {

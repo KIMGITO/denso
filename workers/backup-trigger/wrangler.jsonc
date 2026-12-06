@@ -1,0 +1,16 @@
+{
+  // Starts the backup runner every hour. Deploy: cd workers/backup-trigger && npx wrangler deploy
+  // Secrets (npx wrangler secret put NAME): GITHUB_TOKEN (fine-grained, only the runner repo, Actions: read and write)
+  "name": "denso-backup-trigger",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "triggers": {
+    "crons": [
+      "7 * * * *",      // database backup, every hour at :07
+      "30 1 * * *",     // uploaded files copy, 01:30 UTC
+      "40 2 * * 1"      // restore test, Monday 02:40 UTC
+    ]
+  },
+  "vars": { "RUNNER_REPO": "KIMGITO/denso-backup-runner", "RUNNER_REF": "main" }
+}

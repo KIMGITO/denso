@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Search } from 'lucide-react';
 
 export interface DropdownOption { value: string; label: string }
@@ -20,6 +20,8 @@ export function Dropdown({ value, onChange, options, label, className = '', butt
   const [open, setOpen] = useState(false);
   const [term, setTerm] = useState('');
   const root = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const [shift, setShift] = useState(0);
   const listId = useId();
   const current = options.find((o) => o.value === value);
   const searchable = options.length > 6;
@@ -34,6 +36,27 @@ export function Dropdown({ value, onChange, options, label, className = '', butt
     document.addEventListener('mousedown', away);
     document.addEventListener('touchstart', away);
     return () => { document.removeEventListener('mousedown', away); document.removeEventListener('touchstart', away); };
+  }, [open]);
+
+  // Keep the list fully on screen: if the trigger sits near a screen edge, slide the list sideways.
+  useLayoutEffect(() => {
+    if (!open) { setShift(0); return; }
+    const fit = () => {
+      const el = panel.current;
+      if (!el) return;
+      const margin = 8;
+      const r = el.getBoundingClientRect();
+      const natural = r.left - shift; // position before any shift
+      const vw = document.documentElement.clientWidth;
+      let dx = 0;
+      if (natural + r.width > vw - margin) dx = vw - margin - (natural + r.width);
+      if (natural + dx < margin) dx = margin - natural;
+      setShift(dx);
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const pick = (v: string) => { onChange(v); setOpen(false); setTerm(''); };
@@ -53,7 +76,7 @@ export function Dropdown({ value, onChange, options, label, className = '', butt
         <ChevronDown size={15} className={`shrink-0 text-muted transition ${open ? 'rotate-180' : ''}`} aria-hidden />
       </button>
       {open && (
-        <div className={`absolute top-full z-50 mt-1 w-64 max-w-[85vw] overflow-hidden rounded-lg border border-line bg-white shadow-lg ${align === 'right' ? 'right-0' : 'left-0'}`}>
+        <div ref={panel} style={shift ? { transform: `translateX(${shift}px)` } : undefined} className={`absolute top-full z-50 mt-1 w-64 max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border border-line bg-white shadow-lg ${align === 'right' ? 'right-0' : 'left-0'}`}>
           {searchable && (
             <label className="relative block border-b border-line">
               <span className="sr-only">Search {label}</span>

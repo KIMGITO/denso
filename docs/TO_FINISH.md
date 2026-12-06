@@ -6,6 +6,36 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## New DS logo, splash and loader (2026-12-06)
+
+The Denso mark is now the DS monogram: an amber-gradient D (`#FFC83D` to `#FF7A00`) with a slanted S, black on light screens and white on dark ones. Every picture comes from `python3 scripts/denso-icon/generate.py` (app icons, Android launcher, notification and splash screens, desktop icons, favicon, website logo and loader). The app's opening screen plays the new splash: the D draws itself, the S slides in, "Denso" fills with amber while maths symbols tick through it, then the dashes draw out. The loader is the mark with three dots that light up in turn. Sent to test, not on live. Checked as still frames in Chrome only, not yet on a phone or a desktop build.
+
+1. Open the app (`npm run dev`) and sign out, then back in. The splash should play once (about 2.6 s) and hold. The branch-plan loader should show the white-S mark with dots lighting up.
+2. Ship the app the usual way (test first, then `npm run promote`). After the update, the Windows, Linux and Android app icons should show the dark tile with the amber D and white S.
+3. **You:** on the phone, check the home-screen icon, the status-bar notification icon (a small white DS) and the start-up screen in light and dark mode.
+4. Deploy the website. The browser tab icon and the page loader should show the new mark.
+
+## Database backups: new design built (2026-12-06)
+
+Design and every step of use: [BACKUP_AND_RESTORE_RUNBOOK.md](BACKUP_AND_RESTORE_RUNBOOK.md). Built: the runner (`backup-runner/`, goes in a public repo), the hourly Worker (`workers/backup-trigger/`), migration `20261231010_database_backups.sql` (34 checks in `supabase/tests/website/backups_test.sh`, passing on a test database), the console **Backups** screen, the new `scripts/db-backup.sh`, and `backup-second-copy.yml`. The old `backup-database.yml` and `restore-drill.yml` are deleted (they never worked). **Nothing has run against R2, GitHub or Supabase yet**: the steps below are the first real run, so expect to fix small things. Until step 10 is green, no automatic backup is running.
+
+1. Apply the database change: `scripts/db-push.sh`, then `bash scripts/check-live-grants.sh`. Console > Setup > Backups should open and say the runner is not connected.
+2. Ship the app the usual way (test first, then `npm run promote`).
+3. **You:** make the two key pairs on your computer: `age-keygen -o owner.key` and `age-keygen -o drill.key`. Put `owner.key` in the password manager and on the USB, then delete it from the computer. Keep the `age1...` public lines of both.
+4. **You:** Cloudflare > R2 > create bucket `denso-db-backups` (public access off). Make two R2 tokens: Object Read & Write on that bucket only (runner), and Object Read only (your computer and the second copy).
+5. **You:** Supabase SQL editor: put a long password in `backup-runner/sql/backup_reader.sql` (replace `CHANGE_ME`, twice) and run it. Copy the **Session pooler** string, with user `backup_reader.<project-ref>`.
+6. **You:** make the public runner repo: `cd backup-runner && git init -b main && git add . && git commit -m "Backup runner" && gh repo create KIMGITO/denso-backup-runner --public --source . --push`. Check the repo has no secrets in it (it has none).
+7. **You:** set the runner secrets (list in runbook section 10, step 4): `gh secret set NAME -R KIMGITO/denso-backup-runner` for each. For `APP_STATUS_KEY` use `openssl rand -hex 32`, then in the SQL editor run `SELECT public.set_backup_status_key('<that key>');`.
+8. **You:** make a GitHub fine-grained token that can only use Actions (read and write) on `denso-backup-runner`. Then: `cd workers/backup-trigger && npx wrangler secret put GITHUB_TOKEN && npx wrangler deploy`.
+9. Run it once by hand: `gh workflow run backup.yml -R KIMGITO/denso-backup-runner -f job=backup`, then watch it with `gh run watch -R KIMGITO/denso-backup-runner`.
+10. A silent "Backup OK" message should arrive in Telegram and Console > Backups should show "Backed up" with the new run. Fix what the first run shows (tools, the dump of a Supabase schema, the R2 names), then run it again until it is green.
+11. **You:** in `~/.config/kaykays-backup/env` (chmod 600) put the read-only R2 key, `CLOUDFLARE_ACCOUNT_ID` and `AGE_KEY_FILE=<path of owner.key>`. Run `scripts/db-backup.sh restore latest`. It must end with "Check passed". Then `scripts/db-backup.sh stop`.
+12. Run the other jobs once: `gh workflow run backup.yml -R KIMGITO/denso-backup-runner -f job=files`, `-f job=restore-test` (the restore test needs a daily backup: run step 9 with `-f daily=true` first). Telegram should show "Files copy OK" and "Restore test OK".
+13. **You:** private repo `KIMGITO/denso`: `gh secret set R2_READ_ACCESS_KEY_ID` and `R2_READ_SECRET_ACCESS_KEY` (the Object Read token), then `gh workflow run backup-second-copy.yml`. It should finish green and upload an artifact.
+14. Next hour, check the Worker fired by itself: a new run appears at :07 in the runner repo's Actions tab and Console > Backups lists it.
+15. Rehearse a roll-back once on the TEST project before you ever need it: request a restore for one of its backups in the test app console, then `SUPABASE_DB_URL=<test project admin URL> scripts/db-backup.sh restore-production <name>`. It must end with "Restore finished".
+16. Later (not done): turn on "Under maintenance" in the app screens (the database already refuses sales while maintenance is on), and restore one business's rows only (runbook stage 7).
+
 ## Console: easier to find, My profile, Platform admins (2026-12-05)
 
 The console list is regrouped (Today, Companies and money, Prices and costs, Setup, You and your team), shows how many Requests and Module requests are waiting, and tapping your name in the header opens **My profile** (works with no business open). **Platform admins** (under You and your team) adds admins by email: a confirmed account becomes an admin at once, anyone else waits as an invite and becomes an admin the first time they sign in with that email confirmed. The last admin can't be removed, nobody removes themselves, and every change shows in Activity. Code and tests done (26 checks in `supabase/tests/website/platform_admins_test.sh`), not on live.
@@ -14,7 +44,6 @@ The console list is regrouped (Today, Companies and money, Prices and costs, Set
 2. Ship the app the usual way (test first, then `npm run promote`).
 3. **You:** open the console > You and your team > Platform admins. Add a second admin with an email you control. If the account exists it appears in the list straight away; if not, sign up with that email, confirm it, and sign in: the console entry should appear.
 4. **You:** open My profile, change your phone, save, and see the toast "Your details are saved." Open Activity: "Platform admin added" should be listed.
-
 
 ## Per-company shopper logins (Part C, 2026-12-05)
 

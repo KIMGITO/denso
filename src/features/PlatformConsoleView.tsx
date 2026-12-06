@@ -34,9 +34,10 @@ import { ModuleRequests, SupportMessages } from './console/ConsoleInbox';
 import ProblemReports from './console/ConsoleProblems';
 import PlatformGetFound from './console/PlatformGetFound';
 import { AdminsSection, ConsoleProfile } from './console/ConsoleTeam';
+import ConsoleBackups from './console/ConsoleBackups';
 import ConsoleMoney, { CompanyPayments, RecordPaymentSheet, RunningCostsSection } from './console/ConsoleMoney';
 
-type Section = 'profile' | 'admins' | 'home' | 'requests' | 'modules' | 'messages' | 'problems' | 'companies' | 'money' | 'support' | 'plans' | 'costs' | 'running_costs' | 'settings' | 'email' | 'ai' | 'activity' | 'about';
+type Section = 'profile' | 'admins' | 'home' | 'requests' | 'modules' | 'messages' | 'problems' | 'companies' | 'money' | 'support' | 'plans' | 'costs' | 'running_costs' | 'settings' | 'email' | 'ai' | 'activity' | 'backups' | 'about';
 
 const SECTIONS: NavSection<Section>[] = [
   { id: 'home', group: 'Today', label: 'Home', description: 'Money, growth, break-even, use', icon: Home, keywords: 'overview charts statistics' },
@@ -54,6 +55,7 @@ const SECTIONS: NavSection<Section>[] = [
   { id: 'email', group: 'Setup', label: 'Email', description: 'Platform emails, sending and logs', icon: Mail, keywords: 'email template invitation resend bounce log' },
   { id: 'ai', group: 'Setup', label: 'AI', description: 'Provider and model for every company', icon: Bot },
   { id: 'activity', group: 'Setup', label: 'Activity', description: 'What platform admins changed', icon: Activity, keywords: 'audit log' },
+  { id: 'backups', group: 'Setup', label: 'Backups', description: 'Database backups, restore, health', icon: Database, keywords: 'backup restore recovery database r2 copy' },
   { id: 'profile', group: 'You and your team', label: 'My profile', description: 'Your name, phone, picture, sign out', icon: UserRound, keywords: 'account me avatar photo password sign out logout' },
   { id: 'admins', group: 'You and your team', label: 'Platform admins', description: 'Add or remove other admins', icon: ShieldCheck, keywords: 'admin add invite team access remove people' },
   { id: 'about', group: 'You and your team', label: 'About this app', description: 'Version and app updates', icon: Info, keywords: 'update version upgrade install download release' },
@@ -1378,6 +1380,7 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose 
       case 'activity': return <ActivitySection />;
       case 'profile': return <ConsoleProfile onOpenAdmins={() => go('admins')} />;
       case 'admins': return <AdminsSection />;
+      case 'backups': return <ConsoleBackups />;
       case 'about': return <AboutView />;
     }
   })();
