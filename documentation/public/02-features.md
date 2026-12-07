@@ -97,7 +97,8 @@ cap comes from the plan.
 
 ## Platform operator console
 
-For the party running Denso as a service. Sections in the console, from `PlatformConsoleView.tsx`:
+For the party running Denso as a service. The console lists five areas; each area's screens are tabs
+across the top (scrolling sideways on small screens). Screens in the console, from `PlatformConsoleView.tsx`:
 
 | Group | Sections |
 |---|---|
