@@ -74,15 +74,18 @@ eq "Pro: books still locked" "$(as owner "select has_permission('$B1','accountin
 ok "Pro: books bought as an add-on" "$(as admin "select platform_set_addons('$T', array['accounting'])")"
 eq "Pro + add-on: books open" "$(as owner "select has_permission('$B1','accounting.view')")" "t"
 eq "Pro + add-on: online store still locked" "$(as owner "select has_permission('$B1','online_store.view')")" "f"
-has "add-ons are only for modules sold alone" "$(as admin "select platform_set_addons('$T', array['buying'])")" "can't be bought on its own"
+has "an unknown module can't be an add-on" "$(as admin "select platform_set_addons('$T', array['nope'])")" "can't be bought on its own"
+as admin "select platform_set_addons('$T', array['buying','accounting'])" >/dev/null
+eq "a module the plan already includes is not held as an add-on" "$(sql "select array_to_string(addons, ',') from tenant_subscriptions where tenant_id='$T'")" "accounting"
 N3=$(uuid "$(newbiz owner Third)")
 ok "Pro: a third branch" "$N3"
 eq "the new branch joins the company" "$(sql "select tenant_id from businesses where id='$N3'")" "$T"
 has "Pro: a fourth branch is refused" "$(newbiz owner Fourth)" "allows 3 branches"
 ok "custom limit: 5 branches for this company" "$(as admin "select platform_set_custom_limits('$T','{\"max_branches\":5}')")"
 ok "now a fourth branch fits" "$(uuid "$(newbiz owner Fourth)")"
-has "Starter refuses add-ons" "$(as admin "select platform_change_plan('$T','starter','manual'); select platform_set_addons('$T', array['ai'])")" "only be added to the Pro plan"
-eq "moving to Starter dropped the add-on" "$(sql "select cardinality(addons) from tenant_subscriptions where tenant_id='$T'")" "0"
+ok "Starter can hold add-ons (any paid plan can)" "$(as admin "select platform_change_plan('$T','starter','manual'); select platform_set_addons('$T', array['ai'])")"
+eq "Starter holds the add-on" "$(sql "select cardinality(addons) from tenant_subscriptions where tenant_id='$T'")" "1"
+as admin "select platform_set_addons('$T', array[]::text[])" >/dev/null
 eq "a restored branch over the limit is refused" "$(as owner "update businesses set deleted_at = now() where id='$N3'" >/dev/null; sql "update tenant_subscriptions set custom_limits='{}' where tenant_id='$T'" >/dev/null; as owner "update businesses set deleted_at = null where id='$N3'" | grep -c 'allows 1 branch')" "1"
 
 echo "--- read-only and suspended"
@@ -127,7 +130,7 @@ has "creating is refused" "$(newbiz late 'Leo Shop')" "Choose a plan"
 R=$(uuid "$(as late "select request_business_signup('pro','monthly','Leo Shop','+254711000001','Bank transfer', array['online_store'])")")
 ok "the newcomer asks for Pro with the online store" "$R"
 has "one request at a time" "$(as late "select request_business_signup('starter','monthly','Leo Shop')")" "already have a request"
-has "Starter has no add-ons" "$(as newbie "select request_business_signup('starter','monthly','X', null, null, array['ai'])")" "only be added to the Pro plan"
+ok "Starter can ask for an add-on" "$(as newbie "select request_business_signup('starter','monthly','X', null, null, array['ai'])")"
 has "an owner can't approve" "$(as owner "select platform_decide_signup('$R', true)")" "Only the platform admin"
 A=$(sql "select fn_platform_rate('pro','monthly','{online_store}',null)->>'month'")
 ok "the admin records a month's bank payment" "$(as admin "select platform_record_payment('{\"request_id\":\"$R\",\"amount\":$A,\"method\":\"Bank\",\"reference\":\"BANK-77\"}')")"
