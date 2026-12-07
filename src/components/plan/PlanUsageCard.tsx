@@ -218,8 +218,6 @@ export default function PlanUsageCard() {
             <ul className="divide-y divide-app-border">
               {locked.map((m) => {
                 const on = planWithModule(m.key);
-                const addon = catalogue.find((p) => p.addons_allowed);
-
                 return (
                   <li
                     key={m.key}
@@ -234,11 +232,7 @@ export default function PlanUsageCard() {
                     <div className="min-w-0 flex-1">
                       <div className="text-app-text font-medium">{m.name}</div>
                       <div className="text-[11px] text-app-text-muted mt-0.5">
-                        {on
-                          ? `Available on ${on.name}`
-                          : m.addable && addon
-                          ? `Available as an add-on on ${addon.name}`
-                          : 'Not available'}
+                        {on ? `Available on ${on.name}` : 'Available as an add-on on any paid plan'}
                       </div>
                     </div>
                   </li>

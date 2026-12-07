@@ -80,7 +80,7 @@ export default function ModulesSupportCard({ businessId }: { businessId: string 
                     <p className="text-sm font-semibold">{m.name}</p>
                     {m.key === 'own_branch_name' && (
                       <p className="text-xs text-app-text-muted">
-                        For this branch only: it can carry a name other than the company name. Pro and Pro Plus.
+                        For this branch only: it can carry a name other than the company name. Any paid plan.
                       </p>
                     )}
                     <p className="text-xs text-app-text-muted">
