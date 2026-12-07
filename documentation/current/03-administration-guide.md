@@ -264,6 +264,11 @@ This part is for the person who runs the platform, not for a business's staff.
 
 The console is inside the app. Platform administrators see the sections below. Other users do not see it.
 
+The list on the left (or the bottom bar on a phone) shows five areas: Today, Companies and money,
+Prices and costs, Setup, and You and your team (`src/features/PlatformConsoleView.tsx`, `GROUP_META`).
+Opening an area shows its screens as tabs across the top. When the tabs do not fit, the row scrolls
+sideways. The search box finds an area by the names of the screens inside it.
+
 | Section | Use it to |
 |---|---|
 | Home | Money, growth, break-even and use |

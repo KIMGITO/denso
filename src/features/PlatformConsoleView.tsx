@@ -65,6 +65,17 @@ const SECTIONS: NavSection<Section>[] = [
   { id: 'about', group: 'You and your team', label: 'About this app', description: 'Version and app updates', icon: Info, keywords: 'update version upgrade install download release' },
 ];
 
+/** The areas in the console's list, in order. Each area's screens are its tabs. */
+const GROUP_NAMES = Array.from(new Set(SECTIONS.map((s) => s.group)));
+const screensIn = (name: string) => SECTIONS.filter((s) => s.group === name);
+const GROUP_META: Record<string, { icon: React.ElementType; description: string }> = {
+  'Today': { icon: Home, description: 'What is waiting for you now' },
+  'Companies and money': { icon: Wallet, description: 'Companies, payments and the platform books' },
+  'Prices and costs': { icon: Tags, description: 'Plan prices and what the platform costs us' },
+  'Setup': { icon: Settings2, description: 'Settings, email, AI, activity and backups' },
+  'You and your team': { icon: UserRound, description: 'Your profile, the admins and the app version' },
+};
+
 /** The phone's bottom bar: the busiest sections, then everything else. */
 const BAR: Array<{ id: Section | 'more'; label: string; icon: React.ElementType }> = [
   { id: 'home', label: 'Home', icon: Home },
@@ -1333,7 +1344,30 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose 
     });
     return () => { live = false; };
   }, [section]);
-  const sections = useMemo(() => SECTIONS.map((x) => ({ ...x, badge: waiting[x.id] || undefined })), [waiting]);
+  // The list shows the five areas; the screens of the open area are tabs across the top.
+  const activeGroup = SECTIONS.find((s) => s.id === section)?.group ?? GROUP_NAMES[0];
+  const sections = useMemo<NavSection<string>[]>(
+    () =>
+      GROUP_NAMES.map((name) => {
+        const screens = screensIn(name);
+        const waitingHere = screens.reduce((n, s) => n + (waiting[s.id] || 0), 0);
+        return {
+          id: name,
+          group: 'Areas',
+          label: name,
+          description: GROUP_META[name].description,
+          icon: GROUP_META[name].icon,
+          keywords: screens.map((s) => `${s.label} ${s.description} ${s.keywords ?? ''}`).join(' '),
+          badge: waitingHere || undefined,
+        };
+      }),
+    [waiting],
+  );
+  const pickArea = (name: string) => {
+    if (name !== activeGroup) setSection(screensIn(name)[0].id);
+  };
+  const screenTabs = screensIn(activeGroup).map((s) => ({ id: s.id, label: s.label, badge: waiting[s.id] || undefined }));
+  const screenDescription = SECTIONS.find((s) => s.id === section)?.description;
 
   const body = (() => {
     switch (section) {
@@ -1377,16 +1411,18 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose 
         </div>
       </header>
       <main className="flex-1 min-h-0 w-full overflow-y-auto overscroll-contain px-[2px] pt-[2px] pb-[calc(var(--mobile-nav-room)+0.5rem)] md:pb-[calc(var(--inset-bottom)+24px)]">
-        <SectionNav<Section>
+        <SectionNav<string>
           sections={sections}
-          active={section}
-          onSelect={setSection}
+          active={activeGroup}
+          onSelect={pickArea}
           phoneOpen={phoneOpen}
           onPhoneOpenChange={setPhoneOpen}
           searchPlaceholder="Search the console"
           collapseKey="kkm_console_nav_collapsed"
           navClassName="md:max-h-[calc(100dvh-var(--inset-top)-var(--inset-bottom)-5rem)] md:overflow-y-auto md:overscroll-contain"
         >
+          {screenTabs.length > 1 && <Tabs<Section> value={section} onChange={go} tabs={screenTabs} />}
+          {screenDescription && <p className="-mt-2 mb-4 text-xs font-medium text-app-text-muted">{screenDescription}</p>}
           {body}
         </SectionNav>
       </main>
