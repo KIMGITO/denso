@@ -6,6 +6,63 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Public documentation pack (2026-12-07)
+
+Shareable pack for GitHub, clients and international readers: `documentation/public/` (README, overview, features, architecture, security, FAQ). Written from the code; no secrets, prices, live URLs or personal phone.
+
+1. **You:** read it once and confirm the contact email (codensons@gmail.com), the "Where it works today" wording, and the integration status table in `02-features.md`.
+2. Commit it: `git add documentation/public && git commit -m "docs: public documentation pack"`.
+3. To publish on GitHub, copy `documentation/public/` into the public repository (the ISMS repo is private). Open its `README.md`; the links between the files should work.
+4. **You:** before sharing with clients, add screenshots taken on Denso Test (none are included on purpose).
+
+## Add-ons on any plan, Pricing maths, desktop group tabs (2026-12-07)
+
+Any paid plan can buy any module as an add-on. Add-on price = a percentage of the plan that already includes it; Console > Plans > Pricing maths proves upgrading beats piling on add-ons. Desktop side menu shows group tabs with Recent, like the phone More page. Design: [docs/superpowers/specs/2026-12-07-addon-pricing-maths-nav-tabs-design.md](superpowers/specs/2026-12-07-addon-pricing-maths-nav-tabs-design.md). DB tests pass on a throwaway database; not on test or live.
+
+1. Commit what is still uncommitted: `src/features/console/ConsolePricingMaths.tsx`, `src/stores/planStore.ts`, `src/app/Sidebar.tsx`, `src/components/InteractiveGuide.tsx`, `src/utils/navGroups.ts`, `src/test/navGroupTests.ts`, and the Pricing-maths lines in `src/features/PlatformConsoleView.tsx` (that file also holds the Paystack work).
+2. Apply the database change on test: `bash scripts/db-push.sh` (migration `20261231011_addon_percent_pricing.sql`), then `bash scripts/check-live-grants.sh`.
+3. Run `C=<container> DB=addon_test bash supabase/tests/promotions/rebuild.sh` then `bash supabase/tests/saas/addon_pricing_test.sh`. It should end "28 passed, 0 failed".
+4. **You:** on Denso Test open Console > Plans > Pricing maths. Every plan pair should show green; set a percentage for "Own branch name" (left unpriced on purpose) and tune the others.
+5. **You:** on Denso Test, on a computer, check the side menu: group tabs on top, Recent row, opening a screen from search moves the tab, the guided tour still points at each screen.
+6. Release to live with `npm run promote`.
+
+Companies pay subscriptions, add-ons and maintenance online (M-Pesa STK push or card), the customer pays Paystack's fee on top, every payment posts to the platform books and waits for an admin to approve it, and admins are emailed at once and every 12 hours until it is decided. Design: [docs/superpowers/specs/2026-12-07-platform-paystack-payments-design.md](superpowers/specs/2026-12-07-platform-paystack-payments-design.md). Built and tested on a throwaway database (59 checks); not on test or live.
+
+1. **You:** create the platform's own Paystack account (separate from any shop's) and copy its secret key (`sk_test_...` first, `sk_live_...` later) from Settings, API Keys.
+2. Set the secret: `npx supabase secrets set PLATFORM_PAYSTACK_SECRET_KEY=sk_test_xxx`. Optionally `PAYSTACK_ALLOWED_IPS` (Paystack's published webhook IPs).
+3. Apply the database change: `bash scripts/db-push.sh` (migration `20261231012`), then `bash scripts/check-live-grants.sh`. It should print no problems.
+4. Deploy the functions: `npx supabase functions deploy platform-pay` and `npx supabase functions deploy platform-webhook --no-verify-jwt`.
+5. **You:** in the Paystack dashboard (Settings, API Keys and Webhooks) set the webhook URL to `https://<project>.supabase.co/functions/v1/platform-webhook`. Use "Test webhook"; it should answer 200.
+6. Open the console, Platform books, Fee rates. Check M-Pesa and Card against Paystack's current Kenya pricing (starting values are 1.5% and 3.2%) and save. Customers are charged price plus this fee, so a wrong rate shows up as an extra line in the admin payment email ("Paystack took X but we charged Y for the fee") when they differ by more than KSh 1.00.
+7. **You:** with the test key, sign in as a company owner, Business and branches, "Pay us online", pay 1 month by M-Pesa. A prompt should arrive on the phone. Afterwards the console shows it under Payments to approve, both admin and owner get an email, and Platform books balances.
+8. Approve it in the console. The company's paid-up date should move by one month and the owner should get the receipt email.
+9. Leave one test payment unapproved for 12 hours. Every admin should get a "Still waiting" email with an "Open the payment" button that lands on that payment.
+10. **You:** switch to the live key (repeat steps 2 and 5 with `sk_live_`) only after steps 7 to 9 worked.
+
+Not covered here: refunds (return the money from the Paystack dashboard, then Reject the payment so the books reverse), and Airtel Money (manual only).
+
+## Documentation rewritten from the code (2026-12-07)
+
+New set in `documentation/current/` (Markdown masters): Getting Started, User Guide, Administration Guide, Technical Documentation, Glossary, and generated permission, screen and function tables from `documentation/tools/generate_reference.py`. The old PDF/Word set is superseded; its screenshots are removed until retaken.
+
+1. Read the new set once against the app on Denso Test. Note any screen step that is wrong. The User Guide says which screen walk-throughs are still unverified (POS, Payments, Accounting).
+2. Retake the screenshots on Denso Test (one per screen, dated, with the version), and add them to the guides.
+3. `python3 documentation/tools/generate_reference.py`, then commit `documentation/current/` together with `documentation/tools/generate_reference.py`.
+4. **You:** check the plan prices in the Administration Guide (Section 8) against the live `plans` table; they come from the seed and later migrations may have changed them.
+5. PDFs are built into `documentation/current/pdf/` by `python3 documentation/tools/build_current_pdf.py` (rebuild after every edit). Decide whether to retire the old PDF and Word folder `documentation/final/`.
+
+## Move live to a new Supabase project (2026-12-07)
+
+`scripts/move-supabase-project.sh` copies secrets (function + vault) from the old live project, builds the new one from migrations, deploys every function, copies sign-in settings, sets GitHub secrets and swaps the project ref in the repo and `.env`. No data or uploaded files are copied.
+
+1. **You:** create the new project in the Supabase dashboard (region: same as the old one) and note its ref and database password. Make an access token at supabase.com/dashboard/account/tokens.
+2. Run `NEW_REF=<ref> NEW_DB_PASSWORD='<pw>' SUPABASE_ACCESS_TOKEN=<token> bash scripts/move-supabase-project.sh` (add `OLD_ACCESS_TOKEN=` / `NEW_ACCESS_TOKEN=` if the projects are in different accounts). Every step should print a count and it should end with "Done."
+3. `git diff`, then commit and push the ref change. CI's next run should deploy to the new project.
+4. **You:** add `https://<ref>.supabase.co/auth/v1/callback` to the Google OAuth client's redirect URIs (Google Cloud console). Google sign-in should work on the new app.
+5. **You:** point the outside services at the new URLs: Daraja (M-Pesa C2B/STK callbacks), Airtel, Paystack webhook, Resend webhook. A test payment should show up in the app.
+6. **You:** sign up first on the new app and claim platform admin, then create the business.
+7. **You:** pause the old project once the new one works. Delete `.env.supabase-move` and `.env.before-move` (they hold secrets).
+
 ## Two blocked migrations approved for CI (2026-12-06)
 
 The live release run refused `20261229002_order_codes.sql` (renames) and `20261230003_realtime_users_off.sql` (drops). The owner approved both (live holds seed data only), so `scripts/ship-db-guard.mjs` lists them by name; every other destructive file is still blocked. CI applies migrations as before.

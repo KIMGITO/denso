@@ -1,0 +1,384 @@
+# ISMS Technical Documentation (TD)
+
+Version 1.15.0 · Written 2026-12-07 from the source code · For: developers and technical staff
+
+> **Note:** The exact lists (every permission, every screen, every server function and every
+> scheduled job) are generated from the code into [generated/](generated/). This document explains
+> how the parts fit together, and points to those lists rather than copying them.
+
+## 1. System overview
+
+ISMS is one system with several front ends over one database.
+
+```
+ Staff app (React)  ──┐                    ┌── Payment providers (Daraja, Airtel, Paystack, KRA eTIMS)
+ Windows / Linux      │                    │
+ (Tauri 2 shell)      ├─► Supabase ────────┼── Email provider (Resend, webhooks back in)
+ Android (Capacitor)  │   Postgres 17 (RLS)│
+ Web (same build)     │   Auth             ├── AI providers (through edge functions only)
+                      │   Edge functions   │
+ Customer website ────┘   (Deno)          └── Telegram (operator alerts)
+ (React, prerendered)     pg_cron jobs
+                          Storage (files)
+```
+
+- The **staff app** and the **customer website** are separate builds of React code in this repository
+  (`src/` and `website/`). The desktop and Android apps wrap the staff build.
+- **Supabase** holds all business data. Row-level security and the function `has_permission` decide
+  every read and write. The app never holds a secret.
+- **Edge functions** (`supabase/functions/`) do the work that needs a secret: payment providers, email,
+  AI, and anything that must be checked on the server.
+- **Cloudflare Workers** serve the web builds (blue-green deploys, see Section 11) and the private test
+  downloads.
+- **backup-runner/** takes the database backups off the main server.
+
+## 2. Repository layout
+
+| Path | What it is |
+|---|---|
+| `src/` | Staff app: `app/` (shell, navigation, auth flow), `features/` (one folder or file per screen), `components/`, `services/` (server calls), `stores/` (Zustand state), `utils/` (permissions, screens, money, numbers) |
+| `src/utils/permissions.ts` | Permission codes, role defaults, the checks the screens use |
+| `src/utils/screens.ts` | Every screen, its group, permissions, plan module and search words |
+| `src/stores/planStore.ts` | The company's plan and its modules (what the app shows) |
+| `src/services/salesOutbox.ts` | Offline queue for sales |
+| `website/` | Customer website: `src/` (pages, engine, SEO, store), `scripts/prerender.ts` |
+| `supabase/migrations/` | Database changes, one file per change, named `YYYYMMDDNNN_name.sql`, applied in order |
+| `supabase/functions/` | Edge functions. `shared/` holds helpers used by several (guard, mailer, Daraja inbox, books, Telegram) |
+| `supabase/config.toml` | Function settings, including which functions skip the JWT check |
+| `supabase/tests/` | Database and function tests, grouped by area (buying, email, marketing, numbers, payments, permissions, promotions, sales, ...) |
+| `src-tauri/` | Desktop shell (Tauri 2) |
+| `android/` | Android project (Capacitor 8) |
+| `workers/` | Cloudflare Workers (test downloads, backup trigger) |
+| `backup-runner/` | Backup job and restore tools |
+| `scripts/` | Release, deploy, database push, checks and backup scripts |
+| `docs/` | Operations and release documents. `docs/TO_FINISH.md` lists work not yet live |
+| `documentation/` | This documentation |
+
+## 3. The staff app
+
+### 3.1 Stack
+
+| Part | Version (package.json) |
+|---|---|
+| UI | React 19 |
+| Build | Vite 6 |
+| Styling | Tailwind CSS 4 |
+| State | Zustand 5 |
+| Server client | `@supabase/supabase-js` 2 |
+| Desktop shell | Tauri 2 (`@tauri-apps/api` 2.12) |
+| Android shell | Capacitor 8 |
+
+### 3.2 How a screen is built
+
+- Each screen is in `src/features/`. Its menu entry, group, permissions and search words are in
+  `src/utils/screens.ts`. Navigation, global search and the guided tour all read that file, so they agree.
+- A screen checks permissions with `hasRolePermission` (role defaults, then the company's saved
+  overrides, then the member's own role as the database reports it through `my_permissions`).
+- The app uses shared components for every control: `SearchableDropdown` for choices, `NumberInput` for
+  numbers, `Input` for text, `Switch`, `Checkbox`, `Segmented` and `Choice`. Raw HTML controls are not used.
+- Money is shown with `formatMoney` from `src/utils/money.ts` and always has two decimal places. Quantities
+  have at most one. These rules are in CLAUDE.md and are checked in review.
+- Keyboard shortcuts come from one registry, so the keys, the `?` help and the search agree.
+
+### 3.3 Data flow and realtime
+
+- Reads and writes go through the Supabase client with the signed-in person's session. Row-level
+  security decides what is returned.
+- Changes made by other devices reach the screen through Supabase realtime, through `realtimeHub.ts`
+  and `realtimeService.ts`.
+- A branch change is a full change of context. Any state that depends on the branch must be reset by
+  `onBranchChange()` in `businessStore`.
+
+### 3.4 Offline
+
+- Sales are queued in `salesOutbox.ts` when the connection is down and sent when it returns. Each queued
+  sale carries a `reference_id`, and the database refuses a second sale with the same reference, so a retry
+  does not create a second sale.
+- Credit (debt) and money movements are not queued. They need the server.
+- A queued sale is not in the books until the server accepts it. The screen shows queued sales as waiting.
+
+### 3.5 Targets
+
+| Target | Built from | Notes |
+|---|---|---|
+| Web | `vite build` | Served from Cloudflare |
+| Windows | Tauri `.msi` and `.exe` | Built in CI on Windows; background removal uses native ONNX Runtime |
+| Linux | Tauri `.deb` and `.AppImage` | Built in CI |
+| Android | Capacitor, `android/` | Alarms are native AlarmManager alarms, so reminders ring offline |
+
+## 4. Data
+
+### 4.1 Database
+
+- PostgreSQL 17 on Supabase. About 95 tables are created across the migrations. Tables relevant to
+  the money model are listed in Section 6.
+- Every table that holds business data has row-level security and is scoped by company (tenant) and
+  branch. Writes check permissions in the database, not only in the app.
+- A new table needs a policy **and** a `GRANT` to `authenticated`, or nobody can read it. This is the
+  cause of the invoice-visibility fault fixed on 2026-11-18. The check is in `scripts/check-live-grants.sh`
+  and `supabase/tests/permissions/permissions_test.sh`.
+- Soft deletes (`deleted_at`) hide a row. A client that updates `deleted_at` can fail if the select policy
+  hides deleted rows; use an RPC for that case.
+
+### 4.2 Permission functions
+
+| Function | Use |
+|---|---|
+| `has_permission(code)` | Used in RLS policies and in functions. Refuses locked modules as well as missing permissions |
+| `my_permissions()` | The signed-in member's own permissions, read by the app |
+
+The permission codes are listed in the [Permission reference](generated/permissions.md). The two sides
+must agree: the app lists codes in `src/utils/permissions.ts`, the database checks the same codes.
+
+### 4.3 Migrations
+
+- Files are applied in name order. Never edit an applied migration; add a new one.
+- Push with `scripts/db-push.sh`, which refuses destructive changes unless they are reviewed.
+  `scripts/check-migrations.mjs` checks the files.
+- A migration can be applied to the live database but stale (a draft). Compare the applied version
+  before assuming a fix is live. The repair steps are in `docs/`.
+- `supabase/migrations_archive/` and `supabase/repairs/` hold old and one-off scripts. Do not apply them to a new database.
+
+### 4.4 Plans and modules
+
+Plans are rows in `plans`. Each has a monthly and annual price, branch and staff limits, storage, the
+daily AI caps, and the list of modules it includes. A company's subscription is in `tenant_subscriptions`.
+The app reads the company's plan through `planStore`; the database enforces the same limits with
+triggers and `has_permission`. Plan prices and modules at the seed are in the Administration Guide,
+Section 8.
+
+## 5. Permissions in three layers
+
+| Layer | Where | What it does |
+|---|---|---|
+| Screens and buttons | `src/utils/permissions.ts`, `src/utils/screens.ts` | Hides what the person may not use. Not a security boundary |
+| Database | `has_permission` in RLS and functions | The real boundary. Refuses reads and writes |
+| Edge functions | `requirePermission` in `supabase/functions/shared/guard.ts` | Checks the caller's permission before a secret is used. Never checks a role name |
+
+Rules set by the owner (CLAUDE.md): every permission the app checks is also enforced by the database; a
+new table with a policy needs the matching grant; a role name is never used in a check.
+
+## 6. Money model
+
+### 6.1 One record, many views
+
+Every money movement is one record: a sale, a refund, a void, a debt payment, a wallet top-up, a
+supplier payment or bill, a rider's pay, petty cash, an expense, a transfer, a purchase. The record drives:
+
+1. the money account balance (`money_assets`), which the Payments screen shows;
+2. the books, through `acc_post_source(p_type, p_id)`, which posts a balanced double-entry journal
+   (debits equal credits);
+3. every figure that reads it: Home, Finance, the shift report, petty cash and the lists.
+
+Figures are never computed from a second source that could drift from the books.
+
+### 6.2 Posting source types
+
+`acc_post_source` posts by source type. The types found in the migrations are:
+
+`sale`, `sales_delivery`, `sales_invoice`, `invoice_payment`, `payment`, `refund_payout`, `credit_note`,
+`cledger`, `statement`, `expense`, `rider_pay`, `supplier_bill`, `supplier_payment`, `supplier_return`,
+`purchase`, `purchase_receipt`, `stock_adj`, `transfer_out`, `transfer_in`, `transfer_close`, `quote`,
+`suggestion`, `referral_reward`.
+
+A new kind of money movement reuses one of these, or adds a new source type in the same change.
+
+### 6.3 Rules that the code keeps
+
+1. Every money movement has a record. Nothing is paid outside the app.
+2. The books and on-screen figures come from the same record.
+3. A money feature is not done until its books entry and balance change are checked on a test database:
+   debits equal credits, and the balance moves by the same amount.
+4. A money record is never edited. It is voided (soft-deleted, which reverses its balance and books) and
+   recorded again. Edits that would break the link between linked records are blocked.
+5. The person a payment goes to does not need an account. Their name is recorded so the payment can be traced.
+
+### 6.4 Worked example: rider pay
+
+Rider pay is spending on the day it is owed: books *Rider pay* against *We owe riders*, source `rider_pay`.
+Paying the rider later is one `expenses` row with `rider_payment = true`. It moves money and clears the
+debt, and it is never counted as spending a second time. Profit figures read `fn_spending()` on the server
+or `spendingWithRiderPay()` in the app. Cash figures (shift report, petty cash, Payments balances) read the
+raw expenses. Reference: migration `20261130004_rider_pay_bills.sql`.
+
+### 6.5 Money integrity
+
+Migration `20261224003_money_integrity.sql` carries the fixes for the money-integrity findings of 2026-12-03.
+The findings and their cause are written up in [docs/audits/STOCK_BOOKS_AUDIT_2026-12-05.md](../../docs/audits/STOCK_BOOKS_AUDIT_2026-12-05.md)
+(stock and books) and the money-integrity review. Tests for payments are in `supabase/tests/payments/`.
+
+## 7. Payments and external services
+
+| Service | Edge functions | Notes |
+|---|---|---|
+| M-Pesa (Daraja) | `mpesa-payments` (staff), `mpesa-webhook` (STK callback), `till-callback` (customer till payments), `payment-sweep` (checks stuck prompts every 2 minutes) | Each company's own Daraja app. Callbacks carry a secret token in the URL, because Safaricom cannot send a Supabase JWT. Callbacks are stored before processing (`darajaInbox.ts`). |
+| Airtel Money | `airtel-payments`, `airtel-callback` | Callback carries the company's own token |
+| Paystack (cards) | `card-payments`, `card-webhook` | The amount is confirmed with Paystack, not taken from the request |
+| Customer payments | `customer-checkout` | Signed-in customers pay their own orders |
+| USSD ordering | `ussd` | Africa's Talking gateway, callback token in the URL |
+| KRA eTIMS | `kra-etims` | Online Sales Control Unit API. Connection stores the communication key on the server only |
+| Email | `send-email`, `email-drain` (every minute), `email-webhook` (Resend reports and inbound mail), `email-admin`, `email-unsubscribe` | Queued in `email_outbox`. Only provider reports move a message past *sent* |
+| Canva | `canva-connect` | Each person connects their own account with OAuth and PKCE |
+| Push and alarms | `send-fcm`, `alarm-sync`, `accept-alert` | Firebase messaging; reminders copied to each person's phones |
+| Operator alerts | `ops-alert` | Telegram. Health check for uptime monitors |
+
+The full list, with the JWT setting and each function's purpose, is in
+[generated/edge-functions.md](generated/edge-functions.md).
+
+## 8. AI
+
+| Function | Purpose |
+|---|---|
+| `chat` | The Assistant. Plain-text answers, drafts returned as cards to confirm |
+| `bi-analyze` | Home advisor (Kim). Figures from the books, worked out in code; the AI explains them |
+| `area-advisor` | Advisor cards on Promotions & Points and Payments & Expenses |
+| `complaints` | One summary of a company's open feedback |
+| `customer-assistant` | The public shop assistant. Answers that can be rule-based stay rule-based; AI replies are checked |
+| `ai-config` | Per company on or off, per use. The platform sets the provider and model |
+
+Each AI call is counted in `ai_usage` against the plan's daily cap. Data read for the AI uses the
+signed-in person's own access, so an assistant cannot show more than the person can see.
+
+## 9. Authentication
+
+- Supabase Auth with email and password. Two-step sign-in (MFA) is available.
+- Email verification and password reset codes are generated and checked by `auth-otp` only. A code is
+  never returned to the client.
+- Sign-out revokes the session on the server: a pre-request check refuses a signed-out token.
+- Shoppers sign in per company through `shop-auth`. Each (company, email) is its own login behind an
+  internal alias address, so one email can have a different password at each company and no company
+  sees another's accounts.
+- Invitations are accepted only by the invited email (`verified_email` is the server's truth).
+
+## 10. Scheduled jobs
+
+Scheduled work runs in Postgres (`pg_cron`) and calls functions or SQL. The full list with schedules is
+in [generated/edge-functions.md](generated/edge-functions.md). The main ones:
+
+| Job | Does |
+|---|---|
+| `email-drain` | Sends queued email every minute |
+| `payment-sweep` | Checks payment prompts that have not finished |
+| `ring-regular-orders`, `process-schedule-reminders`, `escalate-unaccepted-alerts` | Reminders and alerts |
+| `buying-nightly` | Overnight buying suggestions |
+| `ops-watchdog` | Checks the system and alerts the operator |
+| `run-due-backups` | Starts backups that are due |
+| `data-retention`, `purge-security-data` | Removes records past their keeping period |
+| `purge-deleted-companies` | Purges companies that have been deleted and waited out their delay |
+
+## 11. Security
+
+- Secrets (keys, tokens, callback secrets) live in Supabase secrets or Vault, and in GitHub secrets for CI.
+  The app never holds one.
+- Callbacks from outside services are authorised by a secret in the URL or by a signature, because they
+  cannot send a Supabase JWT. Functions that skip the JWT check are listed in the generated reference.
+- Audit trail: a trigger writes every change to a protected record to `audit` tables. Entries cannot be
+  edited or deleted.
+- Security checks run in CI: `security.yml` (secret scanning), `db-checks.yml` (database checks, grants),
+  and `scripts/check-live-grants.sh` after every push.
+- The threat register is in [docs/security/threat-register.md](../../docs/security/threat-register.md).
+- Passwords: at least 8 characters, letters and digits.
+- Test data: `supabase/seed_quick.sql` fills only an empty database and refuses to run on one that has a business.
+
+## 12. Build, test and run
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Vite dev server against the **test** database (`--mode test`) |
+| `npm run dev:live` | Dev server against the live database. Use with care |
+| `npm run build` | Production build of the staff app |
+| `npm run lint` | `tsc --noEmit` (TypeScript strict mode) |
+| `npm test` | `tsx src/test/runTests.ts` |
+| `npm run website:dev` / `website:build` | The customer website (build also prerenders pages) |
+| `npm run tauri:dev` / `tauri:build` | Desktop shells |
+| `npx cap sync android` | Android project |
+
+Database tests are shell scripts in `supabase/tests/`, run with `scripts/run-db-tests.sh` against a test
+database. The money tests must pass before a money change is released (Section 6.3).
+
+## 13. Release pipeline
+
+Read [docs/RELEASE_PIPELINE.md](../../docs/RELEASE_PIPELINE.md) for the full steps. In short:
+
+1. **Work and ship to test.** `npm run ship` commits, merges into the `test` branch and pushes. CI builds
+   **Denso Test** version `X.Y.Z-N`, applies migrations and deploys the functions to the **test** project,
+   publishes the private test build and deploys the test web app and website. It never touches live.
+2. **Try it** in Denso Test.
+3. **Promote to live.** `npm run promote` moves `main` to exactly the tested commit and asks you to type
+   `live`. CI rebuilds it with the live settings, applies migrations to the live database, deploys every
+   function, publishes the release, and deploys the web.
+4. Version numbers come from commit messages: `feat:` raises the minor number, `fix:` the patch, and
+   `wip:`, `docs:` and `chore:` do not make a new version.
+
+Web deploys use `scripts/deploy-web.sh`, blue-green on Cloudflare Workers.
+
+**Rollback**
+
+| What went wrong | Roll back with |
+|---|---|
+| The web app or website | Run the `rollback-web.yml` workflow in GitHub Actions, which switches to the previous version |
+| The staff app (desktop or Android) | Installers are published to the release repository and running apps update from its manifest. Do not revert `main`: promote a corrected build with a `fix:` commit so every installed copy moves forward |
+| The database | Migrations are applied forward only. Recovery is a restore from a backup, following the [restore runbook](../../docs/BACKUP_AND_RESTORE_RUNBOOK.md). Check the backup's age before deciding |
+| An edge function | Redeploy the last good commit's function with `npx supabase functions deploy <name> --project-ref <ref>` |
+
+Desktop and Android installers are published to the release repository, and running apps update from
+its manifest.
+
+## 14. Operations
+
+### 14.1 Monitoring
+
+- `ops-alert` answers a health check for uptime monitors and sends problems to the operator's Telegram.
+- `ops-watchdog` runs on a schedule and alerts on failures. Test it with `SELECT public.run_ops_watchdog(true);`
+  and check that the test message arrives.
+- The app's own problem reports come to the operator's console (Problem reports).
+
+### 14.2 Backups
+
+- `backup-second-copy.yml` and `scripts/db-backup.sh` take the database backup. The runner is in
+  `backup-runner/`. A restore drill is run on a schedule; see the restore runbook below.
+- Backups are encrypted with a passphrase held as a secret (`BACKUP_PASSPHRASE`).
+
+### 14.3 Runbooks
+
+| Topic | Document |
+|---|---|
+| First-time owner settings | [docs/operations/owner-setup.md](../../docs/operations/owner-setup.md) |
+| Accounts and ownership | [docs/operations/accounts-and-ownership.md](../../docs/operations/accounts-and-ownership.md) |
+| Google sign-in | [docs/operations/google-sign-in.md](../../docs/operations/google-sign-in.md) |
+| Backup and restore | [docs/BACKUP_AND_RESTORE_RUNBOOK.md](../../docs/BACKUP_AND_RESTORE_RUNBOOK.md) |
+| Hosting | [docs/HOSTING_CLOUDFLARE.md](../../docs/HOSTING_CLOUDFLARE.md) |
+| Cost | [docs/infrastructure/cost-management.md](../../docs/infrastructure/cost-management.md) |
+| Release safety | [docs/deployment/release-safety.md](../../docs/deployment/release-safety.md) |
+| Daraja | [docs/operations/daraja-integration-report.md](../../docs/operations/daraja-integration-report.md) |
+| Open work | [docs/TO_FINISH.md](../../docs/TO_FINISH.md) |
+
+### 14.4 Common developer faults
+
+| Symptom | Check | Command or place to look |
+|---|---|---|
+| A table is visible in the database but the app shows nothing | The `GRANT` to `authenticated` is missing | `bash scripts/check-live-grants.sh` |
+| A migration applied but its change is missing | The applied version may be a stale draft | `node scripts/check-migrations.mjs`, then compare with the file |
+| Sales stuck as waiting | Server-side sync issues, and the outbox on the device | Table `sale_sync_issues`; the device's outbox |
+| Payments not matched | Callback inbox and till events | Tables `daraja_callbacks`, `mpesa_till_payment_events` |
+| Email not arriving | Queue status, provider reports, scheduler | Table `email_outbox`, table `email_events`, job `email-drain` |
+| Database tests fail after a change | The money and permission tests | `bash scripts/run-db-tests.sh` (against the test database only) |
+
+### 14.5 Escalation
+
+1. Check Section 14.4 and the [User Guide](02-user-guide.md) troubleshooting table.
+2. Look at the operator's Telegram alerts and the console's **Problem reports**. Most faults show there first.
+3. Developer: Dennis Kimanthi Gitonga, Codensons (kimanthidennis02@gmail.com). Owner decisions and
+   account changes go to the owner, because only the owner can change the Supabase, hosting and payment
+   accounts.
+4. A live fault that touches money, or a suspected data loss, is handled as an incident: stop releases
+   (do not run `npm run promote`), note the time, and restore from backup only after the owner agrees.
+
+## 15. Development rules
+
+- Read CLAUDE.md before any change. It holds the owner's rules on money, numbers, permissions, components
+  and the finishing rule.
+- A change that is not fully live gets a numbered *To finish* list in `docs/TO_FINISH.md` and in the reply.
+- Do not commit AI attribution lines. Commit messages follow `type: description` (`feat:`, `fix:`, `chore:`,
+  `docs:`, `wip:`).
+- Generated reference files (documentation/current/generated/) are regenerated, not edited.

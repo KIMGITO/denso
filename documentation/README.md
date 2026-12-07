@@ -1,5 +1,7 @@
 # ISMS Documentation
 
+> **Superseded (2026-12-07):** the current documentation is in [current/](current/README.md), written from the code. The PDF and Word files below are out of date.
+
 The documentation set for KayKay's Integrated Shop Management System (ISMS), release 1.0.1.
 
 ## Documents

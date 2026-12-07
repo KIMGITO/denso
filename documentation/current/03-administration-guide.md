@@ -1,0 +1,316 @@
+# ISMS System Administration Guide (AG)
+
+Version 1.15.0 · Written 2026-12-07 from the source code · For: business owners and administrators, and the platform operator
+
+> **Important:** Some settings need the owner's own logins (database, hosting, payment providers).
+> Those steps are in [docs/operations/owner-setup.md](../../docs/operations/owner-setup.md) and are
+> not repeated here. The day-to-day screens are in the [User Guide](02-user-guide.md).
+
+## Part I: Who can do what
+
+### 1. The roles
+
+Every person in a company has one role. The role decides what they see and what the database lets
+them do.
+
+| Role | Who | Starts with |
+|---|---|---|
+| Owner | The person who created the company | Every permission |
+| Admin | Trusted administrator, set by the owner | Every permission |
+| Manager | Runs the shop day to day | Most screens and actions, but not roles, the company's payment set-up or ownership changes |
+| Cashier | Sells at the till | Selling, customers, cash and M-Pesa receipts, petty cash, the shift |
+| Rider | Delivers orders | Own deliveries, delivery zones, the shift |
+| Supplier | A supplier of the company | Own orders, price requests, deliveries, statement and stock requests in the supplier portal only |
+
+The exact default permissions for every role are in the
+[Permission reference](generated/permissions.md). Each role's count is shown there.
+
+### 2. Permissions
+
+A permission is one named right, for example `pos.refund` (give a refund at the till) or
+`payments.configure` (switch payment methods on or off). There are about 190 of them, grouped by
+area.
+
+Two rules apply to all of them:
+
+- **The screen and the database agree.** A permission hides a screen in the app, and the database
+  refuses the same action if the person lacks the permission. Hiding is never the only protection.
+- **A plan can lock a module.** A permission is not enough if the company's plan does not include the
+  module (for example online store or deliveries). The screen then does not open for anyone.
+
+### 3. Changing a role
+
+1. Open **Roles** (group *Admin*). Each role is a tab.
+2. Tick or untick permissions. The permissions are grouped by area, with a short description each.
+3. Save.
+
+Check the change with a test user before you rely on it.
+
+> **Warning:** Giving a role `payments.configure`, `staff.roles` or `business.delete` gives that
+> person control over money set-up, who has what access, or the whole company. Give these to the
+> owner only, unless you have a reason.
+
+### 4. Adding a person
+
+1. **Workers** → Invite. Enter their name and email, choose a role.
+2. The person receives an invitation email. It works only for that email.
+3. The invitation can be revoked. Revoking removes the invitation, and removes the account if the
+   person has not yet signed up with it.
+
+A person is not active until they accept. The plan's staff figures show pending invitations separately.
+
+### 5. Removing a person
+
+Remove them from **Workers**. Their past records (sales, shifts, audit entries) stay, with their name.
+They can no longer sign in to the company.
+
+### 6. Owner-only actions
+
+Deleting the business workspace (`business.delete`) is held by the Owner role by default. Plan changes
+are requested and approved through the platform operator. The platform operator can also suspend a
+company (see Part VIII).
+
+## Part II: Company, branches and plan
+
+### 7. Company and branches
+
+A company has one or more branches. A branch is a place where stock is kept and sales are made.
+
+- The first branch is created with the company.
+- Further branches are added from **Business Management** → Branches, up to the plan's limit.
+- A branch's shown name is made of the company name and the branch's place. A branch can have its own
+  name only with the *Own branch name* add-on.
+- Stock, sales, shifts and money are kept per branch. Totals across branches are shown where a screen says so.
+- Changing branch changes everything on screen. Anything that depends on the branch is reloaded.
+
+### 8. Plans and modules
+
+Plans decide the limits (branches, staff, storage, AI use) and which modules are switched on. The seed
+plans are below. Prices and limits can be changed by the platform operator, so check the live plans
+before quoting them.
+
+| Plan | Purpose | Branches | Staff | Modules at the seed |
+|---|---|---|---|---|
+| Free trial | One free trial per person | 1 | 2 | Buying, stock report, transfers, deliveries, promotions, regular orders, production, quotes, messaging, online store, accounting, AI |
+| Starter | One shop | 1 | 3 | None extra |
+| Pro | Several branches | 3 | 10 | Buying, stock report, transfers, deliveries, promotions, regular orders, production, quotes, messaging |
+| Pro Plus | Everything | 10 | 30 | All of Pro, plus online store, accounting, AI, own domain |
+| Perpetual licence | Pay once, bring your own AI key and provider accounts | 10 | 30 | As Pro Plus |
+
+A locked module's screens are hidden and its actions are refused by the database.
+
+### 9. Trial and upgrades
+
+- A new account gets one free trial.
+- A plan change that needs approval goes to the platform operator, and takes effect once approved.
+- A company whose subscription has ended goes to *grace*, then *read only*, then *suspended*. In read-only
+  mode you can see records but not change them.
+
+## Part III: Money set-up
+
+Money movements are recorded in the app. Before the first sale, switch on only the methods you use.
+
+### 10. Payment methods
+
+**Settings → Payment methods** switches each method on or off: Cash, M-Pesa, Card, Bank, Airtel Money.
+A method that is off does not appear at the till. Credit (on account) is always available to a customer
+who has credit terms.
+
+### 11. M-Pesa (Safaricom Daraja)
+
+Each company uses its own Daraja app. Under **Business → Payments → M-Pesa** enter the company's
+Daraja keys and shortcode, and choose the prompt or till set-up you use.
+
+Two kinds of M-Pesa payment come in:
+
+- **Prompts (STK push)** that the app sends to a customer's phone for a sale. The payment is confirmed
+  by Safaricom's callback.
+- **Till and paybill payments** that customers send straight to the company's till. These arrive in
+  **Unclaimed Payments** until matched to a sale or a customer account.
+
+Till numbers have no account numbers the app can read. Till payments are matched by a person.
+
+> **Note:** Callbacks are stored before they are processed, so a temporary database error does not lose
+> a payment. A callback that cannot be matched stays in the inbox for a person to check.
+
+### 12. Airtel Money
+
+Under **Payments → Airtel Money** enter the company's Airtel keys. Copy the callback address shown there
+into the Airtel developer portal. The callback carries the company's own token, so it is unique to the company.
+
+### 13. Card payments (Paystack)
+
+Each company connects its own Paystack account. The secret key is kept on the server; the app never
+shows it. A card payment is checked with Paystack before it is recorded, and the amount is taken from
+Paystack, not from the request.
+
+### 14. KRA eTIMS
+
+VAT is charged only when the company is connected to KRA eTIMS. **Settings → Receipts & printing** (tax
+section) holds the PIN, the branch and the device serial, verified with KRA. Until it is connected, the
+app shows no VAT and charges none.
+
+### 15. Expenses, petty cash and wages
+
+- **Expenses** are recorded with a category and who was paid. An expense that is paid later is still
+  spending on the day it is owed.
+- **Petty cash** is money taken from the till. Its categories can be edited by an administrator.
+- **Wages** are recorded per person (`staff.pay`).
+
+## Part IV: Website, marketing and email
+
+### 16. Customer website
+
+The website is set up from the **Website** screen. A company has a web address (its own slug) and can
+connect its own domain when the plan includes it.
+
+Publishing works like this: the draft is saved, previewed, checked (the SEO and content checks are shown),
+then published. Only a published version is visible to shoppers. Each publish is kept in version history.
+
+The site publishes a sitemap for search engines. Pages that should not be indexed are marked as such in the page's SEO settings.
+
+### 17. Marketing
+
+Campaigns, creatives, placements and schedules. Turn a campaign on, pause it or end it. Advert emails
+carry an unsubscribe link, and a customer who unsubscribes is not sent further offers.
+
+### 18. Email
+
+**Email** (group *Admin*) holds:
+
+- **Mailboxes** (for example sales, support, info). Each has a role-based list of who can read it. Replies
+  go out from the mailbox's address.
+- **Sending domain.** The company's own domain is verified with the mail provider through DNS records.
+  The Email screen shows whether it is verified.
+- **Templates.** Change the text of automatic emails. The layout is fixed.
+- **Automatic emails** and **logs**. A log shows *sent*, *delivered*, *delayed*, *bounced*, *spam* and
+  *opened*. Only the provider's reports move an email past *sent*. Nothing is marked delivered without a report.
+
+Invitation and verification emails are sent at once. Other emails are queued and sent within a minute.
+
+## Part V: Stock and buying set-up
+
+### 19. Products and stock
+
+- Set each product's unit, cost, selling price, reorder level and category before the first sale.
+- Opening stock is entered as a receipt of stock on the day you start. The opening count is then the
+  starting point for Stock History.
+- Stock changes only by recorded movements (sales, receipts, transfers, adjustments, wastage, counts).
+
+### 20. Suppliers and purchases
+
+- Add each supplier with the products they supply and their prices.
+- Set the approval limits per role in Roles (`purchases.approve`). A purchase above a person's limit needs an
+  approver.
+- A supplier can be given a portal sign-in. The supplier sees only their own orders and statement.
+
+### 21. Transfers between branches
+
+Transfers move stock at cost and are not sales. Each transfer has a sender, a receiver and a status (on the way, received, cancelled). Shortages are settled by the sending branch.
+
+## Part VI: Records, audit and retention
+
+### 22. The audit log
+
+Every change to a record that matters is logged with the person, the time and what changed. The log
+is append-only: no one can edit or clear it.
+
+### 23. What is kept, and for how long
+
+| Record | Kept | Notes |
+|---|---|---|
+| Money records (sales, payments, expenses, books) | 7 years | Kept as the tax and accounting rules require |
+| Audit log | 7 years | Same as money |
+| Stock history | Kept for good | Nothing removed |
+| Points used | Kept for good | |
+| Old crash and backup logs | Removed by the owner from Settings → Old records | Only these; not sales or money |
+| Deleted customer's personal details | Erased on request (`customers.erase`) | The sales and money records stay, with the name removed |
+
+A daily retention job removes records only when their keeping period has passed and no rule still needs them.
+
+### 24. Exporting your data
+
+**Settings → Export data** downloads your records as a spreadsheet. Keep a copy regularly.
+
+## Part VII: Daily and periodic checks
+
+### 25. Day-end
+
+A suggested routine. Each cashier closes the till for the shift. The owner or manager then checks:
+
+1. **Home** and **Stock Report** (daily): the day's sales, money in by method, and stock moved.
+2. **Payments**: money in matches the till. Unclaimed payments are matched.
+3. **Expenses and petty cash**: each spend has a record.
+4. **Deliveries**: each rider's trips are closed.
+5. **Alerts**: low stock and overdue items.
+
+### 26. Monthly
+
+1. Check **Finance & Accounting**: the trial balance, and that the books balance.
+2. Reconcile the money accounts and the supplier and customer statements.
+3. Lock the books up to the month end.
+4. Export the month's records and keep a copy.
+
+### 27. Backups
+
+The platform backs up the database regularly and keeps copies off the main server. A restore is requested
+through the platform operator; the operator restores from a backup.
+
+## Part VIII: Platform operator
+
+This part is for the person who runs the platform, not for a business's staff.
+
+### 28. The platform console
+
+The console is inside the app. Platform administrators see the sections below. Other users do not see it.
+
+| Section | Use it to |
+|---|---|
+| Home | Money, growth, break-even and use |
+| Requests | Approve sign-ups and plan changes |
+| Module requests | Approve modules that companies asked for |
+| Messages | Read and reply to support messages from companies |
+| Problem reports | See problems companies reported; resend alerts |
+| Companies | Plans, add-ons, limits, trials, suspend or delete |
+| Money | Payments received and who owes |
+| Support | Open a branch whose owner has allowed it, to help |
+| Plans and prices | Set plan and add-on prices |
+| Running costs | What the platform costs and the break-even point |
+| Platform settings | Name, domain, trial length, VAT, terms |
+| Email | Platform emails, sending and logs |
+| AI | Provider and model for every company |
+| Activity | What platform administrators changed |
+| Backups | Database backups, restores and health |
+| Platform admins | Add or remove other platform administrators |
+
+### 29. Deleting or suspending a company
+
+- **Suspend** stops a company from signing in. It can be undone.
+- **Delete** suspends the company for 14 days, then purges it. The owner is emailed at each step with
+  the reason. The delete waits three minutes before it takes effect and can be cancelled in that time.
+- A purge removes the company's data. Money and audit records are kept as Part VI sets out until their period ends.
+
+### 30. Problem reports and alerts
+
+The app sends a problem report to the platform operator when something fails. The operator sees it under
+Problem reports. Alerts for the operator's own systems (the database, the web app and the health check)
+go to the operator's Telegram chat.
+
+### 31. AI for the platform
+
+The platform sets up the AI provider and model for all companies (**AI** section). A business only switches
+its own AI assistant on or off, per use. The AI reads each company's figures with the signed-in person's own access.
+
+## Part IX: Troubleshooting
+
+| Problem | Likely cause | What to do |
+|---|---|---|
+| A payment method is missing at the till | Switched off, or the company's keys are not set | Settings → Payment methods; Payments → M-Pesa or Airtel |
+| An M-Pesa payment did not appear | Callback not received, or no matching sale | Unclaimed Payments; then the callback inbox |
+| A person cannot see a screen | Role lacks the permission, or the plan lacks the module | Roles; Business Management → plan |
+| A person cannot change a record | The database refused it, usually a permission or a locked period | Check the role; check whether the books are locked |
+| Two screens show different money | Report it. Do not correct by hand | Problem report from Settings → Help & tour |
+| Invitation email not received | Spam, or the address was mistyped | Revoke and invite again with the right address |
+| VAT not showing | eTIMS not connected | Settings → Receipts & printing |
+
+For developer-level problems, see Section 14 of the [Technical Documentation](04-technical-documentation.md).
