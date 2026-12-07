@@ -25,6 +25,20 @@ export function pickGroup(chosen: ScreenGroup | null, available: ScreenGroup[]):
   return available[0] ?? null;
 }
 
+/** The screens (of these ids, in the order given) that sit in one group. */
+export function screensInGroup(ids: string[], group: ScreenGroup): string[] {
+  return ids.filter((id) => groupOf(id) === group);
+}
+
+/**
+ * Asks the desktop menu to open the group holding this screen, so its button is visible
+ * (the guided tour points at menu buttons). The Sidebar listens for it.
+ */
+export const NAV_REVEAL_EVENT = 'isms:nav-reveal';
+export function revealInNav(id: string): void {
+  window.dispatchEvent(new CustomEvent<string>(NAV_REVEAL_EVENT, { detail: id }));
+}
+
 /** Newest first, no duplicates, Home never stored, at most RECENT_MAX. */
 export function pushRecent(recent: string[], id: string, max: number = RECENT_MAX): string[] {
   if (id === HOME_ID) return recent;
