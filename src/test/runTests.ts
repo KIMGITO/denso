@@ -94,6 +94,7 @@ import { runNavGroupTests } from "./navGroupTests";
 import { runRealtimeHubTests } from "./realtimeHubTests";
 import { runCustomerDetailTests } from "./customerDetailTests";
 import { runPlatformPagesTests } from "./platformPagesTests";
+import { runAddonPricingTests } from "./addonPricingTests";
 import { runCompanyCartTests } from "./companyCartTests";
 
 function runTest(name: string, fn: () => void) {
@@ -131,6 +132,7 @@ runNavGroupTests(runTest);
 runRealtimeHubTests(runTest);
 runCustomerDetailTests(runTest);
 runPlatformPagesTests(runTest);
+runAddonPricingTests(runTest);
 
 runTest("Alarm times read the same when set, listed and rung", () => {
   const cases: [string, string][] = [["13:38", "1:38 PM"], ["00:05", "12:05 AM"], ["12:00", "12:00 PM"], ["09:30:00", "9:30 AM"], ["23:59", "11:59 PM"]];
