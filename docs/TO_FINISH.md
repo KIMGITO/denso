@@ -6,6 +6,24 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Console: five areas with tabs across the top (2026-12-07)
+
+The platform console's list had 21 sections to scroll through. It now shows five areas (Today, Companies and money, Prices and costs, Setup, You and your team). Each area's screens are tabs across the top, and the tab row scrolls sideways when it is too wide. Same screens, same permissions; the phone bottom bar is unchanged. Changed: `src/features/PlatformConsoleView.tsx`; docs `documentation/current/03-administration-guide.md` and `documentation/public/02-features.md` (PDFs rebuilt). Type-check passes; not yet run in a browser or on a phone.
+
+1. **You:** open the console on Denso Test as a platform admin. Check that the list shows five areas, that Companies and money shows four tabs, and that Today's tabs scroll sideways when the window is narrow.
+2. On a phone (or a narrow browser window), check the bottom bar: Home, Requests, Companies, Money open their screens, and More returns to the list.
+3. Type "backup" in the console search. The Setup area should be the only one listed.
+4. Commit: `git add src/features/PlatformConsoleView.tsx documentation/current documentation/public docs/TO_FINISH.md && git commit -m "feat: console areas with tabs"`. No attribution lines.
+5. Ship to Denso Test, then live: `npm run promote`, type `live`.
+
+## DS logo in emails, old logo files removed (2026-12-07)
+
+Platform emails (sign-in codes, invitations, subscriptions) show `email-logo.png` (the DS icon, made by `scripts/denso-icon/generate.py`) beside "Denso", loaded from the web app's https address. Old KayKays milk-glass and "D with bars" files removed from `assets/`, `resources/` and `public/`. Live as v1.16.0 (81692a5), 2026-12-07.
+
+1. **You:** send yourself a sign-in code (Denso Test or live). The email header should show the dark DS tile beside "Denso".
+2. [x] 2026-12-07 `npm run promote` and type `live`. This also carries the switch to the new live project (93be287), so the live run deploys to `eotlehntswllsvzhtioy`.
+3. [x] 2026-12-07 `https://app.denso.co.ke/email-logo.png` loads (200, image/png).
+
 ## Full documentation set (2026-12-07), in progress
 
 Written so far in `documentation/public/`: `06-user-guide.md` (screen by screen, 17 screens), and generated references in `documentation/public/reference/` (`database-tables.md`, `database-functions.md`, `permissions.md`, `screens.md`, `edge-functions.md`). Still to write: the other screens (see the "not yet covered" list at the end of the user guide), an administration guide, a developer guide and a glossary. Those reference files are Markdown only; PDFs are not built for them yet because the database tables reference runs to about 7,000 lines.
@@ -64,7 +82,7 @@ New set in `documentation/current/` (Markdown masters): Getting Started, User Gu
 
 New live project: `denso`, ref `eotlehntswllsvzhtioy` (eu-west-1), on its own Supabase account. Done on 2026-12-07 by `scripts/move-supabase-project.sh`: database built from migrations (42, access check clean), 3 vault + 9 function secrets copied (HF_TOKEN_A, HF_TOKEN_B, HUGGING_FACE_TOKEN left behind, no code reads them), 33 functions deployed, GitHub secrets set on KIMGITO/denso, project ref swapped in the repo and `.env`. No data or uploaded files were copied.
 
-1. Commit and push the ref change (`git diff` first). The next live release run should deploy to `eotlehntswllsvzhtioy` with nothing pending.
+1. [x] 2026-12-07 Ref change committed (93be287) and released as v1.16.0; "Database and functions (live)" passed.
 2. **You:** copy sign-in settings by hand (the script skipped them: no old-account token). In the old project's Authentication settings, note the Site URL and redirect URLs, Google provider (client ID + secret) and SMTP, then enter them on the new project, with `orhryivuocsjxkwbhfni` changed to `eotlehntswllsvzhtioy` in any URL. Or run `bash scripts/set-auth-smtp.sh` for SMTP. A sign-in code email should arrive from the new app.
 3. **You:** add `https://eotlehntswllsvzhtioy.supabase.co/auth/v1/callback` to the Google OAuth client's redirect URIs (Google Cloud console). Google sign-in should work on the new app.
 4. **You:** point the outside services at `https://eotlehntswllsvzhtioy.supabase.co/functions/v1/...`: Daraja (M-Pesa C2B/STK callbacks), Airtel, Paystack webhook, Resend webhook (then reset `RESEND_WEBHOOK_SECRET` if Resend gives a new signing secret). A test payment should show up in the app.
