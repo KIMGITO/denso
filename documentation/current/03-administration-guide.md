@@ -274,7 +274,7 @@ The console is inside the app. Platform administrators see the sections below. O
 | Companies | Plans, add-ons, limits, trials, suspend or delete |
 | Money | Payments received and who owes |
 | Support | Open a branch whose owner has allowed it, to help |
-| Plans and prices | Set plan and add-on prices |
+| Plans and prices | Set plan prices; **Pricing maths** sets each add-on as a percentage of the plan that includes it and checks that upgrading beats piling on add-ons (code after release 1.15.0; `src/features/console/ConsolePricingMaths.tsx`). Any paid plan can buy any priced module as an add-on |
 | Running costs | What the platform costs and the break-even point |
 | Platform settings | Name, domain, trial length, VAT, terms |
 | Email | Platform emails, sending and logs |

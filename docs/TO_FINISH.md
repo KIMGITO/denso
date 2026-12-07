@@ -6,14 +6,23 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Full documentation set (2026-12-07), in progress
+
+Written so far in `documentation/public/`: `06-user-guide.md` (screen by screen, 17 screens), and generated references in `documentation/public/reference/` (`database-tables.md`, `database-functions.md`, `permissions.md`, `screens.md`, `edge-functions.md`). Still to write: the other screens (see the "not yet covered" list at the end of the user guide), an administration guide, a developer guide and a glossary. Those reference files are Markdown only; PDFs are not built for them yet because the database tables reference runs to about 7,000 lines.
+
+1. Commit the generated reference and the new guide: `git add documentation/public documentation/tools/generate_db_reference.py documentation/tools/generate_reference.py`.
+2. Regenerate the database reference after any migration change: `C=supabase_db_isms-seedtest DB=promo_test python3 documentation/tools/generate_db_reference.py`, after rebuilding `promo_test` with `supabase/tests/promotions/rebuild.sh`.
+3. **You:** read the user guide and tell me which screens to cover next, and whether the reference should be turned into PDFs.
+
 ## Public documentation pack (2026-12-07)
 
 Shareable pack for GitHub, clients and international readers: `documentation/public/` (README, overview, features, architecture, security, FAQ). Written from the code; no secrets, prices, live URLs or personal phone.
 
 1. **You:** read it once and confirm the contact email (codensons@gmail.com), the "Where it works today" wording, and the integration status table in `02-features.md`.
-2. Commit it: `git add documentation/public && git commit -m "docs: public documentation pack"`.
-3. To publish on GitHub, copy `documentation/public/` into the public repository (the ISMS repo is private). Open its `README.md`; the links between the files should work.
-4. **You:** before sharing with clients, add screenshots taken on Denso Test (none are included on purpose).
+2. Commit it: `git add documentation/public documentation/tools/build_public_pdf.py documentation/tools/build_current_pdf.py && git commit -m "docs: public documentation pack"`.
+3. After any edit to a `.md` file there, rebuild the PDFs: `python3 documentation/tools/build_public_pdf.py`. Six PDFs should appear in `documentation/public/pdf/`.
+4. To publish on GitHub, copy `documentation/public/` into the public repository (the ISMS repo is private). Open its `README.md`; the links between the files should work.
+5. **You:** before sharing with clients, add screenshots taken on Denso Test (none are included on purpose).
 
 ## Add-ons on any plan, Pricing maths, desktop group tabs (2026-12-07)
 

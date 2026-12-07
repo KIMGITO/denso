@@ -69,3 +69,25 @@ Every screen uses the app's shared components, never raw HTML controls: choices 
 use `NumberInput`, text boxes `Input`, on/off `Switch`, tick boxes `Checkbox`, segments
 `Segmented`/`Choice` (`src/components/shared/`). A raw `<select>` found while editing a screen
 is replaced in the same change.
+
+## Documentation rule (set by the owner, 2026-12-07)
+
+Every change that alters what the app does, shows or requires updates the documents it affects
+**in the same change**. A change is not finished while a document still describes the old behaviour.
+
+- **Find the affected documents first.** Search `documentation/public/`, `documentation/current/` and
+  `README.md` for the screen, permission, function, table, setting or number you changed.
+- **Write only what the code shows.** Check each statement against the source and name the file in the
+  document where it helps a reviewer. Never assume. If something can't be proven from code (live
+  state, a provider working end to end), say so instead of stating it as fact.
+- **Keep the status honest.** A feature not yet in a release is labelled as such. Update the version
+  line and date at the top of each document you edit.
+- **Regenerate, don't hand-edit, the generated tables:** `python3 documentation/tools/generate_reference.py`
+  (permissions, screens, server functions).
+- **Rebuild the PDFs after every Markdown edit** (Markdown is the master, each document has a PDF):
+  `python3 documentation/tools/build_current_pdf.py` for `documentation/current/` and
+  `python3 documentation/tools/build_public_pdf.py` for `documentation/public/`.
+- **Public documents** (`documentation/public/`) never carry prices, live URLs, secrets, personal phone
+  numbers or internal operations.
+- The reply says which documents were updated. If a document can't be updated now, it goes on the
+  **To finish** list (finishing rule).

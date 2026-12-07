@@ -2,17 +2,17 @@
 
 One system to run a shop, a dairy, a bakery or a small producer: selling at the till, customers and
 their debts, mobile money, stock, buying from suppliers, deliveries, staff, the books, and an online
-store. The money screens and the accounts always agree, because they read the same records.
+store. The money screens and the accounts read the same records, so they agree.
 
-Built by **Codensons**. Version 1.15.0. Commercial software (see [Licence](#licence)).
+Built by **Codensons**. Latest release: **v1.15.0**. Commercial software (see [Licence](#licence)).
 
 | | |
 |---|---|
-| Apps | Windows, Linux, Android, web |
+| Apps | Windows, Linux, Android, web (product name "Denso") |
 | Customer website | Included. Each company gets its own storefront |
 | Built for | Small and medium retail and food businesses with one or several branches |
-| Market focus | Kenya first: Kenyan shillings, M-Pesa, Airtel Money, KRA eTIMS. See [Where it works today](05-faq.md#where-does-it-work-today) |
-| Language | English |
+| Market focus | Kenya first. Businesses choose Kenya, Uganda or Tanzania at set-up; the payment and tax integrations are Kenyan (M-Pesa, Airtel Money, KRA eTIMS). See [Where does it work today](05-faq.md#where-does-it-work-today) |
+| Language | English only |
 
 ## Read this pack
 
@@ -21,46 +21,71 @@ Built by **Codensons**. Version 1.15.0. Commercial software (see [Licence](#lice
 | [01 Product overview](01-product-overview.md) | A business owner or client deciding whether this fits |
 | [02 Features](02-features.md) | Comparing it with what you use now |
 | [03 Architecture](03-architecture.md) | A developer or technical reviewer |
-| [04 Security and data integrity](04-security-and-data-integrity.md) | Asking "can I trust it with my money and my customers' data?" |
+| [04 Security and data integrity](04-security-and-data-integrity.md) | Asking whether you can trust it with money and customer data |
 | [05 FAQ](05-faq.md) | Anyone with a quick question |
+
+Each document is in this folder as Markdown and as PDF (`pdf/`).
 
 ## What makes it different
 
 1. **Every money movement is a record.** Sales, refunds, debt payments, wallet top-ups, supplier
-   payments, rider pay, petty cash, expenses and wages each leave a row. Nothing is paid "outside"
-   the system.
-2. **The books and the screens agree.** The same record moves the account balance, posts a balanced
-   double-entry journal, and feeds Home, Finance and shift reports. There is no second source that can drift.
+   payments, rider pay, petty cash and expenses each leave a row.
+2. **The books and the screens agree.** One function posts each record to a balanced double-entry
+   journal, and the same record moves the account balance and feeds the reports.
 3. **Permissions are enforced by the database,** not only hidden in the interface.
-4. **Records are kept.** Sales are voided or refunded, never deleted. The audit trail cannot be edited.
-5. **Works when the connection drops.** Sales made offline are queued and sent when the network
-   returns, without double-counting.
-6. **Several companies, one platform.** Each company is isolated from every other.
+4. **Sales are not deleted.** They are voided or refunded. The audit trail cannot be edited.
+5. **Sales survive a dropped connection.** Offline sales are queued and sent later, and a unique
+   reference stops the server counting one twice.
+6. **Several companies, one platform.** Each company's data is separated by row-level security.
 
 ## Technology at a glance
 
+Taken from `package.json`, `supabase/config.toml` and the project folders.
+
 | Part | Technology |
 |---|---|
-| Staff app | React 19, TypeScript (strict), Vite, Tailwind CSS 4, Zustand |
-| Desktop | Tauri 2 (Windows `.msi`/`.exe`, Linux `.deb`/`.AppImage`) |
+| Staff app | React 19, TypeScript 5.8 (strict), Vite 6, Tailwind CSS 4, Zustand 5 |
+| Desktop | Tauri 2: Windows and Linux installers |
 | Android | Capacitor 8 |
 | Customer website | React, prerendered for search engines |
-| Backend | Supabase: PostgreSQL 17 with row-level security, Deno edge functions, scheduled jobs |
-| Hosting | Cloudflare Workers with blue-green deploys |
+| Backend | Supabase: PostgreSQL 17 with row-level security, Deno edge functions, `pg_cron` jobs |
+| Hosting | Cloudflare Workers, with a rollback workflow |
 | Payments and tax | M-Pesa (Daraja), Airtel Money, Paystack cards, KRA eTIMS |
 
-## Status, stated plainly
+## How this pack was checked
 
-This pack describes what the code does. Some integrations depend on credentials and approvals from
-third parties, so each one is marked in [02 Features](02-features.md#integrations-and-their-status)
-as built, or built and awaiting confirmation against the provider's live or sandbox service.
-Nothing here is a promise of a feature that is not in the code.
+Every statement was checked against the source code on 2026-12-07 (branch `platform-pages-get-found`,
+four commits after the v1.15.0 tag). Where a statement could not be proven from code, it is
+listed here and not stated as fact.
+
+| Area | Checked against |
+|---|---|
+| Screens and who can open them | `src/utils/screens.ts` |
+| Payment methods, delivery modes | `src/types.ts`, `src/features/POSView.tsx` |
+| Offline queue | `src/services/offline/salesOutbox.ts` |
+| Receipt printing and QR | `src/services/printer/PrinterService.ts`, `src/services/receipt/` |
+| Sign-in, sign-out, passwords | `supabase/config.toml`, `supabase/functions/shop-auth`, `check_request_session` in the migrations |
+| Retention, audit, customer erase | `run_data_retention`, `fn_audit_logs_append_only`, `erase_customer` in the migrations |
+| Plans, modules, trial | Plan and module seed in `supabase/migrations/20261121001_shop_features.sql` |
+| Edge functions, tests | `supabase/functions/` (33 functions), `supabase/tests/` |
+| Platform console | `src/features/PlatformConsoleView.tsx` |
+
+**Cannot be proven from code, so not claimed:**
+
+- Whether a given release is live right now, or which migrations are applied to the live database.
+- That M-Pesa, Airtel Money, Paystack and KRA eTIMS work end to end against the providers' live
+  services. The code exists. Each deployment must be confirmed with the provider.
+- That backups are running and restore drills have passed today. The tooling and workflows exist.
+- Plan prices. They are set in the database and are not in this pack.
+
+**In the code but not in release v1.15.0** (committed afterwards, or still uncommitted): add-on
+percentage pricing on any paid plan, and platform charges paid by M-Pesa or card to the platform
+with a platform ledger and admin approval. They are marked where they appear.
 
 ## Licence
 
 Commercial. The installers can be downloaded freely, but using the software needs a paid licence.
-The software and its source may not be copied or redistributed. This documentation pack may be
-shared in full and unmodified to describe the product.
+The software and its source may not be copied or redistributed. See the product's `LICENSE` file.
 
 ## Contact
 

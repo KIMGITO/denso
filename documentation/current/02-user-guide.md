@@ -25,7 +25,10 @@ The menu has nine groups. Everyday work comes first.
 | Admin | Roles, Email, Audit Log, Business Management, Settings |
 | You & the app | Assistant, Notifications, My Profile, About this app |
 
-On a phone, the most-used screens sit on the bottom bar and the rest are under **More**.
+On a phone, the most-used screens sit on the bottom bar and the rest are under **More**, grouped under tabs.
+On a computer the side menu works the same way: tabs for the groups above the list of that group's screens,
+and a **Recent** row with the last screens you opened (`src/app/Sidebar.tsx`, `src/utils/navGroups.ts`).
+This is in the code after release 1.15.0.
 
 ### 1.2 Three rules the app keeps
 

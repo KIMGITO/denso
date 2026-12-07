@@ -1,70 +1,80 @@
 # Security and data integrity
 
-Version 1.15.0 · This is an overview. It describes the design, not a certification.
+Release v1.15.0 · A description of the design from the code. It is not an audit or a certification.
 
 ## Principles
 
-| Principle | How it is applied |
+| Principle | How the code applies it |
 |---|---|
-| The server decides | Every permission the app checks is also enforced by the database or the server function |
-| Least privilege | Roles are editable per company; a plan can lock whole modules, and locked modules are refused server-side |
-| Nothing secret on devices | Provider keys and tokens live in server secrets; the apps never hold one |
-| Records are kept | Sales are voided or refunded, not deleted. Stock history and the audit trail are append-only |
-| Money is traceable | Every movement has a record; the person paid is named even without an account |
+| The server decides | Permissions the app checks are also enforced by the database (`has_permission`) or the edge function |
+| Plans lock modules | A module a plan does not include is refused by the database, not only hidden |
+| No keys on devices | Provider keys live in server secrets |
+| Sales are kept | A sale is voided or refunded. The audit trail rejects edits and deletes |
+| Money is traceable | Every movement is a row; the person paid is recorded by name even without an account |
 
-## Access control
+## Sign-in and sessions
 
-- Sign-in with email and password; two-step sign-in is available.
-- Verification and reset codes are produced and checked on the server only and are never sent back to the browser.
-- Signing out revokes the session on the server, so a stolen signed-out token is refused.
-- Invitations can be accepted only by the invited, verified email address.
-- Customers of a shop sign in per shop. One email can have separate accounts at different shops, and no shop sees another's customers.
-- Staff PIN for quick actions at a shared till.
+- Email and password through Supabase Auth. The project configuration sets a minimum password length of 8.
+- **Two-step sign-in (MFA) is switched off** in `supabase/config.toml` (`enroll_enabled = false`). It is not offered.
+- Verification and reset codes are produced and checked by the `auth-otp` function, not by the browser.
+- Signing out is enforced on the server: every request passes through `check_request_session`
+  (`pgrst.db_pre_request`), which refuses a token whose session was signed out.
+- Shoppers sign in per company through `shop-auth`. Each (company, email) is a separate login, so one
+  email can have different passwords at different companies.
 
 ## Tenant isolation
 
-Each company's data is separated by row-level security. Automated tests build five companies and
-check that none can read another's records. A new table without a policy and a grant fails the checks.
+Row-level security separates companies. Test `supabase/tests/website/tenants_test.sh` creates five
+fictional businesses, each with its own owner, and checks, for example, that an owner cannot read
+another business's website addresses, cannot write them directly, and cannot open another business's
+website editor. Other suites cover permissions, sales, payments and records.
 
 ## Money integrity
 
-- A single function posts every money record to the books as a balanced entry (debits equal credits).
-- The account balance, the books and the on-screen figures read the same record.
-- A money record is never edited in a way that would break its links. It is voided, which reverses balance and books, and recorded again.
-- Mobile-money callbacks are stored before processing, matched to avoid double counting, and re-checked on a schedule.
-- Offline sales carry a unique reference so a retry cannot duplicate them.
-- Payments by M-Pesa, Airtel or bank require the transaction code at the till.
+- `acc_post_source` posts every money record as a balanced journal entry.
+- The account balance, the books and the screen figures read the same record.
+- M-Pesa, Airtel and bank sales need the payment code, and that code cannot be changed afterwards.
+  The fix is to remove the sale and record it again.
+- Provider callbacks are stored before they are processed, and a scheduled job re-checks prompts that
+  did not finish.
+- An offline sale carries a unique reference so a retry cannot duplicate it.
 
-## Audit
+## Audit and retention
 
-A database trigger writes changes to protected records into an audit trail that cannot be edited or
-deleted. Financial and audit records are kept for seven years, then removed by a retention job.
-A customer can be erased on request without breaking the books.
+- The audit trail rejects edits and deletes (`fn_audit_logs_append_only`). Only the retention job may
+  remove entries, and only those older than 7 years.
+- The daily retention job (`run_data_retention`) removes: notifications older than 1 year, customer
+  messages older than 2 years, crash reports older than 90 days, backup history logs older than
+  1 year, and audit entries older than 7 years. It does not delete sales or money records.
+- A customer can be erased on request (`erase_customer`, needs the `customers.erase` permission). Personal
+  details are removed and sales stay under "Erased customer". It is refused while the customer owes
+  money or holds wallet money.
 
 ## Operations
 
-| Control | What it is |
+| Control | What exists |
 |---|---|
-| Secret scanning | Runs on every change |
-| Migration safety | Destructive database changes are refused unless reviewed |
-| Access checks | A script confirms that live table grants match what the code expects, after every database change |
-| Health monitoring | A watchdog runs on a schedule and alerts the operator; external uptime monitors use a health endpoint |
-| Backups | Encrypted, off-server, with scheduled restore drills |
-| Danger delay | Suspending or deleting a company waits several minutes and can be cancelled |
-| Company deletion | A deleted company is suspended for 14 days before it is purged, and the owner is told at each step |
+| Secret scanning | `security.yml` |
+| Database checks | `db-checks.yml`, `scripts/check-live-grants.sh`, `scripts/check-migrations.mjs` |
+| Health | `ops-alert` answers a health check for uptime monitors and sends problems to the operator on Telegram |
+| Backups | `backup-runner/` produces `age`-encrypted archives for Cloudflare R2. A daily workflow copies the newest to a private repository's artifacts for 7 days. The runbook describes a weekly restore drill |
+| Rollback | `rollback-web.yml` for the web app and website. The database is recovered by restore |
+| Company deletion | A company is suspended for 14 days, then purged by a nightly job. Danger actions in the console wait 3 minutes and can be cancelled |
 
 ## Privacy
 
-- Personal data is collected to run the business: names, phone numbers, delivery locations, purchase history.
-- AI features read only what the signed-in person may already see, and AI can be switched off per company.
-- Legal texts (Terms of Use, Privacy Policy, Licence Agreement) are provided with the product and are the authority; this document does not restate them.
+- Personal data held to run the business: names, phone numbers, emails, delivery details, purchases.
+- AI features read data with the signed-in person's own access. A company can switch AI on or off per use.
+- The Terms, Privacy Policy and Licence shipped with the product are the legal authority. This
+  document does not restate them.
 
 ## Reporting a vulnerability
 
-Email codensons@gmail.com with the subject "Security". Please give details and wait for a reply before
-making anything public.
+Email codensons@gmail.com with the subject "Security". Please give details and wait for a reply
+before publishing anything.
 
-## Honest limits
+## Limits of this document
 
-- This is a design description, not an audit report. No third-party penetration test is claimed.
-- Integrations with payment and tax providers depend on the credentials and approvals of each deployment.
+- No third-party penetration test is claimed.
+- That backups are running and that a restore drill has passed cannot be shown from the code.
+- Integrations with payment and tax providers depend on each deployment's credentials and approvals.

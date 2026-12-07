@@ -1,0 +1,208 @@
+# User guide: screen by screen
+
+Release v1.15.0 · Written 2026-12-07 from the screen code · For staff
+
+> **Scope of this version.** This guide covers the screens listed below, which were checked against
+> their source files. Screens not yet covered are listed in [Screens not yet covered](#screens-not-yet-covered).
+> Button and label names are the ones shown in the app. Nothing here is a screenshot.
+
+## Signing in and joining
+
+**Sign in** (`src/app/auth/LoginScreen.tsx`). Enter the email and password of your account. A wrong
+pair shows "That email and password do not match." If your email is not confirmed yet, the app sends a
+code to it and asks you to confirm first.
+
+**Create an account** (`RegisterScreen.tsx`). Enter your full name, email, phone and a password. A
+6-digit code is sent to the email; enter it to finish. Then you set up your business or join one.
+
+**Set up your business** (`CreateBusinessScreen.tsx`). Only the person allowed to create a business sees
+this screen. Enter:
+- the business name (required);
+- the business type (required; it can be typed);
+- the country: Kenya, Uganda or Tanzania;
+- the base operating currency: Ksh, USh or TSh.
+
+**Join a business** (`JoinTeamScreen.tsx`). Enter the 8-character code from your invitation email or the
+shop's QR picture. You must sign in with the email the invitation was sent to. A "Create account and join"
+option is shown for new people. Suppliers join "as their supplier".
+
+**Choose a branch** (`BranchChooser.tsx`). If you work at more than one branch, pick the one to open.
+Switching branch changes the whole working context: the figures, stock and lists are for that branch.
+
+## Selling
+
+### Quick Sale (`QuickSaleView.tsx`, screen id `sell`)
+
+Records a sale in a few taps. Discounts, delivery and credit sales stay in POS.
+
+1. Tap a product, or search or scan it in "Search or scan a product". A barcode scanner types the code and
+   presses Enter.
+2. Change quantities with **One more** and **One less**, or type a quantity. Quantities take at most one
+   decimal place (for example 1.5 kg).
+3. Choose how the customer paid: **Cash**, **M-Pesa**, **Card** or **Airtel**. The keys are Alt+1, Alt+2,
+   Alt+4 and Alt+6.
+4. For M-Pesa, Airtel and bank payments the app asks for the payment's code before it saves the sale. A
+   sale is not saved until the code is typed.
+
+If no payment method is switched on, the screen says "No payment methods are on. Use POS." If the
+connection is down, the sale is queued and shows "Syncs when you're back online."
+
+### POS (`POSView.tsx`, screen id `pos`)
+
+The full checkout.
+
+- **Customer.** Choose a customer (optional). The screen shows their points, wallet and what they owe.
+  A customer who pays weekly or monthly buys on Credit, and the screen picks Credit for them.
+- **Items.** Each cart line has a remove button and a discount toggle (**Toggle Item Discount**).
+- **Delivery.** Tick delivery to add a delivery area and a rider's name. **How delivery is paid** has three
+  choices:
+  - **On our bill**: the delivery fee is added to the sale total and the customer pays it.
+  - **Pay the rider**: the rider collects the fee in cash; it is not added to the sale.
+  - **Free**: no fee.
+  Any rider can accept the delivery, or one can be named.
+- **Points.** Enter the points to take off this sale. Points are worth a value set by the business.
+- **Promotion or referral code.** The server works out what the code gives. The till only shows the result.
+- **Payment.** Choose the method. M-Pesa, Airtel and Bank need the payment code before the sale is saved.
+  Credit makes the sale a debt on the customer's account.
+- **Complete sale** (F9 or Ctrl+Enter).
+
+Other actions in POS:
+- **Hold this sale** (Alt+H) parks the cart and serves the next customer. Nothing is sold, paid or taken from
+  stock until the held cart is resumed from **Sales on hold** and completed.
+- **Save this cart as a quote** (Alt+Q) saves the cart as a quote so the customer can see prices first.
+- **Empty the cart** (Ctrl+Delete).
+- **Keyboard shortcuts** (? or F1).
+
+### Sales Log (`SalesView.tsx`, screen id `sales`)
+
+Past sales, newest first, grouped by day. A day's total is what was kept: refunds on its sales come off it.
+
+- Open a sale to see its receipt and print or share it (**Open receipt**).
+- **Refund (credit note)** undoes some or all of a sale. The sale stays in the log.
+- **Edit sale (redo in the till)** takes the whole sale back, so you can redo it in the till.
+- A sale that was changed after it was made shows "This sale was changed after it was made. See what changed."
+  That view lists each change, who made it and when.
+
+Sales are never deleted. Refunds and edits leave the record in place.
+
+### Payment Prompts (`PaymentPromptView.tsx`, screen id `prompt`)
+
+Sends an M-Pesa or Airtel Money prompt to a customer's phone.
+
+1. Enter the phone number to prompt and the amount (KSh, whole shillings). The network is chosen from the
+   number, not picked by hand. A walk-in customer can be used with no account.
+2. The screen follows the prompt live until it is paid or fails. The result comes from Safaricom or Airtel.
+3. A paid prompt is recorded as a payment by itself. It is not a sale. Ring the sale up as M-Pesa or Airtel
+   Money at the till.
+4. **Recent prompts** keeps prompts from the last hour. The records stay in the database after that.
+
+If no prompts are available, "No payment prompts available" is shown. Ask the owner which methods are on.
+
+### Online orders and Website (`OnlineStoreView.tsx`, `WebsiteView.tsx`)
+
+- **Online orders** lists orders and messages from the company's website, and customer reviews. A review
+  waits here until staff approve it. Only approved reviews show on the website.
+- **Website** has the brand, design, pages and menu. Changes are kept as a draft until you publish them.
+- A "was" price can be set on a product for the website. It is saved when you leave the box.
+
+## Customers
+
+### Customer list and page (`CustomersView.tsx`, `customers/`, screen id `customers`)
+
+The list on the left (the whole screen on a phone) holds search, **New customer** and **Duplicates**.
+Full name and phone are required for a new customer; everything else can be added later.
+
+Open a customer to see a read-only page: who they are, what they owe, their wallet, and their activity
+(sales, debt payments, wallet and ledger movements). Four actions open a sheet over the page:
+
+- **Pay debt**: records a debt payment, paid by a chosen method.
+- **Top up**: adds money to the customer's wallet.
+- **Use wallet**: pays with the wallet.
+- **Add debt**: records a debt, with a reason.
+
+Each records the money at once. A payment method, amount and note are required. The books and balances
+change by the same amount.
+
+From the **⋯** menu: **Edit details** (tier, points, groups, notes), **Email statement**, **Delete customer**
+and **Erase personal details**. Erasing removes the name, phone, email and delivery details, keeps the sales
+and ledger under "Erased customer", and is refused while the customer owes money or has a wallet balance.
+
+Invoices are listed per customer. Open and share an invoice, or archive or delete it.
+
+### Promotions & Points (`PromotionsView.tsx`, screen id `promotions`)
+
+Three tabs: **Overview** (how codes did), **Codes** (list and edit promotion codes, for the till and the
+website) and **Referrals** (the referral programme and its review queue). Points settings live here too.
+Every figure and rule is worked out by the database.
+
+### Regular Orders (`RegularOrdersView.tsx`, screen id `regular-orders`)
+
+Customers supplied on fixed days.
+
+- Pick a day: today by default, or tomorrow to plan ahead.
+- Customers still to serve come first. Mark one **Delivered** (one sale on their account or paid now), or
+  **Change** / **Skip**, which can send them a message.
+- A stock panel shows today's stock less regular orders and usual sales, day by day, and warns when stock
+  runs short and how much to order.
+- Customer requests wait for the owner or a manager to approve. Only people with the customer-management
+  permission can approve.
+- If today's orders are not all done by the ring time, everyone's phone rings.
+
+### Feedback (`CustomerFeedbackView.tsx`, screen id `feedback`)
+
+Three tabs: **Reviews** (what customers said), **Communication** (messages sent to customers) and
+**My reminders** (your own shift reminders).
+
+- Filter by stars, mood and branch; sort newest, best or worst rated.
+- Reply with **Post reply**. The assistant can draft a reply; a draft goes into the reply box and nothing
+  is sent until a person presses Send.
+- **Hide** and **Delete** remove a review from view. A delete asks for confirmation.
+
+## Stock
+
+### Inventory (`InventoryView.tsx`, screen id `inventory`)
+
+Products and stock levels. Search by name or SKU.
+
+- **Add Product**, then **Edit product** or **Delete product**. A product's SKU is generated from its category
+  (for example `KK-GENE-105` for the General category).
+- **Adjust stock** changes the count and is logged in Stock History. Stock is never changed from the product
+  form, so a stale number cannot undo sales made since the form opened.
+- **Restock from supplier (+)** records a purchase: the supplier (or a named one), and whether it is paid now or
+  later. Restocking needs buying permission too.
+- **Manage Product Categories** adds and changes categories.
+
+### Stock History (`StockHistoryView.tsx`, screen id `stock-history`)
+
+Every change to stock: stock in, stock out, restocks, damage, counts, production and transfers. Filter by
+type or search by product, reason, person or reference. Tap a change to see it as a receipt (**Stock
+receipt**), with the stock before and after.
+
+Stock logs are not deleted. **Hide on this device** only hides a change on that device. Owners and admins can
+**Delete for everyone**, which is limited to logs older than 3 days; damage, waste, counts and opening stock
+stay in the books.
+
+## Money
+
+### Petty Cash (`PettyCashView.tsx`, screen id `petty-cash`)
+
+The cashier's book of money taken from the till to spend, such as boda fare or tea. Each entry is saved as a
+cash expense, so it comes off the cash balance and shows on the Finance screen. Staff see their own entries;
+managers see everyone's.
+
+### Unclaimed Payments (`UnclaimedPaymentsView.tsx`, screen id `unclaimed-payments`)
+
+Money that reached the till (a customer's M-Pesa payment to the till) and still needs to be tied to a sale or a
+customer. It also lists paid M-Pesa prompts that did not match a sale.
+
+- Choose the sale or customer the payment belongs to. A payment can be shared across sales, up to the amount of
+  the payment and the sale's balance; the database refuses anything over either.
+- Every step is written to a history that cannot be edited.
+- On desktop the list sits beside a details drawer; on a phone each payment opens full screen.
+
+## Screens not yet covered
+
+These screens exist in the app and are listed in the [Screen reference](reference/screens.md), but their steps have not
+yet been read and written here: Home, Shift, Workers, Roles, Deliveries, Buying, Stock Transfers, Production and BOM,
+Payments and Expenses, Finance and Accounting, Stock Report, Marketing, Email, Audit Log, Business Management,
+Settings, Assistant, Notifications, My Profile, About this app, and the platform console.
