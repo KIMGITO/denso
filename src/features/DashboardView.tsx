@@ -2,37 +2,19 @@ import { syncAlarms } from '../services/notifications/alarmSync';
 import React, { useState, useEffect } from 'react';
 import { useAppStore } from '../stores/appStore';
 import OnlineStoreAlerts from '../components/OnlineStoreAlerts';
-import { useNotificationStore } from '../stores/notificationStore';
 import {
   LogOut,
   Calendar as CalendarIcon,
   Clock,
-  Award,
-  Shield,
   Plus,
   ChevronLeft,
   ChevronRight,
   Trash2,
   Filter,
-  User,
   CalendarRange,
-  MapPin,
-  AlertCircle,
-  Copy,
-  HelpCircle,
   Pencil,
   Minimize2,
   Maximize2,
-  ShieldAlert,
-  CheckCircle2,
-  Activity,
-  TrendingUp,
-  Thermometer,
-  Lock,
-  Unlock,
-  ChevronUp,
-  ChevronDown,
-  ShoppingBag,
   AlarmClock,
   BellRing,
   Loader2,
@@ -56,11 +38,9 @@ import { useBusinessStore } from '../stores/businessStore';
 import SearchableDropdown from '../components/SearchableDropdown';
 import { useInventoryStore } from '../stores/inventoryStore';
 import { useTransactionStore } from '../stores/transactionStore';
-import { hasRolePermission, PermissionCode } from '../utils/permissions';
+import { hasRolePermission } from '../utils/permissions';
 import EndShiftModal from '../components/EndShiftModal';
 import WorkedHoursPanel from '../components/WorkedHoursPanel';
-import NotificationService from '../services/notifications/notificationService';
-import { useAuthStore } from '../stores/authStore';
 import { Checkbox } from '../components/shared/Checkbox';
 
 interface Schedule {

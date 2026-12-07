@@ -1,7 +1,7 @@
 // The customer's regular orders as one small card beside their points (no extra tab):
 // each product's week in a few words, today and tomorrow, and anything the customer asked for.
 // Tap a line to change it; the full day-by-day work happens on the Regular Orders screen.
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CalendarClock, ChevronRight, Plus } from 'lucide-react';
 import { useBusinessStore } from '../../stores/businessStore';
 import { useAuthStore } from '../../stores/authStore';

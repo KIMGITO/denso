@@ -1,7 +1,7 @@
 // Loyalty points settings: the on/off switch, what a point is worth in each tier, and the
 // fewest points a customer can use. Shown on Loyalty → Points and on Online Store → Website,
 // only to roles with "loyalty.configure" (the database checks the same permission).
-import React, { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { Settings2, Coins, Medal, Ban, Check } from 'lucide-react';
 import { getSupabase } from '../../services/supabaseClient';
 import { fetchPointSettings, pointsPerShilling, setPointsEnabled } from '../../services/loyalty/pointValue';

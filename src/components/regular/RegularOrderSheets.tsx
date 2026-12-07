@@ -1,7 +1,7 @@
 // Sheets for regular orders, shared by the customer's page and the Regular Orders screen:
 // set up / change an order (a quantity per weekday), mark a customer's day delivered (one sale),
 // change or skip one day (with a message for the customer), and approve what a customer asked for.
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import PaymentCodeField from '../payments/PaymentCodeField';
 import { needsPaymentCode, paymentCodeProblem } from '../../utils/paymentProof';
 import { Check, MessageCircle, Pause, Play, Smartphone, Trash2, X } from 'lucide-react';

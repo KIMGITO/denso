@@ -9,9 +9,9 @@ import { useUiStore } from "../stores/uiStore";
 import { planPermissions, hasRolePermission, getDynamicRoles } from "../utils/permissions";
 import { 
   Search, X, ShoppingBag, User, Receipt, Users, Sliders, 
-  Bell, Key, FileText, Clock, Home, Bot, Shield, Settings,
+  Bell, Key, FileText, Bot, Shield, Settings,
   Briefcase, Tag, Boxes, History, Truck, ShoppingCart, CreditCard,
-  FilePlus, Package, Factory, Layers, BookOpen, TrendingDown,
+  Package, Factory, Layers, BookOpen, TrendingDown,
   DollarSign, Mail, Activity
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";

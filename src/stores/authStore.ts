@@ -1,16 +1,14 @@
 // src/stores/authStore.ts
 import { loadSupplierAccounts, type SupplierAccount } from "../services/supplierPortal";
 import { create } from "zustand";
-import { User, Business, BusinessMembership, Invitation, Employee, Shift, EmployeeRole } from "../types";
+import { User, BusinessMembership, Invitation, Employee, Shift, EmployeeRole } from "../types";
 import { onBranchChange, useBusinessStore } from "./businessStore";
 import { useNotificationStore } from "./notificationStore";
-import { isSupabaseConfigured, getSupabase, onSessionRevoked } from "../services/supabaseClient";
+import { getSupabase, onSessionRevoked } from "../services/supabaseClient";
 import { SupabaseService } from "../services/supabaseService";
 import { allowedBusinessIdsForHost } from "../utils/tenantHost";
-import { getApiUrl, safeFetch } from "../utils/apiUtils";
 import { AuthOtpService } from "../services/authOtpService";
 import { toUserMessage } from "../utils/userError";
-import { nativePlatformService } from "../core/native/NativePlatformService";
 import { notificationService } from "../core/native/NotificationService";
 import { startAlarmSync, clearAlarms } from "../services/notifications/alarmSync";
 import { NotificationService } from "../services/notifications/notificationService";

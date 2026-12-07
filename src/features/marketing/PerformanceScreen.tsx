@@ -1,7 +1,7 @@
 // How adverts did: loaded, seen, clicked and orders that followed a click, for the shop and per
 // campaign. Only counted figures: a click rate is shown only once something was seen, and order
 // value is read from the orders themselves (cancelled and unpaid orders left out).
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Segmented } from '../../components/shared/Choice';
 import { StatGrid, StatTile } from '../../components/shared/StatTile';

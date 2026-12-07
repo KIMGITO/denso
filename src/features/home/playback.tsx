@@ -1,7 +1,7 @@
 // src/features/home/playback.tsx
 // One timeline drives every chart: play reveals the period slot by slot from a chosen date.
 
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { CalendarDays, Pause, Play, RotateCcw, X } from "lucide-react";
 import { bucketIndex, parseDateInput, toDateInput, type Bucket } from "./metrics";
 

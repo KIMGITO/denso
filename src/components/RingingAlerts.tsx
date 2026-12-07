@@ -4,12 +4,11 @@
 // Staff get it from App; the supplier portal mounts its own with `businessId` and `onOpen`
 // (a stock request rings for everyone at the supplier who has the app).
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BellRing } from 'lucide-react';
 import { useAppStore } from '../stores/appStore';
 import { useBusinessStore } from '../stores/businessStore';
 import { useNotificationStore } from '../stores/notificationStore';
-import { getSupabase } from '../services/supabaseClient';
 import { canOpenScreen } from '../utils/screens';
 import { everyWhileVisible } from '../utils/visiblePoll';
 import { listenTable } from '../services/realtimeHub';

@@ -4,7 +4,7 @@
 // this card only shows the scorecard and the AI's plain explanation, and keeps a short chat.
 // With `floating`, it is a draggable round button that opens the advisor in a sheet instead
 // of a card in the page, so it stays out of the way on every tab.
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useModule } from "../../stores/planStore";
 import { ArrowLeft, ArrowRight, ChevronDown, Send, Lightbulb, RotateCcw } from 'lucide-react';
 import { SupabaseService } from '../../services/supabaseService';

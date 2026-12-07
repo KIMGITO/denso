@@ -9,7 +9,7 @@
 //
 // Render <DeleteImpactHost /> once near the root of the app.
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { AlertTriangle, Info } from 'lucide-react';
 import { FormSheet } from './shared/FormSheet';

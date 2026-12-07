@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { ReceiptLine } from '../../services/receipt/layout';
 import { code128Modules } from '../../services/receipt/code128';

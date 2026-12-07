@@ -1,7 +1,7 @@
 // Settings > Data > Old records: owners and admins see how big each growing log is and clear
 // entries older than a chosen age. Only logs with no money and no audit value are listed; sales,
 // stock history, points used and the audit trail are kept for good (20261203001).
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Archive, RefreshCw, Trash2 } from 'lucide-react';
 import { useBusinessStore } from '../stores/businessStore';
 import { useNotificationStore } from '../stores/notificationStore';

@@ -1,7 +1,7 @@
 // Start another company from inside the app. Same rules as the first one (the database decides):
 // support picks any plan, an approved request is used, else the one free trial per person, else
 // the owner asks for a plan and comes back here once it is approved.
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { getSupabase } from '../../services/supabaseClient';
 import { useAppStore } from '../../stores/appStore';
 import { usePlanStore } from '../../stores/planStore';

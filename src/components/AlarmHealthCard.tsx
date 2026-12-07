@@ -3,7 +3,7 @@
 // each with a button that opens the right Android settings page, plus a test alarm.
 // Android only; other platforms ring while the app is open.
 
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AlarmClock, AlertTriangle, CheckCircle2, ChevronRight } from 'lucide-react';
 import { App } from '@capacitor/app';
 import {

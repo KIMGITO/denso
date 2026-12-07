@@ -2,8 +2,8 @@ import { toUserMessage } from "../utils/userError";
 import React, { useState } from "react";
 import { useAppStore } from "../stores/appStore";
 import { 
-  User, Mail, Phone, Lock, Eye, EyeOff, ShieldCheck, 
-  CheckCircle2, AlertCircle,  Upload, Image as ImageIcon,
+  User, Mail, Phone, Lock, ShieldCheck, 
+  CheckCircle2, AlertCircle,  Upload, 
   LogOut, HelpCircle, RefreshCw, Users,
 } from "lucide-react";
 import { FormSheet } from "../components/shared/FormSheet";

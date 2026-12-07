@@ -8,7 +8,7 @@
 // approval limit waits for approval; a purchase bought for several branches drafts their
 // transfers when it arrives; and what arrived short is settled (arrived late, found at the
 // sender, or written off). Both branches' books follow every step.
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight, ArrowRightLeft, Check, Hand, PackageCheck, Plus, RotateCcw, Search, Send, ShieldCheck, Trash2, Truck, X,
 } from 'lucide-react';

@@ -3,7 +3,7 @@
 // this week, this month or all. Riders without an account are listed by the name typed at
 // the sale. Rider pay counts as spending on the day it's owed; paying it records one expense
 // (from petty cash or an account) that moves the money and clears what is owed.
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bike, RotateCcw, Trash2, Wallet } from 'lucide-react';
 import { FormSheet, Field, fieldClass, primaryBtn, secondaryBtn } from './shared/FormSheet';
 import { Checkbox } from './shared/Checkbox';

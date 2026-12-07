@@ -1,5 +1,5 @@
 // src/services/upload/usecases/ProcessUploadUseCase.ts
-import { UploadItem, UploadOptions, UploadStatus } from "../domain/entities";
+import { UploadItem, UploadOptions } from "../domain/entities";
 import { UploadClient, OfflineQueue } from "../domain/ports";
 
 export class ProcessUploadUseCase {

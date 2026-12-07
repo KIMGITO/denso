@@ -1,6 +1,6 @@
 // Feedback: what customers said about us (reviews), messages we send them, and the
 // signed-in person's own shift reminders. Three tabs on one screen.
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { SwipeRow, RowAction } from '../components/shared/SwipeRow';
 import { ComplaintService } from '../services/complaintService';
 import { toUserMessage } from '../utils/userError';

@@ -11,7 +11,7 @@ import { useInventoryStore } from './inventoryStore';
 import { useCustomerStore } from './customerStore';
 import { useExtraModulesStore } from './extraModulesStore';
 import { useNotificationStore } from './notificationStore';
-import { ProductRepository, CustomerRepository, ExpenseRepository } from '../services/repositories';
+import { ProductRepository, ExpenseRepository } from '../services/repositories';
 import { SupabaseService } from '../services/supabaseService';
 import { getSupabase } from '../services/supabaseClient';
 import { toUuid } from '../utils/idUtils';

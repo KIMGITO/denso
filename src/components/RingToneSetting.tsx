@@ -2,7 +2,7 @@
 // Picks the sound for alarms and urgent alerts, which ring on a loop until Accept.
 // Separate from the notification tone. Saved on this device.
 
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AlarmClock, Check, Play, Square } from 'lucide-react';
 import { NOTIFICATION_TONES, RingToneService, type RingToneId } from '../services/notifications/notificationTone';
 import { ringsNatively, setRingTone } from '../services/notifications/ringingAlerts';

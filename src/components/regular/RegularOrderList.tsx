@@ -2,7 +2,7 @@
 // which days, where, the next delivery and the state, and the actions Change, Pause/Resume and
 // History. Filters for running, paused, coming back, needing attention and ended; tick several
 // orders for a bulk pause or resume (asks to confirm and touches only the ticked orders).
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CalendarClock, History, MapPin, Pause, Pencil, Play } from 'lucide-react';
 import { Segmented } from '../shared/Choice';
 import { SearchInput } from '../shared/Input';

@@ -1,7 +1,7 @@
 // src/components/TrackedReports.tsx
 // Lets a business pick customers, products or customer groups to follow in reports.
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pin, X } from 'lucide-react';
 import { SwipeRow } from './shared/SwipeRow';
 import {

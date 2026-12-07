@@ -6,8 +6,7 @@ import { listenTable } from "./realtimeHub";
 import { toUuid } from "../utils/idUtils";
 import { customerName, readableIds } from "../utils/stringUtils";
 import { enabledMethods } from "../utils/paymentMethods";
-import { Product, Transaction, Customer, Employee, Shift, DbSchedule, CustomerLedgerEntry, DebtPayment } from "../types";
-import { useBusinessStore } from "../stores/businessStore";
+import { Transaction, Employee, Shift, DbSchedule, CustomerLedgerEntry, DebtPayment } from "../types";
 
 function mapShiftRow(data: any): Shift {
   return {

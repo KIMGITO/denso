@@ -2,7 +2,7 @@
 // Workers → Suppliers → a supplier: who there can sign in, invitations not used yet, and
 // taking access back. Inviting uses the same form as staff (onInvite fills it in).
 // What suppliers see is set in Roles → Supplier.
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Copy, MessageCircle, Send, Trash2, UserCheck } from 'lucide-react';
 import { FormSheet, primaryBtn, secondaryBtn } from '../shared/FormSheet';
 import { appDialog } from '../AppDialog';

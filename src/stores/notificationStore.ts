@@ -1,6 +1,6 @@
 import { toUserMessage } from "../utils/userError";
 import { create } from "zustand";
-import { EmployeeRole, NotificationType, NotificationPriority, AppNotification } from "../types";
+import { AppNotification } from "../types";
 import { useAuthStore } from "./authStore";
 import { useBusinessStore } from "./businessStore";
 import { getSupabase } from "../services/supabaseClient";

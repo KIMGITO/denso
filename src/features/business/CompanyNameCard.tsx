@@ -1,7 +1,7 @@
 // Business & branches: the company this branch belongs to. Every branch is named
 // "company + place"; the Owner can rename the company twice a year (support any time), and
 // can start another company. The database enforces all of it (20261230001).
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Building2, Pencil, Plus } from 'lucide-react';
 import { getSupabase } from '../../services/supabaseClient';
 import { useNotificationStore } from '../../stores/notificationStore';

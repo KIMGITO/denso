@@ -2,7 +2,7 @@
 // purchase in parts, entering and paying a supplier bill, and returning goods.
 import { Checkbox } from '../shared/Checkbox';
 import { displayName } from '../../utils/stringUtils';
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { PackageCheck, Plus, Trash2 } from 'lucide-react';
 import { FormSheet, Field, fieldClass, primaryBtn, secondaryBtn, dangerBtn } from '../shared/FormSheet';
 import SearchableDropdown from '../SearchableDropdown';

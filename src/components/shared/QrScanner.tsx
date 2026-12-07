@@ -1,7 +1,7 @@
 // src/components/shared/QrScanner.tsx
 // Reads a QR code with the camera, or from a picture (e.g. a join-code image someone shared
 // on WhatsApp, which can't be pointed at with the same phone's camera).
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import jsQR from 'jsqr';
 import { openCamera, stopStream, toCameraError } from '../../utils/camera';
 import { Camera, ImageIcon } from 'lucide-react';

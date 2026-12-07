@@ -11,7 +11,6 @@ import { onBranchChange, useBusinessStore } from "./businessStore";
 import { checkPermissionGate } from "../utils/permissions";
 import { SupabaseService } from "../services/supabaseService";
 import { getSupabase } from "../services/supabaseClient";
-import { CustomerRepository } from "../services/repositories";
 import { NotificationService } from "../services/notifications/notificationService";
 import { kraService } from "../services/kra/kraService";
 

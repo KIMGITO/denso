@@ -1,5 +1,5 @@
 // Who the customer is (read only) and the four things people come here to do.
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Award, FileText, MapPin, Phone, Send, Star, Wallet } from 'lucide-react';
 import { formatLocation } from '../../../website/src/customerProfile';
 import { customerName } from '../../utils/stringUtils';

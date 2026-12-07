@@ -1,7 +1,7 @@
 // Business & branches: storage used / available, modules the company can add (request once paid),
 // and messages to platform support. Managers only (business.update, enforced in the DB too).
 
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { getSupabase } from '../../services/supabaseClient';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { toUserMessage } from '../../utils/userError';

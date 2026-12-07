@@ -5,7 +5,7 @@
 // Each code works once (20261219001): after one person uses it the QR is hidden here and nobody
 // else can use it; when that person is let in, turned away or cancels, the code is revoked.
 
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   Check,

@@ -7,7 +7,7 @@
 //     with the join code the business gave them.
 // Businesses are never listed or searchable: only a code or an invitation leads to one.
 
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Building, Clock, LogOut, Mail, RefreshCw, Users, XCircle } from 'lucide-react';
 import { StepTitle } from '../../app/auth/AuthKit';
 import JoinWithCode from './JoinWithCode';

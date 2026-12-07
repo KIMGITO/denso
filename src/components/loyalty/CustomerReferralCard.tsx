@@ -2,7 +2,7 @@
 // A customer's referral code on their Loyalty page: share it by WhatsApp or SMS, and see how
 // it is doing. Friends show by first name and initial only. The code is made by the database
 // the first time it's needed while a referral programme is running.
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Copy, Gift, MessageCircle, MessageSquareText } from 'lucide-react';
 import type { Customer } from '../../types';
 import { customerReferral, referralShareText, REFERRAL_STATUS_LABEL, type CustomerReferral } from '../../services/promotions';

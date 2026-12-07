@@ -1,7 +1,6 @@
 // src/core/native/PermissionService.ts
 import { nativePlatformService } from "./NativePlatformService";
 import { Capacitor } from '@capacitor/core';
-import { Permissions } from '@capawesome/capacitor-permissions';
 
 export type PermissionType = "camera" | "photos" | "storage" | "notifications" | "bluetooth" | "location" | "clipboard" | "files";
 export type PermissionStatus = "prompt" | "granted" | "denied";

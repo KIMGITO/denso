@@ -1,6 +1,6 @@
 // The customer's invoices: open and share, archive or delete (swipe or hold on phones,
 // hover buttons on wide screens), plus the account statement by email.
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Archive, ArchiveRestore, ArrowLeft, FileText, Mail, RefreshCw, Trash2 } from 'lucide-react';
 import { SwipeRow } from '../../components/shared/SwipeRow';
 import { secondaryBtn } from '../../components/shared/FormSheet';

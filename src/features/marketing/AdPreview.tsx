@@ -1,7 +1,7 @@
 // How a campaign's creatives sit on the shop's website, at phone, tablet and desktop width, drawn
 // with the real pictures, their crop and focal point, the phone versions and the shop's main
 // colour. For the real thing, "Open on my website" shows it on the live website (preview link).
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Monitor, Play, Smartphone, Tablet } from 'lucide-react';
 import { Segmented } from '../../components/shared/Choice';
 import SearchableDropdown from '../../components/SearchableDropdown';

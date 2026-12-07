@@ -3,7 +3,7 @@
 //   * Connected (when the platform has a Canva integration): create a design at an advert's exact
 //     size, reopen your designs, and import a finished one straight into the library.
 //   * By hand (always): open Canva at the size shown, download the design, upload it here.
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Copy, ExternalLink, Film, Link2, Link2Off, RefreshCw, Trash2, Wand2 } from 'lucide-react';
 import { FilterChips } from '../../components/shared/Choice';
 import { SearchInput } from '../../components/shared/Input';

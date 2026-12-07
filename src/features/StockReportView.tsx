@@ -5,7 +5,7 @@
 // how far that is from what the records expect; what was paid by method and who has not paid.
 // Then who owes money now, and a notes box for anything else (tokens, meter readings).
 // Copy it, share it on WhatsApp, or send it to the owners' notifications.
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Check, ChevronLeft, ChevronRight, ClipboardCopy, FileBarChart, Package, RotateCcw, Send, Share2, SlidersHorizontal, Wallet, X,
 } from 'lucide-react';

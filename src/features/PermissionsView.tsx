@@ -1,10 +1,10 @@
 // src/features/PermissionsView.tsx
 // Streams Single-Open Accordions, System Uniform Toasts, and Bulletproof Owner/Admin Protections
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { getDynamicRoles, saveDynamicRoles, planPermissions, PermissionCode, SYSTEM_ROLES, SUPPLIER_PORTAL_CATEGORY } from "../utils/permissions";
 import { usePlan } from "../stores/planStore";
-import { ShieldCheck, ToggleLeft, ToggleRight, Info, Bot, RefreshCw, Lock, Search, X, Check, ShieldAlert, Grid, CheckSquare, ChevronDown, ChevronUp } from "lucide-react";
+import { ShieldCheck, ToggleLeft, ToggleRight, Info, RefreshCw, Lock, Search, X, ShieldAlert, CheckSquare, ChevronDown, ChevronUp } from "lucide-react";
 import { Tabs } from "../components/TabOptions";
 import { useNotificationStore } from "../stores/notificationStore";
 import { useAuthStore } from "../stores/authStore";

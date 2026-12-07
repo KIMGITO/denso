@@ -1,6 +1,6 @@
 // The customer page: read only. Every action opens a sheet over it, so the page never jumps.
 // Phones: one column. Wide screens: activity on the left, details and rewards on the right.
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PanelLeftOpen } from 'lucide-react';
 import { useAppStore } from '../../stores/appStore';
 import { useBusinessStore } from '../../stores/businessStore';

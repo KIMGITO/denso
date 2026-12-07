@@ -1,7 +1,7 @@
 // POS → Quote: the customer wants prices before buying. Saves the cart as a numbered quote,
 // then offers it as a PDF or on WhatsApp. Later, Sales Log → Quotes → Sell in POS puts it
 // back in the cart at the quoted prices.
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Check, MessageCircle, Share2 } from 'lucide-react';
 import { FormSheet, Field, fieldClass, primaryBtn, secondaryBtn } from '../shared/FormSheet';
 import { useBusinessStore } from '../../stores/businessStore';

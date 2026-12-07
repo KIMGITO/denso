@@ -4,7 +4,6 @@
 // email_threads table only shows a person the conversations they may read, so its changes are
 // a safe "something changed" signal.
 import { create } from 'zustand';
-import { getSupabase } from '../services/supabaseClient';
 import { listenTable } from '../services/realtimeHub';
 import { toUuid } from '../utils/idUtils';
 import { loadUnreadCount } from '../services/emailInbox';

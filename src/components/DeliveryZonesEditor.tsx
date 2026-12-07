@@ -2,7 +2,7 @@
 // Delivery areas and their prices. Riders add and price them; owners and admins see who set each
 // price and can change anything. Used on the Deliveries page and in Online Store settings.
 
-import React, { FormEvent, useCallback, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { MapPin, Pencil, Trash2 } from 'lucide-react';
 import { SwipeRow } from './shared/SwipeRow';
 import { getSupabase } from '../services/supabaseClient';

@@ -9,7 +9,7 @@ import type { Shift } from '../types';
 import { useAuthStore } from '../stores/authStore';
 import { useBusinessStore } from '../stores/businessStore';
 import { formatCurrency } from '../utils/helpers';
-import { getSupabase, isSupabaseConfigured } from '../services/supabaseClient';
+import { isSupabaseConfigured } from '../services/supabaseClient';
 import { everyWhileVisible } from '../utils/visiblePoll';
 import { listenTable } from '../services/realtimeHub';
 

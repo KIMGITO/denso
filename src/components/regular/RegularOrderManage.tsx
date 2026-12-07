@@ -1,7 +1,7 @@
 // Pause, resume and history for regular orders (20261224002). Pausing never deletes or
 // cancels an order: the chosen days just stop being due, so no sale, debt, invoice, payment
 // prompt or rider job is made for them. Days already delivered stay as they are.
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MessageCircle, Pause, Play, Smartphone, X } from 'lucide-react';
 import { FormSheet, Field, primaryBtn, secondaryBtn } from '../shared/FormSheet';
 import { NumberInput, TextInput } from '../shared/Input';

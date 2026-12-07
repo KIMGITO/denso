@@ -2,7 +2,7 @@
 // read. A received email shows as plain text first (fits a phone, loads nothing); "Show formatted"
 // draws the sender's HTML in a sealed frame: no scripts, no forms, and no pictures from the
 // internet unless asked (they can tell the sender the email was opened).
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Ban, CheckCircle2, Download, Inbox, MailOpen, Paperclip, Send } from 'lucide-react';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { useEmailInboxStore } from '../../stores/emailInboxStore';

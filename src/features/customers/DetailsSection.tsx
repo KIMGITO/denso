@@ -1,5 +1,4 @@
 // The customer's saved details, read only, with an Edit button that opens the Edit sheet.
-import React from 'react';
 import { Pencil } from 'lucide-react';
 import { secondaryBtn } from '../../components/shared/FormSheet';
 import { NO_EMAIL_PLACEHOLDER } from '../../services/customerMerge';

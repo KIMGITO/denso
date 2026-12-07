@@ -1,7 +1,7 @@
 // Pay debt, top up, use the wallet, or add to debt: one sheet, four modes. Each mode calls the
 // same store action with the same arguments as the old Money tab, so balances and books move
 // exactly as before.
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, RefreshCw } from 'lucide-react';
 import { FormSheet, primaryBtn } from '../../../components/shared/FormSheet';
 import { Segmented, ChoiceGrid, type ChoiceOption } from '../../../components/shared/Choice';

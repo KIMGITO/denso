@@ -3,7 +3,7 @@
 // here, marked "Alert not sent", with Send again. Status: open → being looked at → fixed; the
 // note is shown to the company under Your reports.
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import {
   loadProblemReports, retryProblemReport, setProblemReportStatus,

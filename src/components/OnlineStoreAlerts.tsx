@@ -1,7 +1,7 @@
 // src/components/OnlineStoreAlerts.tsx
 // Dashboard strip for website orders and messages waiting on staff. Hidden when there's nothing to do.
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronRight, Globe } from 'lucide-react';
 import { useAppStore } from '../stores/appStore';
 import { useBusinessStore } from '../stores/businessStore';
