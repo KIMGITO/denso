@@ -617,7 +617,7 @@ jobs:
     timeout-minutes: 30
     env:
       SUPABASE_TARGET: ${{ github.ref_name == 'test' && 'test' || 'live' }}
-      PROJECT_REF: ${{ github.ref_name == 'test' && 'alydvbkyxylthxmwsibe' || 'orhryivuocsjxkwbhfni' }}
+      PROJECT_REF: ${{ github.ref_name == 'test' && 'alydvbkyxylthxmwsibe' || 'eotlehntswllsvzhtioy' }}
       # The two projects are on different Supabase accounts, so each has its own token. A missing
       # test secret becomes MISSING, never the live one.
       SUPABASE_ACCESS_TOKEN: ${{ github.ref_name == 'test' && (secrets.TEST_SUPABASE_ACCESS_TOKEN || 'MISSING') || secrets.SUPABASE_ACCESS_TOKEN }}

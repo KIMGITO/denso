@@ -29,7 +29,7 @@ stop() { echo; echo "STOPPED: $1"; echo "Nothing was pushed."; exit 1; }
 # while saying LIVE.
 TARGET=${SUPABASE_TARGET:-live}
 case "$TARGET" in
-  live) WANT=orhryivuocsjxkwbhfni ;;
+  live) WANT=eotlehntswllsvzhtioy ;;
   test) WANT=alydvbkyxylthxmwsibe ;;
   *) echo "STOPPED: SUPABASE_TARGET must be live or test."; exit 1 ;;
 esac

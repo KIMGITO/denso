@@ -9,7 +9,7 @@ cd "$HERE"
 # The CLI's linked project must be the one named (SUPABASE_TARGET=live by default, or test).
 TARGET=${SUPABASE_TARGET:-live}
 case "$TARGET" in
-  live) WANT=orhryivuocsjxkwbhfni ;;
+  live) WANT=eotlehntswllsvzhtioy ;;
   test) WANT=alydvbkyxylthxmwsibe ;;
   *) echo "STOPPED: SUPABASE_TARGET must be live or test."; exit 2 ;;
 esac
