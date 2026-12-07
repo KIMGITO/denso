@@ -1,0 +1,432 @@
+# ISMS System User Guide (UG)
+
+Version 1.15.0 · Written 2026-12-07 from the source code · For: owners, managers, cashiers, riders and suppliers
+
+> **Note:** You see only the screens your role allows. If a screen in this guide is missing from
+> your menu, your role does not include it, or your company's plan does not include it. Ask the
+> owner. The full list of what each screen needs is in the [Screen reference](generated/screens.md).
+> Screens and their groups are shown in the same order as the menu.
+
+## Part I: Before you start
+
+### 1.1 How the menu is arranged
+
+The menu has nine groups. Everyday work comes first.
+
+| Group | Screens |
+|---|---|
+| Selling | Quick Sale, POS, Sales Log, Online orders, Website, Payment Prompts |
+| Customers | Customers, Marketing, Promotions & Points, Regular Orders, Feedback |
+| Stock | Inventory, Stock History, Stock Transfers, Production & BOM |
+| Buying & deliveries | Buying, Deliveries |
+| Money | Unclaimed Payments, Payments & Expenses, Petty Cash, Finance & Accounting |
+| Reports | Home, Stock Report |
+| Team | Shift, Workers |
+| Admin | Roles, Email, Audit Log, Business Management, Settings |
+| You & the app | Assistant, Notifications, My Profile, About this app |
+
+On a phone, the most-used screens sit on the bottom bar and the rest are under **More**.
+
+### 1.2 Three rules the app keeps
+
+1. **Every money movement is recorded.** A sale, a refund, a debt payment, a top-up, a supplier
+   payment, a rider's pay, petty cash, an expense or wages all leave a record. Nothing is paid
+   outside the app.
+2. **The figures agree.** The Payments balances, the books, Home, Finance, shift reports and the
+   lists all add up the same records. If two screens show different money, report it. It is a fault.
+3. **Records are not deleted.** A sale is voided or refunded, not deleted. Stock history, the
+   audit log and points used are kept. Where something is wrong, you correct it by a new record
+   that says what happened.
+
+These rules come from the owner. They are written out in CLAUDE.md in the repository and are
+enforced by the database as well as the app.
+
+### 1.3 Numbers
+
+- Money always shows two decimal places: `KSh 1,250.50`, `KSh 100.00`.
+- Quantities show at most one decimal place: `2`, `1.5`.
+
+### 1.4 Finding a screen
+
+Use the search box (or the keyboard shortcut shown on the menu). Search finds screens, and also
+sales, customers and products, by name, phone number, receipt number or invoice number.
+
+Keyboard shortcuts use the `G` key followed by the first letter of a screen, in the Gmail style.
+`?` lists every shortcut. `F5` reloads.
+
+## Part II: Selling
+
+### 2.1 Quick Sale and POS
+
+**Quick Sale** is for selling in a few taps: pick products, take payment. **POS** is the full
+checkout with customer, discount, delivery and more. Both need the `pos.create_sale` permission.
+
+Payment methods at the till:
+
+| Method | What happens |
+|---|---|
+| Cash | Recorded to the cash balance at once |
+| M-Pesa | Either a payment prompt is sent to the customer's phone, or the customer's M-Pesa code is entered. A sale paid by M-Pesa needs the code before it can be completed. |
+| Airtel Money | As M-Pesa, with Airtel's prompt |
+| Card | Paystack card payment, if the company has connected it |
+| Bank | Recorded to the bank balance |
+| Credit | Not paid now. The sale goes on the customer's account to be paid later |
+
+Only methods switched on in **Settings → Payment methods** appear.
+
+**Credit terms** on a customer: *Pays on purchase*, *Pays weekly* or *Pays monthly*. A customer with
+weekly or monthly terms gets Credit as the payment choice.
+
+**Delivery on a sale** is paid in one of three ways:
+
+| Choice | Meaning |
+|---|---|
+| On our bill | The fee is added to the sale and paid to the business. The business pays the rider, who collects nothing. |
+| Pay the rider | The customer pays the rider at the door. The business owes the rider this as rider pay. |
+| Free | No fee is charged. |
+
+**Hold a sale.** A sale can be held (POS) and finished later. Holds do not move money until they are paid.
+
+**Quotes** are made in POS and listed in the Sales Log. A quote can be turned into a sale or an
+invoice.
+
+**Customer for a quick sale.** A walk-in sale has no customer. A customer can be attached to it
+later from the Sales Log.
+
+**Changing a sale.** Changes to a sale are logged in the audit log, with who made them. A paid
+sale that is wrong is refunded or voided, and sold again.
+
+### 2.2 Sales Log
+
+Every sale, with its receipt number (`TXN-` followed by the number), its payment method, status and
+who made it. Use it to:
+
+- find a receipt by its number and print or send it again;
+- void a sale (a void reverses its money and its books, and stays on record);
+- refund a sale or part of it (`refunds.create` or `pos.refund`);
+- attach a customer to a walk-in sale;
+- see the quotes and invoices made from sales.
+
+### 2.3 Online orders
+
+Orders placed on the company's customer website. Each order shows what was bought, how it was
+paid (the payment is confirmed by the payment provider before the order is shown as paid), the
+delivery, and the customer's messages.
+
+Accept, prepare, deliver or cancel an order here. A delivered order becomes a sale.
+
+Customer messages from the website arrive here too.
+
+### 2.4 Website
+
+Brand, design, pages and publishing for the company's customer website. Only people with
+`business.update` can open it.
+
+Typical work:
+
+1. Set the brand: logo, colours, fonts.
+2. Choose the look (layout and home page sections).
+3. Edit pages, the menu, adverts and banners.
+4. Check the preview and the SEO checks.
+5. Publish. Publishing puts a saved draft live. Until then, customers see the last published version.
+
+The site also has visitor statistics and a guides section.
+
+### 2.5 Payment Prompts
+
+Send an M-Pesa STK push or an Airtel Money prompt to a customer's phone for an amount they agree to.
+The prompt is recorded against the sale or the customer. When the customer confirms, the payment
+arrives as a record and the balances update. A prompt that is not confirmed is not money received.
+
+## Part III: Customers
+
+### 3.1 Customers
+
+The customer list: contact details, what they owe, their wallet, points and tier. A customer needs
+a name; a phone number is recommended and is used for prompts and receipts.
+
+Customer tasks:
+
+- **Pay a debt** (`customers.debts`). Taking money against a debt is a debt payment. It moves the
+  money balance and posts to the books, the same as any other payment.
+- **Top up a wallet** (wallet top-up). The money is recorded as a wallet top-up and the wallet
+  balance rises. A wallet can pay debts.
+- **Message customers** (`communication.send`): send a message to groups of customers. The message
+  can use variables such as the customer's name. A draft can be written with the AI assistant.
+- **Erase a customer's details** on request (`customers.erase`). The name, phone and address are
+  removed. The sales and money records stay, as the law requires them to.
+
+### 3.2 Marketing
+
+Campaigns and adverts shown on the customer website and sent by email. A campaign has creatives
+(pictures or video), placements (where it shows) and a schedule. The figures show impressions,
+clicks and conversions.
+
+Canva can be connected per person (the person's own Canva account) to make creatives at the right size.
+
+### 3.3 Promotions & Points
+
+- **Promotion codes**: a code a customer types at the till or on the website. A code has a value,
+  a start and end, the products or categories it applies to, and a limit on uses. Codes are
+  switched off or archived, not deleted.
+- **Referrals**: a customer refers a friend. Both sides can be rewarded, and what the rewards cost is
+  shown in the books.
+- **Points**: earned on purchases and paid debts, and used against sales. Points are never cash.
+  Points are switched on or off, and their value (in KSh per point) is set here (`loyalty.configure`).
+
+The advisor card on this screen reads these figures and suggests what to change. It shows its
+reasons, and it does not change anything itself.
+
+### 3.4 Regular Orders
+
+Customers who order on fixed days. One scheduler handles every standing order:
+
+- each weekday can have its own amount;
+- a customer's request for a regular order must be approved by the owner;
+- when a regular order is delivered, it becomes one sale;
+- if it is not done on its day, the staff are alerted;
+- orders can be paused and resumed, with the history kept.
+
+### 3.5 Feedback
+
+Customer reviews and complaints from the website and the till. Reply to them (`complaints.reply`).
+The Insights button gives one AI summary of the open feedback. Feedback can be archived, and it
+is never deleted.
+
+## Part IV: Stock
+
+### 4.1 Inventory
+
+Products, categories, prices and stock levels per branch. Add a product, set its unit, cost and
+selling price, and its reorder level. Low-stock alerts appear here and can be sent to a supplier as
+a stock request.
+
+Stock changes only through a recorded movement: a sale, a receipt of stock, a transfer, an
+adjustment, a wastage, or a stock count. Each one appears in Stock History with who made it.
+
+Products can be imported and exported as spreadsheets (`products.import`, `products.export`).
+
+### 4.2 Stock History
+
+The timeline of every change to stock: what changed, by how much, why, and who. Use it to check a
+number. Records here are never deleted.
+
+### 4.3 Stock Transfers
+
+Moving stock between branches of one company:
+
+1. The sending branch records a transfer out at cost. Stock leaves that branch.
+2. The receiving branch records it received. Stock arrives.
+3. Until it is received, the stock is *on the way*.
+4. A shortage is recorded against the transfer and settled by the sending branch.
+
+A transfer is not a sale. It is not counted as sales or profit. A branch that only needs stock can
+ask for it (`inventory.request_transfer`) without sending any.
+
+### 4.4 Production & BOM
+
+Recipes (bill of materials): what goes into a product, per batch. A production batch uses the
+ingredients and adds the finished product to stock. Recipes state amounts per batch (the yield).
+
+## Part V: Buying and deliveries
+
+### 5.1 Buying
+
+Suppliers, purchases and supplier bills.
+
+- **Suppliers**: details, the products they supply, prices, and their statement.
+- **Purchases**: a purchase is made, sent for approval if the company's rules ask for it, then
+  received. Receiving puts stock into the branch and posts the purchase to the books.
+- **Suggested purchases**: low stock with a suggested quantity and supplier. A purchase is raised from them.
+- **Supplier bills**: the bill a supplier sends, matched to what was received, then paid. A payment
+  to a supplier is a money movement and is recorded in Payments.
+- **Returns to supplier**: stock sent back is posted to the books as a return.
+
+A purchase above the approval limit for a role needs an approver. Limits are set per role in Roles.
+
+Suppliers can sign in to the **supplier portal** (role Supplier). They see only their own orders,
+price requests, deliveries, statement and the stock requests sent to them. They do not see any other
+supplier, nor the company's money.
+
+### 5.2 Deliveries
+
+The rider and delivery screen: open deliveries, assigned riders, delivery zones and trips.
+
+- A delivery can be assigned to a rider and completed by the rider.
+- A trip can carry several deliveries. A rider is paid once per round, not once per delivery.
+- Rider pay is an expense on the day it is owed, and is paid later through Payments → Rider bills.
+  Paying a rider later is one record that clears the debt.
+
+Riders see only their own deliveries and zones.
+
+## Part VI: Money
+
+### 6.1 Payments & Expenses
+
+The money screen. Its tabs depend on your permissions:
+
+| Tab | What it shows |
+|---|---|
+| Payments | Money in, by method, and the balance of each money account |
+| M-Pesa | Till and paybill payments, the callback inbox, and connection settings (`payments.mpesa`) |
+| Airtel Money | Airtel prompts and settings (`payments.airtel`) |
+| Expenses | Spending. Add an expense with its category, amount, and who it was paid to |
+| Voids and refunds | Sales voided or refunded, and the money that moved |
+
+A method can be switched off here and in Settings. A switched-off method does not appear at the till.
+
+Every balance on this screen is the sum of the records behind it. There is no separate
+balance kept by hand.
+
+### 6.2 Unclaimed Payments
+
+Money that reached the company's M-Pesa till or paybill but is not yet matched to a sale or a
+customer account. Each one must be matched (`payments.verify`) to a sale, a customer's account, or
+treated as a payment received. Until matched, it shows as unclaimed.
+
+### 6.3 Petty Cash
+
+Money taken from the till for small spending. Each withdrawal is a record with its category and
+who took it. Categories can be edited by an administrator. Petty cash is counted in the cash balance.
+
+### 6.4 Finance & Accounting
+
+Profit and loss, cash, who owes the company, what the company owes, VAT, and the books.
+
+- **Books** are double-entry. Every posting has equal debits and credits. Postings are made
+  automatically from the record that caused them (sale, refund, expense, purchase, payment, and so on).
+- **Trial balance, balance sheet and chart of accounts** are shown here.
+- **Lock the books**: after a month is closed or VAT is filed, lock it up to a date. Nothing dated on or before the lock date can change; later corrections are booked after it.
+- **Reconcile** compares the books with the money accounts and the supplier and customer statements.
+
+Figures in Finance are read from the same records as the rest of the app. If the figures on Home
+and Finance differ, report it.
+
+VAT figures appear only when the company is connected to KRA eTIMS. Without it, no VAT is charged
+or shown.
+
+## Part VII: Reports
+
+### 7.1 Home
+
+Your figures at a glance: sales, profit, cash, who owes, stock, and the trend. It also shows the
+advisor card (Kim), which reads the company's figures and suggests what to look at. It explains its
+reasons and changes nothing by itself.
+
+Each figure is worked out from the records in the books, so Home and Finance agree.
+
+### 7.2 Stock Report
+
+A daily and monthly report per product: opening stock, received, sold, transferred, wasted, and
+closing stock, with the money. The report can be sent to the owner (for example as a WhatsApp
+message).
+
+## Part VIII: Team
+
+### 8.1 Shift
+
+Clock in and out. The app keeps your hours from the clock records.
+
+- The app asks *Still working?* after 15 hours. If nothing is answered it closes the shift after three
+  minutes, and the hours are kept.
+- Shifts appear on the shifts calendar with the staff schedule (`staff.schedule`).
+- Reminders ring as alarms on the phone, even offline.
+
+### 8.2 Workers
+
+Staff: invite people by email with a role, change a role, remove someone, and see their working hours
+and pay (`staff.pay`). A removed person keeps their past records.
+
+## Part IX: Admin
+
+### 9.1 Roles
+
+What each role can see and do, as a grid of permissions. Changing a role changes what everyone with
+that role can do. The database enforces the same rules. Read Part I of the [Administration Guide](03-administration-guide.md) before changing a role.
+
+### 9.2 Email
+
+Your company's mailboxes and emails:
+
+- **Inbox**: messages sent to the company's addresses, and replies. Each person sees only the
+  mailboxes their role allows (`email.inbox`).
+- **Templates**: the text of automatic emails (receipts, invoices, reminders). You can change the text;
+  the layout and the sender details are fixed.
+- **Automatic emails**: which emails go out on their own, and when.
+- **Logs**: whether each email was sent, delivered, bounced or marked as spam.
+
+### 9.3 Audit Log
+
+Who changed what, and when, for every record that matters. The log cannot be edited or cleared.
+
+### 9.4 Business Management
+
+Company details, branches (their place and name), the logo, and the company's tax number.
+
+### 9.5 Settings
+
+| Tab | What it is for |
+|---|---|
+| Payment methods | Switch Cash, M-Pesa, Card, Bank or Airtel Money on or off |
+| Receipts & printing | Paper, shop details, printers, KRA eTIMS |
+| Invoices | Layout, texts, payment details and the stamp |
+| AI assistant | Whether the business uses AI, and for what (on or off per use) |
+| Export data | Download your records as a spreadsheet |
+| Old records | Clear old crash and backup logs. Sales and money records are never cleared. |
+| Device permissions | Camera, location, Bluetooth and notifications on this device |
+| Notifications | What you are alerted about |
+| Help & tour | Restart the guided tour |
+| Sign out | End your session on this device |
+
+## Part X: You and the app
+
+### 10.1 Assistant
+
+Ask questions about the business in plain language. It reads the company's figures with your own
+access, so it can show you only what you may see. It can draft messages, quotes and promotions.
+A draft appears as a card in the chat; nothing is sent or changed until you confirm it.
+
+The assistant is on or off per use in Settings → AI assistant. The company does not choose the AI
+provider; the platform sets it up.
+
+### 10.2 Notifications
+
+Alerts and messages for you: low stock, a delivery not done, a payment received, a reminder, an
+invitation. Accept an alert to stop it ringing on your other devices.
+
+### 10.3 My Profile
+
+Your name, phone, picture and PIN, your password, and sign out.
+
+### 10.4 About this app
+
+The version you are running and whether an update is ready. On Windows and Linux the app updates
+itself from the release site. On Android the update is installed from inside the app.
+
+## Part XI: Customer website (for shoppers)
+
+Shoppers use the company's own website, separate from the staff app. They can:
+
+- browse products and prices (sale prices are shown with the price they replace);
+- add products to a basket. Stock is held for 30 minutes at checkout;
+- pay by M-Pesa, Airtel Money or card;
+- see their orders, their points and their messages;
+- leave a review.
+
+Shoppers sign in with their email. The account belongs to that company: the same email can have a
+different password at each company.
+
+A customer can unsubscribe from offers at any time with the link in an advert email.
+
+## Part XII: If something looks wrong
+
+| You see | Do this |
+|---|---|
+| Two screens show different money | Note both screens and the time. Report it from Settings → Help & tour or the support message. Do not correct it by hand. |
+| A sale is wrong | Void or refund it from the Sales Log, then sell it again. Do not edit the amounts. |
+| A stock figure is wrong | Make a stock adjustment with a reason. The history keeps both. |
+| A payment is missing | Look in Unclaimed Payments (M-Pesa till) and in Payments. |
+| A sale is waiting to send | Check the connection. It sends by itself. |
+| A screen is missing | Your role or the plan does not include it. Ask the owner. |
+
+The [Glossary](05-glossary.md) explains the words used in this guide.

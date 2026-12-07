@@ -1,0 +1,128 @@
+# ISMS Getting Started and Access (GS)
+
+Version 1.15.0 · Written 2026-12-07 from the source code · For: anyone starting from nothing
+
+> **Important:** This guide covers how to get in and set up a company for the first time. How each
+> screen works is in the [User Guide](02-user-guide.md). What an administrator must set up is in
+> the [Administration Guide](03-administration-guide.md).
+
+## 1. What you need
+
+| Item | Needed for |
+|---|---|
+| An email address you can read | Signing up, the verification code, password reset, invitations |
+| A phone that can receive SMS codes or a phone number on M-Pesa or Airtel | Customer payment prompts, alerts (optional for staff) |
+| A computer (Windows or Linux) or an Android phone, or a web browser | Running the staff app |
+| Internet for first sign-in | Sign-in and the first sync. Sales can still be recorded offline (see 6.3) |
+
+## 2. Install the staff app
+
+The same app is offered on every platform. Downloads are published from the release site; a
+signed-in administrator can also download test builds from the test web app.
+
+| Platform | What to install | Notes |
+|---|---|---|
+| Windows | The `.msi` or `.exe` installer | Updates itself from the release site |
+| Linux | The `.deb` package or the `.AppImage` | `.deb` for Debian and Ubuntu |
+| Android | The signed `.apk` | Allow installs from this source once; then it updates from inside the app |
+| Web | Open the company's web address in Chrome, Edge or Safari | Nothing to install. Add it to the home screen on a phone |
+
+**Check:** open the app. The sign-in screen appears. Go to **About** (in the menu under
+*You & the app*) to see the version. It should read 1.15.0 or later.
+
+Sign-in screens are always light. They have no theme switch.
+
+## 3. Create your account
+
+1. Open the app and choose **Create your account**.
+2. Enter your full name, your email address and a password.
+3. The password must be at least 8 characters, with letters and digits.
+4. Enter the code sent to your email. The code is checked on the server only.
+5. Read and accept the Terms of Use. The app shows them the first time, and again when they change.
+
+**Check:** the app goes on to the business step. If it does not, check your spam folder for the code.
+
+Only the verified email counts. An invitation is accepted only by the email it was sent to (see
+Part I, section 4 of the [Administration Guide](03-administration-guide.md)).
+
+## 4. Start your company
+
+Only the person who creates a company can create one. People who are invited to a company never
+see the create-company screen.
+
+1. Choose **Create a business**.
+2. Enter the company name and the first branch's place (the town or shop it is in).
+3. Choose a plan. A new account gets one free trial. The plan decides what is switched on. The
+   plans and their limits are in Section 4.4 of the [Technical Documentation](04-technical-documentation.md).
+4. If a plan needs approval, the request goes to the platform operator. You can carry on once it
+   is approved. Until then the company stays on the trial.
+
+After this step the company has one branch. A second and later branches are added from
+**Business** → Branches, if the plan allows more than one.
+
+**Check:** the Home screen opens and shows the branch name at the top.
+
+## 5. Set up the first things (in this order)
+
+| # | Where | What | Why it comes first |
+|---|---|---|---|
+| 1 | Business | Company details, tax number, logo | Receipts and invoices print these |
+| 2 | Settings → Payment methods | Switch on the methods you accept (Cash, M-Pesa, Airtel Money, Card, Bank) | The till only offers methods that are on |
+| 3 | Settings → Receipts & printing | Paper size, printer, receipt text | Receipts are printed as set here |
+| 4 | Inventory | Add products, prices and categories | Nothing can be sold until a product exists |
+| 5 | Inventory (receive stock) or Buying | Opening stock | Stock is only as right as the first count, so enter it carefully |
+| 6 | Workers | Invite each member of staff, with their role | Roles decide what each person sees (see the [Administration Guide](03-administration-guide.md)) |
+| 7 | Roles | Check the role defaults, change them if needed | Every person's access comes from here |
+| 8 | Business → Payments | M-Pesa and Airtel Money only if you use them | Needs the company's own Daraja or Airtel keys |
+
+Money and stock are recorded from the first sale. Set the opening stock and the payment methods
+before the first sale, so the books start correctly.
+
+## 6. Sign in on another device
+
+### 6.1 Signing in
+
+Use the same email and password on every device. Signing out on one device ends that device's
+session at once; other devices stay signed in until they sign out or their session expires.
+
+### 6.2 Joining an existing company
+
+1. The owner or an administrator invites you with your email address.
+2. Open the invitation email, or the app's invitation screen, and choose **Join a business**.
+3. Sign in with the invited email. The invitation works only for that email.
+4. Your role decides what you see. A new member sees only the screens their role allows.
+
+A person can belong to more than one company. The company and branch you are in are shown on
+the screen, and you can switch between them. Switching changes everything on screen.
+
+### 6.3 Offline use
+
+Sales are recorded on the device when the connection drops and are sent when it returns. Credit
+sales and money matters wait for a connection. The screen shows when a sale is waiting to send.
+A sale that is waiting is not yet in the books or the reports.
+
+## 7. Web address for customers
+
+Each company can publish a customer website from the **Website** screen. The address is set
+there. Customers can order, pay with M-Pesa, Airtel Money or card, and see their own orders.
+A customer account is separate for each company, even when the email is the same.
+
+## 8. Test system
+
+A separate test system exists for trying new versions before they reach the shops. It uses its
+own database, and its app is called **Denso Test**. Test data is not live data. Do not enter real
+sales into the test system. Use it only if you are asked to test a new release.
+
+## 9. If something goes wrong on the first day
+
+| Symptom | What to check |
+|---|---|
+| The verification code never arrives | Spam folder; then ask an administrator to check Email → Logs |
+| "This email is already registered" | Use Sign in, or Forgot password |
+| The company list is empty after sign-in | You may not have been invited to any company. Ask the owner to invite your email |
+| A screen is missing from the menu | Your role does not include it, or the plan does not include its module. The [Screen reference](generated/screens.md) lists what each screen needs |
+| Payment methods are missing at the till | They are switched off in Settings → Payment methods |
+| Sales do not send after going offline | Reconnect, then wait for the sync message. Do not reinstall: unsent sales stay on the device until they send |
+
+When the problem is not listed here, use **Settings → Help & tour** or the in-app support
+message. The platform operator sees problem reports from the app.
