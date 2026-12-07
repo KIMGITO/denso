@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, Loader2 } from 'lucide-react';
 import { nativeUiService } from '../core/native/NativeUiService';
+import { Loader } from '@/src/components/shared/Loader';
 
 const TRIGGER_AT = 72; // px of pull (after resistance) needed to refresh
 const MAX_PULL = 120;
@@ -187,7 +188,7 @@ export default function PullToRefresh({ onRefresh, children, className = '' }: P
         <div className="w-9 h-9 rounded-full bg-app-card shadow-md flex items-center justify-center text-amber-500">
           {refreshing ? (
             <>
-              <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+              <Loader size="inline" px={18} />
               <span className="sr-only">Refreshing</span>
             </>
           ) : (

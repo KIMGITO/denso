@@ -8,6 +8,7 @@ import { useNotificationStore } from '../stores/notificationStore';
 import { attachSaleToCustomer, cannotAttachReason } from '../services/saleCustomer';
 import { toUserMessage } from '../utils/userError';
 import { usePointsEnabled } from '../services/loyalty/pointValue';
+import { Loader } from '@/src/components/shared/Loader';
 
 interface Props {
   transaction: Transaction;
@@ -109,7 +110,7 @@ export function SaleCustomerPicker({ transaction, onAttached, compact, className
           disabled={!customerId || saving}
           className="py-2 rounded-lg text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-white flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {saving && <RefreshCw size={14} className="animate-spin" />} Save
+          {saving && <Loader size="inline" px={14} />} Save
         </button>
       </div>
     </div>

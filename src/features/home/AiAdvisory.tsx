@@ -24,6 +24,7 @@ import { FloatingButton } from "../../components/shared/FloatingButton";
 import SheetLayer from "../../components/shared/SheetLayer";
 import { useOverlay } from "../../hooks/useOverlay";
 
+import { Loader } from '@/src/components/shared/Loader';
 export interface AdviceAction { title: string; why: string; screen: string; amount: number }
 export interface AdvicePoint { title: string; why: string }
 export interface Advice {
@@ -293,7 +294,7 @@ function AiAdvisoryInner({ businessId, metrics, period, fallback, ready, onClose
       />
 
       {!advice && (
-        <p className="mt-4 text-sm text-app-text-muted">{busy || ready ? `${AI_NAME} is reading the figures…` : "Loading the figures…"}</p>
+        <Loader className="mt-4" label={busy || ready ? `${AI_NAME} is reading the figures…` : "Loading the figures…"} />
       )}
 
       {advice && (

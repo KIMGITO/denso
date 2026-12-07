@@ -28,6 +28,7 @@ import PageEditor from '../components/website/PageEditor';
 import ProductIdeasTab from '../components/website/ProductIdeasTab';
 import { NumberInput } from '../components/shared/Input';
 import { formatCurrency } from '../utils/helpers';
+import { Loader } from '@/src/components/shared/Loader';
 
 type TabId = 'orders' | 'messages' | 'feedback' | 'reviews' | 'ideas' | 'settings';
 
@@ -205,7 +206,7 @@ function OrdersTab({ businessId }: { businessId: string }) {
     }
   };
 
-  if (!orders) return <p className="text-sm text-app-text-muted">Loading orders…</p>;
+  if (!orders) return <Loader label="Loading orders…" />;
 
   return (
     <div className="space-y-3">
@@ -383,7 +384,7 @@ function MessagesTab({ businessId }: { businessId: string }) {
     }
   };
 
-  if (!messages) return <p className="text-sm text-app-text-muted">Loading messages…</p>;
+  if (!messages) return <Loader label="Loading messages…" />;
   if (threads.length === 0) return <p className="py-8 text-center text-sm text-app-text-muted">No customer messages yet.</p>;
 
   return (
@@ -478,7 +479,7 @@ function FeedbackTab({ businessId }: { businessId: string }) {
     else load().catch(() => undefined);
   };
 
-  if (!items) return <p className="text-sm text-app-text-muted">Loading feedback…</p>;
+  if (!items) return <Loader label="Loading feedback…" />;
   if (items.length === 0) return <p className="py-8 text-center text-sm text-app-text-muted">No website feedback yet.</p>;
 
   return (
@@ -578,7 +579,7 @@ export function GuidesTab({ businessId }: { businessId: string }) {
     }
   };
 
-  if (!guides) return <p className="text-sm text-app-text-muted">Loading guides…</p>;
+  if (!guides) return <Loader label="Loading guides…" />;
 
   if (editing) {
     return (
@@ -758,7 +759,7 @@ function SettingsTab({ businessId }: { businessId: string }) {
     }
   };
 
-  if (!loaded) return <p className="text-sm text-app-text-muted">Loading settings…</p>;
+  if (!loaded) return <Loader label="Loading settings…" />;
 
   return (
     <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
@@ -898,7 +899,7 @@ function ReviewsTab({ businessId }: { businessId: string }) {
         <Tabs<ReviewFilterId> tabs={REVIEW_FILTER_TABS} activeTab={filter} onChange={setFilter} className="w-max" />
       </div>
       {!items ? (
-        <p className="text-sm text-app-text-muted">Loading reviews…</p>
+        <Loader label="Loading reviews…" />
       ) : items.length === 0 ? (
         <p className="py-8 text-center text-sm text-app-text-muted">
           {filter === 'pending' ? 'No reviews waiting. New reviews from the website appear here.' : 'No reviews here.'}

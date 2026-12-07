@@ -56,6 +56,7 @@ import { promoCheck, promoReserve, promoRelease, type PromoResult } from '../ser
 import { NumberInput } from '../components/shared/Input';
 import { formatCurrency } from '../utils/helpers';
 import { formatMoney, roundMoney } from '../utils/money';
+import { Loader } from '@/src/components/shared/Loader';
 
 
 // The three ways a delivery is paid at the till (see DeliveryMode in types.ts).
@@ -1525,7 +1526,7 @@ export default function POSView() {
                 >
                   {isCheckingOut ? (
                     <>
-                      <RefreshCw size={13} className="animate-spin" />
+                      <Loader size="inline" px={13} />
                       <span>Saving…</span>
                     </>
                   ) : (

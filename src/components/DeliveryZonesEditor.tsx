@@ -12,6 +12,7 @@ import { hasRolePermission } from '../utils/permissions';
 import { toUserMessage } from '../utils/userError';
 import { Switch } from './shared/Switch';
 import { NumberInput } from './shared/Input';
+import { Loader } from '@/src/components/shared/Loader';
 
 export interface DeliveryZone {
   id: string;
@@ -143,7 +144,7 @@ export default function DeliveryZonesEditor({ businessId }: { businessId: string
         </h3>
       </div>
 
-      {zones === null && <p className="text-sm text-app-text-muted">Loading areas…</p>}
+      {zones === null && <Loader label="Loading areas…" />}
       {zones !== null && zones.length === 0 && <p className="text-sm text-app-text-muted">No delivery areas yet.</p>}
 
       {zones !== null && zones.length > 0 && (

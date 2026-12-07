@@ -485,3 +485,11 @@ tr.search-spotlight > td {
   }
 }
 
+
+/* Loader (src/components/shared/Loader.tsx): the small inline DS mark breathes while it waits. */
+@keyframes ds-breathe {
+  0%, 100% { opacity: 0.45; transform: scale(0.86); }
+  50% { opacity: 1; transform: scale(1); }
+}
+.ds-breathe { animation: ds-breathe 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .ds-breathe { animation: none; } }

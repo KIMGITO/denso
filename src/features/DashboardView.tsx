@@ -40,6 +40,7 @@ import { hasRolePermission } from '../utils/permissions';
 import EndShiftModal from '../components/EndShiftModal';
 import WorkedHoursPanel from '../components/WorkedHoursPanel';
 import { Checkbox } from '../components/shared/Checkbox';
+import { Loader } from '@/src/components/shared/Loader';
 
 interface Schedule {
   id: string;
@@ -1183,7 +1184,7 @@ export default function DashboardView() {
                   >
                     {saving ? (
                       <>
-                        <Loader2 size={13} className="animate-spin" /> Saving…
+                        <Loader size="inline" px={13} /> Saving…
                       </>
                     ) : editingScheduleId ? (
                       'Update Reminder'
@@ -1359,10 +1360,7 @@ export default function DashboardView() {
                                   aria-label="Yes, remove this reminder"
                                 >
                                   {deleting ? (
-                                    <Loader2
-                                      size={11}
-                                      className="animate-spin"
-                                    />
+                                    <Loader size="inline" px={11} />
                                   ) : (
                                     <Check size={11} />
                                   )}

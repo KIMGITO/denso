@@ -6,6 +6,7 @@ import { formatMoney } from '../../utils/money';
 import { TextInput } from '../../components/shared/Input';
 import SearchableDropdown from '../../components/SearchableDropdown';
 import { ActionBar, ConfirmButton, Note, card, day, when, useCall, btnSave } from './common';
+import { Loader } from '@/src/components/shared/Loader';
 
 interface Req { id: string; tenant_id: string; business_id: string; module_key: string; note: string | null; payment_reference: string | null; status: string; created_at: string }
 interface Pay { id: string; tenant_id: string; amount: number; paid_on: string; method: string; reference: string | null; voided_at: string | null }
@@ -35,7 +36,7 @@ export function ModuleRequests() {
   const decide = async (r: Req, ok: boolean) => {
     if (await call('platform_decide_module_request', { p_id: r.id, p_approve: ok, p_payment_id: ok ? pick[r.id] : null, p_note: note[r.id] ?? null }, ok ? 'Module turned on.' : 'Request turned down.')) load();
   };
-  if (!rows) return <p className="text-sm text-app-text-muted">Loading...</p>;
+  if (!rows) return <Loader />;
   if (!rows.length) return <p className={`${card} text-sm text-app-text-muted`}>No module requests waiting.</p>;
   return (
     <div className="space-y-3">
@@ -89,7 +90,7 @@ export function SupportMessages() {
     for (const m of rows ?? []) by.set(m.business_id, [...(by.get(m.business_id) ?? []), m]);
     return [...by.entries()];
   }, [rows]);
-  if (!rows) return <p className="text-sm text-app-text-muted">Loading...</p>;
+  if (!rows) return <Loader />;
   if (!threads.length) return <p className={`${card} text-sm text-app-text-muted`}>No messages yet.</p>;
   return (
     <div className="space-y-2">

@@ -14,6 +14,7 @@ import { formatMoney, formatQty, roundMoney } from '../../utils/money';
 import { toUserMessage } from '../../utils/userError';
 import { cardClass, ScreenHeading, secondaryClass } from './ui';
 import { useWebsiteDraft } from './useWebsiteDraft';
+import { Loader } from '@/src/components/shared/Loader';
 
 type Period = '7' | '30' | '90';
 
@@ -76,7 +77,7 @@ export default function StatsScreen(): ReactElement {
           <button type="button" className={secondaryClass} onClick={() => setAttempt((n) => n + 1)}>Try again</button>
         </div>
       )}
-      {!stats && !error && <p className="text-sm text-app-text-muted">Loading…</p>}
+      {!stats && !error && <Loader />}
 
       {stats && (
         <>

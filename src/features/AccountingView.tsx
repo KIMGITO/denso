@@ -36,6 +36,7 @@ import {
 } from '../services/accounting';
 import { recordBillPayment } from '../services/buying';
 import { NumberInput } from '../components/shared/Input';
+import { Loader } from '@/src/components/shared/Loader';
 
 type Tab = 'summary' | 'overview' | 'pnl' | 'balance' | 'trial' | 'journal' | 'accounts' | 'receivables' | 'payables' | 'checks' | 'vat' | 'settings';
 
@@ -719,7 +720,7 @@ function LedgerSheet({ account, start, end, canManage, onClose, onOpenEntry, onE
         <div className="rounded-xl bg-app-bg p-2"><div className="text-[11px] text-app-text-muted">At the end</div><div className="text-sm font-bold tabular-nums">{exact(sign * account.closing)}</div></div>
       </div>
       {err && <p className="text-sm text-red-600 dark:text-red-400">{err}</p>}
-      {!data && !err && <p className="text-sm text-app-text-muted">Loading…</p>}
+      {!data && !err && <Loader />}
       {data && (
         <>
           {data.total > data.lines.length && <p className="text-[11px] text-app-text-muted">Showing the newest {data.lines.length} of {data.total.toLocaleString()} lines.</p>}
@@ -997,7 +998,7 @@ function ReceivablesTab({ businessId, version }: { businessId: string; version: 
   return (
     <Card title="What customers owe" subtitle="Per customer, today.">
       {err && <p className="text-sm text-red-600 dark:text-red-400">{err}</p>}
-      {!rows && !err && <p className="text-sm text-app-text-muted">Loading…</p>}
+      {!rows && !err && <Loader />}
       {rows && (
         <>
           <div className="grid grid-cols-2 gap-2 mb-3">
@@ -1068,7 +1069,7 @@ function PayablesTab({ businessId, version, onPay, onChanged }: {
     <div className="space-y-4">
       <Card title="What we owe suppliers" subtitle="What you owe suppliers.">
         {err && <p className="text-sm text-red-600 dark:text-red-400">{err}</p>}
-        {!data && !err && <p className="text-sm text-app-text-muted">Loading…</p>}
+        {!data && !err && <Loader />}
         {data && (
           <>
             <div className="flex items-center gap-3 mb-3 flex-wrap">
@@ -1232,7 +1233,7 @@ function ChecksTab({ businessId, version, canManage, onCount, onChanged }: {
     <div className="space-y-4">
       <Card title="Money accounts" subtitle="Books next to Payments. Count to correct both.">
         {err && <p className="text-sm text-red-600 dark:text-red-400">{err}</p>}
-        {!data && !err && <p className="text-sm text-app-text-muted">Loading…</p>}
+        {!data && !err && <Loader />}
         {data && (
           <div className="overflow-x-auto">
             <table className="min-w-full text-[13px] tabular-nums">
@@ -1373,7 +1374,7 @@ function VatTab({ businessId, start, end, version, canManage, onPayVat }: {
       action={canManage ? <button onClick={onPayVat} className={secondaryBtn}>Record VAT paid</button> : undefined}
     >
       {err && <p className="text-sm text-red-600 dark:text-red-400">{err}</p>}
-      {!data && !err && <p className="text-sm text-app-text-muted">Loading…</p>}
+      {!data && !err && <Loader />}
       {data && (
         <>
           {!data.taxOn && <div className="mb-3"><Note tone="info">VAT is off for this branch.</Note></div>}
@@ -1488,7 +1489,7 @@ function SettingsTab({ businessId, report, onChanged }: { businessId: string; re
       </Card>
 
       <Card title="Records that did not post" subtitle="A sale or payment is never held up by the books; if posting fails it is listed here.">
-        {errors === null && <p className="text-sm text-app-text-muted">Loading…</p>}
+        {errors === null && <Loader />}
         {errors && errors.length === 0 && <Note tone="ok">Everything is posted.</Note>}
         {errors && errors.length > 0 && (
           <>

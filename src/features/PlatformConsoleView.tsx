@@ -39,6 +39,7 @@ import ConsoleBackups from './console/ConsoleBackups';
 import ConsolePricingMaths from './console/ConsolePricingMaths';
 import ConsoleMoney, { CompanyPayments, RecordPaymentSheet, RunningCostsSection } from './console/ConsoleMoney';
 import { ApprovalsSection, LedgerSection } from './console/ConsolePaystack';
+import { Loader } from '@/src/components/shared/Loader';
 
 type Section = 'profile' | 'admins' | 'home' | 'requests' | 'approvals' | 'ledger' | 'modules' | 'messages' | 'problems' | 'companies' | 'money' | 'support' | 'plans' | 'costs' | 'running_costs' | 'settings' | 'email' | 'ai' | 'activity' | 'backups' | 'about';
 
@@ -144,7 +145,7 @@ function RequestsSection() {
         onChange={(v) => setAll(v === 'all')}
         options={[{ id: 'waiting', label: 'Waiting' }, { id: 'all', label: 'Last 90 days' }]}
       />
-      {rows === null && <p className="text-sm text-app-text-muted">Loading...</p>}
+      {rows === null && <Loader />}
       {rows?.length === 0 && <p className="text-sm text-app-text-muted">Nothing waiting.</p>}
       {rows?.map((r) => (
         <div key={r.id} className={`${card} space-y-2 text-sm`}>
@@ -257,7 +258,7 @@ function CompaniesSection({ plans, modules, openId, onOpened }: { plans: PlanRow
   return (
     <div className="space-y-3">
       <SearchInput value={q} onChange={setQ} placeholder="Search companies, owners, plans" />
-      {rows === null && <p className="text-sm text-app-text-muted">Loading...</p>}
+      {rows === null && <Loader />}
       {rows && shown.length === 0 && <p className="text-sm text-app-text-muted">No companies.</p>}
       <div className="space-y-2">
         {shown.map((r) => (
@@ -460,7 +461,7 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
         ]}
       />
       {!d ? (
-        <p className="text-sm text-app-text-muted">Loading...</p>
+        <Loader />
       ) : (
         <div className="space-y-5 text-sm">
           {tab === 'overview' && (
@@ -1102,7 +1103,7 @@ function SettingsSection() {
   useEffect(() => {
     getSupabase().from('platform_settings').select('*').maybeSingle().then(({ data }) => setS(data as PlatformSettings));
   }, []);
-  if (!s) return <p className="text-sm text-app-text-muted">Loading...</p>;
+  if (!s) return <Loader />;
   const put = (p: Partial<PlatformSettings>) => setS({ ...s, ...p });
   const text = (k: keyof PlatformSettings) => ({ value: (s[k] as string | null) ?? '', onChange: (e: React.ChangeEvent<HTMLInputElement>) => put({ [k]: e.target.value } as Partial<PlatformSettings>) });
 
@@ -1237,7 +1238,7 @@ function SupportSection() {
         everything you change shows in their activity log as platform support.
       </p>
       {!rows ? (
-        <p className="text-sm text-app-text-muted">Loading...</p>
+        <Loader />
       ) : !rows.length ? (
         <p className={`${card} text-sm text-app-text-muted`}>No owner has allowed support right now.</p>
       ) : (
@@ -1275,7 +1276,7 @@ function ActivitySection() {
     return (rows ?? []).filter((r) => (kind === 'all' || actionTone(r.action) === kind)
       && (!t || `${ACTION_TEXT[r.action] ?? r.action} ${names[r.tenant_id ?? ''] ?? ''} ${JSON.stringify(r.details ?? {})}`.toLowerCase().includes(t)));
   }, [rows, q, kind, names]);
-  if (!rows) return <p className="text-sm text-app-text-muted">Loading...</p>;
+  if (!rows) return <Loader />;
   return (
     <div className="space-y-3">
       <SearchInput value={q} onChange={setQ} placeholder="Search by company, action or detail" />

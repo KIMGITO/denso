@@ -12,6 +12,7 @@ import { customerName } from '../../utils/stringUtils';
 import { toUserMessage } from '../../utils/userError';
 import type { Customer } from '../../types';
 import { DEFAULT_POINT_SETTINGS, fetchPointSettings, pointValueFor, pointsPerShilling, PointSettings } from '../../services/loyalty/pointValue';
+import { Loader } from '@/src/components/shared/Loader';
 
 type Range = 'this_month' | 'last_month' | 'this_year' | 'all';
 const RANGES: { id: Range; label: string }[] = [
@@ -290,7 +291,7 @@ export function PointsReport({ businessId, customers, onBack, onOpenCustomer, se
         </h3>
         {state === 'loading' ? (
           <div className="py-6 flex justify-center text-app-text-muted">
-            <RefreshCw size={16} className="animate-spin" />
+            <Loader size="inline" px={16} />
           </div>
         ) : used.length === 0 ? (
           <p className="px-4 pb-4 text-sm text-app-text-muted">

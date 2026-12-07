@@ -37,6 +37,7 @@ import { NumberInput, TextInput, Field } from '../components/shared/Input';
 import CompanyNameCard from './business/CompanyNameCard';
 import { useBranchNaming, branchNamePreview } from './business/useBranchNaming';
 import { formatCurrency } from '../utils/helpers';
+import { Loader } from '@/src/components/shared/Loader';
 
 // Shown only until the business's own list has loaded.
 
@@ -872,7 +873,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
                 >
                   {creatingLoading ? (
                     <>
-                      <RefreshCw size={13} className="animate-spin" />
+                      <Loader size="inline" px={13} />
                       <span>Creating...</span>
                     </>
                   ) : (
@@ -1738,10 +1739,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
                             >
                               {paymentSubmitting ? (
                                 <>
-                                  <RefreshCw
-                                    size={14}
-                                    className="animate-spin"
-                                  />
+                                  <Loader size="inline" px={14} />
                                   <span>Recording...</span>
                                 </>
                               ) : (

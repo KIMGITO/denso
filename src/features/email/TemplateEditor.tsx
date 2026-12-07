@@ -12,6 +12,7 @@ import { inputClass, primaryClass, secondaryClass, ErrorBox } from '../marketing
 import { previewEmail, resetEmailTemplate, saveEmailTemplate, type EmailKindInfo, type EmailPreview, type EmailTexts } from '../../services/emailAdmin';
 import { TEXT_FIELDS, type TextKey } from './labels';
 import { OnBadge } from './TemplatesScreen';
+import { Loader } from '@/src/components/shared/Loader';
 
 type View = 'desktop' | 'phone' | 'text';
 type Texts = Record<TextKey, string>;
@@ -161,7 +162,7 @@ export default function TemplateEditor({ businessId, info, canEdit, onClose, onS
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
         <div className="space-y-3">
-          {!defaults && <p className="text-sm text-app-text-muted">Loading the words...</p>}
+          {!defaults && <Loader label="Loading the words…" />}
           {defaults && TEXT_FIELDS.map((f) => {
             const common = {
               className: `${inputClass} mt-0`,

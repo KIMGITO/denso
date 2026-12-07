@@ -34,6 +34,7 @@ import SearchableDropdown from '../components/SearchableDropdown';
 import CommunicationCenterView, { ShiftRemindersPanel } from './CommunicationCenterView';
 import { TabOption, Tabs } from '../components/TabOptions';
 import { appDialog } from '../components/AppDialog';
+import { Loader } from '@/src/components/shared/Loader';
 
 interface CommentReply {
   id: string;
@@ -571,7 +572,7 @@ Feedback: "${comment.comment}"`,
                     disabled={isGeneratingInsights}
                     className={`${chipBtn} border border-app-border bg-app-card text-app-text hover:border-amber-500/40`}
                   >
-                    {isGeneratingInsights ? <RefreshCw size={13} className="animate-spin" /> : <BarChart2 size={13} />}
+                    {isGeneratingInsights ? <Loader size="inline" px={13} /> : <BarChart2 size={13} />}
                     Ask {aiName} for a summary
                   </button>
                 )}
@@ -655,7 +656,9 @@ Feedback: "${comment.comment}"`,
             )}
 
             {/* Feedback list */}
-            {filteredComments.length === 0 ? (
+            {filteredComments.length === 0 && isLoading ? (
+              <Loader className={`${card} border-dashed`} label="Loading feedback…" />
+            ) : filteredComments.length === 0 ? (
               <div className={`${card} border-dashed p-10 text-center flex flex-col items-center gap-2`}>
                 <MessageSquare size={22} className="text-app-text-muted/60" />
                 <p className="text-sm font-medium">
@@ -851,7 +854,7 @@ Feedback: "${comment.comment}"`,
                               aria-label="Post reply"
                               className="h-9 shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3 text-sm font-medium text-slate-950 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed transition"
                             >
-                              {state === 'reply' ? <RefreshCw size={14} className="animate-spin" /> : <Send size={14} />}
+                              {state === 'reply' ? <Loader size="inline" px={14} /> : <Send size={14} />}
                               <span className="hidden sm:inline">Reply</span>
                             </button>
                           </div>
@@ -865,7 +868,7 @@ Feedback: "${comment.comment}"`,
                                   disabled={!!state}
                                   className={`${chipBtn} text-violet-600 dark:text-violet-400 hover:bg-violet-500/10`}
                                 >
-                                  {state === 'draft' ? <RefreshCw size={12} className="animate-spin" /> : <PenLine size={12} />}
+                                  {state === 'draft' ? <Loader size="inline" px={12} /> : <PenLine size={12} />}
                                   Draft reply
                                 </button>
                                 {draft.trim() && (
@@ -875,7 +878,7 @@ Feedback: "${comment.comment}"`,
                                     disabled={!!state}
                                     className={`${chipBtn} text-violet-600 dark:text-violet-400 hover:bg-violet-500/10`}
                                   >
-                                    {state === 'polish' ? <RefreshCw size={12} className="animate-spin" /> : <PenLine size={12} />}
+                                    {state === 'polish' ? <Loader size="inline" px={12} /> : <PenLine size={12} />}
                                     Improve my reply
                                   </button>
                                 )}
@@ -885,7 +888,7 @@ Feedback: "${comment.comment}"`,
                                   disabled={!!state}
                                   className={`${chipBtn} text-violet-600 dark:text-violet-400 hover:bg-violet-500/10`}
                                 >
-                                  {state === 'analyze' ? <RefreshCw size={12} className="animate-spin" /> : <Lightbulb size={12} />}
+                                  {state === 'analyze' ? <Loader size="inline" px={12} /> : <Lightbulb size={12} />}
                                   Ask {aiName}
                                 </button>
                               </>
@@ -902,7 +905,7 @@ Feedback: "${comment.comment}"`,
                               }`}
                             >
                               {state === 'resolve' ? (
-                                <RefreshCw size={12} className="animate-spin" />
+                                <Loader size="inline" px={12} />
                               ) : comment.resolved ? (
                                 <AlertCircle size={12} />
                               ) : (

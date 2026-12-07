@@ -25,6 +25,7 @@ import {
   type PeriodKind, type RawStockReport, type StockReportProduct,
 } from '../services/stockReport';
 import { formatMoney } from '../utils/money';
+import { Loader } from '@/src/components/shared/Loader';
 
 const q = (n: number) => String(Math.round(n * 1000) / 1000);
 const ksh = (n: number) => formatMoney(n);
@@ -265,9 +266,7 @@ export default function StockReportView() {
         </section>
 
         {loading && !report ? (
-          <p className="p-6 text-sm text-app-text-muted text-center">
-            Loading…
-          </p>
+          <Loader />
         ) : error ? (
           <section className="bg-app-card rounded-2xl p-6 text-center space-y-2 shadow-xs">
             <p className="text-sm text-red-700 dark:text-red-300">{error}</p>

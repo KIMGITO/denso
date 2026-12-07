@@ -41,6 +41,7 @@ import { restockFromSupplier } from '../services/restock';
 import { usePaymentMethods } from '../hooks/usePaymentMethods';
 import { useBusinessStore } from '../stores/businessStore';
 import type { MoneyMethod } from '../types';
+import { Loader } from '@/src/components/shared/Loader';
 
 // Restock: who supplied it ('__new' = someone without a supplier record) and how it was paid.
 const NEW_SUPPLIER = '__new';
@@ -733,7 +734,7 @@ export default function InventoryView() {
               >
                 {isAdjustingStock ? (
                   <>
-                    <RefreshCw size={14} className="animate-spin" />
+                    <Loader size="inline" px={14} />
                     <span>Saving…</span>
                   </>
                 ) : (
@@ -1181,7 +1182,7 @@ export default function InventoryView() {
                   >
                     {isSubmitting ? (
                       <>
-                        <RefreshCw size={13} className="animate-spin" />
+                        <Loader size="inline" px={13} />
                         <span className="whitespace-nowrap">Adding…</span>
                       </>
                     ) : (
@@ -1615,7 +1616,7 @@ export default function InventoryView() {
                   >
                     {isSavingEdit ? (
                       <>
-                        <RefreshCw size={13} className="animate-spin" />
+                        <Loader size="inline" px={13} />
                         <span>Saving...</span>
                       </>
                     ) : (

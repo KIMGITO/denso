@@ -19,6 +19,7 @@ import { toUserMessage } from '../../utils/userError';
 import PlanChooser from '../plan/PlanChooser';
 import { useOverlay } from '../../hooks/useOverlay';
 import { clearWantedPlan, readWantedPlan } from '../../utils/wantedPlan';
+import { Loader } from '@/src/components/shared/Loader';
 
 interface SignupState {
   email_verified: boolean;
@@ -136,7 +137,7 @@ export default function StartScreen({ onCreateBusiness, onSignOut, onOpenConsole
             <button type="button" className="text-sm text-red-600 font-semibold" onClick={onSignOut}>Sign out</button>
           </>
         ) : (
-          <p className="text-app-text-muted">Loading...</p>
+          <Loader />
         )}
       </div>
     );

@@ -11,6 +11,7 @@ import { fieldClass } from '../components/shared/FormSheet';
 import { CopyRef } from '../components/shared/CopyRef';
 import { useUiStore } from '../stores/uiStore';
 import { listAudit, describeAction, describeChanges, AUDIT_TABLES, type AuditEntry } from '../services/operations';
+import { Loader } from '@/src/components/shared/Loader';
 
 type Period = 'today' | 'week' | 'month' | 'quarter';
 const PERIODS: { id: Period; label: string; days: number }[] = [
@@ -159,7 +160,7 @@ export default function AuditLogView() {
         </div>
 
         {loading ? (
-          <p className="p-6 text-sm text-app-text-muted text-center">Loading…</p>
+          <Loader />
         ) : loadError ? (
           <div className="p-6 text-center space-y-2">
             <p className="text-sm text-red-600 dark:text-red-400">{loadError}</p>

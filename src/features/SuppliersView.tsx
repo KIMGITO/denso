@@ -44,6 +44,7 @@ import { useUiStore } from '../stores/uiStore';
 import { canOpenScreen } from '../utils/screens';
 import { NumberInput } from '../components/shared/Input';
 import { QTY_DECIMALS } from '../utils/money';
+import { Loader } from '@/src/components/shared/Loader';
 
 type Tab = 'suppliers' | 'purchases';
 type StatusFilter = 'open' | 'received' | 'cancelled' | 'all';
@@ -482,7 +483,7 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
         )}
 
         {loading ? (
-          <p className="p-6 text-sm text-app-text-muted text-center">Loading…</p>
+          <Loader />
         ) : loadError ? (
           <div className="p-6 text-center space-y-2">
             <p className="text-sm text-red-600 dark:text-red-400">{loadError}</p>

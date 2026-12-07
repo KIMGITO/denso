@@ -11,6 +11,7 @@ import { toUserMessage } from '../../utils/userError';
 import { ErrorBox, ScreenHeading, secondaryClass } from '../marketing/shared';
 import { LOG_PAGE, loadEmailLogs, retryEmail, type EmailKindInfo, type EmailLogRow, type EmailStatus } from '../../services/emailAdmin';
 import { EVENT_LABELS, STATUS_INFO, when } from './labels';
+import { Loader } from '@/src/components/shared/Loader';
 
 type StatusFilter = 'all' | EmailStatus | 'processing';
 
@@ -164,7 +165,7 @@ export default function LogsScreen({ businessId, kinds, canEdit }: { businessId:
       </div>
       <FilterChips ariaLabel="Status" value={status} onChange={setStatus} options={STATUS_FILTERS} />
       {error && <ErrorBox message={error} onRetry={() => setN((x) => x + 1)} />}
-      {loading && rows.length === 0 && <p className="text-sm text-app-text-muted">Loading...</p>}
+      {loading && rows.length === 0 && <Loader />}
       {!loading && !error && rows.length === 0 && (
         <p className="rounded-xl border border-dashed border-app-border p-6 text-center text-sm text-app-text-muted">
           No emails here yet. They appear as soon as one is queued.

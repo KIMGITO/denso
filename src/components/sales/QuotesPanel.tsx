@@ -19,6 +19,7 @@ import { deleteQuote, loadSalesDocs, quoteState, setQuoteStatus, QUOTE_WORD, typ
 import { shareQuotePdf, shareQuoteWhatsApp } from '../../services/quoteShare';
 import type { CartItem } from '../../types';
 import { EmailDocumentSheet } from '../EmailDocumentSheet';
+import { Loader } from '@/src/components/shared/Loader';
 
 const TONE: Record<string, string> = {
   draft: 'bg-slate-500/15 text-app-text-muted',
@@ -146,7 +147,7 @@ export function QuotesPanel() {
       </p>
 
       {quotes === null ? (
-        <p className="text-xs text-app-text-muted p-6 text-center">Loading quotes…</p>
+        <Loader label="Loading quotes…" />
       ) : shown.length === 0 ? (
         <div className="p-10 bg-app-card rounded-2xl border border-dashed border-app-border text-center text-xs text-app-text-muted flex flex-col items-center gap-2">
           <FileText size={22} />

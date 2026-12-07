@@ -12,6 +12,7 @@ import { FilterChips, Segmented } from '../shared/Choice';
 import { SearchInput } from '../shared/Input';
 import { addDays, kenyaDateKey, kenyaDayStart, periodRange, REPORT_TZ } from '../../services/stockReport';
 import { formatMoney } from '../../utils/money';
+import { Loader } from '@/src/components/shared/Loader';
 
 export interface TransferLine {
   transferId: string;
@@ -257,7 +258,7 @@ export default function TransfersByProduct({ businessId, fallback }: {
       </section>
 
       {loading ? (
-        <p className="p-6 text-sm text-app-text-muted text-center">Loading…</p>
+        <Loader />
       ) : error ? (
         <section className="bg-app-card rounded-2xl p-6 text-center space-y-2 shadow-xs">
           <p className="text-sm text-red-700 dark:text-red-300">{error}</p>

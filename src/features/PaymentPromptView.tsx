@@ -30,6 +30,7 @@ import TextInput from '../components/shared/Input';
 import MobileMoneyPhoneField, { promptTarget } from '../components/payments/MobileMoneyPhoneField';
 import ProviderLogo from '../components/payments/ProviderLogo';
 import { usePromptReadiness } from '../hooks/usePromptReadiness';
+import { Loader } from '@/src/components/shared/Loader';
 
 const WALK_IN = '__walk_in__';
 /** Recent prompts stay in the list for an hour after they were sent. */
@@ -162,7 +163,7 @@ function Tracker({ prompt, customerName, onAgain, onNew }: {
     <section className={`bg-app-card border-2 rounded-2xl p-5 sm:p-6 shadow-sm text-center ${tone}`} aria-live="polite">
       <div className="flex justify-center mb-3">
         {outcome === 'paid' ? <CheckCircle2 size={56} className="text-emerald-600" />
-          : pending ? <Loader2 size={52} className="text-amber-500 animate-spin" />
+          : pending ? <Loader size="inline" px={52} />
           : <XCircle size={56} className="text-red-500" />}
       </div>
 
@@ -386,7 +387,7 @@ export default function PaymentPromptView() {
             />
           ) : followId ? (
             <section className="bg-app-card border border-app-border rounded-2xl p-5 flex items-center gap-3 text-sm text-app-text-muted">
-              <Loader2 size={18} className="animate-spin text-amber-500" /> Opening the prompt…
+              <Loader size="inline" px={18} /> Opening the prompt…
             </section>
           ) : (
             <form
@@ -445,7 +446,7 @@ export default function PaymentPromptView() {
                 disabled={!canSend}
                 className={`min-h-12 rounded-xl text-base font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 ${target ? PROVIDERS[target.provider].on : 'bg-app-bg text-app-text-muted border border-app-border'}`}
               >
-                {sending ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
+                {sending ? <Loader size="inline" px={18} /> : <Send size={18} />}
                 {sending ? 'Sending…' : `Send ${target ? `${PROVIDERS[target.provider].name} ` : ''}prompt${amountNum > 0 ? `   ${formatCurrency(amountNum)}` : ''}`}
               </button>
               <p className="text-[11px] text-app-text-muted">

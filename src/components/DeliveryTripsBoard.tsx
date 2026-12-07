@@ -15,6 +15,7 @@ import { getSupabase } from '../services/supabaseClient';
 import { useAppStore } from '../stores/appStore';
 import { formatCurrency } from '../utils/helpers';
 import { toUserMessage } from '../utils/userError';
+import { Loader } from '@/src/components/shared/Loader';
 
 export interface BoardDelivery {
   source: 'online' | 'sale';
@@ -158,7 +159,7 @@ export default function DeliveryTripsBoard({ businessId, onChanged }: { business
     </span>
   );
 
-  if (rows === null) return <p className="text-sm text-app-text-muted">Loading deliveries…</p>;
+  if (rows === null) return <Loader label="Loading deliveries…" />;
 
   return (
     <div className="flex flex-col gap-4">

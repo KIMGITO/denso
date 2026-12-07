@@ -26,6 +26,7 @@ import { nextInvoiceNumber } from '../../services/invoice/invoiceData';
 import { addDays, PERIOD_LABELS, periodFor, todayIso } from '../../services/invoice/invoiceDraft';
 import type { Product, Transaction } from '../../types';
 import { NumberInput } from '../shared/Input';
+import { Loader } from '@/src/components/shared/Loader';
 
 type Tab = 'layout' | 'shop' | 'messages' | 'codes' | 'printers' | 'kra';
 
@@ -679,7 +680,7 @@ function KraTab({ businessId, canConnect }: { businessId: string; canConnect: bo
             className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-sm font-semibold disabled:opacity-50 cursor-pointer"
           >
             {busy === 'connect' ? (
-              <RefreshCw size={15} className="animate-spin" />
+              <Loader size="inline" px={15} />
             ) : (
               <ShieldCheck size={15} />
             )}
@@ -693,7 +694,7 @@ function KraTab({ businessId, canConnect }: { businessId: string; canConnect: bo
               className="flex items-center justify-center gap-2 px-4 py-2.5 bg-app-bg text-red-600 rounded-xl text-sm font-semibold disabled:opacity-50 cursor-pointer"
             >
               {busy === 'disconnect' ? (
-                <RefreshCw size={15} className="animate-spin" />
+                <Loader size="inline" px={15} />
               ) : (
                 <Unplug size={15} />
               )}{' '}
@@ -834,7 +835,7 @@ function InvoicesTab({ businessId, receipt }: { businessId: string; receipt: Bus
           disabled={saving || !dirty}
           className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-sm font-semibold transition disabled:opacity-50 cursor-pointer"
         >
-          {saving ? <RefreshCw size={15} className="animate-spin" /> : <Save size={15} />} {dirty ? 'Save now' : 'Saved'}
+          {saving ? <Loader size="inline" px={15} /> : <Save size={15} />} {dirty ? 'Save now' : 'Saved'}
         </button>
         <p className="text-xs text-app-text-muted">Make an invoice from a customer's page in Customers → Invoices.</p>
       </div>

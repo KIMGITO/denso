@@ -10,6 +10,7 @@ import type { Transaction } from '../../types';
 import { CARD } from './customerLook';
 import { filterTimeline, type TimelineEvent, type TimelineKind, type TimelineRange, type TimelineTone } from './customerTimeline';
 import type { LoadState } from './useCustomerDetail';
+import { Loader } from '@/src/components/shared/Loader';
 
 interface Props {
   events: TimelineEvent[];
@@ -41,7 +42,6 @@ const KIND_ICON: Record<TimelineKind, React.ReactNode> = {
 };
 
 function emptyText(state: LoadState, filtered: boolean): string {
-  if (state === 'loading') return 'Loading…';
   return filtered ? 'Nothing matches these filters.' : 'No activity yet.';
 }
 
@@ -98,7 +98,7 @@ export function ActivitySection({ events, state, onOpenReceipt }: Props) {
     <section id="customer-activity" className={`${CARD} scroll-mt-20`}>
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-app-text">Activity</h3>
-        {state === 'loading' && <RefreshCw size={15} className="animate-spin text-app-text-muted" aria-label="Loading" />}
+        {state === 'loading' && events.length > 0 && <Loader size="inline" />}
       </div>
 
       {showAll && (
@@ -108,7 +108,9 @@ export function ActivitySection({ events, state, onOpenReceipt }: Props) {
         </div>
       )}
 
-      {filtered.length === 0 ? (
+      {filtered.length === 0 && state === 'loading' ? (
+        <Loader />
+      ) : filtered.length === 0 ? (
         <p className="mt-3 text-sm text-app-text-muted">{emptyText(state, filtersOn && showAll)}</p>
       ) : (
         <ul className="mt-2 divide-y divide-app-border/60">

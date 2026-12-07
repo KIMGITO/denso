@@ -16,6 +16,7 @@ import { getSupabase } from '../services/supabaseClient';
 import { toUuid } from '../utils/idUtils';
 import { loadTillRefunds, type TillRefund } from '../services/salesDocs';
 import { buildShiftReport, finishShift, ksh, methodLabel, shiftAttention, shiftClock, shiftLength, shiftReportText } from '../services/shiftReport';
+import { Loader } from '@/src/components/shared/Loader';
 
 interface EndShiftModalProps {
   isOpen: boolean;
@@ -349,7 +350,7 @@ export default function EndShiftModal({ isOpen, onClose, onDone }: EndShiftModal
               disabled={!report || saving || !countedValid}
               className="flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-sm font-semibold disabled:opacity-60"
             >
-              {saving ? <Loader2 size={16} className="animate-spin" /> : <LogOut size={16} />}
+              {saving ? <Loader size="inline" px={16} /> : <LogOut size={16} />}
               <span className="whitespace-nowrap">{saving ? 'Ending…' : 'End & send report'}</span>
             </button>
           </div>

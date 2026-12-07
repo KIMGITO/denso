@@ -11,6 +11,7 @@ import { cardClass, ScreenHeading } from './ui';
 import { useReadiness } from './useReadiness';
 import { useWebsiteDraft } from './useWebsiteDraft';
 import type { WebsiteScreenId } from './WebsiteView';
+import { Loader } from '@/src/components/shared/Loader';
 
 const LEVEL_ORDER: Record<CheckLevel, number> = { blocker: 0, warning: 1, tip: 2 };
 const LEVEL_WORD: Record<CheckLevel, string> = { blocker: 'Must fix before publishing', warning: 'Should fix', tip: 'Would help' };
@@ -109,7 +110,7 @@ export default function OverviewScreen({ go }: { go: (screen: WebsiteScreenId) =
               <dt className="text-app-text-muted">Paid</dt><dd className="text-right font-semibold text-app-text">{stats.paidOrders}</dd>
               <dt className="text-app-text-muted">Money</dt><dd className="text-right font-semibold text-app-text">{formatMoney(stats.revenue)}</dd>
             </dl>
-          ) : <p className="text-sm text-app-text-muted">Loading…</p>}
+          ) : <Loader />}
           <button type="button" onClick={() => go('stats')} className="inline-flex items-center gap-1 text-sm font-medium text-brand-500 hover:underline">All statistics <ArrowRight size={14} /></button>
         </section>
       </div>

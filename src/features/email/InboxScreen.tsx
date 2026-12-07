@@ -13,6 +13,7 @@ import { ErrorBox, ScreenHeading, secondaryClass, useLoad } from '../marketing/s
 import { loadInboxOverview, loadThreads, THREAD_PAGE, type ThreadFilter, type ThreadRow } from '../../services/emailInbox';
 import { when } from './labels';
 import ThreadView from './ThreadView';
+import { Loader } from '@/src/components/shared/Loader';
 
 const SEARCH_DELAY_MS = 300;
 
@@ -111,7 +112,7 @@ export default function InboxScreen({ businessId, onOpenMailboxes }: { businessI
   const changed = () => { setN((x) => x + 1); overview.reload(); };
 
   if (overview.error) return <ErrorBox message={overview.error} onRetry={overview.reload} />;
-  if (!overview.data) return <p className="text-sm text-app-text-muted">Loading the inbox...</p>;
+  if (!overview.data) return <Loader label="Loading the inbox…" />;
   const { domain, canManage } = overview.data;
 
   const list = (
@@ -131,7 +132,7 @@ export default function InboxScreen({ businessId, onOpenMailboxes }: { businessI
       </div>
       <FilterChips ariaLabel="Show" value={filter} onChange={(v) => { setFilter(v); setOpenId(null); }} options={filters} />
       {error && <ErrorBox message={error} onRetry={() => setN((x) => x + 1)} />}
-      {loading && rows.length === 0 && <p className="text-sm text-app-text-muted">Loading...</p>}
+      {loading && rows.length === 0 && <Loader />}
       {!loading && !error && rows.length === 0 && (
         <p className="rounded-xl border border-dashed border-app-border p-6 text-center text-sm text-app-text-muted">
           {filter === 'open' ? 'Nothing waiting. New emails show here as they arrive.' : 'No conversations here.'}

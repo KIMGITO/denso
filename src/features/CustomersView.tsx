@@ -31,6 +31,7 @@ import { eraseCustomer, findDuplicateCustomers, phoneKey, NO_EMAIL_PLACEHOLDER }
 import type { Customer } from '../types';
 import { CustomerList } from './customers/CustomerList';
 import { CustomerDetail } from './customers/CustomerDetail';
+import { Loader } from '@/src/components/shared/Loader';
 
 const NEW_GROUPS: CustomerGroupValues = {
   customerType: 'individual',
@@ -282,7 +283,7 @@ export default function CustomersView() {
                 Cancel
               </button>
               <button type="submit" form="new-customer-form" disabled={isSubmitting} className={`${primaryBtn} flex-1 sm:flex-none`}>
-                {isSubmitting && <RefreshCw size={14} className="animate-spin" />}
+                {isSubmitting && <Loader size="inline" px={14} />}
                 <span className="whitespace-nowrap">{isSubmitting ? 'Adding…' : 'Add customer'}</span>
               </button>
             </>

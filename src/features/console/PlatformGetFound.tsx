@@ -11,6 +11,7 @@ import { useNotificationStore } from '../../stores/notificationStore';
 import { toUserMessage } from '../../utils/userError';
 import { CHECK_NAMES, type Check, Step, StatusPicker, type StatusRow, when } from '../website/SearchDiscovery';
 import { cardClass, primaryClass, secondaryClass } from '../website/ui';
+import { Loader } from '@/src/components/shared/Loader';
 
 interface Settings {
   platform_domain: string | null;
@@ -71,7 +72,7 @@ export default function PlatformGetFound() {
     }
   };
 
-  if (!s) return <p className="text-sm text-app-text-muted">Loading...</p>;
+  if (!s) return <Loader />;
   if (!s.platform_domain) {
     return (
       <section className={cardClass}>

@@ -13,6 +13,7 @@ import { formatMoney } from '../../../utils/money';
 import { toUserMessage } from '../../../utils/userError';
 import type { Customer, MoneyMethod } from '../../../types';
 import { balanceSummary, payBlockReason, type PayMode } from '../customerSummary';
+import { Loader } from '@/src/components/shared/Loader';
 
 interface Props {
   customer: Customer;
@@ -110,7 +111,7 @@ export function PaySheet({ customer, initialMode, onClose, onDone }: Props) {
         <div className="w-full">
           {blocked && amount > 0 && <p className="mb-2 text-xs text-red-600 dark:text-red-400">{blocked}</p>}
           <button type="button" disabled={!!blocked || busy} onClick={save} className={`${primaryBtn} w-full h-11`}>
-            {busy ? <RefreshCw size={16} className="animate-spin" /> : <Check size={16} />}
+            {busy ? <Loader size="inline" px={16} /> : <Check size={16} />}
             {BUTTON_LABEL[mode]}
           </button>
         </div>

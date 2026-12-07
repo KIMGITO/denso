@@ -17,6 +17,7 @@ import {
   type PayFrom, type RiderPayItem, type RiderPayment, type RiderToPay,
 } from '../services/riderPay';
 import type { ShowToast } from '../stores/notificationStore';
+import { Loader } from '@/src/components/shared/Loader';
 
 const TZ = 'Africa/Nairobi';
 const METHODS = ['Cash', 'M-Pesa', 'Airtel Money', 'Card', 'Bank'];
@@ -139,7 +140,7 @@ export function RidersToPayList({
           <button onClick={() => void load()} className="inline-flex items-center gap-1 underline cursor-pointer"><RotateCcw size={13} /> Try again</button>
         </div>
       )}
-      {data === null && !error && <p className="text-sm text-app-text-muted">Loading…</p>}
+      {data === null && !error && <Loader />}
 
       {data && (
         <>

@@ -31,6 +31,7 @@ import { usePlayback, PlayButton, PlaybackBar, type Playback } from "./playback"
 import ChartViewer, { type ChartDef } from "./ChartViewer";
 import AiAdvisory, { type Advice } from "./AiAdvisory";
 
+import { Loader } from '@/src/components/shared/Loader';
 const nairobiDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Africa/Nairobi" });
 
 const RANGE_KEYS: RangeKey[] = ["today", "yesterday", "last7", "last30", "month", "quarter", "year", "custom"];
@@ -228,7 +229,7 @@ export default function HomeDashboard() {
   const branchScale = Math.max(0, ...branches.map((b) => b.sales));
   const branchLoadingOrError =
     branchState === "error" ? <EmptyChart text="Couldn't load branch sales. Refresh to try again." /> :
-    branchState === "loading" && branchSales.length === 0 ? <EmptyChart text="Loading branches…" /> : null;
+    branchState === "loading" && branchSales.length === 0 ? <Loader label="Loading branches…" /> : null;
 
   const trendVisible: SeriesKey[] = comparePrev ? [...visible, "prevSales"] : visible;
   const trendTotals = (frame: number | null) => ({ sales: at(frame).sales, expenses: at(frame).cost + at(frame).expenses, profit: at(frame).profit });

@@ -47,6 +47,7 @@ import { useBottomNavBehaviour } from './app/useBottomNavBehaviour';
 import { useNativeShell } from './app/useNativeShell';
 import type { ActiveBusiness, ThemeMode } from './app/types';
 
+import { Loader } from '@/src/components/shared/Loader';
 /** Phone Back from a sign-in step goes to the step before it; anything else goes to Sign in. */
 const AUTH_STEP_BACK: Partial<Record<AuthViewTab, AuthViewTab>> = {
   'join-account': 'join',
@@ -361,9 +362,7 @@ export default function App() {
             </motion.div>
           ) : currentUser && currentUser.isVerified && currentEmployee && !showBranchChooser && !planReady ? (
             /* The plan of this branch is not known yet: nothing opens until it is */
-            <div className="flex-1 flex flex-col justify-center items-center bg-slate-950 text-slate-100 min-h-dvh">
-              <img src="/denso-loader-dark.svg" width={96} height={96} alt="Loading" />
-            </div>
+            <Loader size="page" />
           ) : !currentUser ||
             !currentUser.isVerified ||
             !currentEmployee ||

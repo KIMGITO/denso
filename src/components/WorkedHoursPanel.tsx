@@ -14,6 +14,7 @@ import { useBusinessStore } from '../stores/businessStore';
 import { hasRolePermission } from '../utils/permissions';
 import type { Shift } from '../types';
 import { formatHours, minutesWithin, periodRange, type Period } from '../utils/workedHours';
+import { Loader } from '@/src/components/shared/Loader';
 
 
 const PERIODS: { id: Period; label: string }[] = [
@@ -174,7 +175,7 @@ export default function WorkedHoursPanel() {
       {failed && <p className="text-sm text-red-600 dark:text-red-400">Could not load hours. Check the connection and try again.</p>}
 
       {shifts === null ? (
-        <p className="text-sm text-app-text-muted">Loading hours…</p>
+        <Loader label="Loading hours…" />
       ) : seesEveryone ? (
         <>
           <StatGrid inset>

@@ -12,6 +12,7 @@ import { Field, NumberInput, TextInput } from '../../components/shared/Input';
 import { Switch } from '../../components/shared/Switch';
 import { toUserMessage } from '../../utils/userError';
 import { ActionBar, ConfirmButton, btnQuiet, card, useCall } from './common';
+import { Loader } from '@/src/components/shared/Loader';
 
 /** Same list as fn_ai_provider_ok (SQL) and AI_PROVIDERS (ai-runner.ts). */
 export const AI_PROVIDERS: { id: string; label: string; sublabel: string; example: string }[] = [
@@ -285,7 +286,7 @@ export function AiSection() {
   useEffect(() => {
     load();
   }, [load]);
-  if (!s) return <p className="text-sm text-app-text-muted">Loading...</p>;
+  if (!s) return <Loader />;
   const put = (p: Partial<AiSettings>) => setS({ ...s, ...p });
   const save = async () => {
     const r = await call<AiSettings>('platform_update_ai_settings', {
@@ -327,7 +328,7 @@ export function AiSection() {
           <button type="button" className={btnQuiet} onClick={load}>Refresh</button>
         </div>
         <p className="text-[11px] text-app-text-muted">A company is cut off automatically when it reaches its daily cap (set per plan, or per company under Companies, Limits). It starts again at midnight, Nairobi time.</p>
-        {!usage && <p className="text-sm text-app-text-muted">Loading...</p>}
+        {!usage && <Loader />}
         {usage && !usage.length && <p className="text-sm text-app-text-muted">No companies yet.</p>}
         {usage && usage.length > 0 && (
           <div className="overflow-x-auto">

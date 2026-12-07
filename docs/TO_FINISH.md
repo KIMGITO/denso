@@ -6,6 +6,32 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Animated logo on every loading state (2026-12-07)
+
+Every loading state in the app now uses `src/components/shared/Loader.tsx`: the animated DS logo, centred, 96 px for a whole screen, 56 px in a card or sheet, 16 px inside buttons. Type check and `npx vite build` pass. Not yet committed or released.
+
+1. [ ] Run the app (`npm run dev`) and open the console tabs, Accounting, Email, a customer and a sheet that saves (for example Pay debt). The logo should sit centred in each place, in light and in dark mode.
+2. **You:** after the next test release, check the same screens on a phone. The small logo in buttons should breathe, and the big one should show three pulsing dots.
+
+## denso.co.ke link picture and search logo (2026-12-07)
+
+The platform pages (`website/worker/platformLayout.ts`) now carry `og:image` (`website/public/og-image.png`, 1200x630 from `assets/brand/png/social/`), a `rel="icon"` favicon and an Organization logo at `/favicon.png`. Before this, the worker answered 404 for every file on the platform address (`website/worker/index.ts`), so even the header logo did not load there.
+
+1. [ ] Deploy the website: `npm run website:deploy`. Then open `https://denso.co.ke/og-image.png` and `https://denso.co.ke/favicon.png`; both should show the DS logo.
+2. [ ] Check the preview: paste `https://denso.co.ke` into https://www.opengraph.xyz. It should show the DS logo card.
+3. **You:** in Facebook's Sharing Debugger (https://developers.facebook.com/tools/debug/) enter `https://denso.co.ke` and press **Scrape Again**, so WhatsApp and Facebook drop the old picture-less preview. A new WhatsApp chat message with the link should show the picture.
+4. **You:** in Google Search Console, URL Inspection on `https://denso.co.ke/`, then **Request indexing**. The DS logo replaces the grey globe next to the result once Google re-crawls (days to a few weeks; Google decides).
+
+## Live emails linked to the test address (2026-12-07)
+
+Live (`eotlehntswllsvzhtioy`) was built fresh from migrations, and `20261204007` sets `platform_settings.platform_domain` / `app_url` to the test domain `interlockingblockbuilders.co.ke`. Email links read `app_url` first (`supabase/functions/shared/email/render.ts`, `email-drain`, `email-admin`), then `WEB_APP_URL`. The `PUBLIC_WEBSITE_URL` function secret had also been copied over with the test website. Fixed on live 2026-12-07: `platform_domain = denso.co.ke`, `app_url = https://app.denso.co.ke`, and `PUBLIC_WEBSITE_URL=https://denso.co.ke`. Any future rebuild of live from migrations must repeat this.
+
+1. [x] 2026-12-07 Ran `UPDATE platform_settings` on live. `get_platform_site()->>'appUrl'` now returns `https://app.denso.co.ke`.
+2. [x] 2026-12-07 Ran `npx supabase secrets set PUBLIC_WEBSITE_URL=https://denso.co.ke --project-ref eotlehntswllsvzhtioy` (secret hash checked).
+3. **You:** from the live app, send yourself an email with a button, such as an invite or a receipt. Its links should open `app.denso.co.ke` or `denso.co.ke`, never `interlockingblockbuilders.co.ke`.
+4. **You:** in Supabase (denso project), open Authentication > URL Configuration and remove `https://*app.interlockingblocksbuilders.co.ke*` from Redirect URLs. It is the test domain, and it is misspelled. Add `https://*-app.denso.co.ke/**` if business app addresses need sign-in links. Then sign in on live once to check.
+5. **You:** Settings → Platform in the console should now show the platform domain `denso.co.ke`. Shop addresses become `<name>.denso.co.ke`.
+
 ## Laptop menus list every screen; Pricing maths, Money and Payments to approve reworked (2026-12-07)
 
 Laptops: the business side menu lists every screen under group headings (the group chips are gone; they stay on the phone's More page), and Recent never takes more than two rows. The console's side list shows all 21 screens, one line each; the five areas with sideways tabs are now phone-only. Console More button is three bars. Pricing maths rebuilt (verdict, one Save, each step up only). Payments to approve has one row of coloured buttons. Money sorts companies behind on paying first, with red/amber edges. Phone-width boxes that sat three across now stack. Changed: `src/app/Sidebar.tsx`, `src/components/shared/SectionNav.tsx` (`compact`), `src/hooks/useMediaQuery.ts` (new), `src/features/PlatformConsoleView.tsx`, `src/features/console/{ConsolePricingMaths,ConsoleMoney,ConsolePaystack,common}.tsx`; docs `documentation/current/02-user-guide.md`, `03-administration-guide.md`, `documentation/public/02-features.md` (PDFs rebuilt). Type-check and `npm test` pass; not yet run in a browser. Uncommitted.

@@ -9,6 +9,7 @@ import { TextInput, Field } from './shared/Input';
 import { useNotificationStore } from '../stores/notificationStore';
 import { toUserMessage } from '../utils/userError';
 import { emailDocument, type EmailDocumentType } from '../services/emailAdmin';
+import { Loader } from '@/src/components/shared/Loader';
 
 const MESSAGE_MAX = 1000;
 const MESSAGE_ROWS = 3;
@@ -59,7 +60,7 @@ export function EmailDocumentSheet({ type, id, title, defaultTo, onClose, onSent
             disabled={busy || !to.includes('@')}
             className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-600 disabled:opacity-50 cursor-pointer"
           >
-            {busy ? <RefreshCw size={15} className="animate-spin" /> : <Mail size={15} />} Send email
+            {busy ? <Loader size="inline" px={15} /> : <Mail size={15} />} Send email
           </button>
         </>
       }

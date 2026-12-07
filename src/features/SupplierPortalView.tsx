@@ -23,6 +23,7 @@ import {
 } from '../services/supplierPortal';
 import { NumberInput } from '../components/shared/Input';
 
+import { Loader } from '@/src/components/shared/Loader';
 type Tab = 'requests' | 'orders' | 'deliveries' | 'stock' | 'prices' | 'statement' | 'details';
 
 const day = (d?: string | null) => (d ? new Date(d).toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
@@ -228,7 +229,7 @@ export default function SupplierPortalView({ themeMode, onToggleTheme }: { theme
         {error && (
           <Card><p className="text-sm text-red-600 dark:text-red-400">{error} <button className="underline cursor-pointer" onClick={() => void load()}>Try again</button></p></Card>
         )}
-        {!data && loading && <Empty>Loading…</Empty>}
+        {!data && loading && <Loader />}
 
         {data && tab === 'requests' && (
           requests.filter((r) => match([r.productName, r.note])).length === 0

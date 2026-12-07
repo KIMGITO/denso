@@ -13,6 +13,7 @@ import { getSupabase } from '../../services/supabaseClient';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { formatMoney } from '../../utils/money';
 import { toUserMessage } from '../../utils/userError';
+import { Loader } from '@/src/components/shared/Loader';
 
 type Channel = 'mpesa' | 'card';
 
@@ -223,7 +224,7 @@ export default function PayPlatformSheet({ tenantId, cycle, onClose }: {
         <p className="text-xs text-app-text-muted">
           Pay by M-Pesa or card. The amount is fixed, and Paystack's processing fee is added on top and shown before you pay. We check each payment and email you a receipt once it is approved.
         </p>
-        {charges === null ? <p className="text-xs text-app-text-muted">Loading...</p> : null}
+        {charges === null ? <Loader /> : null}
         {charges?.map((c) => <ChargeCard key={c.id} charge={c} onChanged={load} />)}
         {charges && charges.length === 0 ? <p className="text-xs text-app-text-muted">Nothing is due. Start a payment for your plan below.</p> : null}
         {payCycle && !hasOpenPlan ? (

@@ -9,6 +9,7 @@ import { appDialog } from './AppDialog';
 import SearchableDropdown from './SearchableDropdown';
 import { toUserMessage } from '../utils/userError';
 import { deleteLogsBefore, fetchLogSizes, LOG_LABELS, LogName } from '../services/logCleanup';
+import { Loader } from '@/src/components/shared/Loader';
 
 const AGES: { id: string; label: string; days: number | null }[] = [
   { id: '30', label: 'Older than 30 days', days: 30 },
@@ -118,7 +119,7 @@ export default function LogCleanupPanel() {
                   aria-label={`Delete ${LOG_LABELS[log].title.toLowerCase()} entries`}
                   className="shrink-0 grid place-items-center size-9 rounded-xl bg-red-500/10 text-red-600 dark:text-red-400 disabled:opacity-40 cursor-pointer"
                 >
-                  {busy === log ? <RefreshCw size={15} className="animate-spin" /> : <Trash2 size={15} />}
+                  {busy === log ? <Loader size="inline" px={15} /> : <Trash2 size={15} />}
                 </button>
               </div>
             </li>

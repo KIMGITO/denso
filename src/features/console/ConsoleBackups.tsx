@@ -9,6 +9,7 @@ import { CheckCircle2, RefreshCw, ShieldAlert } from 'lucide-react';
 import SearchableDropdown from '../../components/SearchableDropdown';
 import { Field, TextInput } from '../../components/shared/Input';
 import { ConfirmButton, Note, btnQuiet, card, useCall, when } from './common';
+import { Loader } from '@/src/components/shared/Loader';
 
 interface LastRun { at: string; status: string; message: string | null }
 interface Overview {
@@ -83,7 +84,7 @@ export default function ConsoleBackups() {
   };
   const cancel = async (id: string) => { if (await call('platform_backup_restore_cancel', { p_id: id }, 'Request cancelled.')) load(); };
 
-  if (!ov) return <p className="text-sm text-app-text-muted">Loading...</p>;
+  if (!ov) return <Loader />;
 
   return (
     <div className="space-y-3 max-w-3xl">

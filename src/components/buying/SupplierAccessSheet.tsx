@@ -10,6 +10,7 @@ import { toUserMessage } from '../../utils/userError';
 import { inviteSupplierUser, loadSupplierAccess, removeSupplierAccess, type SupplierAccess } from '../../services/supplierPortal';
 import { showCode } from '../../services/joinCodes';
 import type { Supplier } from '../../services/operations';
+import { Loader } from '@/src/components/shared/Loader';
 
 const day = (d?: string | null) => (d ? new Date(d).toLocaleDateString('en-KE', { day: 'numeric', month: 'short' }) : '');
 
@@ -58,7 +59,7 @@ export function SupplierAccessSheet({ supplier, businessName, canManage, onClose
   return (
     <FormSheet title={`App access   ${supplier.company || supplier.name}`} subtitle="They see only their own orders and payments." onClose={onClose}>
       {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
-      {!access ? <p className="text-sm text-app-text-muted">Loading…</p> : (
+      {!access ? <Loader /> : (
         <>
           <div className="space-y-1.5">
             <p className="text-xs font-medium text-app-text-muted">Can sign in</p>

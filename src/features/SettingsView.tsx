@@ -52,6 +52,7 @@ import { Switch } from '../components/shared/Switch';
 import AiUsagePanel from '../components/assistant/AiUsagePanel';
 import { hasModule } from '../stores/planStore';
 import { useOverlay } from '../hooks/useOverlay';
+import { Loader } from '@/src/components/shared/Loader';
 
 
 interface SettingsViewProps {
@@ -453,7 +454,7 @@ export default function SettingsView({
                       disabled={savingAi}
                       className="py-2 px-4 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer text-xs font-bold disabled:opacity-50"
                     >
-                      {savingAi ? <RefreshCw size={14} className="animate-spin shrink-0" /> : <Save size={14} className="shrink-0" />}
+                      {savingAi ? <Loader size="inline" px={14} className="shrink-0" /> : <Save size={14} className="shrink-0" />}
                       {savingAi ? 'Saving...' : 'Save'}
                     </button>
                   </div>

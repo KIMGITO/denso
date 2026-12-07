@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { motion } from 'motion/react';
 import { CheckCircle, Database, RefreshCw } from 'lucide-react';
 import { useAppStore } from '../stores/appStore';
+import { Loader } from '@/src/components/shared/Loader';
 
 export function DbConnectScreen({ onConnected }: { onConnected: () => void }) {
   const { showToast } = useAppStore();
@@ -100,7 +101,7 @@ export function DbConnectScreen({ onConnected }: { onConnected: () => void }) {
             className="w-full py-2.5 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-slate-950 font-semibold rounded-xl text-xs cursor-pointer transition flex items-center justify-center gap-1.5"
           >
             {dbConnecting ? (
-              <RefreshCw size={12} className="animate-spin" />
+              <Loader size="inline" px={12} />
             ) : (
               <CheckCircle size={12} />
             )}

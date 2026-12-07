@@ -6,6 +6,7 @@ import { appDialog } from '../../components/AppDialog';
 import { getSupabase } from '../../services/supabaseClient';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { toUserMessage } from '../../utils/userError';
+import { Loader } from '@/src/components/shared/Loader';
 
 export const btn =
   'inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition disabled:opacity-60 cursor-pointer';
@@ -154,7 +155,7 @@ export function StorageUsage({ tenantId, businessId }: { tenantId?: string; busi
     getSupabase().rpc('tenant_storage_usage', { p_tenant_id: tenantId ?? null, p_business_id: businessId ?? null })
       .then(({ data, error }) => setU(error ? 'error' : (data as any)));
   }, [tenantId, businessId]);
-  if (u === null) return <p className="text-xs text-app-text-muted">Loading storage...</p>;
+  if (u === null) return <Loader label="Loading storage…" />;
   if (u === 'error') return <p className="text-xs text-app-text-muted">Storage figure not available yet.</p>;
   const pct = u.quota_bytes ? Math.min(100, (u.used_bytes / u.quota_bytes) * 100) : 0;
   const bar = pct >= 90 ? 'bg-red-500' : pct >= 70 ? 'bg-amber-500' : 'bg-emerald-500';
