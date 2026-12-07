@@ -35,6 +35,12 @@ const PREHEADER_MAX = 140;
 const UNDERLINE_MAX = 60;
 
 function mark(brand: Brand): string {
+  if (brand.logo && brand.identity === "platform") {
+    // The platform logo is the square icon, so the name goes beside it.
+    return `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td width="32" height="32" valign="middle"><img src="${esc(brand.logo)}" alt="" width="32" height="32" style="display:block;width:32px;height:32px;border:0;border-radius:7px;"></td>
+<td style="padding-left:10px;${TEXT}font-size:15px;font-weight:600;color:${PALETTE.ink};">${esc(brand.name)}</td></tr></table>`;
+  }
   if (brand.logo) {
     return `<img src="${esc(brand.logo)}" alt="${esc(brand.name)}" height="36" style="display:block;height:36px;width:auto;max-width:180px;border:0;">`;
   }

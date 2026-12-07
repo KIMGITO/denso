@@ -1,6 +1,6 @@
 # Email system
 
-Last updated 2026-12-01. Migration `20261223001_email_system.sql`. Decisions: `docs/DECISIONS-2026-12-01-email.md`.
+Last updated 2026-12-07. Migration `20261223001_email_system.sql`. Decisions: `docs/DECISIONS-2026-12-01-email.md`.
 
 ## How it works
 
@@ -57,8 +57,11 @@ Last updated 2026-12-01. Migration `20261223001_email_system.sql`. Decisions: `d
 
 ## Branding
 
-- **Platform emails** (account, security, invitations, subscriptions): the platform name and amber
-  accent, the support email from Console > Email > Settings, and no business contacts.
+- **Platform emails** (account, security, invitations, subscriptions): the Denso DS icon beside the
+  platform name, amber accent, the support email from Console > Email > Settings, and no business
+  contacts. The icon is `public/email-logo.png` (made by `scripts/denso-icon/generate.py`), loaded from
+  the web app's https address (`appUrl`, else `WEB_APP_URL`); `logoUrl` in the platform settings
+  overrides it. With no https app address the lettered tile is shown (`shared/email/render.ts`).
 - **Business emails**: the business logo (switchable), name, colour (darkened until it passes 4.5:1
   contrast on white), contacts, reply-to and footer line. "Sent with Denso" appears in the footer
   when the plan shows it.
