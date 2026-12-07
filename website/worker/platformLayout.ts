@@ -75,7 +75,7 @@ export function platformHead(site: PlatformSite | null, siteUrl: string, name: s
     site?.googleVerification && `<meta name="google-site-verification" content="${escapeHtml(site.googleVerification)}">`,
     site?.bingVerification && `<meta name="msvalidate.01" content="${escapeHtml(site.bingVerification)}">`,
     `<meta property="og:site_name" content="${escapeHtml(name)}">`,
-    ldJson({ '@context': 'https://schema.org', '@type': 'Organization', name, url: `${siteUrl}/`, logo: `${siteUrl}/logo.png` }),
+    ldJson({ '@context': 'https://schema.org', '@type': 'Organization', name, url: `${siteUrl}/`, logo: `${siteUrl}/favicon.png` }),
     ldJson({ '@context': 'https://schema.org', '@type': 'WebSite', name, url: `${siteUrl}/` }),
     ldJson({
       '@context': 'https://schema.org', '@type': 'SoftwareApplication', name, description,
@@ -162,6 +162,13 @@ ${o.noindex ? '<meta name="robots" content="noindex">\n' : ''}<meta property="og
 <meta property="og:description" content="${escapeHtml(o.description)}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${escapeHtml(canonical)}">
+<meta property="og:image" content="${escapeHtml(`${o.siteUrl}/og-image.png`)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${escapeHtml(name)} logo">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="512x512" href="${escapeHtml(`${o.siteUrl}/favicon.png`)}">
+<link rel="apple-touch-icon" href="${escapeHtml(`${o.siteUrl}/logo.png`)}">
 ${platformHead(o.site, o.siteUrl, name, o.description)}
 ${o.extraHead ?? ''}
 <style>${PLATFORM_CSS}</style>

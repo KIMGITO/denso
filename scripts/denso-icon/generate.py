@@ -20,8 +20,12 @@ around the S so the two read as layered.
   android: ic_stat_denso.xml (status bar), ic_denso_large.xml (large icon, alarm screen),
            launcher mipmaps (adaptive + legacy + round), splash screens
   src-tauri/icons via `npx tauri icon`
+  assets/brand/                     the brand kit for people: every logo (icon, round, square, mark,
+                                    one-colour, stacked and side-by-side lockups) as SVG and PNG in
+                                    common sizes, favicon.ico, social cards. See assets/brand/README.md.
 
 Run from the repo root:  python3 scripts/denso-icon/generate.py
+Only the brand kit:      python3 scripts/denso-icon/generate.py --assets
 Needs inkscape 1.x (SVG -> PNG, path cuts, text to shapes), ImageMagick `convert`, and the Inter
 font installed (the word "Denso" and the maths symbols are turned into shapes, so the pictures
 never depend on a font at run time).
@@ -313,6 +317,151 @@ def svg_animated(sh, width=300, s_colour=INK):
             + "\n".join([mark, outline, word] + dashes) + "\n</svg>\n")
 
 
+# ---------------------------------------------------------------- static lockups (brand kit)
+def svg_lockup_stacked(sh, width=660, s_colour=INK):
+    """The splash's last frame, still: the mark on top, '_ Denso _' in amber under it."""
+    mark = f'<g transform="translate(60 4)">{mark_paths(sh, s_colour)}</g>'
+    wx, wy, ww, wh = sh.word_box
+    k = 26 / wh
+    word_w = ww * k
+    left, top = 110 - word_w / 2, 102
+    base_y = top + wh * k
+    w_tf = f"translate({f(left - wx * k)} {f(top - wy * k)}) scale({f(k)})"
+    word_grad = grad("wordAmber", x2=f(left + word_w), y2=f(base_y), units="userSpaceOnUse").replace(
+        'x1="0" y1="0"', f'x1="{f(left)}" y1="{f(top)}"')
+    word = f'<path d="{sh.word}" transform="{w_tf}" fill="url(#wordAmber)"/>'
+    dash_w, dash_h, gap = 14, 3.2, 6
+    dashes = "".join(f'<rect x="{f(x)}" y="{f(base_y - dash_h)}" width="{dash_w}" height="{dash_h}" fill="{AMBER}"/>'
+                     for x in (left - gap - dash_w, left + word_w + gap))
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {SPLASH_W} {SPLASH_H}" width="{width}" '
+            f'height="{round(width * SPLASH_H / SPLASH_W)}">\n{HEADER}\n<title>Denso</title>\n'
+            f'<defs>{grad()}{word_grad}</defs>\n{mark}\n{word}\n{dashes}\n</svg>\n')
+
+
+def svg_lockup_horizontal(sh, width=1200, s_colour=INK):
+    """The mark with 'Denso' beside it. The word takes the S's colour (black on light, white on dark)."""
+    pad = 4
+    mx0, my0 = 50 - sh.mark_w / 2, 50 - sh.mark_h / 2
+    wx, wy, ww, wh = sh.word_box
+    k = 0.56 * sh.mark_h / wh                      # cap height a little over half the mark
+    left = mx0 + sh.mark_w + 0.2 * sh.mark_h
+    top = 50 - wh * k / 2
+    w_tf = f"translate({f(left - wx * k)} {f(top - wy * k)}) scale({f(k)})"
+    vx, vy = mx0 - pad, my0 - pad
+    vw, vh = left + ww * k + pad - vx, sh.mark_h + 2 * pad
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{f(vx)} {f(vy)} {f(vw)} {f(vh)}" width="{width}" '
+            f'height="{round(width * vh / vw)}">\n{HEADER}\n<title>Denso</title>\n<defs>{grad()}</defs>\n'
+            f'{mark_paths(sh, s_colour)}\n<path d="{sh.word}" transform="{w_tf}" fill="{s_colour}"/>\n</svg>\n')
+
+
+def png_w(svg_text, out, width, tmp, background=None):
+    """Like png() but keeps the picture's own shape: only the width is given."""
+    src = os.path.join(tmp, "in.svg")
+    with open(src, "w") as fh:
+        fh.write(svg_text)
+    cmd = ["inkscape", src, "--export-type=png", f"--export-filename={out}", f"--export-width={width}"]
+    if background:
+        cmd += [f"--export-background={background}", "--export-background-opacity=1"]
+    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+ASSETS = os.path.join(ROOT, "assets", "brand")
+ICON_SIZES = (16, 32, 48, 64, 128, 180, 192, 256, 512, 1024)
+MARK_SIZES = (64, 128, 256, 512, 1024)
+MONO_SIZES = (24, 48, 96, 192, 512)
+LOCKUP_WIDTHS = (400, 800, 1600)
+
+
+def brand_assets(sh, tmp):
+    """Every logo in every common size under assets/brand, for people (print, social, stores, slides).
+    Names ending -dark have a white S/word and are meant for dark backgrounds; the -on-white/-on-dark
+    PNGs carry a solid background so they never vanish in a viewer."""
+    svg_dir, png_dir = os.path.join(ASSETS, "svg"), os.path.join(ASSETS, "png")
+    shutil.rmtree(ASSETS, ignore_errors=True)
+    for sub in ("icon", "icon-round", "icon-square", "mark", "mono", "lockup", "social"):
+        os.makedirs(os.path.join(png_dir, sub), exist_ok=True)
+    os.makedirs(svg_dir, exist_ok=True)
+
+    svgs = {
+        "denso-icon": svg_icon(sh, 512),
+        "denso-icon-round": svg_icon(sh, 512, "circle"),
+        "denso-icon-square": svg_icon(sh, 512, "square"),
+        "denso-mark": svg_mark(sh),
+        "denso-mark-dark": svg_mark(sh, s_colour=WHITE),
+        "denso-mono-black": svg_notification(sh, 512, INK),
+        "denso-mono-white": svg_notification(sh, 512, WHITE),
+        "denso-lockup-stacked": svg_lockup_stacked(sh),
+        "denso-lockup-stacked-dark": svg_lockup_stacked(sh, s_colour=WHITE),
+        "denso-lockup-horizontal": svg_lockup_horizontal(sh),
+        "denso-lockup-horizontal-dark": svg_lockup_horizontal(sh, s_colour=WHITE),
+    }
+    for name, text in svgs.items():
+        with open(os.path.join(svg_dir, f"{name}.svg"), "w") as fh:
+            fh.write(text)
+
+    for sub, key in (("icon", "denso-icon"), ("icon-round", "denso-icon-round"), ("icon-square", "denso-icon-square")):
+        for s in ICON_SIZES:
+            png(svgs[key], os.path.join(png_dir, sub, f"{key}-{s}.png"), s, tmp)
+    for s in MARK_SIZES:
+        png(svgs["denso-mark"], os.path.join(png_dir, "mark", f"denso-mark-{s}.png"), s, tmp)
+        png(svgs["denso-mark-dark"], os.path.join(png_dir, "mark", f"denso-mark-dark-{s}.png"), s, tmp)
+        png(svgs["denso-mark"], os.path.join(png_dir, "mark", f"denso-mark-on-white-{s}.png"), s, tmp, WHITE)
+        png(svgs["denso-mark-dark"], os.path.join(png_dir, "mark", f"denso-mark-on-dark-{s}.png"), s, tmp, TILE)
+    for s in MONO_SIZES:
+        png(svgs["denso-mono-black"], os.path.join(png_dir, "mono", f"denso-mono-black-{s}.png"), s, tmp)
+        png(svgs["denso-mono-white"], os.path.join(png_dir, "mono", f"denso-mono-white-{s}.png"), s, tmp)
+    for kind in ("stacked", "horizontal"):
+        for w in LOCKUP_WIDTHS:
+            base = f"denso-lockup-{kind}"
+            png_w(svgs[base], os.path.join(png_dir, "lockup", f"{base}-{w}.png"), w, tmp)
+            png_w(svgs[base + "-dark"], os.path.join(png_dir, "lockup", f"{base}-dark-{w}.png"), w, tmp)
+            png_w(svgs[base], os.path.join(png_dir, "lockup", f"{base}-on-white-{w}.png"), w, tmp, WHITE)
+            png_w(svgs[base + "-dark"], os.path.join(png_dir, "lockup", f"{base}-on-dark-{w}.png"), w, tmp, TILE)
+
+    # Favicon .ico (16/32/48 inside one file) and social cards (lockup centred on a solid ground).
+    ico_parts = [os.path.join(png_dir, "icon", f"denso-icon-{s}.png") for s in (16, 32, 48)]
+    subprocess.run(["convert", *ico_parts, os.path.join(ASSETS, "favicon.ico")], check=True)
+    lock = os.path.join(png_dir, "lockup", "denso-lockup-stacked-800.png")
+    lock_dark = os.path.join(png_dir, "lockup", "denso-lockup-stacked-dark-800.png")
+    for name, w, h, src, bg in (("og-image-1200x630", 1200, 630, lock, WHITE),
+                                ("og-image-dark-1200x630", 1200, 630, lock_dark, TILE),
+                                ("social-square-1080", 1080, 1080, lock, WHITE),
+                                ("social-square-dark-1080", 1080, 1080, lock_dark, TILE)):
+        side = round(min(w, h) * 0.62)
+        subprocess.run(["convert", "-size", f"{w}x{h}", f"xc:{bg}", "(", src, "-resize", f"{side * 2}x{side}", ")",
+                        "-gravity", "center", "-composite", os.path.join(png_dir, "social", f"{name}.png")], check=True)
+
+    sizes = lambda xs: ", ".join(str(x) for x in xs)
+    with open(os.path.join(ASSETS, "README.md"), "w") as fh:
+        fh.write(f"""# Denso brand kit
+
+Generated by `python3 scripts/denso-icon/generate.py --assets`. Do not edit these files by hand:
+change the script and run it again (it replaces this whole folder).
+
+Colours: amber gradient {AMBER_HI} -> {AMBER} -> {AMBER_LO}; ink {INK}; icon tile {TILE}.
+
+| What | SVG (any size) | PNG sizes (px) |
+|---|---|---|
+| App icon, rounded tile | `svg/denso-icon.svg` | `png/icon/`: {sizes(ICON_SIZES)} |
+| App icon, round | `svg/denso-icon-round.svg` | `png/icon-round/`: {sizes(ICON_SIZES)} |
+| App icon, square (full bleed, for stores that round it themselves) | `svg/denso-icon-square.svg` | `png/icon-square/`: {sizes(ICON_SIZES)} |
+| Mark alone, black S (light backgrounds) | `svg/denso-mark.svg` | `png/mark/denso-mark-*`: {sizes(MARK_SIZES)} |
+| Mark alone, white S (dark backgrounds) | `svg/denso-mark-dark.svg` | `png/mark/denso-mark-dark-*` |
+| Mark on a solid ground | | `png/mark/denso-mark-on-white-*`, `denso-mark-on-dark-*` |
+| One colour (stamps, embossing, notifications) | `svg/denso-mono-black.svg`, `svg/denso-mono-white.svg` | `png/mono/`: {sizes(MONO_SIZES)} |
+| Stacked logo: mark over `_ Denso _` | `svg/denso-lockup-stacked.svg` (`-dark` for dark backgrounds) | `png/lockup/` widths {sizes(LOCKUP_WIDTHS)}, also `-on-white` / `-on-dark` |
+| Side-by-side logo: mark + Denso | `svg/denso-lockup-horizontal.svg` (`-dark` for dark backgrounds) | `png/lockup/` widths {sizes(LOCKUP_WIDTHS)}, also `-on-white` / `-on-dark` |
+| Browser favicon (16, 32, 48 in one file) | | `favicon.ico` |
+| Link preview and social posts | | `png/social/`: og-image 1200x630, square 1080 (light and dark) |
+
+Files ending `-dark` have a white S and word and are see-through: on a white page they look
+empty. Use the `-on-dark` PNG when you need the background included.
+
+The app's own copies (public/, website/public/, android/, src-tauri/icons/) come from the same
+script without `--assets`.
+""")
+
+
 # ---------------------------------------------------------------- Android vector drawables
 def vector(groups, comment, size=24, viewport=24):
     body = []
@@ -373,6 +522,15 @@ def splash(mark_png, out, w, h, bg):
 
 
 def main():
+    import sys
+    if "--assets" in sys.argv:          # only the brand kit in assets/brand, nothing the app ships
+        tmp = tempfile.mkdtemp()
+        try:
+            brand_assets(Shapes(tmp), tmp)
+        finally:
+            shutil.rmtree(tmp)
+        return
+
     def write(path, text):
         with open(path, "w") as fh:
             fh.write(text)
@@ -401,6 +559,10 @@ def main():
         if os.path.isdir(WEB_PUB):
             for name in ("favicon.png", "logo.png", "email-logo.png", "denso-loader.svg"):
                 shutil.copy(os.path.join(PUB, name), os.path.join(WEB_PUB, name))
+            # Link preview picture for the platform pages (og:image in website/worker/platformLayout.ts).
+            og = os.path.join(ASSETS, "png", "social", "og-image-1200x630.png")
+            if os.path.exists(og):
+                shutil.copy(og, os.path.join(WEB_PUB, "og-image.png"))
 
         # Android launcher: adaptive (background + foreground) and legacy square/round.
         dens = {"ldpi": 0.75, "mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
@@ -428,6 +590,8 @@ def main():
                                            capture_output=True, text=True).stdout.split())
             is_night = "night" in folder
             splash(night if is_night else day, p, w, h, NIGHT if is_night else WHITE)
+
+        brand_assets(sh, tmp)
     finally:
         shutil.rmtree(tmp)
 
