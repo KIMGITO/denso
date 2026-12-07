@@ -40,8 +40,8 @@ eq "a switched-off estimate is hidden" "$(as joe "select count(*) from provider_
 has "an owner can't change prices" "$(as owner "select platform_update_plan_prices('pro', 1, 1, null, 0)")" "Only the platform admin"
 as admin "select platform_update_plan_prices('pro', 6000, 60000, null, 2500)" >/dev/null
 eq "the admin sets a set-up fee" "$(as joe "select setup_fee from plans where code='pro'")" "2500.00"
-as admin "select platform_update_addon_prices('ai', 2000, 20000)" >/dev/null
-eq "the admin prices an add-on" "$(as joe "select addon_monthly_price from plan_modules where key='ai'")" "2000.00"
+as admin "select platform_set_addon_pct('ai', 20)" >/dev/null
+eq "the admin prices an add-on by percentage (20% of Pro Plus)" "$(as joe "select addon_monthly_price from plan_modules where key='ai'")" "2400.00"
 as admin "select platform_update_settings('{\"vat_percent\":16,\"payment_instructions\":\"Pay to till 123456\"}')" >/dev/null
 eq "plan page settings for anyone signed in" "$(as joe "select get_plan_page_settings()->>'vat_percent'")" "16.00"
 has "terms must be a https link" "$(as admin "select platform_update_settings('{\"terms_url\":\"javascript:alert(1)\"}')")" "violates check"
@@ -116,7 +116,7 @@ has "an empty business name is refused" "$(as joe "select request_business_signu
 echo "--- plan changes"
 has "only the company owner asks" "$(as mgr "select request_plan_change('$B1', 'pro', 'annual')")" "Only the owner"
 has "no trial by request" "$(as owner "select request_plan_change('$B1', 'trial', 'monthly')")" "Choose one of the plans"
-has "add-ons only on Pro" "$(as owner "select request_plan_change('$B1', 'starter', 'monthly', '{ai}')")" "only be added to the Pro"
+has "an unknown add-on is refused (any paid plan may ask for a real one)" "$(as owner "select request_plan_change('$B1', 'starter', 'monthly', '{nope}')")" "Add-ons can only be added"
 PC=$(as owner "select request_plan_change('$B1', 'pro', 'annual', '{ai}', 'MPESA1')")
 eq "the owner sees the request" "$(as owner "select my_plan_request('$B1')->>'status'")" "pending"
 eq "it is not a new-company request" "$(as owner "select my_signup_state()->'request'")" "null"
