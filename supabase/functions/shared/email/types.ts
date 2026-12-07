@@ -34,6 +34,8 @@ export interface Platform {
   footerNote?: string;
   supportEmail?: string;
   appUrl?: string;
+  /** An https logo for platform emails; unset = the web app's /email-logo.png. */
+  logoUrl?: string;
   termsUrl?: string;
   /** The domain Resend receives mail for; unset = receiving is off. */
   inboundDomain?: string;

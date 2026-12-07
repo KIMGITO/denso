@@ -15,6 +15,8 @@ around the S so the two read as layered.
                                     (black S, light backgrounds); denso-loader-dark.svg (white S)
   public/denso-notification.svg     white silhouette for notifications (24x24, one colour)
   public/icon.png, favicon.png, logo.png, denso-badge.png; website/public favicon, logo and loader
+  public/email-logo.png             the app icon at 144 px for platform emails (shown 36 px high;
+                                    email clients need a PNG on https, not SVG or data:)
   android: ic_stat_denso.xml (status bar), ic_denso_large.xml (large icon, alarm screen),
            launcher mipmaps (adaptive + legacy + round), splash screens
   src-tauri/icons via `npx tauri icon`
@@ -393,10 +395,11 @@ def main():
         shutil.copy(master, os.path.join(PUB, "icon.png"))
         png(svg_icon(sh, 512), os.path.join(PUB, "favicon.png"), 512, tmp)
         png(svg_icon(sh, 128), os.path.join(PUB, "logo.png"), 128, tmp)
+        png(svg_icon(sh, 144), os.path.join(PUB, "email-logo.png"), 144, tmp)
         # Web notification badge: Chrome uses only the alpha, so the white silhouette.
         png(svg_notification(sh, 96), os.path.join(PUB, "denso-badge.png"), 96, tmp)
         if os.path.isdir(WEB_PUB):
-            for name in ("favicon.png", "logo.png", "denso-loader.svg"):
+            for name in ("favicon.png", "logo.png", "email-logo.png", "denso-loader.svg"):
                 shutil.copy(os.path.join(PUB, name), os.path.join(WEB_PUB, name))
 
         # Android launcher: adaptive (background + foreground) and legacy square/round.

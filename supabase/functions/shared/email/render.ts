@@ -62,6 +62,14 @@ const SPACES_ALL = /\s+/g;
 const PARAGRAPH_BREAK = /\n\s*\n/;
 const FALLBACK_NAME = "there";
 
+/** The platform's logo: its own https logo if set, else the DS icon the web app serves
+ *  (public/email-logo.png, made by scripts/denso-icon/generate.py). None without an https app. */
+function platformLogo(platform: Platform, links: Links): string | undefined {
+  if (platform.logoUrl?.startsWith("https://")) return platform.logoUrl;
+  const app = (links.app || platform.appUrl || Deno.env.get("WEB_APP_URL"))?.replace(/\/+$/, "");
+  return app?.startsWith("https://") ? `${app}/email-logo.png` : undefined;
+}
+
 function brandFor(input: RenderInput, shop: Shop, platform: Platform): Brand {
   const platformName = str(platform.name) || DEFAULT_PLATFORM;
   if (input.identity === "platform") {
@@ -69,6 +77,7 @@ function brandFor(input: RenderInput, shop: Shop, platform: Platform): Brand {
       identity: "platform",
       name: platformName,
       accent: accentFor(null),
+      logo: platformLogo(platform, input.links),
       contacts: [],
       footerNote: platform.footerNote,
       supportEmail: platform.supportEmail,

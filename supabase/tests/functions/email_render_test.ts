@@ -88,6 +88,10 @@ Deno.test("platform emails carry the platform, business emails the business", ()
   const code = renderEmail(input("password_changed", { platform: { name: "Denso" } }));
   assertEquals(code.fromName, "Denso");
   assert(!code.html.includes("Powered by"));
+  // The DS logo from the web app, unless the platform set its own; never on a business email.
+  assertStringIncludes(code.html, 'src="https://app.example/email-logo.png"');
+  const own = renderEmail(input("password_changed", { platform: { name: "Denso", logoUrl: "https://cdn.example/l.png" } }));
+  assertStringIncludes(own.html, 'src="https://cdn.example/l.png"');
   const receipt = renderEmail(input("sale_receipt", { platform: { name: "Denso" } }));
   assertEquals(receipt.fromName, "Example Dairy");
   assertStringIncludes(receipt.html, "Powered by Denso");
