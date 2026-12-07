@@ -79,10 +79,10 @@ export function isBreach(rows: PairCheck[]): boolean {
 }
 
 /** Modules a company on this plan can still buy: priced, and not already in the plan. Trial buys none. */
-export function addableModules<M extends { key: string; addon_monthly_price: number | null }>(
+export function addableModules<M extends { key: string; addon_monthly_price?: number | null }>(
   plan: { kind: string; modules: string[] },
   modules: M[],
 ): M[] {
   if (plan.kind !== 'subscription') return [];
-  return modules.filter((m) => m.addon_monthly_price !== null && !plan.modules.includes(m.key));
+  return modules.filter((m) => (m.addon_monthly_price ?? null) !== null && !plan.modules.includes(m.key));
 }

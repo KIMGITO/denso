@@ -17,8 +17,15 @@ import { Segmented } from '../shared/Choice';
 import { Field, NumberInput, TextInput } from '../shared/Input';
 import { estimateMonthly, type CostEstimate } from '../../utils/planCosts';
 import { useOverlay } from '../../hooks/useOverlay';
+import { addableModules } from '../../utils/addonPricing';
 
 type Cycle = 'monthly' | 'annual';
+
+/** The button on a plan card: the plan you are on lets you change add-ons (paid plans) or just shows it. */
+function planButtonLabel(current: boolean, plan: Pick<PlanRow, 'kind' | 'name'>): string {
+  if (!current) return `Choose ${plan.name}`;
+  return plan.kind === 'subscription' ? 'Change add-ons' : 'Current plan';
+}
 
 interface PageSettings {
   vat_percent: number;
@@ -200,18 +207,18 @@ export default function PlanChooser(props: PlanChooserProps) {
                 {p.modules.length === 0 && (
                   <li className="flex gap-1.5"><Check size={12} className="text-emerald-500 mt-0.5 shrink-0" aria-hidden />Selling, stock, customers, money, staff and KRA eTIMS</li>
                 )}
-                {p.addons_allowed && (
-                  <li className="text-app-text-muted">You can add single Pro Plus modules.</li>
+                {p.kind === 'subscription' && (
+                  <li className="text-app-text-muted">You can add single modules on top.</li>
                 )}
               </ul>
               <div className="mt-auto pt-2 flex flex-col gap-1.5">
                 <button
                   type="button"
-                  disabled={current && !p.addons_allowed}
+                  disabled={current && p.kind !== 'subscription'}
                   onClick={() => setChosen(p.code)}
                   className="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:bg-app-bg disabled:text-app-text-muted text-slate-950 text-xs font-semibold"
                 >
-                  {current ? (p.addons_allowed ? 'Change add-ons' : 'Current plan') : `Choose ${p.name}`}
+                  {planButtonLabel(current, p)}
                 </button>
                 {mode === 'new' && props.isPlatformAdmin && props.onAdminCreate && (
                   <button
@@ -287,7 +294,7 @@ function PlanSummary({
   const perpetual = plan.kind === 'perpetual';
   const billing = perpetual ? 'one_time' : cycle;
   const [addons, setAddons] = useState<string[]>(() =>
-    plan.code === currentPlanCode && plan.addons_allowed ? [...(currentAddons ?? [])] : [],
+    plan.code === currentPlanCode && plan.kind === 'subscription' ? [...(currentAddons ?? [])] : [],
   );
   const [mpesa, setMpesa] = useState<number | null>(100000);
   const [card, setCard] = useState<number | null>(0);
@@ -300,7 +307,7 @@ function PlanSummary({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const addable = plan.addons_allowed ? modules.filter((m) => m.addable && !plan.modules.includes(m.key)) : [];
+  const addable = addableModules(plan, modules);
   const vat = num(settings?.vat_percent);
   const planPrice = perpetual ? null : priceOf(plan, cycle);
   const addonLines = addable

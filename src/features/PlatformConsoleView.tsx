@@ -508,7 +508,7 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
                   <span className="font-semibold tabular-nums">
                     {listPrice == null ? 'none (ask us)' : `${formatMoney(num(listPrice))} ${effCycle === 'annual' ? 'a year' : effCycle === 'one_time' ? 'once' : 'a month'}`}
                   </span>
-                  {chosen?.addons_allowed && addons.length > 0 && <span className="text-app-text-muted"> plus add-ons</span>}
+                  {chosen?.kind === 'subscription' && addons.length > 0 && <span className="text-app-text-muted"> plus add-ons</span>}
                 </p>
                 {!needsAgreed && (
                   <Switch checked={useAgreed} onChange={setUseAgreed} label="Agreed a different price"
@@ -565,7 +565,7 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
 
           {tab === 'limits' && d.plan?.own_ai_key && <CompanyAi tenantId={row.tenant_id} />}
 
-          {tab === 'limits' && chosen?.addons_allowed && d.subscription.plan_code === plan && (
+          {tab === 'limits' && chosen?.kind === 'subscription' && d.subscription.plan_code === plan && (
             <section className={`${card} space-y-2`}>
               <h4 className="font-semibold">Add-ons</h4>
               {addable.map((m) => (
