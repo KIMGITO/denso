@@ -2061,7 +2061,7 @@ runCompanyCartTests(runTest);
     const home = await get("https://shops.test/plans");
     const plansHtml = await home.text();
     const homeHtml = await (await get("https://shops.test/")).text();
-    eq(homeHtml.includes("Start free trial") && homeHtml.includes('"@type":"FAQPage"'), true, "the platform's own address is the trial-led home page");
+    eq(homeHtml.includes("Try it free for") && homeHtml.includes('"@type":"FAQPage"'), true, "the platform's own address is the trial-led home page");
     eq((await get("https://shops.test/pricing")).headers.get("Location"), "https://shops.test/plans", "/pricing goes to /plans");
     eq(home.status, 200, "plans page on the platform domain");
     eq(plansHtml.includes("KSh 6,000.00"), true, "monthly price with 2 places");

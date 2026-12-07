@@ -1,6 +1,5 @@
-// The shared frame of the platform's public pages (denso.co.ke): header with the free-trial
-// button, footer with the legal links, one stylesheet (light and dark), and the platform's head
-// extras. Server-built HTML, no scripts. Every page leads to the free trial; when the trial is
+// The shared frame of the platform's public pages (denso.co.ke): header with the trial button,
+// footer with the legal links, one stylesheet (light and dark), and the platform's head extras. Server-built HTML, no scripts. Every page leads to the free trial; when the trial is
 // off the button says "Choose a plan" and goes to /plans (spec 2026-12-05).
 import { escapeHtml } from '../src/render';
 
@@ -101,28 +100,49 @@ export function platformKeyFile(site: PlatformSite | null, pathname: string): st
   return site?.indexnowKey && pathname === `/${site.indexnowKey}.txt` ? site.indexnowKey : null;
 }
 
-export const trialLabel = (plans: PublicPlans | null): string => (plans?.trial_enabled && trialHref(plans) !== '/plans' ? 'Start free trial' : 'Choose a plan');
+/** The main button's words, the same everywhere: the trial and its length, or "Choose a plan". */
+export const trialLabel = (plans: PublicPlans | null): string =>
+  plans?.trial_enabled && trialHref(plans) !== '/plans' ? `Try it free for ${plans.trial_days} days` : 'Choose a plan';
 
-export const PLATFORM_CSS = `:root{--bg:#fffdf9;--card:#fff;--text:#1f2937;--muted:#6b7280;--line:#e5e7eb;--accent:#f59e0b;--accent-text:#0f172a;--link:#b45309;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#0f172a;--card:#111c33;--text:#e5e7eb;--muted:#9ca3af;--line:#233150;--link:#fbbf24;color-scheme:dark}}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-a{color:var(--link)}.wrap{max-width:72rem;margin:0 auto;padding:0 16px}
-.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.top .wrap{display:flex;align-items:center;gap:16px;min-height:60px;flex-wrap:wrap;padding-block:8px}
-.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:1.15rem;color:var(--text);text-decoration:none}.brand img{width:30px;height:30px;border-radius:8px}
-.top nav{display:flex;gap:4px;margin-left:auto;align-items:center;flex-wrap:wrap}.top nav a{padding:6px 12px;border-radius:9px;color:var(--text);text-decoration:none;font-size:14px;font-weight:600}
-.top nav a:hover{background:var(--card)}
-.btn{display:inline-block;text-align:center;background:var(--accent);color:var(--accent-text)!important;font-weight:700;padding:11px 20px;border-radius:12px;text-decoration:none}
-.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)!important}.btn.small-btn{padding:7px 14px;font-size:14px}
-.btn:focus-visible,a:focus-visible{outline:2px solid var(--text);outline-offset:2px}
-main{padding-block:32px 56px}h1{font-size:clamp(1.8rem,5vw,2.8rem);line-height:1.15;margin:0 0 12px}h2{font-size:clamp(1.3rem,3vw,1.7rem);margin:40px 0 12px}
-.lead{color:var(--muted);font-size:1.1rem;max-width:44rem}.center{text-align:center}.center .lead{margin-inline:auto}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
-.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));margin-top:20px}
-.small{font-size:13px;color:var(--muted)}
-footer.foot{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:14px}
-footer.foot .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between}footer.foot nav{display:flex;gap:16px;flex-wrap:wrap}footer.foot a{color:inherit}
-@media (max-width:560px){.top nav{margin-left:0;width:100%}}`;
+/** The cheapest public subscription plan that includes a module, by name, or null when none does. */
+export function planWith(plans: PublicPlans | null, module: string): string | null {
+  const subs = (plans?.plans ?? []).filter((p) => p.kind === 'subscription' && p.modules.includes(module));
+  subs.sort((a, b) => Number(a.monthly_price ?? Infinity) - Number(b.monthly_price ?? Infinity));
+  return subs[0]?.name ?? null;
+}
+
+/** One typeface (Schibsted Grotesk) for everything; the system font stands in until it loads. */
+export const PLATFORM_FONTS = `<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">`;
+
+// No cards and no boxes: sections are set apart by space and by bands of colour. Amber is the
+// brand (assets/brand: #FFA41B, ink #141414); it fills the top band and the main button only.
+export const PLATFORM_CSS = `:root{--bg:#ffffff;--band:#ffb020;--band-text:#141414;--soft:#f3f2ef;--text:#141414;--muted:#55534e;--accent:#141414;--accent-text:#ffffff;--link:#9a4a00;--line:#e4e2dd;--card:#f3f2ef;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#141414;--band:#ffa41b;--soft:#1f1e1c;--text:#eeece7;--muted:#a9a59c;--accent:#ffa41b;--accent-text:#141414;--link:#ffb84d;--line:#2c2b28;--card:#1f1e1c;color-scheme:dark}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-underline-offset:3px}.wrap{max-width:70rem;margin:0 auto;padding-inline:20px}
+.top{background:var(--bg)}.top.on-band{background:var(--band);color:var(--band-text)}
+.top .wrap{display:flex;align-items:center;gap:8px 24px;min-height:68px;flex-wrap:wrap;padding-block:10px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.2rem;letter-spacing:-.01em;color:inherit;text-decoration:none}.brand img{width:30px;height:30px;border-radius:8px}
+.top nav{display:flex;gap:6px 22px;margin-left:auto;align-items:center;flex-wrap:wrap}.top nav a{color:inherit;text-decoration:none;font-size:15px;font-weight:500}
+.top nav a:hover{text-decoration:underline}
+.btn{display:inline-block;text-align:center;background:var(--accent);color:var(--accent-text)!important;font-weight:700;padding:13px 22px;border-radius:6px;text-decoration:none!important;font-size:16px}
+.btn:hover{filter:brightness(1.15)}.top nav .btn{padding:9px 16px;font-size:15px}
+.on-band .btn,.band .btn{background:#141414;color:#fff!important}
+.btn:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--link);outline-offset:3px}
+main{padding-block:40px 72px}main.flush{padding-top:0}
+h1{font-size:clamp(2.2rem,5.6vw,3.9rem);line-height:1.04;letter-spacing:-.025em;font-weight:800;margin:0 0 18px;text-wrap:balance}
+h2{font-size:clamp(1.5rem,3.2vw,2.1rem);line-height:1.15;letter-spacing:-.015em;font-weight:800;margin:0 0 14px;text-wrap:balance}
+h3{font-size:1.1rem;line-height:1.3;margin:0 0 4px;font-weight:700}
+.lead{font-size:1.15rem;max-width:36rem;color:var(--muted)}.measure{max-width:40rem}
+.small{font-size:14px;color:var(--muted)}
+.sect{padding-block:56px 0}
+footer.foot{background:var(--soft);padding:40px 0 48px;color:var(--muted);font-size:15px}
+footer.foot .wrap{display:flex;flex-wrap:wrap;gap:16px 32px;justify-content:space-between}footer.foot nav{display:flex;gap:8px 22px;flex-wrap:wrap}footer.foot a{color:inherit}footer.foot b{color:var(--text)}
+@media (max-width:560px){.top nav{margin-left:0;width:100%}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}`;
 
 export interface PlatformPageOptions {
   title: string;
@@ -138,6 +158,8 @@ export interface PlatformPageOptions {
   extraHead?: string;
   /** noindex pages (a directory that is switched off). */
   noindex?: boolean;
+  /** The header sits on the amber band (the home page, whose hero is that band). */
+  onBand?: boolean;
   /** Put in front of every link, so the page works on any address (legal pages shown on shop addresses). Default: none. */
   linkBase?: string;
 }
@@ -170,18 +192,19 @@ ${o.noindex ? '<meta name="robots" content="noindex">\n' : ''}<meta property="og
 <link rel="icon" type="image/png" sizes="512x512" href="${escapeHtml(`${o.siteUrl}/favicon.png`)}">
 <link rel="apple-touch-icon" href="${escapeHtml(`${o.siteUrl}/logo.png`)}">
 ${platformHead(o.site, o.siteUrl, name, o.description)}
+${PLATFORM_FONTS}
 ${o.extraHead ?? ''}
 <style>${PLATFORM_CSS}</style>
 </head>
 <body>
-<header class="top"><div class="wrap">
+<header class="top${o.onBand ? ' on-band' : ''}"><div class="wrap">
   <a class="brand" href="${escapeHtml(at('/'))}"><img src="${escapeHtml(at('/logo.png'))}" alt="" width="30" height="30">${escapeHtml(name)}</a>
   <nav aria-label="Main">
     ${link('/plans', 'Plans')}${o.site?.directory ? link('/shops', 'Shops') : ''}${signIn ? `<a href="${escapeHtml(signIn)}">Sign in</a>` : ''}
     <a class="btn small-btn" href="${escapeHtml(at(trialHref(o.plans)))}">${trialLabel(o.plans)}</a>
   </nav>
 </div></header>
-<main class="wrap">
+<main class="wrap${o.onBand ? ' flush' : ''}">
 ${o.body}
 </main>
 <footer class="foot"><div class="wrap">

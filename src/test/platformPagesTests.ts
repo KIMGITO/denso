@@ -32,7 +32,7 @@ export function runPlatformPagesTests(runTest: Run) {
   runTest("Platform layout: trial button, escaping, canonical", () => {
     const html = platformPage({ title: "T", description: "D", path: "/plans", siteUrl: "https://denso.test", site: SITE, plans: PLANS, body: "<p>x</p>" });
     ok(html.includes('<link rel="canonical" href="https://denso.test/plans">'), "canonical is the page's own address");
-    ok(html.includes("Start free trial") && html.includes("https://app.denso.co.ke/?plan=trial"), "the header leads to the free trial");
+    ok(html.includes("Try it free for 14 days") && html.includes("https://app.denso.co.ke/?plan=trial"), "the header leads to the free trial");
     ok(html.includes('href="/shops"') && html.includes('href="/terms"') && html.includes("Call 0700 000 000"), "footer links and contact text");
     const noTrial = { ...PLANS, trial_enabled: false };
     eq(trialHref(noTrial), "/plans", "no trial: the button goes to the plans");
@@ -44,17 +44,20 @@ export function runPlatformPagesTests(runTest: Run) {
     ok(!evil.includes('a<b>"c'), "no raw name in the page");
   });
 
-  runTest("Platform home page: trial first, tiles, steps, questions", () => {
+  runTest("Platform home page: trial first, a shop's day, questions", () => {
     const html = homePageHtml(PLANS, "https://denso.test", SITE);
     ok(html.includes('<link rel="canonical" href="https://denso.test/">'), "home canonical");
-    ok(html.includes("14 days free") && html.includes("Start free trial"), "the trial is the first thing offered");
-    eq((html.match(/class="tile[ "]/g) ?? []).length, 6, "six tiles");
-    eq((html.match(/class="step[ "]/g) ?? []).length, 3, "three steps");
+    ok(html.indexOf("Try it free for 14 days") < html.indexOf("A day in the shop"), "the trial is the first thing offered");
+    eq((html.match(/<dt>/g) ?? []).length, 6, "six parts of a shop's day");
+    ok(!html.includes('class="card'), "no cards");
+    ok(!html.includes("A website for the shop"), "no website promised when no plan has the online store");
+    const store = homePageHtml({ ...PLANS, plans: PLANS.plans.map((p) => (p.code === "pro_plus" ? { ...p, modules: ["online_store", "own_domain"] } : p)) }, "https://denso.test", SITE);
+    ok(store.includes("On Pro Plus, the shop gets its own website"), "the website names the plan that has it");
     ok((html.match(/<details/g) ?? []).length >= 6, "questions are on the page as plain text");
     ok(html.includes('"@type":"FAQPage"'), "the questions are also structured data");
     ok(html.includes('href="/plans"') && html.includes("Starter") && html.includes("Pro Plus"), "plans preview links to /plans");
     const none = homePageHtml({ ...PLANS, trial_enabled: false, app_url: null }, "https://denso.test", SITE);
-    ok(!none.includes("Start free trial") && !none.includes("?plan="), "no trial and no app address: no trial button and no broken link");
+    ok(!none.includes("Try it free") && !none.includes("?plan="), "no trial and no app address: no trial button and no broken link");
     ok(none.includes("Choose a plan"), "the button says Choose a plan");
   });
 
@@ -73,7 +76,7 @@ export function runPlatformPagesTests(runTest: Run) {
 
   runTest("Platform directory: never a 404, polite when empty, out of the sitemap when off", () => {
     const empty = directoryPageHtml(SITE, [], "https://denso.test", PLANS);
-    ok(empty.includes("No shops are listed yet") && empty.includes("Start free trial"), "an empty directory says so and still leads to the trial");
+    ok(empty.includes("No shops are listed yet") && empty.includes("Try it free for 14 days"), "an empty directory says so and still leads to the trial");
     ok(!empty.includes('content="noindex"'), "an open but empty directory may be listed");
     const off = directoryPageHtml({ ...SITE, directory: false }, [], "https://denso.test", PLANS);
     ok(off.includes('content="noindex"') && off.includes("not open yet"), "a switched-off directory says so and is noindex");
