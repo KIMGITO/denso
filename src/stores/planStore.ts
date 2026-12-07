@@ -42,9 +42,13 @@ export interface PlanModule {
   tier: "growth" | "advanced";
   addable: boolean;
   sort: number;
-  /** Price as an add-on on Pro (null = ask us). */
+  /** Price as an add-on on any paid plan (null = not sold on its own yet). Worked out from addon_pct. */
   addon_monthly_price?: number | null;
   addon_annual_price?: number | null;
+  /** Add-on price as a percentage of the included_from plan's price (20261231011). */
+  addon_pct?: number | null;
+  /** The cheapest plan that already includes the module (the price base). */
+  included_from?: string | null;
 }
 
 export interface PlanRow {

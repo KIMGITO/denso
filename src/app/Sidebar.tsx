@@ -8,9 +8,9 @@ import CountBadge from '../components/shared/CountBadge';
 import { Zap, Boxes, Receipt, Users, Bot, Sun, Moon, HelpCircle, ChevronLeft, ChevronRight, Key, User, Clock, ShoppingCart, Heart, Settings, MessageSquare, Home, Building, Globe, Megaphone, ShoppingBag, BadgePercent, Coins, FlaskConical, Truck, Activity, Mail, Info, Wallet, History, ArrowRightLeft, PieChart, ClipboardList, Send, FileBarChart, CalendarClock } from 'lucide-react';
 import { canOpenScreen, SCREEN_BY_ID, screenOrder, type ScreenId } from '../utils/screens';
 import { GO_TO_KEYS, goToLabel } from '../utils/shortcuts';
-import { groupOf, parseStored, pushRecent } from '../utils/navGroups';
+import { groupOf, groupsFor, NAV_REVEAL_EVENT, parseStored, pickGroup, pushRecent } from '../utils/navGroups';
+import type { ScreenGroup } from '../utils/screens';
 
-const FOLDED_KEY = 'isms.nav.folded';
 const RECENT_KEY = 'isms.nav.recent';
 
 /** Saved list from this device; storage can be empty, blocked or hold junk. */
@@ -31,6 +31,170 @@ function writeSaved(key: string, value: string[]): void {
 }
 import { MONEY_PERMISSIONS, BUYING_PERMISSIONS, FINANCE_PERMISSIONS, PROMPT_PERMISSIONS, TRANSFER_PERMISSIONS, STOCK_REPORT_PERMISSIONS, PROMOTION_PERMISSIONS, MARKETING_PERMISSIONS, REGULAR_ORDER_PERMISSIONS, EMAIL_PERMISSIONS } from './navConfig';
 
+
+/** Every screen the side menu can show, with its icon and the permission that opens it. */
+const NAV_ITEMS = [
+  {
+    id: 'home',
+    icon: Home,
+    permission: 'home.view' as const,
+  },
+  {
+    id: 'dashboard',
+    icon: Clock,
+    permission: 'dashboard.view' as const,
+  },
+  {
+    id: 'sell',
+    icon: Zap,
+    permission: 'pos.create_sale' as const,
+  },
+  {
+    id: 'pos',
+    icon: ShoppingCart,
+    permission: 'pos.create_sale' as const,
+  },
+  {
+    id: 'inventory',
+    icon: Boxes,
+    permission: 'inventory.view' as const,
+  },
+  {
+    id: 'stock-history',
+    icon: History,
+    permission: 'inventory.stock_history' as const,
+  },
+  {
+    id: 'stock-report',
+    icon: FileBarChart,
+    permission: STOCK_REPORT_PERMISSIONS,
+  },
+  {
+    id: 'stock-transfers',
+    icon: ArrowRightLeft,
+    permission: TRANSFER_PERMISSIONS,
+  },
+  {
+    id: 'buying',
+    icon: ClipboardList,
+    permission: BUYING_PERMISSIONS,
+  },
+  {
+    id: 'sales',
+    icon: Receipt,
+    permission: 'orders.view' as const,
+  },
+  {
+    id: 'customers',
+    icon: Heart,
+    permission: 'customers.view' as const,
+  },
+  {
+    id: 'regular-orders',
+    icon: CalendarClock,
+    permission: REGULAR_ORDER_PERMISSIONS,
+  },
+  {
+    id: 'deliveries',
+    icon: Truck,
+    permission: 'deliveries.view' as const,
+  },
+  {
+    id: 'feedback',
+    icon: MessageSquare,
+    permission: 'complaints.view' as const,
+  },
+  {
+    id: 'online-store',
+    icon: ShoppingBag,
+    permission: 'online_store.view' as const,
+  },
+  {
+    id: 'website',
+    icon: Globe,
+    permission: 'business.update' as const,
+  },
+  {
+    id: 'marketing',
+    icon: Megaphone,
+    permission: MARKETING_PERMISSIONS,
+  },
+  {
+    id: 'promotions',
+    icon: BadgePercent,
+    permission: PROMOTION_PERMISSIONS,
+  },
+  {
+    id: 'workers',
+    icon: Users,
+    permission: 'staff.view' as const,
+  },
+  {
+    id: 'permissions',
+    icon: Key,
+    permission: 'staff.roles' as const,
+  },
+  {
+    id: 'ai',
+    icon: Bot,
+    permission: 'ai.use' as const,
+  },
+  {
+    id: 'profile',
+    icon: User,
+    permission: 'dashboard.view' as const,
+  },
+  {
+    id: 'business-management',
+    icon: Building,
+    permission: 'business.update' as const,
+  },
+  {
+    id: 'money',
+    icon: Wallet,
+    permission: MONEY_PERMISSIONS,
+  },
+  {
+    id: 'prompt',
+    icon: Send,
+    permission: PROMPT_PERMISSIONS,
+  },
+  {
+    id: 'petty-cash',
+    icon: Coins,
+    permission: 'pettycash.record' as const,
+  },
+  {
+    id: 'finance',
+    icon: PieChart,
+    permission: FINANCE_PERMISSIONS,
+  },
+  {
+    id: 'production',
+    icon: FlaskConical,
+    permission: 'bom.view' as const,
+  },
+  {
+    id: 'email',
+    icon: Mail,
+    permission: EMAIL_PERMISSIONS,
+  },
+  {
+    id: 'audit',
+    icon: Activity,
+    permission: 'audit.view' as const,
+  },
+  {
+    id: 'settings',
+    icon: Settings,
+    permission: 'settings.view' as const,
+  },
+  {
+    id: 'about',
+    icon: Info,
+    permission: 'dashboard.view' as const,
+  },
+];
 
 export function Sidebar({
   activeBusiness,
@@ -57,19 +221,38 @@ export function Sidebar({
 }) {
   const { currentEmployee, activeTab, setActiveTab, showToast } = useAppStore();
   const pending = useNavPendingCounts(currentEmployee?.role, unreadNotificationsCount);
-  // Folded group names and the last few screens, kept on this device only.
-  const [folded, setFolded] = React.useState<string[]>(() => readSaved(FOLDED_KEY));
+  // The group whose screens the menu lists (follows the open screen), and the last few screens
+  // (kept on this device only). Grouped like the phone's More page: group tabs on top.
+  const [openGroup, setOpenGroup] = React.useState<ScreenGroup | null>(() => groupOf(activeTab as string));
   const [recent, setRecent] = React.useState<string[]>(() => readSaved(RECENT_KEY));
   React.useEffect(() => {
-    // Opening a screen (by any route) unfolds its group and adds it to Recent.
-    const group = groupOf(activeTab as string);
-    setFolded((prev) => (prev.includes(group) ? prev.filter((name) => name !== group) : prev));
+    if (activeTab !== 'home') setOpenGroup(groupOf(activeTab as string));
     setRecent((prev) => pushRecent(prev, activeTab as string));
   }, [activeTab]);
-  React.useEffect(() => writeSaved(FOLDED_KEY, folded), [folded]);
   React.useEffect(() => writeSaved(RECENT_KEY, recent), [recent]);
-  const toggleGroup = (group: string) =>
-    setFolded((prev) => (prev.includes(group) ? prev.filter((name) => name !== group) : [...prev, group]));
+  // The guided tour asks for a screen's button to be shown before pointing at it.
+  React.useEffect(() => {
+    const reveal = (e: Event) => setOpenGroup(groupOf(String((e as CustomEvent<string>).detail)));
+    window.addEventListener(NAV_REVEAL_EVENT, reveal);
+    return () => window.removeEventListener(NAV_REVEAL_EVENT, reveal);
+  }, []);
+  // Names and subtitles come from the screens registry, so the sidebar, the phone menu,
+  // search, the tour and each page's title all agree. Home always comes first, on its own.
+  const allowed = NAV_ITEMS
+    .map((tab) => {
+      const screen = SCREEN_BY_ID.get(tab.id as ScreenId);
+      return { ...tab, label: screen?.title ?? tab.id, desc: screen?.description ?? '' };
+    })
+    .filter((tab) => (currentEmployee ? canOpenScreen(currentEmployee.role, tab.id) : false))
+    .sort((a, b) => {
+      if (a.id === 'home' || b.id === 'home') return a.id === 'home' ? -1 : 1;
+      return screenOrder(a.id) - screenOrder(b.id);
+    });
+  const available = groupsFor(allowed.filter((tab) => tab.id !== 'home').map((tab) => tab.id));
+  const currentGroup = pickGroup(openGroup, available);
+  // Folded to icons: every screen, divided by group. Open: Home, then the chosen group's screens.
+  const showGroupTabs = !isSidebarCollapsed && available.length > 1;
+  const shown = allowed.filter((tab) => !showGroupTabs || tab.id === 'home' || groupOf(tab.id) === currentGroup);
   const recentScreens = recent
     .filter((id) => id !== activeTab && currentEmployee && canOpenScreen(currentEmployee.role, id))
     .map((id) => SCREEN_BY_ID.get(id as ScreenId))
@@ -288,186 +471,30 @@ export function Sidebar({
               </div>
             </div>
           )}
-          {[
-            {
-              id: 'home',
-              icon: Home,
-              permission: 'home.view' as const,
-            },
-            {
-              id: 'dashboard',
-              icon: Clock,
-              permission: 'dashboard.view' as const,
-            },
-            {
-              id: 'sell',
-              icon: Zap,
-              permission: 'pos.create_sale' as const,
-            },
-            {
-              id: 'pos',
-              icon: ShoppingCart,
-              permission: 'pos.create_sale' as const,
-            },
-            {
-              id: 'inventory',
-              icon: Boxes,
-              permission: 'inventory.view' as const,
-            },
-            {
-              id: 'stock-history',
-              icon: History,
-              permission: 'inventory.stock_history' as const,
-            },
-            {
-              id: 'stock-report',
-              icon: FileBarChart,
-              permission: STOCK_REPORT_PERMISSIONS,
-            },
-            {
-              id: 'stock-transfers',
-              icon: ArrowRightLeft,
-              permission: TRANSFER_PERMISSIONS,
-            },
-            {
-              id: 'buying',
-              icon: ClipboardList,
-              permission: BUYING_PERMISSIONS,
-            },
-            {
-              id: 'sales',
-              icon: Receipt,
-              permission: 'orders.view' as const,
-            },
-            {
-              id: 'customers',
-              icon: Heart,
-              permission: 'customers.view' as const,
-            },
-            {
-              id: 'regular-orders',
-              icon: CalendarClock,
-              permission: REGULAR_ORDER_PERMISSIONS,
-            },
-            {
-              id: 'deliveries',
-              icon: Truck,
-              permission: 'deliveries.view' as const,
-            },
-            {
-              id: 'feedback',
-              icon: MessageSquare,
-              permission: 'complaints.view' as const,
-            },
-            {
-              id: 'online-store',
-              icon: ShoppingBag,
-              permission: 'online_store.view' as const,
-            },
-            {
-              id: 'website',
-              icon: Globe,
-              permission: 'business.update' as const,
-            },
-            {
-              id: 'marketing',
-              icon: Megaphone,
-              permission: MARKETING_PERMISSIONS,
-            },
-            {
-              id: 'promotions',
-              icon: BadgePercent,
-              permission: PROMOTION_PERMISSIONS,
-            },
-            {
-              id: 'workers',
-              icon: Users,
-              permission: 'staff.view' as const,
-            },
-            {
-              id: 'permissions',
-              icon: Key,
-              permission: 'staff.roles' as const,
-            },
-            {
-              id: 'ai',
-              icon: Bot,
-              permission: 'ai.use' as const,
-            },
-            {
-              id: 'profile',
-              icon: User,
-              permission: 'dashboard.view' as const,
-            },
-            {
-              id: 'business-management',
-              icon: Building,
-              permission: 'business.update' as const,
-            },
-            {
-              id: 'money',
-              icon: Wallet,
-              permission: MONEY_PERMISSIONS,
-            },
-            {
-              id: 'prompt',
-              icon: Send,
-              permission: PROMPT_PERMISSIONS,
-            },
-            {
-              id: 'petty-cash',
-              icon: Coins,
-              permission: 'pettycash.record' as const,
-            },
-            {
-              id: 'finance',
-              icon: PieChart,
-              permission: FINANCE_PERMISSIONS,
-            },
-            {
-              id: 'production',
-              icon: FlaskConical,
-              permission: 'bom.view' as const,
-            },
-            {
-              id: 'email',
-              icon: Mail,
-              permission: EMAIL_PERMISSIONS,
-            },
-            {
-              id: 'audit',
-              icon: Activity,
-              permission: 'audit.view' as const,
-            },
-            {
-              id: 'settings',
-              icon: Settings,
-              permission: 'settings.view' as const,
-            },
-            {
-              id: 'about',
-              icon: Info,
-              permission: 'dashboard.view' as const,
-            },
-          ]
-            // Names and subtitles come from the screens registry, so the sidebar, the
-            // phone menu, search, the tour and each page's title all agree.
-            .map((tab) => {
-              const screen = SCREEN_BY_ID.get(tab.id as ScreenId);
-              return { ...tab, label: screen?.title ?? tab.id, desc: screen?.description ?? '' };
-            })
-            .filter((tab) =>
-              currentEmployee
-                ? canOpenScreen(currentEmployee.role, tab.id)
-                : false,
-            )
-            // Grouped like the phone's More sheet, so related screens sit together.
-            // Home always comes first, on its own, above the groups.
-            .sort((a, b) => {
-              if (a.id === 'home' || b.id === 'home') return a.id === 'home' ? -1 : b.id === 'home' ? 1 : 0;
-              return screenOrder(a.id) - screenOrder(b.id);
-            })
-            .map((tab, index, list) => {
+          {showGroupTabs && (
+            <div role="tablist" aria-label="Screen groups" className="flex flex-wrap gap-1.5 px-1 pb-2 mb-1 border-b border-app-border/60">
+              {available.map((group) => {
+                const selected = group === currentGroup;
+                return (
+                  <button
+                    key={group}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setOpenGroup(group)}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-semibold border transition cursor-pointer ${
+                      selected
+                        ? 'bg-amber-500 text-slate-950 border-amber-500'
+                        : 'bg-app-bg text-app-text-muted border-app-border hover:text-app-text'
+                    }`}
+                  >
+                    {group}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {shown.map((tab, index, list) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
               const group = tab.id === 'home' ? undefined : SCREEN_BY_ID.get(tab.id as any)?.group;
@@ -475,22 +502,9 @@ export function Sidebar({
 
               return (
                 <React.Fragment key={tab.id}>
-                {startsGroup && group && (
-                  isSidebarCollapsed
-                    ? index > 0 && <div className="my-1 mx-2 border-t border-app-border/60" aria-hidden="true" />
-                    : (
-                      <button
-                        type="button"
-                        onClick={() => toggleGroup(group)}
-                        aria-expanded={!folded.includes(group)}
-                        className={`w-full flex items-center justify-between px-3 pb-1 text-[10px] font-bold text-app-text-muted hover:text-app-text cursor-pointer ${index > 0 ? 'pt-3' : ''}`}
-                      >
-                        <span>{group}</span>
-                        <ChevronRight size={12} className={`transition-transform ${folded.includes(group) ? '' : 'rotate-90'}`} aria-hidden="true" />
-                      </button>
-                    )
+                {startsGroup && group && isSidebarCollapsed && index > 0 && (
+                  <div className="my-1 mx-2 border-t border-app-border/60" aria-hidden="true" />
                 )}
-                {!(group && !isSidebarCollapsed && folded.includes(group)) && (
                 <button
                   id={`sidebar-tab-${tab.id}`}
                   onClick={() => setActiveTab(tab.id as any)}
@@ -560,7 +574,6 @@ export function Sidebar({
                     <div className="absolute left-0 top-3 bottom-3 w-1 bg-amber-500 rounded-r" />
                   )}
                 </button>
-                )}
                 </React.Fragment>
               );
             })}

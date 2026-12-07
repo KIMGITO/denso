@@ -1,6 +1,6 @@
 // Navigation grouping helpers (docs/superpowers/specs/2026-12-05-navigation-groups-design.md):
 // which groups the More page shows, which group is open, what "Recent" holds.
-import { groupsFor, parseStored, pickGroup, pushRecent } from "../utils/navGroups";
+import { groupsFor, parseStored, pickGroup, pushRecent, screensInGroup } from "../utils/navGroups";
 
 type Run = (name: string, fn: () => void) => void;
 const eq = (got: unknown, want: unknown, what: string) => {
@@ -37,5 +37,12 @@ export function runNavGroupTests(runTest: Run) {
     eq(parseStored(null, ["x"]), ["x"], "missing gives the fallback");
     eq(parseStored('["a","b"]', []), ["a", "b"], "good JSON is read");
     eq(parseStored('{"a":1}', []), [], "an object where a list is expected gives the fallback");
+  });
+
+  runTest("Nav groups: screensInGroup keeps only that group's screens, in the order given", () => {
+    eq(screensInGroup(["customers", "inventory", "pos"], "Stock"), ["inventory"], "one Stock screen");
+    eq(screensInGroup(["feedback", "customers"], "Customers"), ["feedback", "customers"], "keeps the order given");
+    eq(screensInGroup(["customers"], "Admin"), [], "a group with none of them");
+    eq(screensInGroup([], "Stock"), [], "no screens");
   });
 }

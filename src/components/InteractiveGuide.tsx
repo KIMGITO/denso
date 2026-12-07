@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { X, ChevronLeft, ChevronRight, HelpCircle, SkipForward, Check } from "lucide-react";
+import { revealInNav } from "../utils/navGroups";
+
+const SIDEBAR_TAB = "#sidebar-tab-";
 
 export interface TourStep {
   targetSelector?: string;
@@ -88,8 +91,10 @@ export const InteractiveGuide: React.FC<InteractiveGuideProps> = ({
     setTargetRect(null);
 
     // 2. Open the More sheet for a screen that lives there, close it otherwise.
-    const { inMore } = getResolvedTarget();
+    const { inMore, selector: target } = getResolvedTarget();
     onMoreSheet?.(inMore);
+    // On computers the side menu lists one group at a time: open the group holding this screen.
+    if (target?.startsWith(SIDEBAR_TAB)) revealInNav(target.slice(SIDEBAR_TAB.length));
 
     // 3. Poll for DOM element availability to handle mounting delays
     let attempts = 0;
