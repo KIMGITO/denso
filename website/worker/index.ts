@@ -135,6 +135,8 @@ async function platformPage(url: URL, env: Env, ctx: Ctx): Promise<Response> {
   const legal = url.pathname.replace(/^\/+|\/+$/g, '');
   if (isLegalSlug(legal)) return legalPage(url, env, ctx, legal);
   if (url.pathname === '/pricing') return Response.redirect(`${siteUrl}/plans${url.search}`, 301);
+  // The pages' own pictures (header logo, favicon, the og-image.png link preview), same as on shop addresses.
+  if (isFilePath(url.pathname)) return withHeaders(await env.ASSETS.fetch(new Request(url.toString())));
   if (url.pathname !== '/' && url.pathname !== '/plans') {
     return plainPage('Nothing here', 'This page does not exist.', 404);
   }
