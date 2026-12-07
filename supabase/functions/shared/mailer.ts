@@ -20,7 +20,7 @@ const FALLBACK_SENDER = "noreply@interlockingblockbuilders.co.ke";
 const MAILBOX_GROUPS: Readonly<Record<string, ReadonlyArray<string>>> = {
   orders: ["order_placed", "order_preparing", "out_for_delivery", "ready_for_pickup", "order_completed", "order_cancelled", "sales_order_sent"],
   payments: ["payment_received", "payment_failed", "sale_receipt", "debt_payment_received", "debt_reminder", "supplier_payment_sent"],
-  billing: ["quote_sent", "sales_invoice_sent", "debt_invoice_sent", "credit_note_sent", "customer_statement", "subscription_payment_received", "subscription_payment_waiting", "platform_payment_admin", "platform_payment_reminder",
+  billing: ["quote_sent", "sales_invoice_sent", "debt_invoice_sent", "credit_note_sent", "customer_statement", "subscription_payment_received", "subscription_payment_waiting", "platform_payment_admin", "platform_payment_reminder", "platform_payment_auto", "platform_payment_problem", "payment_problem_received",
             "subscription_plan_changed", "subscription_renewal_reminder", "subscription_expired", "trial_ending", "subscription_suspended",
             "subscription_reactivated", "company_deletion_scheduled", "company_deletion_reminder", "company_restored", "company_deleted"],
   purchasing: ["purchase_order", "purchase_approval_requested", "purchase_approved", "purchase_rejected"],

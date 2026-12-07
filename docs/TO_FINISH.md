@@ -6,6 +6,26 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Checkout before business set-up; one checkout for upgrades (2026-12-07)
+
+Design: `docs/superpowers/specs/2026-12-07-checkout-before-setup-design.md`. Migration `20261231013`, `platform-pay` (wallet + cancel), `src/components/checkout/`, plan pages, Pay us sheet, console problems list, 3 new emails. DB tests: checkout 63, platform payments 59, signup 69, plans 108 pass. `tsc`, `npm test` and email render tests pass. Not committed, not on test or live, not tried in a browser.
+
+1. [ ] Apply on test: `npx supabase db push` (test project), then `bash scripts/check-live-grants.sh`.
+2. [ ] Deploy the function: `npx supabase functions deploy platform-pay --no-verify-jwt`.
+3. [ ] On the test app: sign up with a new email → choose Pro → Continue to checkout → tick an add-on. The total should go up, and the M-Pesa prompt on your phone should ask for the new total. After paying, the "Set up your business" form should open.
+4. [ ] In Business & branches → Change plan → add an add-on. It should charge only for the days left and switch on as soon as you pay.
+5. [ ] Tap "Problem with a payment?" and send one. Every admin should get the email, and you should get a copy.
+6. [ ] **You:** in the Paystack dashboard, turn on Apple Pay and verify the domain, or Apple Pay won't show on the card page.
+7. [ ] Update the user guide (sign-up and plan pages) and the system doc (payments) in `documentation/`, then rebuild the PDFs (documentation rule). Not done in this change.
+8. [ ] Live: `bash scripts/db-push.sh`, deploy `platform-pay` to live, then repeat step 3 with a small real payment.
+
+## denso.co.ke pages redesigned, copy checked against the code (2026-12-07)
+
+Home, plans, shops and legal pages (`website/worker/`, `website/src/legalPages.ts`) have no cards or boxes now. There is one amber band with a till receipt, the font is Schibsted Grotesk, and features are listed as a shop's day. A feature that needs a bigger plan names that plan, read from the plan data (`planWith`). Fixed: the page said every shop gets a website, but `fn_website_shop` only opens one on plans with `online_store`. The add-ons heading said "for Pro" although `20261231011` allows add-ons on every plan. Tests and both type checks pass. Not yet committed or deployed.
+
+1. [ ] Deploy to test: `npm run website:deploy:test`. Open the test platform address, `/plans` and `/shops` on a phone and a computer, in light and dark mode. Nothing should have a box around it, and no text should run off the screen.
+2. [ ] Deploy live: `npm run website:deploy`. `https://denso.co.ke/` should open on the amber band with the receipt, and the button should read "Try it free for 14 days" (or "Choose a plan" when the trial is off).
+
 ## Animated logo on every loading state (2026-12-07)
 
 Every loading state in the app now uses `src/components/shared/Loader.tsx`: the animated DS logo, centred, 96 px for a whole screen, 56 px in a card or sheet, 16 px inside buttons. Type check and `npx vite build` pass. Not yet committed or released.

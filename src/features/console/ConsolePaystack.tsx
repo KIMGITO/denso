@@ -251,7 +251,7 @@ export function ApprovalsSection({ focusId, onChanged }: { focusId?: string | nu
   return (
     <div className="space-y-3">
       <p className="text-xs text-app-text-muted">
-        Money that arrived through Paystack. It is already in the books, but nothing is switched on for the company until you approve it here. We email every admin about each one, and again every 12 hours until it is approved or rejected.
+        Money that arrived through Paystack for renewals and maintenance. It is already in the books, but nothing is switched on for the company until you approve it here. We email every admin about each one, and again every 12 hours until it is approved or rejected. Sign-ups and plan changes paid online switch on by themselves and do not wait here; you get a "Paid online" email for each, and can void one from the books if the money is not on Paystack.
       </p>
       <div className="grid grid-cols-2 gap-2 sm:flex">
         <button type="button" className={btnSave} onClick={() => setRecording(true)} title="Record an add-on or maintenance payment taken in cash, bank or mobile money">
@@ -310,7 +310,53 @@ export function ApprovalsSection({ focusId, onChanged }: { focusId?: string | nu
       {rejecting && <RejectSheet row={rejecting} onClose={() => setRejecting(null)} onDone={done} />}
       {due && <MaintenanceDueSheet onClose={() => setDue(false)} onDone={done} />}
       {recording && <RecordOtherSheet onClose={() => setRecording(false)} onDone={done} />}
+      <PaymentProblems />
     </div>
+  );
+}
+
+interface PaymentProblem {
+  id: string;
+  created_at: string;
+  email: string | null;
+  reference: string | null;
+  message: string;
+  mpesa_text: string | null;
+  company: string | null;
+  amount: number | null;
+  channel: string | null;
+  checkout_status: string | null;
+}
+
+/** "Problem with a payment?" messages (20261231013). Each was also emailed to every admin. */
+function PaymentProblems() {
+  const { call } = useCall();
+  const [rows, setRows] = useState<PaymentProblem[] | null>(null);
+  useEffect(() => {
+    call<PaymentProblem[]>('platform_payment_problems_list').then((r) => r && setRows(r));
+  }, [call]);
+  if (!rows?.length) return null;
+  return (
+    <section className="space-y-2 pt-2">
+      <h4 className="text-sm font-semibold">Payment problems sent to us</h4>
+      <p className="text-xs text-app-text-muted">Answer them by email. Check the payment on Paystack before you promise anything.</p>
+      {rows.map((r) => (
+        <div key={r.id} className={`${card} space-y-1 text-sm`}>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold">{r.email ?? 'Unknown'}</span>
+            {r.company ? <span className="text-xs text-app-text-muted">{r.company}</span> : null}
+            <span className="ml-auto text-[11px] text-app-text-muted">{when(r.created_at)}</span>
+          </div>
+          <p className="whitespace-pre-wrap">{r.message}</p>
+          <p className="text-[11px] text-app-text-muted">
+            {r.reference ?? 'No reference'}
+            {r.amount != null ? `   ${formatMoney(num(r.amount))}` : ''}
+            {r.checkout_status ? `   ${r.checkout_status}` : ''}
+          </p>
+          {r.mpesa_text ? <p className="text-[11px] text-app-text-muted font-mono whitespace-pre-wrap">{r.mpesa_text}</p> : null}
+        </div>
+      ))}
+    </section>
   );
 }
 

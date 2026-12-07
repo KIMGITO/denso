@@ -111,6 +111,9 @@ export interface Payload {
   total?: Amount;
   out?: number;
   count?: number;
+  /** Payment problems (report_payment_problem, 20261231013). */
+  account?: string;
+  mpesa_text?: string;
   // website orders (20261218003)
   orderNumber?: Amount;
   status?: string;

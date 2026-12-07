@@ -38,6 +38,8 @@ interface SignupState {
     payment_reference: string | null;
     created_at: string;
   } | null;
+  /** A plan chosen and not paid yet (20261231013): checkout reopens with it. */
+  checkout: { request_id: string; plan_code: string; billing_cycle: 'monthly' | 'annual'; addons: string[] } | null;
   invites: Array<{ id: string; business_name: string; role: string; expires_at: string; supplier: boolean }>;
   join_requests: Array<{ id: string; business_name: string; status: 'pending' | 'rejected'; created_at: string }>;
 }
@@ -56,6 +58,12 @@ const btnMain =
   'w-full h-12 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-slate-950 text-[0.9375rem] font-semibold transition cursor-pointer';
 const btnQuiet =
   'w-full h-12 rounded-xl border border-app-border bg-app-card hover:bg-app-bg text-app-text text-sm font-medium transition cursor-pointer';
+
+/** What the "Start a business" card says. */
+function startHint(state: SignupState, planName: (code: string) => string): string {
+  if (state.checkout) return `${planName(state.checkout.plan_code)} is waiting at checkout.`;
+  return state.can_start_trial ? `Free for ${state.trial_days} days, or choose a plan.` : 'Choose a plan.';
+}
 
 export default function StartScreen({ onCreateBusiness, onSignOut, onOpenConsole }: StartScreenProps) {
   const [state, setState] = useState<SignupState | null>(null);
@@ -179,8 +187,10 @@ export default function StartScreen({ onCreateBusiness, onSignOut, onOpenConsole
       <div className="flex flex-col gap-4 text-xs">
         <PlanChooser
           mode="new"
-          initialPlan={wanted?.plan}
-          initialCycle={wanted?.cycle}
+          initialPlan={wanted?.plan ?? state.checkout?.plan_code}
+          initialCycle={wanted?.cycle ?? state.checkout?.billing_cycle}
+          initialAddons={wanted ? undefined : state.checkout?.addons}
+          onPaid={() => goCreate()}
           canStartTrial={state.can_start_trial}
           trialDays={state.trial_days}
           isPlatformAdmin={state.is_platform_admin}
@@ -297,7 +307,9 @@ export default function StartScreen({ onCreateBusiness, onSignOut, onOpenConsole
       {req?.status === 'approved' && (
         <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/5 p-4 flex flex-col gap-2">
           <span className="font-semibold">Approved: {planName(req.plan_code)}</span>
-          <span className="text-sm text-app-text-muted">Set up {req.business_name} now.</span>
+          <span className="text-sm text-app-text-muted">
+            {req.business_name ? `Set up ${req.business_name} now.` : 'Your payment is in. Now tell us about your business.'}
+          </span>
           <button type="button" className={btnMain} disabled={busy} onClick={() => goCreate()}>
             <span className="inline-flex items-center gap-1.5"><Building size={14} aria-hidden /> Set up my business</span>
           </button>
@@ -320,10 +332,8 @@ export default function StartScreen({ onCreateBusiness, onSignOut, onOpenConsole
             className="rounded-2xl border border-app-border bg-app-card hover:border-amber-500 p-4 text-left flex flex-col gap-1 transition"
           >
             <Building size={18} className="text-amber-600" aria-hidden />
-            <span className="font-semibold">Start a business</span>
-            <span className="text-sm text-app-text-muted">
-              {state.can_start_trial ? `Free for ${state.trial_days} days, or choose a plan.` : 'Choose a plan.'}
-            </span>
+            <span className="font-semibold">{state.checkout ? 'Finish paying' : 'Start a business'}</span>
+            <span className="text-sm text-app-text-muted">{startHint(state, planName)}</span>
           </button>
           <button
             type="button"
