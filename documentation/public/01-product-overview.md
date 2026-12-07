@@ -1,56 +1,67 @@
 # Product overview
 
-Version 1.15.0 · For business owners, clients and partners
+Release v1.15.0 · For business owners, clients and partners
 
 ## The problem
 
-A small shop usually runs on four things that never agree: a till or notebook for sales, a phone
-full of M-Pesa messages, a spreadsheet for stock, and an accountant's books at month end. Money goes
-missing between them, debts are forgotten, and nobody can say what the profit was this week.
+A small shop often runs on four things that never agree: a till or notebook for sales, a phone
+full of M-Pesa messages, a spreadsheet for stock, and an accountant's books at month end. Money
+goes missing between them, debts are forgotten, and nobody can say what the profit was this week.
 
 ## The idea
 
-Denso keeps **one record per money movement** and builds everything from it. When a cashier sells,
-the same record updates the till balance, the stock, the customer's debt or wallet, the points they earn,
-and the accounting books. The owner opens Home and sees figures that match the books, because they
-come from the same place.
+Denso keeps **one record per money movement** and builds everything from it. The same record moves
+the account balance, posts a balanced entry to the books, and feeds the figures on Home, Finance and
+the shift report. There is no second source for those figures that can drift from the books.
 
 ## Who uses it
 
+Roles are set per company and can be changed. The default roles in the app (`src/utils/permissions.ts`) are Admin, Owner,
+Manager, Cashier, Supplier and Rider. Shoppers have their own logins on the website.
+
 | Person | What they do in the app |
 |---|---|
-| Owner | Sees profit, debts, stock and staff; approves large purchases and refunds; decides what each role may do |
-| Manager | Runs a branch: stock, prices, staff schedules, daily reports |
-| Cashier | Sells (quick sale or full checkout), takes payment, records petty cash, clocks in and out |
-| Rider | Receives deliveries, records trips, is paid per delivery or per round |
-| Supplier | Optional login to see orders and respond to stock requests |
-| Customer | Shops on the company's website, pays, and tracks orders |
+| Owner | Sees profit, debts, stock and staff; decides what each role may do |
+| Manager | Runs a branch: stock, staff, approvals, reports |
+| Cashier | Sells at Quick Sale or POS, takes payment, records petty cash, clocks in and out |
+| Rider | Sees deliveries and trips |
+| Admin | A default role in the role list |
+| Supplier | Has a supplier portal login |
+| Customer | Shops on the company's website |
 
-## A day in the business
+## A working day
 
-1. **Morning.** Staff clock in. The cashier opens the till. Home shows yesterday's takings and low stock.
-2. **Selling.** Quick Sale handles a few items in a few taps. POS handles discounts, customer accounts,
-   delivery and mixed payment. Payment can be cash, M-Pesa, Airtel Money, card or bank.
-3. **Credit.** A customer buys on credit. The debt appears on their account; when they pay, it clears,
-   and the money lands in the right account.
-4. **Delivery.** The sale is assigned to a rider by area. The rider's pay is recorded the day it is owed.
-5. **Buying.** Low stock suggests an order; the supplier delivers; the purchase goes into stock and the books.
-6. **Evening.** The shift report reconciles cash against sales. Petty cash taken from the till is accounted for.
-7. **Month end.** The books are already posted. Profit, VAT (where eTIMS is connected) and reports are one screen away.
+1. **Staff clock in** on the Shift screen.
+2. **Selling.** Quick Sale handles a sale in a few taps. POS adds customer accounts, discounts, held
+   sales, points and promo codes, and delivery. Payment methods are Cash, M-Pesa, Airtel Money, Card
+   and Bank, or credit for a customer account.
+3. **Credit.** A credit sale becomes a debt on the customer's account. Repaying it moves money into
+   the chosen account and clears the debt.
+4. **Delivery.** A delivery is one of three kinds: charged to the customer, collected by the rider,
+   or free. Riders have trips and pay is recorded the day it is owed.
+5. **Buying.** Purchases, supplier bills and returns, with approvals, go into stock and the books.
+6. **Evening.** The shift report and Petty Cash account for the till.
+7. **Reports.** The books are posted as money moves. Profit, VAT (only after KRA eTIMS is connected)
+   and statements are on Finance and Accounting.
 
-## Business model of the software
+## Plans
 
-Denso is paid software with a free download. Each company picks a plan that sets how many branches
-and staff it has and which modules are on (buying, deliveries, online store, accounting, AI assistant
-and others). Modules a plan does not include are hidden in the app and refused by the server.
-Prices are agreed with Codensons and are not listed in this pack.
+Each company has a plan. A plan sets the number of branches and staff, storage, a daily AI cap, and
+which of these modules are on: Buying and suppliers, Stock report, Branch transfers, Deliveries and
+riders, Promotions and points, Regular orders, Production and BOM, Quotes and orders, Bulk messaging,
+Online store, Books and accounting, AI assistant and insights, and Own web address. The plan kinds are
+a free trial (one per person), subscriptions, and a perpetual licence. A module a plan does not
+include is hidden in the app and refused by the database.
+
+Prices are set in the database by the platform operator and are not in this pack.
 
 ## What you get
 
-- Staff apps for Windows, Linux, Android and the web, kept up to date automatically.
-- A customer website per company: products, stock, checkout, promo codes, reviews, and your own domain on suitable plans.
-- Built-in accounting: chart of accounts, journals, profit and loss, balance sheet, VAT.
-- An assistant that answers questions about your own figures and drafts actions for you to confirm.
-- Backups, an audit trail and operator alerts.
+- Staff apps for Windows, Linux, Android and the web. The desktop app has an update mechanism
+  configured.
+- A customer website per company, with its own look, pages, products, promo codes and reviews.
+- Built-in accounting: books posted automatically, profit, VAT.
+- An assistant that answers questions about your own figures.
+- An audit trail, database backups and operator alerts.
 
 See [02 Features](02-features.md) for the full list.

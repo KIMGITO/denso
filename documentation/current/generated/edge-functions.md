@@ -33,6 +33,8 @@ gateways, the scheduler) or by signed-out shoppers. Each of those checks its own
 | `mpesa-webhook` | no | Receives Safaricom's STK callback, for online orders and for prompts sent from the app. |
 | `ops-alert` | no | Tells the developer when something goes wrong, in Telegram (TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID). |
 | `payment-sweep` | no | Called every 2 minutes by run_payment_sweep (pg_cron, 20261212008). |
+| `platform-pay` | yes | A company owner pays the platform (subscription, add-on, maintenance) through OUR Paystack account. |
+| `platform-webhook` | no | Paystack calls this when a payment to the PLATFORM finishes (subscription, add-on, maintenance). |
 | `send-email` | no | Emails that must go straight away, not through the queue: * verification_code / password_reset: from auth-otp only (service key). |
 | `send-fcm` | no | (no description in the source) |
 | `shop-auth` | yes | Per-company shopper logins (Part C). |
@@ -58,6 +60,7 @@ gateways, the scheduler) or by signed-out shoppers. Each of those checks its own
 | `marketing-jobs` | `*/5 * * * *` |
 | `ops-watchdog` | `*/10 * * * *` |
 | `payment-sweep` | `*/2 * * * *` |
+| `platform-payment-reminders` | `*/15 * * * *` |
 | `platform-pending-actions` | `* * * * *` |
 | `process-schedule-reminders` | `* * * * *` |
 | `prune-cron-history` | `40 0 * * *` |

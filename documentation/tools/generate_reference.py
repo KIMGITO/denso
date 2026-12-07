@@ -195,6 +195,12 @@ def main():
     s = write_screens()
     f, j = write_functions()
     print(f"permissions: {p} codes, {r} roles | screens: {s} | edge functions: {f} | scheduled jobs: {j}")
+    # The public manual carries the same tables under documentation/public/reference/.
+    import shutil
+    pub = ROOT / "documentation" / "public" / "reference"
+    pub.mkdir(parents=True, exist_ok=True)
+    for name in ("permissions.md", "screens.md", "edge-functions.md"):
+        shutil.copyfile(OUT / name, pub / name)
     return 0
 
 

@@ -1,105 +1,134 @@
 # Features
 
-Version 1.15.0 · The screen names below are the ones in the app (taken from `src/utils/screens.ts`).
+Release v1.15.0 · Screen names are the ones in the app (from `src/utils/screens.ts`).
 
 ## Selling
 
 | Screen | What it does |
 |---|---|
 | Quick Sale | Sell in a few taps |
-| POS | Full checkout: customer accounts, discounts, delivery, split payment |
-| Sales Log | Past sales and receipts; void or refund (never delete) |
-| Payment Prompts | Send M-Pesa or Airtel payment requests to the customer's phone |
-| Online orders | Orders and messages from the company website |
-| Website | Brand, design, pages, draft and publish |
+| POS | Full checkout: customer accounts, discounts, held sales, points, promo codes, delivery |
+| Sales Log | Past sales and receipts |
+| Payment Prompts | Send M-Pesa or Airtel payment requests |
+| Online orders | Website orders and messages |
+| Website | Brand, design, pages and publishing, with a draft before publishing |
 
-Sales made while offline are queued on the device and sent when the connection returns. Each carries
-a unique reference, so a retry cannot create a second sale. Receipts print on thermal printers and carry a QR code.
+- **Payment methods:** Cash, M-Pesa, Airtel Money, Card, Bank, and Credit for a customer account.
+  For M-Pesa, Airtel and bank payments the till requires the transaction code, and a sale's code
+  cannot be changed afterwards (migration `20261217001_sale_payment_proof.sql`).
+- **Delivery at the till:** charged to the customer, collected by the rider, or free.
+- **Offline:** when the connection is down, sales are queued on the device and sent later. Each
+  carries a reference, and the database refuses a second sale with the same reference. Credit and
+  other money movements are not queued.
+- **Receipts:** printed to ESC/POS printers over Bluetooth (Android) or Wi-Fi/LAN (Android and desktop).
+  Receipts can carry QR codes: an optional second QR can point to your website, a WhatsApp chat,
+  a Google review page or a custom link.
 
 ## Customers
 
 | Screen | What it does |
 |---|---|
-| Customers | Profiles, debts, wallets, history, statements |
-| Promotions and Points | Loyalty points, promo codes, two-sided referrals |
-| Regular Orders | Fixed-day customers: per-weekday amounts, owner approval, one sale per delivery |
+| Customers | Customer profiles, debts, wallets, history; statements can be emailed |
+| Promotions and Points | Loyalty points, promo codes, referrals |
+| Regular Orders | Fixed-day customers. A person with the `customers.manage` permission approves them |
 | Marketing | Campaigns and adverts on the website |
-| Feedback | Reviews and complaints, with an automatic summary |
+| Feedback | Reviews and complaints |
+
+A customer can be erased on request. Their name, phone, email and delivery details are removed and
+their sales and ledger stay under "Erased customer". It is refused while the customer owes money or
+holds money in a wallet.
 
 ## Stock and production
 
 | Screen | What it does |
 |---|---|
-| Inventory | Products, prices, stock levels, low-stock alerts |
-| Stock History | Every change to stock, kept permanently |
-| Stock Transfers | Move stock between branches at cost; not counted as a sale |
-| Production and BOM | Recipes and production batches, stated per batch |
+| Inventory | Products and stock |
+| Stock History | Every change to stock |
+| Stock Transfers | Move stock between branches. Shown at cost, and the receiving branch confirms what arrived |
+| Production and BOM | Recipes and production batches |
 | Stock Report | Daily and monthly report per product |
 
 ## Buying and deliveries
 
 | Screen | What it does |
 |---|---|
-| Buying | Suppliers, purchase orders, approvals, receiving into stock, supplier bills and returns |
-| Deliveries | Riders, delivery areas, trips (one pay per round), rider pay |
+| Buying | Suppliers, purchases, approvals, supplier bills, returns to suppliers, approval limits per role |
+| Deliveries | Riders, trips and areas |
+| Supplier portal | A login for suppliers (`SupplierPortalView`) |
 
 ## Money
 
 | Screen | What it does |
 |---|---|
-| Payments and Expenses | Account balances per method, expenses, transfers |
-| Unclaimed Payments | Till payments that arrived without a matching sale, to be linked |
-| Petty Cash | Money taken from the till, by category |
-| Finance and Accounting | Profit, double-entry books, VAT, reports |
+| Payments and Expenses | Payments, expenses and methods |
+| Unclaimed Payments | Till payments waiting to be linked to a sale or a customer's account |
+| Petty Cash | Money taken from the till |
+| Finance and Accounting | Profit, books and VAT |
 
 ## Team and administration
 
 | Screen | What it does |
 |---|---|
-| Shift | Clock in and out; hours; "still working?" prompts |
-| Workers | Staff, invitations, schedules, employee records |
-| Roles | Choose what each role may see and do |
-| Email | Shared inbox, templates, automatic emails, delivery log |
-| Audit Log | Who changed what, and when |
-| Business Management | Branches, details, logo |
+| Shift | Clock in and out |
+| Workers | Staff, invitations and schedules |
+| Roles | What each role can see and do |
+| Email | Inbox, templates, automatic emails and delivery logs |
+| Audit Log | Who changed what |
+| Business Management | Branches, details and logo |
 | Settings | Receipts, messages, backups |
 
-## Intelligence
+## Assistant
 
 | Feature | What it does |
 |---|---|
-| Assistant | Ask about your business in plain words. It reads only what the signed-in person may see, and returns drafts as cards to confirm |
-| Home advisor | Plain-language strengths and weak spots from figures calculated in code; the AI explains them, it does not invent them |
-| Area advisors | Short advice on promotions, payments and finance |
+| Assistant | Ask about your business. The AI name defaults to "Kim" and can be changed in the build settings |
+| Home advisor | Advice on Home. Every figure is worked out in code from the books, and the AI explains and recommends; it does not produce the numbers |
+| Area advisors | Short advice on Promotions and Points, and Payments and Expenses |
 
-AI use is switchable per company and per use, and capped per day by plan.
+A company can switch AI on or off per use. The platform operator sets the provider and model. A daily
+cap comes from the plan.
 
-## Multi-branch and multi-company
+## Companies and branches
 
-- A company can have several branches. Switching branch changes the whole working context.
-- Every company is isolated from every other by the database.
-- A person with several shops can choose between them after signing in.
+- A company can have several branches, up to its plan's limit.
+- Companies are separated by row-level security.
+- Shoppers sign in per company. One email can have a different password at each company, and no
+  company can see the others' shoppers (`shop-auth` function).
 
-## Platform operator tools
+## Platform operator console
 
-For the party running Denso as a service: company sign-ups and plan approvals, plan and add-on pricing,
-suspend and delete with a delay, payment settlement, problem reports, and search-engine tools.
+For the party running Denso as a service. Sections in the console, from `PlatformConsoleView.tsx`:
 
-## Integrations and their status
-
-| Integration | Status |
+| Group | Sections |
 |---|---|
-| M-Pesa (Safaricom Daraja): prompts, till payments, callbacks | Built. Each company uses its own Daraja credentials. Confirm against Safaricom's service for each deployment |
-| Airtel Money | Built. Needs Airtel credentials and a confirmation run per deployment |
-| Card payments (Paystack) | Built. Amounts are confirmed with Paystack, not taken from the request |
-| KRA eTIMS (tax) | Built. Needs KRA credentials and a sandbox confirmation per deployment. VAT is hidden until eTIMS is connected |
-| Email (Resend) | Built: sending, delivery reports, receiving |
-| USSD ordering (Africa's Talking) | Built |
-| Canva | Built: each person connects their own account |
-| Push and ringing alarms (Android) | Built: native alarms that ring offline |
+| Today | Home, Requests (sign-ups and plan changes), Payments to approve, Module requests, Messages, Problem reports |
+| Companies and money | Companies, Money, Platform books, Support |
+| Prices and costs | Plans and prices, Our running costs, Costs paid to others |
+| Setup | Platform settings, Email, AI, Activity, Backups |
+| You and your team | My profile, Platform admins, About this app |
+
+Companies can be suspended or deleted. A deleted company is suspended and kept for 14 days before a
+nightly job purges it. Dangerous actions wait 3 minutes and can be cancelled.
+
+**Not in release v1.15.0 (in the code after it):** add-on pricing as a percentage of the plan that
+already includes the module, with a "Pricing maths" screen; and platform charges paid by M-Pesa or
+card, with a platform ledger and admin approval.
+
+## Integrations
+
+| Integration | What is in the code | Confirmed against the provider? |
+|---|---|---|
+| M-Pesa (Daraja) | Prompts, till payments, callbacks, a scheduled check of stuck prompts | Not provable from code. Confirm per deployment |
+| Airtel Money | Prompts and callbacks | Not provable from code. Confirm per deployment |
+| Card (Paystack) | Payments and webhook; the amount is confirmed with Paystack | Not provable from code. Confirm per deployment |
+| KRA eTIMS | Connection and invoicing. VAT is not offered until eTIMS is connected | Not provable from code. Confirm per deployment |
+| Email (Resend) | Sending, delivery reports, inbound mail for the inbox | Not provable from code |
+| USSD ordering (Africa's Talking) | Dial-code ordering for customers without a smartphone | Not provable from code |
+| Canva | Each person connects their own account | Not provable from code |
+| Android reminders | Native alarms (`AlarmManager`) and push messages | Not provable from code |
 
 ## Not in this version
 
 - Languages other than English.
-- Currencies other than Kenyan shillings. Number formatting is fixed to the Kenyan locale.
-- Payroll with statutory deductions is designed but not built.
+- Full support for Ugandan and Tanzanian shillings beyond the currency choice at set-up. Money is shown with the currency code the business chose, and the payment and tax integrations are Kenyan.
+- Payroll and payslips. There is no payroll code. It is on the roadmap.
