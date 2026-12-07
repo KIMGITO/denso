@@ -8,13 +8,15 @@
 // 20261204003). Nothing here is a tariff.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Check, CheckCircle2, Infinity as InfinityIcon, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Infinity as InfinityIcon, Sparkles } from 'lucide-react';
 import { getSupabase } from '../../services/supabaseClient';
 import { usePlanStore, type PlanRow, type PlanModule } from '../../stores/planStore';
 import { formatMoney, roundMoney } from '../../utils/money';
 import { toUserMessage } from '../../utils/userError';
 import { Segmented } from '../shared/Choice';
 import { Field, NumberInput, TextInput } from '../shared/Input';
+import { Checkbox } from '../shared/Checkbox';
+import CheckoutStep from '../checkout/CheckoutStep';
 import { estimateMonthly, type CostEstimate } from '../../utils/planCosts';
 import { useOverlay } from '../../hooks/useOverlay';
 import { addableModules } from '../../utils/addonPricing';
@@ -51,10 +53,16 @@ export interface PlanChooserProps {
   /** Platform admin: create the company on this plan without payment. */
   onAdminCreate?: (planCode: string) => void;
   onSent: () => void;
+  /** Change mode: the company paying (for the upgrade checkout). */
+  tenantId?: string;
+  /** The checkout was paid: new mode opens the business set-up, change mode reloads the plan. */
+  onPaid?: () => void;
   onBack?: () => void;
   /** Open this plan's summary at once (picked on the public plans page). */
   initialPlan?: string;
   initialCycle?: Cycle;
+  /** Add-ons ticked to start with (an unfinished checkout). */
+  initialAddons?: string[];
 }
 
 const num = (v: unknown) => Number(v) || 0;
@@ -86,6 +94,13 @@ function addonPrice(m: PlanModule, cycle: Cycle): number | null {
   const v = cycle === 'annual' ? m.addon_annual_price : m.addon_monthly_price;
   return v == null ? null : num(v);
 }
+
+/** What happens after the plan page. */
+const NEXT_TEXT: Readonly<Record<'ask' | 'new' | 'change', string>> = {
+  ask: 'We send you a price, then you set up your business here.',
+  new: 'Pay first by M-Pesa, card, Google Pay or Apple Pay. Then you tell us about your business.',
+  change: 'Pay for the change and it switches on straight away. Nothing is deleted when a plan changes.',
+};
 
 const per = (cycle: Cycle) => (cycle === 'annual' ? 'a year' : 'a month');
 
@@ -275,6 +290,10 @@ export default function PlanChooser(props: PlanChooserProps) {
 function PlanSummary({
   mode,
   businessId,
+  tenantId,
+  onPaid,
+  initialPlan,
+  initialAddons,
   currentPlanCode,
   currentAddons,
   plan,
@@ -294,17 +313,20 @@ function PlanSummary({
 }) {
   const perpetual = plan.kind === 'perpetual';
   const billing = perpetual ? 'one_time' : cycle;
-  const [addons, setAddons] = useState<string[]>(() =>
-    plan.code === currentPlanCode && plan.kind === 'subscription' ? [...(currentAddons ?? [])] : [],
-  );
+  const [addons, setAddons] = useState<string[]>(() => {
+    if (plan.code === currentPlanCode && plan.kind === 'subscription') return [...(currentAddons ?? [])];
+    return plan.code === initialPlan ? [...(initialAddons ?? [])] : [];
+  });
   const [mpesa, setMpesa] = useState<number | null>(100000);
   const [card, setCard] = useState<number | null>(0);
   const [sms, setSms] = useState<number | null>(0);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [message, setMessage] = useState('');
-  const [reference, setReference] = useState('');
   const [agreed, setAgreed] = useState(false);
+  // Paid plans: the plan page, then checkout. "Ask us" plans send a request instead.
+  const [step, setStep] = useState<'plan' | 'checkout'>('plan');
+  useOverlay(step === 'checkout', () => setStep('plan'), 'dialog');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -350,14 +372,14 @@ function PlanSummary({
             p_phone: phone.trim() || null,
             p_message: message.trim() || null,
             p_addons: addons,
-            p_payment_reference: reference.trim() || null,
+            p_payment_reference: null,
           })
         : await supabase.rpc('request_plan_change', {
             p_business_id: businessId,
             p_plan_code: plan.code,
             p_billing_cycle: billing,
             p_addons: addons,
-            p_payment_reference: reference.trim() || null,
+            p_payment_reference: null,
             p_message: message.trim() || null,
           });
     setBusy(false);
@@ -374,6 +396,34 @@ function PlanSummary({
       <span className="shrink-0 tabular-nums">{value}</span>
     </div>
   );
+
+  if (step === 'checkout' && !perpetual) {
+    return (
+      <CheckoutStep
+        mode={mode}
+        tenantId={tenantId}
+        plan={plan}
+        cycle={cycle}
+        addable={addable}
+        addons={addons}
+        onAddonsChange={setAddons}
+        onBack={() => setStep('plan')}
+        onPaid={() => onPaid?.()}
+        onSendChange={send}
+        sending={busy}
+        sendError={error}
+      />
+    );
+  }
+
+  const next = () => {
+    setError('');
+    if (!agreed) {
+      setError('Please read and accept the terms and conditions.');
+      return;
+    }
+    setStep('checkout');
+  };
 
   return (
     <div className="flex flex-col gap-4 text-app-text">
@@ -394,16 +444,15 @@ function PlanSummary({
             const price = addonPrice(m, cycle);
             const on = addons.includes(m.key);
             return (
-              <label key={m.key} className="flex items-center gap-2 text-[11px] cursor-pointer">
-                <input
-                  type="checkbox"
+              <div key={m.key} className="flex items-start gap-2 text-[11px]">
+                <Checkbox
+                  className="flex-1"
                   checked={on}
                   onChange={() => setAddons(on ? addons.filter((a) => a !== m.key) : [...addons, m.key])}
-                  className="accent-amber-500"
+                  label={m.name}
                 />
-                <span className="flex-1">{m.name}</span>
-                <span className="text-app-text-muted">{price == null ? 'Ask us' : `${formatMoney(price)} ${per(cycle)}`}</span>
-              </label>
+                <span className="text-app-text-muted pt-0.5">{price == null ? 'Ask us' : `${formatMoney(price)} ${per(cycle)}`}</span>
+              </div>
             );
           })}
         </section>
@@ -474,7 +523,7 @@ function PlanSummary({
       </section>
 
       <section className="flex flex-col gap-3">
-        {mode === 'new' && (
+        {perpetual && mode === 'new' && (
           <>
             <Field label="Business name *">
               <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Mama Njeri Shop" />
@@ -484,48 +533,49 @@ function PlanSummary({
             </Field>
           </>
         )}
-        <div className="rounded-2xl border border-app-border bg-app-bg p-3 text-[11px] leading-relaxed">
-          <span className="font-semibold block">How to pay</span>
-          {settings?.payment_instructions ?? 'We send you the payment details when we answer your request.'}
-          {settings?.contact_text && <span className="block mt-1 text-app-text-muted">{settings.contact_text}</span>}
-        </div>
-        <Field label="Payment code (if you have paid)" hint="The M-Pesa or bank reference, so we can find your payment.">
-          <TextInput value={reference} onChange={(e) => setReference(e.target.value)} maxLength={60} autoCapitalize="characters" />
-        </Field>
-        <Field label="Message (optional)">
-          <TextInput value={message} onChange={(e) => setMessage(e.target.value)} maxLength={500} />
-        </Field>
-        <label className="flex items-start gap-2 text-[11px] cursor-pointer">
-          <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="accent-amber-500 mt-0.5" />
-          <span>
-            I have read and accept the{' '}
-            {settings?.terms_url ? (
-              <a href={settings.terms_url} target="_blank" rel="noopener noreferrer" className="underline font-semibold">
-                Terms and conditions
-              </a>
-            ) : (
-              <span className="underline font-semibold" title="The terms page is being prepared">
-                Terms and conditions
-              </span>
-            )}
-            .
-          </span>
-        </label>
+        {perpetual && (
+          <Field label="Message (optional)">
+            <TextInput value={message} onChange={(e) => setMessage(e.target.value)} maxLength={500} />
+          </Field>
+        )}
+        <Checkbox
+          checked={agreed}
+          onChange={setAgreed}
+          label={
+            <span>
+              I have read and accept the{' '}
+              {settings?.terms_url ? (
+                <a href={settings.terms_url} target="_blank" rel="noopener noreferrer" className="underline font-semibold" onClick={(e) => e.stopPropagation()}>
+                  Terms and conditions
+                </a>
+              ) : (
+                <span className="underline font-semibold" title="The terms page is being prepared">Terms and conditions</span>
+              )}
+              .
+            </span>
+          }
+        />
         {error && <p className="text-[11px] font-semibold text-red-600">{error}</p>}
-        <button
-          type="button"
-          disabled={busy}
-          onClick={send}
-          className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-slate-950 text-xs font-semibold flex items-center justify-center gap-1.5"
-        >
-          <CheckCircle2 size={14} aria-hidden />
-          {busy ? 'Sending...' : perpetual ? 'Ask for a price' : 'Send request'}
-        </button>
-        <p className="text-[11px] text-app-text-muted leading-relaxed">
-          {mode === 'new'
-            ? 'We check your request and payment, then you set up your business here. Nothing is charged by the app itself.'
-            : 'We check your request and payment, then the new plan starts. Nothing is deleted when a plan changes.'}
-        </p>
+        {perpetual ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={send}
+            className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-slate-950 text-xs font-semibold flex items-center justify-center gap-1.5"
+          >
+            <CheckCircle2 size={14} aria-hidden />
+            {busy ? 'Sending...' : 'Ask for a price'}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={next}
+            className="w-full h-12 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            Continue to checkout <ArrowRight size={15} aria-hidden />
+          </button>
+        )}
+        <p className="text-[11px] text-app-text-muted leading-relaxed">{NEXT_TEXT[perpetual ? 'ask' : mode]}</p>
       </section>
     </div>
   );

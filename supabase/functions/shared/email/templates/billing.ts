@@ -63,6 +63,52 @@ export const BILLING: Readonly<Record<string, Template>> = {
     link: approvalLink,
     why: "You're getting this because you are a platform admin.",
   },
+  platform_payment_auto: {
+    text: {
+      subject: "Paid online: {{amount}} from {{company}}",
+      preheader: "{{what}}. Already switched on; nothing to approve.",
+      heading: "A payment came in and was switched on",
+      intro: "Hello {{first_name}},\n\n**{{company}}** paid **{{amount}}** for {{what}} by {{method}} (reference {{reference}}). Paystack confirmed the money, so it was switched on straight away.\n\nNothing to approve. If the money is not on Paystack, void the payment in the console.",
+      button: "Open the console",
+    },
+    vars: (c) => ({
+      company: str(c.p.company) || "A company",
+      amount: money(c.p.amount),
+      what: str(c.p.what) || "Payment",
+      method: str(c.p.method) || "Paystack",
+      reference: str(c.p.reference) || "none",
+    }),
+    link: approvalLink,
+    why: "You're getting this because you are a platform admin.",
+  },
+  platform_payment_problem: {
+    text: {
+      subject: "Payment problem from {{account}}",
+      preheader: "Reference {{reference}}: {{status}}",
+      heading: "Someone has a problem with a payment",
+      intro: "Hello {{first_name}},\n\n**{{account}}** ({{company}}) wrote:\n\n{{message}}\n\n- Reference: {{reference}}\n- Amount: {{amount}}\n- Status: {{status}}\n- M-Pesa message: {{mpesa_text}}\n\nReply to them by email. Check the payment on Paystack before you promise anything.",
+    },
+    vars: (c) => ({
+      account: str(c.p.account) || "A customer",
+      company: str(c.p.company) || "no company yet",
+      message: str(c.p.message),
+      reference: str(c.p.reference) || "Not given",
+      amount: c.p.amount == null ? "Unknown" : money(c.p.amount),
+      status: str(c.p.status) || "Unknown",
+      mpesa_text: str(c.p.mpesa_text) || "Not given",
+    }),
+    why: "You're getting this because you are a platform admin.",
+  },
+  payment_problem_received: {
+    text: {
+      subject: "We got your message about a payment",
+      preheader: "We will answer by email.",
+      heading: "We have your message",
+      intro: "Hello {{first_name}},\n\nThanks for telling us. This is what you sent:\n\n{{message}}\n\nPayment reference: {{reference}}. We will look at the payment and answer you by email.",
+    },
+    vars: (c) => ({ message: str(c.p.message), reference: str(c.p.reference) || "Not given" }),
+    why: "You're getting this because you reported a problem with a payment.",
+  },
   subscription_payment_received: {
     text: {
       subject: "Payment received: {{amount}} for {{plan_name}}",

@@ -326,6 +326,11 @@ export default function PlanUsageCard() {
           <PlanChooser
             mode="change"
             businessId={businessId}
+            tenantId={plan.tenant_id}
+            onPaid={() => {
+              setChoosing(false);
+              usePlanStore.getState().loadPlan(businessId, true).catch(() => {});
+            }}
             currentPlanCode={plan.kind === 'trial' ? undefined : plan.plan}
             currentAddons={plan.addons}
             onSent={() => {

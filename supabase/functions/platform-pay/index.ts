@@ -1,12 +1,16 @@
 // supabase/functions/platform-pay/index.ts
 // A company owner pays the platform (subscription, add-on, maintenance) through OUR Paystack
 // account. The amount is worked out in the database and cannot be changed from the app:
-//   start   {chargeId, channel: "mpesa" | "card", phone?}
+//   start   {chargeId, channel: "mpesa" | "card" | "wallet", phone?}
 //           M-Pesa: an STK push goes to the phone. Card: Paystack's own page (returns its URL).
+//           Wallet: the same card page with Apple Pay switched on; Chrome offers cards saved in
+//           Google Pay there (Paystack has no Google Pay channel in Kenya). Fees as card.
+//   cancel  {reference}   stops waiting for a payment Paystack says is not paid, so the owner can
+//           change add-ons or try another way at once.
 //   status  {reference}   asks Paystack whether it was paid and settles it (the webhook does the
 //           same; whichever comes first wins, repeats are ignored).
-// The customer pays Paystack's fee on top: see fn_platform_fee. Nothing is activated here: the
-// payment waits for a platform admin to approve it.
+// The customer pays Paystack's fee on top: see fn_platform_fee. Sign-up and upgrade charges are
+// switched on when settled (20261231013); renewals and maintenance wait for a platform admin.
 // Secret: PLATFORM_PAYSTACK_SECRET_KEY (sk_test_ or sk_live_).
 
 // deno-lint-ignore-file no-explicit-any
@@ -38,7 +42,10 @@ const BEARER = /^Bearer\s+/i;
 // https://regex101.com/?regex=%5Ehttps%3F%3A%24&testString=https%3A
 const WEB_PROTOCOL = /^https?:$/;
 
-const CHANNELS: Readonly<Record<string, "mpesa" | "card">> = { mpesa: "mpesa", card: "card" };
+type Choice = "mpesa" | "card" | "wallet";
+const CHOICES: Readonly<Record<string, Choice>> = { mpesa: "mpesa", card: "card", wallet: "wallet" };
+/** What Paystack's page offers for each choice. */
+const PAGE_CHANNELS: Readonly<Record<"card" | "wallet", string[]>> = { card: ["card"], wallet: ["card", "apple_pay"] };
 
 function adminClient() {
   return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
@@ -97,13 +104,19 @@ Deno.serve(async (req) => {
     const { data: { user } } = await admin.auth.getUser(token);
     if (!user) return errorResponse("Please sign in again.", UNAUTHORIZED, "AUTH_REQUIRED");
 
-    /** The charge, only when this person owns the company it belongs to. */
+    /** The charge, only when this person owns its company (or, for a sign-up, started it). */
     const ownCharge = async (chargeId: unknown) => {
       if (typeof chargeId !== "string" || !UUID.test(chargeId)) return null;
       const { data: charge } = await admin.from("platform_charges").select("id, tenant_id, status, kind").eq("id", chargeId).maybeSingle();
       if (!charge) return null;
-      const { data: owns } = await admin.rpc("fn_platform_owner_check", { p_tenant_id: charge.tenant_id, p_user: user.id });
+      const { data: owns } = await admin.rpc("fn_platform_charge_owner_check", { p_charge_id: charge.id, p_user: user.id });
       return owns === true ? charge : null;
+    };
+    /** The attempt behind a reference, only when it is this person's. */
+    const ownAttempt = async (reference: unknown) => {
+      if (typeof reference !== "string" || !REFERENCE.test(reference)) return null;
+      const { data: row } = await admin.from("platform_checkouts").select("charge_id, status").eq("reference", reference).maybeSingle();
+      return row && (await ownCharge(row.charge_id)) ? { reference, status: row.status as string } : null;
     };
 
     if (body.action === "start") {
@@ -112,8 +125,9 @@ Deno.serve(async (req) => {
       const charge = await ownCharge(body.chargeId);
       if (!charge) return errorResponse("That charge wasn't found.", NOT_FOUND);
       if (charge.status !== "open") return errorResponse("That charge isn't waiting for payment.", CONFLICT);
-      const channel = CHANNELS[String(body.channel)];
-      if (!channel) return errorResponse("Choose M-Pesa or card.", BAD_REQUEST);
+      const choice = CHOICES[String(body.channel)];
+      if (!choice) return errorResponse("Choose M-Pesa, card or Google Pay / Apple Pay.", BAD_REQUEST);
+      const channel: "mpesa" | "card" = choice === "mpesa" ? "mpesa" : "card";
       let phone: string | null = null;
       if (channel === "mpesa") {
         phone = normalizeKenyanPhone(body.phone);
@@ -138,7 +152,7 @@ Deno.serve(async (req) => {
       const init = channel === "mpesa"
         ? await paystack(secret, "POST", "/charge", { ...common, mobile_money: { phone: `+${phone}`, provider: "mpesa" } })
         : await paystack(secret, "POST", "/transaction/initialize", {
-          ...common, channels: ["card"], ...(callbackUrl ? { callback_url: callbackUrl } : {}),
+          ...common, channels: PAGE_CHANNELS[choice === "wallet" ? "wallet" : "card"], ...(callbackUrl ? { callback_url: callbackUrl } : {}),
         });
       if (!init.ok) {
         await admin.rpc("platform_attempt_failed", { p_reference: reference });
@@ -154,11 +168,21 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === "status") {
-      const reference = typeof body.reference === "string" ? body.reference : "";
-      if (!REFERENCE.test(reference)) return errorResponse("Unknown payment.", BAD_REQUEST);
-      const { data: row } = await admin.from("platform_checkouts").select("charge_id").eq("reference", reference).maybeSingle();
-      if (!row || !(await ownCharge(row.charge_id))) return errorResponse("Unknown payment.", NOT_FOUND);
-      const status = await settle(admin, secret, reference);
+      const attempt = await ownAttempt(body.reference);
+      if (!attempt) return errorResponse("Unknown payment.", NOT_FOUND);
+      const status = await settle(admin, secret, attempt.reference);
+      return jsonResponse({ success: true, status });
+    }
+
+    if (body.action === "cancel") {
+      const attempt = await ownAttempt(body.reference);
+      if (!attempt) return errorResponse("Unknown payment.", NOT_FOUND);
+      // Paystack has the last word: money that already arrived is settled, never thrown away.
+      const status = await settle(admin, secret, attempt.reference);
+      if (status === "pending") {
+        await admin.rpc("platform_attempt_failed", { p_reference: attempt.reference });
+        return jsonResponse({ success: true, status: "failed" });
+      }
       return jsonResponse({ success: true, status });
     }
 
