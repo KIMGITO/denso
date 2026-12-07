@@ -1,6 +1,6 @@
 // Subscription emails (platform look) to the company's owner. Only events the billing system
 // really has: recorded payments, plan changes, suspension, paid-up date and trial reminders.
-import { day, str } from "../format.ts";
+import { day, money, num, str } from "../format.ts";
 import { docBody, docVars } from "../documents.ts";
 import type { Ctx, Template } from "../types.ts";
 
@@ -13,7 +13,56 @@ const daysLeft = (c: Ctx): string => {
 /** Deleting a company: scheduled and countdown emails say the same things. */
 const deletionVars = (c: Ctx) => ({ reason: reason(c), delete_on: day(c.p.deleteOn), days_left: daysLeft(c) });
 
+/** Link that opens the console on the payment waiting for approval. */
+const approvalLink = (c: Ctx): string | undefined => {
+  const app = (c.links.app ?? "").replace(/\/+$/, "");
+  const id = str(c.p.paymentId);
+  return app ? `${app}/?console=approvals${id ? `&payment=${encodeURIComponent(id)}` : ""}` : undefined;
+};
+const actionLines = (c: Ctx): string => (Array.isArray(c.p.actions) ? c.p.actions : []).map((a) => `- ${str(a)}`).join("\n");
+const adminVars = (c: Ctx) => ({
+  company: str(c.p.company) || "A company",
+  amount: money(c.p.amount),
+  what: str(c.p.what) || "Payment",
+  hours: `${num(c.p.hours)} hours`,
+  actions: actionLines(c),
+});
+
 export const BILLING: Readonly<Record<string, Template>> = {
+  subscription_payment_waiting: {
+    text: {
+      subject: "We received your payment of {{amount}}",
+      preheader: "We are checking it. We'll confirm as soon as it is approved.",
+      heading: "Your payment is in, we're checking it",
+      intro: "Hello {{first_name}},\n\nWe received **{{amount}}** for {{what}}. Nothing changes on your account until we approve it, and we'll email you a receipt as soon as we do.",
+    },
+    vars: (c) => ({ amount: money(c.p.amount), what: str(c.p.what) || "your account" }),
+    why: "You're getting this because you own this company's subscription.",
+  },
+  platform_payment_admin: {
+    text: {
+      subject: "Payment to approve: {{amount}} from {{company}}",
+      preheader: "{{what}}. Nothing is activated until you approve it.",
+      heading: "A payment is waiting for you",
+      intro: "Hello {{first_name}},\n\n**{{company}}** paid **{{amount}}** for {{what}}.\n\nWhat to do:\n{{actions}}",
+      button: "Open the payment",
+    },
+    vars: adminVars,
+    link: approvalLink,
+    why: "You're getting this because you are a platform admin.",
+  },
+  platform_payment_reminder: {
+    text: {
+      subject: "Still waiting: {{amount}} from {{company}} ({{hours}})",
+      preheader: "This payment has waited {{hours}} for your decision.",
+      heading: "This payment is still waiting",
+      intro: "Hello {{first_name}},\n\n**{{company}}** paid **{{amount}}** for {{what}}, and it has waited **{{hours}}**. We'll keep reminding you every 12 hours until it is approved or rejected.\n\nWhat to do:\n{{actions}}",
+      button: "Open the payment",
+    },
+    vars: adminVars,
+    link: approvalLink,
+    why: "You're getting this because you are a platform admin.",
+  },
   subscription_payment_received: {
     text: {
       subject: "Payment received: {{amount}} for {{plan_name}}",

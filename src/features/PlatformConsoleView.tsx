@@ -9,7 +9,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity, ArrowLeft, Bot, Bug, Info, Building2, CheckCircle2, ClipboardList, Coins, Database, ExternalLink, Home, LayoutGrid,
-  LifeBuoy, LogOut, Mail, Moon, Plus, Receipt, Settings2, ShieldCheck, Sun, Tags, UserRound, Wallet, XCircle,
+  BookOpen, LifeBuoy, LogOut, Mail, Moon, Plus, Receipt, Settings2, ShieldCheck, Sun, Tags, UserRound, Wallet, XCircle,
 } from 'lucide-react';
 import { getSupabase } from '../services/supabaseClient';
 import { useAuthStore } from '../stores/authStore';
@@ -22,7 +22,7 @@ import { Switch } from '../components/shared/Switch';
 import { Checkbox } from '../components/shared/Checkbox';
 import { FormSheet } from '../components/shared/FormSheet';
 import type { PlanModule, PlanRow } from '../stores/planStore';
-import { setConsoleOpen } from '../utils/platformConsole';
+import { consumeConsoleTarget, setConsoleOpen } from '../utils/platformConsole';
 import { appDialog } from '../components/AppDialog';
 import { openAsSupport } from '../utils/supportAccess';
 import { CYCLE_TEXT, StatusPill, btnMain, btnQuiet, btnDanger, btnStop, card, day, num, useCall, when, ActionBar, ConfirmButton, Note, Tabs, StorageUsage, actionTone, TONE_DOT } from './console/common';
@@ -35,18 +35,22 @@ import ProblemReports from './console/ConsoleProblems';
 import PlatformGetFound from './console/PlatformGetFound';
 import { AdminsSection, ConsoleProfile } from './console/ConsoleTeam';
 import ConsoleBackups from './console/ConsoleBackups';
+import ConsolePricingMaths from './console/ConsolePricingMaths';
 import ConsoleMoney, { CompanyPayments, RecordPaymentSheet, RunningCostsSection } from './console/ConsoleMoney';
+import { ApprovalsSection, LedgerSection } from './console/ConsolePaystack';
 
-type Section = 'profile' | 'admins' | 'home' | 'requests' | 'modules' | 'messages' | 'problems' | 'companies' | 'money' | 'support' | 'plans' | 'costs' | 'running_costs' | 'settings' | 'email' | 'ai' | 'activity' | 'backups' | 'about';
+type Section = 'profile' | 'admins' | 'home' | 'requests' | 'approvals' | 'ledger' | 'modules' | 'messages' | 'problems' | 'companies' | 'money' | 'support' | 'plans' | 'costs' | 'running_costs' | 'settings' | 'email' | 'ai' | 'activity' | 'backups' | 'about';
 
 const SECTIONS: NavSection<Section>[] = [
   { id: 'home', group: 'Today', label: 'Home', description: 'Money, growth, break-even, use', icon: Home, keywords: 'overview charts statistics' },
   { id: 'requests', group: 'Today', label: 'Requests', description: 'Sign-ups and plan changes to approve', icon: ClipboardList, keywords: 'approve signup payment' },
+  { id: 'approvals', group: 'Today', label: 'Payments to approve', description: 'Online payments waiting for you, and unlinked ones', icon: CheckCircle2, keywords: 'paystack approve payment unlinked link mpesa card maintenance due' },
   { id: 'modules', group: 'Today', label: 'Module requests', description: 'Modules companies asked for; approve once paid', icon: LayoutGrid, keywords: 'addon module approve' },
   { id: 'messages', group: 'Today', label: 'Messages', description: 'Support messages from companies', icon: LifeBuoy, keywords: 'chat help support inbox' },
   { id: 'problems', group: 'Today', label: 'Problem reports', description: 'Problems companies reported; resend alerts', icon: Bug, keywords: 'bug report problem issue telegram alert' },
   { id: 'companies', group: 'Companies and money', label: 'Companies', description: 'Plans, add-ons, limits, trials', icon: Building2, keywords: 'tenant business suspend' },
   { id: 'money', group: 'Companies and money', label: 'Money', description: 'Payments received and who owes', icon: Wallet, keywords: 'payment billing paid owe mpesa cash' },
+  { id: 'ledger', group: 'Companies and money', label: 'Platform books', description: 'Money held, income, Paystack fees, fee rates', icon: BookOpen, keywords: 'ledger accounts debit credit fee rate paystack' },
   { id: 'support', group: 'Companies and money', label: 'Support', description: 'Branches whose owner let you in', icon: LifeBuoy, keywords: 'help access open branch' },
   { id: 'plans', group: 'Prices and costs', label: 'Plans and prices', description: 'Plan and add-on prices', icon: Tags },
   { id: 'running_costs', group: 'Prices and costs', label: 'Our running costs', description: 'What the platform costs us; break-even', icon: Receipt, keywords: 'expenses break even supabase' },
@@ -897,7 +901,6 @@ function PlansSection({ plans, modules, reload }: { plans: PlanRow[]; modules: P
   const [edit, setEdit] = useState<Record<string, Record<string, number | null>>>({});
   const val = (p: PlanRow, k: keyof PlanRow) => (edit[p.code]?.[k as string] !== undefined ? edit[p.code][k as string] : (p[k] as number | null));
   const set = (code: string, k: string, v: number | null) => setEdit((e) => ({ ...e, [code]: { ...e[code], [k]: v } }));
-  const [addonEdit, setAddonEdit] = useState<Record<string, { m: number | null; a: number | null }>>({});
 
   const savePlan = async (p: PlanRow) => {
     const done = await call('platform_update_plan_prices', {
@@ -909,18 +912,13 @@ function PlansSection({ plans, modules, reload }: { plans: PlanRow[]; modules: P
     }, `${p.name} prices saved.`);
     if (done) reload();
   };
-  const saveAddon = async (m: PlanModule) => {
-    const e = addonEdit[m.key] ?? { m: m.addon_monthly_price ?? null, a: m.addon_annual_price ?? null };
-    const done = await call('platform_update_addon_prices', { p_module: m.key, p_monthly: e.m, p_annual: e.a }, `${m.name} prices saved.`);
-    if (done) reload();
-  };
 
   const [tab, setTab] = useState<'plans' | 'addons'>('plans');
   const priced = plans.filter((p) => p.kind !== 'trial');
   const ordered = [...priced.filter((p) => p.kind !== 'perpetual'), ...priced.filter((p) => p.kind === 'perpetual')];
   return (
     <div className="space-y-4">
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'plans', label: 'Plan prices' }, { id: 'addons', label: 'Add-on prices' }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'plans', label: 'Plan prices' }, { id: 'addons', label: 'Pricing maths' }]} />
       <Note tone="info">The plans page and the in-app plan chooser read these. Empty = "ask us".</Note>
       {tab === 'plans' && (
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -958,28 +956,7 @@ function PlansSection({ plans, modules, reload }: { plans: PlanRow[]; modules: P
       ))}
       </div>
       )}
-      {tab === 'addons' && (
-      <div className={`${card} space-y-3`}>
-        <span className="font-semibold text-sm">Add-ons (Pro only)</span>
-        {modules.filter((m) => m.addable).map((m) => {
-          const e = addonEdit[m.key] ?? { m: m.addon_monthly_price ?? null, a: m.addon_annual_price ?? null };
-          return (
-            <div key={m.key} className="flex flex-wrap items-end gap-3">
-              <span className="w-full sm:w-44 text-sm">{m.name}</span>
-              <Field label="A month" className="w-36">
-                <NumberInput prefix="KSh" value={e.m} onChange={(v) => setAddonEdit((x) => ({ ...x, [m.key]: { ...e, m: v } }))} min={0} />
-              </Field>
-              <Field label="A year" className="w-36">
-                <NumberInput prefix="KSh" value={e.a} onChange={(v) => setAddonEdit((x) => ({ ...x, [m.key]: { ...e, a: v } }))} min={0} />
-              </Field>
-              <div className="ml-auto">
-                <ConfirmButton tone="save" label="Save" disabled={busy} question={`Change ${m.name} prices?`} onConfirm={() => saveAddon(m)} />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      )}
+      {tab === 'addons' && <ConsolePricingMaths plans={plans} modules={modules} reload={reload} />}
     </div>
   );
 }
@@ -1318,7 +1295,9 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose 
   /** Back to the business (or the branch chooser / start screen). */
   onClose: () => void;
 }) {
-  const [section, setSection] = useState<Section>('home');
+  // An email's "Open the payment" button lands on Payments to approve, with that payment marked.
+  const [target] = useState(() => consumeConsoleTarget());
+  const [section, setSection] = useState<Section>(() => (target?.section === 'approvals' ? 'approvals' : 'home'));
   // Phones: the open section shows instead of the list; Home is open at the start.
   const [phoneOpen, setPhoneOpen] = useState(true);
   const [companyOpenId, setCompanyOpenId] = useState<string | null>(null);
@@ -1352,10 +1331,11 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose 
     Promise.all([
       sb.rpc('platform_requests', { p_include_decided: false }),
       sb.from('module_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-    ]).then(([r, m]) => {
+      sb.rpc('platform_waiting'),
+    ]).then(([r, m, w]) => {
       if (!live) return;
       const pending = ((r.data as Array<{ status: string }> | null) ?? []).filter((x) => x.status === 'pending').length;
-      setWaiting({ requests: pending, modules: m.count ?? 0 });
+      setWaiting({ requests: pending, modules: m.count ?? 0, approvals: Array.isArray(w.data) ? w.data.length : 0 });
     });
     return () => { live = false; };
   }, [section]);
@@ -1365,6 +1345,8 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose 
     switch (section) {
       case 'home': return <ConsoleHome onOpen={go} />;
       case 'requests': return <RequestsSection />;
+      case 'approvals': return <ApprovalsSection focusId={target?.payment} />;
+      case 'ledger': return <LedgerSection />;
       case 'modules': return <ModuleRequests />;
       case 'messages': return <SupportMessages />;
       case 'problems': return <ProblemReports />;

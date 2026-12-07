@@ -458,6 +458,11 @@ verify_jwt = false
 [functions.email-webhook]
 verify_jwt = false
 
+# Paystack calls this for payments to the platform, without a Supabase token; the body's
+# signature (PLATFORM_PAYSTACK_SECRET_KEY) is the check, and the amount is re-read from Paystack.
+[functions.platform-webhook]
+verify_jwt = false
+
 [edge_runtime]
 enabled = true
 # Supported request policies: `oneshot`, `per_worker`.

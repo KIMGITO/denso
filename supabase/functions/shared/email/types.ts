@@ -56,6 +56,12 @@ export interface Payload {
   shop?: Shop;
   platform?: Platform;
   doc?: Doc;
+  /** Platform payment emails (20261231012): who paid, for what, and what an admin should do. */
+  company?: string;
+  what?: string;
+  hours?: Amount;
+  paymentId?: string;
+  actions?: string[];
   /** Erased once the email is finished (invitation codes). */
   secret?: { code?: string };
   // codes sent straight away (send-email)

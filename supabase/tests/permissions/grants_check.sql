@@ -70,7 +70,10 @@ SELECT problem FROM (
                             -- A receipt or order email must still go out for a shop on an ended plan.
                             'email_outbox',
                             -- Add-on purchases are written only by billing functions, never by a branch user.
-                            'tenant_branch_addons')
+                            'tenant_branch_addons',
+                            -- What a company owes the platform: written only by billing functions, and a
+                            -- company on an ended plan must still be able to pay.
+                            'platform_charges')
       AND NOT EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgrelid = c.oid AND t.tgname = 'trg_zz_plan_read_only')
 ) problems
 ORDER BY 1;
