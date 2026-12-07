@@ -14,7 +14,7 @@ import { Switch } from '../../components/shared/Switch';
 import { StatGrid, StatTile } from '../../components/shared/StatTile';
 import { getSupabase } from '../../services/supabaseClient';
 import { formatMoney } from '../../utils/money';
-import { CYCLE_TEXT, StatusPill, btnDanger, btnMain, btnQuiet, card, day, num, useCall } from './common';
+import { StatusPill, btnDanger, btnMain, btnQuiet, btnSave, card, day, num, useCall, CYCLE_TEXT } from './common';
 
 type Method = 'M-Pesa' | 'Airtel Money' | 'Cash' | 'Bank' | 'Card';
 const METHODS: Method[] = ['M-Pesa', 'Airtel Money', 'Cash', 'Bank', 'Card'];
@@ -83,6 +83,21 @@ interface Preview {
   paid_up_now?: string | null;
   paid_before?: number;
   still_owed?: number;
+}
+
+const BEHIND = ['grace', 'read_only', 'suspended'];
+const DUE_SOON_DAYS = 7;
+const DAY_MS = 86400000;
+type Urgency = 'behind' | 'soon' | 'ok';
+const URGENCY_ORDER: Urgency[] = ['behind', 'soon', 'ok'];
+/** A coloured edge so the eye finds who needs money chased. */
+const URGENCY_EDGE: Record<Urgency, string> = { behind: 'border-l-4 border-l-red-500 pl-3', soon: 'border-l-4 border-l-amber-500 pl-3', ok: '' };
+const URGENCY_TEXT: Record<Urgency, string> = { behind: 'text-red-600', soon: 'text-amber-600', ok: 'text-app-text-muted' };
+
+/** When the company is paid up to, or how much of a licence is left. */
+function paidUpText(c: { cycle: string; paid_up_to: string | null }): string {
+  if (c.cycle === 'one_time') return c.paid_up_to ? 'Licence not fully paid' : 'Licence paid in full';
+  return c.paid_up_to ? `Paid up to ${day(c.paid_up_to)}` : 'Not paid yet';
 }
 
 /** "pro_plus" -> "Pro plus": the list carries plan codes. */
@@ -287,11 +302,11 @@ function PaymentList({ rows, onVoid, showCompany = true }: { rows: PaymentRow[];
   return (
     <ul className="divide-y divide-app-border/60">
       {rows.map((r) => (
-        <li key={r.id} className={`flex items-start gap-3 py-2.5 ${r.voided_at ? 'opacity-60' : ''}`}>
+        <li key={r.id} className={`flex items-start gap-3 py-3 ${r.voided_at ? 'opacity-60' : ''}`}>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold truncate">
-              {showCompany && <>{r.company ?? 'Request'}   </>}
-              <span className={`tabular-nums ${r.voided_at ? 'line-through' : ''}`}>{formatMoney(num(r.amount))}</span>
+            <p className="flex items-baseline gap-2 text-sm font-semibold">
+              <span className="min-w-0 flex-1 truncate">{showCompany ? (r.company ?? 'Request') : day(r.paid_on)}</span>
+              <span className={`shrink-0 tabular-nums ${r.voided_at ? 'line-through text-app-text-muted' : 'text-emerald-700 dark:text-emerald-400'}`}>{formatMoney(num(r.amount))}</span>
             </p>
             <p className="text-[11px] text-app-text-muted">
               {day(r.paid_on)}   {r.method}{r.reference ? ` ${r.reference}` : ''}{r.received_by ? `   taken by ${r.received_by}` : ''}
@@ -304,7 +319,7 @@ function PaymentList({ rows, onVoid, showCompany = true }: { rows: PaymentRow[];
             {r.note && <p className="text-[11px] text-app-text-muted">{r.note}</p>}
           </div>
           {!r.voided_at && (
-            <button type="button" onClick={() => onVoid(r)} className="inline-flex items-center gap-1 rounded-lg bg-red-600 hover:bg-red-700 px-2.5 py-1.5 text-xs font-bold text-white cursor-pointer" aria-label="Void this payment" title="Void">
+            <button type="button" onClick={() => onVoid(r)} className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold text-red-600 ring-1 ring-red-500/40 hover:bg-red-500/10 cursor-pointer" aria-label="Void this payment" title="Void">
               <Ban size={13} /> Void
             </button>
           )}
@@ -368,8 +383,13 @@ export default function ConsoleMoney({ onOpenCompany }: { onOpenCompany: (tenant
   }, [load]);
 
   const now = Date.now();
-  const owing = useMemo(() => (b?.companies ?? []).filter((c) => c.status === 'grace' || c.status === 'read_only' || c.status === 'suspended'), [b]);
-  const dueSoon = useMemo(() => (b?.companies ?? []).filter((c) => c.status === 'active' && c.paid_up_to && new Date(c.paid_up_to).getTime() - now < 7 * 86400000), [b, now]);
+  const urgency = useCallback((c: BillingCompany) => {
+    if (BEHIND.includes(c.status)) return 'behind';
+    if (c.status === 'active' && c.paid_up_to && new Date(c.paid_up_to).getTime() - now < DUE_SOON_DAYS * DAY_MS) return 'soon';
+    return 'ok';
+  }, [now]);
+  const owing = useMemo(() => (b?.companies ?? []).filter((c) => urgency(c) === 'behind'), [b, urgency]);
+  const dueSoon = useMemo(() => (b?.companies ?? []).filter((c) => urgency(c) === 'soon'), [b, urgency]);
   const expected = useMemo(() => (b?.companies ?? []).reduce((s, c) => {
     if (!c.rate || c.status === 'suspended') return s;
     if (c.cycle === 'monthly') return s + num(c.rate.month);
@@ -381,7 +401,10 @@ export default function ConsoleMoney({ onOpenCompany }: { onOpenCompany: (tenant
 
   const term = q.trim().toLowerCase();
   const payments = b.payments.filter((p) => !term || `${p.company} ${p.reference} ${p.method} ${p.received_by}`.toLowerCase().includes(term));
-  const pickable = b.companies.filter((c) => !term || c.name.toLowerCase().includes(term));
+  // Who needs attention comes first: behind on paying, then due soon, then the rest.
+  const pickable = b.companies
+    .filter((c) => !term || c.name.toLowerCase().includes(term))
+    .sort((x, y) => URGENCY_ORDER.indexOf(urgency(x)) - URGENCY_ORDER.indexOf(urgency(y)));
   const done = () => {
     setRecordFor(null);
     setVoiding(null);
@@ -403,9 +426,9 @@ export default function ConsoleMoney({ onOpenCompany }: { onOpenCompany: (tenant
         <StatTile label="Due within 7 days" value={dueSoon.length} tone={dueSoon.length ? 'amber' : 'slate'} />
       </StatGrid>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={btnMain} onClick={() => setPicking(true)}><Plus size={14} /> Record a payment</button>
-        <SearchInput value={q} onChange={setQ} placeholder="Search companies, codes" className="flex-1 min-w-[12rem]" />
+      <div className="flex items-center gap-2">
+        <SearchInput value={q} onChange={setQ} placeholder="Search companies, codes" className="min-w-0 flex-1" />
+        <button type="button" className={`${btnSave} shrink-0`} onClick={() => setPicking(true)}><Plus size={15} /> Record payment</button>
       </div>
 
       <Segmented<'owing' | 'payments'>
@@ -421,26 +444,29 @@ export default function ConsoleMoney({ onOpenCompany }: { onOpenCompany: (tenant
             <p className="text-xs text-app-text-muted">No company pays monthly, yearly or once yet. Set a company's plan and how it pays under Companies.</p>
           ) : (
             <ul className="divide-y divide-app-border/60">
-              {pickable.map((c) => (
-                <li key={c.tenant_id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3">
-                  <button type="button" onClick={() => onOpenCompany(c.tenant_id)} className="min-w-0 flex-1 text-left cursor-pointer">
-                    <p className="flex items-center gap-2 min-w-0">
-                      <span className="text-sm font-semibold truncate">{c.name}</span>
-                      <StatusPill status={c.status} />
-                    </p>
-                    <p className="text-[11px] text-app-text-muted">
-                      {planName(c.plan)}   {CYCLE_TEXT[c.cycle] ?? c.cycle}   {priceText(c)}
-                    </p>
-                    <p className="text-[11px] text-app-text-muted">
-                      {c.cycle === 'one_time'
-                        ? (c.paid_up_to ? 'Not fully paid' : 'Paid in full')
-                        : `Paid up to ${c.paid_up_to ? day(c.paid_up_to) : 'not paid yet'}`}
-                      {c.last_paid_on ? `   last paid ${day(c.last_paid_on)}` : ''}
-                    </p>
-                  </button>
-                  <button type="button" className={`${btnQuiet} self-start sm:self-auto`} onClick={() => setRecordFor(c)}>Record payment</button>
-                </li>
-              ))}
+              {pickable.map((c) => {
+                const level = urgency(c);
+                return (
+                  <li key={c.tenant_id} className={`flex items-center gap-3 py-3 ${URGENCY_EDGE[level]}`}>
+                    <button type="button" onClick={() => onOpenCompany(c.tenant_id)} className="min-w-0 flex-1 text-left cursor-pointer">
+                      <p className="flex items-center gap-2 min-w-0">
+                        <span className="text-sm font-semibold truncate">{c.name}</span>
+                        <StatusPill status={c.status} />
+                      </p>
+                      <p className="text-[11px] text-app-text-muted truncate">
+                        {planName(c.plan)}   {priceText(c)}
+                      </p>
+                      <p className={`text-[11px] font-semibold ${URGENCY_TEXT[level]}`}>
+                        {paidUpText(c)}
+                        {c.last_paid_on ? <span className="font-normal text-app-text-muted">   last paid {day(c.last_paid_on)}</span> : null}
+                      </p>
+                    </button>
+                    <button type="button" className={`${level === 'ok' ? btnQuiet : btnSave} shrink-0`} onClick={() => setRecordFor(c)} aria-label={`Record a payment from ${c.name}`}>
+                      <Plus size={14} /> Record
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

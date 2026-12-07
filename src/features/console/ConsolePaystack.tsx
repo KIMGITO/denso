@@ -5,14 +5,14 @@
 // Nothing is activated until an admin approves here. The database does the work; this only asks.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link2, Plus } from 'lucide-react';
+import { CheckCircle2, Link2, Plus, Receipt, XCircle } from 'lucide-react';
 import SearchableDropdown from '../../components/SearchableDropdown';
 import { FormSheet } from '../../components/shared/FormSheet';
 import { Field, NumberInput, TextInput } from '../../components/shared/Input';
 import { Segmented } from '../../components/shared/Choice';
 import { StatGrid, StatTile } from '../../components/shared/StatTile';
 import { formatMoney } from '../../utils/money';
-import { ConfirmButton, btnMain, btnQuiet, btnDanger, card, num, useCall, when } from './common';
+import { ConfirmButton, btnInfo, btnMain, btnQuiet, btnDanger, btnSave, btnStop, btnWarn, card, num, useCall, when } from './common';
 
 type Kind = 'subscription' | 'addon' | 'maintenance';
 
@@ -252,9 +252,13 @@ export function ApprovalsSection({ focusId, onChanged }: { focusId?: string | nu
       <p className="text-xs text-app-text-muted">
         Money that arrived through Paystack. It is already in the books, but nothing is switched on for the company until you approve it here. We email every admin about each one, and again every 12 hours until it is approved or rejected.
       </p>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className={btnQuiet} onClick={() => setDue(true)}><Plus size={14} /> Set an amount due</button>
-        <button type="button" className={btnQuiet} onClick={() => setRecording(true)}><Plus size={14} /> Record add-on or maintenance payment</button>
+      <div className="grid grid-cols-2 gap-2 sm:flex">
+        <button type="button" className={btnSave} onClick={() => setRecording(true)} title="Record an add-on or maintenance payment taken in cash, bank or mobile money">
+          <Plus size={15} /> Record payment
+        </button>
+        <button type="button" className={btnWarn} onClick={() => setDue(true)} title="Set an amount a company owes for maintenance or development">
+          <Receipt size={15} /> Amount due
+        </button>
       </div>
       {rows === null && <p className="text-sm text-app-text-muted">Loading...</p>}
       {rows?.length === 0 && <p className="text-sm text-app-text-muted">Nothing is waiting. Every payment has been decided.</p>}
@@ -280,12 +284,15 @@ export function ApprovalsSection({ focusId, onChanged }: { focusId?: string | nu
             </p>
           ) : null}
           {r.note ? <p className="text-[11px] text-app-text-muted">{r.note}</p> : null}
-          <div className="flex flex-wrap justify-end gap-2 pt-1">
+          {/* One row, always: the main action fills the space, Reject sits beside it. */}
+          <div className="flex gap-2 border-t border-app-border pt-3">
             {r.unlinked ? (
-              <button type="button" className={btnMain} onClick={() => setLinking(r)}><Link2 size={14} /> Link to a company</button>
+              <button type="button" className={`${btnInfo} flex-1`} onClick={() => setLinking(r)}><Link2 size={15} /> Link to a company</button>
             ) : (
               <ConfirmButton
                 tone="save"
+                className="flex-1"
+                icon={<CheckCircle2 size={15} />}
                 label="Approve"
                 question={`Approve ${formatMoney(num(r.amount))} from ${r.company}?`}
                 details="This switches on what they paid for: the paid-up date moves, or the add-on turns on. They get their receipt by email."
@@ -294,7 +301,7 @@ export function ApprovalsSection({ focusId, onChanged }: { focusId?: string | nu
                 onConfirm={() => approve(r)}
               />
             )}
-            <button type="button" className={btnDanger} onClick={() => setRejecting(r)}>Reject</button>
+            <button type="button" className={`${btnStop} flex-1 sm:flex-none`} onClick={() => setRejecting(r)}><XCircle size={15} /> Reject</button>
           </div>
         </div>
       ))}

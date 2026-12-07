@@ -26,6 +26,8 @@ interface SectionNavProps<T extends string> {
   onPhoneOpenChange?: (open: boolean) => void;
   /** Extra classes for the list column (e.g. its own scroll on wide screens). */
   navClassName?: string;
+  /** One short line per section (no description under the name), for long lists on wide screens. */
+  compact?: boolean;
   children: React.ReactNode;
 }
 
@@ -52,6 +54,7 @@ export function SectionNav<T extends string>({
   phoneOpen,
   onPhoneOpenChange,
   navClassName = '',
+  compact = false,
   children,
 }: SectionNavProps<T>) {
   const [query, setQuery] = useState('');
@@ -132,19 +135,19 @@ export function SectionNav<T extends string>({
                         type="button"
                         aria-current={isActive ? 'page' : undefined}
                         aria-label={c ? section.label : undefined}
-                        title={c ? `${section.label}: ${section.description}` : undefined}
+                        title={c || compact ? `${section.label}: ${section.description}` : undefined}
                         onClick={() => {
                           onSelect(section.id);
                           setOpenOnPhone(true);
                         }}
-                        className={`relative flex w-full min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+                        className={`relative flex w-full ${compact ? 'min-h-9 py-1.5' : 'min-h-11 py-2'} items-center gap-2.5 rounded-xl px-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
                           c ? 'md:justify-center md:px-0' : ''
                         } ${isActive ? 'md:bg-amber-500/10 md:text-amber-500 text-app-text' : 'text-app-text hover:bg-app-card'}`}
                       >
                         <Icon size={c ? 18 : 16} className="shrink-0 text-amber-500" />
                         <span className={`min-w-0 flex-1 ${c ? 'md:hidden' : ''}`}>
                           <span className="block text-xs font-bold">{section.label}</span>
-                          <span className="block truncate text-[10px] font-medium text-app-text-muted">{section.description}</span>
+                          {!compact && <span className="block truncate text-[10px] font-medium text-app-text-muted">{section.description}</span>}
                         </span>
                         {!!section.badge && (
                           <span className={`shrink-0 rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white ${c ? 'md:absolute md:right-1 md:top-1' : ''}`} aria-label={`${section.badge} waiting`}>{section.badge}</span>

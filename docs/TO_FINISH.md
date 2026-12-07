@@ -6,7 +6,20 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Laptop menus list every screen; Pricing maths, Money and Payments to approve reworked (2026-12-07)
+
+Laptops: the business side menu lists every screen under group headings (the group chips are gone; they stay on the phone's More page), and Recent never takes more than two rows. The console's side list shows all 21 screens, one line each; the five areas with sideways tabs are now phone-only. Console More button is three bars. Pricing maths rebuilt (verdict, one Save, each step up only). Payments to approve has one row of coloured buttons. Money sorts companies behind on paying first, with red/amber edges. Phone-width boxes that sat three across now stack. Changed: `src/app/Sidebar.tsx`, `src/components/shared/SectionNav.tsx` (`compact`), `src/hooks/useMediaQuery.ts` (new), `src/features/PlatformConsoleView.tsx`, `src/features/console/{ConsolePricingMaths,ConsoleMoney,ConsolePaystack,common}.tsx`; docs `documentation/current/02-user-guide.md`, `03-administration-guide.md`, `documentation/public/02-features.md` (PDFs rebuilt). Type-check and `npm test` pass; not yet run in a browser. Uncommitted.
+
+1. Ship to test: `npm run ship`, message `feat: laptop menus list every screen; clearer pricing maths and money screens`.
+2. **You:** on Denso Test on a laptop, open the business app. Every screen should show in the side menu under group headings, and Recent should be at most two rows.
+3. **You:** open the console on a laptop. The side list should show every screen with no tabs. Then narrow the window under 768 px: it should switch to five areas with tabs, and the bottom bar's More should show three bars.
+4. **You:** open Plans and prices > Pricing maths. Change a percentage, press Save, and check that the green or red verdict at the top matches the step cards.
+5. **You:** open Payments to approve on a phone. Approve and Reject should sit on one row.
+6. Promote: `npm run promote`, type `live`.
+
 ## Console: five areas with tabs across the top (2026-12-07)
+
+Shipped to test as 13d34f4. On laptops this is replaced by the entry above (full list, no tabs); the steps below now apply to phones only.
 
 The platform console's list had 21 sections to scroll through. It now shows five areas (Today, Companies and money, Prices and costs, Setup, You and your team). Each area's screens are tabs across the top, and the tab row scrolls sideways when it is too wide. Same screens, same permissions; the phone bottom bar is unchanged. Changed: `src/features/PlatformConsoleView.tsx`; docs `documentation/current/03-administration-guide.md` and `documentation/public/02-features.md` (PDFs rebuilt). Type-check passes; not yet run in a browser or on a phone.
 
@@ -53,7 +66,7 @@ Any paid plan can buy any module as an add-on. Add-on price = a percentage of th
 5. **You:** on Denso Test, on a computer, check the side menu: group tabs on top, Recent row, opening a screen from search moves the tab, the guided tour still points at each screen.
 6. Release to live with `npm run promote`.
 
-Companies pay subscriptions, add-ons and maintenance online (M-Pesa STK push or card), the customer pays Paystack's fee on top, every payment posts to the platform books and waits for an admin to approve it, and admins are emailed at once and every 12 hours until it is decided. Design: [docs/superpowers/specs/2026-12-07-platform-paystack-payments-design.md](superpowers/specs/2026-12-07-platform-paystack-payments-design.md). Built and tested on a throwaway database (59 checks); not on test or live.
+Companies pay subscriptions, add-ons and maintenance online (M-Pesa STK push or card), the customer pays Paystack's fee on top, every payment posts to the platform books and waits for an admin to approve it, and admins are emailed at once and every 12 hours until it is decided. Design: [docs/superpowers/specs/2026-12-07-platform-paystack-payments-design.md](superpowers/specs/2026-12-07-platform-paystack-payments-design.md). Built and tested on a throwaway database (59 checks). 2026-12-07: on the test project: test secret key + `PAYSTACK_ALLOWED_IPS` set, migration `20261231012` already applied, `platform-pay` and `platform-webhook` deployed (unsigned POST answers 401 "Invalid signature"). Steps 2-4 done for test, still to do for live. Not on live.
 
 1. **You:** create the platform's own Paystack account (separate from any shop's) and copy its secret key (`sk_test_...` first, `sk_live_...` later) from Settings, API Keys.
 2. Set the secret: `npx supabase secrets set PLATFORM_PAYSTACK_SECRET_KEY=sk_test_xxx`. Optionally `PAYSTACK_ALLOWED_IPS` (Paystack's published webhook IPs).

@@ -264,10 +264,15 @@ This part is for the person who runs the platform, not for a business's staff.
 
 The console is inside the app. Platform administrators see the sections below. Other users do not see it.
 
-The list on the left (or the bottom bar on a phone) shows five areas: Today, Companies and money,
-Prices and costs, Setup, and You and your team (`src/features/PlatformConsoleView.tsx`, `GROUP_META`).
-Opening an area shows its screens as tabs across the top. When the tabs do not fit, the row scrolls
-sideways. The search box finds an area by the names of the screens inside it.
+On a computer the list on the left shows every screen, one line each, under five groups: Today,
+Companies and money, Prices and costs, Setup, and You and your team. On a phone there is no room for that,
+so the list shows the five areas, and opening one shows its screens as tabs across the top that scroll
+sideways (`src/features/PlatformConsoleView.tsx`, `GROUP_META`). The phone's bottom bar has Home,
+Requests, Companies, Money and More (three bars). The search box finds a screen, or on a phone its area.
+
+**Payments to approve** shows each payment with one row of buttons: green Approve (or blue Link to a company
+when it came in with no company) and red Reject. **Money** lists the companies that pay, with those behind on
+paying first (red edge) and those due within 7 days next (amber edge).
 
 | Section | Use it to |
 |---|---|
@@ -279,7 +284,7 @@ sideways. The search box finds an area by the names of the screens inside it.
 | Companies | Plans, add-ons, limits, trials, suspend or delete |
 | Money | Payments received and who owes |
 | Support | Open a branch whose owner has allowed it, to help |
-| Plans and prices | Set plan prices; **Pricing maths** sets each add-on as a percentage of the plan that includes it and checks that upgrading beats piling on add-ons (code after release 1.15.0; `src/features/console/ConsolePricingMaths.tsx`). Any paid plan can buy any priced module as an add-on |
+| Plans and prices | Set plan prices; **Pricing maths** sets each add-on as a percentage of the plan that includes it (one Save for all changes) and checks, for each step up from one plan to the next, that one add-on is cheaper than upgrading and all of them cost more; pairs that skip a plan show only when they fail (code after release 1.15.0; `src/features/console/ConsolePricingMaths.tsx`). Any paid plan can buy any priced module as an add-on |
 | Running costs | What the platform costs and the break-even point |
 | Platform settings | Name, domain, trial length, VAT, terms |
 | Email | Platform emails, sending and logs |

@@ -97,9 +97,9 @@ export function Note({ tone, children }: { tone: Tone | 'success'; children: Rea
  * A button that asks first. Use for every save, suspend, void or other change that matters.
  * Any module can use it: <ConfirmButton tone="danger" label="Suspend" question="Suspend X?" onConfirm={...} />
  */
-export function ConfirmButton({ label, question, details, confirmLabel, tone = 'save', disabled, onConfirm, icon }: {
+export function ConfirmButton({ label, question, details, confirmLabel, tone = 'save', disabled, onConfirm, icon, className = '' }: {
   label: React.ReactNode; question: string; details?: string; confirmLabel?: string;
-  tone?: Tone; disabled?: boolean; onConfirm: () => unknown | Promise<unknown>; icon?: React.ReactNode;
+  tone?: Tone; disabled?: boolean; onConfirm: () => unknown | Promise<unknown>; icon?: React.ReactNode; className?: string;
 }) {
   const [working, setWorking] = useState(false);
   // The app's one confirm popup (blue Cancel, red or blue confirm).
@@ -113,7 +113,7 @@ export function ConfirmButton({ label, question, details, confirmLabel, tone = '
       setWorking(false);
     }
   };
-  return <button type="button" className={TONE_BTN[tone]} disabled={disabled || working} onClick={ask}>{icon}{working ? 'Working...' : label}</button>;
+  return <button type="button" className={`${TONE_BTN[tone]} ${className}`} disabled={disabled || working} onClick={ask}>{icon}{working ? 'Working...' : label}</button>;
 }
 
 /** Tabs for long console screens. */
