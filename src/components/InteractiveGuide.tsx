@@ -66,7 +66,7 @@ export const InteractiveGuide: React.FC<InteractiveGuideProps> = ({
     return { selector, placement, inMore };
   };
 
-  const { selector: resolvedSelector, placement: resolvedPlacement } = getResolvedTarget();
+  const { placement: resolvedPlacement } = getResolvedTarget();
 
   // Reset step index when opened; leave the More sheet closed when the tour ends.
   useEffect(() => {

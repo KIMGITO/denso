@@ -40,14 +40,6 @@ import { formatCurrency } from '../utils/helpers';
 
 // Shown only until the business's own list has loaded.
 
-const COLOR_PRESETS = [
-  { name: "Denso Amber", primary: "#f59e0b", secondary: "#1e293b", label: "Amber & Slate" },
-  { name: "Royal Cobalt", primary: "#2563eb", secondary: "#0f172a", label: "Blue & Navy" },
-  { name: "Forest Mint", primary: "#10b981", secondary: "#064e3b", label: "Emerald & Pine" },
-  { name: "Crimson Velvet", primary: "#dc2626", secondary: "#450a0a", label: "Ruby & Maroon" },
-  { name: "Sunset Orange", primary: "#f97316", secondary: "#1e1b4b", label: "Orange & Indigo" },
-  { name: "Monochrome Sleek", primary: "#94a3b8", secondary: "#0f172a", label: "Silver & Charcoal" }
-];
 
 type MoneyTab = "payments" | "expenses" | "mpesa" | "airtel" | "cards";
 
@@ -182,7 +174,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
   const [payCustomerId, setPayCustomerId] = useState("");
   const [payDescription, setPayDescription] = useState("");
   const [payType, setPayType] = useState<"customer" | "walk-in">("walk-in");
-  const [payMethodDisplay, setPayMethodDisplay] = useState<"modern" | "classic">("modern");
+  const [payMethodDisplay] = useState<"modern" | "classic">("modern");
   // The record form folds away on phones so the list is in view; open on wide screens.
   const [payFormOpen, setPayFormOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 1024);
 
@@ -439,11 +431,6 @@ export default function BusinessManagementView({ section = "business" }: { secti
     }
   };
 
-  const handlePresetSelect = (primary: string, secondary: string) => {
-    setPrimaryColor(primary);
-    setSecondaryColor(secondary);
-    showToast("Colours applied", `Tap Save to keep them.`, undefined, "info");
-  };
 
   const isOwner = currentEmployee?.role === 'Owner';
 
@@ -1698,9 +1685,6 @@ export default function BusinessManagementView({ section = "business" }: { secti
                                       (c) => c.id === payCustomerId,
                                     )!;
                                     const debt = Number(cust.debtBalance || 0);
-                                    const wallet = Number(
-                                      cust.walletBalance || 0,
-                                    );
                                     const amt = Number(payAmount) || 0;
                                     const debtApplied = Math.min(debt, amt);
                                     const walletApplied =

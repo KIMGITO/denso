@@ -714,7 +714,7 @@ function InvoicesTab({ businessId, receipt }: { businessId: string; receipt: Bus
   const [texts, setTexts] = useState<InvoiceTexts>(() => getInvoiceTexts(businessId));
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [next, setNext] = useState<number | null>(null);
+  const [, setNext] = useState<number | null>(null);
 
   useEffect(() => {
     if (!dirty) setTexts(getInvoiceTexts(businessId));
@@ -746,8 +746,6 @@ function InvoicesTab({ businessId, receipt }: { businessId: string; receipt: Bus
     }
   };
 
-  const prefix = texts.prefix.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-  const nextLabel = next == null ? 'set when the first invoice is issued' : `${prefix ? `${prefix}-` : ''}${String(next).padStart(4, '0')}`;
   const footer = contactsLine(receipt);
   const fromReceipt = receiptClosing(receipt);
 

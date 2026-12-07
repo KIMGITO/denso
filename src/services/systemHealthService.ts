@@ -1,5 +1,4 @@
 import { useSystemHealthStore } from "../stores/systemHealthStore";
-import { useAuthStore } from "../stores/authStore";
 import { useNotificationStore } from "../stores/notificationStore";
 import { networkService } from "./networkService";
 import { configManager } from "./configManager";
@@ -40,7 +39,6 @@ export class SystemHealthService {
    */
   public static async checkAll() {
     const store = useSystemHealthStore.getState();
-    const auth = useAuthStore.getState();
 
     // 1. Internet Status
     const isOnline = networkService.isOnline();

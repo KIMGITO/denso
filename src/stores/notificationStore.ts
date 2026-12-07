@@ -106,7 +106,6 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
           filter: `user_id=eq.${currentUser.id}`,
         },
         async (payload: any) => {
-          const type = payload?.new?.type ?? payload?.old?.type;
           // Re-fetch whenever anything changes for this user; simplest & safe.
           const { data } = await supabase
             .from("notifications")

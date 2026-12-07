@@ -80,18 +80,15 @@ export default function SettingsView({
   const {
     showToast,
     currentEmployee,
-    employees = [],
     logout,
     activeBusinessId,
   } = useAppStore();
 
   const currentRole = currentEmployee?.role || 'Staff';
   const isAdminOrOwner = currentRole === 'Admin' || currentRole === 'Owner';
-  const isOwner = currentRole === 'Owner';
   // Centralized Device Permission Manager states
   const {
     statuses: permissionStatuses,
-    loading: permissionLoading,
     request: requestDevicePermission,
     checkAll: checkAllDevicePermissions,
     openSettings: openDeviceSettings,
@@ -141,35 +138,11 @@ export default function SettingsView({
   };
 
   // System States
-  const [allowPush, setAllowPush] = useState(
-    () => localStorage.getItem('kkm_pref_push') !== 'false',
-  );
-  const [allowSMS, setAllowSMS] = useState(
-    () => localStorage.getItem('kkm_pref_sms') !== 'false',
-  );
-  const [passcodeType, setPasscodeType] = useState(
-    () => localStorage.getItem('kkm_passcode_type') || '4',
-  );
-  const [ringtone, setRingtone] = useState(
-    () => localStorage.getItem('kkm_pref_ringtone') || 'Bell',
-  );
-  const [offlineLimit, setOfflineLimit] = useState(
-    () => localStorage.getItem('kkm_pref_offline_limit') || '12',
-  );
-  const [allowWorkerSettings, setAllowWorkerSettings] = useState(
+  const [allowWorkerSettings] = useState(
     () =>
       localStorage.getItem('kkm_allow_worker_personal_settings') !== 'false',
   );
-  const [deviceAccountId, setDeviceAccountId] = useState(
-    () => localStorage.getItem('kkm_device_account_id') || 'emp-1',
-  );
 
-  const playChimeTone = (tone: string) => {
-    /* Audio implementation */
-  };
-  const handleTestRingtone = (tone: string) => {
-    /* Audio testing implementation */
-  };
 
   const allowedSections = SETTINGS_SECTIONS.filter(
     (section) =>
@@ -182,7 +155,7 @@ export default function SettingsView({
   const activeSection = selectedSection ?? allowedSections[0].id;
 
   // Save changes feedback
-  const [saveSuccess, setSaveSuccess] = useState(false);
+  const [saveSuccess] = useState(false);
 
   return (
     <div className="flex-1 flex flex-col h-full bg-app-bg mb-2 text-app-text overflow-hidden font-sans">

@@ -347,9 +347,6 @@ runTest("hasRolePermission dynamic checks and DB overrides", () => {
   // Clear any existing database permissions
   useAuthStore.setState({ dbPermissions: [] });
 
-  // 1. By default, 'Cashier' should not have credit_payments access (assuming standard rules)
-  const defaultCashierVal = hasRolePermission("Cashier", "credit_payments" as any);
-  
   // 2. Set database permissions override
   useAuthStore.setState({
     dbPermissions: [

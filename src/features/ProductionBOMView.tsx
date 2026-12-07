@@ -62,7 +62,7 @@ export default function ProductionBOMView() {
 
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   useOverlay(viewMode !== 'list', () => setViewMode('list'), 'screen');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery] = useState('');
   const [selectedBom, setSelectedBom] = useState<BillOfMaterials | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -87,7 +87,7 @@ export default function ProductionBOMView() {
 
   // Batch creation form state
   const [batchBomId, setBatchBomId] = useState('');
-  const [batchProductId, setBatchProductId] = useState('');
+  const [, setBatchProductId] = useState('');
   const [batchRecipeName, setBatchRecipeName] = useState('');
   const [batchQty, setBatchQty] = useState(1);
   const [batchUnit, setBatchUnit] = useState('Unit');

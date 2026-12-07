@@ -36,8 +36,6 @@ import {
 import { SupabaseService } from '../services/supabaseService';
 import { useBusinessStore } from '../stores/businessStore';
 import SearchableDropdown from '../components/SearchableDropdown';
-import { useInventoryStore } from '../stores/inventoryStore';
-import { useTransactionStore } from '../stores/transactionStore';
 import { hasRolePermission } from '../utils/permissions';
 import EndShiftModal from '../components/EndShiftModal';
 import WorkedHoursPanel from '../components/WorkedHoursPanel';
@@ -87,13 +85,9 @@ export default function DashboardView() {
     logout,
     activeShift,
     punchIn,
-    punchOut,
     showToast,
-    setActiveTab,
   } = useAppStore();
 
-  const { products } = useInventoryStore();
-  const { transactions } = useTransactionStore();
 
   const [isEndShiftModalOpen, setIsEndShiftModalOpen] = useState(false);
 
@@ -108,7 +102,6 @@ export default function DashboardView() {
   const [isCalendarCollapsed, setIsCalendarCollapsed] = useState(
     () => localStorage.getItem('kkm_calendar_collapsed') === 'true',
   );
-  const [isHubExpanded, setIsHubExpanded] = useState(false);
   // Schedule creation form states
   const [showAddForm, setShowAddForm] = useState(false);
   const [title, setTitle] = useState('');
@@ -661,8 +654,6 @@ export default function DashboardView() {
     ? hasRolePermission(currentEmployee.role, 'staff.update')
     : false;
 
-  const safeProducts = products || [];
-  const safeTransactions = transactions || [];
 
   return (
     <div
