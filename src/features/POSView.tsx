@@ -848,10 +848,6 @@ export default function POSView() {
                     </div>
                   )}
                   {cart.map((item) => {
-                    const lineTotalOriginal =
-                      item.product.price * item.quantity;
-                    const lineTotalDisc =
-                      lineTotalOriginal * (item.discountPercentage / 100);
 
                     const cycleDiscount = () =>
                       updateCartDiscount(item.product.id, item.discountPercentage === 0 ? 10 : item.discountPercentage === 10 ? 20 : 0);

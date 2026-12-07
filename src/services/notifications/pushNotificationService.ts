@@ -25,36 +25,6 @@ class PushNotificationService {
     }
   }
 
-  private parseCapacitorPush(capNotif: any): AppNotification | null {
-    if (!capNotif) return null;
-    try {
-      const data = capNotif.data || {};
-      return {
-        id: capNotif.id || `push-${Date.now()}`,
-        business_id: data.business_id || "all",
-        user_id: data.user_id || null,
-        role: data.role || null,
-        title: capNotif.title || data.title || "Denso Alert",
-        message: capNotif.body || data.message || "",
-        type: data.type || "Custom Notification",
-        priority: data.priority || "medium",
-        action_type: data.action_type || "navigate",
-        action_target: data.action_target || "none",
-        payload: data.payload || "{}",
-        read_at: null,
-        clicked_at: null,
-        created_at: new Date().toISOString(),
-        expires_at: null,
-        sent_at: new Date().toISOString(),
-        delivered_at: new Date().toISOString(),
-        status: "delivered",
-        created_by: data.created_by || "system",
-      };
-    } catch {
-      return null;
-    }
-  }
-
   /**
    * Requests push notification permissions and registers device with APNs/FCM or Web Push.
    */

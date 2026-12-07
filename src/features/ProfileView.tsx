@@ -28,11 +28,9 @@ export default function ProfileView({ onRestartTour, onOpenConsole }: ProfileVie
   const [name, setName] = useState(currentEmployee?.name || "");
   const [email] = useState(currentEmployee?.email || ""); // Protected email, no setEmail needed
   const [phone, setPhone] = useState(currentEmployee?.phone || "");
-  const [pin, setPin] = useState(currentEmployee?.pin || "");
-  const [currentPin, setCurrentPin] = useState(""); // input to verify the existing PIN
+  const [, setPin] = useState(currentEmployee?.pin || "");
+ // input to verify the existing PIN
   const [avatar, setAvatar] = useState(currentEmployee?.avatar || "");
-  const [showPin, setShowPin] = useState(false);
-  const [showCurrentPin, setShowCurrentPin] = useState(false);
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);

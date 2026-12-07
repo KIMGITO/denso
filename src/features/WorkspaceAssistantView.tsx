@@ -13,19 +13,11 @@ import QuestionCard from '../components/assistant/QuestionCard';
 export default function WorkspaceAssistantView() {
   const {
     products,
-    transactions,
     currentEmployee,
     aiChatHistory,
     setAiChatHistory,
-    showNav,
     employees,
-    adjustStock,
-    addToCart,
-    clearCart,
-    checkout,
-    updateCartQty,
     showToast,
-    setActiveTab,
     activeBusinessId,
     aiIsLoading,
     setAiIsLoading,
@@ -202,10 +194,6 @@ export default function WorkspaceAssistantView() {
     setAbortController(controller);
 
     try {
-      const inventoryStatus = products
-        .map((p) => `${p.name} (SKU: ${p.sku}, Stock: ${p.stock})`)
-        .join('\n');
-
       const authUser = useAuthStore.getState().currentUser;
       const loggedInUser = currentEmployee?.name || authUser?.name || 'Owner';
       const rawRole = currentEmployee?.role || 'Owner';

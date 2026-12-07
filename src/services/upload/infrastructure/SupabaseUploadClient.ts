@@ -125,9 +125,6 @@ export class SupabaseUploadClient implements UploadClient {
 
       let friendlyError =
         err.message || 'Could not upload the file.';
-      const supabaseUrl =
-        localStorage.getItem('kkm_supabase_url') ||
-        'https://your-project.supabase.co';
 
       // The bucket refuses file types and sizes it doesn't take (see 20261111001).
       if (/mime type|not supported|415/i.test(friendlyError)) {

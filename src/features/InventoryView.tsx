@@ -89,7 +89,6 @@ export default function InventoryView() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isEditingProduct, setIsEditingProduct] = useState(false);
   const [editProductImage, setEditProductImage] = useState('');
-  const [isEditingUploadingPic, setIsEditingUploadingPic] = useState(false);
   const [editValues, setEditValues] = useState({
     name: '',
     sku: '',
@@ -103,24 +102,22 @@ export default function InventoryView() {
     perishable: false,
     expiryDays: 7,
   });
-  const [editErrors, setEditErrors] = useState<Record<string, string>>({});
+  const [, setEditErrors] = useState<Record<string, string>>({});
 
   // Dynamic category management state
   const [isManagingCategories, setIsManagingCategories] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [renamingCategory, setRenamingCategory] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
-  const [editingCategoryName, setEditingCategoryName] = useState<string | null>(
+  const [, setEditingCategoryName] = useState<string | null>(
     null,
   );
-  const [editingCategoryValue, setEditingCategoryValue] = useState('');
 
   // New product form handling using the custom useForm hook
   const [isAddingProduct, setIsAddingProduct] = useState(false);
   const [productImage, setProductImage] = useState(
     'https://images.unsplash.com/photo-1561715276-a2d087060f1d?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NHx8c2hvcHBpbmclMjBiYWd8ZW58MHx8MHx8fDA%3D',
   );
-  const [isUploadingPic, setIsUploadingPic] = useState(false);
 
   // Centralized permission validations
   const canCreateProduct = currentEmployee

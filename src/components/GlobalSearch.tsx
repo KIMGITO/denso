@@ -57,7 +57,7 @@ interface GlobalSearchProps {
 export default function GlobalSearch({ onNavigateTab, autoFocus = false }: GlobalSearchProps) {
   const { products, customers, transactions, employees, businesses, activeBusinessId, toggleNetwork } = useAppStore();
   const aiName = import.meta.env?.VITE_AI_NAME || "Kim";
-  const { shifts, activeShift, currentEmployee, invitations, users } = useAuthStore();
+  const { shifts, currentEmployee, invitations, users } = useAuthStore();
   const { notifications } = useNotificationStore();
   const setSearchTarget = useUiStore((st) => st.setSearchTarget);
   const setSelectedCustomerId = useUiStore((st) => st.setSelectedCustomerId);

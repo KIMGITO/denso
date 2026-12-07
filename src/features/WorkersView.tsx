@@ -37,7 +37,6 @@ const PAY_PER: Record<PayPeriod, string> = { Hourly: 'hour', Daily: 'day', Weekl
 export default function WorkersView() {
   const { 
     employees, 
-    createWorker, 
     deleteWorker, 
     saveTeamMember, 
     businesses, 

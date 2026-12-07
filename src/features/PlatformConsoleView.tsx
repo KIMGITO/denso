@@ -860,12 +860,6 @@ const ACTION_TEXT: Record<string, string> = {
   admin_removed: 'Platform admin removed',
 };
 
-function actionText(action: string, details: Record<string, unknown>): string {
-  const bits = Object.entries(details ?? {})
-    .filter(([k, v]) => v != null && v !== '' && k !== 'request' && k !== 'id')
-    .map(([k, v]) => `${k.replace(/_/g, ' ')}: ${Array.isArray(v) ? v.join(', ') || 'none' : typeof v === 'object' ? JSON.stringify(v) : String(v)}`);
-  return `${ACTION_TEXT[action] ?? action}${bits.length ? ` (${bits.join('; ')})` : ''}`;
-}
 
 function detailText(details: Record<string, unknown>): string {
   return Object.entries(details ?? {})
