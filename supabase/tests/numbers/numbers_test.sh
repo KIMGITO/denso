@@ -10,11 +10,12 @@ B=b1000000-0000-0000-0000-000000000000; MILK=d1000000-0000-0000-0000-00000000000
 EMP=e2000000-0000-0000-0000-000000000000
 
 echo "-- column types"
-# Points are worth a fraction of a shilling each (0.005), a rate rather than an amount.
+# Points are worth a fraction of a shilling each (0.005), and Paystack's fee percent is 1.5: rates, not amounts.
 eq "no quantity column keeps more than one decimal" "$(sql "select string_agg(table_name||'.'||column_name, ',') from information_schema.columns c
   join information_schema.tables t using (table_schema, table_name)
   where table_schema='public' and t.table_type='BASE TABLE' and data_type='numeric' and numeric_scale > 2
-    and not (table_name='loyalty_settings' and column_name like 'value_%')")" ""
+    and not (table_name='loyalty_settings' and column_name like 'value_%')
+    and not (table_name='platform_fee_rates' and column_name='percent')")" ""
 eq "no quantity array keeps more than one decimal" "$(sql "select string_agg(c.relname||'.'||a.attname, ',') from pg_attribute a join pg_class c on c.oid=a.attrelid
   where c.relnamespace='public'::regnamespace and c.relkind='r' and a.attnum>0 and not a.attisdropped
     and a.atttypid='numeric[]'::regtype and format_type(a.atttypid, a.atttypmod) !~ ',1\\)'")" ""

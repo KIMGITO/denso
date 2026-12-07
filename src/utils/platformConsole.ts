@@ -38,6 +38,56 @@ export function useConsoleOpen(): boolean {
   return open;
 }
 
+const TARGET_KEY = 'kkm_console_target';
+const TARGET_SECTIONS: readonly string[] = ['approvals'];
+// A UUID. Matches "0b6e1c1a-5d3e-4c2f-9a41-3f2d8e7b6a10"; rejects "not-a-uuid".
+// https://regex101.com/?regex=%5E%5B0-9a-f%5D%7B8%7D-%5B0-9a-f%5D%7B4%7D-%5B0-9a-f%5D%7B4%7D-%5B0-9a-f%5D%7B4%7D-%5B0-9a-f%5D%7B12%7D%24&flags=i&testString=0b6e1c1a-5d3e-4c2f-9a41-3f2d8e7b6a10
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export interface ConsoleTarget {
+  section: string;
+  payment?: string;
+}
+
+/**
+ * An admin email's "Open the payment" button opens the app at ?console=approvals&payment=<id>.
+ * Remember where it pointed (the sign-in screen may come first) and open the console. Only a
+ * platform admin ever sees the console: the app shows it to nobody else, and the database
+ * refuses every console call from anyone else.
+ */
+export function captureConsoleLink(): void {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const section = params.get('console') ?? '';
+    if (!TARGET_SECTIONS.includes(section)) return;
+    const payment = params.get('payment') ?? '';
+    const target: ConsoleTarget = { section, ...(UUID.test(payment) ? { payment } : {}) };
+    sessionStorage.setItem(TARGET_KEY, JSON.stringify(target));
+    sessionStorage.setItem(KEY, '1');
+    params.delete('console');
+    params.delete('payment');
+    const rest = params.toString();
+    window.history.replaceState(null, '', `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`);
+  } catch {
+    /* no storage or no window: the link just opens the app */
+  }
+}
+
+/** The remembered link target, once (the console reads it as it opens). */
+export function consumeConsoleTarget(): ConsoleTarget | null {
+  try {
+    const raw = sessionStorage.getItem(TARGET_KEY);
+    if (!raw) return null;
+    sessionStorage.removeItem(TARGET_KEY);
+    const parsed = JSON.parse(raw) as ConsoleTarget;
+    return TARGET_SECTIONS.includes(parsed.section) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+captureConsoleLink();
+
 /** Answers per signed-in account, asked once per app run. */
 const answers = new Map<string, boolean>();
 

@@ -11,6 +11,7 @@ import { toUserMessage } from "../../utils/userError";
 import { planNotice } from "../PlanBanner";
 import { FormSheet } from "../shared/FormSheet";
 import PlanChooser from "./PlanChooser";
+import PayPlatformSheet from "./PayPlatformSheet";
 
 interface PlanRequest {
   id: string;
@@ -60,6 +61,7 @@ export default function PlanUsageCard() {
   const ref = useRef<HTMLDivElement>(null);
   const businessId = useBusinessStore((s) => s.activeBusinessId);
   const [choosing, setChoosing] = useState(false);
+  const [paying, setPaying] = useState(false);
   const [request, setRequest] = useState<PlanRequest | null>(null);
   const [requestError, setRequestError] = useState("");
 
@@ -287,6 +289,16 @@ export default function PlanUsageCard() {
         </p>
       )}
 
+      {plan.is_company_owner && plan.kind !== 'trial' ? (
+        <button
+          type="button"
+          onClick={() => setPaying(true)}
+          className="self-start px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+        >
+          Pay us online
+        </button>
+      ) : null}
+
       {plan.is_company_owner && request?.status !== 'pending' ? (
         <button
           type="button"
@@ -304,6 +316,10 @@ export default function PlanUsageCard() {
         Nothing is deleted when a plan changes: locked screens come back as they
         were when the module is added again.
       </p>
+
+      {paying && (
+        <PayPlatformSheet tenantId={plan.tenant_id} cycle={plan.billing_cycle} onClose={() => setPaying(false)} />
+      )}
 
       {choosing && businessId && (
         <FormSheet title="Your plan" onClose={() => setChoosing(false)} wide>

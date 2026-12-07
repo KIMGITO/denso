@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS public.platform_fee_rates (
     updated_at timestamptz NOT NULL DEFAULT now(),
     updated_by uuid
 );
--- Starting values: check them against Paystack's published Kenya pricing (they are editable).
+-- Starting values are only recommendations: check them against Paystack's published Kenya pricing.
+-- Admins override them any time (Platform books > fee rates); plan and add-on prices likewise stay editable.
 INSERT INTO public.platform_fee_rates (channel, percent, flat) VALUES ('mpesa', 1.500, 0), ('card', 3.200, 0)
 ON CONFLICT (channel) DO NOTHING;
 
@@ -383,6 +384,17 @@ AS $$
 $$;
 REVOKE ALL ON FUNCTION public.fn_platform_is_owner(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.fn_platform_is_owner(uuid) TO authenticated, service_role;
+
+-- The same check for the edge function, which knows the signed-in person's auth id.
+CREATE OR REPLACE FUNCTION public.fn_platform_owner_check(p_tenant_id uuid, p_user uuid)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$
+    SELECT EXISTS (SELECT 1 FROM public.tenants t JOIN public.users u ON u.id = t.owner_user_id
+                   WHERE t.id = p_tenant_id AND u.auth_user_id = p_user AND t.archived_at IS NULL)
+$$;
+REVOKE ALL ON FUNCTION public.fn_platform_owner_check(uuid, uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.fn_platform_owner_check(uuid, uuid) TO service_role;
 
 -- The owner chooses what to pay for; the price comes from here, never from the app.
 CREATE OR REPLACE FUNCTION public.owner_start_charge(p_tenant_id uuid, p_kind text, p_units integer,
@@ -889,8 +901,8 @@ GRANT EXECUTE ON FUNCTION public.platform_save_fee_rate(text, numeric, numeric) 
 INSERT INTO public.email_kinds (kind, category, identity, purpose, label, description, trigger_text, recipient_text, mandatory, default_on,
                                 attachment, instant, default_delay_minutes, default_cooldown_hours, default_roles, variables, sort) VALUES
  ('subscription_payment_waiting', 'billing', 'platform', 'billing', 'Payment received, waiting for approval', 'Tells the company owner their payment arrived and is being checked.', 'An online payment arrives.', 'The company owner', true, true, 'none', false, 0, 0, NULL, '{amount,what}', 34),
- ('platform_payment_admin', 'billing', 'platform', 'billing', 'Payment to approve', 'Tells platform admins a payment arrived, what it was for, and what to do.', 'An online payment arrives.', 'Every platform admin', true, true, 'none', false, 0, 0, NULL, '{company,amount,what,actions}', 35),
- ('platform_payment_reminder', 'billing', 'platform', 'billing', 'Payment still waiting', 'Reminds platform admins that a payment has waited 12 hours or more.', 'Every 12 hours until approved or rejected.', 'Every platform admin', true, true, 'none', false, 0, 0, NULL, '{company,amount,what,hours}', 36)
+ ('platform_payment_admin', 'billing', 'platform', 'billing', 'Payment to approve', 'Tells platform admins a payment arrived, what it was for, and what to do.', 'An online payment arrives.', 'Every platform admin', true, true, 'none', false, 0, 0, NULL, '{company,amount,what,hours,actions}', 35),
+ ('platform_payment_reminder', 'billing', 'platform', 'billing', 'Payment still waiting', 'Reminds platform admins that a payment has waited 12 hours or more.', 'Every 12 hours until approved or rejected.', 'Every platform admin', true, true, 'none', false, 0, 0, NULL, '{company,amount,what,hours,actions}', 36)
 ON CONFLICT (kind) DO NOTHING;
 
 CREATE OR REPLACE FUNCTION public.fn_platform_admin_emails()
@@ -969,6 +981,11 @@ BEGIN
             CASE p.kind WHEN 'addon' THEN 'Approving also switches the add-on on for the branch.'
                         WHEN 'subscription' THEN 'Approving moves the company''s paid-up date.'
                         ELSE 'Approving marks the maintenance charge as paid.' END);
+    END IF;
+    -- The fee we added is a guess from the rates table; Paystack's real fee is the truth.
+    IF p.provider = 'paystack' AND p.fee_charged > 0 AND abs(p.fee_charged - p.provider_fee) > 1 THEN
+        v_actions := v_actions || to_jsonb('Paystack took ' || p.provider_fee || ' but we charged the customer ' || p.fee_charged
+                                           || ' for the fee. Check the fee rates under Platform books.');
     END IF;
     FOR a IN SELECT * FROM public.fn_platform_admin_emails() WHERE email IS NOT NULL LOOP
         PERFORM public.fn_email_queue(p_kind, NULL, a.email, a.name,
