@@ -26,9 +26,9 @@ The menu has nine groups. Everyday work comes first.
 | You & the app | Assistant, Notifications, My Profile, About this app |
 
 On a phone, the most-used screens sit on the bottom bar and the rest are under **More**, grouped under tabs.
-On a computer the side menu works the same way: tabs for the groups above the list of that group's screens,
-and a **Recent** row with the last screens you opened (`src/app/Sidebar.tsx`, `src/utils/navGroups.ts`).
-This is in the code after release 1.15.0.
+On a computer there is room, so the side menu lists every screen you can open under its group heading
+(no group tabs), with a **Recent** row of the last screens you opened on top. Recent never takes more
+than two rows (`src/app/Sidebar.tsx`). This is in the code after release 1.15.0.
 
 ### 1.2 Three rules the app keeps
 

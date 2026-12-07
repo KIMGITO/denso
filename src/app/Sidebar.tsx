@@ -8,8 +8,7 @@ import CountBadge from '../components/shared/CountBadge';
 import { Zap, Boxes, Receipt, Users, Bot, Sun, Moon, HelpCircle, ChevronLeft, ChevronRight, Key, User, Clock, ShoppingCart, Heart, Settings, MessageSquare, Home, Building, Globe, Megaphone, ShoppingBag, BadgePercent, Coins, FlaskConical, Truck, Activity, Mail, Info, Wallet, History, ArrowRightLeft, PieChart, ClipboardList, Send, FileBarChart, CalendarClock } from 'lucide-react';
 import { canOpenScreen, SCREEN_BY_ID, screenOrder, type ScreenId } from '../utils/screens';
 import { GO_TO_KEYS, goToLabel } from '../utils/shortcuts';
-import { groupOf, groupsFor, NAV_REVEAL_EVENT, parseStored, pickGroup, pushRecent } from '../utils/navGroups';
-import type { ScreenGroup } from '../utils/screens';
+import { parseStored, pushRecent } from '../utils/navGroups';
 
 const RECENT_KEY = 'isms.nav.recent';
 
@@ -221,21 +220,13 @@ export function Sidebar({
 }) {
   const { currentEmployee, activeTab, setActiveTab, showToast } = useAppStore();
   const pending = useNavPendingCounts(currentEmployee?.role, unreadNotificationsCount);
-  // The group whose screens the menu lists (follows the open screen), and the last few screens
-  // (kept on this device only). Grouped like the phone's More page: group tabs on top.
-  const [openGroup, setOpenGroup] = React.useState<ScreenGroup | null>(() => groupOf(activeTab as string));
+  // The last few screens (kept on this device only). Laptops have room, so every screen is
+  // listed under its group; group chips are for the phone's More page only.
   const [recent, setRecent] = React.useState<string[]>(() => readSaved(RECENT_KEY));
   React.useEffect(() => {
-    if (activeTab !== 'home') setOpenGroup(groupOf(activeTab as string));
     setRecent((prev) => pushRecent(prev, activeTab as string));
   }, [activeTab]);
   React.useEffect(() => writeSaved(RECENT_KEY, recent), [recent]);
-  // The guided tour asks for a screen's button to be shown before pointing at it.
-  React.useEffect(() => {
-    const reveal = (e: Event) => setOpenGroup(groupOf(String((e as CustomEvent<string>).detail)));
-    window.addEventListener(NAV_REVEAL_EVENT, reveal);
-    return () => window.removeEventListener(NAV_REVEAL_EVENT, reveal);
-  }, []);
   // Names and subtitles come from the screens registry, so the sidebar, the phone menu,
   // search, the tour and each page's title all agree. Home always comes first, on its own.
   const allowed = NAV_ITEMS
@@ -248,11 +239,8 @@ export function Sidebar({
       if (a.id === 'home' || b.id === 'home') return a.id === 'home' ? -1 : 1;
       return screenOrder(a.id) - screenOrder(b.id);
     });
-  const available = groupsFor(allowed.filter((tab) => tab.id !== 'home').map((tab) => tab.id));
-  const currentGroup = pickGroup(openGroup, available);
-  // Folded to icons: every screen, divided by group. Open: Home, then the chosen group's screens.
-  const showGroupTabs = !isSidebarCollapsed && available.length > 1;
-  const shown = allowed.filter((tab) => !showGroupTabs || tab.id === 'home' || groupOf(tab.id) === currentGroup);
+  // Every screen, divided by group: a heading when open, a line when folded to icons.
+  const shown = allowed;
   const recentScreens = recent
     .filter((id) => id !== activeTab && currentEmployee && canOpenScreen(currentEmployee.role, id))
     .map((id) => SCREEN_BY_ID.get(id as ScreenId))
@@ -457,41 +445,20 @@ export function Sidebar({
           {!isSidebarCollapsed && recentScreens.length > 0 && (
             <div className="px-1 pb-2 mb-1 border-b border-app-border/60">
               <div className="px-2 pb-1 text-[10px] font-bold text-app-text-muted">Recent</div>
-              <div className="flex flex-wrap gap-1.5 px-1">
+              {/* Never more than two rows: a third row is cut off whole (rows are 24px + 6px gap). */}
+              <div className="flex flex-wrap gap-1.5 px-1 max-h-[54px] overflow-hidden">
                 {recentScreens.map((screen) => (
                   <button
                     key={screen.id}
                     type="button"
                     onClick={() => setActiveTab(screen.id as any)}
-                    className="rounded-full border border-app-border bg-app-bg px-2.5 py-1 text-[11px] font-semibold text-app-text-muted hover:text-app-text hover:border-amber-500/40 cursor-pointer"
+                    title={screen.title}
+                    className="h-6 max-w-full truncate rounded-full border border-app-border bg-app-bg px-2.5 text-[11px] font-semibold text-app-text-muted hover:text-app-text hover:border-amber-500/40 cursor-pointer"
                   >
                     {screen.title}
                   </button>
                 ))}
               </div>
-            </div>
-          )}
-          {showGroupTabs && (
-            <div role="tablist" aria-label="Screen groups" className="flex flex-wrap gap-1.5 px-1 pb-2 mb-1 border-b border-app-border/60">
-              {available.map((group) => {
-                const selected = group === currentGroup;
-                return (
-                  <button
-                    key={group}
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    onClick={() => setOpenGroup(group)}
-                    className={`rounded-full px-2.5 py-1 text-[11px] font-semibold border transition cursor-pointer ${
-                      selected
-                        ? 'bg-amber-500 text-slate-950 border-amber-500'
-                        : 'bg-app-bg text-app-text-muted border-app-border hover:text-app-text'
-                    }`}
-                  >
-                    {group}
-                  </button>
-                );
-              })}
             </div>
           )}
           {shown.map((tab, index, list) => {
@@ -504,6 +471,9 @@ export function Sidebar({
                 <React.Fragment key={tab.id}>
                 {startsGroup && group && isSidebarCollapsed && index > 0 && (
                   <div className="my-1 mx-2 border-t border-app-border/60" aria-hidden="true" />
+                )}
+                {startsGroup && group && !isSidebarCollapsed && (
+                  <h3 className="px-3 pt-3 pb-1 text-[10px] font-bold text-app-text-muted">{group}</h3>
                 )}
                 <button
                   id={`sidebar-tab-${tab.id}`}

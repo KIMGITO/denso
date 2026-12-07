@@ -9,13 +9,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity, ArrowLeft, Bot, Bug, Info, Building2, CheckCircle2, ClipboardList, Coins, Database, ExternalLink, Home, LayoutGrid,
-  BookOpen, LifeBuoy, LogOut, Mail, Moon, Plus, Receipt, Settings2, ShieldCheck, Sun, Tags, UserRound, Wallet, XCircle,
+  BookOpen, LifeBuoy, LogOut, Mail, Menu, Moon, Plus, Receipt, Settings2, ShieldCheck, Sun, Tags, UserRound, Wallet, XCircle,
 } from 'lucide-react';
 import { getSupabase } from '../services/supabaseClient';
 import { useAuthStore } from '../stores/authStore';
 import { useNotificationStore } from '../stores/notificationStore';
 import { formatMoney } from '../utils/money';
 import { SectionNav, NavSection } from '../components/shared/SectionNav';
+import { useMediaQuery, WIDE_SCREEN } from '../hooks/useMediaQuery';
 import { DateTimeInput, Field, NumberInput, SearchInput, TextInput } from '../components/shared/Input';
 import { Segmented } from '../components/shared/Choice';
 import { Switch } from '../components/shared/Switch';
@@ -82,7 +83,7 @@ const BAR: Array<{ id: Section | 'more'; label: string; icon: React.ElementType 
   { id: 'requests', label: 'Requests', icon: ClipboardList },
   { id: 'companies', label: 'Companies', icon: Building2 },
   { id: 'money', label: 'Money', icon: Wallet },
-  { id: 'more', label: 'More', icon: LayoutGrid },
+  { id: 'more', label: 'More', icon: Menu },
 ];
 
 // ============================================================================================
@@ -1029,7 +1030,7 @@ function CostsSection({ modules }: { modules: PlanModule[] }) {
               ))}
             </div>
           </Field>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="grid gap-3 sm:grid-cols-3">
             <Field label={r.basis.startsWith('percent') ? 'Percent' : 'Amount (KSh)'}>
               <NumberInput value={r.amount} onChange={(v) => patch(i, { amount: v })} min={0} />
             </Field>
@@ -1159,7 +1160,7 @@ function SettingsSection() {
       <div className={`${card} space-y-3`}>
         <h4 className="font-semibold text-sm">Trial and unpaid companies</h4>
         <Switch checked={s.trial_enabled} onChange={(v) => put({ trial_enabled: v })} label="Free trial open" description="Off: new companies must pay, or ask and wait for your approval." />
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Trial days"><NumberInput value={s.trial_days} onChange={(v) => put({ trial_days: v ?? 14 })} decimals={0} min={1} max={90} /></Field>
           <Field label="Grace days" hint="Unpaid, still working"><NumberInput value={s.grace_days} onChange={(v) => put({ grace_days: v ?? 0 })} decimals={0} min={0} max={60} /></Field>
           <Field label="Read-only days" hint="Then suspended"><NumberInput value={s.read_only_days} onChange={(v) => put({ read_only_days: v ?? 0 })} decimals={0} min={0} max={365} /></Field>
@@ -1344,11 +1345,13 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose 
     });
     return () => { live = false; };
   }, [section]);
-  // The list shows the five areas; the screens of the open area are tabs across the top.
+  // Laptops: the side list holds every screen, grouped. Phones (no room): the list holds the
+  // five areas and the open area's screens are tabs across the top.
+  const wide = useMediaQuery(WIDE_SCREEN);
   const activeGroup = SECTIONS.find((s) => s.id === section)?.group ?? GROUP_NAMES[0];
   const sections = useMemo<NavSection<string>[]>(
     () =>
-      GROUP_NAMES.map((name) => {
+      wide ? SECTIONS.map((x) => ({ ...x, badge: waiting[x.id] || undefined })) : GROUP_NAMES.map((name) => {
         const screens = screensIn(name);
         const waitingHere = screens.reduce((n, s) => n + (waiting[s.id] || 0), 0);
         return {
@@ -1361,13 +1364,14 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose 
           badge: waitingHere || undefined,
         };
       }),
-    [waiting],
+    [waiting, wide],
   );
-  const pickArea = (name: string) => {
-    if (name !== activeGroup) setSection(screensIn(name)[0].id);
+  const pickArea = (id: string) => {
+    if (wide) return setSection(id as Section);
+    if (id !== activeGroup) setSection(screensIn(id)[0].id);
   };
-  const screenTabs = screensIn(activeGroup).map((s) => ({ id: s.id, label: s.label, badge: waiting[s.id] || undefined }));
-  const screenDescription = SECTIONS.find((s) => s.id === section)?.description;
+  const screenTabs = wide ? [] : screensIn(activeGroup).map((s) => ({ id: s.id, label: s.label, badge: waiting[s.id] || undefined }));
+  const screenDescription = wide ? undefined : SECTIONS.find((s) => s.id === section)?.description;
 
   const body = (() => {
     switch (section) {
@@ -1413,7 +1417,8 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose 
       <main className="flex-1 min-h-0 w-full overflow-y-auto overscroll-contain px-[2px] pt-[2px] pb-[calc(var(--mobile-nav-room)+0.5rem)] md:pb-[calc(var(--inset-bottom)+24px)]">
         <SectionNav<string>
           sections={sections}
-          active={activeGroup}
+          active={wide ? section : activeGroup}
+          compact={wide}
           onSelect={pickArea}
           phoneOpen={phoneOpen}
           onPhoneOpenChange={setPhoneOpen}
