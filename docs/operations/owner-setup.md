@@ -123,7 +123,7 @@ Until steps 7–8 are done, the copies are kept only inside GitHub, for a shorte
 You need two values first:
 
 - **The connection string:** for this project it is
-  `postgresql://postgres.orhryivuocsjxkwbhfni:PASSWORD@aws-0-eu-west-3.pooler.supabase.com:5432/postgres`.
+  `postgresql://postgres.eotlehntswllsvzhtioy:PASSWORD@aws-0-eu-west-1.pooler.supabase.com:5432/postgres`.
   Replace `PASSWORD` with the new password from step 5. Use a password made only of letters and digits: characters like `@ : / ? # %` break the string.
   To find the string in the dashboard instead, it is either under the green **Connect** button at the top of the project page (Method: **Session pooler**) or under **Project Settings** → **Database** → **Connection string** (choose **Session pooler**). Don't use "Direct connection": GitHub can't reach it.
 - **The passphrase:** make a long random phrase, for example six random words. **Keep a copy offline** (on paper in a safe place, or in your password manager's secure notes). Without it, no backup can ever be opened, not even by you.

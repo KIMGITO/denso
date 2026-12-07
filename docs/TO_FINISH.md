@@ -62,15 +62,15 @@ New set in `documentation/current/` (Markdown masters): Getting Started, User Gu
 
 ## Move live to a new Supabase project (2026-12-07)
 
-`scripts/move-supabase-project.sh` copies secrets (function + vault) from the old live project, builds the new one from migrations, deploys every function, copies sign-in settings, sets GitHub secrets and swaps the project ref in the repo and `.env`. No data or uploaded files are copied.
+New live project: `denso`, ref `eotlehntswllsvzhtioy` (eu-west-1), on its own Supabase account. Done on 2026-12-07 by `scripts/move-supabase-project.sh`: database built from migrations (42, access check clean), 3 vault + 9 function secrets copied (HF_TOKEN_A, HF_TOKEN_B, HUGGING_FACE_TOKEN left behind, no code reads them), 33 functions deployed, GitHub secrets set on KIMGITO/denso, project ref swapped in the repo and `.env`. No data or uploaded files were copied.
 
-1. **You:** create the new project in the Supabase dashboard (region: same as the old one) and note its ref and database password. Make an access token at supabase.com/dashboard/account/tokens.
-2. Run `NEW_REF=<ref> NEW_DB_PASSWORD='<pw>' SUPABASE_ACCESS_TOKEN=<token> bash scripts/move-supabase-project.sh` (add `OLD_ACCESS_TOKEN=` / `NEW_ACCESS_TOKEN=` if the projects are in different accounts). Every step should print a count and it should end with "Done."
-3. `git diff`, then commit and push the ref change. CI's next run should deploy to the new project.
-4. **You:** add `https://<ref>.supabase.co/auth/v1/callback` to the Google OAuth client's redirect URIs (Google Cloud console). Google sign-in should work on the new app.
-5. **You:** point the outside services at the new URLs: Daraja (M-Pesa C2B/STK callbacks), Airtel, Paystack webhook, Resend webhook. A test payment should show up in the app.
+1. Commit and push the ref change (`git diff` first). The next live release run should deploy to `eotlehntswllsvzhtioy` with nothing pending.
+2. **You:** copy sign-in settings by hand (the script skipped them: no old-account token). In the old project's Authentication settings, note the Site URL and redirect URLs, Google provider (client ID + secret) and SMTP, then enter them on the new project, with `orhryivuocsjxkwbhfni` changed to `eotlehntswllsvzhtioy` in any URL. Or run `bash scripts/set-auth-smtp.sh` for SMTP. A sign-in code email should arrive from the new app.
+3. **You:** add `https://eotlehntswllsvzhtioy.supabase.co/auth/v1/callback` to the Google OAuth client's redirect URIs (Google Cloud console). Google sign-in should work on the new app.
+4. **You:** point the outside services at `https://eotlehntswllsvzhtioy.supabase.co/functions/v1/...`: Daraja (M-Pesa C2B/STK callbacks), Airtel, Paystack webhook, Resend webhook (then reset `RESEND_WEBHOOK_SECRET` if Resend gives a new signing secret). A test payment should show up in the app.
+5. Rebuild and ship the web app, website and phone/desktop apps so they use the new URL and key (CI does this on the next release). The app's sign-in screen should load with no errors.
 6. **You:** sign up first on the new app and claim platform admin, then create the business.
-7. **You:** pause the old project once the new one works. Delete `.env.supabase-move` and `.env.before-move` (they hold secrets).
+7. **You:** pause the old project once the new one works. Delete `.env.supabase-move` and `.env.before-move` (they hold secrets), and remove `NEW_SUPABASE_ACCESS_TOKEN` from `.env` if you no longer need it.
 
 ## Two blocked migrations approved for CI (2026-12-06)
 

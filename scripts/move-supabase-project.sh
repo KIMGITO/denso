@@ -9,8 +9,8 @@
 # default: SUPABASE_ACCESS_TOKEN, else the account you logged the CLI in to).
 #
 # Steps (each prints what it did; the old project is never changed except step 1's helper):
-#  1. Copy every edge-function secret and every vault secret out of the OLD project into
-#     .env.supabase-move (gitignored, readable only by you). Supabase never shows secret
+#  1. Copy the edge-function and vault secrets the code still reads out of the OLD project into
+#     .env.supabase-move (gitignored, readable only by you); unused leftovers are listed, not copied. Supabase never shows secret
 #     values again, so a locked helper function reads them from inside and is deleted at once.
 #  2. Build the database on the NEW project from supabase/migrations (no data is copied).
 #  3. Vault secrets (project_url, service_role_key, fcm_webhook_secret...) and edge-function
@@ -63,6 +63,14 @@ if want 1; then
     || die "couldn't list the old project's secrets (logged in to the right account?)."
   [ -n "$names" ] || die "the old project has no secrets listed."
   echo "Secrets on the old project: $(echo $names | tr '\n' ' ')"
+  # Copy only what the code still reads; old leftovers (HF_TOKEN_A/B, HUGGING_FACE_TOKEN...) stay behind.
+  used=""; unused=""
+  for n in $names; do
+    if grep -rqw --include='*.ts' --exclude='*_test.ts' "$n" supabase/functions; then used="$used $n"; else unused="$unused $n"; fi
+  done
+  names=$(printf '%s\n' $used)
+  [ -n "$names" ] || die "none of the old project's secrets are used by the code."
+  [ -n "$unused" ] && echo "Not copied (no code reads them):$unused"
 
   key=$(node -e 'console.log(require("crypto").randomBytes(32).toString("hex"))')
   mkdir -p "supabase/functions/$HELPER"
@@ -105,6 +113,10 @@ TS
     printf '%s' "$vault" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{for(const r of JSON.parse(s))console.log("VAULT__"+r.name+"="+JSON.stringify(String(r.value)))})'
   } > "$VAULT_FILE"
   chmod 600 "$VAULT_FILE"
+  # Same for the vault: keep only names the migrations read.
+  for v in $(grep -oE '^VAULT__[A-Za-z0-9_]+' "$VAULT_FILE" | sed 's/^VAULT__//'); do
+    grep -rqw "$v" supabase/migrations || { sed -i "/^VAULT__$v=/d" "$VAULT_FILE"; echo "Vault not copied (no migration reads it): $v"; }
+  done
   echo "Saved $(grep -c '^[A-Z]' "$VAULT_FILE") values to $VAULT_FILE (helper function deleted)."
 fi
 
@@ -152,9 +164,9 @@ if want 3; then
         const name=k.slice(7);
         v = name==="project_url" ? NEW_URL : name==="service_role_key" ? NEW_SERVICE : swap(v);
         const q=s=>"$m0v$"+s+"$m0v$";
-        sql+=`select case when exists (select 1 from vault.secrets where name=${q(name)})
-          then vault.update_secret((select id from vault.secrets where name=${q(name)}), ${q(v)})
-          else vault.create_secret(${q(v)}, ${q(name)}) end;\n`;
+        // Two statements: update_secret returns void and create_secret a uuid, so one CASE cannot hold both.
+        sql+=`select vault.update_secret(id, ${q(v)}) from vault.secrets where name=${q(name)};
+          select vault.create_secret(${q(v)}, ${q(name)}) where not exists (select 1 from vault.secrets where name=${q(name)});\n`;
       } else if (k!=="MOVE_EXPORT_KEY") {
         sec+=k+"="+JSON.stringify(swap(v))+"\n";
       }
@@ -163,8 +175,8 @@ if want 3; then
     for (const [name,v] of [["project_url",NEW_URL],["service_role_key",NEW_SERVICE]])
       if (!sql.includes("$m0v$"+name+"$m0v$")) sql+=`select vault.create_secret($m0v$${v}$m0v$, $m0v$${name}$m0v$);\n`;
     fs.writeFileSync(sqlf,sql); fs.writeFileSync(secf,sec);' "$VAULT_FILE" "$sqlf" "$secf"
-  new_sb db query --linked -f "$sqlf" >/dev/null || { rm -f "$sqlf" "$secf"; die "couldn't write the vault."; }
-  echo "Vault: $(grep -c 'vault\.' "$sqlf") secrets set."
+  out=$(new_sb db query --linked -f "$sqlf" 2>&1) || { echo "$out" | grep -iE 'error|message' | head -5; rm -f "$sqlf" "$secf"; die "couldn't write the vault."; }
+  echo "Vault: $(grep -c 'create_secret' "$sqlf") secrets set."
   if [ -s "$secf" ]; then
     new_sb secrets set --env-file "$secf" --project-ref "$NEW_REF" >/dev/null || { rm -f "$sqlf" "$secf"; die "couldn't set function secrets."; }
     echo "Function secrets: $(wc -l < "$secf") set."
@@ -223,8 +235,8 @@ if want 6; then
   step 6 "Access-rule check"
   new_sb link --project-ref "$NEW_REF" --password "$NEW_DB_PASSWORD" >/dev/null || die "couldn't link the new project."
   # check-live-grants.sh insists on the live ref; point it at the new one for this run.
-  sed "s/$OLD_REF/$NEW_REF/" scripts/check-live-grants.sh > "$ROOT/.move-grants.sh"
-  bash "$ROOT/.move-grants.sh"; rc=$?; rm -f "$ROOT/.move-grants.sh"
+  sed "s/$OLD_REF/$NEW_REF/" scripts/check-live-grants.sh > "$ROOT/scripts/.move-grants.sh"
+  SUPABASE_ACCESS_TOKEN="${NEW_TOKEN:-${SUPABASE_ACCESS_TOKEN:-}}" bash "$ROOT/scripts/.move-grants.sh"; rc=$?; rm -f "$ROOT/scripts/.move-grants.sh"
   [ $rc = 0 ] || die "the access-rule check found problems (listed above)."
 fi
 

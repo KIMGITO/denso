@@ -7,7 +7,7 @@
 # Only the SMTP fields and the email rate limit change; every other Auth setting stays as it is.
 set -euo pipefail
 
-PROJECT_REF="${PROJECT_REF:-orhryivuocsjxkwbhfni}"
+PROJECT_REF="${PROJECT_REF:-eotlehntswllsvzhtioy}"
 SENDER="${AUTH_SENDER_EMAIL:-accounts@interlockingblockbuilders.co.ke}"
 SENDER_NAME="${AUTH_SENDER_NAME:-Denso}"
 EMAILS_PER_HOUR="${AUTH_EMAILS_PER_HOUR:-100}"

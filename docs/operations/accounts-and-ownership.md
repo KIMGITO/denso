@@ -8,7 +8,7 @@ Phase 10, 2026-11-23. Who owns each account ISMS depends on, how to get back in,
 
 | Provider | Account / identifier | What depends on it | Signs in with | 2FA | Billing contact / card | Recovery route |
 |---|---|---|---|---|---|---|
-| Supabase | Organization `vlukymnpwpupxwlwuspu`, project `kaykays` (ref `orhryivuocsjxkwbhfni`, eu-west-3) | Everything: data, sign-in, files, functions | Owner to confirm (GitHub or email login) | Owner to confirm | Owner to confirm | Login provider's recovery, then Supabase support (dashboard → Support) |
+| Supabase | Project `denso` (ref `eotlehntswllsvzhtioy`, eu-west-1) on its own Supabase account since 2026-12-07; the old `kaykays` project (`orhryivuocsjxkwbhfni`, eu-west-3) is to be paused | Everything: data, sign-in, files, functions | Owner to confirm (GitHub or email login) | Owner to confirm | Owner to confirm | Login provider's recovery, then Supabase support (dashboard → Support) |
 | Cloudflare | Account of `kimanthidennis02` (Workers on `kimanthidennis02.workers.dev`) | Web app, website, future backups (R2), future DNS | Owner's email | Owner to confirm | Owner to confirm | Email reset + 2FA backup codes |
 | GitHub | `KIMGITO/ISMS` (owner), `kaykays-releases` (public updates); deploys as `lioDenson` | Code, CI, releases, app auto-update, Actions secrets | Owner to confirm | Owner to confirm | Free plan | 2FA recovery codes; GitHub support |
 | Google (Gmail) | Personal account used for SMTP | Sign-in codes, invitations, customer email | Owner's Google account | Owner to confirm | — | Google account recovery (phone, backup codes) |
