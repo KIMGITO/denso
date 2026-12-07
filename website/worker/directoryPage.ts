@@ -28,14 +28,15 @@ export function directoryPageHtml(site: PlatformSite, shops: DirectoryShop[], si
     const label = INDUSTRY[shop.industry ?? 'other'] ?? 'Other';
     groups.set(label, [...(groups.get(label) ?? []), shop]);
   }
-  const sections = Array.from(groups).sort(([a], [b]) => a.localeCompare(b)).map(([label, list]) => `<section><h2>${escapeHtml(label)}</h2><div class="grid">${list
-    .map((s) => `<a class="card shoplink" href="${escapeHtml(s.url)}"><b>${escapeHtml(s.name)}</b>${s.town ? ` <span class="small">${escapeHtml(s.town)}</span>` : ''}${s.tagline ? `<p class="small">${escapeHtml(s.tagline)}</p>` : ''}</a>`)
-    .join('')}</div></section>`).join('');
+  const sections = Array.from(groups).sort(([a], [b]) => a.localeCompare(b)).map(([label, list]) => `<section class="group"><h2>${escapeHtml(label)}</h2><ul class="shops">${list
+    .map((s) => `<li><a href="${escapeHtml(s.url)}">${escapeHtml(s.name)}</a>${s.town ? ` <span class="small">${escapeHtml(s.town)}</span>` : ''}${s.tagline ? `<p class="small">${escapeHtml(s.tagline)}</p>` : ''}</li>`)
+    .join('')}</ul></section>`).join('');
   const empty = !site.directory
-    ? '<section class="card"><p>The list of shops is not open yet. Every shop still has its own website; ask the shop for its address.</p></section>'
-    : '<section class="card"><p>No shops are listed yet. A shop appears here when its owner chooses to be listed.</p></section>';
-  const body = `<section class="center"><h1>${escapeHtml(title)}</h1><p class="lead">Each shop has its own website. Listed only when the shop asked to be.</p></section>
+    ? '<p class="none">The list of shops is not open yet. Ask a shop for its website address.</p>'
+    : '<p class="none">No shops are listed yet. A shop appears here when its owner chooses to be listed.</p>';
+  const body = `<section><h1>${escapeHtml(title)}</h1><p class="lead">Shops that run on ${escapeHtml(site.name)} and chose to be listed. Each name opens that shop's own website.</p></section>
 ${site.directory && shops.length ? sections : empty}
-<style>.shoplink{text-decoration:none;color:var(--text)}.shoplink p{margin:4px 0 0}</style>`;
+<style>.group{padding-top:40px}.group h2{font-size:1.3rem}.shops{list-style:none;padding:0;margin:0;columns:3 16rem;column-gap:40px}
+.shops li{break-inside:avoid;padding:6px 0}.shops a{font-weight:700;font-size:1.05rem}.shops p{margin:2px 0 0}.none{margin-top:32px;max-width:40rem}</style>`;
   return platformPage({ title, description, path: '/shops', siteUrl, site, plans, body, noindex: !site.directory });
 }

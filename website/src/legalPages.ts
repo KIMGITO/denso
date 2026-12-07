@@ -185,19 +185,18 @@ export function licenseDoc(source: string): LegalDoc {
 }
 
 const LEGAL_CSS = `
-.legal{display:grid;gap:24px;grid-template-columns:minmax(0,1fr);align-items:start}
-@media (min-width:62rem){.legal{grid-template-columns:15rem minmax(0,44rem)}.toc{position:sticky;top:76px}}
-.toc{border:1px solid var(--line);border-radius:14px;padding:12px 16px;background:var(--card);font-size:14px}
-.toc summary{font-weight:700;cursor:pointer}.toc ol{margin:8px 0 0;padding-left:0;list-style:none}.toc li{margin:0 0 4px}.toc a{text-decoration:none;color:var(--text)}.toc a:hover{text-decoration:underline}
+.legal{display:grid;gap:24px 56px;grid-template-columns:minmax(0,1fr);align-items:start}
+@media (min-width:62rem){.legal{grid-template-columns:14rem minmax(0,42rem)}.toc{position:sticky;top:24px}}
+.toc{font-size:15px}
+.toc summary{font-weight:700;cursor:pointer}.toc ol{margin:10px 0 0;padding-left:0;list-style:none}.toc li{margin:0 0 6px}.toc a{text-decoration:none;color:var(--muted)}.toc a:hover{color:var(--text);text-decoration:underline}
 @media (min-width:62rem){.toc summary{pointer-events:none;cursor:default}}
-.doc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px 24px 32px;min-width:0}
-@media (max-width:40rem){.doc{border-radius:0;border-inline:0;margin-inline:-16px;padding-inline:16px}}
-.doc h1{margin:0 0 4px;font-size:1.75rem}.doc h2{font-size:1.15rem;margin:28px 0 6px;scroll-margin-top:76px}.doc p,.doc li{margin:0 0 10px;overflow-wrap:anywhere}
+.doc{min-width:0}
+.doc h1{margin:0 0 4px;font-size:clamp(1.8rem,4vw,2.4rem)}.doc h2{font-size:1.2rem;margin:36px 0 8px;scroll-margin-top:24px}.doc p,.doc li{margin:0 0 12px;overflow-wrap:anywhere;line-height:1.65}
 .doc ul,.doc ol{padding-left:1.4rem;margin:0 0 12px}.doc ol.letters{list-style:none;padding-left:0}
-.version{color:var(--muted);font-size:.9rem;margin:0 0 20px}.sub{color:var(--muted)}
-.pills{display:flex;gap:6px;overflow-x:auto;margin:0 0 16px;scrollbar-width:none}.pills a{flex:0 0 auto;white-space:nowrap;padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--muted);text-decoration:none;font-size:14px}
-.pills a[aria-current=page]{background:var(--text);border-color:var(--text);color:var(--bg)}
-.owner{margin-top:28px;color:var(--muted);font-size:.875rem}`;
+.version{color:var(--muted);font-size:.95rem;margin:0 0 24px}.sub{color:var(--muted)}
+.pills{display:flex;gap:22px;overflow-x:auto;margin:0 0 28px;scrollbar-width:none;font-weight:700}.pills a{flex:0 0 auto;white-space:nowrap;padding-bottom:4px;color:var(--muted);text-decoration:none}
+.pills a[aria-current=page]{color:var(--text);background:linear-gradient(var(--band),var(--band)) bottom/100% 3px no-repeat}
+.owner{margin-top:36px;color:var(--muted);font-size:.9rem}`;
 
 /** The headings of a page's body get ids, and a list of them goes beside the page. */
 function withSections(bodyHtml: string): { body: string; toc: string } {
