@@ -15,6 +15,7 @@ import { SheetLayer } from '../shared/SheetLayer';
 import { useOverlay } from '../../hooks/useOverlay';
 import { formatCurrency } from '../../utils/helpers';
 import { toUserMessage } from '../../utils/userError';
+import { Loader } from '@/src/components/shared/Loader';
 
 export type CardVia = 'machine' | 'online' | 'terminal';
 
@@ -254,7 +255,7 @@ export default function CardChargeSheet({ open, amount, purpose, customer, payer
           </div>
 
           {status === undefined ? (
-            <div className="flex items-center gap-2 px-4 py-6 text-sm text-app-text-muted"><Loader2 size={16} className="animate-spin" /> Getting card options…</div>
+            <div className="flex items-center gap-2 px-4 py-6 text-sm text-app-text-muted"><Loader size="inline" px={16} /> Getting card options…</div>
           ) : (
             <div className="px-4 space-y-4">
               {visibleTabs.length > 1 && !payment && (
@@ -310,7 +311,7 @@ export default function CardChargeSheet({ open, amount, purpose, customer, payer
                     <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="customer@example.com" className={`${input} mt-1`} />
                   </label>
                   <button type="button" disabled={busy} onClick={() => void start('online')} className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-slate-950 font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer">
-                    {busy && <Loader2 size={16} className="animate-spin" />} Start card payment
+                    {busy && <Loader size="inline" px={16} />} Start card payment
                   </button>
                 </div>
               )}
@@ -321,7 +322,7 @@ export default function CardChargeSheet({ open, amount, purpose, customer, payer
                     Sends {formatCurrency(amountRounded)} to {status?.terminalName || 'the card reader'}. The customer then taps or inserts their card.
                   </p>
                   <button type="button" disabled={busy} onClick={() => void start('terminal')} className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-slate-950 font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer">
-                    {busy && <Loader2 size={16} className="animate-spin" />} Send to card reader
+                    {busy && <Loader size="inline" px={16} />} Send to card reader
                   </button>
                 </div>
               )}
@@ -330,7 +331,7 @@ export default function CardChargeSheet({ open, amount, purpose, customer, payer
                 <div className="space-y-3">
                   {payment.status === 'pending' && (
                     <div role="status" className="flex items-center gap-2 rounded-xl bg-amber-500/10 px-3 py-2.5 text-sm">
-                      <Loader2 size={16} className="animate-spin text-amber-600" />
+                      <Loader size="inline" px={16} />
                       {payment.channel === 'terminal' ? 'Waiting for the customer to tap or insert their card…' : 'Waiting for the customer to pay…'}
                     </div>
                   )}

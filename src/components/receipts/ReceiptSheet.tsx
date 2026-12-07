@@ -19,6 +19,7 @@ import { Switch } from '../shared/Switch';
 import { SaleCustomerPicker } from '../SaleCustomerPicker';
 import { REFUND_EVENT } from '../../services/salesDocs';
 import { emailDocument } from '../../services/emailAdmin';
+import { Loader } from '@/src/components/shared/Loader';
 
 interface Props {
   transaction: Transaction | null;
@@ -305,7 +306,7 @@ export function ReceiptSheet({ transaction: given, onClose, startPrinting, onRef
                     />
                   ) : (
                     <div className="py-16 flex justify-center text-app-text-muted">
-                      <RefreshCw size={18} className="animate-spin" />
+                      <Loader size="inline" px={18} />
                     </div>
                   )}
                 </div>
@@ -324,10 +325,7 @@ export function ReceiptSheet({ transaction: given, onClose, startPrinting, onRef
                       {kraState === 'signed' ? (
                         <ShieldCheck size={15} className="shrink-0" />
                       ) : kraPending ? (
-                        <RefreshCw
-                          size={15}
-                          className="shrink-0 animate-spin"
-                        />
+                        <Loader size="inline" px={15} className="shrink-0" />
                       ) : (
                         <ShieldAlert size={15} className="shrink-0" />
                       )}
@@ -422,7 +420,7 @@ export function ReceiptSheet({ transaction: given, onClose, startPrinting, onRef
                       className={`${actionClass} bg-[#25D366]/15 text-[#128C7E] dark:text-[#25D366] hover:bg-[#25D366]/25`}
                     >
                       {busy === 'whatsapp' ? (
-                        <RefreshCw size={16} className="animate-spin" />
+                        <Loader size="inline" px={16} />
                       ) : (
                         <MessageCircle size={16} />
                       )}{' '}
@@ -457,7 +455,7 @@ export function ReceiptSheet({ transaction: given, onClose, startPrinting, onRef
                       className={`${actionClass} bg-blue-500/10 text-blue-700 dark:text-blue-400 hover:bg-blue-500/20`}
                     >
                       {busy === 'email' ? (
-                        <RefreshCw size={16} className="animate-spin" />
+                        <Loader size="inline" px={16} />
                       ) : (
                         <Mail size={16} />
                       )}{' '}
@@ -474,7 +472,7 @@ export function ReceiptSheet({ transaction: given, onClose, startPrinting, onRef
                       className={`${actionClass} bg-app-bg hover:bg-app-border/60`}
                     >
                       {busy === 'pdf' ? (
-                        <RefreshCw size={16} className="animate-spin" />
+                        <Loader size="inline" px={16} />
                       ) : (
                         <FileDown size={16} />
                       )}{' '}

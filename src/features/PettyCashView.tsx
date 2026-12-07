@@ -18,6 +18,7 @@ import { isAdminRole } from '../services/logCleanup';
 import { NumberInput } from '../components/shared/Input';
 import { PayRiderButton } from '../components/RidersToPay';
 import { formatMoney } from '../utils/money';
+import { Loader } from '@/src/components/shared/Loader';
 
 const TZ = 'Africa/Nairobi';
 /** Used until the business's own list loads, or if it can't be loaded. Admins edit the list. */
@@ -470,7 +471,7 @@ export default function PettyCashView() {
           </div>
 
           {loading ? (
-            <p className="p-6 text-sm text-app-text-muted text-center">Loading…</p>
+            <Loader />
           ) : loadError ? (
             <div className="p-6 text-center space-y-2">
               <p className="text-sm text-red-600 dark:text-red-400">{loadError}</p>

@@ -17,6 +17,7 @@ import { useAppStore } from '../../../stores/appStore';
 import { hasRolePermission } from '../../../utils/permissions';
 import { toUserMessage } from '../../../utils/userError';
 import type { Customer, CustomerTier } from '../../../types';
+import { Loader } from '@/src/components/shared/Loader';
 
 interface Props {
   customer: Customer;
@@ -79,7 +80,7 @@ export function EditCustomerSheet({ customer, onClose }: Props) {
       wide
       footer={
         <button type="button" disabled={saving} onClick={save} className={`${primaryBtn} w-full h-11`}>
-          {saving && <RefreshCw size={16} className="animate-spin" />}
+          {saving && <Loader size="inline" px={16} />}
           {saving ? 'Saving…' : 'Save changes'}
         </button>
       }

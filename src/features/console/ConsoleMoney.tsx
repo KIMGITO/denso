@@ -15,6 +15,7 @@ import { StatGrid, StatTile } from '../../components/shared/StatTile';
 import { getSupabase } from '../../services/supabaseClient';
 import { formatMoney } from '../../utils/money';
 import { StatusPill, btnDanger, btnMain, btnQuiet, btnSave, card, day, num, useCall, CYCLE_TEXT } from './common';
+import { Loader } from '@/src/components/shared/Loader';
 
 type Method = 'M-Pesa' | 'Airtel Money' | 'Cash' | 'Bank' | 'Card';
 const METHODS: Method[] = ['M-Pesa', 'Airtel Money', 'Cash', 'Bank', 'Card'];
@@ -358,7 +359,7 @@ export function CompanyPayments({ tenantId, name, cycle, reloadKey, onChanged }:
       ) : (
         <p className="text-xs text-app-text-muted">{cycle === 'trial' ? 'On a trial: nothing to pay yet.' : 'Free: no payments are taken.'}</p>
       )}
-      {rows === null ? <p className="text-xs text-app-text-muted">Loading...</p> : <PaymentList rows={rows} onVoid={setVoiding} showCompany={false} />}
+      {rows === null ? <Loader /> : <PaymentList rows={rows} onVoid={setVoiding} showCompany={false} />}
       {recording && <RecordPaymentSheet tenantId={tenantId} title={name} onClose={() => setRecording(false)} onDone={done} />}
       {voiding && <VoidSheet row={voiding} onClose={() => setVoiding(null)} onDone={done} />}
     </div>
@@ -397,7 +398,7 @@ export default function ConsoleMoney({ onOpenCompany }: { onOpenCompany: (tenant
     return s;
   }, 0), [b]);
 
-  if (!b) return <p className="text-sm text-app-text-muted">Loading...</p>;
+  if (!b) return <Loader />;
 
   const term = q.trim().toLowerCase();
   const payments = b.payments.filter((p) => !term || `${p.company} ${p.reference} ${p.method} ${p.received_by}`.toLowerCase().includes(term));

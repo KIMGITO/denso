@@ -13,6 +13,7 @@ import { formatMoney } from '../../utils/money';
 import { RankedBars, ShareBar, EmptyChart, CATEGORY_COLORS } from '../home/charts';
 import { formatAxis } from '../home/metrics';
 import { StatusPill, card, num, useCall } from './common';
+import { Loader } from '@/src/components/shared/Loader';
 
 export interface HomeStats {
   as_of: string;
@@ -146,7 +147,7 @@ export default function ConsoleHome({ onOpen }: { onOpen: (section: 'companies' 
   const be = useMemo(() => (s ? breakEven(s) : null), [s]);
 
   if (failed) return <p className={`${card} text-sm text-app-text-muted`}>The figures could not be loaded. Has the latest database change been applied?</p>;
-  if (!s || !be) return <p className="text-sm text-app-text-muted">Loading...</p>;
+  if (!s || !be) return <Loader />;
 
   const g = s.growth ?? [];
   const last = g[g.length - 1];

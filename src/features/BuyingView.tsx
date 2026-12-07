@@ -35,6 +35,7 @@ import { getSupabase } from '../services/supabaseClient';
 import { NumberInput } from '../components/shared/Input';
 import { QTY_DECIMALS, formatQty } from '../utils/money';
 import type { ShowToast } from '../stores/notificationStore';
+import { Loader } from '@/src/components/shared/Loader';
 
 type Tab = 'suppliers' | 'purchases' | 'reorder' | 'approvals' | 'bills' | 'returns' | 'settings';
 
@@ -175,7 +176,7 @@ export default function BuyingView() {
           </div>
         )}
 
-        {!error && !reorder && <p className="p-6 text-sm text-app-text-muted text-center">Loading…</p>}
+        {!error && !reorder && <Loader />}
 
         {reorder && tab === 'reorder' && businessId && (
           <ReorderTab

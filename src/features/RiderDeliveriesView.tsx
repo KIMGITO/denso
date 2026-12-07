@@ -17,6 +17,7 @@ import { useBusinessStore } from '../stores/businessStore';
 import { formatCurrency } from '../utils/helpers';
 import { hasRolePermission } from '../utils/permissions';
 import { toUserMessage } from '../utils/userError';
+import { Loader } from '@/src/components/shared/Loader';
 
 type DeliveryStatus = 'assigned' | 'out_for_delivery' | 'delivered' | 'failed';
 type TabId = 'requests' | 'mine' | 'history' | 'trips' | 'zones';
@@ -341,7 +342,7 @@ export default function RiderDeliveriesView() {
   };
 
   const renderList = (list: Delivery[] | null, empty: string, render: (d: Delivery) => React.ReactNode) => {
-    if (list === null) return <p className="text-sm text-app-text-muted">Loading deliveries…</p>;
+    if (list === null) return <Loader label="Loading deliveries…" />;
     if (list.length === 0) return <p className="text-sm text-app-text-muted">{empty}</p>;
     return tripsTogether(list).map((d) => (
       <article key={keyOf(d)} data-search-id={`delivery-${d.source}-${d.id}`} className="flex flex-col gap-2 rounded-2xl border border-app-border bg-app-card p-4">

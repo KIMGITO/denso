@@ -11,6 +11,7 @@ import { hasRolePermission } from '../../utils/permissions';
 import { formatCurrency } from '../../utils/helpers';
 import { toUserMessage } from '../../utils/userError';
 import { describeCard, forgetCardStatus, loadCardStatus } from './CardChargeSheet';
+import { Loader } from '@/src/components/shared/Loader';
 
 const card = 'bg-app-card border border-app-border rounded-2xl p-4 sm:p-5 shadow-sm';
 const input = 'w-full bg-app-bg text-app-text border border-app-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-500';
@@ -265,7 +266,7 @@ export default function CardPaymentsPanel() {
                 className="px-4 py-2 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-slate-950 disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
               >
                 {busy === 'save' && (
-                  <Loader2 size={14} className="animate-spin" />
+                  <Loader size="inline" px={14} />
                 )}{' '}
                 <span
                   className="whitespace-nowrap"

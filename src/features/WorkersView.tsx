@@ -22,6 +22,7 @@ import { listSuppliers, saveSupplier, type Supplier } from "../services/operatio
 import { inviteSupplierUser } from "../services/supplierPortal";
 import { showCode } from "../services/joinCodes";
 import JoinCodePanel from "../components/staff/JoinCodePanel";
+import { Loader } from '@/src/components/shared/Loader';
 
 const PRESET_AVATARS = [
   { id: "preset-1", name: "Sarah", url: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=150" },
@@ -726,7 +727,7 @@ export default function WorkersView() {
                 >
                   {isSubmitting ? (
                     <>
-                      <RefreshCw size={13} className="animate-spin" />
+                      <Loader size="inline" px={13} />
                       <span>{editingEmployeeId ? 'Saving…' : 'Sending…'}</span>
                     </>
                   ) : (

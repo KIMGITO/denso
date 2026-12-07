@@ -32,6 +32,7 @@ import type { Product } from '../types';
 import { NumberInput } from '../components/shared/Input';
 import TransfersByProduct, { type TransferLine } from '../components/transfers/TransfersByProduct';
 import { QTY_DECIMALS, formatMoney } from '../utils/money';
+import { Loader } from '@/src/components/shared/Loader';
 
 const TZ = 'Africa/Nairobi';
 
@@ -342,7 +343,7 @@ export default function StockTransfersView() {
         {tab !== 'products' && (
         <section className="bg-app-card rounded-2xl shadow-xs overflow-hidden">
           {loading ? (
-            <p className="p-6 text-sm text-app-text-muted text-center">Loading…</p>
+            <Loader />
           ) : loadError ? (
             <div className="p-6 text-center space-y-2">
               <p className="text-sm text-red-600 dark:text-red-400">{loadError}</p>
@@ -574,7 +575,7 @@ function PickSheet({
               {branchError ? (
                 <p className="text-xs text-red-600 dark:text-red-400">{branchError}</p>
               ) : branches === null ? (
-                <p className="text-xs text-app-text-muted">Loading branches…</p>
+                <Loader label="Loading branches…" />
               ) : branches.length === 0 ? (
                 <p className="text-xs text-app-text-muted">
                   There is no other branch. Branches must have the same owner; add one under Business Management.

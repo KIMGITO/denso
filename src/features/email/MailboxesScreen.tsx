@@ -16,6 +16,7 @@ import {
 } from '../../services/emailInbox';
 import { Tabs } from '../../components/TabOptions';
 import { SYSTEM_ROLES } from '../../utils/permissions';
+import { Loader } from '@/src/components/shared/Loader';
 
 /** The app's staff roles (Roles screen). Owners and Admins read everything; Suppliers never do. */
 const NOT_OFFERED = new Set(['Owner', 'Admin', 'Supplier']);
@@ -129,7 +130,7 @@ export default function MailboxesScreen({ businessId }: { businessId: string | n
   const [savingReplies, setSavingReplies] = useState(false);
   const [tab, setTab] = useState<string | null>(null);
   if (overview.error) return <ErrorBox message={overview.error} onRetry={overview.reload} />;
-  if (!overview.data) return <p className="text-sm text-app-text-muted">Loading mailboxes...</p>;
+  if (!overview.data) return <Loader label="Loading mailboxes…" />;
   const { domain, canManage, inboxReplies, mailboxes } = overview.data;
   const current = mailboxes.find((m) => m.mailbox === tab) ?? mailboxes[0];
 

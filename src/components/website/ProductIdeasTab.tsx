@@ -10,6 +10,7 @@ import { getSupabase } from '../../services/supabaseClient';
 import { useAuthStore } from '../../stores/authStore';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { toUserMessage } from '../../utils/userError';
+import { Loader } from '@/src/components/shared/Loader';
 
 type Status = 'pending' | 'open' | 'planned' | 'available' | 'hidden';
 
@@ -167,7 +168,7 @@ export default function ProductIdeasTab({ businessId }: { businessId: string }) 
         {loadError ? (
           <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-600">{loadError}</p>
         ) : !ideas ? (
-          <p className="text-sm text-app-text-muted">Loading product ideas…</p>
+          <Loader label="Loading product ideas…" />
         ) : ideas.length === 0 ? (
           <p className="py-8 text-center text-sm text-app-text-muted">{FILTERS.find((f) => f.id === filter)?.empty}</p>
         ) : (

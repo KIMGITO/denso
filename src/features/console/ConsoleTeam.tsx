@@ -11,6 +11,7 @@ import { useAuthStore } from '../../stores/authStore';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { formatName } from '../../utils/stringUtils';
 import { ActionBar, ConfirmButton, Note, btnMain, btnQuiet, card, day, useCall } from './common';
+import { Loader } from '@/src/components/shared/Loader';
 
 const NO_PHOTO = "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%23f59e0b'%3E%3Ccircle cx='50' cy='35' r='20'/%3E%3Cpath d='M20,80 C20,60 80,60 80,80'/%3E%3C/svg%3E";
 
@@ -140,7 +141,7 @@ export function AdminsSection() {
 
       <section className="space-y-2">
         <p className="text-sm font-semibold">Platform admins{data ? ` (${data.admins.length})` : ''}</p>
-        {!data && <p className="text-sm text-app-text-muted">Loading...</p>}
+        {!data && <Loader />}
         {data?.admins.map((a) => (
           <div key={a.auth_user_id} className={`${card} flex items-center gap-3`}>
             <img src={a.avatar || NO_PHOTO} alt="" referrerPolicy="no-referrer" className="w-10 h-10 rounded-xl object-cover shrink-0" />

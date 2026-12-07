@@ -16,6 +16,7 @@ import { isNetworkError } from '../../services/offline/salesOutbox';
 import { useTransactionStore } from '../../stores/transactionStore';
 import { PROVIDER_NAMES } from '../../../supabase/functions/shared/kenyaPhone';
 import type { PaymentPrompt, PromptProvider } from '../../types';
+import { Loader } from '@/src/components/shared/Loader';
 
 const POLL_MS = 3_000;
 /** Ask the network directly (not only wait for its callback) after this long, then every so often. */
@@ -174,7 +175,7 @@ export default function TillPromptPanel({ amount, defaultPhone = '', onPaid, cla
       {waiting ? (
         <div className="flex flex-col gap-1.5" role="status">
           <p className="flex items-center gap-1.5 text-xs text-app-text-muted">
-            <Loader2 size={14} className="animate-spin text-amber-500" aria-hidden="true" />
+            <Loader size="inline" px={14} />
             {waitingText(phase.provider, phase.amount, late, isOnline)}
           </p>
           {phase.amount !== amount && (
@@ -191,7 +192,7 @@ export default function TillPromptPanel({ amount, defaultPhone = '', onPaid, cla
           disabled={!target || busy || !whole}
           className={`flex items-center justify-center gap-1.5 min-h-10 px-3 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-40 ${target?.provider === 'airtel' ? 'bg-red-600 text-white' : 'bg-emerald-600 text-white'}`}
         >
-          {busy ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Send size={14} aria-hidden="true" />}
+          {busy ? <Loader size="inline" px={14} /> : <Send size={14} aria-hidden="true" />}
           {target ? `Ask ${formatCurrency(amount)} by ${PROVIDER_NAMES[target.provider]}` : `Ask ${formatCurrency(amount)}`}
         </button>
       )}

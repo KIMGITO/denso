@@ -12,6 +12,7 @@ import { useNotificationStore } from '../../stores/notificationStore';
 import { toUserMessage } from '../../utils/userError';
 import { cardClass, hintClass, inputClass, labelClass, primaryClass, ScreenHeading, secondaryClass } from './ui';
 import { useWebsiteDraft } from './useWebsiteDraft';
+import { Loader } from '@/src/components/shared/Loader';
 
 const slugify = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const when = (iso: string) => new Date(iso).toLocaleString('en-KE', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -89,7 +90,7 @@ function VersionHistory({ businessId }: { businessId: string }) {
         new version; nothing is deleted.
       </p>
       {versions === null && (
-        <p className="text-sm text-app-text-muted">Loading…</p>
+        <Loader />
       )}
       {versions?.length === 0 && (
         <p className="text-sm text-app-text-muted">

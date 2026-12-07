@@ -13,6 +13,7 @@ import {
 } from '../../../supabase/functions/shared/kenyaPhone';
 import type { PromptReadiness, ProviderReadiness } from '../../hooks/usePromptReadiness';
 import type { PromptProvider } from '../../types';
+import { Loader } from '@/src/components/shared/Loader';
 
 const ALL: readonly PromptProvider[] = ['mpesa', 'airtel'];
 const MANUAL_HINT = 'Take the payment manually (the customer pays to the till and you type the code) or use another phone number.';
@@ -126,7 +127,7 @@ export default function MobileMoneyPhoneField({
 
         {d.kind === 'provider' && ready?.state === 'checking' && (
           <p className="text-xs text-app-text-muted flex items-center gap-1.5">
-            <Loader2 size={12} className="animate-spin" aria-hidden="true" />{' '}
+            <Loader size="inline" px={12} />{' '}
             {PROVIDER_NAMES[d.provider]} checking it is connected…
           </p>
         )}

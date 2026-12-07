@@ -13,6 +13,7 @@ import { Segmented } from '../../components/shared/Choice';
 import { StatGrid, StatTile } from '../../components/shared/StatTile';
 import { formatMoney } from '../../utils/money';
 import { ConfirmButton, btnInfo, btnMain, btnQuiet, btnDanger, btnSave, btnStop, btnWarn, card, num, useCall, when } from './common';
+import { Loader } from '@/src/components/shared/Loader';
 
 type Kind = 'subscription' | 'addon' | 'maintenance';
 
@@ -260,7 +261,7 @@ export function ApprovalsSection({ focusId, onChanged }: { focusId?: string | nu
           <Receipt size={15} /> Amount due
         </button>
       </div>
-      {rows === null && <p className="text-sm text-app-text-muted">Loading...</p>}
+      {rows === null && <Loader />}
       {rows?.length === 0 && <p className="text-sm text-app-text-muted">Nothing is waiting. Every payment has been decided.</p>}
       {rows?.map((r) => (
         <div key={r.id} className={`${card} space-y-2 text-sm ${focusId === r.id ? 'ring-2 ring-amber-500' : ''}`} id={`payment-${r.id}`}>
@@ -368,7 +369,7 @@ export function LedgerSection() {
     };
   }, [ledger]);
 
-  if (!ledger) return <p className="text-sm text-app-text-muted">Loading...</p>;
+  if (!ledger) return <Loader />;
   const balanced = Math.round((totals.debit - totals.credit) * CENTS) === 0;
   return (
     <div className="space-y-4">

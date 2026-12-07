@@ -13,6 +13,7 @@ import { formatMoney } from '../../utils/money';
 import { toUserMessage } from '../../utils/userError';
 import { CARD } from './customerLook';
 import type { LoadState } from './useCustomerDetail';
+import { Loader } from '@/src/components/shared/Loader';
 
 interface Props {
   invoices: IssuedInvoice[];
@@ -91,7 +92,7 @@ export function InvoicesSection({ invoices, setInvoices, state, error, canInvoic
 
       {state === 'loading' && (
         <div className="py-6 flex justify-center text-app-text-muted">
-          <RefreshCw size={16} className="animate-spin" />
+          <Loader size="inline" px={16} />
         </div>
       )}
       {state === 'error' && (

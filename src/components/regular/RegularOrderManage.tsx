@@ -13,6 +13,7 @@ import {
   addDays, dayLabel, loadRegularHistory, pauseRegularOrders, pauseText, qtyText, removeRegularPause, resumeRegularOrders, weekText,
   type PauseKind, type PauseResult, type RegularHistoryEntry, type RegularOrder,
 } from '../../services/regularOrders';
+import { Loader } from '@/src/components/shared/Loader';
 
 const toast = (title: string, msg: string, kind: 'success' | 'error' = 'success') =>
   useNotificationStore.getState().showToast(title, msg, undefined, kind);
@@ -235,7 +236,7 @@ export function HistorySheet({ businessId, order, today, canEdit, onClose, onDon
       )}
       <h4 className="text-xs font-semibold text-app-text-muted">History</h4>
       {error && <p className="text-sm text-red-600">{error}</p>}
-      {!rows && !error && <p className="text-sm text-app-text-muted">Loading…</p>}
+      {!rows && !error && <Loader />}
       {rows?.length === 0 && <p className="text-sm text-app-text-muted">Nothing recorded yet.</p>}
       <ol className="space-y-2">
         {rows?.map((h) => (

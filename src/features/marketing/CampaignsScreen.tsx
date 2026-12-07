@@ -7,6 +7,7 @@ import { formatInZone, listCampaigns } from '../../services/marketing';
 import { CAMPAIGN_TYPES, STATUS_LABELS, type CampaignStatus } from '../../../website/src/ads/rules';
 import type { MarketingNav } from './MarketingView';
 import { cardClass, ErrorBox, primaryClass, ScreenHeading, secondaryClass, StatusBadge, useCanManage, useLoad, useTimezone } from './shared';
+import { Loader } from '@/src/components/shared/Loader';
 
 type Filter = 'current' | CampaignStatus | 'all';
 const FILTERS: { id: Filter; label: string }[] = [
@@ -53,7 +54,7 @@ export default function CampaignsScreen({ businessId, nav }: { businessId: strin
         <div className="min-w-48 flex-1"><SearchInput value={q} onChange={setQ} placeholder="Search campaigns" /></div>
       </div>
       {error && <ErrorBox message={error} onRetry={reload} />}
-      {loading && !data && <p className="text-sm text-app-text-muted">Loading campaigns…</p>}
+      {loading && !data && <Loader label="Loading campaigns…" />}
       {data && rows.length === 0 && (
         <div className={`${cardClass} text-sm text-app-text-muted`}>
           {data.length === 0 ? 'No campaigns yet. Start one for your next offer, launch or season.' : 'No campaign matches.'}

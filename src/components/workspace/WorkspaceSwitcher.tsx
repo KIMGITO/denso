@@ -13,6 +13,7 @@ import { appDialog } from '../AppDialog';
 import { setConsoleOpen } from '../../utils/platformConsole';
 import { toUserMessage } from '../../utils/userError';
 import type { Workspace } from '../../types';
+import { Loader } from '@/src/components/shared/Loader';
 
 interface Props {
   /** After a successful switch (close the sheet). */
@@ -129,7 +130,7 @@ export function WorkspaceSwitcher({ onSwitched, renderExtra, showPlatformEntry =
                 {ws.jobTitle && <span className="text-[11px] text-app-text-muted truncate">{ws.jobTitle}</span>}
               </span>
             </span>
-            {busy && <RefreshCw size={14} className="animate-spin text-amber-600 shrink-0" aria-label="Opening" />}
+            {busy && <Loader size="inline" px={14} className="shrink-0" />}
             {active && !busy && <Check size={16} className="text-amber-600 shrink-0" aria-label="Open now" />}
           </button>
           {renderExtra?.(ws)}

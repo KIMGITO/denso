@@ -3,6 +3,7 @@ import { Bluetooth, Wifi, RefreshCw, Printer, X, Plus, CheckCircle2, AlertTriang
 import { printerService } from '../../services/printer/PrinterService';
 import { DiscoveredPrinter, PrinterTarget } from '../../services/printer/types';
 import { useOverlay } from '../../hooks/useOverlay';
+import { Loader } from '@/src/components/shared/Loader';
 
 interface Props {
   open: boolean;
@@ -253,7 +254,7 @@ export function PrinterPicker({ open, actionLabel, onCancel, onConfirm }: Props)
                   disabled={adding || !manualIp.trim()}
                   className="px-3 py-2 rounded-lg bg-app-bg text-sm font-medium flex items-center gap-1 disabled:opacity-50 cursor-pointer"
                 >
-                  {adding ? <RefreshCw size={14} className="animate-spin" /> : <Plus size={14} />} Add
+                  {adding ? <Loader size="inline" px={14} /> : <Plus size={14} />} Add
                 </button>
               </div>
             )}
@@ -274,7 +275,7 @@ export function PrinterPicker({ open, actionLabel, onCancel, onConfirm }: Props)
                 disabled={!chosen || printing}
                 className="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
-                {printing ? <RefreshCw size={15} className="animate-spin" /> : <Printer size={15} />}
+                {printing ? <Loader size="inline" px={15} /> : <Printer size={15} />}
                 {printing ? 'Printing…' : chosen ? `${actionLabel} on ${chosen.name}` : actionLabel}
                 {!printing && <span className={kbd}>Enter</span>}
               </button>

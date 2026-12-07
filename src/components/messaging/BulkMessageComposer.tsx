@@ -26,6 +26,7 @@ import {
   type VariableGroup,
 } from '../../services/messaging/messageVariables';
 import { visibleGroups, groupById } from '../../services/messaging/customerGroups';
+import { Loader } from '@/src/components/shared/Loader';
 
 type SendMode = 'email' | 'manual';
 type Purpose = 'service' | 'promotion';
@@ -385,7 +386,7 @@ export function BulkMessageComposer({ recipients, ctx, onCustomChange, audience,
                 aria-label={`Ask ${aiName}`}
                 className="h-9 shrink-0 inline-flex items-center rounded-xl bg-violet-600 px-3 text-white hover:bg-violet-500 disabled:opacity-40 cursor-pointer"
               >
-                {aiBusy ? <RefreshCw size={14} className="animate-spin" /> : <Send size={14} />}
+                {aiBusy ? <Loader size="inline" px={14} /> : <Send size={14} />}
               </button>
             </div>
           </div>
@@ -603,7 +604,7 @@ export function BulkMessageComposer({ recipients, ctx, onCustomChange, audience,
         disabled={!canSend || isSending || count === 0 || !template.trim()}
         className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 text-sm font-semibold text-slate-950 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
       >
-        {isSending ? <RefreshCw size={16} className="animate-spin" /> : <Send size={16} />}
+        {isSending ? <Loader size="inline" px={16} /> : <Send size={16} />}
         {recipients.length === 0 ? 'Pick customers first' : sendLabel}
       </button>
       {!canSend && <p className="text-xs text-app-text-muted text-center">Your role can't send messages to customers.</p>}

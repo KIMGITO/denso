@@ -18,6 +18,7 @@ import { Field, NumberInput, TextInput } from '../shared/Input';
 import { estimateMonthly, type CostEstimate } from '../../utils/planCosts';
 import { useOverlay } from '../../hooks/useOverlay';
 import { addableModules } from '../../utils/addonPricing';
+import { Loader } from '@/src/components/shared/Loader';
 
 type Cycle = 'monthly' | 'annual';
 
@@ -265,7 +266,7 @@ export default function PlanChooser(props: PlanChooserProps) {
       )}
 
       {subscriptions.length === 0 && (
-        <p className="text-[11px] text-app-text-muted">Loading plans...</p>
+        <Loader label="Loading plans…" />
       )}
     </div>
   );

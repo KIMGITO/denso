@@ -8,6 +8,7 @@ import { listSuppliers, type Supplier } from '../../services/operations';
 import { loadSupplierAccess, type SupplierAccess } from '../../services/supplierPortal';
 import { SwipeRow } from '../shared/SwipeRow';
 import { SupplierAccessSheet } from './SupplierAccessSheet';
+import { Loader } from '@/src/components/shared/Loader';
 
 export function SuppliersTeamCard({ canManage, onInvite, refreshKey = 0 }: {
   canManage: boolean;
@@ -65,7 +66,7 @@ export function SuppliersTeamCard({ canManage, onInvite, refreshKey = 0 }: {
       )}
       <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
         {suppliers === null ? (
-          <p className="p-4 text-center text-[11px] text-app-text-muted">Loading…</p>
+          <Loader />
         ) : shown.length === 0 ? (
           <p className="p-6 text-center text-[11px] text-app-text-muted">
             {suppliers.length === 0 ? 'No suppliers yet. Choose the Supplier role in the form to add one.' : 'No supplier matches.'}

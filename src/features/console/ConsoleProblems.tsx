@@ -17,6 +17,7 @@ import { SEVERITY_ORDER, SEVERITY_TONE, STATUS_TONE, severityPill, statusPill } 
 import { useNotificationStore } from '../../stores/notificationStore';
 import { toUserMessage } from '../../utils/userError';
 import { Note, card, when, btnQuiet } from './common';
+import { Loader } from '@/src/components/shared/Loader';
 
 type Filter = 'not_resolved' | 'unsent' | 'all';
 
@@ -116,7 +117,7 @@ export function ProblemReports() {
       <FilterChips<SeverityFilter> options={severityTabs} value={severity} onChange={setSeverity} ariaLabel="How bad" />
       {error && <Note tone="danger">{error}</Note>}
       {!rows && !error && (
-        <p className="text-sm text-app-text-muted">Loading...</p>
+        <Loader />
       )}
       {rows && shown.length === 0 && (
         <p className={`${card} text-sm text-app-text-muted`}>

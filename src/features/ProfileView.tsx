@@ -13,6 +13,7 @@ import { normalizePhone, validatePhone } from "../utils/phoneUtils";
 import UnifiedUploader from "../components/shared/UnifiedUploader";
 import { formatName } from "../utils/stringUtils";
 import MyEmailsCard from "./email/MyEmailsCard";
+import { Loader } from '@/src/components/shared/Loader';
 
 
 interface ProfileViewProps {
@@ -265,7 +266,7 @@ export default function ProfileView({ onRestartTour, onOpenConsole }: ProfileVie
               >
                 {isSaving ? (
                   <>
-                    <RefreshCw size={14} className="animate-spin" /> Save Settings...
+                    <Loader size="inline" px={14} /> Save Settings...
                   </>
                 ) : (
                   <>

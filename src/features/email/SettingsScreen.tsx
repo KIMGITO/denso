@@ -12,6 +12,7 @@ import { getSupabase } from '../../services/supabaseClient';
 import { cardClass, inputClass, primaryClass, ScreenHeading, secondaryClass, useLoad, ErrorBox } from '../marketing/shared';
 import { loadEmailSettings, saveEmailSettings, type EmailSettings } from '../../services/emailAdmin';
 import EmailDomainCard from '../../components/website/EmailDomainCard';
+import { Loader } from '@/src/components/shared/Loader';
 
 const FOOTER_MAX = 300;
 const NAME_MAX = 70;
@@ -62,7 +63,7 @@ export default function SettingsScreen({ businessId, canEdit }: { businessId: st
   };
 
   if (loaded.error) return <ErrorBox message={loaded.error} onRetry={loaded.reload} />;
-  if (!loaded.data) return <p className="text-sm text-app-text-muted">Loading...</p>;
+  if (!loaded.data) return <Loader />;
   const shop = loaded.data.shop;
 
   return (

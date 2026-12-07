@@ -8,6 +8,7 @@
 // Step screens (verify, reset, the second step of joining) have a back arrow instead of the tabs.
 import React from 'react';
 import { AlertCircle, ArrowLeft, CheckCircle2, Loader2 } from 'lucide-react';
+import { Loader } from '@/src/components/shared/Loader';
 
 /** Title and one line of help. With onBack it is a step screen (back arrow, no tabs). */
 export function StepTitle({
@@ -67,7 +68,7 @@ export function PrimaryButton({
       aria-busy={busy || undefined}
       className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 text-[0.9375rem] font-semibold text-slate-950 transition hover:bg-amber-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
     >
-      {busy && <Loader2 size={18} className="animate-spin" aria-hidden />}
+      {busy && <Loader size="inline" px={18} />}
       {busy && busyText ? busyText : children}
     </button>
   );

@@ -41,6 +41,7 @@ import type { PendingAction, PendingActionType } from '../../types';
 import { NumberInput } from '../shared/Input';
 import { QTY_DECIMALS, formatMoney } from '../../utils/money';
 import { formatCurrency } from '../../utils/helpers';
+import { Loader } from '@/src/components/shared/Loader';
 
 type FieldKind = 'branch' | 'text' | 'number' | 'tel' | 'email' | 'date' | 'time' | 'textarea' | 'customer' | 'product' | 'employee' | 'method' | 'radio';
 
@@ -466,7 +467,7 @@ export default function ActionCard({ action }: { action: PendingAction }) {
             onClick={handleConfirm}
             className="min-h-10 px-5 rounded-lg bg-emerald-500 hover:bg-emerald-600 disabled:bg-app-border disabled:text-app-text-muted text-slate-950 text-xs font-bold transition cursor-pointer disabled:cursor-not-allowed flex items-center gap-1.5"
           >
-            {running ? <Loader2 size={13} className="animate-spin" /> : <Play size={12} />}
+            {running ? <Loader size="inline" px={13} /> : <Play size={12} />}
             Confirm
           </button>
         </div>

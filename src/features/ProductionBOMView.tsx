@@ -41,6 +41,7 @@ import { useOverlay } from '../hooks/useOverlay';
 import { Checkbox } from '../components/shared/Checkbox';
 import { NumberInput } from '../components/shared/Input';
 import { QTY_DECIMALS, roundQty } from '../utils/money';
+import { Loader } from '@/src/components/shared/Loader';
 
 type ViewMode = 'list' | 'create-bom' | 'create-batch' | 'bom-detail';
 
@@ -414,7 +415,7 @@ export default function ProductionBOMView() {
     switch (status) {
       case 'Completed': return <span className="flex items-center gap-1 text-[10px] font-semibold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20"><CheckCircle2 size={10} /> Completed</span>;
       case 'In_Progress':
-      case 'In Progress': return <span className="flex items-center gap-1 text-[10px] font-semibold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20"><Loader2 size={10} className="animate-spin" /> In Progress</span>;
+      case 'In Progress': return <span className="flex items-center gap-1 text-[10px] font-semibold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20"><Loader size="inline" px={10} /> In Progress</span>;
       case 'Pending': return <span className="flex items-center gap-1 text-[10px] font-semibold text-slate-400 bg-slate-500/10 px-2 py-0.5 rounded-full border border-slate-500/20"><Clock size={10} /> Pending</span>;
       case 'Cancelled': return <span className="flex items-center gap-1 text-[10px] font-semibold text-red-500 bg-red-500/10 px-2 py-0.5 rounded-full border border-red-500/20"><Ban size={10} /> Cancelled</span>;
       default: return <span className="text-[10px] font-semibold text-slate-400">{status}</span>;
@@ -796,7 +797,7 @@ export default function ProductionBOMView() {
                 disabled={isSubmitting}
                 className="w-full py-2.5 bg-amber-500 hover:bg-amber-600 disabled:bg-slate-800 text-slate-950 font-semibold rounded-lg text-xs transition cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                {isSubmitting ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                {isSubmitting ? <Loader size="inline" px={14} /> : <Save size={14} />}
                 {isSubmitting ? 'Creating...' : 'Create Bill of Materials'}
               </button>
             </div>
@@ -964,7 +965,7 @@ export default function ProductionBOMView() {
                 disabled={isSubmitting || hasInsufficientIngredients}
                 className="w-full py-2.5 bg-amber-500 hover:bg-amber-600 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-semibold rounded-lg text-xs transition cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                {isSubmitting ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                {isSubmitting ? <Loader size="inline" px={14} /> : <Save size={14} />}
                 {isSubmitting
                   ? 'Creating Batch...'
                   : hasInsufficientIngredients
@@ -1182,7 +1183,7 @@ export default function ProductionBOMView() {
                   disabled={isSubmitting}
                   className="flex-1 py-2 bg-red-500 hover:bg-red-600 disabled:bg-slate-800 text-white font-semibold rounded-xl text-xs transition cursor-pointer flex items-center justify-center gap-2"
                 >
-                  {isSubmitting ? <Loader2 size={14} className="animate-spin" /> : <Ban size={14} />}
+                  {isSubmitting ? <Loader size="inline" px={14} /> : <Ban size={14} />}
                   <span className="whitespace-nowrap">{isSubmitting ? 'Cancelling…' : 'Cancel & restock'}</span>
                 </button>
               </div>

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Download } from 'lucide-react';
 import { getSupabase } from '../services/supabaseClient';
 import { TEST_MANIFEST_SOURCES } from '../core/native/updateManifest';
+import { Loader } from '@/src/components/shared/Loader';
 
 interface Links {
   version: string;
@@ -56,7 +57,7 @@ export function TestAppDownloads() {
   }, []);
 
   if (error) return <p className="px-3 py-3 text-sm text-app-text-muted">{error}</p>;
-  if (!links) return <p className="px-3 py-3 text-sm text-app-text-muted">Loading the download list...</p>;
+  if (!links) return <Loader label="Loading the download list…" />;
   return (
     <div className="divide-y divide-app-border">
       <p className="px-3 py-3 text-sm text-app-text-muted">

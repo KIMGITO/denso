@@ -24,6 +24,7 @@ import LogsScreen from './LogsScreen';
 import SettingsScreen from './SettingsScreen';
 import InboxScreen from './InboxScreen';
 import MailboxesScreen from './MailboxesScreen';
+import { Loader } from '@/src/components/shared/Loader';
 
 export type EmailScreenId = 'inbox' | 'mailboxes' | 'templates' | 'automation' | 'logs' | 'settings';
 
@@ -62,7 +63,7 @@ export function EmailWorkspace({ businessId, canEdit, embedded = false, canInbox
     if (screen === 'inbox') return <InboxScreen businessId={businessId} onOpenMailboxes={canEdit ? () => go('mailboxes') : undefined} />;
     if (screen === 'mailboxes') return <MailboxesScreen businessId={businessId} />;
     if (kinds.error) return <ErrorBox message={kinds.error} onRetry={kinds.reload} />;
-    if (!kinds.data) return <p className="text-sm text-app-text-muted">Loading emails...</p>;
+    if (!kinds.data) return <Loader label="Loading emails…" />;
     const editingKind = editing ? kinds.data.find((k) => k.kind === editing) : undefined;
     if (screen === 'templates' && editingKind) {
       return (

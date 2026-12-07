@@ -22,6 +22,7 @@ import { InvoicePaper } from './InvoicePaper';
 import { InvoiceLookControls } from './InvoiceLookControls';
 import { NumberInput } from '../shared/Input';
 import { emailDocument } from '../../services/emailAdmin';
+import { Loader } from '@/src/components/shared/Loader';
 
 interface Props {
   /** Make a new invoice for this customer. */
@@ -358,7 +359,7 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
 
               {busy === 'load' || (!doc && !error) ? (
                 <div className="flex-1 grid place-items-center text-app-text-muted">
-                  <RefreshCw size={20} className="animate-spin" />
+                  <Loader size="inline" px={20} />
                 </div>
               ) : !doc ? (
                 <div className="flex-1 grid place-items-center p-6 text-center">
@@ -401,7 +402,7 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
                           className={`${btn} w-full bg-amber-500 hover:bg-amber-600 text-white`}
                         >
                           {busy === 'pdf' ? (
-                            <RefreshCw size={16} className="animate-spin" />
+                            <Loader size="inline" px={16} />
                           ) : (
                             <Share2 size={16} />
                           )}{' '}
@@ -422,7 +423,7 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
                           className={`${btn} w-full bg-[#25D366]/15 text-[#128C7E] dark:text-[#25D366] hover:bg-[#25D366]/25`}
                         >
                           {busy === 'whatsapp' ? (
-                            <RefreshCw size={16} className="animate-spin" />
+                            <Loader size="inline" px={16} />
                           ) : (
                             <MessageCircle size={16} />
                           )}{' '}
@@ -444,7 +445,7 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
                           className={`${btn} w-full bg-blue-500/10 text-blue-700 dark:text-blue-400 hover:bg-blue-500/20`}
                         >
                           {busy === 'email' ? (
-                            <RefreshCw size={16} className="animate-spin" />
+                            <Loader size="inline" px={16} />
                           ) : (
                             <Mail size={16} />
                           )}{' '}
@@ -835,7 +836,7 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
                             className={`${btn} w-full bg-app-bg hover:bg-app-border/50`}
                           >
                             {busy === 'save' ? (
-                              <RefreshCw size={16} className="animate-spin" />
+                              <Loader size="inline" px={16} />
                             ) : (
                               <Save size={16} />
                             )}{' '}
@@ -888,7 +889,7 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
                     className={`${btn} flex-1 sm:flex-none bg-amber-500 hover:bg-amber-600 text-white font-semibold`}
                   >
                     {busy === 'issue' ? (
-                      <RefreshCw size={16} className="animate-spin" />
+                      <Loader size="inline" px={16} />
                     ) : (
                       <FileText size={16} />
                     )}{' '}

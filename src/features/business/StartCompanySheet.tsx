@@ -11,6 +11,7 @@ import { FormSheet } from '../../components/shared/FormSheet';
 import { Field, TextInput } from '../../components/shared/Input';
 import PlanChooser from '../../components/plan/PlanChooser';
 import { btnMain } from '../console/common';
+import { Loader } from '@/src/components/shared/Loader';
 
 interface StartState {
   can_start_trial: boolean;
@@ -89,7 +90,7 @@ export default function StartCompanySheet({ onClose }: { onClose: () => void }) 
       ) : undefined}
     >
       {error && <p className="text-sm text-red-600">{error}</p>}
-      {!state && !error && <p className="text-sm text-app-text-muted">Loading...</p>}
+      {!state && !error && <Loader />}
       {state && pending && (
         <p className="text-sm text-app-text-muted">
           Your request for {state.request?.business_name} is being checked. Come back here once it is approved.

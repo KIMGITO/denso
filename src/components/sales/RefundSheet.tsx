@@ -28,6 +28,7 @@ import { NumberInput, TextInput } from '../shared/Input';
 import { QTY_DECIMALS } from '../../utils/money';
 import { newUuid } from '../../utils/idUtils';
 import { isNetworkError } from '../../services/offline/salesOutbox';
+import { Loader } from '@/src/components/shared/Loader';
 
 interface Props {
   transactionId: string;
@@ -167,7 +168,7 @@ export function RefundSheet({ transactionId, onClose, onDone, mode = 'refund' }:
           <button onClick={onClose} className="inline-flex items-center gap-1.5 text-sm underline cursor-pointer"><RotateCcw size={14} /> Close</button>
         </div>
       ) : !info ? (
-        <p className="text-sm text-app-text-muted text-center py-4">Loading…</p>
+        <Loader />
       ) : (
         <>
           {blocked && <p className="text-xs rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 p-3">You can refund only today's sales. Ask a manager to refund this one.</p>}

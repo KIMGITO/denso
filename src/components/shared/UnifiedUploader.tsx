@@ -20,6 +20,7 @@ import { nativePlatformService } from "../../core/native/NativePlatformService";
 import { isBackgroundRemovalReady, isRemovalCancelled, removeBackground, RemovalProgress } from "../../services/backgroundRemoval";
 import ProgressBar from "./ProgressBar";
 import { useOverlay } from "../../hooks/useOverlay";
+import { Loader } from '@/src/components/shared/Loader';
 
 /** Downloads an image and reports 0 to 100 when the server says how big it is. */
 async function fetchBlobWithProgress(url: string, onProgress: (percent: number) => void): Promise<Blob> {
@@ -1385,7 +1386,7 @@ export default function UnifiedUploader({
                               className={`w-full h-full object-cover ${mirrored ? "scale-x-[-1]" : ""}`}
                             />
                             {!cameraReady && (
-                              <div className="absolute inset-0 grid place-items-center text-white/80"><Loader2 size={22} className="animate-spin" /></div>
+                              <div className="absolute inset-0 grid place-items-center text-white/80"><Loader size="inline" px={22} /></div>
                             )}
                             {switchTo && (
                               <button
@@ -1411,7 +1412,7 @@ export default function UnifiedUploader({
                         </>
                       ) : (
                         <div className="py-8 text-center text-app-text-muted space-y-3">
-                          {cameraStarting ? <Loader2 size={26} className="mx-auto animate-spin text-brand-500/60" /> : <Camera size={26} className="mx-auto text-brand-500/60" />}
+                          {cameraStarting ? <Loader size="inline" px={26} className="mx-auto" /> : <Camera size={26} className="mx-auto text-brand-500/60" />}
                           <p className={`text-[11px] px-6 font-medium leading-relaxed ${cameraError ? "text-red-500" : ""}`} role={cameraError ? "alert" : undefined}>
                             {cameraStarting ? `Opening the ${cameraWord().toLowerCase()}…` : cameraError || `The ${cameraWord().toLowerCase()} is off.`}
                           </p>
@@ -1498,7 +1499,7 @@ export default function UnifiedUploader({
                       {unsplashLoading ? (
                         /* LOADER: centred in the results area while Unsplash answers */
                         <div role="status" aria-live="polite" className="h-64 flex flex-col items-center justify-center gap-2 rounded-xl border border-app-border/40 bg-app-text/5">
-                          <Loader2 size={26} className="animate-spin text-brand-500" />
+                          <Loader size="inline" px={26} />
                           <p className="text-[11px] font-semibold text-app-text-muted">Searching Unsplash…</p>
                         </div>
                       ) : unsplashError ? (
