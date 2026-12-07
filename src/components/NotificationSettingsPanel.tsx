@@ -8,8 +8,6 @@ import { NotificationRepository } from '../services/notifications/notificationRe
 import { useBusinessStore } from '../stores/businessStore';
 import { useAppStore } from '../stores/appStore';
 import { toUserMessage } from '../utils/userError';
-import RingToneSetting from './RingToneSetting';
-import AlarmHealthCard from './AlarmHealthCard';
 
 const CATEGORY_DETAILS: Record<string, { label: string; description: string; icon: React.ReactNode }> = {
   stock: { label: 'Stock alerts', description: 'Low stock and branch transfers', icon: <PackageSearch size={15} /> },

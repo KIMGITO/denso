@@ -8,7 +8,7 @@
 import { Checkbox } from '../components/shared/Checkbox';
 import { confirmDelete } from '../components/DeleteImpact';
 import { displayName } from '../utils/stringUtils';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Truck, Plus, Search, Phone, Mail, Pencil, Trash2, PackageCheck, Send, Ban, RotateCcw, ShoppingCart, X,
   ShieldCheck, MessageCircle, MessageSquare, FileText, Undo2, Lock, Undo,
@@ -23,7 +23,7 @@ import { toUserMessage } from '../utils/userError';
 import { formatCurrency } from '../utils/helpers';
 import { Tabs } from '../components/TabOptions';
 import { SwipeRow } from '../components/shared/SwipeRow';
-import { FormSheet, Field, fieldClass, primaryBtn, secondaryBtn, dangerBtn } from '../components/shared/FormSheet';
+import { FormSheet, Field, fieldClass, primaryBtn, secondaryBtn } from '../components/shared/FormSheet';
 import SearchableDropdown from '../components/SearchableDropdown';
 import { appDialog } from '../components/AppDialog';
 import {

@@ -1,49 +1,34 @@
 import DataExportPanel from "../components/export/DataExportPanel";
 import PaymentMethodsPanel from "../components/payments/PaymentMethodsPanel";
 import { toUserMessage } from '../utils/userError';
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Archive,
   Wallet,
   Bot,
-  CloudUpload,
-  MessageCircle,
   MessageSquareText,
 } from 'lucide-react';
-import { PasswordInput } from '../components/shared/PasswordInput';
 import { NavSection, SectionNav } from '../components/shared/SectionNav';
 import LogCleanupPanel from '../components/LogCleanupPanel';
 import { isAdminRole } from '../services/logCleanup';
 import { useAppStore } from '../stores/appStore';
-import { useBusinessStore } from '../stores/businessStore';
 import { hasRolePermission, PermissionCode } from '../utils/permissions';
 import {
   Settings,
   Bell,
-  Music,
   Shield,
-  Key,
-  Eye,
-  EyeOff,
   RefreshCw,
-  Radio,
   HardDrive,
-  Volume2,
   Save,
   CheckCircle2,
   ShieldCheck,
   AlertTriangle,
   LogOut,
-  Database,
   Download,
-  Cloud,
   Lock,
-  Unlock,
   Check,
-  X,
   ReceiptText,
   FileText,
-  FileSpreadsheet,
   MapPin,
   Camera,
   Mic,
@@ -56,18 +41,10 @@ import {
   Smartphone,
   HelpCircle,
   Play,
-  Send,
 } from 'lucide-react';
 import { useDevicePermission } from '../hooks/useDevicePermission';
 import { PermissionType } from '../services/devicePermissionService';
-import { configManager } from '../services/configManager';
 import { motion, AnimatePresence } from 'motion/react';
-import SearchableDropdown from '../components/SearchableDropdown';
-import {
-  normalizePhone,
-  validatePhone,
-  SUPPORTED_COUNTRIES,
-} from '../utils/phoneUtils';
 import ReceiptSettingsPanel, { InvoiceSettingsPanel } from '../components/receipts/ReceiptSettingsPanel';
 import NotificationSettingsPanel from '../components/NotificationSettingsPanel';
 import { SupabaseService } from '../services/supabaseService';

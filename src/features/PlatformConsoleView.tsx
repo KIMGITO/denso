@@ -25,7 +25,7 @@ import type { PlanModule, PlanRow } from '../stores/planStore';
 import { consumeConsoleTarget, setConsoleOpen } from '../utils/platformConsole';
 import { appDialog } from '../components/AppDialog';
 import { openAsSupport } from '../utils/supportAccess';
-import { CYCLE_TEXT, StatusPill, btnMain, btnQuiet, btnDanger, btnStop, card, day, num, useCall, when, ActionBar, ConfirmButton, Note, Tabs, StorageUsage, actionTone, TONE_DOT } from './console/common';
+import { CYCLE_TEXT, StatusPill, btnMain, btnQuiet, btnDanger, card, day, num, useCall, when, ActionBar, ConfirmButton, Note, Tabs, StorageUsage, actionTone, TONE_DOT } from './console/common';
 import AboutView from './AboutView';
 import ConsoleHome from './console/ConsoleHome';
 import { EmailWorkspace } from './email/EmailView';

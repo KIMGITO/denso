@@ -4,7 +4,7 @@
 // records the runner reports, and records a restore request that the restore tool then checks.
 // Plan and steps: docs/BACKUP_AND_RESTORE_RUNBOOK.md.
 
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, RefreshCw, ShieldAlert } from 'lucide-react';
 import SearchableDropdown from '../../components/SearchableDropdown';
 import { Field, TextInput } from '../../components/shared/Input';

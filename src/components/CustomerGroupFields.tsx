@@ -1,7 +1,6 @@
 // src/components/CustomerGroupFields.tsx
 // The customer type, payment terms and delivery rhythm choices, shared by the add and edit forms.
 
-import React from 'react';
 import {
   CUSTOMER_TYPE_LABELS,
   CustomerType,

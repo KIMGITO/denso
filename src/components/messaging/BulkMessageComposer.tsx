@@ -1,7 +1,7 @@
 // One message to many customers: write it once (or have the assistant write it) with
 // variables such as {first_name} and {debt}, see how each person gets it, and send.
 // Used on Customers (Message) and on the Message customers screen.
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, MessageCircle, Plus, RefreshCw, Send, Trash2, X, AlertTriangle, PenLine } from 'lucide-react';
 import type { Customer } from '../../types';
 import { useAppStore } from '../../stores/appStore';

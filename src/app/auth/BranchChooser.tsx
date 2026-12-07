@@ -1,5 +1,4 @@
 // Someone in more than one branch picks the one they are working in, grouped by company.
-import React from 'react';
 import { useAppStore } from '../../stores/appStore';
 import { setConsoleOpen } from '../../utils/platformConsole';
 import { WorkspaceSwitcher } from '../../components/workspace/WorkspaceSwitcher';

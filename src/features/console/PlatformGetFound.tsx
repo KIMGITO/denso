@@ -3,7 +3,7 @@
 // the shop's Website > Search engines > Get found (SearchDiscovery.tsx), but for the platform:
 // its launch checks, its sitemap, its IndexNow key. What Google or Bing shows is recorded by the
 // admin; the app never claims "listed" by itself.
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Copy, ExternalLink, RefreshCw, Send, XCircle } from 'lucide-react';
 import { getSupabase } from '../../services/supabaseClient';
 import { SupabaseService } from '../../services/supabaseService';

@@ -3,7 +3,7 @@
 // download links invitations use. How sending works is explained, not hidden: the platform's
 // sending domain verified in Resend, or the business's own once verified (EmailDomainCard,
 // 20261226001); keys never reach the app.
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { TextInput, Field } from '../../components/shared/Input';
 import { Switch } from '../../components/shared/Switch';
 import { useNotificationStore } from '../../stores/notificationStore';

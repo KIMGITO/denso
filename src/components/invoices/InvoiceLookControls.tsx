@@ -1,6 +1,5 @@
 // Logo size, closing texts, QR code and stamp position: shared by the invoice sheet and
 // Settings → Invoices, so both change the same things the same way.
-import React from 'react';
 import { Minus, Plus, RotateCcw, ZoomIn } from 'lucide-react';
 import { Switch } from '../shared/Switch';
 import { InvoiceDocument, InvoiceTexts } from '../../services/invoice/types';

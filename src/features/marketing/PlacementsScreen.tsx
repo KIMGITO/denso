@@ -1,6 +1,6 @@
 // Where adverts may appear on the website, and how many share each space. Switching a placement
 // off hides every campaign's creatives there at once without touching the campaigns.
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Save } from 'lucide-react';
 import { NumberInput } from '../../components/shared/Input';
 import { Switch } from '../../components/shared/Switch';

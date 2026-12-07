@@ -1,5 +1,5 @@
 // Every campaign of the shop, filtered by status and searchable. Opening one shows its editor.
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Plus, RefreshCw } from 'lucide-react';
 import { FilterChips } from '../../components/shared/Choice';
 import { SearchInput } from '../../components/shared/Input';

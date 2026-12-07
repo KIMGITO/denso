@@ -3,7 +3,7 @@
 // support into this branch for a set time, or ends it. Support can set up products, stock,
 // customers, suppliers and settings, never sell, take payments, or change the plan or staff.
 
-import React, { useState } from "react";
+import { useState } from "react";
 import { LifeBuoy } from "lucide-react";
 import { getSupabase } from "../../services/supabaseClient";
 import { useNotificationStore } from "../../stores/notificationStore";

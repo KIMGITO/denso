@@ -3,7 +3,6 @@
 // read-only or suspended. Everyone sees it (so a refused save makes sense); people who can
 // open Business Management get a link to the plan.
 
-import React from "react";
 import { AlertTriangle, Clock } from "lucide-react";
 import { usePlan } from "../stores/planStore";
 import { useAuthStore } from "../stores/authStore";

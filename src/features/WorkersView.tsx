@@ -1,11 +1,11 @@
 import { toUserMessage } from "../utils/userError";
 import React, { useEffect, useRef, useState } from "react";
 import { useAppStore } from "../stores/appStore";
-import { UserPlus, Trash2, CheckCircle2, AlertCircle, Shield, Mail, Phone, User, Edit, X, Camera, Search, Send, Copy, Clock, RefreshCw, Ban } from "lucide-react";
+import { UserPlus, Trash2, CheckCircle2, AlertCircle, Shield, Mail, Phone, User, Edit, X, Send, Clock, RefreshCw, Ban } from "lucide-react";
 import { SwipeRow } from "../components/shared/SwipeRow";
 import SearchableDropdown from "../components/SearchableDropdown";
 import { normalizePhone, validatePhone, SUPPORTED_COUNTRIES } from "../utils/phoneUtils";
-import { titleCase, searchMatch, formatName } from "../utils/stringUtils";
+import { titleCase, searchMatch } from "../utils/stringUtils";
 import UnifiedUploader from "../components/shared/UnifiedUploader";
 import { EmployeeRole, Invitation, type Employee, type EmploymentStatus, type PayPeriod } from "../types";
 import { Field, TextInput, NumberInput, SearchInput } from "../components/shared/Input";

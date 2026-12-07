@@ -2,7 +2,7 @@
 // always read every mailbox; Managers, Cashiers and Riders need their role ticked here (and "Read the email inbox"
 // in Roles). In the Console it is where receiving is switched on, by naming the domain Resend
 // receives mail for.
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Copy } from 'lucide-react';
 import { Checkbox } from '../../components/shared/Checkbox';
 import { Switch } from '../../components/shared/Switch';

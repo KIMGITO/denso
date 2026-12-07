@@ -1,6 +1,6 @@
 // Sales Log → Quotes: every quote made from the POS cart. Sell in POS fills the cart at the
 // quoted prices; the sale then marks the quote sold. Share again, decline or delete from here.
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FileText, Mail, MessageCircle, Search, Share2, ShoppingCart, Trash2, X } from 'lucide-react';
 import { useBusinessStore, onBranchChange } from '../../stores/businessStore';
 import { useAuthStore } from '../../stores/authStore';

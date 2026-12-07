@@ -1,6 +1,5 @@
 // The customer list: search, Add, Duplicates, and one row per customer (swipe or hold for
 // more). On phones it fills the screen until a customer is opened.
-import React from 'react';
 import { ChevronRight, FileText, Mail, PanelLeftClose, Search, Trash2, UserPlus } from 'lucide-react';
 import { SwipeRow } from '../../components/shared/SwipeRow';
 import { TextInput } from '../../components/shared/Input';

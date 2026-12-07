@@ -8,7 +8,7 @@
 import SearchableDropdown from '../SearchableDropdown';
 import { Checkbox } from '../shared/Checkbox';
 import { displayName } from '../../utils/stringUtils';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { RotateCcw, Undo2, Pencil } from 'lucide-react';
 import { useCartStore } from '../../stores/cartStore';
 import { useInventoryStore } from '../../stores/inventoryStore';

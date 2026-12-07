@@ -1,7 +1,7 @@
 // Marketing overview: what is showing, what is coming, what is waiting, how adverts did in the
 // last 30 days, and quick starts. Every figure comes from the database (marketing_overview);
 // nothing is estimated. Order value is read from the orders themselves.
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { CalendarDays, Plus, RefreshCw } from 'lucide-react';
 import { StatGrid, StatTile } from '../../components/shared/StatTile';
 import { Sparkline } from '../../components/shared/Sparkline';

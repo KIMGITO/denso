@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { tidyNumberText } from "./Input";
 import type { CartItem } from "../../types";
 

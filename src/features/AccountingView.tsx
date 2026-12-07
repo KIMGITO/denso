@@ -9,7 +9,7 @@
 import { CopyRef } from '../components/shared/CopyRef';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle, BookOpen, Calculator, CheckCircle2, ChevronDown, ChevronRight, EqualApproximately, Lock, Plus, RotateCcw, Scale, Search, Trash2, Undo2, Wallet,
+  AlertTriangle, BookOpen, CheckCircle2, ChevronDown, ChevronRight, EqualApproximately, Lock, Plus, RotateCcw, Scale, Search, Trash2, Undo2, Wallet,
 } from 'lucide-react';
 import { useBusinessStore } from '../stores/businessStore';
 import { useNotificationStore } from '../stores/notificationStore';

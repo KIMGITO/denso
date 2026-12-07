@@ -2,7 +2,7 @@
 // One line above every screen while platform support may open this branch (20261204007), so
 // nobody is surprised by it. The Owner can end it here; support can leave here.
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { LifeBuoy } from "lucide-react";
 import { getSupabase } from "../../services/supabaseClient";
 import { useAuthStore } from "../../stores/authStore";

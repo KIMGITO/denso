@@ -5,7 +5,7 @@
 // with a reason, never deleted, and the dates are worked out again.
 // Also our own running costs, which the Home page's break-even uses.
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Ban, Plus } from 'lucide-react';
 import { FormSheet } from '../../components/shared/FormSheet';
 import { Field, NumberInput, SearchInput, TextInput, DateTimeInput } from '../../components/shared/Input';

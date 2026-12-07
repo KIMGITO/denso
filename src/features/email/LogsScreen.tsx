@@ -1,7 +1,7 @@
 // Email logs: every email sent or tried, newest first, with what happened to it. "Accepted" means
 // the email service took it; "Delivered" and "Opened" appear only when the service reports them
 // (many mail apps hide opens). Never shows the email's contents, codes or payment details.
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronDown, Paperclip, RotateCw } from 'lucide-react';
 import { SearchInput } from '../../components/shared/Input';
 import { FilterChips } from '../../components/shared/Choice';

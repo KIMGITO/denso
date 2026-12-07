@@ -6,12 +6,11 @@ import { usePlan } from '../stores/planStore';
 import { markBranchChosen } from '../utils/branchChoice';
 import React, { useState, useEffect } from "react";
 import { useOverlay } from '../hooks/useOverlay';
-import { SwipeRow } from '../components/shared/SwipeRow';
 import { useAppStore } from "../stores/appStore";
 import { 
-  Building, Save, Globe, Phone, Mail, Image as ImageIcon,  MapPin, CheckCircle, Info, Plus, X, Briefcase, Receipt, CreditCard, Calendar, RefreshCw,
-  Edit, Wallet, TrendingUp, Smartphone, Banknote, Landmark, User as UserIcon, Store, Search,
-  ArrowRight, CircleDollarSign, ShieldCheck, AlertTriangle, CheckCircle2, Trash2, ChevronLeft, ChevronRight, Ban,
+  Building, Save, Phone, Image as ImageIcon,  MapPin, Info, Plus, X, Briefcase, Receipt, CreditCard, RefreshCw,
+  Edit, Wallet, Smartphone, Banknote, Landmark, User as UserIcon, Store, 
+  CircleDollarSign, ShieldCheck, CheckCircle2, 
   ChevronDown,
 } from "lucide-react";
 import MpesaPaymentsPanel from "../components/MpesaPaymentsPanel";
@@ -25,17 +24,14 @@ import { usePaymentMethods } from "../hooks/usePaymentMethods";
 import CardChargeSheet, { type CardChargeResult, describeCard } from "../components/payments/CardChargeSheet";
 import { MONEY_METHODS, methodLabel, normalizeReference, referenceHint } from "../utils/paymentMethods";
 import UnifiedUploader from "../components/shared/UnifiedUploader";
-import { validatePhone, normalizePhone, SUPPORTED_COUNTRIES } from "../utils/phoneUtils";
+import { validatePhone, normalizePhone } from "../utils/phoneUtils";
 import { hasRolePermission } from "../utils/permissions";
 import SearchableDropdown from "../components/SearchableDropdown";
 import { Tabs } from "../components/TabOptions";
 import { titleCase } from "../utils/stringUtils";
-import { canOpenScreen } from "../utils/screens";
 import { useUiStore } from "../stores/uiStore";
-import { CopyRef } from "../components/shared/CopyRef";
 import type { MoneyMethod } from "../types";
 import { Switch } from '../components/shared/Switch';
-import { appDialog } from '../components/AppDialog';
 import { useKraStatus } from '../services/kra/kraService';
 import { NumberInput, TextInput, Field } from '../components/shared/Input';
 import CompanyNameCard from './business/CompanyNameCard';

@@ -2,7 +2,7 @@
 // How much of today's AI allowance the company has used (Settings -> AI assistant).
 // The platform runs the AI; the plan sets a fair daily limit (get_ai_usage, 20261204002).
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { getSupabase } from "../../services/supabaseClient";
 
 interface AiUsage {

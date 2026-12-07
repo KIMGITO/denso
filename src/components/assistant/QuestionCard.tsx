@@ -1,7 +1,7 @@
 // A question from the assistant with answers to tap. The answer is sent back as the
 // person's next message, so the assistant reads it like anything they type.
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Send, CheckCircle2 } from 'lucide-react';
 import SearchableDropdown from '../SearchableDropdown';
 import type { ChatQuestion } from '../../stores/uiStore';

@@ -4,7 +4,7 @@
 // supplier, chosen here (the preferred one to start with), even when several sell the product.
 // It rings on the phones of the people at that supplier who have the app; the answer comes back as a
 // notification. A supplier without the app gets the same words by WhatsApp or SMS.
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BellRing, CheckCircle2, MessageCircle, Send, Smartphone, XCircle } from 'lucide-react';
 import FormSheet, { Field, fieldClass, primaryBtn, secondaryBtn } from '../shared/FormSheet';
 import SearchableDropdown from '../SearchableDropdown';

@@ -1,7 +1,7 @@
 // src/components/DuplicateCustomers.tsx
 // Lets staff review customers who may be the same person, then merge or dismiss them.
 
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useOverlay } from '../hooks/useOverlay';
 import { AlertTriangle, ArrowLeft, Globe, X } from 'lucide-react';
 import { Customer } from '../types';

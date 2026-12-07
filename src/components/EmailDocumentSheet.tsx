@@ -2,7 +2,7 @@
 // statement) from the server. The PDF is made there from the saved record, so the email and the
 // attachment always show the same figures. The address defaults to the customer's or supplier's
 // own; the send shows in Email > Logs.
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Mail, RefreshCw } from 'lucide-react';
 import { FormSheet } from './shared/FormSheet';
 import { TextInput, Field } from './shared/Input';

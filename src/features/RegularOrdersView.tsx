@@ -4,7 +4,7 @@
 // the customer). Above it, stock: today's stock less regular orders and usual sales, day by day,
 // with a warning and how much to order when it runs short. Customer requests wait for the owner.
 // If today's orders are not all done by the ring time, everyone's phone rings (server job).
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, BellRing, CalendarClock, Check, CheckCircle2, Package, Plus, RefreshCw, Truck, UserRound } from 'lucide-react';
 import { useBusinessStore, onBranchChange } from '../stores/businessStore';
 import { useAuthStore } from '../stores/authStore';
@@ -13,7 +13,7 @@ import { useNotificationStore } from '../stores/notificationStore';
 import { hasRolePermission } from '../utils/permissions';
 import { formatCurrency } from '../utils/helpers';
 import { toUserMessage } from '../utils/userError';
-import { FormSheet, Field, fieldClass, primaryBtn, secondaryBtn } from '../components/shared/FormSheet';
+import { FormSheet, Field, primaryBtn, secondaryBtn } from '../components/shared/FormSheet';
 import { Segmented } from '../components/shared/Choice';
 import SearchableDropdown from '../components/SearchableDropdown';
 import { TextInput } from '../components/shared/Input';
@@ -24,7 +24,7 @@ import {
 } from '../components/regular/RegularOrderSheets';
 import {
   addDays, customersForDay, dayLabel, kenyaToday, loadRegularOrders, planStock, qtyText, saveRingTime,
-  stockAdvice, STATUS_LABEL, weekText,
+  stockAdvice, weekText,
   type CustomerDay, type RegularBoard, type RegularOrder,
 } from '../services/regularOrders';
 

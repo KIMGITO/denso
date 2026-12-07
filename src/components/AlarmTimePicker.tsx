@@ -4,7 +4,6 @@
 // own clock setting, unlike the browser's time box.
 
 import SearchableDropdown from './SearchableDropdown';
-import React from 'react';
 import { AlarmClock } from 'lucide-react';
 import { formatClock, minutesFromNow, parseClock, toClock } from '../utils/timeFormat';
 

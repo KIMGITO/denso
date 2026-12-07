@@ -1,8 +1,8 @@
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Gift } from 'lucide-react';
 import { Customer } from '../types';
-import { DEFAULT_POINT_SETTINGS, fetchPointSettings, pointValueFor, pointsPerShilling } from '../services/loyalty/pointValue';
+import { DEFAULT_POINT_SETTINGS, fetchPointSettings, pointValueFor } from '../services/loyalty/pointValue';
 import { useAppStore } from '../stores/appStore';
 import { useCustomerStore } from '../stores/customerStore';
 import { hasRolePermission } from '../utils/permissions';

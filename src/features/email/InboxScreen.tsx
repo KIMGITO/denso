@@ -2,7 +2,7 @@
 // answers to its emails. Each person sees only the mailboxes their role is given (Mailboxes
 // screen); the database checks it again. Wide screens show the list and the open conversation
 // side by side; phones show one at a time.
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Mail } from 'lucide-react';
 import SearchableDropdown from '../../components/SearchableDropdown';
 import { SearchInput } from '../../components/shared/Input';

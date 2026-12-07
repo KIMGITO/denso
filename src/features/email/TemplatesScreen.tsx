@@ -1,6 +1,6 @@
 // Template library: every email, grouped by what it's about, searchable, with whether it goes,
 // whether its words were changed, and when. Opening one shows the editor and preview.
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ChevronRight, Paperclip } from 'lucide-react';
 import { SearchInput } from '../../components/shared/Input';
 import { FilterChips } from '../../components/shared/Choice';

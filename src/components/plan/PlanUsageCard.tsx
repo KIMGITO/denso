@@ -2,7 +2,7 @@
 // Business & branches -> the company's plan: what it includes, what is used, what is locked.
 // Figures come from get_plan_usage (20261204001); the database enforces every limit shown.
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, Clock, Lock } from "lucide-react";
 import { usePlan, usePlanStore, planWithModule } from "../../stores/planStore";
 import { useBusinessStore } from "../../stores/businessStore";

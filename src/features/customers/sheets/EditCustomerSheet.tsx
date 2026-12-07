@@ -1,5 +1,5 @@
 // Edit a customer's details, groups, points, tier and notes in a sheet.
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { FormSheet, primaryBtn } from '../../../components/shared/FormSheet';
 import { Field, NumberInput, TextArea } from '../../../components/shared/Input';

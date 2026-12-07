@@ -4,9 +4,7 @@ import {
   devicePermissionService, 
   PermissionType, 
   PermissionStatus, 
-  PERMISSION_METADATA,
-  PermissionDetails
-} from "../services/devicePermissionService";
+  PERMISSION_METADATA} from "../services/devicePermissionService";
 
 export function useDevicePermission() {
   const [statuses, setStatuses] = useState<Record<PermissionType, PermissionStatus>>({

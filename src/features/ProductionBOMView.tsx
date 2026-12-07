@@ -2,15 +2,14 @@
 // Production Batching & Bill of Materials Management View
 
 import { toUserMessage } from '../utils/userError';
-import React, { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useAppStore } from '../stores/appStore';
 import { useExtraModulesStore, ProductionBatch } from '../stores/extraModulesStore';
 import { useAuthStore } from '../stores/authStore';
 import { useBusinessStore } from '../stores/businessStore';
-import { useInventoryStore } from '../stores/inventoryStore';
 import { hasRolePermission } from '../utils/permissions';
 import { SupabaseService } from '../services/supabaseService';
-import { BillOfMaterials, BomIngredient, ProductionBatchInput } from '../types';
+import { BillOfMaterials, ProductionBatchInput } from '../types';
 import SearchableDropdown from '../components/SearchableDropdown';
 import { handleNumberInput } from '../utils/helpers';
 import {
@@ -20,31 +19,17 @@ import {
   Layers,
   Beaker,
   Trash2,
-  Edit3,
   Save,
   X,
-  Check,
   AlertCircle,
-  ChevronDown,
-  ChevronUp,
-  Search,
-  ClipboardList,
   Factory,
-  ArrowRight,
   Loader2,
   FileText,
-  Scale,
-  Droplets,
-  Gauge,
   Clock,
-  User,
   CheckCircle2,
   AlertTriangle,
   Ban,
-  RefreshCw,
-  Play,
   RotateCcw,
-  ShieldAlert,
   ArrowLeft,
   FilePlus2,
   Boxes,

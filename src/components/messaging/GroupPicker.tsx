@@ -1,6 +1,6 @@
 // Pick customer groups as chips, each with how many customers are in it. Within a section
 // any chip matches (Gold or Silver); across sections all must (Gold and owes money).
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ChevronDown, X } from 'lucide-react';
 import type { Customer } from '../../types';
 import { describeGroups, visibleGroups, type GroupContext } from '../../services/messaging/customerGroups';

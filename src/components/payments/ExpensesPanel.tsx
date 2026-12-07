@@ -1,7 +1,7 @@
 // Payments & Expenses → Expenses: what the business spent, by day, with totals for today,
 // this week and this month and where most of it went. "Record expense" (N) opens a short
 // form; the person signed in is recorded as who spent it. Owners delete (swipe or hold).
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { NumberInput } from '../shared/Input';
 import { Plus, Receipt, Search, Trash2, X } from 'lucide-react';
 import { useAppStore } from '../../stores/appStore';

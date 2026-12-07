@@ -2,7 +2,7 @@
 // of Inventory. Tap a change to see it as a receipt. Hiding logs only affects this device;
 // owners and admins can also delete logs older than 3 days for everyone (stock levels don't
 // change). On a phone: swipe a row left to Delete.
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowDownRight, ArrowUpRight, CheckSquare, Copy, Eye, EyeOff, History, ReceiptText, Search, Share2, Square, Trash2, X,

@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Lock, Eye, EyeOff, ShieldAlert, Key, LogOut, CheckCircle2, RotateCcw, AlertCircle } from "lucide-react";
-import { motion, AnimatePresence } from "motion/react";
+import { Lock, Eye, EyeOff, ShieldAlert, Key, LogOut, RotateCcw, AlertCircle } from "lucide-react";
 import { getSupabase } from "../services/supabaseClient";
 import { toUserMessage } from "../utils/userError";
 

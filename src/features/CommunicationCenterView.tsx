@@ -3,7 +3,7 @@
 // neither needs the other scrolled past. The composer is shared with the
 // Customers screen. Also exports ShiftRemindersPanel, the signed-in person's own shift reminders.
 // Both sit inside the Feedback screen, which owns the page scroll and padding.
-import React, { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useAppStore } from '../stores/appStore';
 import { useNotificationStore } from '../stores/notificationStore';
 import { Search, ShieldAlert, BellRing, Clock, ChevronRight, Users, PenLine } from 'lucide-react';

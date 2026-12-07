@@ -1,6 +1,6 @@
 // Console: module requests (approve only against a recorded payment) and support messages.
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getSupabase } from '../../services/supabaseClient';
 import { formatMoney } from '../../utils/money';
 import { TextInput } from '../../components/shared/Input';

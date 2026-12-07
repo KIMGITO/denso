@@ -3,7 +3,7 @@
 // own-key plan), a Test that really calls the AI, and today's use per company against its cap
 // (a company over its cap is cut off by fn_ai_use; 20261222001).
 
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { getSupabase } from '../../services/supabaseClient';
 import { SupabaseService } from '../../services/supabaseService';

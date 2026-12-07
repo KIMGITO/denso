@@ -1,7 +1,7 @@
 // Profile: which work emails this person gets. Only staff notices (approvals, digests, reports) can
 // be turned off here; sign-in codes and security notices always go. The business decides which
 // roles get each one (Email > Automation); this is each person's own "not for me".
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Mail } from 'lucide-react';
 import { Switch } from '../../components/shared/Switch';
 import { getSupabase } from '../../services/supabaseClient';

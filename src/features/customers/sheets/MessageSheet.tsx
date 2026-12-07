@@ -1,5 +1,5 @@
 // Pick a ready text (or type one) and send it by WhatsApp or email.
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Mail, Send } from 'lucide-react';
 import { FormSheet } from '../../../components/shared/FormSheet';
 import { TextArea } from '../../../components/shared/Input';

@@ -8,7 +8,7 @@ import { Segmented } from '../shared/Choice';
 import { Field, TextInput } from '../shared/Input';
 import { Switch } from '../shared/Switch';
 import { LookChoice } from './LookChoices';
-import { footerColumns, footerTheme, type BuiltInColumns } from '../../../website/src/footerLook';
+import { footerColumns, type BuiltInColumns } from '../../../website/src/footerLook';
 import {
   LOOK_LIMITS, LOOK_OPTIONS, safeFooterHref,
   type FooterColumn, type FooterContact, type FooterLook, type FooterSource, type SiteLook,

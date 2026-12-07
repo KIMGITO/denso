@@ -11,24 +11,13 @@ import { useAppStore } from '../stores/appStore';
 import {
   Plus,
   Minus,
-  ArrowUpRight,
-  ArrowDownRight,
   History,
-  ShieldAlert,
   CheckCircle2,
-  Camera,
-  Upload,
   Trash2,
   Tag,
   Pencil,
-  Edit3,
   Save,
-  Check,
   X,
-  Eye,
-  EyeOff,
-  Square,
-  CheckSquare,
   RefreshCw,
   ChevronRight,
   SlidersHorizontal,
@@ -37,7 +26,7 @@ import { SwipeRow } from '../components/shared/SwipeRow';
 import { motion, AnimatePresence } from 'motion/react';
 import { Product, AdjustmentType, ProductCategory } from '../types';
 import { useForm } from '../hooks/useForm';
-import { formatCurrency, formatDate, generateSku } from '../utils/helpers';
+import { generateSku } from '../utils/helpers';
 import { hasRolePermission } from '../utils/permissions';
 import SearchableDropdown from '../components/SearchableDropdown';
 import { titleCase, searchMatch } from '../utils/stringUtils';

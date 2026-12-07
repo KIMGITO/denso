@@ -1,6 +1,6 @@
 import { toUserMessage } from "../utils/userError";
 import { create } from "zustand";
-import { BillOfMaterials, BomIngredient, ProductionBatchInput } from "../types";
+import { BillOfMaterials, ProductionBatchInput } from "../types";
 
 export interface PurchaseItem {
   name: string;

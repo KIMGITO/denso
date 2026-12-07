@@ -2,7 +2,7 @@
 // any dates, grouped by product, with the branch and the day for each. Filter by branch,
 // by sent/received, or search a product. Only stock that actually moved is listed (asked-for,
 // drafts, declined and cancelled transfers moved nothing).
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, Package, RotateCcw } from 'lucide-react';
 import { getSupabase } from '../../services/supabaseClient';
 import { toUuid } from '../../utils/idUtils';

@@ -2,7 +2,7 @@
 // suppliers, purchases, assets, files, staff PIN and role changes, and any change to a sale
 // after it was made (20261125001); nobody can edit it.
 // Admins clear old entries from Settings → log cleanup.
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Activity, RotateCcw, Search, ChevronDown, ChevronUp, SlidersHorizontal } from 'lucide-react';
 import { FilterChips } from '../components/shared/Choice';
 import { useBusinessStore, onBranchChange } from '../stores/businessStore';

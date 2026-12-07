@@ -1,7 +1,6 @@
 // src/components/shared/Sparkline.tsx
 // A tiny trend line for a figure (Home key figures, StatTile).
 
-import React from 'react';
 
 export function Sparkline({ values, color, className = 'h-8' }: { values: number[]; color: string; className?: string }) {
   if (values.length < 2) return <div className={className} />;

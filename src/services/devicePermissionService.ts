@@ -1,5 +1,5 @@
 // src/services/devicePermissionService.ts
-import { permissionService, PermissionType as CorePermissionType, PermissionStatus as CorePermissionStatus } from "../core/native/PermissionService";
+import { permissionService, PermissionType as CorePermissionType } from "../core/native/PermissionService";
 import { nativePlatformService } from "../core/native/NativePlatformService";
 
 export type PermissionType =

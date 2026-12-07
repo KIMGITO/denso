@@ -4,7 +4,7 @@
 // (M-Pesa STK push to their phone, or card on Paystack's page). The customer pays Paystack's
 // processing fee on top, shown before they pay. Nothing is switched on until we approve it.
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Clock } from 'lucide-react';
 import { FormSheet } from '../shared/FormSheet';
 import { Field, TextInput } from '../shared/Input';

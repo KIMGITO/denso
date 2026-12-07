@@ -1,7 +1,7 @@
 // Add or change one creative: where it shows, its format, the picture or video (and phone
 // version, cover, captions), its words, button text, description and focal point. Formats and
 // warnings come from the same rules the website and database use.
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { FormSheet } from '../../components/shared/FormSheet';
 import { Switch } from '../../components/shared/Switch';
 import SearchableDropdown from '../../components/SearchableDropdown';

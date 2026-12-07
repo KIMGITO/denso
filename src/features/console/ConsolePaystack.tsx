@@ -4,7 +4,7 @@
 // books (ledger) and the fee rates the customer pays on top of the price.
 // Nothing is activated until an admin approves here. The database does the work; this only asks.
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link2, Plus } from 'lucide-react';
 import SearchableDropdown from '../../components/SearchableDropdown';
 import { FormSheet } from '../../components/shared/FormSheet';

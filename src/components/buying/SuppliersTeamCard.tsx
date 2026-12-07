@@ -1,7 +1,7 @@
 // Workers → Suppliers: the suppliers this business buys from and who at each can sign in.
 // Suppliers are added and invited with the same form as staff (role "Supplier"); this list
 // shows them, opens who has access, and starts an invitation for one that has nobody yet.
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Truck, UserCheck, Clock, Send, Search } from 'lucide-react';
 import { useBusinessStore, onBranchChange } from '../../stores/businessStore';
 import { listSuppliers, type Supplier } from '../../services/operations';

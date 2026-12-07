@@ -3,7 +3,7 @@
 // (add by email, remove, waiting invites). The database enforces everything: only an admin can
 // call these, the last admin can't be removed, and every change lands in Activity.
 
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Mail, Phone, Upload, UserMinus, UserPlus, X } from 'lucide-react';
 import { Field, TextInput } from '../../components/shared/Input';
 import UnifiedUploader from '../../components/shared/UnifiedUploader';

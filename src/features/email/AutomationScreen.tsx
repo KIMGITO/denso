@@ -1,7 +1,7 @@
 // Automation: which automatic emails go, how long after the event, how often at most, and (for
 // staff emails) to which roles. Emails people need to sign in or stay safe always go.
 // Retries are the same for every email: 5 tries, waiting 2, 4, 8 and 16 minutes between them.
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Switch } from '../../components/shared/Switch';
 import { Checkbox } from '../../components/shared/Checkbox';
 import { NumberInput, Field } from '../../components/shared/Input';

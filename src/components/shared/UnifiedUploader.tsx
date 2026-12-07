@@ -4,7 +4,7 @@ import { SwitchCamera } from "lucide-react";
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { useOwnProductPictures } from "../website/OwnProductPictures";
 import { 
-  Upload, Camera, Image as ImageIcon, Link as LinkIcon, X, 
+  Upload, Camera, Image as ImageIcon, X, 
   Check, AlertCircle, RefreshCw as RetryIcon, ZoomIn, Move, Eraser, Undo2, Loader2
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
