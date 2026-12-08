@@ -71,6 +71,8 @@ export interface PlanRow {
   modules: string[];
   addons_allowed: boolean;
   own_ai_key: boolean;
+  /** The plan denso.co.ke marks "Suggested"; at most one (20261231017). */
+  suggested?: boolean;
   is_public: boolean;
   active: boolean;
   sort: number;
