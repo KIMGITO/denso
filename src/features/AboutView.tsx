@@ -11,7 +11,8 @@ import { ShortcutTable } from '../components/ShortcutTable';
 import { useAuthStore } from '../stores/authStore';
 import { hasRolePermission } from '../utils/permissions';
 import { ReportProblemForm } from '../components/ReportProblemForm';
-import { TermsDialog, TERMS_VERSION_LINE } from '../components/legal/TermsDialog';
+import { TermsDialog, PrivacyDialog, TERMS_VERSION_LINE, PRIVACY_VERSION_LINE } from '../components/legal/TermsDialog';
+import { shortVersion } from '../components/legal/legalDocs';
 import { LegalLink } from '../components/legal/LegalLink';
 import { DEVELOPER, LEGAL_LINKS } from '../utils/legalLinks';
 import { Tabs } from '../components/TabOptions';
@@ -62,6 +63,7 @@ export default function AboutView() {
   const role = useAuthStore((s) => s.currentEmployee?.role);
   const canReport = !!business && !!role && hasRolePermission(role, 'support.report');
   const [termsOpen, setTermsOpen] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   // Big screens show one part at a time in tabs, centred, instead of three squeezed columns.
   const [isWide, setIsWide] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches);
   useEffect(() => {
@@ -177,7 +179,15 @@ export default function AboutView() {
         className="w-full flex items-center justify-between gap-4 px-3 py-3 min-h-12 text-sm text-left cursor-pointer hover:bg-app-bg"
       >
         <span className="inline-flex items-center gap-2 text-app-text"><FileText size={15} aria-hidden="true" /> Terms of Use</span>
-        <span className="inline-flex items-center gap-1 text-app-text-muted text-xs">{TERMS_VERSION_LINE.replace(/^Version /, 'v')} <ChevronRight size={15} aria-hidden="true" /></span>
+        <span className="inline-flex items-center gap-1 text-app-text-muted text-xs">{shortVersion(TERMS_VERSION_LINE)} <ChevronRight size={15} aria-hidden="true" /></span>
+      </button>
+      <button
+        type="button"
+        onClick={() => setPrivacyOpen(true)}
+        className="w-full flex items-center justify-between gap-4 px-3 py-3 min-h-12 text-sm text-left cursor-pointer hover:bg-app-bg"
+      >
+        <span className="inline-flex items-center gap-2 text-app-text"><FileText size={15} aria-hidden="true" /> Privacy Policy</span>
+        <span className="inline-flex items-center gap-1 text-app-text-muted text-xs">{shortVersion(PRIVACY_VERSION_LINE)} <ChevronRight size={15} aria-hidden="true" /></span>
       </button>
       {(['privacy', 'license', 'terms'] as const).map((page) => (
         <LegalLink
@@ -278,6 +288,7 @@ export default function AboutView() {
           </div>
         )}
         <TermsDialog open={termsOpen} onClose={() => setTermsOpen(false)} />
+        <PrivacyDialog open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
 
         <p className="text-center text-xs text-app-text-muted">
           © 2026 Denso. All rights reserved.

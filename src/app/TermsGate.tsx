@@ -5,25 +5,48 @@ import { motion } from 'motion/react';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 import { useAppStore } from '../stores/appStore';
 import { Checkbox } from '../components/shared/Checkbox';
+import { TERMS_VERSION } from '../components/legal/legalDocs';
 
-/** True once this device has accepted the terms (current or legacy key). */
+/** The device keeps the version it accepted. A new Terms version asks again. */
+const ACCEPTED_VERSION_KEY = 'isms_terms_version';
+
+/** True once this device has accepted the current version of the terms. */
 export function termsAcceptedOnDevice(): boolean {
-  return (
-    localStorage.getItem('isms_terms_accepted') === 'true' ||
-    localStorage.getItem('kkm_terms_accepted') === 'true'
-  );
+  try {
+    return localStorage.getItem(ACCEPTED_VERSION_KEY) === TERMS_VERSION;
+  } catch {
+    return false; // storage blocked: ask again rather than let the app in unagreed
+  }
+}
+
+/** Accepted some earlier version of the terms (older builds used a plain flag). */
+function acceptedEarlierVersion(): boolean {
+  try {
+    return (
+      localStorage.getItem(ACCEPTED_VERSION_KEY) !== null ||
+      localStorage.getItem('isms_terms_accepted') === 'true' ||
+      localStorage.getItem('kkm_terms_accepted') === 'true'
+    );
+  } catch {
+    return false;
+  }
 }
 
 export function TermsGate({ onAccepted }: { onAccepted: () => void }) {
   const { showToast } = useAppStore();
   const [agreeChecked, setAgreeChecked] = useState(true);
+  const [isUpdate] = useState(acceptedEarlierVersion);
 
   const handleAcceptTerms = () => {
-    // Remembered on this device; the legacy key keeps older builds happy.
-    localStorage.setItem('isms_terms_accepted', 'true');
-    localStorage.setItem('kkm_terms_accepted', 'true');
-    // When it was accepted, for the record.
-    localStorage.setItem('isms_terms_accepted_at', new Date().toISOString());
+    // Remembered on this device with the version accepted. The legacy keys keep older builds happy.
+    try {
+      localStorage.setItem(ACCEPTED_VERSION_KEY, TERMS_VERSION);
+      localStorage.setItem('isms_terms_accepted', 'true');
+      localStorage.setItem('kkm_terms_accepted', 'true');
+      localStorage.setItem('isms_terms_accepted_at', new Date().toISOString());
+    } catch {
+      // Storage blocked: the app still opens for this session.
+    }
     onAccepted();
     showToast('Welcome', 'Thanks for accepting the terms.', undefined, 'success');
   };
@@ -45,7 +68,7 @@ export function TermsGate({ onAccepted }: { onAccepted: () => void }) {
             Terms & Agreement
           </h1>
           <p className="text-[10px] text-slate-500 font-bold">
-            Please read and accept to continue
+            {isUpdate ? 'We updated the terms. Please read and accept them again.' : 'Please read and accept to continue'}
           </p>
         </div>
 
@@ -55,7 +78,7 @@ export function TermsGate({ onAccepted }: { onAccepted: () => void }) {
               1. Who can use the app
             </p>
             <p>
-              Only invited staff may use the app. Keep your password and PIN to yourself. Every change is recorded with your name.
+              Only invited staff may use the app. Keep your password and sign-in codes to yourself. Every change is recorded with your name.
             </p>
           </div>
 
