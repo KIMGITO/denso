@@ -558,7 +558,7 @@ INSERT INTO public.email_kinds AS k (kind, category, identity, purpose, label, d
     mandatory, default_on, attachment, instant, default_delay_minutes, default_cooldown_hours, default_roles, variables, sort)
 VALUES
  ('unpaid_company_reminder', 'billing', 'platform', 'billing', 'Unpaid company reminder', 'A company created and not paid for yet: days left before it and the sign-in are deleted, and how to pay.', 'Day 2 and day 15 after the company was created, still not paid.', 'The company owner', true, true, 'none', false, 0, 0, NULL, '{company,plan,amount,delete_on,days_left}', 40),
- ('unpaid_company_last_day', 'billing', 'platform', 'billing', 'Unpaid company: last day', 'Today is the last day to pay before the company and the sign-in are deleted.', 'Day 30 after the company was created, still not paid.', 'The company owner', true, true, 'none', false, 0, 0, NULL, '{company,plan,amount,delete_on}', 41),
+ ('unpaid_company_last_day', 'billing', 'platform', 'billing', 'Unpaid company: last day', 'Today is the last day to pay before the company and the sign-in are deleted.', 'Day 30 after the company was created, still not paid.', 'The company owner', true, true, 'none', false, 0, 0, NULL, '{company,plan,amount,delete_on,days_left}', 41),
  ('unpaid_company_deleted', 'billing', 'platform', 'billing', 'Unpaid company deleted', 'The company was never paid for and has been deleted, and whether the sign-in went too.', 'The night after day 30, still not paid.', 'The company owner', true, true, 'none', false, 0, 0, NULL, '{company,deleted_on,login_note}', 42)
 ON CONFLICT (kind) DO UPDATE SET
     category = EXCLUDED.category, identity = EXCLUDED.identity, purpose = EXCLUDED.purpose, label = EXCLUDED.label,
