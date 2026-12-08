@@ -299,7 +299,7 @@ paying first (red edge) and those due within 7 days next (amber edge).
 | Companies | Plans, add-ons, limits, trials, suspend or delete |
 | Money | Payments received and who owes |
 | Support | Open a branch whose owner has allowed it, to help |
-| Plans and prices | Set plan prices; **Pricing maths** sets each add-on as a percentage of the plan that includes it (one Save for all changes) and checks, for each step up from one plan to the next, that one add-on is cheaper than upgrading and all of them cost more; pairs that skip a plan show only when they fail (code after release 1.15.0; `src/features/console/ConsolePricingMaths.tsx`). Any paid plan can buy any priced module as an add-on |
+| Plans and prices | Set plan prices; **Pricing maths** sets each add-on as a percentage of the plan that includes it (one Save for all changes) and checks, for each step up from one plan to the next, that one add-on is cheaper than upgrading and all of them cost more; pairs that skip a plan show only when they fail (code after release 1.15.0; `src/features/console/ConsolePricingMaths.tsx`). Any paid plan can buy any priced module as an add-on. A switch on each subscription plan, **Suggested on the plans page**, marks the plan denso.co.ke highlights with the main button; one plan at most, or none (`platform_set_suggested_plan`, migration `20261231017`, not in a release yet) |
 | Running costs | What the platform costs and the break-even point |
 | Platform settings | Name, domain, trial length, VAT, terms |
 | Email | Platform emails, sending and logs |
