@@ -70,9 +70,15 @@ export interface PaystackResult {
   data: any;
 }
 
-/** One Paystack API call. Never throws for an HTTP error; the caller reads ok/message. */
-export async function paystack(secretKey: string, method: "GET" | "POST", path: string, body?: unknown): Promise<PaystackResult> {
-  const res = await fetch(`${PAYSTACK_API}${path}`, { signal: outsideCallSignal(),
+/**
+ * One Paystack API call. Never throws for an HTTP error; the caller reads ok/message. It does throw
+ * when the call times out or the network fails (the outcome is then unknown). `timeoutMs` only for
+ * calls that wait on someone else, such as an M-Pesa prompt.
+ */
+export async function paystack(
+  secretKey: string, method: "GET" | "POST", path: string, body?: unknown, timeoutMs?: number,
+): Promise<PaystackResult> {
+  const res = await fetch(`${PAYSTACK_API}${path}`, { signal: outsideCallSignal(timeoutMs),
     method,
     headers: { Authorization: `Bearer ${secretKey}`, "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),

@@ -4322,7 +4322,8 @@
         "npm:zustand@^5.0.14"
       ],
       "overrides": {
-        "tar": "8.0.5"
+        "tar": "8.0.5",
+        "unzipper": "0.12.5"
       }
     }
   }

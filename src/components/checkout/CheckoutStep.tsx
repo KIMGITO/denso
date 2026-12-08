@@ -1,7 +1,9 @@
 // src/components/checkout/CheckoutStep.tsx
 // The checkout page after choosing a plan: the add-ons (ticking one re-prices the charge on the
 // server, so the M-Pesa prompt is for the new total) and the checkout itself.
-//   new company  -> start_checkout; paid -> the business set-up form opens.
+//   new company  -> start_checkout; paid -> the business set-up form opens (older flow).
+//   company      -> start_company_checkout: the company exists, locked until this is paid
+//                   (20261231016); paid -> it opens.
 //   change plan  -> start_upgrade_checkout (pro-rata to the paid-up date); paid -> switched on.
 //                   A cheaper choice costs nothing now and is sent as a request instead.
 
@@ -19,19 +21,26 @@ type Cycle = 'monthly' | 'annual';
 /** Wait this long after the last tick before asking the server for the new price. */
 const REPRICE_AFTER_MS = 300;
 
+const PAID_TEXT: Readonly<Record<'new' | 'change' | 'company', string>> = {
+  new: 'Next, tell us about your business.',
+  change: 'Your plan and add-ons are switched on. A receipt is on its way to your email.',
+  company: 'Your business is open. A receipt is on its way to your email.',
+};
+
 const per = (cycle: Cycle) => (cycle === 'annual' ? 'a year' : 'a month');
 
 export default function CheckoutStep({
   mode, tenantId, plan, cycle, addable, addons, onAddonsChange, onBack, onPaid, onSendChange, sending, sendError,
 }: {
-  mode: 'new' | 'change';
+  mode: 'new' | 'change' | 'company';
   tenantId?: string;
   plan: PlanRow;
   cycle: Cycle;
   addable: PlanModule[];
   addons: string[];
   onAddonsChange: (addons: string[]) => void;
-  onBack: () => void;
+  /** No back arrow when there is nowhere to go back to (the locked company's checkout). */
+  onBack?: () => void;
   onPaid: () => void;
   /** Change mode, nothing to pay: send the change as a request. */
   onSendChange: () => void;
@@ -51,9 +60,15 @@ export default function CheckoutStep({
     const timer = setTimeout(async () => {
       const supabase = getSupabase();
       const list = addonKey ? addonKey.split(',') : [];
-      const { data, error } = mode === 'new'
-        ? await supabase.rpc('start_checkout', { p_plan_code: plan.code, p_billing_cycle: cycle, p_addons: list })
-        : await supabase.rpc('start_upgrade_checkout', { p_tenant_id: tenantId, p_plan_code: plan.code, p_billing_cycle: cycle, p_addons: list });
+      const priced = () => {
+        if (mode === 'company') {
+          return supabase.rpc('start_company_checkout', { p_tenant_id: tenantId, p_plan_code: plan.code, p_billing_cycle: cycle, p_addons: list });
+        }
+        return mode === 'new'
+          ? supabase.rpc('start_checkout', { p_plan_code: plan.code, p_billing_cycle: cycle, p_addons: list })
+          : supabase.rpc('start_upgrade_checkout', { p_tenant_id: tenantId, p_plan_code: plan.code, p_billing_cycle: cycle, p_addons: list });
+      };
+      const { data, error } = await priced();
       if (stale) return;
       setPricing(false);
       if (error) {
@@ -87,15 +102,17 @@ export default function CheckoutStep({
   return (
     <div className="flex flex-col gap-4 text-app-text">
       <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={onBack}
-          disabled={waiting}
-          className="p-1.5 -ml-1.5 rounded-lg hover:bg-app-bg disabled:opacity-40"
-          aria-label="Back to the plan"
-        >
-          <ArrowLeft size={16} />
-        </button>
+        {onBack ? (
+          <button
+            type="button"
+            onClick={onBack}
+            disabled={waiting}
+            className="p-1.5 -ml-1.5 rounded-lg hover:bg-app-bg disabled:opacity-40"
+            aria-label="Back to the plan"
+          >
+            <ArrowLeft size={16} />
+          </button>
+        ) : null}
         <div className="min-w-0">
           <h3 className="text-sm font-semibold">Checkout</h3>
           <p className="text-[11px] text-app-text-muted">
@@ -146,7 +163,7 @@ export default function CheckoutStep({
           pricingError={pricingError}
           onPaid={onPaid}
           onWaitingChange={onWaitingChange}
-          paidText={mode === 'new' ? 'Next, tell us about your business.' : 'Your plan and add-ons are switched on. A receipt is on its way to your email.'}
+          paidText={PAID_TEXT[mode]}
         />
       )}
     </div>

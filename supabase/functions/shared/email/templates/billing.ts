@@ -13,6 +13,15 @@ const daysLeft = (c: Ctx): string => {
 /** Deleting a company: scheduled and countdown emails say the same things. */
 const deletionVars = (c: Ctx) => ({ reason: reason(c), delete_on: day(c.p.deleteOn), days_left: daysLeft(c) });
 
+/** A company created and not paid for yet (20261231016): what is owed and the last day to pay. */
+const unpaidVars = (c: Ctx) => ({
+  company: str(c.p.company) || "your business",
+  plan: plan(c),
+  amount: c.p.amount == null ? "the plan price" : money(c.p.amount),
+  delete_on: day(c.p.deleteOn),
+  days_left: daysLeft(c),
+});
+
 /** Link that opens the console on the payment waiting for approval. */
 const approvalLink = (c: Ctx): string | undefined => {
   const app = (c.links.app ?? "").replace(/\/+$/, "");
@@ -245,5 +254,45 @@ export const BILLING: Readonly<Record<string, Template>> = {
     },
     vars: (c) => ({ reason: reason(c), deleted_on: day(c.p.deletedAt) }),
     why: "You're getting this because you owned this company.",
+  },
+  unpaid_company_reminder: {
+    text: {
+      subject: "{{company}} is not paid for yet: {{days_left}} left",
+      preheader: "Pay {{amount}} to keep it. Not paid by {{delete_on}}, it is deleted.",
+      heading: "Pay to keep {{company}}",
+      intro: "Hello {{first_name}},\n\nYou created **{{company}}** on {{platform_name}}, but its plan ({{plan}}, **{{amount}}**) is not paid for yet, so it stays locked.\n\nYou have **{{days_left}}** to pay. If it is not paid for by the end of **{{delete_on}}**, the business is deleted, and your sign-in with it unless you use it for another business.\n\nTo keep it, sign in and pay on the checkout screen by M-Pesa or card. It opens the moment the payment arrives, and your paid time starts that day.",
+      button: "Pay now",
+    },
+    vars: unpaidVars,
+    link: (c) => c.links.app,
+    why: "You're getting this because you created this business.",
+  },
+  unpaid_company_last_day: {
+    text: {
+      subject: "Last day to pay for {{company}}",
+      preheader: "Not paid today, it is deleted tonight with your sign-in.",
+      heading: "Today is the last day to keep {{company}}",
+      intro: "Hello {{first_name}},\n\n**{{company}}** is still not paid for. Today, **{{delete_on}}**, is the last day.\n\nIf it is not paid today, the business is deleted tonight, and your sign-in with it unless you use it for another business. This can't be undone.\n\nTo keep it, sign in and pay **{{amount}}** ({{plan}}) on the checkout screen.",
+      button: "Pay now",
+    },
+    vars: unpaidVars,
+    link: (c) => c.links.app,
+    why: "You're getting this because you created this business.",
+  },
+  unpaid_company_deleted: {
+    text: {
+      subject: "{{company}} was deleted: it was never paid for",
+      preheader: "Not paid for within 30 days.",
+      heading: "{{company}} has been deleted",
+      intro: "Hello {{first_name}},\n\n**{{company}}** was not paid for within 30 days of being created, so it was deleted on {{deleted_on}}. Nothing was charged.\n\n{{login_note}}",
+    },
+    vars: (c) => ({
+      company: str(c.p.company) || "Your business",
+      deleted_on: day(c.p.deletedAt),
+      login_note: c.p.loginDeleted
+        ? "Your sign-in was deleted too. You are welcome to sign up again at any time."
+        : "Your sign-in still works, because you use it elsewhere. You can create a new business at any time.",
+    }),
+    why: "You're getting this because you created this business.",
   },
 };

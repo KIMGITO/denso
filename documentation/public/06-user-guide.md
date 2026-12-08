@@ -1,6 +1,6 @@
 # User guide: screen by screen
 
-Release v1.15.0 · Written 2026-12-07 from the screen code · For staff
+Release v1.15.0 · Updated 2026-12-08 from the screen code · For staff
 
 > **Scope of this version.** This guide covers the screens listed below, which were checked against
 > their source files. Screens not yet covered are listed in [Screens not yet covered](#screens-not-yet-covered).
@@ -21,6 +21,16 @@ this screen. Enter:
 - the business type (required; it can be typed);
 - the country: Kenya, Uganda or Tanzania;
 - the base operating currency: Ksh, USh or TSh.
+
+**Paid plan: create, then pay** (`CompanyDetailsStep.tsx`, `CompanyCheckoutGate.tsx`; not yet in a
+release). After choosing a paid plan you enter the same business details and tap **Create and go to
+checkout**. The business is created and opens on its checkout: change the plan, monthly or yearly
+and add-ons, see the total, and pay by M-Pesa, card, or Google Pay / Apple Pay. The screen shows the
+time left for the payment and moves on by itself when the money arrives. "I have paid" checks again
+straight away. A business not paid for within 30 days of being created is deleted, and your sign-in
+with it unless you use it for another business. You are emailed on day 2, on day 15 and on the last
+day, and paying any time before then keeps it. Your paid time starts on the day you pay. If a later
+renewal is paid late, the days you kept working in the 7-day grace period count towards the new month.
 
 **Join a business** (`JoinTeamScreen.tsx`). Enter the 8-character code from your invitation email or the
 shop's QR picture. You must sign in with the email the invitation was sent to. A "Create account and join"

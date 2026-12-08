@@ -1,6 +1,6 @@
 # ISMS System Administration Guide (AG)
 
-Version 1.15.0 · Written 2026-12-07 from the source code · For: business owners and administrators, and the platform operator
+Version 1.15.1 · Updated 2026-12-08 from the source code · For: business owners and administrators, and the platform operator
 
 > **Important:** Some settings need the owner's own logins (database, hosting, payment providers).
 > Those steps are in [docs/operations/owner-setup.md](../../docs/operations/owner-setup.md) and are
@@ -102,6 +102,21 @@ A locked module's screens are hidden and its actions are refused by the database
 ### 9. Trial and upgrades
 
 - A new account gets one free trial.
+- A new company on a paid plan is created first, with the status *awaiting payment*: nothing in it
+  can be changed and the app shows only its checkout. Paying (Paystack: M-Pesa, card, Google Pay /
+  Apple Pay) switches it on at once, with the paid-up date counted from that day. A company with no
+  payment 30 days after it was created (Nairobi date) is deleted by the nightly job
+  `run_unpaid_company_cleanup` (02:50 UTC) the night after day 30. A payment still open, or any
+  money on the company, keeps it. The owner is emailed at 08:00 on day 2 and day 15
+  (`unpaid_company_reminder`: amount and days left), on day 30 (`unpaid_company_last_day`) and after
+  the delete (`unpaid_company_deleted`). The owner's sign-in is deleted too unless it is still used:
+  another company or branch, a supplier or shop account, or a platform admin
+  (`fn_remove_unused_login`). Migration `20261231016`, not yet released.
+- Paid-up dates (`fn_platform_rechain`): the first payment starts the count on the day it is paid.
+  Each later payment carries on from the end of the last paid time. Paid late, the grace days the
+  company kept working (`grace_days`, 7) come out of the new period; days it was locked after the
+  grace are not charged. Example: due 1 March, paid 4 March, the new month starts 1 March; paid
+  11 March, it starts 4 March. Migration `20261231016`, not yet released.
 - A plan change that needs approval goes to the platform operator, and takes effect once approved.
 - A company whose subscription has ended goes to *grace*, then *read only*, then *suspended*. In read-only
   mode you can see records but not change them.

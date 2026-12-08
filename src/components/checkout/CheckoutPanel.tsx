@@ -2,11 +2,12 @@
 // The one checkout for paying the platform: new company, add-ons and upgrades, renewals and
 // maintenance. Shows what the server priced (lines), three ways to pay as cards with their logos,
 // the processing fee for the chosen way, and one large Pay button. While paying it shows the
-// waiting state (M-Pesa prompt on the phone, or Paystack's page), then paid or not paid.
+// waiting state (M-Pesa prompt on the phone, or Paystack's page) with the time left in the
+// server's window, then paid or not paid. The state comes from the database (Realtime), not a timer.
 // "Problem with a payment?" is always there; there is no box for typing a payment code.
 
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
-import { CheckCircle2, ExternalLink, Lock, RefreshCw, Smartphone, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, ExternalLink, Lock, RefreshCw, Smartphone, XCircle } from 'lucide-react';
 import { Field, TextInput } from '../shared/Input';
 import { Loader } from '../shared/Loader';
 import { formatMoney } from '../../utils/money';
@@ -107,8 +108,8 @@ export default function CheckoutPanel({ charge, pricing = false, pricingError, o
   const [choice, setChoice] = useState<PayChoice>('mpesa');
   const [phone, setPhone] = useState(accountPhone);
   const [problemOpen, setProblemOpen] = useState(false);
-  const { run, start, resume, cancel, reset } = usePlatformCheckout(onPaid);
-  const waiting = run.phase === 'starting' || run.phase === 'waiting';
+  const { run, start, resume, cancel, reset, checkNow } = usePlatformCheckout(onPaid);
+  const waiting = run.phase === 'starting' || run.phase === 'waiting' || run.phase === 'overdue';
 
   // A payment started earlier (screen closed, app reloaded) carries on.
   const pendingRef = charge?.pending?.reference;
@@ -183,6 +184,11 @@ export default function CheckoutPanel({ charge, pricing = false, pricingError, o
           amount={run.amount}
           url={run.url}
           starting={run.phase === 'starting'}
+          overdue={run.phase === 'overdue'}
+          expiresAt={run.expiresAt}
+          message={run.message}
+          checking={run.checking}
+          onCheck={checkNow}
           onCancel={again}
         />
       ) : (
@@ -235,15 +241,65 @@ function Amount({ value }: { value: number | null }): ReactElement {
   return value != null ? <b className="text-app-text">{formatMoney(value)}</b> : <>the amount</>;
 }
 
-function WaitingCard({ choice, phone, amount, url, starting, onCancel }: {
+const MS_PER_SECOND = 1000;
+const SECONDS_PER_MINUTE = 60;
+const TWO_DIGITS = 2;
+
+/** "14:05" from milliseconds. */
+function mmss(ms: number): string {
+  const total = Math.max(0, Math.ceil(ms / MS_PER_SECOND));
+  const minutes = Math.floor(total / SECONDS_PER_MINUTE);
+  const seconds = total % SECONDS_PER_MINUTE;
+  return `${minutes}:${String(seconds).padStart(TWO_DIGITS, '0')}`;
+}
+
+/** Time left until the server stops waiting; only shown, never decides anything. */
+function TimeLeft({ expiresAt }: { expiresAt: string | null }): ReactElement | null {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const tick = setInterval(() => setNow(Date.now()), MS_PER_SECOND);
+    return () => clearInterval(tick);
+  }, []);
+  if (!expiresAt) return null;
+  const left = new Date(expiresAt).getTime() - now;
+  return (
+    <p className="inline-flex items-center gap-1 text-[11px] text-app-text-muted tabular-nums">
+      <Clock size={11} aria-hidden /> {left > 0 ? `Open for ${mmss(left)} more` : 'Checking with Paystack…'}
+    </p>
+  );
+}
+
+function WaitingCard({ choice, phone, amount, url, starting, overdue, expiresAt, message, checking, onCheck, onCancel }: {
   choice: PayChoice;
   phone: string;
   amount: number | null;
   url: string | null;
   starting: boolean;
+  overdue: boolean;
+  expiresAt: string | null;
+  message: string | null;
+  checking: boolean;
+  onCheck: () => void;
   onCancel: () => void;
 }): ReactElement {
   const mpesa = choice === 'mpesa';
+  if (overdue) {
+    return (
+      <section aria-live="polite" className="rounded-2xl ring-1 ring-app-border bg-app-card p-5 flex flex-col items-center text-center gap-3">
+        <Clock size={28} className="text-amber-600" aria-hidden />
+        <p className="text-sm font-semibold">Time for this payment is up</p>
+        <p className="text-xs text-app-text-muted max-w-xs">{message}</p>
+        <div className="flex flex-col sm:flex-row gap-2 w-full">
+          <button type="button" disabled={checking} onClick={onCheck} className="flex-1 h-11 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-slate-950 text-sm font-semibold cursor-pointer">
+            {checking ? 'Checking…' : 'I have paid'}
+          </button>
+          <button type="button" onClick={onCancel} className="flex-1 h-11 rounded-xl ring-1 ring-app-border hover:bg-app-bg text-sm font-semibold cursor-pointer">
+            Try again
+          </button>
+        </div>
+      </section>
+    );
+  }
   return (
     <section aria-live="polite" className="rounded-2xl ring-2 ring-amber-500/60 bg-amber-500/5 p-5 flex flex-col items-center text-center gap-3">
       <span className="relative grid place-items-center size-14 rounded-full bg-amber-500/15 text-amber-600">
@@ -255,7 +311,7 @@ function WaitingCard({ choice, phone, amount, url, starting, onCancel }: {
         <>
           <p className="text-sm font-semibold">Check your phone</p>
           <p className="text-xs text-app-text-muted max-w-xs">
-            Enter your M-Pesa PIN on {phone || 'your phone'} to pay <Amount value={amount} />. This screen moves on by itself.
+            Enter your M-Pesa PIN on {phone || 'your phone'} to pay <Amount value={amount} />. This screen moves on by itself the moment the money arrives.
           </p>
         </>
       ) : null}
@@ -263,7 +319,7 @@ function WaitingCard({ choice, phone, amount, url, starting, onCancel }: {
         <>
           <p className="text-sm font-semibold">Finish on Paystack's page</p>
           <p className="text-xs text-app-text-muted max-w-xs">
-            Pay <Amount value={amount} /> on the page that opened. This screen moves on by itself.
+            Pay <Amount value={amount} /> on the page that opened. This screen moves on by itself the moment the money arrives.
           </p>
           {url ? (
             <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-400 underline">
@@ -272,11 +328,18 @@ function WaitingCard({ choice, phone, amount, url, starting, onCancel }: {
           ) : null}
         </>
       ) : null}
+      {!starting && message ? <p className="text-[11px] text-app-text-muted max-w-xs">{message}</p> : null}
       <Loader size="inline" />
+      {!starting ? <TimeLeft expiresAt={expiresAt} /> : null}
       {!starting ? (
-        <button type="button" onClick={onCancel} className="inline-flex items-center gap-1.5 text-xs font-semibold text-app-text-muted hover:text-app-text cursor-pointer">
-          <RefreshCw size={12} aria-hidden /> {mpesa ? 'No prompt? Try again or pay another way' : 'Pay another way'}
-        </button>
+        <div className="flex flex-col items-center gap-2">
+          <button type="button" disabled={checking} onClick={onCheck} className="h-10 px-4 rounded-xl ring-1 ring-app-border bg-app-card hover:bg-app-bg disabled:opacity-60 text-xs font-semibold cursor-pointer">
+            {checking ? 'Checking…' : 'I have paid'}
+          </button>
+          <button type="button" onClick={onCancel} className="inline-flex items-center gap-1.5 text-xs font-semibold text-app-text-muted hover:text-app-text cursor-pointer">
+            <RefreshCw size={12} aria-hidden /> {mpesa ? 'No prompt? Try again or pay another way' : 'Pay another way'}
+          </button>
+        </div>
       ) : null}
     </section>
   );

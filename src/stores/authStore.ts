@@ -75,6 +75,8 @@ interface AuthState {
   verifyEmailCode: (email: string, code: string) => Promise<{ success: boolean; error?: string }>;
   /** planCode: platform admin only, a new company on that plan without payment. */
   createBusinessWithOwner: (name: string, type: string, country: string, currency: string, logoUrl?: string, description?: string, address?: string, planCode?: string, newCompany?: boolean) => Promise<{ success: boolean; error?: string; hint?: string }>;
+  /** Paid plan: makes the company now, locked until its checkout is paid (20261231016), and opens it. */
+  createCompanyForCheckout: (input: { planCode: string; cycle: 'monthly' | 'annual'; addons: string[]; name: string; type: string; country: string; currency: string }) => Promise<{ success: boolean; error?: string }>;
   loginOnline: (emailOrPhone: string, password?: string) => Promise<{ success: boolean; error?: string; emailConfirmRequired?: boolean }>;
   inviteUser: (name: string, email: string, phone: string, role: EmployeeRole, optionalMessage?: string) => Promise<{ success: boolean; error?: string; invitation?: Invitation }>;
   /** Opens another business after the server confirms the membership. False = refused. */
@@ -998,6 +1000,32 @@ export const useAuthStore = create<AuthState>((set, get) => {
         return { success: true };
       } catch (err: any) {
         return { success: false, error: toUserMessage(err, "Failed to configure business workspace."), hint: err?.hint };
+      }
+    },
+
+    createCompanyForCheckout: async ({ planCode, cycle, addons, name, type, country, currency }) => {
+      try {
+        const supabase = getSupabase();
+        const { data, error } = await supabase.rpc("create_company_for_checkout", {
+          p_plan_code: planCode,
+          p_billing_cycle: cycle,
+          p_addons: addons,
+          p_name: name.trim(),
+          p_type: type.trim(),
+          p_country: country,
+          p_currency: currency,
+        });
+        if (error) throw error;
+        const businessId = (data as { business_id?: string } | null)?.business_id;
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user && businessId) {
+          localStorage.setItem("kkm_current_business_id_v2", businessId);
+          // The company opens on its checkout (CompanyCheckoutGate) until it is paid.
+          await get().hydrateAuthSessionData(user, true);
+        }
+        return { success: true };
+      } catch (err: any) {
+        return { success: false, error: toUserMessage(err, "Could not create the business. Check your connection and try again.") };
       }
     },
 

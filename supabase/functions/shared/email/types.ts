@@ -97,6 +97,8 @@ export interface Payload {
   deleteOn?: string;
   deletedAt?: string;
   stillSuspended?: boolean;
+  /** Unpaid company deleted: the owner's sign-in was deleted too (20261231016). */
+  loginDeleted?: boolean;
   // money
   amount?: Amount;
   balance?: Amount;

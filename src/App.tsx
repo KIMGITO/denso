@@ -27,6 +27,8 @@ import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
 import { useShortcutBadges } from './hooks/useShortcutBadges';
 import { ShortcutHelp } from './components/ShortcutTable';
 import PlanBanner from './components/PlanBanner';
+import CompanyCheckoutGate from './components/checkout/CompanyCheckoutGate';
+import { usePlan } from './stores/planStore';
 import SupportBanner from './components/support/SupportBanner';
 import { tourStepsFor } from './app/tour';
 import { AppToast } from './app/AppToast';
@@ -145,6 +147,8 @@ export default function App() {
   // Platform console (SaaS step 7): part of this app, but only platform admins can open it,
   // and while it is open no business screen shows. The database refuses everyone else anyway.
   const isPlatformAdmin = usePlatformAdmin(currentUser?.isVerified ? currentUser.id : null);
+  // A company created and not paid for yet opens on its checkout only (20261231016).
+  const openPlan = usePlan();
   const consoleOpen = useConsoleOpen();
   const showConsole = !!currentUser?.isVerified && isPlatformAdmin && consoleOpen;
 
@@ -363,6 +367,10 @@ export default function App() {
           ) : currentUser && currentUser.isVerified && currentEmployee && !showBranchChooser && !planReady ? (
             /* The plan of this branch is not known yet: nothing opens until it is */
             <Loader size="page" />
+          ) : currentUser && currentUser.isVerified && currentEmployee && !showBranchChooser && openPlan?.status === 'awaiting_payment' ? (
+            <motion.div key="company-checkout" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex-1 min-h-0 flex flex-col">
+              <CompanyCheckoutGate plan={openPlan} />
+            </motion.div>
           ) : !currentUser ||
             !currentUser.isVerified ||
             !currentEmployee ||

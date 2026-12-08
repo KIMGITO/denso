@@ -183,6 +183,9 @@ Key:
 | 48b | Deletion countdown | Built: `company_deletion_reminder` (7, 3 and 1 days before, 08:00 Nairobi) |
 | 48c | Company kept | Built: `company_restored` (says whether access is back or still suspended) |
 | 48d | Company deleted | Built: `company_deleted` (reason and date, after the nightly purge) |
+| 48e | Unpaid company reminder | Built: `unpaid_company_reminder` (day 2 and 15 after Create, amount and days left; 20261231016) |
+| 48f | Unpaid company, last day | Built: `unpaid_company_last_day` (day 30, 08:00 Nairobi) |
+| 48g | Unpaid company deleted | Built: `unpaid_company_deleted` (says whether the sign-in was deleted too) |
 
 ### D. Sales and POS
 

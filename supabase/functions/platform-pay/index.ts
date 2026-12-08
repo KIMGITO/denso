@@ -7,8 +7,12 @@
 //           Google Pay there (Paystack has no Google Pay channel in Kenya). Fees as card.
 //   cancel  {reference}   stops waiting for a payment Paystack says is not paid, so the owner can
 //           change add-ons or try another way at once.
-//   status  {reference}   asks Paystack whether it was paid and settles it (the webhook does the
-//           same; whichever comes first wins, repeats are ignored).
+//   status  {reference}   asks Paystack whether it was paid and settles it (the webhook and
+//           payment-sweep do the same; whichever comes first wins, repeats are ignored).
+// The checkout screen follows platform_checkouts through Realtime; nothing here is polled.
+// An M-Pesa prompt can take Paystack a while (it waits on Safaricom): that call gets 60 s, and a
+// call that times out leaves the payment waiting instead of failing it, because the prompt may
+// still reach the phone.
 // The customer pays Paystack's fee on top: see fn_platform_fee. Sign-up and upgrade charges are
 // switched on when settled (20261231013); renewals and maintenance wait for a platform admin.
 // Secret: PLATFORM_PAYSTACK_SECRET_KEY (sk_test_ or sk_live_).
@@ -17,7 +21,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { enforceRateLimit, errorResponse, handleCors, jsonResponse } from "../shared/cors.ts";
 import { normalizeKenyanPhone, promptRefusal, providerByPrefix } from "../shared/kenyaPhone.ts";
-import { fromSubunits, keyEnvironment, newReference, paystack, toSubunits, transactionOutcome } from "../card-payments/paystack.ts";
+import { keyEnvironment, newReference, paystack, toSubunits } from "../card-payments/paystack.ts";
+import { settlePlatformReference } from "./settle.ts";
 
 const BAD_REQUEST = 400;
 const UNAUTHORIZED = 401;
@@ -28,6 +33,8 @@ const BAD_GATEWAY = 502;
 const UNAVAILABLE = 503;
 const START_LIMIT = 20;
 const START_WINDOW_SECONDS = 3600;
+/** Paystack's M-Pesa charge answers once Safaricom has taken the prompt. */
+const MPESA_CHARGE_TIMEOUT_MS = 60_000;
 
 // A UUID. Matches "0b6e1c1a-5d3e-4c2f-9a41-3f2d8e7b6a10"; rejects "not-a-uuid".
 // https://regex101.com/?regex=%5E%5B0-9a-f%5D%7B8%7D-%5B0-9a-f%5D%7B4%7D-%5B0-9a-f%5D%7B4%7D-%5B0-9a-f%5D%7B4%7D-%5B0-9a-f%5D%7B12%7D%24&flags=i&testString=0b6e1c1a-5d3e-4c2f-9a41-3f2d8e7b6a10
@@ -51,31 +58,6 @@ function adminClient() {
   return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false },
   });
-}
-
-/** Settles one reference from what Paystack says, never from what the app says. */
-async function settle(admin: ReturnType<typeof adminClient>, secret: string, reference: string): Promise<string> {
-  const { data: row } = await admin.from("platform_checkouts").select("status, channel").eq("reference", reference).maybeSingle();
-  if (!row) return "unknown";
-  if (row.status !== "pending") return row.status;
-  const res = await paystack(secret, "GET", `/transaction/verify/${encodeURIComponent(reference)}`);
-  if (!res.ok || !res.data) return "pending";
-  const outcome = transactionOutcome(res.data.status);
-  if (outcome === "pending") return "pending";
-  if (outcome === "failed") {
-    await admin.rpc("platform_attempt_failed", { p_reference: reference });
-    return "failed";
-  }
-  const { error } = await admin.rpc("platform_settle_paystack", {
-    p_reference: reference,
-    p_amount: fromSubunits(res.data.amount),
-    p_provider_fee: fromSubunits(res.data.fees ?? 0),
-    p_channel: row.channel,
-    p_currency: String(res.data.currency || "").toUpperCase(),
-    p_paystack_id: String(res.data.id ?? ""),
-  });
-  if (error) throw error;
-  return "paid";
 }
 
 /** Paystack sends the customer back only to the site that asked, never to another address. */
@@ -149,28 +131,56 @@ Deno.serve(async (req) => {
         metadata: { purpose: "platform", charge_id: charge.id },
       };
       const callbackUrl = safeCallback(req, body.returnUrl);
-      const init = channel === "mpesa"
-        ? await paystack(secret, "POST", "/charge", { ...common, mobile_money: { phone: `+${phone}`, provider: "mpesa" } })
-        : await paystack(secret, "POST", "/transaction/initialize", {
-          ...common, channels: PAGE_CHANNELS[choice === "wallet" ? "wallet" : "card"], ...(callbackUrl ? { callback_url: callbackUrl } : {}),
-        });
-      if (!init.ok) {
+      const waiting = {
+        success: true, reference, channel, amount, price: Number(attempt.price_part), fee: Number(attempt.fee),
+        expiresAt: attempt.expires_at ?? null,
+      };
+      let init;
+      try {
+        init = channel === "mpesa"
+          ? await paystack(secret, "POST", "/charge",
+            { ...common, mobile_money: { phone: `+${phone}`, provider: "mpesa" } }, MPESA_CHARGE_TIMEOUT_MS)
+          : await paystack(secret, "POST", "/transaction/initialize", {
+            ...common, channels: PAGE_CHANNELS[choice === "wallet" ? "wallet" : "card"], ...(callbackUrl ? { callback_url: callbackUrl } : {}),
+          });
+      } catch (err) {
+        // No answer in time. An M-Pesa prompt may still arrive, so the payment keeps waiting
+        // (the sweep and the webhook settle or close it). A card page we never got is retried.
+        console.error("[platform-pay] Paystack did not answer:", (err as Error).message);
+        if (channel === "mpesa") {
+          return jsonResponse({
+            ...waiting, authorizationUrl: null, uncertain: true,
+            message: "Paystack is slow to answer. If no prompt reaches your phone within a minute, tap \"No prompt?\" and try again.",
+          });
+        }
         await admin.rpc("platform_attempt_failed", { p_reference: reference });
-        console.error("[platform-pay] Paystack refused:", init.message);
-        return errorResponse(`Paystack didn't start the payment: ${init.message}`, BAD_GATEWAY, "PAYSTACK_REFUSED");
+        return errorResponse("Paystack didn't answer in time. Please try again.", BAD_GATEWAY, "PAYSTACK_TIMEOUT");
+      }
+      // Paystack answered, but the charge itself failed at once (wrong number, M-Pesa not
+      // switched on for the account): its own words say why.
+      const refusedNow = init.ok && init.data?.status === "failed";
+      if (!init.ok || refusedNow) {
+        await admin.rpc("platform_attempt_failed", { p_reference: reference });
+        const why = refusedNow
+          ? String(init.data?.message || init.data?.gateway_response || init.data?.display_text || "the payment was refused")
+          : init.message;
+        console.error("[platform-pay] Paystack refused:", init.status, why);
+        return errorResponse(`Paystack didn't start the payment: ${why}`, BAD_GATEWAY, "PAYSTACK_REFUSED");
       }
       const url = channel === "card" ? String(init.data?.authorization_url ?? "") : "";
       if (url) await admin.rpc("platform_attempt_url", { p_reference: reference, p_url: url });
       return jsonResponse({
-        success: true, reference, channel, amount, price: Number(attempt.price_part), fee: Number(attempt.fee),
-        authorizationUrl: url || null, message: channel === "mpesa" ? "Check your phone and enter your M-Pesa PIN." : null,
+        ...waiting, authorizationUrl: url || null,
+        message: channel === "mpesa"
+          ? String(init.data?.display_text || "Check your phone and enter your M-Pesa PIN.")
+          : null,
       });
     }
 
     if (body.action === "status") {
       const attempt = await ownAttempt(body.reference);
       if (!attempt) return errorResponse("Unknown payment.", NOT_FOUND);
-      const status = await settle(admin, secret, attempt.reference);
+      const status = await settlePlatformReference(admin, secret, attempt.reference);
       return jsonResponse({ success: true, status });
     }
 
@@ -178,7 +188,7 @@ Deno.serve(async (req) => {
       const attempt = await ownAttempt(body.reference);
       if (!attempt) return errorResponse("Unknown payment.", NOT_FOUND);
       // Paystack has the last word: money that already arrived is settled, never thrown away.
-      const status = await settle(admin, secret, attempt.reference);
+      const status = await settlePlatformReference(admin, secret, attempt.reference);
       if (status === "pending") {
         await admin.rpc("platform_attempt_failed", { p_reference: attempt.reference });
         return jsonResponse({ success: true, status: "failed" });

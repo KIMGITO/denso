@@ -9,17 +9,26 @@
 // 2. Sandbox tills are registered again: the sandbox short codes (600000...) are shared by every
 //    Daraja developer and the last registration wins, so ours is renewed every few minutes.
 //    Live tills are registered once by the owner and never touched here.
+// 4. Payments to the platform (platform-pay) still waiting: settled from Paystack's verify, so a
+//    paid sign-up or upgrade switches on even if the webhook is lost; one Paystack still calls
+//    pending after its window (15 min M-Pesa, 30 min card) is closed. Each change reaches the
+//    open checkout through Realtime (20261231016).
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { isServiceKey } from "../shared/guard.ts";
 import { darajaKeys, DarajaKeys } from "../customer-checkout/daraja.ts";
 import { PAID_GRACE_SECONDS, registerTill, settlePrompt } from "../mpesa-payments/settle.ts";
+import { keyEnvironment } from "../card-payments/paystack.ts";
+import { attemptWindowMs, settlePlatformReference } from "../platform-pay/settle.ts";
 
 const MAX_PROMPTS = 50;
 const RENEW_SANDBOX_MINUTES = 4;
 /** How long a paid Airtel till prompt waits for its sale before it is recorded as a walk-in payment. */
 const AIRTEL_TILL_HOLD_MINUTES = 30;
+/** A platform payment younger than this is left to the webhook (the person may still be typing the PIN). */
+const PLATFORM_SETTLE_AFTER_MS = 45_000;
+const MAX_PLATFORM_ATTEMPTS = 40;
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -36,7 +45,7 @@ Deno.serve(async (req) => {
     return keyCache.get(businessId)!;
   };
 
-  const out = { prompts: 0, settled: 0, renewed: 0, airtelTill: 0, errors: 0, callbacks: null as unknown };
+  const out = { prompts: 0, settled: 0, renewed: 0, airtelTill: 0, platform: 0, platformClosed: 0, errors: 0, callbacks: null as unknown };
 
   // 0. Stored callbacks due for another try.
   const { data: retried, error: retryError } = await admin.rpc("daraja_callback_retry", { p_limit: 100 });
@@ -101,6 +110,36 @@ Deno.serve(async (req) => {
     console.error("[payment-sweep] airtel till:", sweepError.message);
   } else {
     out.airtelTill = Number(swept ?? 0);
+  }
+
+  // 4. Payments to the platform still waiting.
+  const platformKey = Deno.env.get("PLATFORM_PAYSTACK_SECRET_KEY") ?? "";
+  if (keyEnvironment(platformKey)) {
+    const { data: attempts, error: attemptError } = await admin.from("platform_checkouts")
+      .select("reference, channel, created_at")
+      .eq("status", "pending")
+      .lt("created_at", new Date(now - PLATFORM_SETTLE_AFTER_MS).toISOString())
+      .gt("created_at", new Date(now - 86400_000).toISOString())
+      .order("created_at", { ascending: false })
+      .limit(MAX_PLATFORM_ATTEMPTS);
+    if (attemptError) {
+      out.errors++;
+      console.error("[payment-sweep] platform:", attemptError.message);
+    }
+    for (const a of attempts ?? []) {
+      try {
+        const status = await settlePlatformReference(admin, platformKey, a.reference);
+        if (status === "paid") out.platform++;
+        const over = now - new Date(a.created_at).getTime() > attemptWindowMs(a.channel);
+        if (status === "pending" && over) {
+          await admin.rpc("platform_attempt_failed", { p_reference: a.reference });
+          out.platformClosed++;
+        }
+      } catch (err) {
+        out.errors++;
+        console.error("[payment-sweep] platform", a.reference, (err as Error).message);
+      }
+    }
   }
 
   console.log("[payment-sweep]", JSON.stringify(out));

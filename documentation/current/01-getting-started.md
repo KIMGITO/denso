@@ -1,6 +1,6 @@
 # ISMS Getting Started and Access (GS)
 
-Version 1.15.0 · Written 2026-12-07 from the source code · For: anyone starting from nothing
+Version 1.15.1 · Updated 2026-12-08 from the source code · For: anyone starting from nothing
 
 > **Important:** This guide covers how to get in and set up a company for the first time. How each
 > screen works is in the [User Guide](02-user-guide.md). What an administrator must set up is in
@@ -50,12 +50,24 @@ Part I, section 4 of the [Administration Guide](03-administration-guide.md)).
 Only the person who creates a company can create one. People who are invited to a company never
 see the create-company screen.
 
-1. Choose **Create a business**.
-2. Enter the company name and the first branch's place (the town or shop it is in).
-3. Choose a plan. A new account gets one free trial. The plan decides what is switched on. The
-   plans and their limits are in Section 4.4 of the [Technical Documentation](04-technical-documentation.md).
-4. If a plan needs approval, the request goes to the platform operator. You can carry on once it
-   is approved. Until then the company stays on the trial.
+1. Choose **Start a business**, then a plan. A new account gets one free trial, if trials are on.
+   The plan decides what is switched on. The plans and their limits are in Section 4.4 of the
+   [Technical Documentation](04-technical-documentation.md).
+2. Free trial: enter the business name, kind, country and currency, then **Create my business**.
+3. Paid plan (not yet in a release, see below): tick any add-ons, tap **Continue**, enter the
+   business name, kind, country and currency, then **Create and go to checkout**. The company is
+   created at once but stays locked on its checkout until it is paid (`CompanyDetailsStep.tsx`,
+   `CompanyCheckoutGate.tsx`, migration `20261231016`). At checkout you can still change the plan,
+   monthly or yearly, and add-ons; the server works out the total each time. Pay by M-Pesa (a
+   prompt on your phone), card, or Google Pay / Apple Pay. A payment stays open 15 minutes for
+   M-Pesa and 30 minutes for card, with the time left shown. The screen moves on by itself when
+   the payment is recorded, and the company opens. A company not paid for within 30 days of being
+   created is deleted, with the owner's sign-in unless it is used elsewhere. The owner is emailed
+   on day 2, day 15 and the last day, and paying before then keeps it.
+4. "Ask us" plans (perpetual licence) send a request to the platform operator instead.
+
+**Not yet released:** step 3 is in the code as of 2026-12-08 but not on the test or live server.
+Until it is, a paid plan is paid for first and the business details come after.
 
 After this step the company has one branch. A second and later branches are added from
 **Business** → Branches, if the plan allows more than one.

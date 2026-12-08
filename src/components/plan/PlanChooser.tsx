@@ -17,6 +17,7 @@ import { Segmented } from '../shared/Choice';
 import { Field, NumberInput, TextInput } from '../shared/Input';
 import { Checkbox } from '../shared/Checkbox';
 import CheckoutStep from '../checkout/CheckoutStep';
+import CompanyDetailsStep from '../signup/CompanyDetailsStep';
 import { estimateMonthly, type CostEstimate } from '../../utils/planCosts';
 import { useOverlay } from '../../hooks/useOverlay';
 import { addableModules } from '../../utils/addonPricing';
@@ -98,7 +99,7 @@ function addonPrice(m: PlanModule, cycle: Cycle): number | null {
 /** What happens after the plan page. */
 const NEXT_TEXT: Readonly<Record<'ask' | 'new' | 'change', string>> = {
   ask: 'We send you a price, then you set up your business here.',
-  new: 'Pay first by M-Pesa, card, Google Pay or Apple Pay. Then you tell us about your business.',
+  new: 'Next you tell us about your business, then pay by M-Pesa, card, Google Pay or Apple Pay. It opens the moment you pay.',
   change: 'Pay for the change and it switches on straight away. Nothing is deleted when a plan changes.',
 };
 
@@ -324,9 +325,10 @@ function PlanSummary({
   const [phone, setPhone] = useState('');
   const [message, setMessage] = useState('');
   const [agreed, setAgreed] = useState(false);
-  // Paid plans: the plan page, then checkout. "Ask us" plans send a request instead.
-  const [step, setStep] = useState<'plan' | 'checkout'>('plan');
-  useOverlay(step === 'checkout', () => setStep('plan'), 'dialog');
+  // Paid plans: the plan page, then (new company) its details, then checkout. "Ask us" plans
+  // send a request instead.
+  const [step, setStep] = useState<'plan' | 'company' | 'checkout'>('plan');
+  useOverlay(step !== 'plan', () => setStep('plan'), 'dialog');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -397,6 +399,10 @@ function PlanSummary({
     </div>
   );
 
+  if (step === 'company' && !perpetual) {
+    return <CompanyDetailsStep planCode={plan.code} planName={plan.name} cycle={cycle} addons={addons} onBack={() => setStep('plan')} />;
+  }
+
   if (step === 'checkout' && !perpetual) {
     return (
       <CheckoutStep
@@ -422,7 +428,7 @@ function PlanSummary({
       setError('Please read and accept the terms and conditions.');
       return;
     }
-    setStep('checkout');
+    setStep(mode === 'new' ? 'company' : 'checkout');
   };
 
   return (
@@ -572,7 +578,7 @@ function PlanSummary({
             onClick={next}
             className="w-full h-12 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            Continue to checkout <ArrowRight size={15} aria-hidden />
+            {mode === 'new' ? 'Continue' : 'Continue to checkout'} <ArrowRight size={15} aria-hidden />
           </button>
         )}
         <p className="text-[11px] text-app-text-muted leading-relaxed">{NEXT_TEXT[perpetual ? 'ask' : mode]}</p>

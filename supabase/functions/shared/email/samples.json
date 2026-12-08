@@ -1475,5 +1475,33 @@
    "reference": "KKM1A2B3C4D5E",
    "message": "I entered my PIN and money left M-Pesa, but the app still says waiting."
   }
+ },
+ "unpaid_company_reminder": {
+  "toName": "Mary Wanjiru",
+  "payload": {
+   "company": "Mama Njeri Shop",
+   "planName": "Standard",
+   "amount": 3000,
+   "deleteOn": "2027-01-07",
+   "daysLeft": 28
+  }
+ },
+ "unpaid_company_last_day": {
+  "toName": "Mary Wanjiru",
+  "payload": {
+   "company": "Mama Njeri Shop",
+   "planName": "Standard",
+   "amount": 3000,
+   "deleteOn": "2027-01-07",
+   "daysLeft": 0
+  }
+ },
+ "unpaid_company_deleted": {
+  "toName": "Mary Wanjiru",
+  "payload": {
+   "company": "Mama Njeri Shop",
+   "deletedAt": "2027-01-08T02:50:00Z",
+   "loginDeleted": true
+  }
  }
 }
