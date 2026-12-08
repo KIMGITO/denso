@@ -8,22 +8,22 @@ All the owner's account settings (Supabase passwords and MFA, backups, GitHub sa
 
 ## Link preview picture 8-bit, no "kaykays" shop default (2026-12-08)
 
-`website/public/og-image.png` (the denso.co.ke link preview) and the brand kit social cards are now 8-bit PNGs (were 16-bit, which some apps such as WhatsApp drop); `scripts/denso-icon/generate.py` writes them with `-depth 8`. The website no longer falls back to the old `kaykays` shop when `VITE_WEBSITE_SLUG` is unset (`website/src/api.ts`, `website/scripts/prerender.ts`, both workflows); the prerender skips shop pages when no shop is named. Browser storage keys still start with `kaykays-` (renaming them would empty carts and sign customers out). `tsc` clean. Uncommitted, not on test or live.
+`website/public/og-image.png` (the denso.co.ke link preview) and the brand kit social cards are now 8-bit PNGs (were 16-bit, which some apps such as WhatsApp drop); `scripts/denso-icon/generate.py` writes them with `-depth 8`. The website no longer falls back to the old `kaykays` shop when `VITE_WEBSITE_SLUG` is unset (`website/src/api.ts`, `website/scripts/prerender.ts`, both workflows); the prerender skips shop pages when no shop is named. Browser storage keys still start with `kaykays-` (renaming them would empty carts and sign customers out). `tsc` clean. Commit c239735, live with Denso 1.21.0.
 
-1. [ ] Commit, then ship to test (`npm run ship`). The website deploy step should be green and no longer show `VITE_WEBSITE_SLUG: kaykays`.
-2. [ ] Promote to live (`npm run promote`). `https://denso.co.ke/og-image.png` should still show the DS logo.
+1. [x] 2026-12-08 Shipped to test (run 48128172364 green).
+2. [x] 2026-12-08 Promoted to live (run 48131028965 green); `https://denso.co.ke/og-image.png` serves the 8-bit DS logo (26 KB).
 3. [ ] **You:** share `https://denso.co.ke/?v=3` in WhatsApp; the preview should show the logo, title and description. For Facebook, press "Scrape Again" on developers.facebook.com/tools/debug.
 
 ## First name and last name for every person (2026-12-08)
 
 Migration `20261231018_first_last_names.sql`: `users`, `customers`, `customer_accounts`, `employees`, `invitations` and `suppliers` (contact person) get `first_name` (required) + `last_name` (optional); old names split (first word / rest; non-individual customers keep the whole name); `name` kept as "First Last" by `trg_aa_person_names`; name functions take `p_first_name`/`p_last_name`; sign-up reads Google given/family names; `get_team` and `supplier_access_list` return the parts. Two boxes (`PersonNameFields`) on owner sign-up, My Profile, Workers edit/invite, supplier contacts, Console profile, customer add/edit/merge, website sign-up, "One last step", account page; shop-auth and USSD store the parts. Tests: `supabase/tests/names/first_last_names_test.sh` (21 pass), plans 108, email 55, memberships 94, auth codes 31, support 45, website sign-up 14, platform admins (message updated), `npm test` 186, `tsc` and website lint clean, website build and shop-auth/email function tests pass. Docs: getting started, user guide, admin guide, technical doc, public user guide; PDFs rebuilt. Not tried in a browser.
 
-1. [ ] Ship to test (`npm run ship`). CI applies `20261231018` before deploying the app, website and functions (the new app sends `p_first_name`/`p_last_name`, which fail on a database without it). Check the CI run's "Database and functions" job is green.
+1. [x] 2026-12-08 Shipped to test (run 48128172364 green). Ship to test (`npm run ship`). CI applies `20261231018` before deploying the app, website and functions (the new app sends `p_first_name`/`p_last_name`, which fail on a database without it). Check the CI run's "Database and functions" job is green.
 2. [ ] On the test app: add a customer as "Mary Ann" + "Wanjiku". The list should show "Mary Ann Wanjiku", and Edit should show the same two boxes. Change the type to Business: one "Business name" box.
 3. [ ] On the test app: Workers → Invite with first and last name; the invitation should show the full name. My Profile should show both boxes filled.
 4. [ ] On the test shop website: sign up with first + last name; Account should say "Hello, <first name>".
 5. [ ] Later (not blocking): emails queued from the database still split `to_name` for `{{first_name}}`; add `to_first_name` to the SQL enqueue payloads.
-6. [ ] Promote to live with the rest (`npm run promote`), then `bash scripts/check-live-grants.sh` with `SUPABASE_ACCESS_TOKEN` = `NEW_SUPABASE_ACCESS_TOKEN`. It should report no problems.
+6. [x] 2026-12-08 Live with Denso 1.21.0; grants check: no problems. Promote to live with the rest (`npm run promote`), then `bash scripts/check-live-grants.sh` with `SUPABASE_ACCESS_TOKEN` = `NEW_SUPABASE_ACCESS_TOKEN`. It should report no problems.
 
 ## Amber plan and add-on cards, one-off plan as a plan to choose, Denso in the License (2026-12-08)
 
