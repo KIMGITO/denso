@@ -65,19 +65,29 @@ export function runPlatformPagesTests(runTest: Run) {
     eq(cheapestPlan(null), null, "no data: none");
   });
 
-  runTest("Platform home page: trial first, a shop's day, questions", () => {
-    const html = homePageHtml(PLANS, "https://denso.test", SITE);
+  runTest("Platform home page: price, store first, a day with Denso, questions", () => {
+    const html = homePageHtml(P2, "https://denso.test", SITE);
     ok(html.includes('<link rel="canonical" href="https://denso.test/">'), "home canonical");
-    ok(html.indexOf("Try it free for 14 days") < html.indexOf("A day in the shop"), "the trial is the first thing offered");
-    eq((html.match(/<dt>/g) ?? []).length, 6, "six parts of a shop's day");
-    ok(!html.includes('class="card'), "no cards");
-    ok(!html.includes("A website for the shop"), "no website promised when no plan has the online store");
-    const store = homePageHtml({ ...PLANS, plans: PLANS.plans.map((p) => (p.code === "pro_plus" ? { ...p, modules: ["online_store", "own_domain"] } : p)) }, "https://denso.test", SITE);
-    ok(store.includes("On Pro Plus, the shop gets its own website"), "the website names the plan that has it");
-    ok((html.match(/<details/g) ?? []).length >= 6, "questions are on the page as plain text");
-    ok(html.includes('"@type":"FAQPage"'), "the questions are also structured data");
-    ok(html.includes('href="/plans"') && html.includes("Starter") && html.includes("Pro Plus"), "plans preview links to /plans");
-    const none = homePageHtml({ ...PLANS, trial_enabled: false, app_url: null }, "https://denso.test", SITE);
+    ok(html.includes("Plans from KSh 3,000.00 a month"), "the cheapest plan's price, from the data");
+    const order = ["Try it free for 14 days", "Your shop, open online", "A day with Denso", 'id="plans"', "Questions owners ask"].map((t) => html.indexOf(t));
+    ok(order.every((v, i) => v > -1 && (i === 0 || v > order[i - 1])), `sections in order: ${order.join(",")}`);
+    ok(html.includes("Mama Ciku&#39;s Kitchen") || html.includes("Mama Ciku's Kitchen"), "the receipt is a restaurant");
+    ok(html.includes("Zimmerman, Nairobi") && html.includes("KSh 970.00") && !html.includes("Points earned"), "in Zimmerman, total from its lines, no points");
+    ok(html.includes("/platform/store-desktop.webp") && html.includes("wanjiru.denso.co.ke"), "the store picture with the platform's address");
+    ok(html.includes("Included in Pro Plus") && html.includes("Any other plan can add it for KSh 1,000.00 a month"), "what the website costs, from the data");
+    const noAddon = homePageHtml({ ...P2, modules: P2.modules.map((m) => (m.key === "online_store" ? { ...m, addon_monthly_price: null } : m)) }, "https://denso.test", SITE);
+    ok(!noAddon.includes("Any other plan can add it"), "no add-on price: no add-on sentence");
+    const noDomain = homePageHtml(P2, "https://denso.test", { ...SITE, domain: null });
+    const site = noDomain.slice(noDomain.indexOf("Your shop, open online"), noDomain.indexOf("A day with"));
+    ok(!site.includes("wanjiru.") && !site.includes("null"), "no platform domain: no made-up address");
+    eq(count(html, /<dt>/g), 6, "six parts of the day");
+    eq(count(html, /<details/g), 7, "seven questions");
+    ok(html.includes('"@type":"FAQPage"') && count(html, /"@type":"Question"/g) === 7, "the questions are also structured data");
+    ok(html.includes("7 days") && html.includes("30 more days"), "late payment days come from the settings");
+    eq(count(html, /class="plan[ "]/g), 3, "three compact plan cards");
+    ok(!html.includes('class="plan-once"') && !html.includes('class="ticks"'), "no one-off plan or ticked lists on the home page");
+    ok(!html.includes('class="card'), "no old card classes");
+    const none = homePageHtml({ ...P2, trial_enabled: false, app_url: null }, "https://denso.test", SITE);
     ok(!none.includes("Try it free") && !none.includes("?plan="), "no trial and no app address: no trial button and no broken link");
     ok(none.includes("Choose a plan"), "the button says Choose a plan");
   });
