@@ -923,6 +923,12 @@ function PlansSection({ plans, modules, reload }: { plans: PlanRow[]; modules: P
     if (done) reload();
   };
 
+  const setSuggested = async (p: PlanRow, on: boolean) => {
+    const done = await call('platform_set_suggested_plan', { p_plan_code: on ? p.code : null },
+      on ? `${p.name} is now the suggested plan.` : 'No plan is suggested.');
+    if (done) reload();
+  };
+
   const [tab, setTab] = useState<'plans' | 'addons'>('plans');
   const priced = plans.filter((p) => p.kind !== 'trial');
   const ordered = [...priced.filter((p) => p.kind !== 'perpetual'), ...priced.filter((p) => p.kind === 'perpetual')];
@@ -958,6 +964,10 @@ function PlansSection({ plans, modules, reload }: { plans: PlanRow[]; modules: P
               <NumberInput prefix="KSh" value={val(p, 'setup_fee')} onChange={(v) => set(p.code, 'setup_fee', v)} min={0} />
             </Field>
           </div>
+          {p.kind === 'subscription' && (
+            <Switch checked={!!p.suggested} disabled={busy} onChange={(on) => setSuggested(p, on)}
+              label="Suggested on the plans page" description="Marked on denso.co.ke with the main button. One plan at most." />
+          )}
           <ActionBar>
             <ConfirmButton tone="save" label={`Save ${p.name}`} disabled={busy} question={`Change ${p.name} prices?`}
               details="New prices show on the plans page at once. Companies already paying keep their agreed price." onConfirm={() => savePlan(p)} />
