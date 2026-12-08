@@ -20,6 +20,7 @@
 // has no JWT); every POST checks the caller's token itself.
 
 // deno-lint-ignore-file no-explicit-any
+import { outsideCallSignal } from "../shared/timeouts.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { corsHeaders, createUserClient, enforceRateLimit, errorResponse, handleCors, jsonResponse, requirePermission } from "../shared/cors.ts";
 
@@ -69,7 +70,7 @@ async function open(sealed: string): Promise<string> {
 }
 
 async function tokenRequest(form: Record<string, string>): Promise<any> {
-  const res = await fetch(`${API}/oauth/token`, {
+  const res = await fetch(`${API}/oauth/token`, { signal: outsideCallSignal(),
     method: "POST",
     headers: {
       "Content-Type": "application/x-www-form-urlencoded",
@@ -111,7 +112,7 @@ async function accessToken(userId: string): Promise<string> {
 
 async function canva(userId: string, path: string, init: RequestInit = {}): Promise<any> {
   const token = await accessToken(userId);
-  const res = await fetch(`${API}${path}`, { ...init, headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(init.headers ?? {}) } });
+  const res = await fetch(`${API}${path}`, { signal: outsideCallSignal(), ...init, headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(init.headers ?? {}) } });
   const body = await res.json().catch(() => ({}));
   if (res.status === 429) throw Object.assign(new Error("Canva is busy. Try again in a minute."), { status: 429 });
   if (!res.ok) throw Object.assign(new Error(body?.message || `Canva answered ${res.status}`), { status: res.status >= 500 ? 502 : 400 });
@@ -188,7 +189,7 @@ async function exportDesign(userId: string, designId: string, format: any): Prom
 }
 
 async function download(url: string, maxBytes: number): Promise<{ bytes: Uint8Array; type: string }> {
-  const res = await fetch(url);
+  const res = await fetch(url, { signal: outsideCallSignal() });
   if (!res.ok) throw new Error("The exported file could not be downloaded from Canva.");
   const len = Number(res.headers.get("content-length") || 0);
   if (len > maxBytes) throw Object.assign(new Error("The exported file is too large for the media library."), { status: 400 });
@@ -229,7 +230,7 @@ async function callback(url: URL): Promise<Response> {
     const t = await tokenRequest({ grant_type: "authorization_code", code, code_verifier: await open(row.verifier_enc), redirect_uri: env("CANVA_REDIRECT_URI") });
     let name: string | null = null;
     try {
-      const me = await fetch(`${API}/users/me/profile`, { headers: { Authorization: `Bearer ${t.access_token}` } }).then((r) => r.json());
+      const me = await fetch(`${API}/users/me/profile`, { signal: outsideCallSignal(), headers: { Authorization: `Bearer ${t.access_token}` } }).then((r) => r.json());
       name = me?.profile?.display_name ?? null;
     } catch { /* the name is only for display */ }
     await saveTokens(row.user_id, t, { display_name: name, connected_at: new Date().toISOString() });
@@ -289,7 +290,7 @@ Deno.serve(async (req) => {
       case "disconnect": {
         const { data: row } = await admin().from("canva_connections").select("refresh_token_enc").eq("user_id", userId).maybeSingle();
         if (row) {
-          await fetch(`${API}/oauth/revoke`, {
+          await fetch(`${API}/oauth/revoke`, { signal: outsideCallSignal(),
             method: "POST",
             headers: { "Content-Type": "application/x-www-form-urlencoded", Authorization: `Basic ${btoa(`${env("CANVA_CLIENT_ID")}:${env("CANVA_CLIENT_SECRET")}`)}` },
             body: new URLSearchParams({ token: await open(row.refresh_token_enc) }),

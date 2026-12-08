@@ -1,6 +1,7 @@
 // supabase/functions/shared/fcm.ts
 // Sending to Firebase Cloud Messaging, shared by send-fcm and accept-alert.
 
+import { outsideCallSignal } from "./timeouts.ts";
 import { JWT } from "https://esm.sh/google-auth-library@9";
 
 export interface FcmAccess {
@@ -37,7 +38,7 @@ export interface FcmResult {
 
 export async function sendFcm(access: FcmAccess, message: Record<string, unknown>): Promise<FcmResult> {
   try {
-    const response = await fetch(access.url, {
+    const response = await fetch(access.url, { signal: outsideCallSignal(),
       method: "POST",
       headers: { Authorization: `Bearer ${access.accessToken}`, "Content-Type": "application/json" },
       body: JSON.stringify({ message }),

@@ -7,6 +7,7 @@
 // Each business has its own Airtel app, so the keys are passed in, never read from env.
 // Not yet tried against Airtel's servers: the field names follow the published v1 docs.
 
+import { outsideCallSignal } from "../shared/timeouts.ts";
 export interface AirtelKeys {
   clientId: string;
   clientSecret: string;
@@ -26,7 +27,7 @@ async function readJson(res: Response): Promise<any> {
 }
 
 export async function accessToken(keys: AirtelKeys): Promise<{ ok: true; token: string } | { ok: false; detail: string }> {
-  const res = await fetch(`${baseUrl(keys.environment)}/auth/oauth2/token`, {
+  const res = await fetch(`${baseUrl(keys.environment)}/auth/oauth2/token`, { signal: outsideCallSignal(),
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "*/*" },
     body: JSON.stringify({ client_id: keys.clientId, client_secret: keys.clientSecret, grant_type: "client_credentials" }),
@@ -73,7 +74,7 @@ export async function pushPayment(
 ): Promise<PushResult> {
   const auth = await accessToken(keys);
   if (auth.ok === false) return { accepted: false, detail: auth.detail };
-  const res = await fetch(`${baseUrl(keys.environment)}/merchant/v1/payments/`, {
+  const res = await fetch(`${baseUrl(keys.environment)}/merchant/v1/payments/`, { signal: outsideCallSignal(),
     method: "POST",
     headers: headers(keys, auth.token),
     body: JSON.stringify({
@@ -112,7 +113,7 @@ export async function enquire(keys: AirtelKeys, transactionId: string): Promise<
   const pending: Enquiry = { outcome: "pending", code: null, airtelMoneyId: null, message: null };
   const auth = await accessToken(keys);
   if (auth.ok === false) return pending;
-  const res = await fetch(`${baseUrl(keys.environment)}/standard/v1/payments/${encodeURIComponent(transactionId)}`, {
+  const res = await fetch(`${baseUrl(keys.environment)}/standard/v1/payments/${encodeURIComponent(transactionId)}`, { signal: outsideCallSignal(),
     headers: headers(keys, auth.token),
   });
   const body = await readJson(res);

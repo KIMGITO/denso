@@ -3,6 +3,7 @@
 // internal alias email, so one email can have a different password at each company and no shop
 // learns about the others. Deploy with --no-verify-jwt (callers are signed-out shoppers).
 // deno-lint-ignore-file no-explicit-any
+import { outsideCallSignal } from "../shared/timeouts.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { handleCors, jsonResponse, errorResponse, enforceRateLimit, clientIp, corsHeaders } from "../shared/cors.ts";
 import { BodyTooLarge, readJson, tooLarge } from "../shared/guard.ts";
@@ -78,7 +79,7 @@ const deps: Deps = {
     const { data: b } = await admin.from("businesses").select("id").eq("website_slug", shop).is("deleted_at", null).maybeSingle();
     if (!b) return;
     const { data: main } = await admin.rpc("fn_company_main", { p_business_id: b.id });
-    const res = await fetch(`${URL_}/functions/v1/send-email`, {
+    const res = await fetch(`${URL_}/functions/v1/send-email`, { signal: outsideCallSignal(),
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}` },
       body: JSON.stringify({ to, type: kind, businessId: main ?? b.id, variables: { code, name } }),

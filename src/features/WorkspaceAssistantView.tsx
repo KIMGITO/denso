@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { networkService } from '../services/networkService';
 import { useAppStore } from '../stores/appStore';
 import { usePendingActionStore } from '../stores/pendingActionStore';
 import { useCustomerStore } from '../stores/customerStore';
@@ -292,7 +293,7 @@ export default function WorkspaceAssistantView() {
         ...prev,
         {
           role: 'assistant',
-          content: navigator.onLine
+          content: networkService.isOnline()
             ? `Sorry, I couldn't answer that just now. Please try again in a minute.`
             : `You're offline, so I can't answer right now. I'll be here when you're back online.`,
           timestamp: new Date().toISOString(),

@@ -1,6 +1,6 @@
 # ISMS Technical Documentation (TD)
 
-Version 1.15.0 · Written 2026-12-07 from the source code · For: developers and technical staff
+Version 1.15.1 · Updated 2026-12-08 from the source code · For: developers and technical staff
 
 > **Note:** The exact lists (every permission, every screen, every server function and every
 > scheduled job) are generated from the code into [generated/](generated/). This document explains
@@ -96,6 +96,14 @@ ISMS is one system with several front ends over one database.
   does not create a second sale.
 - Credit (debt) and money movements are not queued. They need the server.
 - A queued sale is not in the books until the server accepts it. The screen shows queued sales as waiting.
+- Online or offline comes from `networkService.ts` only. It asks our own Supabase health address
+  (5 s limit, one check at a time, an older answer never overwrites a newer one) and does not trust
+  `navigator.onLine`. Any successful request marks the app online. While offline it re-checks after
+  5 s, 10 s, then every 30 s.
+- Start-up reads the saved sign-in from the device. If the data cannot load (3 tries), a signed-in
+  person opens on the last saved view (`sessionSnapshot.ts`, removed at sign-out) and the app refreshes
+  when the connection returns. A network failure never signs anyone out. This is built but not yet
+  tried on a device.
 
 ### 3.5 Targets
 
@@ -243,7 +251,18 @@ signed-in person's own access, so an assistant cannot show more than the person 
 
 - Supabase Auth with email and password. Two-step sign-in (MFA) is available.
 - Email verification and password reset codes are generated and checked by `auth-otp` only. A code is
-  never returned to the client.
+  never returned to the client. One code per email and kind every 45 s is decided in one database
+  statement (`otp_issue_wait`, migration `20261231014`), so simultaneous requests send one email. A
+  repeat inside the wait gets the seconds left (`retryIn`), not a second email. If the email fails the
+  code is released (`otp_release`). Sending and checking have separate rate limits, and sending is
+  refused when the limiter is unavailable. When email is down, failed sends do not use up the limits:
+  the per-email (4 an hour) and daily (3,000) send limits only count emails that went out
+  (`rate_limit_peek` / `rate_limit_bump`, migration `20261231015`; the per-IP limit still counts every
+  request). After 3 failed sends within 60 s the function answers "Email is slow right now" at once
+  instead of waiting on the provider, and a successful send closes it. Codes are sent straight away,
+  never queued, so there is no backlog of old codes to send later. Other email goes through
+  `email_outbox`, where promotions go last and are capped per day. Calls to outside services have a 15 s limit
+  (`shared/timeouts.ts`).
 - Sign-out revokes the session on the server: a pre-request check refuses a signed-out token.
 - Shoppers sign in per company through `shop-auth`. Each (company, email) is its own login behind an
   internal alias address, so one email can have a different password at each company and no company

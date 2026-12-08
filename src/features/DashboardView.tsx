@@ -1,3 +1,4 @@
+import { networkService } from '../services/networkService';
 import { syncAlarms } from '../services/notifications/alarmSync';
 import React, { useState, useEffect } from 'react';
 import { useAppStore } from '../stores/appStore';
@@ -95,7 +96,7 @@ export default function DashboardView() {
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const { activeBusinessId } = useBusinessStore();
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
-  const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [isOnline, setIsOnline] = useState(networkService.isOnline());
   const [currentMonth, setCurrentMonth] = useState<Date>(new Date());
   const [editingScheduleId, setEditingScheduleId] = useState<string | null>(
     null,
@@ -152,12 +153,9 @@ export default function DashboardView() {
 
   // Online/offline detection
   useEffect(() => {
-    const updateStatus = () => setIsOnline(navigator.onLine);
-    window.addEventListener('online', updateStatus);
-    window.addEventListener('offline', updateStatus);
+    const stopWatching = networkService.subscribe(setIsOnline);
     return () => {
-      window.removeEventListener('online', updateStatus);
-      window.removeEventListener('offline', updateStatus);
+      stopWatching();
     };
   }, []);
 

@@ -22,6 +22,9 @@ import { useExtraModulesStore } from "./extraModulesStore";
 import { PermissionCode, ALL_PERMISSIONS } from "../utils/permissions";
 import { markBranchChosen, clearBranchChoice } from "../utils/branchChoice";
 import { toUuid } from "../utils/idUtils";
+import { networkService, offlineBlock, needsInternetMessage } from "../services/networkService";
+import { isNetworkError } from "../services/offline/salesOutbox";
+import { saveSessionSnapshot, loadSessionSnapshot, clearSessionSnapshot } from "./sessionSnapshot";
 import { formatToE164 } from "../utils/phoneUtils";
 import { fetchTeam, saveTeamMember as saveTeamMemberRpc, openWorkspace, leaveBusiness as leaveBusinessRpc, MISSING_FUNCTION, type TeamMemberChanges } from "../services/team";
 
@@ -85,7 +88,7 @@ interface AuthState {
   isHydrating: boolean;
   initializationError: string | null;
   performInitialization: () => Promise<void>;
-  sendPasswordResetOtp: (email: string) => Promise<{ success: boolean; error?: string }>;
+  sendPasswordResetOtp: (email: string) => Promise<{ success: boolean; error?: string; retryIn?: number; skipped?: boolean }>;
   verifyPasswordResetOtp: (email: string, code: string) => Promise<{ success: boolean; error?: string }>;
   updatePassword: (password: string, recovery?: { email: string; code: string }) => Promise<{ success: boolean; error?: string }>;
   updateEmailDuringVerification: (newEmail: string) => Promise<{ success: boolean; error?: string }>;
@@ -216,6 +219,9 @@ export const useAuthStore = create<AuthState>((set, get) => {
   let unsubPresence: (() => void) | null = null;
   // A refresh asked for while one is running runs again afterwards, so no change is missed.
   let hydrateAgain = false;
+  // The load running now: a second caller waits for it instead of returning before data arrives.
+  let hydrateRunning: Promise<void> | null = null;
+  let finishHydrate: (() => void) | null = null;
   let refreshTimer: ReturnType<typeof setTimeout> | null = null;
   let lastFocusRefresh = 0;
   // Sign-out: bumping the epoch makes any sign-in data still loading throw itself
@@ -240,6 +246,12 @@ export const useAuthStore = create<AuthState>((set, get) => {
       lastFocusRefresh = Date.now();
       get().refreshSession().catch(console.error);
     };
+    // Back online after an offline start (or a dropped connection): load fresh data.
+    let wasOffline = !networkService.isOnline();
+    networkService.subscribe((online) => {
+      if (online && wasOffline && get().currentUser) get().refreshSession().catch(console.error);
+      wasOffline = !online;
+    });
     document.addEventListener("visibilitychange", refreshOnReturn);
     window.addEventListener("focus", refreshOnReturn);
   }
@@ -285,55 +297,57 @@ export const useAuthStore = create<AuthState>((set, get) => {
     performInitialization: async () => {
       set({ isInitializing: true, initializationError: null });
       const supabase = getSupabase();
+      const LOAD_WAIT_MS = 20000;
+      const ATTEMPTS = 3;
+      const BACKOFF_MS = 1500;
 
-      // Create a promise that rejects after 10 seconds
-      const timeoutPromise = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("The connection timed out. Check your internet and try again.")), 10000)
-      );
-
+      // The saved sign-in is read from the device (no network), so no internet is never
+      // mistaken for "signed out".
+      let user = null;
       try {
-        await Promise.race([
-          (async () => {
-            let user = null;
-            try {
-              const { data } = await supabase.auth.getUser();
-              user = data?.user;
-            } catch (e) {
-              console.warn("Failed to get authenticated user during init:", e);
-            }
-
-            if (user) {
-              await get().hydrateAuthSessionData(user);
-            } else {
-              localStorage.removeItem("kkm_current_user_id_v2");
-              const { data: ownerData, error: ownerErr } = await supabase.rpc("check_owner_exists");
-              if (ownerErr) throw ownerErr;
-              set({ ownerExists: !!ownerData });
-            }
-          })(),
-          timeoutPromise
-        ]);
-        set({ isInitializing: false, initializationError: null });
-        sessionStorage.removeItem("kkm_init_retry_count");
-      } catch (err: any) {
-        console.error("Failed to initialize authentication:", err);
-        
-        const retryCountStr = sessionStorage.getItem("kkm_init_retry_count");
-        const retryCount = retryCountStr ? parseInt(retryCountStr, 10) : 0;
-        
-        if (retryCount < 4) {
-          sessionStorage.setItem("kkm_init_retry_count", String(retryCount + 1));
-          console.warn(`Init failed. Automatically reloading browser (attempt ${retryCount + 1}/4)...`);
-          window.location.reload();
-          return;
-        }
-
-        sessionStorage.removeItem("kkm_init_retry_count");
-        set({
-          isInitializing: false,
-          initializationError: toUserMessage(err, "Failed to initialize application connection.")
-        });
+        const { data } = await supabase.auth.getSession();
+        user = data.session?.user ?? null;
+      } catch (e) {
+        console.warn("Could not read the saved session during init:", e);
       }
+
+      let lastError: unknown = null;
+      for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
+        try {
+          if (user) {
+            await withTimeout(get().hydrateAuthSessionData(user), LOAD_WAIT_MS);
+            if (get().currentUser) {
+              set({ isInitializing: false, initializationError: null });
+              return;
+            }
+            // Loaded nothing: no internet (use the saved view below) or a refusal.
+            if (!networkService.isOnline()) break;
+            throw new Error("The connection timed out. Check your internet and try again.");
+          }
+          localStorage.removeItem("kkm_current_user_id_v2");
+          const ownerCall = supabase.rpc("check_owner_exists");
+          const result = await withTimeout(Promise.resolve(ownerCall), LOAD_WAIT_MS);
+          if (!result) throw new Error("The connection timed out. Check your internet and try again.");
+          if (result.error) throw result.error;
+          set({ ownerExists: !!result.data, isInitializing: false, initializationError: null });
+          return;
+        } catch (err) {
+          lastError = err;
+          console.warn(`Start-up attempt ${attempt}/${ATTEMPTS} failed:`, err);
+          if (attempt < ATTEMPTS) await new Promise((r) => setTimeout(r, BACKOFF_MS * attempt));
+        }
+      }
+
+      // Still no data: a signed-in person opens on the last saved view, marked offline.
+      const saved = user ? loadSessionSnapshot(user.id) : null;
+      if (saved) {
+        set({ ...(saved.state as Partial<AuthState>), isInitializing: false, initializationError: null });
+        return;
+      }
+      set({
+        isInitializing: false,
+        initializationError: toUserMessage(lastError, "Failed to initialize application connection."),
+      });
     },
 
     // Initialize Auth state change listener
@@ -343,10 +357,13 @@ export const useAuthStore = create<AuthState>((set, get) => {
       // Load initial session
       get().performInitialization();
 
-      const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
         if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
+          // Loaded after the callback returns: waiting on the database inside it can
+          // deadlock supabase-js's own token refresh.
           if (session?.user) {
-            await get().hydrateAuthSessionData(session.user);
+            const authUser = session.user;
+            setTimeout(() => void get().hydrateAuthSessionData(authUser), 0);
           }
         } else if (event === "SIGNED_OUT") {
           // Ended outside a logout click (other tab, refresh refused): full cleanup.
@@ -367,8 +384,10 @@ export const useAuthStore = create<AuthState>((set, get) => {
             activeShift: null,
             shifts: []
           });
-          await get().checkOwnerExists();
-          set({ isInitializing: false });
+          setTimeout(async () => {
+            await get().checkOwnerExists();
+            set({ isInitializing: false });
+          }, 0);
         }
       });
 
@@ -401,6 +420,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       const epoch = authEpoch;
       if (get().isHydrating) {
         if (force) hydrateAgain = true;
+        await hydrateRunning;
         return;
       }
       
@@ -409,6 +429,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         return;
       }
 
+      hydrateRunning = new Promise<void>((resolve) => { finishHydrate = resolve; });
       set({ isHydrating: true });
       try {
         const supabase = getSupabase();
@@ -656,10 +677,23 @@ export const useAuthStore = create<AuthState>((set, get) => {
         //   Offline = last_seen_at older than 10 minutes or NULL
         if (unsubPresence) unsubPresence();
         unsubPresence = startPresenceHeartbeat(activeBizId, mappedUser.id);
+
+        // Keep this view on the device so the app can open without internet next time.
+        const now = get();
+        saveSessionSnapshot(authUser.id, {
+          currentUser: now.currentUser, currentBusinessId: now.currentBusinessId, memberships: now.memberships,
+          users: now.users, employees: now.employees, canCreateBusiness: now.canCreateBusiness,
+          dbPermissions: now.dbPermissions, myPermissions: now.myPermissions,
+        });
       } catch (err) {
         console.error("Failed to hydrate auth session:", err);
         // A background refresh keeps what's on screen; only sign-in clears it.
         if (quiet) return;
+        // No connection is not "signed out": keep the session and let start-up use the saved view.
+        if (isNetworkError(err) || !networkService.isOnline()) {
+          set({ initializationError: null });
+          return;
+        }
         // Explicitly clear auth states and sign out if database validation fails
         set({
           currentUser: null,
@@ -676,6 +710,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
         await supabase.auth.signOut().catch(console.error);
       } finally {
         set({ isHydrating: false });
+        finishHydrate?.();
+        hydrateRunning = null;
         if (hydrateAgain && !signOutInFlight) {
           hydrateAgain = false;
           get().refreshSession().catch(console.error);
@@ -717,6 +753,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
       // Explicitly clear local variables and persistent storage caches
       clearBranchChoice();
+      clearSessionSnapshot();
       localStorage.removeItem("kkm_current_user_id_v2");
       localStorage.removeItem("kkm_current_business_id_v2");
       localStorage.removeItem("kkm_businesses_v1");
@@ -866,6 +903,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
     // Owner Account Creation
     signUpOwner: async (name, email, phone, password) => {
       if (!password) return { success: false, error: "Enter a password." };
+      const offline = offlineBlock("create an account");
+      if (offline) return { success: false, error: offline };
       try {
         const supabase = getSupabase();
 
@@ -965,6 +1004,9 @@ export const useAuthStore = create<AuthState>((set, get) => {
     // Secure Login Online
     loginOnline: async (emailOrPhone, password) => {
       if (!password) return { success: false, error: "Enter your password." };
+      // Offline is not "wrong password": say what is really wrong, without trying.
+      const offline = offlineBlock("sign in");
+      if (offline) return { success: false, error: offline };
       try {
         const supabase = getSupabase();
         await settleSignOut();
@@ -974,6 +1016,9 @@ export const useAuthStore = create<AuthState>((set, get) => {
         });
 
         if (error) {
+          if (isNetworkError(error) || error.name === "AuthRetryableFetchError") {
+            return { success: false, error: needsInternetMessage("sign in") };
+          }
           const isUnconfirmed = error.message.toLowerCase().includes("email not confirmed") || 
                               error.message.toLowerCase().includes("email confirmation");
           return { 
@@ -1001,6 +1046,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
         return { success: true };
       } catch (err: any) {
+        if (isNetworkError(err)) return { success: false, error: needsInternetMessage("sign in") };
         const isUnconfirmed = err.message?.toLowerCase().includes("email not confirmed") || 
                             err.message?.toLowerCase().includes("email confirmation");
         return { 

@@ -225,6 +225,7 @@ export async function enforceRateLimit(
   key: string,
   limit: number,
   windowSeconds: number,
+  failClosed = false,
 ): Promise<Response | null> {
   try {
     const admin = createClient(
@@ -243,6 +244,48 @@ export async function enforceRateLimit(
     }
   } catch (err) {
     console.error("[rate-limit] Check failed:", err);
+    // Anything that sends email or text must not run unchecked when the limiter is down.
+    if (failClosed) return errorResponse("Please try again in a moment.", 503, "RATE_LIMIT_UNAVAILABLE");
   }
   return null;
+}
+
+function limiterClient() {
+  return createClient(
+    Deno.env.get("SUPABASE_URL") ?? "",
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+}
+
+/** Is there room under this limit? Does not count the request (use bumpRateLimit when it succeeds). */
+export async function peekRateLimit(key: string, limit: number, windowSeconds: number, failClosed = false): Promise<Response | null> {
+  try {
+    const { data, error } = await limiterClient().rpc("rate_limit_peek", {
+      p_key: key, p_limit: limit, p_window_seconds: windowSeconds,
+    });
+    if (error) throw error;
+    if (data === false) return errorResponse("Too many requests. Please wait a moment and try again.", 429, "RATE_LIMITED");
+  } catch (err) {
+    console.error("[rate-limit] Peek failed:", err);
+    if (failClosed) return errorResponse("Please try again in a moment.", 503, "RATE_LIMIT_UNAVAILABLE");
+  }
+  return null;
+}
+
+/** Counts one event. Never throws: a counting problem must not undo a sent email. */
+export async function bumpRateLimit(key: string, windowSeconds: number): Promise<void> {
+  try {
+    await limiterClient().rpc("rate_limit_bump", { p_key: key, p_window_seconds: windowSeconds });
+  } catch (err) {
+    console.error("[rate-limit] Bump failed:", err);
+  }
+}
+
+export async function clearRateLimit(key: string): Promise<void> {
+  try {
+    await limiterClient().rpc("rate_limit_clear", { p_key: key });
+  } catch (err) {
+    console.error("[rate-limit] Clear failed:", err);
+  }
 }

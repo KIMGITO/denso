@@ -102,7 +102,11 @@ export function VerifyResetCodeScreen({ auth }: { readonly auth: AuthFlow }): Re
               setAuthError('');
               const res = await sendPasswordResetOtp(forgotEmail);
               if (res.success) {
-                setResetCountdown(RESEND_WAIT_SECONDS);
+                setResetCountdown(res.retryIn ?? RESEND_WAIT_SECONDS);
+                if (res.skipped) {
+                  setAuthSuccess('A code was sent a moment ago. Use that one, or wait for the timer.');
+                  return;
+                }
                 setResetOtpCode('');
                 setAuthSuccess(`New code sent to ${forgotEmail}.`);
               } else {

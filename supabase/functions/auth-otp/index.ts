@@ -4,11 +4,25 @@
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { handleCors, jsonResponse, errorResponse, enforceRateLimit, clientIp, corsHeaders } from "../shared/cors.ts";
+import {
+  bumpRateLimit, clearRateLimit, clientIp, corsHeaders, enforceRateLimit, errorResponse, handleCors, jsonResponse, peekRateLimit,
+} from "../shared/cors.ts";
 import { BodyTooLarge, readJson, tooLarge } from "../shared/guard.ts";
 
 const OTP_TYPES = ["signup", "password_reset"];
 const MIN_PASSWORD_LENGTH = 8;
+const COOLDOWN_SECONDS = 45;
+const SEND_TIMEOUT_MS = 15000;
+// Limits count emails that really went out, so an email outage can't use them up.
+const SEND_PER_EMAIL = 4;
+const HOUR_S = 3600;
+const SEND_PER_DAY = 3000;
+const DAY_S = 86400;
+// After this many failed sends within BREAKER_WINDOW_S, stop calling the provider for the rest of it.
+const BREAKER_FAILS = 3;
+const BREAKER_WINDOW_S = 60;
+const BREAKER_KEY = "otp:mail:fail";
+const MAIL_SLOW = "Email is slow right now. Please wait a minute, then ask for a new code.";
 const INVALID_CODE = "Invalid or expired code. Please check it or request a new one.";
 
 function generateOtp(): string {
@@ -29,6 +43,7 @@ async function dispatchEmail(to: string, type: string, variables: Record<string,
       Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
     },
     body: JSON.stringify({ to, type, variables, user: true }),
+    signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`send-email responded with ${res.status}`);
 }
@@ -55,9 +70,14 @@ Deno.serve(async (req) => {
 
     // Per-code guess limits live in otp_check. This stops one source probing many accounts.
     const ip = clientIp(req);
-    const limited =
-      (await enforceRateLimit(`otp:ip:${ip}`, 30, 600)) ||
-      (await enforceRateLimit(`otp:email:${email}`, 15, 3600));
+    // Asking for codes and checking codes are limited apart, so guessing at someone's address
+    // can't lock them out of asking for a code, and sending fails closed if the limiter is down.
+    const limited = action === "send"
+      ? (await enforceRateLimit(`otp:send:ip:${ip}`, 20, 600, true)) ||
+        (await peekRateLimit(`otp:send:email:${email}`, SEND_PER_EMAIL, HOUR_S, true)) ||
+        (await peekRateLimit(`otp:send:all`, SEND_PER_DAY, DAY_S, true))
+      : (await enforceRateLimit(`otp:check:ip:${ip}`, 40, 600)) ||
+        (await enforceRateLimit(`otp:check:email:${email}`, 60, 3600));
     if (limited) return limited;
 
     const supabase = createClient(
@@ -82,10 +102,19 @@ Deno.serve(async (req) => {
     if (action === "send") {
       if (!OTP_TYPES.includes(type)) return errorResponse("Invalid request.", 400);
 
+      // The provider has failed several times in a row: answer at once instead of waiting 15 s
+      // on each tap. Same reply for every address, so nothing about accounts is given away.
+      if ((await peekRateLimit(BREAKER_KEY, BREAKER_FAILS, BREAKER_WINDOW_S)) !== null) {
+        return jsonResponse({ success: false, error: MAIL_SLOW, retryIn: BREAKER_WINDOW_S });
+      }
+
+      // Same shape for every address, so nothing says whether an account exists.
+      const accepted = { success: true, retryIn: COOLDOWN_SECONDS };
+
       const { data: found, error: lookupErr } = await supabase.rpc("otp_lookup_user", { p_email: email });
       if (lookupErr) throw lookupErr;
       const account = Array.isArray(found) ? found[0] : found;
-      if (!account) return jsonResponse({ success: true });
+      if (!account) return jsonResponse(accepted);
 
       // An inbox already proven needs no sign-up code (a second "Create account" with the
       // same email must not mail its owner). Same reply, so nothing is given away.
@@ -96,24 +125,38 @@ Deno.serve(async (req) => {
           .eq("auth_user_id", account.auth_user_id)
           .maybeSingle();
         if (String(profile?.verified_email || "").trim().toLowerCase() === email) {
-          return jsonResponse({ success: true });
+          return jsonResponse(accepted);
         }
       }
 
+      // One step in the database decides: only one of any simultaneous requests gets to send.
       const otp = generateOtp();
-      const { data: issued, error: issueErr } = await supabase.rpc("otp_issue", {
+      const { data: wait, error: issueErr } = await supabase.rpc("otp_issue_wait", {
         p_email: email,
         p_type: type,
         p_code: otp,
       });
       if (issueErr) throw issueErr;
-      if (!issued) return jsonResponse({ success: true });
+      if (typeof wait !== "number") throw new Error("otp_issue_wait gave an unexpected answer");
+      // A code went out less than a minute ago: it is still good, so no second email.
+      if (wait > 0) return jsonResponse({ success: true, retryIn: wait });
 
-      await dispatchEmail(email, type === "signup" ? "verification_code" : "password_reset", {
-        code: otp,
-        name: String(body.name || "").trim() || account.user_name || "User",
-      });
-      return jsonResponse({ success: true });
+      try {
+        await dispatchEmail(email, type === "signup" ? "verification_code" : "password_reset", {
+          code: otp,
+          name: String(body.name || "").trim() || account.user_name || "User",
+        });
+      } catch (mailErr) {
+        // Not sent: free the slot so trying again works now instead of after the wait.
+        console.error("[auth-otp] email not sent:", (mailErr as Error).message);
+        await bumpRateLimit(BREAKER_KEY, BREAKER_WINDOW_S);
+        await supabase.rpc("otp_release", { p_email: email, p_type: type, p_code: otp });
+        return jsonResponse({ success: false, error: "We could not send the email. Please try again in a minute." });
+      }
+      await clearRateLimit(BREAKER_KEY);
+      await bumpRateLimit(`otp:send:email:${email}`, HOUR_S);
+      await bumpRateLimit(`otp:send:all`, DAY_S);
+      return jsonResponse(accepted);
     }
 
     // ── VERIFY SIGNUP ────────────────────────────────────────────────────

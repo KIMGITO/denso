@@ -1,30 +1,66 @@
 import { getSupabase } from "./supabaseClient";
+import { needsInternetMessage, offlineBlock } from "./networkService";
+import { isNetworkError } from "./offline/salesOutbox";
 import { AppError, toUserMessage } from "../utils/userError";
 
-type OtpResult = { success: boolean; error?: string };
+/** `retryIn`: seconds before another code can be asked for. `skipped`: nothing was sent, a recent code is still good. */
+type OtpResult = { success: boolean; error?: string; retryIn?: number; skipped?: boolean };
+
+const MS_PER_SECOND = 1000;
+/** Requests running now, by email + kind: a second tap gets the same answer, not a second email. */
+const inFlight = new Map<string, Promise<OtpResult>>();
+/** When another code may be asked for, by email + kind (kept for the session, so leaving a screen does not reset it). */
+const sendAllowedAt = new Map<string, number>();
 
 /** Client for the auth-otp edge function. Codes are created and checked only on the server. */
 export class AuthOtpService {
   private static async call(body: Record<string, unknown>, fallback: string): Promise<OtpResult> {
+    const offline = offlineBlock(body.action === "send" ? "get a code" : "check the code");
+    if (offline) return { success: false, error: offline };
     try {
       const { data, error } = await getSupabase().functions.invoke("auth-otp", { body });
       if (error) {
         const serverMessage = await (error as any).context?.json?.().then((d: any) => d?.error).catch(() => null);
         throw serverMessage ? new AppError(serverMessage) : error;
       }
-      return data?.success ? { success: true } : { success: false, error: data?.error || fallback };
+      if (data !== null && typeof data === "object" && typeof data.success !== "boolean") {
+        return { success: false, error: fallback };
+      }
+      return data?.success
+        ? { success: true, retryIn: typeof data.retryIn === "number" ? data.retryIn : undefined }
+        : { success: false, error: data?.error || fallback };
     } catch (err) {
       console.error(`[AuthOtpService] ${body.action} failed:`, err);
+      if (isNetworkError(err)) return { success: false, error: needsInternetMessage("do that") };
       return { success: false, error: toUserMessage(err, fallback) };
     }
   }
 
+  /** Asks for a code at most once at a time, and not again while the last one is still good. */
+  private static async send(type: "signup" | "password_reset", email: string, name?: string): Promise<OtpResult> {
+    const key = `${type}:${email.trim().toLowerCase()}`;
+    const running = inFlight.get(key);
+    if (running) return running;
+    const waitMs = (sendAllowedAt.get(key) ?? 0) - Date.now();
+    if (waitMs > 0) return { success: true, skipped: true, retryIn: Math.ceil(waitMs / MS_PER_SECOND) };
+
+    const request = this.call({ action: "send", type, email, name }, "Could not send the code. Try again.");
+    inFlight.set(key, request);
+    try {
+      const result = await request;
+      if (result.success && result.retryIn) sendAllowedAt.set(key, Date.now() + result.retryIn * MS_PER_SECOND);
+      return result;
+    } finally {
+      inFlight.delete(key);
+    }
+  }
+
   static sendSignupCode(email: string, name?: string) {
-    return this.call({ action: "send", type: "signup", email, name }, "Could not send the code. Try again.");
+    return this.send("signup", email, name);
   }
 
   static sendPasswordResetCode(email: string) {
-    return this.call({ action: "send", type: "password_reset", email }, "Could not send the code. Try again.");
+    return this.send("password_reset", email);
   }
 
   static verifySignupCode(email: string, code: string) {

@@ -3,6 +3,7 @@
 // report (problem_reports, 20261224001) and sends it to the developer's Telegram; if the alert
 // fails the report stays saved as "not sent" and can be sent again from the reports list. Personal details are scrubbed here
 // first, the same way crash reports are.
+import { networkService } from "./networkService";
 import { Capacitor } from '@capacitor/core';
 import { getSupabase } from './supabaseClient';
 import { scrubPersonalData } from './crashReporter';
@@ -57,7 +58,7 @@ export async function sendProblemReport(report: ProblemReport): Promise<SentRepo
   if (error) {
     throw new Error(
       (await serverMessage(error))
-        || (navigator.onLine ? "The report couldn't be sent. Please try again in a minute." : "You're offline. Connect and try again."),
+        || (networkService.isOnline() ? "The report couldn't be sent. Please try again in a minute." : "You're offline. Connect and try again."),
     );
   }
   if (!data?.success || !data?.reference) {
