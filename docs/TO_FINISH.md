@@ -6,6 +6,14 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Link preview picture 8-bit, no "kaykays" shop default (2026-12-08)
+
+`website/public/og-image.png` (the denso.co.ke link preview) and the brand kit social cards are now 8-bit PNGs (were 16-bit, which some apps such as WhatsApp drop); `scripts/denso-icon/generate.py` writes them with `-depth 8`. The website no longer falls back to the old `kaykays` shop when `VITE_WEBSITE_SLUG` is unset (`website/src/api.ts`, `website/scripts/prerender.ts`, both workflows); the prerender skips shop pages when no shop is named. Browser storage keys still start with `kaykays-` (renaming them would empty carts and sign customers out). `tsc` clean. Uncommitted, not on test or live.
+
+1. [ ] Commit, then ship to test (`npm run ship`). The website deploy step should be green and no longer show `VITE_WEBSITE_SLUG: kaykays`.
+2. [ ] Promote to live (`npm run promote`). `https://denso.co.ke/og-image.png` should still show the DS logo.
+3. [ ] **You:** share `https://denso.co.ke/?v=3` in WhatsApp; the preview should show the logo, title and description. For Facebook, press "Scrape Again" on developers.facebook.com/tools/debug.
+
 ## First name and last name for every person (2026-12-08)
 
 Migration `20261231018_first_last_names.sql`: `users`, `customers`, `customer_accounts`, `employees`, `invitations` and `suppliers` (contact person) get `first_name` (required) + `last_name` (optional); old names split (first word / rest; non-individual customers keep the whole name); `name` kept as "First Last" by `trg_aa_person_names`; name functions take `p_first_name`/`p_last_name`; sign-up reads Google given/family names; `get_team` and `supplier_access_list` return the parts. Two boxes (`PersonNameFields`) on owner sign-up, My Profile, Workers edit/invite, supplier contacts, Console profile, customer add/edit/merge, website sign-up, "One last step", account page; shop-auth and USSD store the parts. Tests: `supabase/tests/names/first_last_names_test.sh` (21 pass), plans 108, email 55, memberships 94, auth codes 31, support 45, website sign-up 14, platform admins (message updated), `npm test` 186, `tsc` and website lint clean, website build and shop-auth/email function tests pass. Docs: getting started, user guide, admin guide, technical doc, public user guide; PDFs rebuilt. Not tried in a browser.

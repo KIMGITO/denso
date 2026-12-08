@@ -566,7 +566,7 @@ jobs:
     env:
       # Empty on test, so the test website asks search engines not to index it.
       VITE_SITE_URL: ${{ github.ref_name != 'test' && secrets.VITE_SITE_URL || '' }}
-      VITE_WEBSITE_SLUG: ${{ secrets.VITE_WEBSITE_SLUG || 'kaykays' }}
+      VITE_WEBSITE_SLUG: ${{ secrets.VITE_WEBSITE_SLUG }}
       # Same version as the app release (shown in the website footer).
       APP_VERSION: ${{ needs.version.outputs.version }}
     steps:
@@ -910,7 +910,7 @@ jobs:
       APP_VERSION: ${{ needs.version.outputs.version }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      VITE_WEBSITE_SLUG: ${{ secrets.VITE_WEBSITE_SLUG || 'kaykays' }}
+      VITE_WEBSITE_SLUG: ${{ secrets.VITE_WEBSITE_SLUG }}
       VITE_SITE_URL: ""
       # Google One Tap on the test website (same Web client as live; test origins added to it).
       VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}

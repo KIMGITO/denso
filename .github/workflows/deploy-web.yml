@@ -50,7 +50,7 @@ env:
   VITE_AUTH_PROVIDERS: ${{ vars.VITE_AUTH_PROVIDERS }}
   VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
   VITE_SITE_URL: ${{ secrets.VITE_SITE_URL }}
-  VITE_WEBSITE_SLUG: ${{ secrets.VITE_WEBSITE_SLUG || 'kaykays' }}
+  VITE_WEBSITE_SLUG: ${{ secrets.VITE_WEBSITE_SLUG }}
   APP_URL: ${{ vars.APP_URL }}
   # Only if the preview URLs are behind Cloudflare Access.
   CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
