@@ -12,6 +12,7 @@
 //                      Payments > Reconcile, not only on this phone. The cashier can fix its
 //                      payment code, or drop it with a reason (logged on the server).
 
+import { networkService } from "../networkService";
 import type { Transaction } from "../../types";
 import { SupabaseService } from "../supabaseService";
 
@@ -64,7 +65,7 @@ function write(queue: QueuedSale[]): void {
 /** True when an error means "couldn't reach the server", as opposed to the server refusing. */
 export function isNetworkError(err: any): boolean {
   // Only an explicit "offline": some environments leave onLine undefined
-  if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
+  if (!networkService.isOnline()) return true;
   const text = `${err?.message || ""} ${err?.name || ""}`.toLowerCase();
   return /failed to fetch|network|load failed|timeout|timed out|fetch error|offline/.test(text);
 }

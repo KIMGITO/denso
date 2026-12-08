@@ -1,4 +1,5 @@
 // src/services/upload/usecases/ProcessUploadUseCase.ts
+import { networkService } from "../../networkService";
 import { UploadItem, UploadOptions } from "../domain/entities";
 import { UploadClient, OfflineQueue } from "../domain/ports";
 
@@ -44,7 +45,7 @@ export class ProcessUploadUseCase {
       }
 
       // 2. Check offline state
-      const isOnline = typeof navigator !== "undefined" ? navigator.onLine : true;
+      const isOnline = networkService.isOnline();
       if (!isOnline) {
         console.warn("Device is offline. Stashing upload item in offline queue.");
         item.status = "queued_offline";

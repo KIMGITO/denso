@@ -6,6 +6,26 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Start-up, online detection and code requests (2026-12-08)
+
+Online check now asks our own server (`networkService.ts`); start-up keeps a signed-in person in and can open offline from a saved view (`sessionSnapshot.ts`); sign-up and reset codes are one per 45 s decided in one DB step (`20261231014`), with honest "wait N s" replies; every outside call has a 15 s limit. `tsc`, `npm test`, `deno check` and the new `supabase/tests/otp/otp_atomic_test.sh` (10 pass on the test DB) pass. Not committed, not on test or live, not tried on a device.
+
+1. Apply the database change to the test project, then run `C=supabase_db_isms-seedtest bash supabase/tests/otp/otp_atomic_test.sh`. It should end "10 passed, 0 failed".
+2. Deploy the functions: `npx supabase functions deploy auth-otp shop-auth card-payments airtel-payments canva-connect --no-verify-jwt` (the app must ship with them: old apps still work, they just show "New code sent" on a skipped repeat).
+3. Push the migration: `npx supabase db push`, then `bash scripts/check-live-grants.sh`.
+4. **You:** on a phone or the desktop app, sign in, switch off the internet, close and reopen the app. It should open on your last data with sales going to the queue; switch the internet on and it should refresh within about 30 s.
+5. **You:** on the sign-in screen tap "Send a new code" twice quickly. One email should arrive and the second tap should say a code was sent a moment ago.
+6. **You:** check in Supabase Auth settings whether "Confirm email" is on. If it is, sign-up also sends a Supabase email next to ours.
+
+## Email outage: failed code sends no longer use the limits (2026-12-08)
+
+Per-email (4 an hour) and daily (3,000) code limits count only emails that went out (`20261231015`); after 3 failed sends in 60 s `auth-otp` answers "Email is slow right now" at once. Codes are never queued, so no backlog of old codes. `shop-auth` still counts every request (not changed). `deno check` passes and `otp_atomic_test.sh` gives 19 passed on the test DB. Not committed, not on test or live.
+
+1. Apply `20261231015` to the test project, then run `C=supabase_db_isms-seedtest bash supabase/tests/otp/otp_atomic_test.sh`. It should end "19 passed, 0 failed".
+2. Deploy: `npx supabase functions deploy auth-otp --no-verify-jwt` (it needs the migration first).
+3. Push to live: `npx supabase db push`, then `bash scripts/check-live-grants.sh`.
+4. On test, set a wrong `RESEND_API_KEY`, ask for a code three times. The first three say "We could not send the email"; the fourth should say "Email is slow right now" at once. Restore the key; within a minute a code should send.
+
 ## Checkout before business set-up; one checkout for upgrades (2026-12-07)
 
 Design: `docs/superpowers/specs/2026-12-07-checkout-before-setup-design.md`. Migration `20261231013`, `platform-pay` (wallet + cancel), `src/components/checkout/`, plan pages, Pay us sheet, console problems list, 3 new emails. DB tests: checkout 63, platform payments 59, signup 69, plans 108 pass. `tsc`, `npm test` and email render tests pass. Not committed, not on test or live, not tried in a browser.
@@ -23,8 +43,8 @@ Design: `docs/superpowers/specs/2026-12-07-checkout-before-setup-design.md`. Mig
 
 Home, plans, shops and legal pages (`website/worker/`, `website/src/legalPages.ts`) have no cards or boxes now. There is one amber band with a till receipt, the font is Schibsted Grotesk, and features are listed as a shop's day. A feature that needs a bigger plan names that plan, read from the plan data (`planWith`). Fixed: the page said every shop gets a website, but `fn_website_shop` only opens one on plans with `online_store`. The add-ons heading said "for Pro" although `20261231011` allows add-ons on every plan. Tests and both type checks pass. Not yet committed or deployed.
 
-1. [ ] Deploy to test: `npm run website:deploy:test`. Open the test platform address, `/plans` and `/shops` on a phone and a computer, in light and dark mode. Nothing should have a box around it, and no text should run off the screen.
-2. [ ] Deploy live: `npm run website:deploy`. `https://denso.co.ke/` should open on the amber band with the receipt, and the button should read "Try it free for 14 days" (or "Choose a plan" when the trial is off).
+1. [x] 2026-12-07 Deployed to test with Denso Test 1.18.0-202. Open the test platform address, `/plans` and `/shops` on a phone and a computer, in light and dark mode. Nothing should have a box around it, and no text should run off the screen.
+2. [x] 2026-12-07 Live with Denso 1.18.0 (`npm run promote`); `https://denso.co.ke/` serves the new page. It should open on the amber band with the receipt, and the button should read "Try it free for 14 days" (or "Choose a plan" when the trial is off).
 
 ## Animated logo on every loading state (2026-12-07)
 
@@ -37,7 +57,7 @@ Every loading state in the app now uses `src/components/shared/Loader.tsx`: the 
 
 The platform pages (`website/worker/platformLayout.ts`) now carry `og:image` (`website/public/og-image.png`, 1200x630 from `assets/brand/png/social/`), a `rel="icon"` favicon and an Organization logo at `/favicon.png`. Before this, the worker answered 404 for every file on the platform address (`website/worker/index.ts`), so even the header logo did not load there.
 
-1. [ ] Deploy the website: `npm run website:deploy`. Then open `https://denso.co.ke/og-image.png` and `https://denso.co.ke/favicon.png`; both should show the DS logo.
+1. [x] 2026-12-07 Live with Denso 1.18.0; both return 200 image/png. Then open `https://denso.co.ke/og-image.png` and `https://denso.co.ke/favicon.png`; both should show the DS logo.
 2. [ ] Check the preview: paste `https://denso.co.ke` into https://www.opengraph.xyz. It should show the DS logo card.
 3. **You:** in Facebook's Sharing Debugger (https://developers.facebook.com/tools/debug/) enter `https://denso.co.ke` and press **Scrape Again**, so WhatsApp and Facebook drop the old picture-less preview. A new WhatsApp chat message with the link should show the picture.
 4. **You:** in Google Search Console, URL Inspection on `https://denso.co.ke/`, then **Request indexing**. The DS logo replaces the grey globe next to the result once Google re-crawls (days to a few weeks; Google decides).

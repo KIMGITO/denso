@@ -5,6 +5,7 @@
 
 // deno-lint-ignore-file no-explicit-any
 
+import { outsideCallSignal } from "../shared/timeouts.ts";
 export const PAYSTACK_API = "https://api.paystack.co";
 export const MAX_CARD_AMOUNT = 1_000_000;
 
@@ -71,7 +72,7 @@ export interface PaystackResult {
 
 /** One Paystack API call. Never throws for an HTTP error; the caller reads ok/message. */
 export async function paystack(secretKey: string, method: "GET" | "POST", path: string, body?: unknown): Promise<PaystackResult> {
-  const res = await fetch(`${PAYSTACK_API}${path}`, {
+  const res = await fetch(`${PAYSTACK_API}${path}`, { signal: outsideCallSignal(),
     method,
     headers: { Authorization: `Bearer ${secretKey}`, "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),

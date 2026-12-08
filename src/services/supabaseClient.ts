@@ -12,8 +12,12 @@ export function onSessionRevoked(handler: (() => void) | null): void {
   sessionRevokedHandler = handler;
 }
 
+const SERVER_ERROR_FROM = 500;
+
 const watchedFetch: typeof fetch = async (input, init) => {
   const res = await fetch(input, init);
+  // Any answer from the server proves the connection works (the network check listens).
+  if (res.status < SERVER_ERROR_FROM && typeof window !== "undefined") window.dispatchEvent(new Event("network-action-ok"));
   if (res.status === 401 && sessionRevokedHandler) {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     if (url.includes("/rest/v1/")) {

@@ -1,5 +1,6 @@
 // Helpers for per-company shopper logins (Part C). Pure and testable; shop-auth wires them up.
 
+import { outsideCallSignal } from "./timeouts.ts";
 export const PASSWORD_MIN = 8;
 
 export const normaliseEmail = (s: string): string => String(s ?? "").trim().toLowerCase();
@@ -33,7 +34,7 @@ export async function sha256Hex(s: string): Promise<string> {
 let cachedKeys: { at: number; keys: GoogleKey[] } | null = null;
 export async function googleKeys(): Promise<GoogleKey[]> {
   if (cachedKeys && Date.now() - cachedKeys.at < 3_600_000) return cachedKeys.keys;
-  const res = await fetch("https://www.googleapis.com/oauth2/v3/certs");
+  const res = await fetch("https://www.googleapis.com/oauth2/v3/certs", { signal: outsideCallSignal() });
   const keys = ((await res.json()).keys ?? []) as GoogleKey[];
   cachedKeys = { at: Date.now(), keys };
   return keys;

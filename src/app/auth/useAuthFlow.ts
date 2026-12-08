@@ -202,7 +202,11 @@ export function useAuthFlow() {
       setAuthError(res.error || 'Could not send a new code. Try again.');
       return;
     }
-    setVerifyCountdown(RESEND_WAIT_SECONDS);
+    setVerifyCountdown(res.retryIn ?? RESEND_WAIT_SECONDS);
+    if (res.skipped) {
+      setAuthSuccess('A code was sent a moment ago. Use that one, or wait for the timer.');
+      return;
+    }
     setVerifyCode('');
     setAuthSuccess(`New code sent to ${verifyEmail}.`);
   };
