@@ -18,6 +18,8 @@ export interface PublicPlan {
   ai_daily_cap: number;
   addons_allowed: boolean;
   show_powered_by: boolean;
+  /** The plan the pages mark "Suggested" (20261231017); missing in data cached before it. */
+  suggested?: boolean;
   modules: string[];
 }
 
@@ -35,6 +37,9 @@ export interface PublicPlans {
   app_url: string | null;
   trial_enabled: boolean;
   trial_days: number;
+  /** Days a late company keeps working, then days it stays read-only (20261231017). */
+  grace_days?: number;
+  read_only_days?: number;
   vat_percent: number;
   terms_url: string | null;
   contact_text: string | null;
@@ -104,11 +109,25 @@ export function platformKeyFile(site: PlatformSite | null, pathname: string): st
 export const trialLabel = (plans: PublicPlans | null): string =>
   plans?.trial_enabled && trialHref(plans) !== '/plans' ? `Try it free for ${plans.trial_days} days` : 'Choose a plan';
 
+/** Subscription plans, cheapest first (a plan without a monthly price goes last). */
+export function subsByPrice(plans: PublicPlans | null): PublicPlan[] {
+  return (plans?.plans ?? []).filter((p) => p.kind === 'subscription')
+    .sort((a, b) => Number(a.monthly_price ?? Infinity) - Number(b.monthly_price ?? Infinity));
+}
+
+/** The cheapest subscription plan with a monthly price, or null. */
+export function cheapestPlan(plans: PublicPlans | null): PublicPlan | null {
+  return subsByPrice(plans).find((p) => p.monthly_price != null) ?? null;
+}
+
+/** The subscription plan marked suggested in the Console, or null (no fallback). */
+export function suggestedPlan(plans: PublicPlans | null): PublicPlan | null {
+  return (plans?.plans ?? []).find((p) => p.kind === 'subscription' && p.suggested === true) ?? null;
+}
+
 /** The cheapest public subscription plan that includes a module, by name, or null when none does. */
 export function planWith(plans: PublicPlans | null, module: string): string | null {
-  const subs = (plans?.plans ?? []).filter((p) => p.kind === 'subscription' && p.modules.includes(module));
-  subs.sort((a, b) => Number(a.monthly_price ?? Infinity) - Number(b.monthly_price ?? Infinity));
-  return subs[0]?.name ?? null;
+  return subsByPrice(plans).find((p) => p.modules.includes(module))?.name ?? null;
 }
 
 /** One typeface (Schibsted Grotesk) for everything; the system font stands in until it loads. */
@@ -118,8 +137,8 @@ export const PLATFORM_FONTS = `<link rel="preconnect" href="https://fonts.google
 
 // No cards and no boxes: sections are set apart by space and by bands of colour. Amber is the
 // brand (assets/brand: #FFA41B, ink #141414); it fills the top band and the main button only.
-export const PLATFORM_CSS = `:root{--bg:#ffffff;--band:#ffb020;--band-text:#141414;--soft:#f3f2ef;--text:#141414;--muted:#55534e;--accent:#141414;--accent-text:#ffffff;--link:#9a4a00;--line:#e4e2dd;--card:#f3f2ef;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#141414;--band:#ffa41b;--soft:#1f1e1c;--text:#eeece7;--muted:#a9a59c;--accent:#ffa41b;--accent-text:#141414;--link:#ffb84d;--line:#2c2b28;--card:#1f1e1c;color-scheme:dark}}
+export const PLATFORM_CSS = `:root{--bg:#ffffff;--band:#ffb020;--band-text:#141414;--soft:#f3f2ef;--text:#141414;--muted:#55534e;--accent:#141414;--accent-text:#ffffff;--link:#9a4a00;--line:#e4e2dd;--card:#f3f2ef;--ok:#1d7a3e;--no:#b42318;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#141414;--band:#ffa41b;--soft:#1f1e1c;--text:#eeece7;--muted:#a9a59c;--accent:#ffa41b;--accent-text:#141414;--link:#ffb84d;--line:#2c2b28;--card:#1f1e1c;--ok:#5cc884;--no:#f08a7e;color-scheme:dark}}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:var(--link);text-underline-offset:3px}.wrap{max-width:70rem;margin:0 auto;padding-inline:20px}
@@ -129,7 +148,7 @@ a{color:var(--link);text-underline-offset:3px}.wrap{max-width:70rem;margin:0 aut
 .top nav{display:flex;gap:6px 22px;margin-left:auto;align-items:center;flex-wrap:wrap}.top nav a{color:inherit;text-decoration:none;font-size:15px;font-weight:500}
 .top nav a:hover{text-decoration:underline}
 .btn{display:inline-block;text-align:center;background:var(--accent);color:var(--accent-text)!important;font-weight:700;padding:13px 22px;border-radius:6px;text-decoration:none!important;font-size:16px}
-.btn:hover{filter:brightness(1.15)}.top nav .btn{padding:9px 16px;font-size:15px}
+.btn:hover{filter:brightness(1.15)}.btn.ghost{background:transparent;color:var(--text)!important;box-shadow:inset 0 0 0 2px currentColor}.btn.ghost:hover{background:var(--soft);filter:none}.top nav .btn{padding:9px 16px;font-size:15px}
 .on-band .btn,.band .btn{background:#141414;color:#fff!important}
 .btn:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--link);outline-offset:3px}
 main{padding-block:40px 72px}main.flush{padding-top:0}
