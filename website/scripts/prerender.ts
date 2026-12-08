@@ -20,7 +20,7 @@ config({ path: join(root, '..', '.env'), quiet: true });
 const SITE_URL = (process.env.VITE_SITE_URL || '').replace(/\/+$/, '');
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
 const ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY;
-const SLUG = process.env.VITE_WEBSITE_SLUG || 'kaykays';
+const SLUG = process.env.VITE_WEBSITE_SLUG || '';
 
 async function fetchStorefront(): Promise<Storefront | null> {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_public_storefront`, {
@@ -54,7 +54,8 @@ async function main() {
   }
   console.log(`[prerender] Wrote ${LEGAL_PAGES.length} legal pages.`);
 
-  const site = await fetchStorefront().catch((err) => {
+  // No shop named for this build (VITE_WEBSITE_SLUG): each shop's pages are drawn by the Worker instead.
+  const site = !SLUG ? null : await fetchStorefront().catch((err) => {
     console.warn(`[prerender] Skipped pages: ${err.message}`);
     return null;
   });

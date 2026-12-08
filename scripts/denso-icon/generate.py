@@ -419,6 +419,7 @@ def brand_assets(sh, tmp):
             png_w(svgs[base + "-dark"], os.path.join(png_dir, "lockup", f"{base}-on-dark-{w}.png"), w, tmp, TILE)
 
     # Favicon .ico (16/32/48 inside one file) and social cards (lockup centred on a solid ground).
+    # Social cards are 8-bit: some link previews (WhatsApp) drop 16-bit PNGs.
     ico_parts = [os.path.join(png_dir, "icon", f"denso-icon-{s}.png") for s in (16, 32, 48)]
     subprocess.run(["convert", *ico_parts, os.path.join(ASSETS, "favicon.ico")], check=True)
     lock = os.path.join(png_dir, "lockup", "denso-lockup-stacked-800.png")
@@ -429,7 +430,8 @@ def brand_assets(sh, tmp):
                                 ("social-square-dark-1080", 1080, 1080, lock_dark, TILE)):
         side = round(min(w, h) * 0.62)
         subprocess.run(["convert", "-size", f"{w}x{h}", f"xc:{bg}", "(", src, "-resize", f"{side * 2}x{side}", ")",
-                        "-gravity", "center", "-composite", os.path.join(png_dir, "social", f"{name}.png")], check=True)
+                        "-gravity", "center", "-composite", "-depth", "8",
+                        os.path.join(png_dir, "social", f"{name}.png")], check=True)
 
     sizes = lambda xs: ", ".join(str(x) for x in xs)
     with open(os.path.join(ASSETS, "README.md"), "w") as fh:

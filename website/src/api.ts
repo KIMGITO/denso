@@ -29,7 +29,7 @@ function readShopTag(): ShopInfo | null {
 export const SHOP_TAG: ShopInfo | null = typeof document === 'undefined' ? null : readShopTag();
 
 /** The website's own shop: the one at this address. Other branches of the company can be picked in the store picker. */
-export const WEBSITE_SLUG = SHOP_TAG?.slug || import.meta.env.VITE_WEBSITE_SLUG || 'kaykays';
+export const WEBSITE_SLUG = SHOP_TAG?.slug || import.meta.env.VITE_WEBSITE_SLUG || '';
 
 const STORE_KEY = 'kaykays-store';
 

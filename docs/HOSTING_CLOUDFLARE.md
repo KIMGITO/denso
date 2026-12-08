@@ -53,7 +53,7 @@ The builds happen in CI, so every build setting must exist in GitHub:
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | secrets (already set for the apps) | both |
 | `VITE_AI_NAME`, `VITE_UNSPLASH_ACCESS_KEY` | secrets (already set) | app |
 | `VITE_SITE_URL` | secret: the website's public address, e.g. `https://kaykays.com`. Without it the website asks search engines not to index it | website |
-| `VITE_WEBSITE_SLUG` | secret (defaults to `kaykays`) | website |
+| `VITE_WEBSITE_SLUG` | secret, optional (no default: each shop's address names its own shop) | website |
 | `VITE_AUTH_PROVIDERS` | **variable**, if you use it | app |
 | `APP_URL`, `WEBSITE_URL` | **variables**: the live addresses checked after each switch. Empty = the workers.dev address | deploy, rollback |
 
