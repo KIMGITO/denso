@@ -4,6 +4,7 @@ import { platformPage, trialHref, trialLabel } from "../../website/worker/platfo
 import type { PublicPlans } from "../../website/worker/platformLayout";
 import { homePageHtml } from "../../website/worker/homePage";
 import { plansPageHtml } from "../../website/worker/plansPage";
+import { featureRows } from "../../website/worker/planCards";
 import { cheapestPlan, platformKeyFile, platformPaths, suggestedPlan } from "../../website/worker/platformLayout";
 import { directoryPageHtml } from "../../website/worker/directoryPage";
 import { buildLegalPage, LEGAL_PAGES, LEGAL_SITE } from "../../website/src/legalPages";
@@ -27,6 +28,18 @@ export const PLANS: PublicPlans = {
   ],
 };
 export const SITE = { name: "Denso", domain: "denso.co.ke", appUrl: "https://app.denso.co.ke", googleVerification: null, bingVerification: null, directory: true };
+
+/** Plans as the Console sets them after 20261231011/20261231017: Pro suggested, add-ons on every plan, a one-off plan. */
+const MOD = (key: string, name: string, monthly: number | null) => ({ key, name, tier: "advanced", addable: true, addon_monthly_price: monthly, addon_annual_price: monthly == null ? null : monthly * 10 });
+export const P2: PublicPlans = {
+  ...PLANS, grace_days: 7, read_only_days: 30,
+  modules: [MOD("online_store", "Online store", 1000), MOD("deliveries", "Deliveries and riders", 600), MOD("own_branch_name", "Own branch name", null)],
+  plans: [
+    ...PLANS.plans.map((p) => ({ ...p, addons_allowed: true, suggested: p.code === "pro", modules: p.code === "starter" ? [] : p.code === "pro" ? ["deliveries"] : ["deliveries", "online_store"] })),
+    { code: "lifetime", name: "Lifetime", kind: "perpetual", description: "Pay once", monthly_price: null, annual_price: null, one_time_price: 90000, setup_fee: null, max_branches: 1, max_staff: 5, storage_mb: 1024, ai_daily_cap: 0, addons_allowed: false, show_powered_by: true, modules: [] },
+  ],
+};
+const count = (html: string, re: RegExp) => (html.match(re) ?? []).length;
 
 export function runPlatformPagesTests(runTest: Run) {
   runTest("Platform layout: trial button, escaping, canonical", () => {
@@ -69,15 +82,45 @@ export function runPlatformPagesTests(runTest: Run) {
     ok(none.includes("Choose a plan"), "the button says Choose a plan");
   });
 
-  runTest("Platform plans page: own address, yearly switch, comparison table", () => {
-    const monthly = plansPageHtml(PLANS, "monthly", "https://denso.test", SITE);
-    ok(monthly.includes('<link rel="canonical" href="https://denso.test/plans">'), "plans canonical is /plans");
-    ok(monthly.includes("a month") && !monthly.includes("a year"), "monthly prices");
-    ok(monthly.includes("<table") && monthly.includes("Branches"), "comparison table");
-    const yearly = plansPageHtml(PLANS, "annual", "https://denso.test", SITE);
+  runTest("Platform plans page: cards, suggested plan, add-ons, staircase table", () => {
+    const html = plansPageHtml(P2, "monthly", "https://denso.test", SITE);
+    ok(html.includes('<link rel="canonical" href="https://denso.test/plans">'), "plans canonical is /plans");
+    eq(count(html, /class="plan[ "]/g), 4, "three subscription cards and the one-off plan");
+    eq(count(html, /class="plan is-suggested/g), 1, "one suggested card");
+    const at = html.indexOf('class="plan is-suggested');
+    const sug = html.slice(at, html.indexOf("</article>", at));
+    ok(sug.includes("Choose Pro") && !sug.includes("Choose Pro Plus"), "the suggested card is Pro, with its button");
+    eq(count(html, /class="tag"/g), 1, "one Suggested tag");
+    ok(html.includes(">Suggested<"), "the tag says Suggested");
+    ok(html.indexOf('class="plan-once"') > html.lastIndexOf("Choose Pro Plus"), "the one-off plan comes straight after the grid");
+    ok(html.indexOf('class="plan-once"') < html.indexOf("Add one part"), "and before the add-ons");
+    ok(html.includes("Add one part to any plan"), "add-ons are for any plan");
+    ok(!html.includes("Pro and up") && !/only on Pro/i.test(html) && !html.includes("Single parts of the app can be added"), "no Pro-only add-on claims");
+    eq(count(html, /class="addon"/g), 2, "an add-on without a price has no card");
+    const store = html.slice(html.indexOf('class="addon"'), html.indexOf("</li>", html.indexOf('class="addon"')));
+    ok(store.includes("Online store") && store.includes("Included in Pro Plus"), "the add-on says which plan includes it");
+    const rows = featureRows(P2);
+    const labels = rows.map((r) => r.label);
+    eq(labels.slice(0, 7).every((_, i) => rows[i].cells.every((c) => c === true)), true, "the first 7 rows are ticked on every plan");
+    ok(labels.indexOf("Deliveries and riders") > 6 && labels.indexOf("Deliveries and riders") < labels.indexOf("Online store"), "Pro's additions before Pro Plus's");
+    eq(rows.find((r) => r.label === "Deliveries and riders")?.cells, [false, true, true], "deliveries from Pro");
+    const own = labels.indexOf("Own branch name");
+    eq(rows[own].cells, [false, false, false], "a module no plan includes is crosses everywhere");
+    ok(own > labels.indexOf("Online store") && own < labels.indexOf("Branches"), "and is the last module row, before the limits");
+    ok(labels.indexOf("Branches") > labels.indexOf("Online store"), "limits after the modules");
+    ok(html.includes('class="yes"') && html.includes('class="no"') && html.includes(">Included<") && html.includes(">Not included<"), "ticks and crosses with words for screen readers");
+    ok(html.includes("keeps working for 7 days, then is read-only for 30 more days"), "late payment days come from the settings");
+    const none = plansPageHtml({ ...P2, plans: P2.plans.map((p) => ({ ...p, suggested: false })) }, "monthly", "https://denso.test", SITE);
+    ok(!none.includes('class="plan is-suggested') && !none.includes('class="tag"'), "no suggested plan: no marked card");
+    eq(count(none, /class="btn ghost"/g), 4, "every button is outlined");
+    const noOnce = plansPageHtml({ ...P2, plans: P2.plans.filter((p) => p.kind !== "perpetual") }, "monthly", "https://denso.test", SITE);
+    ok(!noOnce.includes('class="plan-once"'), "no one-off plan: no empty block");
+    const old = plansPageHtml(PLANS, "monthly", "https://denso.test", SITE);
+    ok(!old.includes('class="plan is-suggested') && old.includes("Choose Starter"), "data cached before 20261231017 still renders");
+    const yearly = plansPageHtml(P2, "annual", "https://denso.test", SITE);
     ok(yearly.includes("a year") && yearly.includes("cycle=annual"), "yearly prices and the switch");
-    const none = plansPageHtml({ ...PLANS, app_url: null }, "monthly", "https://denso.test", SITE);
-    ok(!none.includes("?plan=") && none.includes("Sign-up opens soon"), "no app address: no sign-up links");
+    const noApp = plansPageHtml({ ...P2, app_url: null }, "monthly", "https://denso.test", SITE);
+    ok(!noApp.includes("?plan=") && noApp.includes("Sign-up opens soon"), "no app address: no sign-up links");
     const odd = plansPageHtml({ ...PLANS, plans: [{ ...PLANS.plans[0], name: 'S<i>"x' }] }, "monthly", "https://denso.test", SITE);
     ok(!odd.includes("S<i>"), "plan names are escaped");
   });
