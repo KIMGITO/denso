@@ -68,6 +68,10 @@ async function log(admin: SupabaseClient, kind: string, businessId: string | nul
   if (logError) console.warn("[send-email] log failed:", logError.message);
 }
 
+/** The recipient's own first name, when the caller knows it (render.ts prefers it to splitting the name). */
+const firstNameOf = (vars: Record<string, unknown>): Record<string, string> =>
+  typeof vars.first_name === "string" && vars.first_name.trim() ? { to_first_name: vars.first_name.trim() } : {};
+
 /** Builds, sends and logs one email. */
 async function deliver(admin: SupabaseClient, kind: string, to: string, businessId: string | null, payload: Record<string, unknown>, toName: string): Promise<Response> {
   const [{ data: platform }, { data: shop }] = await Promise.all([
@@ -120,7 +124,7 @@ Deno.serve(async (req) => {
       if (!isBackend) return reply({ success: false, error: "This email can't be sent from here." }, HTTP_FORBIDDEN);
       const code = String(vars.code ?? "");
       if (!CODE.test(code)) return reply({ success: false, error: "The code is missing." }, HTTP_BAD_REQUEST);
-      return await deliver(admin, CODE_KINDS[type], to, null, { code }, String(vars.name ?? ""));
+      return await deliver(admin, CODE_KINDS[type], to, null, { code, ...firstNameOf(vars) }, String(vars.name ?? ""));
     }
 
     if (type === "shopper_code" || type === "shopper_reset") {
@@ -129,7 +133,7 @@ Deno.serve(async (req) => {
       const code = String(vars.code ?? "");
       const businessId = String(body.businessId || "");
       if (!CODE.test(code) || !businessId) return reply({ success: false, error: "The code or shop is missing." }, HTTP_BAD_REQUEST);
-      return await deliver(admin, type, to, businessId, { code }, String(vars.name ?? ""));
+      return await deliver(admin, type, to, businessId, { code, ...firstNameOf(vars) }, String(vars.name ?? ""));
     }
 
     if (type === "customer_message") {

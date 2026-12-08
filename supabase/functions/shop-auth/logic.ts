@@ -14,7 +14,8 @@ export interface Deps {
   setPassword(id: string, password: string): Promise<boolean>;
   issueCode(id: string, kind: "signup" | "password_reset"): Promise<string | null>;
   checkCode(id: string, kind: "signup" | "password_reset", code: string, consume: boolean): Promise<boolean>;
-  mail(kind: "shopper_code" | "shopper_reset", shop: string, to: string, code: string, name: string): Promise<void>;
+  /** `firstName` greets the shopper as {{first_name}} when it is known (else the name's first word). */
+  mail(kind: "shopper_code" | "shopper_reset", shop: string, to: string, code: string, name: string, firstName?: string): Promise<void>;
   signIn(id: string, password: string): Promise<Session | null>;
   sessionFor(id: string): Promise<Session>;
   verifyGoogle(credential: string, nonce: string): Promise<GoogleClaims>;
@@ -26,6 +27,26 @@ export const WRONG_LOGIN = "That email or password is not right.";
 const WRONG_CODE = "That code is not right, or it has expired. Request a new one.";
 const OK: Reply = { success: true };
 
+/** One space between words, trimmed, at most 100 characters (the website's cleanName). */
+const tidy = (v: unknown) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, 100);
+
+/**
+ * A person's name as first name (required) and last name (optional), with the full name as
+ * "First Last". Parts given win; otherwise the full name is split the way the database does
+ * (20261231018_first_last_names.sql): first word = first name, the rest = last name.
+ */
+export function nameFields(first: unknown, last: unknown, full: unknown): { first_name: string; last_name: string; name: string } {
+  let f = tidy(first);
+  let l = tidy(last);
+  if (!f) {
+    const whole = tidy(full);
+    const i = whole.indexOf(" ");
+    f = i < 0 ? whole : whole.slice(0, i);
+    l = i < 0 ? "" : whole.slice(i + 1);
+  }
+  return { first_name: f, last_name: l, name: [f, l].filter(Boolean).join(" ").slice(0, 100) };
+}
+
 export async function run(body: Record<string, unknown>, d: Deps): Promise<Reply> {
   const shop = String(body.shop ?? "").trim().toLowerCase();
   const email = normaliseEmail(String(body.email ?? ""));
@@ -36,23 +57,24 @@ export async function run(body: Record<string, unknown>, d: Deps): Promise<Reply
     case "signup": {
       if (!looksLikeEmail(email)) return { success: false, error: "Please enter a valid email address." };
       if (password.length < PASSWORD_MIN) return { success: false, error: `Your password needs at least ${PASSWORD_MIN} characters.` };
-      const name = String(body.name ?? "").trim();
+      const names = nameFields(body.first_name, body.last_name, body.name);
+      const name = names.name;
       const existing = await d.find(shop, email);
       // Same reply whether or not the email is already registered here. A login that was never
       // confirmed gets a fresh code and the newest password (the code only reaches the inbox owner).
       if (existing) {
         if (!(await d.isConfirmed(existing)) && (await d.setPassword(existing, password))) {
           const again = await d.issueCode(existing, "signup");
-          if (again) await d.mail("shopper_code", shop, email, again, name);
+          if (again) await d.mail("shopper_code", shop, email, again, name, names.first_name);
         }
         return OK;
       }
       const id = await d.createUser({
         shop, email, password, confirmed: false,
-        meta: { name, customer_phone: String(body.phone ?? ""), account_type: "customer", offers: body.offers === true, shop_slug: shop, real_email: email },
+        meta: { ...names, customer_phone: String(body.phone ?? ""), account_type: "customer", offers: body.offers === true, shop_slug: shop, real_email: email },
       });
       const code = await d.issueCode(id, "signup");
-      if (code) await d.mail("shopper_code", shop, email, code, name);
+      if (code) await d.mail("shopper_code", shop, email, code, name, names.first_name);
       return OK;
     }
     case "confirm": {
@@ -106,7 +128,7 @@ export async function run(body: Record<string, unknown>, d: Deps): Promise<Reply
       if (!id) {
         id = await d.createUser({
           shop, email: claims.email, password: crypto.randomUUID() + crypto.randomUUID(), confirmed: true,
-          meta: { name: claims.name ?? "", customer_phone: String(body.phone ?? ""), account_type: "customer", shop_slug: shop, real_email: claims.email, google_sub: claims.sub },
+          meta: { ...nameFields(claims.given_name, claims.family_name, claims.name), customer_phone: String(body.phone ?? ""), account_type: "customer", shop_slug: shop, real_email: claims.email, google_sub: claims.sub },
         });
       }
       return { success: true, session: await d.sessionFor(id) };

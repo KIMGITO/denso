@@ -116,12 +116,12 @@ export default function CustomersView() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const errs = checkDetails(newDetails);
+    const errs = checkDetails(newDetails, newGroups.customerType);
     setNewErrors(errs);
     if (Object.keys(errs).length) return;
     setIsSubmitting(true);
     try {
-      const details = detailsToCustomer(newDetails);
+      const details = detailsToCustomer(newDetails, newGroups.customerType);
       await addCustomer({ ...details, loyaltyPoints: 0, tier: 'Bronze', description: newDescription, ...newGroups } as Customer);
       setIsAdding(false);
       resetForm();
@@ -293,6 +293,7 @@ export default function CustomersView() {
             <CustomerDetailsFields
               value={newDetails}
               onChange={setNewDetails}
+              customerType={newGroups.customerType}
               errors={newErrors}
               zones={zones}
               phoneExtra={

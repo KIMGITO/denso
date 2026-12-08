@@ -1,18 +1,23 @@
 // src/components/CustomerDetailsFields.tsx
 // A customer's contact details and delivery location: the same fields, words and rules as the
 // website's sign-up and profile (website/src/customerProfile.ts). Used by Add and Edit customer.
+// A person is a first name (required) and a last name (optional); a business, institution or other
+// customer type keeps its whole name in the first name (20261231018_first_last_names.sql).
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { CUSTOMER_FIELDS as F, LIMITS, MESSAGES, NAME_MAX, normalizePhone } from '../../website/src/customerProfile';
 import { SUPPORTED_COUNTRIES } from '../utils/phoneUtils';
 import { Field, TextInput } from './shared/Input';
+import { PersonNameFields } from './shared/PersonNameFields';
+import { joinName, nameError, nameParts, splitName } from '../utils/personName';
 import SearchableDropdown from './SearchableDropdown';
 import { DeliveryZone, fetchActiveZones } from './DeliveryZonesEditor';
-import type { Customer } from '../types';
+import type { Customer, CustomerType } from '../types';
 
 export interface CustomerDetailsDraft {
-  name: string;
+  firstName: string;
+  lastName: string;
   countryCode: string;
   phone: string;
   email: string;
@@ -24,7 +29,7 @@ export interface CustomerDetailsDraft {
 }
 
 export const emptyDetails = (): CustomerDetailsDraft => ({
-  name: '', countryCode: '+254', phone: '', email: '',
+  firstName: '', lastName: '', countryCode: '+254', phone: '', email: '',
   deliveryZoneId: '', deliveryAddress: '', deliveryBuilding: '', deliveryLandmark: '', deliveryNotes: '',
 });
 
@@ -33,7 +38,7 @@ export function detailsOf(c: Customer): CustomerDetailsDraft {
   const country = SUPPORTED_COUNTRIES.find((x) => x.code !== '+254' && c.phone.startsWith(x.code));
   const kenyan = c.phone.match(/^\+254(\d{9})$/);
   return {
-    name: c.name,
+    ...nameParts({ first_name: c.firstName, last_name: c.lastName, name: c.name }),
     countryCode: country?.code ?? '+254',
     phone: country ? c.phone.slice(country.code.length) : kenyan ? `0${kenyan[1]}` : c.phone,
     email: c.email && c.email !== 'no-email@kaykays.com' ? c.email : '',
@@ -47,18 +52,39 @@ export function detailsOf(c: Customer): CustomerDetailsDraft {
 
 export type DetailsErrors = Partial<Record<'name' | 'phone' | 'email', string>>;
 
-export function checkDetails(d: CustomerDetailsDraft): DetailsErrors {
+/** Only a person has a first and last name; other customer types keep one whole name. */
+export const isPersonType = (t: CustomerType | undefined) => (t ?? 'individual') === 'individual';
+
+/** The one-box label for a customer that isn't a person. */
+const WHOLE_NAME_LABEL: Record<Exclude<CustomerType, 'individual'>, string> = {
+  business: 'Business name',
+  institution: 'Institution name',
+  other: 'Name',
+};
+
+/** The full name the draft will save as ("First Last", or the whole name). */
+export const draftName = (d: CustomerDetailsDraft) => joinName(d.firstName, d.lastName);
+
+export function checkDetails(d: CustomerDetailsDraft, customerType?: CustomerType): DetailsErrors {
   const errors: DetailsErrors = {};
-  if (!d.name.trim()) errors.name = MESSAGES.name;
+  if (isPersonType(customerType)) {
+    const err = nameError(d);
+    if (err) errors.name = err;
+  } else if (!draftName(d)) errors.name = 'Enter the name.';
   if (!normalizePhone(d.phone, d.countryCode)) errors.phone = MESSAGES.phone;
   if (d.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim())) errors.email = 'Please check the email address.';
   return errors;
 }
 
 /** The values to save. Call only after checkDetails found nothing. */
-export function detailsToCustomer(d: CustomerDetailsDraft): Partial<Customer> {
+export function detailsToCustomer(d: CustomerDetailsDraft, customerType?: CustomerType): Partial<Customer> {
+  const person = isPersonType(customerType);
+  const firstName = person ? joinName(d.firstName) : draftName(d);
+  const lastName = person ? joinName(d.lastName) : '';
   return {
-    name: d.name.trim().replace(/\s+/g, ' '),
+    firstName,
+    lastName,
+    name: joinName(firstName, lastName),
     phone: normalizePhone(d.phone, d.countryCode) ?? d.phone,
     email: d.email.trim().toLowerCase(),
     deliveryZoneId: d.deliveryZoneId || null,
@@ -79,8 +105,10 @@ export function useDeliveryZones(businessId: string | null | undefined): Deliver
   return zones;
 }
 
-export default function CustomerDetailsFields({ value, onChange, errors = {}, zones, phoneExtra }: {
+export default function CustomerDetailsFields({ value, onChange, errors = {}, zones, phoneExtra, customerType }: {
   value: CustomerDetailsDraft;
+  /** Decides the name boxes: First + Last for a person, one whole-name box otherwise. */
+  customerType?: CustomerType;
   onChange: (next: CustomerDetailsDraft) => void;
   errors?: DetailsErrors;
   zones: DeliveryZone[];
@@ -88,12 +116,41 @@ export default function CustomerDetailsFields({ value, onChange, errors = {}, zo
   phoneExtra?: React.ReactNode;
 }) {
   const set = (key: keyof CustomerDetailsDraft) => (e: React.ChangeEvent<HTMLInputElement>) => onChange({ ...value, [key]: e.target.value });
+  const type = customerType ?? 'individual';
+  const person = isPersonType(type);
+
+  // Switching type moves the name between the two layouts: a person's parts join into one box,
+  // and a whole name splits (first word / the rest) when the customer becomes a person.
+  const lastType = useRef(type);
+  useEffect(() => {
+    if (lastType.current === type) return;
+    const wasPerson = isPersonType(lastType.current);
+    lastType.current = type;
+    if (wasPerson && !person) onChange({ ...value, firstName: draftName(value), lastName: '' });
+    else if (!wasPerson && person && !value.lastName.trim()) onChange({ ...value, ...splitName(value.firstName) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [type]);
 
   return (
     <div className="flex flex-col gap-3">
-      <Field label={`${F.name.label} *`} error={errors.name}>
-        <TextInput autoComplete="off" maxLength={NAME_MAX} placeholder={F.name.placeholder} value={value.name} onChange={set('name')} invalid={!!errors.name} />
-      </Field>
+      {person ? (
+        <PersonNameFields
+          value={{ firstName: value.firstName, lastName: value.lastName }}
+          onChange={(n) => onChange({ ...value, ...n })}
+          error={errors.name}
+          firstLabel="First name *"
+        />
+      ) : (
+        <Field label={`${WHOLE_NAME_LABEL[type as Exclude<CustomerType, 'individual'>]} *`} error={errors.name}>
+          <TextInput
+            autoComplete="off"
+            maxLength={NAME_MAX}
+            value={value.lastName ? draftName(value) : value.firstName}
+            onChange={(e) => onChange({ ...value, firstName: e.target.value, lastName: '' })}
+            invalid={!!errors.name}
+          />
+        </Field>
+      )}
 
       <Field label={`${F.phone.label} *`} error={errors.phone} group>
         <div className="flex gap-2">

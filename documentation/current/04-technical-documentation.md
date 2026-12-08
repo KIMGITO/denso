@@ -125,6 +125,15 @@ ISMS is one system with several front ends over one database.
 - A new table needs a policy **and** a `GRANT` to `authenticated`, or nobody can read it. This is the
   cause of the invoice-visibility fault fixed on 2026-11-18. The check is in `scripts/check-live-grants.sh`
   and `supabase/tests/permissions/permissions_test.sh`.
+- People's names (`20261231018_first_last_names.sql`, not yet in a release): `users`, `customers`,
+  `customer_accounts`, `employees`, `invitations` and `suppliers` (the contact person) have `first_name`
+  (required) and `last_name` (optional). `name` stays and is always "First Last": trigger
+  `trg_aa_person_names` builds it from the parts, or splits a name-only write (first word / the rest).
+  Customers that are not individuals keep the whole name as the first name. Functions that took one
+  name (`save_team_member`, `create_invitation`, `invite_supplier_user`, `merge_customers`,
+  `update_my_profile`, `update_my_account`, `create_customer_account`, `platform_my_profile_save`) also
+  take `p_first_name` / `p_last_name`; older callers still work. Forms use `PersonNameFields`
+  (`src/components/shared/PersonNameFields.tsx`); test: `supabase/tests/names/first_last_names_test.sh`.
 - Soft deletes (`deleted_at`) hide a row. A client that updates `deleted_at` can fail if the select policy
   hides deleted rows; use an RPC for that case.
 

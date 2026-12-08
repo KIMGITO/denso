@@ -6,11 +6,30 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## First name and last name for every person (2026-12-08)
+
+Migration `20261231018_first_last_names.sql`: `users`, `customers`, `customer_accounts`, `employees`, `invitations` and `suppliers` (contact person) get `first_name` (required) + `last_name` (optional); old names split (first word / rest; non-individual customers keep the whole name); `name` kept as "First Last" by `trg_aa_person_names`; name functions take `p_first_name`/`p_last_name`; sign-up reads Google given/family names; `get_team` and `supplier_access_list` return the parts. Two boxes (`PersonNameFields`) on owner sign-up, My Profile, Workers edit/invite, supplier contacts, Console profile, customer add/edit/merge, website sign-up, "One last step", account page; shop-auth and USSD store the parts. Tests: `supabase/tests/names/first_last_names_test.sh` (21 pass), plans 108, email 55, memberships 94, auth codes 31, support 45, website sign-up 14, platform admins (message updated), `npm test` 186, `tsc` and website lint clean, website build and shop-auth/email function tests pass. Docs: getting started, user guide, admin guide, technical doc, public user guide; PDFs rebuilt. Not tried in a browser.
+
+1. [ ] Ship to test (`npm run ship`). CI applies `20261231018` before deploying the app, website and functions (the new app sends `p_first_name`/`p_last_name`, which fail on a database without it). Check the CI run's "Database and functions" job is green.
+2. [ ] On the test app: add a customer as "Mary Ann" + "Wanjiku". The list should show "Mary Ann Wanjiku", and Edit should show the same two boxes. Change the type to Business: one "Business name" box.
+3. [ ] On the test app: Workers → Invite with first and last name; the invitation should show the full name. My Profile should show both boxes filled.
+4. [ ] On the test shop website: sign up with first + last name; Account should say "Hello, <first name>".
+5. [ ] Later (not blocking): emails queued from the database still split `to_name` for `{{first_name}}`; add `to_first_name` to the SQL enqueue payloads.
+6. [ ] Promote to live with the rest (`npm run promote`), then `bash scripts/check-live-grants.sh` with `SUPABASE_ACCESS_TOKEN` = `NEW_SUPABASE_ACCESS_TOKEN`. It should report no problems.
+
+## Amber plan and add-on cards, one-off plan as a plan to choose, Denso in the License (2026-12-08)
+
+Plan cards (`website/worker/planCards.ts`, `PLAN_CSS`) use the brand amber: an amber top edge on every card, the suggested plan filled with a light amber and an amber button, and ticks in dark amber. On hover a card lifts, its background turns light amber and its border amber; an outlined button fills amber, a filled button turns dark. The one-off (perpetual) plan now sits under an "Or pay once" heading with a "Pay once, keep it" tag and a filled button, so it reads as a plan to choose. Add-on cards have an amber left edge, a "+" badge, the price under a dashed line and "Included in <plan>" as a pill; they lift and turn light amber on hover. `LICENSE` and `src-tauri/Cargo.toml` now say "Denso Business Management System" instead of ISMS (`TERMS.md` and `PRIVACY.md` already said Denso). `npm test` passes (186), `tsc` clean. Checked in a headless Chrome render in light and dark. Uncommitted, not on test or live.
+
+1. [ ] Commit, then ship to test with the website deploy. On the test site's `/plans`, hover each plan card: the card should lift and turn light amber, and its button should change colour. The "Or pay once" block should show the Lifetime card with an amber button.
+2. [ ] On the test site's `/license`, the second line should read "Denso Business Management System (the "Denso" apps)".
+3. [ ] Promote to live with the rest (`npm run promote`).
+
 ## denso.co.ke home and plans pages: price first, shop website, plan cards (2026-12-08)
 
 Home page: hero leads with "Plans from <cheapest price> a month", a Zimmerman restaurant receipt, then "Your shop, open online" with real screenshots of the demo grocery website (`website/public/platform/`, made by `website/scripts/capture-store-shots.sh`), "A day with Denso" and 7 broader questions. Plans page: bordered cards (3 across on a laptop, the one-off plan straight below), the Console's suggested plan marked with a filled button, add-on cards "Add one part to any plan", and a tick-and-cross table whose rows start with what every plan has. Prices, trial, add-on prices and the late-payment days all come from `get_public_plans`. Migration `20261231017` (`plans.suggested`, `platform_set_suggested_plan`, grace and read-only days in the public data); Console > Plans and prices has the "Suggested on the plans page" switch. Tests: `supabase/tests/saas/public_plans_suggested_test.sh` (18 pass), console 37, permissions 38, `npm test`, `tsc`, website lint and build pass. Docs: AG and TD updated, their PDFs rebuilt. Committed on branch `landing-page-sell-online`, not on test or live.
 
-1. [ ] Merge `landing-page-sell-online` and ship to test the same way as v1.19.0 (CI applies `20261231017` and deploys the website). Shipped 2026-12-08 (6aec536); the /plans check is still to do once CI finishes. On the test site's `/plans`, Pro should have the dark border and the "Suggested" tag.
+1. [ ] Merge `landing-page-sell-online` and ship to test the same way as v1.19.0 (CI applies `20261231017` and deploys the website). Shipped 2026-12-08 (6aec536); the /plans check is still to do once CI finishes. On the test site's `/plans`, Pro should have the amber border, amber fill and the "Suggested" tag.
 2. [ ] **You:** in the test Console > Plans and prices, turn "Suggested on the plans page" on for Starter. Within 5 minutes (the Worker's cache), `/plans` and the home page should mark Starter instead. Turn Pro back on.
 3. [ ] On the test home page on a phone: the shop picture, the restaurant receipt and the 7 questions should show, and nothing should scroll sideways except the plans table.
 4. [ ] Promote to live (`npm run promote`), then `bash scripts/check-live-grants.sh` with `SUPABASE_ACCESS_TOKEN` = `NEW_SUPABASE_ACCESS_TOKEN`. It should report no problems.

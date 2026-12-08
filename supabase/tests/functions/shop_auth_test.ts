@@ -1,7 +1,7 @@
 // deno test supabase/tests/functions/shop_auth_test.ts
 import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { aliasEmail, GoogleKey, looksLikeEmail, normaliseEmail, sha256Hex, verifyGoogleIdToken } from "../../functions/shared/shopperLogin.ts";
-import { Deps, run, WRONG_LOGIN } from "../../functions/shop-auth/logic.ts";
+import { Deps, nameFields, run, WRONG_LOGIN } from "../../functions/shop-auth/logic.ts";
 
 Deno.test("alias email holds nothing about the shopper", () => {
   const a = aliasEmail("abc", "shoppers.invalid");
@@ -17,12 +17,13 @@ Deno.test("emails are normalised and checked", () => {
 // A fake world: logins per "shop|email".
 function world() {
   const logins = new Map<string, string>(); const pw = new Map<string, string>(); const confirmed = new Set<string>();
-  const sent: string[] = []; const codes = new Map<string, string>(); let n = 0;
+  const sent: string[] = []; const codes = new Map<string, string>(); const metas: Record<string, unknown>[] = []; let n = 0;
+  let google: { sub: string; email: string; name?: string; given_name?: string; family_name?: string } = { sub: "s", email: "g@x.test" };
   const d: Deps = {
     tenantKnown: async (s) => s !== "nope",
     find: async (s, e) => logins.get(`${s}|${e}`) ?? null,
     findGoogle: async () => null,
-    createUser: async (a) => { const id = `u${++n}`; logins.set(`${a.shop}|${a.email}`, id); pw.set(id, a.password); if (a.confirmed) confirmed.add(id); return id; },
+    createUser: async (a) => { metas.push(a.meta); const id = `u${++n}`; logins.set(`${a.shop}|${a.email}`, id); pw.set(id, a.password); if (a.confirmed) confirmed.add(id); return id; },
     isConfirmed: async (id) => confirmed.has(id),
     confirm: async (id) => { confirmed.add(id); },
     setPassword: async (id, p) => { pw.set(id, p); return true; },
@@ -31,12 +32,34 @@ function world() {
     mail: async (_k, shop, to) => { sent.push(`${shop}|${to}`); },
     signIn: async (id, p) => (pw.get(id) === p ? { access_token: id, refresh_token: "r" } : null),
     sessionFor: async (id) => ({ access_token: id, refresh_token: "r" }),
-    verifyGoogle: async () => ({ sub: "s", email: "g@x.test" }),
+    verifyGoogle: async () => google,
   };
-  return { d, logins, sent, confirmed };
+  return { d, logins, sent, confirmed, metas, setGoogle: (g: typeof google) => { google = g; } };
 }
 const signup = (shop: string, email: string, password: string) => ({ action: "signup", shop, email, password, name: "N", phone: "0712345678" });
 
+Deno.test("names: parts win, a full name is split first word / rest", () => {
+  assertEquals(nameFields(" Jane ", "Wanjiru  Kamau", "ignored"), { first_name: "Jane", last_name: "Wanjiru Kamau", name: "Jane Wanjiru Kamau" });
+  assertEquals(nameFields("", "", "Mary  Ann Otieno"), { first_name: "Mary", last_name: "Ann Otieno", name: "Mary Ann Otieno" });
+  assertEquals(nameFields(undefined, undefined, "Cher"), { first_name: "Cher", last_name: "", name: "Cher" });
+  assertEquals(nameFields("Jane", "", ""), { first_name: "Jane", last_name: "", name: "Jane" });
+});
+Deno.test("sign-up puts first_name, last_name and name in the login metadata", async () => {
+  const w = world();
+  await run({ action: "signup", shop: "acme", email: "a@x.test", password: "password-one", first_name: "Jane", last_name: "Wanjiru", phone: "0712345678" }, w.d);
+  await run({ action: "signup", shop: "acme", email: "b@x.test", password: "password-one", name: "Old Style Name", phone: "0712345678" }, w.d);
+  assertEquals([w.metas[0].first_name, w.metas[0].last_name, w.metas[0].name], ["Jane", "Wanjiru", "Jane Wanjiru"]);
+  assertEquals([w.metas[1].first_name, w.metas[1].last_name, w.metas[1].name], ["Old", "Style Name", "Old Style Name"]);
+});
+Deno.test("Google sign-up uses given_name and family_name when present", async () => {
+  const w = world();
+  w.setGoogle({ sub: "s1", email: "g1@x.test", name: "Jane W. Kamau", given_name: "Jane", family_name: "Kamau" });
+  await run({ action: "google", shop: "acme", credential: "c", nonce: "n" }, w.d);
+  w.setGoogle({ sub: "s2", email: "g2@x.test", name: "Peter Otieno" });
+  await run({ action: "google", shop: "acme", credential: "c", nonce: "n" }, w.d);
+  assertEquals([w.metas[0].first_name, w.metas[0].last_name, w.metas[0].name], ["Jane", "Kamau", "Jane Kamau"]);
+  assertEquals([w.metas[1].first_name, w.metas[1].last_name], ["Peter", "Otieno"]);
+});
 Deno.test("same email at two companies keeps two passwords", async () => {
   const w = world();
   await run(signup("acme", "a@x.test", "password-one"), w.d);

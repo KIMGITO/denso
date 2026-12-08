@@ -52,7 +52,7 @@ Check the change with a test user before you rely on it.
 
 ### 4. Adding a person
 
-1. **Workers** → Invite. Enter their name and email, choose a role.
+1. **Workers** → Invite. Enter their first name (the last name is optional) and email, choose a role.
 2. The person receives an invitation email. It works only for that email.
 3. The invitation can be revoked. Revoking removes the invitation, and removes the account if the
    person has not yet signed up with it.

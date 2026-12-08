@@ -4,12 +4,16 @@
 // the screens only hide buttons a role can't use.
 import { getSupabase } from './supabaseClient';
 import { toUuid } from '../utils/idUtils';
+import { joinName, nameParts } from '../utils/personName';
 
 // ---------------------------------------------------------------- Suppliers
 
 export interface Supplier {
   id: string;
+  /** The contact person, "First Last" (kept by the database from the parts). */
   name: string;
+  firstName: string;
+  lastName: string;
   company: string;
   phone: string;
   email: string;
@@ -24,6 +28,7 @@ export type SupplierDraft = Omit<Supplier, 'id'>;
 const toSupplier = (r: any): Supplier => ({
   id: r.id,
   name: r.name || '',
+  ...nameParts(r),
   company: r.company || '',
   phone: r.phone || '',
   email: r.email || '',
@@ -38,7 +43,7 @@ const toSupplier = (r: any): Supplier => ({
 export async function listSuppliers(businessId: string): Promise<Supplier[]> {
   const { data, error } = await getSupabase()
     .from('suppliers')
-    .select('id, name, company, phone, email, product_supplied, notes, kra_pin, mpesa_paybill, mpesa_account, mpesa_till, bank_name, bank_account, details_updated_by_supplier_at')
+    .select('id, name, first_name, last_name, company, phone, email, product_supplied, notes, kra_pin, mpesa_paybill, mpesa_account, mpesa_till, bank_name, bank_account, details_updated_by_supplier_at')
     .eq('business_id', toUuid(businessId))
     .is('deleted_at', null)
     .order('name');
@@ -48,7 +53,9 @@ export async function listSuppliers(businessId: string): Promise<Supplier[]> {
 
 export async function saveSupplier(businessId: string, draft: SupplierDraft, id?: string, staffName = 'staff'): Promise<string> {
   const row = {
-    name: draft.name.trim(),
+    name: joinName(draft.firstName, draft.lastName) || draft.name.trim(),
+    first_name: draft.firstName.trim() || null,
+    last_name: draft.firstName.trim() ? draft.lastName.trim() || null : null,
     company: draft.company.trim() || null,
     phone: draft.phone.trim(),
     email: draft.email.trim() || null,

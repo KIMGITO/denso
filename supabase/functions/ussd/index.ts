@@ -29,7 +29,15 @@ async function findAccount(admin: any, msisdn: string) {
   return data as string | null;
 }
 
-async function registerCustomer(admin: any, slug: string, msisdn: string, name: string) {
+/** The one name typed on USSD split the way the database does: first word / the rest (20261231018). */
+function splitName(full: string): { first_name: string; last_name: string; name: string } {
+  const name = full.trim().replace(/\s+/g, " ").slice(0, 100);
+  const i = name.indexOf(" ");
+  return { first_name: i < 0 ? name : name.slice(0, i), last_name: i < 0 ? "" : name.slice(i + 1), name };
+}
+
+async function registerCustomer(admin: any, slug: string, msisdn: string, typedName: string) {
+  const { first_name, last_name, name } = splitName(typedName);
   // Someone who started phone sign-in on the website has a login but no account yet.
   const { data: existingId, error: findError } = await admin.rpc("find_auth_user_by_phone", { p_phone: msisdn });
   if (findError) throw findError;
@@ -38,17 +46,15 @@ async function registerCustomer(admin: any, slug: string, msisdn: string, name: 
     const { data, error } = await admin.auth.admin.createUser({
       phone: msisdn,
       phone_confirm: true,
-      user_metadata: { name, account_type: "customer" },
+      user_metadata: { name, first_name, last_name, account_type: "customer" },
     });
     if (error) throw error;
     userId = data.user.id;
   }
-  const { error: accountError } = await admin.rpc("fn_create_customer_account", {
-    p_uid: userId,
-    p_slug: slug,
-    p_name: name,
-    p_phone: msisdn,
-  });
+  const args = { p_uid: userId, p_slug: slug, p_name: name, p_phone: msisdn };
+  let { error: accountError } = await admin.rpc("fn_create_customer_account", { ...args, p_first_name: first_name, p_last_name: last_name || null });
+  // A database before 20261231018 has no name-part arguments: send the name only.
+  if (accountError?.code === "PGRST202") ({ error: accountError } = await admin.rpc("fn_create_customer_account", args));
   if (accountError) throw accountError;
 }
 

@@ -97,6 +97,9 @@ export const DELIVERY_FREQUENCY_LABELS: Record<DeliveryFrequency, string> = {
 export interface Customer {
   id: string;
   name: string;
+  /** First name (required) and last name (optional); `name` is "First Last" (20261231018). */
+  firstName?: string;
+  lastName?: string;
   phone: string;
   email: string;
   loyaltyPoints: number;
@@ -127,6 +130,9 @@ export type EmployeeRole = 'Owner' | 'Admin' | 'Administrator' | 'Manager' | 'Ca
 export interface User {
   id: string;
   name: string;
+  /** First name (required) and last name (optional); `name` is "First Last" (20261231018). */
+  firstName?: string;
+  lastName?: string;
   email: string;
   phone: string;
   avatar?: string;
@@ -170,6 +176,9 @@ export interface Invitation {
   id: string;
   businessId: string;
   name: string;
+  /** First name (required) and last name (optional); `name` is "First Last" (20261231018). */
+  firstName?: string;
+  lastName?: string;
   /** Only set when looked up by invitation code. */
   businessName?: string;
   email: string;
@@ -185,6 +194,9 @@ export interface Invitation {
 export interface Employee {
   id: string;
   name: string;
+  /** First name (required) and last name (optional); `name` is "First Last" (20261231018). */
+  firstName?: string;
+  lastName?: string;
   role: EmployeeRole;
   email: string;
   phone: string;

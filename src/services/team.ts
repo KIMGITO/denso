@@ -6,6 +6,7 @@
 // A missing function (an older database) is reported as null so callers can fall back.
 import { getSupabase } from './supabaseClient';
 import { toUuid } from '../utils/idUtils';
+import { nameParts } from '../utils/personName';
 import type { Employee, EmployeeRole, EmploymentStatus, PayPeriod, Workspace } from '../types';
 
 /** PostgREST: "this function doesn't exist (yet) on the database". */
@@ -17,6 +18,9 @@ export const DEFAULT_AVATAR =
 /** What a save may change. Only the keys present are changed. */
 export interface TeamMemberChanges {
   readonly name?: string;
+  /** Take precedence over name on the server (20261231018). */
+  readonly first_name?: string;
+  readonly last_name?: string;
   readonly phone?: string;
   readonly avatar?: string;
   readonly role?: EmployeeRole;
@@ -35,6 +39,9 @@ interface TeamRow {
   readonly user_id: string;
   readonly business_id: string;
   readonly name: string | null;
+  /** Not every database sends these; nameParts splits name when missing. */
+  readonly first_name?: string | null;
+  readonly last_name?: string | null;
   readonly email: string | null;
   readonly phone: string | null;
   readonly avatar: string | null;
@@ -70,6 +77,7 @@ export function mapTeamMember(row: TeamRow): Employee {
     id: row.user_id,
     employeeRecordId: row.employee_id,
     name: row.name || 'Team member',
+    ...nameParts(row),
     role: row.role,
     email: row.email || '',
     phone: row.phone || '',

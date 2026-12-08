@@ -1,7 +1,7 @@
 import { toUserMessage } from "../utils/userError";
 import React, { useEffect, useRef, useState } from "react";
 import { useAppStore } from "../stores/appStore";
-import { UserPlus, Trash2, CheckCircle2, AlertCircle, Shield, Mail, Phone, User, Edit, X, Send, Clock, RefreshCw, Ban } from "lucide-react";
+import { UserPlus, Trash2, CheckCircle2, AlertCircle, Shield, Mail, Phone, Edit, X, Send, Clock, RefreshCw, Ban } from "lucide-react";
 import { SwipeRow } from "../components/shared/SwipeRow";
 import SearchableDropdown from "../components/SearchableDropdown";
 import { normalizePhone, validatePhone, SUPPORTED_COUNTRIES } from "../utils/phoneUtils";
@@ -20,6 +20,8 @@ import { useUiStore } from "../stores/uiStore";
 import { SuppliersTeamCard } from "../components/buying/SuppliersTeamCard";
 import { listSuppliers, saveSupplier, type Supplier } from "../services/operations";
 import { inviteSupplierUser } from "../services/supplierPortal";
+import { PersonNameFields } from "../components/shared/PersonNameFields";
+import { joinName, nameError, nameParts, type PersonName } from "../utils/personName";
 import { showCode } from "../services/joinCodes";
 import JoinCodePanel from "../components/staff/JoinCodePanel";
 import { Loader } from '@/src/components/shared/Loader';
@@ -49,7 +51,8 @@ export default function WorkersView() {
     showToast,
   } = useAppStore();
 
-  const [name, setName] = useState("");
+  const [person, setPerson] = useState<PersonName>({ firstName: "", lastName: "" });
+  const name = joinName(person.firstName, person.lastName);
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [selectedCountryCode, setSelectedCountryCode] = useState("+254");
@@ -84,7 +87,9 @@ export default function WorkersView() {
       return next;
     });
   const formBoxRef = useRef<HTMLDivElement>(null);
-  const nameInputRef = useRef<HTMLInputElement>(null);
+  /** Wraps the two name boxes; focusing it puts the cursor in First name. */
+  const nameBoxRef = useRef<HTMLDivElement>(null);
+  const focusName = () => nameBoxRef.current?.querySelector('input')?.focus({ preventScroll: true });
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Set at once on the first tap (state only updates on the next render, so a double tap could pass).
   const submittingRef = useRef(false);
@@ -129,7 +134,7 @@ export default function WorkersView() {
     setEditingEmployeeId(null);
     setRole('Supplier' as EmployeeRole);
     setSupplierId(s?.id || 'new');
-    setName(s?.name || '');
+    setPerson(s ? nameParts({ first_name: s.firstName, last_name: s.lastName, name: s.name }) : { firstName: '', lastName: '' });
     setEmail(s?.email || '');
     const matched = s?.phone ? SUPPORTED_COUNTRIES.find((c) => s.phone.startsWith(c.code)) : undefined;
     setSelectedCountryCode(matched?.code || '+254');
@@ -138,7 +143,7 @@ export default function WorkersView() {
     setErrorMsg('');
     requestAnimationFrame(() => {
       formBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      nameInputRef.current?.focus({ preventScroll: true });
+      focusName();
     });
   };
 
@@ -220,7 +225,7 @@ export default function WorkersView() {
   /** A new code by email; the old one stops working (only its fingerprint was kept). */
   const resendInvite = async (inv: Invitation) => {
     setIsRevokingInvite(true);
-    const res = await inviteUser(inv.name, inv.email, inv.phone, inv.role);
+    const res = await inviteUser(nameParts({ first_name: inv.firstName, last_name: inv.lastName, name: inv.name }), inv.email, inv.phone, inv.role);
     setIsRevokingInvite(false);
     if (!res.success) notify('error', res.error || 'Could not send a new code.');
   };
@@ -250,7 +255,7 @@ export default function WorkersView() {
   const handleStartEdit = (emp: Employee) => {
     setEditingEmployeeId(emp.id);
     setEditingOriginal(emp);
-    setName(emp.name);
+    setPerson(nameParts({ first_name: emp.firstName, last_name: emp.lastName, name: emp.name }));
     setEmail(emp.email);
     setRole(emp.role);
     setSelectedAvatar(emp.avatar);
@@ -279,7 +284,7 @@ export default function WorkersView() {
     // Bring the form into view (it sits above the list on phones) and put the cursor in it.
     requestAnimationFrame(() => {
       formBoxRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      nameInputRef.current?.focus({ preventScroll: true });
+      focusName();
     });
   };
 
@@ -295,7 +300,7 @@ export default function WorkersView() {
     setSalary(null);
     setPayPeriod("Monthly");
     setFieldErrors({});
-    setName("");
+    setPerson({ firstName: "", lastName: "" });
     setEmail("");
     setPhone("");
     setSelectedCountryCode("+254");
@@ -315,7 +320,7 @@ export default function WorkersView() {
     setFieldErrors({});
 
     const missing: Record<string, string> = {};
-    if (!name.trim()) missing.name = "Enter their name.";
+    if (nameError(person)) missing.first_name = "Enter their first name.";
     if (!email.trim() && !isSupplier && !editingEmployeeId) missing.email = "Enter their email.";
     // A worker's phone may be empty (someone who joined with a code); a new invitation needs one.
     if (!phone.trim() && !editingEmployeeId) missing.phone = "Enter their phone number.";
@@ -326,7 +331,7 @@ export default function WorkersView() {
       setIsSubmitting(false);
     };
     if (Object.keys(missing).length > 0) {
-      stop(isSupplier ? "Fill in the name and phone number." : "Fill in the name, email and phone number.", missing);
+      stop(isSupplier ? "Fill in the first name and phone number." : "Fill in the first name, email and phone number.", missing);
       return;
     }
     if (isSupplier && supplierId === 'new' && !supplierSupplies.trim()) {
@@ -347,22 +352,22 @@ export default function WorkersView() {
         let id = supplierId;
         if (id === 'new') {
           id = await saveSupplier(currentBusinessId, {
-            name: name.trim(), company: supplierCompany.trim(), phone: fullPhone, email: email.trim(),
+            name, firstName: person.firstName.trim(), lastName: person.lastName.trim(), company: supplierCompany.trim(), phone: fullPhone, email: email.trim(),
             productSupplied: supplierSupplies.trim(), notes: '',
           }, undefined, currentEmployee?.name || 'staff');
         }
-        const company = supplierCompany.trim() || suppliers.find((x) => x.id === id)?.company || suppliers.find((x) => x.id === id)?.name || name.trim();
+        const company = supplierCompany.trim() || suppliers.find((x) => x.id === id)?.company || suppliers.find((x) => x.id === id)?.name || name;
         if (supplierId !== 'new' && !email.trim()) {
           notify('error', "Add their email to invite them.");
           return;
         }
         if (email.trim() && canInviteSuppliers) {
-          const code = await inviteSupplierUser(id, name.trim(), email.trim());
+          const code = await inviteSupplierUser(id, { firstName: person.firstName.trim(), lastName: person.lastName.trim() }, email.trim());
           notify("success", `Invitation sent to ${email.trim()} (code ${showCode(code)}, works once). They will see only ${company}'s orders and payments.`);
         } else {
           notify('success', `${company} added to your suppliers. Add an email later to let them sign in.`);
         }
-        setName(""); setEmail(""); setPhone(""); setSelectedCountryCode("+254");
+        setPerson({ firstName: "", lastName: "" }); setEmail(""); setPhone(""); setSelectedCountryCode("+254");
         setSupplierId('new'); setSupplierCompany(''); setSupplierSupplies('');
         setSuppliersRefresh((n) => n + 1);
         return;
@@ -370,7 +375,12 @@ export default function WorkersView() {
       if (editingEmployeeId) {
         // One call saves this business's record of them (not their account, not other
         // businesses). Only what this person may change is sent.
-        const changes: Record<string, unknown> = { name: name.trim(), phone: fullPhone };
+        const changes: Record<string, unknown> = {
+          name,
+          first_name: person.firstName.trim(),
+          last_name: person.lastName.trim(),
+          phone: fullPhone,
+        };
         if (selectedAvatar && selectedAvatar !== editingOriginal?.avatar) changes.avatar = selectedAvatar;
         if (!editingSelf && role !== editingOriginal?.role) changes.role = role;
         if (canEditEmployment) {
@@ -391,10 +401,10 @@ export default function WorkersView() {
         notify('success', `Saved ${titleCase(saved.name)}'s details.`);
       } else {
         // Send secure invitation
-        const res = await inviteUser(name.trim(), email.trim(), fullPhone, role);
+        const res = await inviteUser({ firstName: person.firstName.trim(), lastName: person.lastName.trim() }, email.trim(), fullPhone, role);
         if (res.success && res.invitation) {
           notify('success', `Invitation sent to ${email.trim()}.`);
-          setName("");
+          setPerson({ firstName: "", lastName: "" });
           setEmail("");
           setPhone("");
           setSelectedCountryCode("+254");
@@ -411,7 +421,10 @@ export default function WorkersView() {
       const failure = formErrorOf(err, "Couldn't save. Please try again.");
       if (failure.field) {
         setFieldErrors({ [failure.field]: failure.message });
-        requestAnimationFrame(() => document.getElementById(`worker-${failure.field}`)?.focus());
+        requestAnimationFrame(() => {
+          if (failure.field === 'first_name' || failure.field === 'name') focusName();
+          else document.getElementById(`worker-${failure.field}`)?.focus();
+        });
       }
       notify('error', failure.message);
     } finally {
@@ -470,18 +483,15 @@ export default function WorkersView() {
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
-                <Field label="Full name *" error={fieldErrors.name}>
-                  <TextInput
-                    id="worker-name"
-                    ref={nameInputRef}
-                    icon={<User />}
-                    placeholder="e.g. Kipchoge Keino"
-                    value={name}
-                    maxLength={120}
-                    invalid={!!fieldErrors.name}
-                    onChange={(e) => { setName(e.target.value); clearFieldError('name'); }}
+                <div ref={nameBoxRef} id="worker-first_name">
+                  <PersonNameFields
+                    value={person}
+                    onChange={(n) => { setPerson(n); clearFieldError('first_name'); clearFieldError('name'); }}
+                    error={fieldErrors.first_name || fieldErrors.name}
+                    firstLabel={isSupplier ? "Contact first name *" : "First name *"}
+                    lastLabel={isSupplier ? "Contact last name (optional)" : "Last name (optional)"}
                   />
-                </Field>
+                </div>
 
                 {editingEmployeeId ? (
                   // The sign-in email belongs to their account (and their other businesses); only they change it.

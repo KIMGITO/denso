@@ -42,7 +42,9 @@ import { ReceiptShareService } from '../services/receipt/ReceiptShareService';
 import { EmailDocumentSheet } from '../components/EmailDocumentSheet';
 import { useUiStore } from '../stores/uiStore';
 import { canOpenScreen } from '../utils/screens';
-import { NumberInput } from '../components/shared/Input';
+import { NumberInput, TextInput, TextArea } from '../components/shared/Input';
+import { PersonNameFields } from '../components/shared/PersonNameFields';
+import { joinName, nameError } from '../utils/personName';
 import { QTY_DECIMALS } from '../utils/money';
 import { Loader } from '@/src/components/shared/Loader';
 
@@ -194,14 +196,14 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
   const submitSupplier = async () => {
     if (!editingSupplier || !businessId || busy) return;
     const d = editingSupplier.draft;
-    if (!d.name.trim()) return setFormError('Enter the supplier\'s name.');
+    if (nameError(d)) return setFormError('Enter the contact person\'s first name.');
     if (!d.phone.trim()) return setFormError('Enter a phone number to reach them.');
     if (!d.productSupplied.trim()) return setFormError('Say what they supply, e.g. Flour, Packaging.');
     setFormError(null);
     setBusy(true);
     try {
       await saveSupplier(businessId, d, editingSupplier.id, staffName);
-      showToast(editingSupplier.id ? 'Supplier saved' : 'Supplier added', d.name.trim(), undefined, 'success');
+      showToast(editingSupplier.id ? 'Supplier saved' : 'Supplier added', d.company.trim() || joinName(d.firstName, d.lastName), undefined, 'success');
       setEditingSupplier(null);
       void load();
     } catch (err) {
@@ -618,28 +620,32 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
             </>
           }
         >
-          {(['name', 'company', 'phone', 'email', 'productSupplied'] as const).map((k) => (
-            <Field key={k} label={{ name: 'Name', company: 'Company (optional)', phone: 'Phone', email: 'Email (optional)', productSupplied: 'What they supply' }[k]}>
-              <input
-                autoFocus={k === 'name'}
+          <PersonNameFields
+            autoFocus
+            value={{ firstName: editingSupplier.draft.firstName, lastName: editingSupplier.draft.lastName }}
+            onChange={(n) => setEditingSupplier({ ...editingSupplier, draft: { ...editingSupplier.draft, ...n } })}
+            firstLabel="Contact first name"
+            lastLabel="Contact last name (optional)"
+          />
+          {(['company', 'phone', 'email', 'productSupplied'] as const).map((k) => (
+            <Field key={k} label={{ company: 'Company (optional)', phone: 'Phone', email: 'Email (optional)', productSupplied: 'What they supply' }[k]}>
+              <TextInput
                 type={k === 'email' ? 'email' : k === 'phone' ? 'tel' : 'text'}
                 inputMode={k === 'phone' ? 'tel' : undefined}
                 value={editingSupplier.draft[k]}
                 onChange={(e) => setEditingSupplier({ ...editingSupplier, draft: { ...editingSupplier.draft, [k]: e.target.value } })}
                 placeholder={k === 'productSupplied' ? 'e.g. Flour, Packaging, Sugar' : k === 'phone' ? 'e.g. 0712 345 678' : ''}
                 maxLength={k === 'email' ? 120 : 80}
-                className={fieldClass}
               />
             </Field>
           ))}
           <Field label="Notes (optional)">
-            <textarea
+            <TextArea
               rows={2}
               value={editingSupplier.draft.notes}
               onChange={(e) => setEditingSupplier({ ...editingSupplier, draft: { ...editingSupplier.draft, notes: e.target.value } })}
               placeholder="Delivery days, payment terms, account number…"
               maxLength={500}
-              className={fieldClass}
             />
           </Field>
           {formError && <p className="text-xs text-red-600 dark:text-red-400">{formError}</p>}

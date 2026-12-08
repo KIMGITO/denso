@@ -9,6 +9,7 @@
 // One email is one account; it can belong to any number of businesses.
 import { useEffect, useState } from 'react';
 import { useAppStore } from '../../stores/appStore';
+import { joinName, type PersonName } from '../../utils/personName';
 import { AuthOtpService } from '../../services/authOtpService';
 import { toUserMessage } from '../../utils/userError';
 import { captureWantedPlan } from '../../utils/wantedPlan';
@@ -86,7 +87,7 @@ export function useAuthFlow() {
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
 
-  const [regName, setRegName] = useState('');
+  const [regName, setRegName] = useState<PersonName>({ firstName: '', lastName: '' });
   const [regEmail, setRegEmail] = useState('');
   const [regPhone, setRegPhone] = useState('');
   const [regPassword, setRegPassword] = useState('');
@@ -196,7 +197,7 @@ export function useAuthFlow() {
     setIsResending(true);
     setAuthError('');
     setAuthSuccess('');
-    const res = await AuthOtpService.sendSignupCode(verifyEmail.trim(), regName.trim() || verifyEmail.split('@')[0]);
+    const res = await AuthOtpService.sendSignupCode(verifyEmail.trim(), joinName(regName.firstName, regName.lastName) || verifyEmail.split('@')[0]);
     setIsResending(false);
     if (!res.success) {
       setAuthError(res.error || 'Could not send a new code. Try again.');

@@ -8,6 +8,7 @@ import CustomerDetailsFields, {
   checkDetails,
   detailsOf,
   detailsToCustomer,
+  draftName,
   useDeliveryZones,
   type CustomerDetailsDraft,
   type DetailsErrors,
@@ -51,20 +52,20 @@ export function EditCustomerSheet({ customer, onClose }: Props) {
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
-    const errs = checkDetails(details);
+    const errs = checkDetails(details, groups.customerType);
     setErrors(errs);
     if (Object.keys(errs).length) return;
     setSaving(true);
     try {
       await updateCustomer({
         ...customer,
-        ...detailsToCustomer(details),
+        ...detailsToCustomer(details, groups.customerType),
         tier,
         loyaltyPoints: points,
         description: notes,
         ...groups,
       });
-      showToast('Saved', details.name.trim(), undefined, 'success');
+      showToast('Saved', draftName(details), undefined, 'success');
       onClose();
     } catch (err) {
       showToast('Not saved', toUserMessage(err, 'Could not save the customer.'), undefined, 'error');
@@ -85,7 +86,7 @@ export function EditCustomerSheet({ customer, onClose }: Props) {
         </button>
       }
     >
-      <CustomerDetailsFields value={details} onChange={setDetails} errors={errors} zones={zones} />
+      <CustomerDetailsFields value={details} onChange={setDetails} errors={errors} zones={zones} customerType={groups.customerType} />
       <CustomerGroupFields values={groups} onChange={(key, value) => setGroups((prev) => ({ ...prev, [key]: value }))} />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field label="Points" hint={canAdjustPoints ? undefined : 'Only managers can change points.'}>

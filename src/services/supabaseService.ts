@@ -1,6 +1,7 @@
 // src/services/supabaseService.ts
 import { AppError } from "../utils/userError";
 import { roundMoney } from "../utils/money";
+import { nameParts } from "../utils/personName";
 import { getSupabase } from "./supabaseClient";
 import { listenTable } from "./realtimeHub";
 import { toUuid } from "../utils/idUtils";
@@ -687,6 +688,7 @@ export class SupabaseService {
     return (data || []).map(e => ({
       id: e.id,
       name: e.name,
+      ...nameParts(e),
       role: e.role as any,
       email: e.email || "",
       phone: e.phone || "",

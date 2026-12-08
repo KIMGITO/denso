@@ -2,7 +2,7 @@
 // "New account" tab (someone starting a business) and by the Join flow (someone with a code).
 import { LegalLink } from '../../components/legal/LegalLink';
 import React from 'react';
-import { Mail, Phone, User } from 'lucide-react';
+import { Mail, Phone } from 'lucide-react';
 import { useAppStore } from '../../stores/appStore';
 import { passwordProblem, PASSWORD_HINT } from '../../utils/passwordRule';
 import PasswordInput from '../../components/shared/PasswordInput';
@@ -10,6 +10,7 @@ import { Field, TextInput } from '../../components/shared/Input';
 import { Actions, FinePrint, PrimaryButton, StepTitle } from './AuthKit';
 import { RESEND_WAIT_SECONDS, type AuthFlow } from './useAuthFlow';
 import { fitsEmailHint } from '../../services/joinCodes';
+import { PersonNameFields } from '../../components/shared/PersonNameFields';
 
 /** The account fields and button. `emailHint`: an invitation's masked email the account must use. */
 export function NewAccountForm({
@@ -46,8 +47,8 @@ export function NewAccountForm({
 
   const submit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
-    if (!regName.trim() || !regEmail.trim() || !regPhone.trim() || !regPassword) {
-      setAuthError('Fill in your name, email, phone and password.');
+    if (!regName.firstName.trim() || !regEmail.trim() || !regPhone.trim() || !regPassword) {
+      setAuthError('Fill in your first name, email, phone and password.');
       return;
     }
     if (wrongEmail) {
@@ -78,9 +79,7 @@ export function NewAccountForm({
     <form onSubmit={submit} className="flex flex-1 flex-col gap-5" noValidate>
       {beforeFields}
       <div className="flex flex-col gap-4">
-        <Field label="Full name">
-          <TextInput autoComplete="name" icon={<User aria-hidden />} placeholder="e.g. Jane Wanjiru" value={regName} onChange={(e) => setRegName(e.target.value)} />
-        </Field>
+        <PersonNameFields value={regName} onChange={setRegName} />
         <Field
           label="Email"
           error={wrongEmail ? `The invitation was sent to ${emailHint}.` : undefined}

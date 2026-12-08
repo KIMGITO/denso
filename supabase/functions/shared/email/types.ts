@@ -66,6 +66,8 @@ export interface Payload {
   actions?: string[];
   /** Erased once the email is finished (invitation codes). */
   secret?: { code?: string };
+  /** The recipient's own first name (a row's first_name, 20261231018); {{first_name}} prefers it to splitting toName. */
+  to_first_name?: string;
   // codes sent straight away (send-email)
   code?: string;
   expiryMinutes?: number;

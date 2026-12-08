@@ -10,6 +10,8 @@ import UnifiedUploader from '../../components/shared/UnifiedUploader';
 import { useAuthStore } from '../../stores/authStore';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { formatName } from '../../utils/stringUtils';
+import { joinName, nameError, nameParts, type PersonName } from '../../utils/personName';
+import { PersonNameFields } from '../../components/shared/PersonNameFields';
 import { ActionBar, ConfirmButton, Note, btnMain, btnQuiet, card, day, useCall } from './common';
 import { Loader } from '@/src/components/shared/Loader';
 
@@ -22,24 +24,29 @@ export function ConsoleProfile({ onOpenAdmins }: { onOpenAdmins: () => void }) {
   const user = useAuthStore((s) => s.currentUser);
   const logout = useAuthStore((s) => s.logout);
   const { call, busy } = useCall();
-  const [name, setName] = useState(user?.name ?? '');
+  const partsOfUser = (): PersonName => nameParts({ first_name: user?.firstName, last_name: user?.lastName, name: user?.name });
+  const [person, setPerson] = useState<PersonName>(partsOfUser);
+  const name = joinName(person.firstName, person.lastName);
   const [phone, setPhone] = useState(user?.phone ?? '');
   const [avatar, setAvatar] = useState(user?.avatar ?? '');
   useEffect(() => {
-    setName(user?.name ?? '');
+    setPerson(partsOfUser());
     setPhone(user?.phone ?? '');
     setAvatar(user?.avatar ?? '');
-  }, [user?.name, user?.phone, user?.avatar]);
+  }, [user?.name, user?.firstName, user?.lastName, user?.phone, user?.avatar]);
 
-  const changed = name.trim() !== (user?.name ?? '') || phone.trim() !== (user?.phone ?? '') || avatar !== (user?.avatar ?? '');
+  const was = partsOfUser();
+  const changed = name !== (user?.name ?? '') || person.firstName.trim() !== was.firstName || person.lastName.trim() !== was.lastName || phone.trim() !== (user?.phone ?? '') || avatar !== (user?.avatar ?? '');
   const save = async () => {
-    const saved = await call<{ name: string; phone: string; avatar: string | null }>(
+    const first = formatName(person.firstName);
+    const last = formatName(person.lastName);
+    const saved = await call<{ name: string; firstName?: string; lastName?: string; phone: string; avatar: string | null }>(
       'platform_my_profile_save',
-      { p_name: formatName(name), p_phone: phone, p_avatar: avatar || null },
+      { p_name: joinName(first, last), p_phone: phone, p_avatar: avatar || null, p_first_name: first, p_last_name: last },
       'Your details are saved.',
     );
     if (saved && user) {
-      useAuthStore.setState({ currentUser: { ...user, name: saved.name, phone: saved.phone, avatar: saved.avatar ?? undefined } });
+      useAuthStore.setState({ currentUser: { ...user, name: saved.name, ...nameParts({ first_name: saved.firstName, last_name: saved.lastName, name: saved.name }), phone: saved.phone, avatar: saved.avatar ?? undefined } });
     }
   };
 
@@ -69,11 +76,11 @@ export function ConsoleProfile({ onOpenAdmins }: { onOpenAdmins: () => void }) {
             <p className="text-[11px] text-app-text-muted mt-1">Tap the picture to change it.</p>
           </div>
         </div>
-        <Field label="Full name"><TextInput value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></Field>
+        <PersonNameFields value={person} onChange={setPerson} />
         <Field label="Phone number" hint="Like 0712 345 678."><TextInput value={phone} onChange={(e) => setPhone(e.target.value)} icon={<Phone size={14} />} inputMode="tel" autoComplete="tel" /></Field>
         <Field label="Email" hint="This is your sign-in and can't be changed here."><TextInput value={user?.email ?? ''} disabled icon={<Mail size={14} />} /></Field>
         <ActionBar left={changed ? 'You have changes to save.' : undefined}>
-          <button type="button" className={btnMain} disabled={busy || !changed || !name.trim()} onClick={save}>{busy ? 'Saving...' : 'Save'}</button>
+          <button type="button" className={btnMain} disabled={busy || !changed || !!nameError(person)} onClick={save}>{busy ? 'Saving...' : 'Save'}</button>
         </ActionBar>
       </section>
       <section className={`${card} space-y-2`}>

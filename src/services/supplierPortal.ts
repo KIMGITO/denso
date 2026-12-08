@@ -3,6 +3,7 @@
 // deliveries and statement (20261119003_supplier_portal.sql). Every call is checked in the
 // database against their supplier account; nothing here can reach staff data.
 import { getSupabase } from './supabaseClient';
+import { joinName, type PersonName } from '../utils/personName';
 
 export interface SupplierAccount {
   accountId: string;
@@ -85,7 +86,7 @@ export const updateMyDetails = (businessId: string, d: Omit<SupplierDetails, 'id
 export interface SupplierAccess {
   accounts: { id: string; name: string; email: string; since: string; lastSeen: string | null }[];
   /** Only the fingerprint of a code is kept, so it is not listed: "Send a new code" makes one. */
-  invitations: { id: string; name: string; email: string; expiresAt: string }[];
+  invitations: { id: string; name: string; first_name?: string | null; last_name?: string | null; email: string; expiresAt: string }[];
 }
 export const loadSupplierAccess = (supplierId: string) => call<SupplierAccess>('supplier_access_list', { p_supplier_id: supplierId });
 export const removeSupplierAccess = (ids: { accountId?: string; invitationId?: string }) =>
@@ -93,9 +94,14 @@ export const removeSupplierAccess = (ids: { accountId?: string; invitationId?: s
 
 /** Invites someone at a supplier. The database queues the email with the code when the invitation
  *  is saved; the code is returned too, to show in case the email is slow. */
-export async function inviteSupplierUser(supplierId: string, name: string, email: string): Promise<string> {
+/** name: the person's parts when known (sent as p_first_name/p_last_name), or a full name. */
+export async function inviteSupplierUser(supplierId: string, name: string | PersonName, email: string): Promise<string> {
+  const parts = typeof name === 'string' ? null : name;
   const r = await call<{ id: string; code: string; supplierName: string }>('invite_supplier_user', {
-    p_supplier_id: supplierId, p_name: name, p_email: email,
+    p_supplier_id: supplierId,
+    p_name: parts ? joinName(parts.firstName, parts.lastName) : name,
+    p_email: email,
+    ...(parts ? { p_first_name: parts.firstName.trim(), p_last_name: parts.lastName.trim() } : {}),
   });
   return r.code;
 }

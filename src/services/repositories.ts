@@ -8,6 +8,7 @@ import { listenTable, listenTables } from "./realtimeHub";
 import { everyWhileVisible } from "../utils/visiblePoll";
 import { toUuid } from "../utils/idUtils";
 import { customerName, dbText } from "../utils/stringUtils";
+import { joinName, nameParts } from "../utils/personName";
 import { OPEN_TILL_STATUSES } from "../types";
 import { Product, Transaction, Customer, Expense, ExpenseCategory, InventoryAdjustment, Payment, TillPayment, TillSaleCandidate, TillPaymentEvent, TillAllocation, StkException, MpesaPrompt, PaymentPrompt, PromptProvider } from "../types";
 import { useBusinessStore } from "../stores/businessStore";
@@ -507,9 +508,12 @@ export class TransactionRepository {
 // ─────────────────────────────────────────────
 /** One customers row as the app's Customer. */
 function rowToCustomer(c: any): SQLiteRow<Customer> {
+  const parts = nameParts(c);
   return {
     id: c.id,
     name: customerName(c.name),
+    firstName: customerName(parts.firstName),
+    lastName: customerName(parts.lastName),
     phone: c.phone,
     email: c.email || "",
     loyaltyPoints: Number(c.loyalty_points),
@@ -533,6 +537,24 @@ function rowToCustomer(c: any): SQLiteRow<Customer> {
     deliveryNotes: c.delivery_notes ?? "",
     sync_status: "synced",
   } as SQLiteRow<Customer>;
+}
+
+/**
+ * The name columns to write. With a first name the parts are sent and `name` is their join; with
+ * only `name` just that is sent and the database splits it (20261231018_first_last_names.sql).
+ * When both come and disagree, `name` wins: a caller that spread an old customer and changed only
+ * `name` still carries the old parts.
+ */
+function customerNamePayload(c: Partial<Customer>): Record<string, any> {
+  const name = c.name !== undefined ? customerName(c.name) : undefined;
+  if (c.firstName !== undefined && c.firstName.trim()) {
+    const first = customerName(c.firstName);
+    const last = customerName(c.lastName ?? "");
+    const joined = joinName(first, last);
+    if (name === undefined || name === joined) return { first_name: first, last_name: last || null, name: joined };
+  }
+  if (name !== undefined) return { name };
+  return {};
 }
 
 /** Only the delivery parts that were given (the database trims and empties blanks). */
@@ -624,7 +646,7 @@ export class CustomerRepository {
     const payload = {
       id: customer.id ? toUuid(customer.id) : undefined,
       business_id: toUuid(customer.businessId || activeBusinessId),
-      name: customerName(customer.name),
+      ...customerNamePayload(customer),
       phone: customer.phone,
       email: customer.email ? normalizeForStorage(customer.email) : null,
       loyalty_points: customer.loyaltyPoints || 0,
@@ -652,7 +674,7 @@ export class CustomerRepository {
     const supabase = getSupabase();
     const payload: Record<string, any> = {};
 
-    if (updates.name !== undefined) payload.name = customerName(updates.name);
+    Object.assign(payload, customerNamePayload(updates));
     if (updates.phone !== undefined) payload.phone = updates.phone;
     if (updates.email !== undefined) payload.email = updates.email ? normalizeForStorage(updates.email) : null;
     if (updates.loyaltyPoints !== undefined) payload.loyalty_points = updates.loyaltyPoints;

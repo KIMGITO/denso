@@ -122,6 +122,14 @@ Deno.test("names, items and staff notes are escaped", () => {
   assert(!e.html.includes("<img src=x>"));
 });
 
+Deno.test("{{first_name}} prefers the recipient's own first name over splitting the full name", () => {
+  const subject = "Hi {{first_name}}";
+  const split = renderEmail(input("quote_sent", { toName: "Mary Ann Otieno", override: { subject } }));
+  assertEquals(split.subject, "Hi Mary");
+  const own = renderEmail(input("quote_sent", { toName: "Mary Ann Otieno", payload: { ...samples.quote_sent.payload, to_first_name: "Mary Ann" }, override: { subject } }));
+  assertEquals(own.subject, "Hi Mary Ann");
+});
+
 Deno.test("edited text is used, and an unknown or empty variable stops the email", () => {
   const e = renderEmail(input("quote_sent", { override: { subject: "Quote {{document_number}} for {{first_name}}" } }));
   assertEquals(e.subject, "Quote Q-0007 for Mary");

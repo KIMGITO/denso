@@ -379,7 +379,7 @@ export function CheckoutPage() {
       const orderId = await placeOrder(rows.map((r) => r.line), fulfilment, address, notes, zoneId || null, pointsUsed, promo ? promoCode : null);
       if (fulfilment === 'delivery' && saveLocation && locationChanged) {
         // The order is placed; a failed save only means typing it again next time.
-        await updateProfile(account.name, account.phone, { ...location, notes: savedLocation.notes }).catch(() => undefined);
+        await updateProfile(account.firstName, account.lastName, account.phone, { ...location, notes: savedLocation.notes }).catch(() => undefined);
         useAuth.getState().refreshAccount().catch(() => undefined);
       }
       clear();

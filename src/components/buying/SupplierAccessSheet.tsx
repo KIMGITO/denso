@@ -7,6 +7,7 @@ import { Copy, MessageCircle, Send, Trash2, UserCheck } from 'lucide-react';
 import { FormSheet, primaryBtn, secondaryBtn } from '../shared/FormSheet';
 import { appDialog } from '../AppDialog';
 import { toUserMessage } from '../../utils/userError';
+import { nameParts } from '../../utils/personName';
 import { inviteSupplierUser, loadSupplierAccess, removeSupplierAccess, type SupplierAccess } from '../../services/supplierPortal';
 import { showCode } from '../../services/joinCodes';
 import type { Supplier } from '../../services/operations';
@@ -46,9 +47,10 @@ export function SupplierAccessSheet({ supplier, businessName, canManage, onClose
   const shareText = (code: string) =>
     `${businessName} invites you to see your orders and payments in the Denso app. Open the app, tap Join and enter the code ${showCode(code)}. It works once.`;
 
-  const sendNewCode = async (i: { name: string; email: string }) => {
+  const sendNewCode = async (i: SupplierAccess['invitations'][number]) => {
     try {
-      const code = await inviteSupplierUser(supplier.id, i.name, i.email);
+      // The invitation's own parts when the list sends them, else its name split (first word / rest).
+      const code = await inviteSupplierUser(supplier.id, nameParts(i), i.email);
       setFresh((f) => ({ ...f, [i.email.toLowerCase()]: code }));
       await load();
     } catch (e) {
