@@ -19,6 +19,8 @@ export interface PlanUsage {
   billing_cycle: string | null;
   trial_ends_at: string | null;
   period_end: string | null;
+  /** Not paid for yet: the last day to pay (Nairobi date) before the company and sign-in are deleted (20261231016). */
+  unpaid_delete_on?: string | null;
   max_branches: number;
   max_staff: number;
   storage_mb: number;

@@ -71,5 +71,6 @@ gateways, the scheduler) or by signed-out shoppers. Each of those checks its own
 | `ring-regular-orders` | `*/10 * * * *` |
 | `run-due-backups` | `5 * * * *` |
 | `support-cleanup` | `*/10 * * * *` |
+| `unpaid-company-cleanup` | `50 2 * * *` |
 | `website-domain-recheck` | `20 3 * * *` |
 | `website-visit-history-cleanup` | `40 3 * * *` |

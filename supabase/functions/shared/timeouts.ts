@@ -3,7 +3,10 @@
 
 const OUTSIDE_CALL_MS = 15000;
 
-/** Pass as `signal` on fetch. A call that hits it throws, and the caller treats the result as unknown. */
-export function outsideCallSignal(): AbortSignal {
-  return AbortSignal.timeout(OUTSIDE_CALL_MS);
+/**
+ * Pass as `signal` on fetch. A call that hits it throws, and the caller treats the result as unknown.
+ * `ms` is for the few calls known to take longer (Paystack's M-Pesa prompt waits on Safaricom).
+ */
+export function outsideCallSignal(ms: number = OUTSIDE_CALL_MS): AbortSignal {
+  return AbortSignal.timeout(ms);
 }
