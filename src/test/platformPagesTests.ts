@@ -4,7 +4,7 @@ import { platformPage, trialHref, trialLabel } from "../../website/worker/platfo
 import type { PublicPlans } from "../../website/worker/platformLayout";
 import { homePageHtml } from "../../website/worker/homePage";
 import { plansPageHtml } from "../../website/worker/plansPage";
-import { platformKeyFile, platformPaths } from "../../website/worker/platformLayout";
+import { cheapestPlan, platformKeyFile, platformPaths, suggestedPlan } from "../../website/worker/platformLayout";
 import { directoryPageHtml } from "../../website/worker/directoryPage";
 import { buildLegalPage, LEGAL_PAGES, LEGAL_SITE } from "../../website/src/legalPages";
 import { readFileSync } from "node:fs";
@@ -42,6 +42,14 @@ export function runPlatformPagesTests(runTest: Run) {
     const evil = platformPage({ title: 'a<b>"c', description: 'd"<x>', path: "/", siteUrl: "https://denso.test", site: { ...SITE, name: 'a<b>"c' }, plans: { ...PLANS, platform_name: 'a<b>"c' }, body: "" });
     ok(!evil.includes("a<b>") && !evil.includes("<x>"), "names and descriptions are escaped everywhere");
     ok(!evil.includes('a<b>"c'), "no raw name in the page");
+  });
+
+  runTest("Platform plan helpers: cheapest and suggested", () => {
+    eq(cheapestPlan(PLANS)?.code, "starter", "the cheapest subscription by monthly price");
+    eq(suggestedPlan({ ...PLANS, plans: PLANS.plans.map((p) => ({ ...p, suggested: p.code === "pro" })) })?.code, "pro", "the flagged plan");
+    eq(suggestedPlan(PLANS), null, "no flag: no suggestion");
+    eq(cheapestPlan({ ...PLANS, plans: [] }), null, "no plans: none");
+    eq(cheapestPlan(null), null, "no data: none");
   });
 
   runTest("Platform home page: trial first, a shop's day, questions", () => {
