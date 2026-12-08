@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Session } from '@supabase/supabase-js';
 import { Account, CartLine, createAccount, fetchAccount, fetchShopAccess, friendlyError, Product, saveOffersChoice, storeSlug, Storefront, supabase, switchMyStore } from './api';
 import { capQuantity } from './cartRules';
+import { namePartsFromMeta } from './customerProfile';
 
 const safeStorage = createJSONStorage(() => ({
   getItem: (key) => { try { return localStorage.getItem(key); } catch { return null; } },
@@ -182,8 +183,9 @@ async function loadAccountOnce() {
       if (!account) {
         // Name and phone are kept in the sign-up metadata until the email is confirmed.
         const meta = session.user.user_metadata;
-        if (meta?.account_type === 'customer' && meta?.name && meta?.customer_phone) {
-          await createAccount(meta.name, meta.customer_phone);
+        const parts = namePartsFromMeta(meta);
+        if (meta?.account_type === 'customer' && parts.firstName && meta?.customer_phone) {
+          await createAccount(parts.firstName, parts.lastName, meta.customer_phone);
           if (meta.offers === true) await saveOffersChoice(true).catch(() => undefined);
           account = await fetchAccount();
         }

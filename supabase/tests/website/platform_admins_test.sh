@@ -62,7 +62,7 @@ has "adds, invites and removals are in Activity" "$(sql "select string_agg(disti
 
 echo "--- my profile, no business open"
 has "a stranger can't save an admin profile" "$(as stranger "select platform_my_profile_save('Eve','0712345678')")" "Only the platform admin"
-has "a name is needed" "$(as admin "select platform_my_profile_save(' ','0712345678')")" "enter your name"
+has "a name is needed" "$(as admin "select platform_my_profile_save(' ','0712345678')")" "enter your first name"
 has "a bad phone is refused" "$(as admin "select platform_my_profile_save('Pat','12')")" "valid phone"
 as admin "select platform_my_profile_save('  Pat   Platform Two ','0712 345 678','https://x.test/a.png')" >/dev/null
 eq "name saved clean" "$(sql "select name from users where auth_user_id='${UID_OF[admin]}'")" "Pat Platform Two"

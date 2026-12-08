@@ -26,7 +26,16 @@ import { networkService, offlineBlock, needsInternetMessage } from "../services/
 import { isNetworkError } from "../services/offline/salesOutbox";
 import { saveSessionSnapshot, loadSessionSnapshot, clearSessionSnapshot } from "./sessionSnapshot";
 import { formatToE164 } from "../utils/phoneUtils";
+import { joinName, nameParts, splitName, type PersonName } from "../utils/personName";
 import { fetchTeam, saveTeamMember as saveTeamMemberRpc, openWorkspace, leaveBusiness as leaveBusinessRpc, MISSING_FUNCTION, type TeamMemberChanges } from "../services/team";
+
+/** first_name/last_name/name for a users row from sign-up metadata (same order as handle_new_user). */
+function metaNameParts(meta: Record<string, any> | undefined, email?: string | null): { first_name: string; last_name: string; name: string } {
+  const first = String(meta?.first_name || meta?.given_name || "").trim();
+  const last = String(meta?.last_name || meta?.family_name || "").trim();
+  const parts = first ? { firstName: first, lastName: last } : splitName(meta?.name || meta?.full_name || email?.split("@")[0] || "User");
+  return { first_name: parts.firstName, last_name: parts.lastName, name: joinName(parts.firstName, parts.lastName) };
+}
 
 interface AuthState {
   // Existing state for backwards compatibility
@@ -47,7 +56,7 @@ interface AuthState {
   createWorker: (worker: { name: string; email: string; phone: string; role: string; avatar?: string; assignedBranches?: string[] }) => void;
   deleteWorker: (id: string) => Promise<void>;
   setupNewWorkerPin: (emailOrPhone: string, pin: string) => { success: boolean; error?: string; employee?: Employee };
-  updateProfile: (id: string, updates: { name: string; email: string; phone: string; pin?: string; avatar?: string; role?: any; assignedBranches?: string[] }) => Promise<void>;
+  updateProfile: (id: string, updates: { name: string; firstName?: string; lastName?: string; email: string; phone: string; pin?: string; avatar?: string; role?: any; assignedBranches?: string[] }) => Promise<void>;
   /** Saves a worker of the open business in one call and shows the saved record (no reload). */
   saveTeamMember: (userId: string, changes: TeamMemberChanges) => Promise<Employee>;
   /** Reloads only the open business's team and invitations (realtime and after removing someone). */
@@ -71,14 +80,15 @@ interface AuthState {
 
   // New Actions
   checkOwnerExists: () => Promise<boolean>;
-  signUpOwner: (name: string, email: string, phone: string, password?: string) => Promise<{ success: boolean; error?: string }>;
+  signUpOwner: (name: PersonName, email: string, phone: string, password?: string) => Promise<{ success: boolean; error?: string }>;
   verifyEmailCode: (email: string, code: string) => Promise<{ success: boolean; error?: string }>;
   /** planCode: platform admin only, a new company on that plan without payment. */
   createBusinessWithOwner: (name: string, type: string, country: string, currency: string, logoUrl?: string, description?: string, address?: string, planCode?: string, newCompany?: boolean) => Promise<{ success: boolean; error?: string; hint?: string }>;
   /** Paid plan: makes the company now, locked until its checkout is paid (20261231016), and opens it. */
   createCompanyForCheckout: (input: { planCode: string; cycle: 'monthly' | 'annual'; addons: string[]; name: string; type: string; country: string; currency: string }) => Promise<{ success: boolean; error?: string }>;
   loginOnline: (emailOrPhone: string, password?: string) => Promise<{ success: boolean; error?: string; emailConfirmRequired?: boolean }>;
-  inviteUser: (name: string, email: string, phone: string, role: EmployeeRole, optionalMessage?: string) => Promise<{ success: boolean; error?: string; invitation?: Invitation }>;
+  /** name: the person's parts (a plain string is split: first word / the rest). */
+  inviteUser: (name: PersonName | string, email: string, phone: string, role: EmployeeRole, optionalMessage?: string) => Promise<{ success: boolean; error?: string; invitation?: Invitation }>;
   /** Opens another business after the server confirms the membership. False = refused. */
   switchBusiness: (businessId: string) => Promise<boolean>;
   revokeInvitation: (id: string) => Promise<void>;
@@ -119,6 +129,8 @@ const computeCurrentEmployee = (
   return {
     id: user.id,
     name: user.name,
+    firstName: user.firstName,
+    lastName: user.lastName,
     role: membership.role,
     email: user.email,
     phone: user.phone,
@@ -142,6 +154,7 @@ const computeEmployeesList = (bizId: string | null, usersList: User[], membershi
     return {
       id: user?.id || `usr-${m.id}`,
       name: user?.name || "Unknown Operator",
+      ...(user ? nameParts({ first_name: user.firstName, last_name: user.lastName, name: user.name }) : {}),
       role: m.role,
       email: user?.email || "",
       phone: user?.phone || "",
@@ -196,6 +209,7 @@ async function fetchInvitations(bizId: string): Promise<Invitation[] | null> {
     id: i.id,
     businessId: i.business_id,
     name: i.name,
+    ...nameParts(i),
     email: i.email || "",
     phone: i.phone || "",
     role: i.role,
@@ -452,7 +466,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
             .from("users")
             .insert({
               auth_user_id: authUser.id,
-              name: authUser.user_metadata?.name || authUser.email?.split("@")[0] || "User",
+              ...metaNameParts(authUser.user_metadata, authUser.email),
               email: authUser.email,
               phone: authUser.user_metadata?.phone || authUser.phone || "",
               is_verified: authUser.email_confirmed_at ? true : false
@@ -467,6 +481,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         const mappedUser: User = {
           id: activeProfile.id,
           name: activeProfile.name,
+          ...nameParts(activeProfile),
           email: activeProfile.email,
           phone: activeProfile.phone || "",
           avatar: activeProfile.avatar || "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%23f59e0b'%3E%3Ccircle cx='50' cy='35' r='20'/%3E%3Cpath d='M20,80 C20,60 80,60 80,80'/%3E%3C/svg%3E",
@@ -551,6 +566,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
                 teamUsers = teamUsersData.map(u => ({
                   id: u.id,
                   name: u.name,
+                  ...nameParts(u),
                   email: u.email,
                   phone: u.phone || "",
                   avatar: u.avatar || "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%23f59e0b'%3E%3Ccircle cx='50' cy='35' r='20'/%3E%3Cpath d='M20,80 C20,60 80,60 80,80'/%3E%3C/svg%3E",
@@ -903,8 +919,12 @@ export const useAuthStore = create<AuthState>((set, get) => {
     },
 
     // Owner Account Creation
-    signUpOwner: async (name, email, phone, password) => {
+    signUpOwner: async (person, email, phone, password) => {
       if (!password) return { success: false, error: "Enter a password." };
+      const firstName = person.firstName.trim();
+      const lastName = person.lastName.trim();
+      const name = joinName(firstName, lastName);
+      if (!firstName) return { success: false, error: "Enter your first name." };
       const offline = offlineBlock("create an account");
       if (offline) return { success: false, error: offline };
       try {
@@ -917,7 +937,9 @@ export const useAuthStore = create<AuthState>((set, get) => {
           password: password,
           options: {
             data: {
-              name: name.trim(),
+              first_name: firstName,
+              last_name: lastName,
+              name,
               phone: formatToE164(phone)
             }
           }
@@ -942,7 +964,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         }
 
         // 2. Send verification code
-        const otpRes = await AuthOtpService.sendSignupCode(email.trim(), name.trim());
+        const otpRes = await AuthOtpService.sendSignupCode(email.trim(), name);
         if (!otpRes.success) return otpRes;
 
         useNotificationStore.getState().showToast(
@@ -1086,8 +1108,11 @@ export const useAuthStore = create<AuthState>((set, get) => {
     },
 
     // Invite User
-    inviteUser: async (name, email, phone, role, optionalMessage) => {
+    inviteUser: async (nameIn, email, phone, role, optionalMessage) => {
       try {
+        const person = typeof nameIn === "string" ? splitName(nameIn) : nameIn;
+        const name = joinName(person.firstName, person.lastName);
+        if (!person.firstName.trim()) throw new Error("Enter the first name.");
         const supabase = getSupabase();
         const bizId = get().currentBusinessId;
         const currentUser = get().currentUser;
@@ -1100,11 +1125,13 @@ export const useAuthStore = create<AuthState>((set, get) => {
         // back once, for the email. Inviting the same email again replaces the old code.
         const { data: made, error } = await supabase.rpc("create_invitation", {
           p_business_id: bizId,
-          p_name: name.trim(),
+          p_name: name,
           p_email: email.trim(),
           p_phone: phone.trim() ? formatToE164(phone) : null,
           p_role: role,
-          p_message: optionalMessage?.trim() || null
+          p_message: optionalMessage?.trim() || null,
+          p_first_name: person.firstName.trim(),
+          p_last_name: person.lastName.trim()
         });
         if (error) throw error;
         // The email (code, downloads, the message) is queued by the database when the invitation
@@ -1119,6 +1146,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
               id: i.id,
               businessId: i.business_id,
               name: i.name,
+              ...nameParts(i),
               email: i.email || "",
               phone: i.phone || "",
               role: i.role,
@@ -1302,7 +1330,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         const { error } = await getSupabase().rpc("update_team_member", {
           p_business_id: toUuid(bizId),
           p_user_id: toUuid(userId),
-          p_name: changes.name ?? null,
+          p_name: (changes.first_name ? joinName(changes.first_name, changes.last_name) : changes.name) ?? null,
           p_phone: changes.phone ? formatToE164(changes.phone) : null,
           p_avatar: changes.avatar || null,
           p_role: changes.role || null,
@@ -1325,7 +1353,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
           currentEmployee: isMe ? withBusinessRecord(state.currentEmployee, [saved]) : state.currentEmployee,
           // My own name, phone and picture are my account's too.
           currentUser: isMe && state.currentUser
-            ? { ...state.currentUser, name: saved.name, phone: saved.phone, avatar: saved.avatar }
+            ? { ...state.currentUser, name: saved.name, firstName: saved.firstName, lastName: saved.lastName, phone: saved.phone, avatar: saved.avatar }
             : state.currentUser,
         };
       });
@@ -1513,7 +1541,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
     // My Profile (and older callers): name, phone, picture and role through saveTeamMember.
     updateProfile: async (id, updates) => {
       await get().saveTeamMember(id, {
-        name: updates.name,
+        name: updates.firstName ? joinName(updates.firstName, updates.lastName) : updates.name,
+        ...(updates.firstName ? { first_name: updates.firstName.trim(), last_name: (updates.lastName ?? "").trim() } : {}),
         phone: formatToE164(updates.phone),
         ...(updates.avatar ? { avatar: updates.avatar } : {}),
         ...(updates.role ? { role: updates.role } : {}),

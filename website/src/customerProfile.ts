@@ -2,11 +2,13 @@
 // (the app imports this file, like heroSlides.ts). The database applies the same rules
 // (fn_normalize_phone, fn_customer_standard in 20261128001_customer_profile.sql).
 //
-// Needed to sign up: full name and phone number. Everything else can be added later.
+// Needed to sign up: first name and phone number (last name optional). Everything else can be added later.
 
 /** Labels and examples, so both apps ask in the same words. */
 export const CUSTOMER_FIELDS = {
   name: { label: 'Full name', placeholder: 'e.g. Jane Wanjiru' },
+  firstName: { label: 'First name', placeholder: 'e.g. Jane' },
+  lastName: { label: 'Last name (optional)', placeholder: 'e.g. Wanjiru' },
   phone: { label: 'Phone number', placeholder: '0712 345 678' },
   email: { label: 'Email', placeholder: 'e.g. jane@gmail.com' },
   zone: { label: 'Delivery area', placeholder: 'Choose your area' },
@@ -21,12 +23,46 @@ export const LIMITS = { address: 200, building: 120, landmark: 120, notes: 300 }
 
 export const MESSAGES = {
   name: 'Please enter your full name.',
+  firstName: 'Please enter your first name.',
   phone: 'Please enter a valid phone number, like 0712 345 678.',
 } as const;
 
 /** One space between words, trimmed, at most 100 characters. */
 export function cleanName(name: string): string {
   return name.trim().replace(/\s+/g, ' ').slice(0, NAME_MAX);
+}
+
+/** A person's name in two parts: first name (required) and last name (optional). */
+export interface NameParts {
+  firstName: string;
+  lastName: string;
+}
+
+/** "First Last" from the parts, the way the database keeps `name` (20261231018_first_last_names.sql). */
+export function joinName(firstName: string | null | undefined, lastName?: string | null): string {
+  return [cleanName(firstName ?? ''), cleanName(lastName ?? '')].filter(Boolean).join(' ').slice(0, NAME_MAX);
+}
+
+/** Splits a full name the way the database does: first word = first name, the rest = last name. */
+export function splitName(full: string | null | undefined): NameParts {
+  const t = cleanName(full ?? '');
+  const i = t.indexOf(' ');
+  return i < 0 ? { firstName: t, lastName: '' } : { firstName: t.slice(0, i), lastName: t.slice(i + 1) };
+}
+
+/** The parts of a stored person: first_name/last_name when the row has them, else the full name split. */
+export function nameParts(row: { first_name?: string | null; last_name?: string | null; name?: string | null } | null | undefined): NameParts {
+  const first = cleanName(row?.first_name ?? '');
+  if (first) return { firstName: first, lastName: cleanName(row?.last_name ?? '') };
+  return splitName(row?.name);
+}
+
+/** The name parts a sign-up or Google left on the login: first_name/last_name, Google's given_name/family_name, else the full name split. */
+export function namePartsFromMeta(meta: Record<string, unknown> | null | undefined): NameParts {
+  const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+  const first = str(meta?.first_name) || str(meta?.given_name);
+  if (first) return { firstName: first, lastName: str(meta?.last_name) || str(meta?.family_name) };
+  return splitName(str(meta?.name) || str(meta?.full_name));
 }
 
 /** A Kenyan mobile number (Safaricom, Airtel, Telkom; 07… or 01…) as +254…, or null. */

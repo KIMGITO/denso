@@ -6,6 +6,8 @@ import { useOverlay } from '../hooks/useOverlay';
 import { AlertTriangle, ArrowLeft, Globe, X } from 'lucide-react';
 import { Customer } from '../types';
 import SearchableDropdown from './SearchableDropdown';
+import { ChoiceGrid } from './shared/Choice';
+import { nameParts } from '../utils/personName';
 import {
   defaultKeepId,
   dismissDuplicateCustomers,
@@ -40,15 +42,16 @@ function Choice({ label, name, options, value, onChange }: {
 }) {
   const unique = [...new Set(options)];
   return (
-    <fieldset className="flex flex-col gap-1">
-      <legend className="text-xs font-bold text-app-text mb-1">{label}</legend>
-      {unique.map((option) => (
-        <label key={option} className="flex items-center gap-2 text-sm text-app-text break-all">
-          <input type="radio" name={name} checked={value === option} onChange={() => onChange(option)} className="accent-amber-500" />
-          {option || 'No email'}
-        </label>
-      ))}
-    </fieldset>
+    <div className="flex flex-col gap-1" id={name}>
+      <p className="text-xs font-bold text-app-text mb-1">{label}</p>
+      <ChoiceGrid
+        ariaLabel={label}
+        columns="grid-cols-1 sm:grid-cols-2"
+        options={unique.map((option) => ({ id: option, label: option || 'No email' }))}
+        value={value}
+        onChange={onChange}
+      />
+    </div>
   );
 }
 
@@ -85,7 +88,10 @@ function MergeReview({ first, second, accountIds, onBack, onDone }: {
   const submit = async () => {
     setBusy(true);
     try {
-      await mergeCustomers(keepId, merge.id, name, phone, email);
+      // The kept name's parts come from the record it was chosen from.
+      const from = name === keep.name ? keep : merge;
+      const parts = nameParts({ first_name: from.firstName, last_name: from.lastName, name: from.name });
+      await mergeCustomers(keepId, merge.id, parts, phone, email);
       onDone(keepId);
     } catch (err) {
       showToast('Could not merge', toUserMessage(err, 'Nothing changed. Please try again.'), undefined, 'error');

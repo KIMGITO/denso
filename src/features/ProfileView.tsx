@@ -12,6 +12,9 @@ import { hasRolePermission, planPermissions } from "../utils/permissions";
 import { normalizePhone, validatePhone } from "../utils/phoneUtils";
 import UnifiedUploader from "../components/shared/UnifiedUploader";
 import { formatName } from "../utils/stringUtils";
+import { joinName, nameError, nameParts, type PersonName } from "../utils/personName";
+import { PersonNameFields } from "../components/shared/PersonNameFields";
+import { Field, TextInput } from "../components/shared/Input";
 import MyEmailsCard from "./email/MyEmailsCard";
 import { Loader } from '@/src/components/shared/Loader';
 
@@ -26,7 +29,10 @@ export default function ProfileView({ onRestartTour, onOpenConsole }: ProfileVie
   const { currentEmployee, updateProfile, showToast, logout } = useAppStore();
   
   const [joinOpen, setJoinOpen] = useState(false);
-  const [name, setName] = useState(currentEmployee?.name || "");
+  const partsOf = (e: typeof currentEmployee): PersonName =>
+    nameParts({ first_name: e?.firstName, last_name: e?.lastName, name: e?.name });
+  const [person, setPerson] = useState<PersonName>(() => partsOf(currentEmployee));
+  const name = joinName(person.firstName, person.lastName);
   const [email] = useState(currentEmployee?.email || ""); // Protected email, no setEmail needed
   const [phone, setPhone] = useState(currentEmployee?.phone || "");
   const [, setPin] = useState(currentEmployee?.pin || "");
@@ -41,7 +47,7 @@ export default function ProfileView({ onRestartTour, onOpenConsole }: ProfileVie
   // Sync state values when currentEmployee changes
   React.useEffect(() => {
     if (currentEmployee) {
-      setName(currentEmployee.name);
+      setPerson(partsOf(currentEmployee));
       setPhone(currentEmployee.phone);
       setPin(currentEmployee.pin || "");
       setAvatar(currentEmployee.avatar || "");
@@ -63,8 +69,8 @@ export default function ProfileView({ onRestartTour, onOpenConsole }: ProfileVie
     setError("");
 
     // Required details
-    if (!name.trim() || !phone.trim()) {
-      setError("Name and phone are needed.");
+    if (nameError(person) || !phone.trim()) {
+      setError("First name and phone are needed.");
       return;
     }
 
@@ -74,7 +80,8 @@ export default function ProfileView({ onRestartTour, onOpenConsole }: ProfileVie
       return;
     }
 
-    const isNameChanged = name.trim() !== currentEmployee.name;
+    const was = partsOf(currentEmployee);
+    const isNameChanged = name !== currentEmployee.name || person.firstName.trim() !== was.firstName || person.lastName.trim() !== was.lastName;
     const isPhoneChanged = normalizedPhone !== currentEmployee.phone;
     const isAvatarChanged = avatar.trim() !== currentEmployee.avatar;
 
@@ -86,7 +93,9 @@ export default function ProfileView({ onRestartTour, onOpenConsole }: ProfileVie
     setIsSaving(true);
     try {
       await updateProfile(currentEmployee.id, {
-        name: formatName(name),
+        name: joinName(formatName(person.firstName), formatName(person.lastName)),
+        firstName: formatName(person.firstName),
+        lastName: formatName(person.lastName),
         email: currentEmployee.email, // email is protected and remains original
         phone: normalizedPhone,
         avatar: avatar.trim() || undefined
@@ -213,49 +222,17 @@ export default function ProfileView({ onRestartTour, onOpenConsole }: ProfileVie
           </h3>
 
           <form onSubmit={handleSave} className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            <div className="space-y-1">
-              <label className="text-[10px] text-app-text-muted font-bold block">Full Name</label>
-              <div className="relative">
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full bg-app-bg text-app-text pl-8 pr-3 py-2.5 rounded-xl border border-app-border focus:border-amber-500 focus:outline-none font-bold"
-                />
-                <User size={13} className="absolute left-3 top-3.5 text-app-text-muted" />
-              </div>
+            <div className="sm:col-span-2">
+              <PersonNameFields value={person} onChange={setPerson} />
             </div>
 
-            <div className="space-y-1">
-              <label className="text-[10px] text-app-text-muted font-bold block flex items-center justify-between">
-                <span>Email Address</span>
-                <span className="text-[11px] text-amber-500 font-bold tracking-tight lowercase flex items-center gap-0.5">
-                  <Lock size={8} /> Locked
-                </span>
-              </label>
-              <div className="relative">
-                <input
-                  type="email"
-                  value={email}
-                  disabled
-                  className="w-full bg-app-bg/65 text-app-text-muted pl-8 pr-3 py-2.5 rounded-xl border border-app-border cursor-not-allowed font-medium opacity-85"
-                />
-                <Mail size={13} className="absolute left-3 top-3.5 text-app-text-muted" />
-              </div>
-            </div>
+            <Field label={<span className="flex items-center gap-1">Email <Lock size={10} aria-hidden /> <span className="font-normal">(can't be changed here)</span></span>}>
+              <TextInput type="email" value={email} disabled icon={<Mail aria-hidden />} />
+            </Field>
 
-            <div className="space-y-1">
-              <label className="text-[10px] text-app-text-muted font-bold block">Phone Number</label>
-              <div className="relative">
-                <input
-                  type="text"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="w-full bg-app-bg text-app-text pl-8 pr-3 py-2.5 rounded-xl border border-app-border focus:border-amber-500 focus:outline-none font-medium"
-                />
-                <Phone size={13} className="absolute left-3 top-3.5 text-app-text-muted" />
-              </div>
-            </div>
+            <Field label="Phone">
+              <TextInput type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} icon={<Phone aria-hidden />} />
+            </Field>
 
 
             <div className="sm:col-span-2 flex justify-end pt-2">

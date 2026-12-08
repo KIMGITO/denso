@@ -12,7 +12,7 @@ Release v1.15.0 · Updated 2026-12-08 from the screen code · For staff
 pair shows "That email and password do not match." If your email is not confirmed yet, the app sends a
 code to it and asks you to confirm first.
 
-**Create an account** (`RegisterScreen.tsx`). Enter your full name, email, phone and a password. A
+**Create an account** (`RegisterScreen.tsx`). Enter your first name, last name (optional), email, phone and a password. A
 6-digit code is sent to the email; enter it to finish. Then you set up your business or join one.
 
 **Set up your business** (`CreateBusinessScreen.tsx`). Only the person allowed to create a business sees
@@ -120,7 +120,9 @@ If no prompts are available, "No payment prompts available" is shown. Ask the ow
 ### Customer list and page (`CustomersView.tsx`, `customers/`, screen id `customers`)
 
 The list on the left (the whole screen on a phone) holds search, **New customer** and **Duplicates**.
-Full name and phone are required for a new customer; everything else can be added later.
+A new customer needs a first name and a phone; the last name and everything else can be added later.
+A business, institution or other customer that isn't a person has one name box instead (for example
+**Business name**).
 
 Open a customer to see a read-only page: who they are, what they owe, their wallet, and their activity
 (sales, debt payments, wallet and ledger movements). Four actions open a sheet over the page:

@@ -7,7 +7,7 @@ import { showGoogleOneTap, signInWithGoogle } from '../GoogleOneTap';
 import { shopPictures } from '../shopPictures';
 import { useAuth, useStorefront } from '../store';
 import { ErrorText, fieldClass, primaryButton, secondaryButton } from '../ui';
-import { CUSTOMER_FIELDS as F, isValidPhone, MESSAGES, NAME_MAX } from '../customerProfile';
+import { CUSTOMER_FIELDS as F, isValidPhone, MESSAGES, NAME_MAX, namePartsFromMeta } from '../customerProfile';
 
 type Mode = 'signin' | 'signup' | 'forgot' | 'confirm';
 
@@ -152,7 +152,8 @@ function AuthLayout({ title, subtitle, children }: { title: string; subtitle?: s
 
 export function AuthForms() {
   const [mode, setMode] = useState<Mode>('signin');
-  const [name, setName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -197,8 +198,8 @@ export function AuthForms() {
         setSignupStep(2);
         return;
       } else if (mode === 'signup') {
-        if (!name.trim()) {
-          setError(MESSAGES.name);
+        if (!firstName.trim()) {
+          setError(MESSAGES.firstName);
           return;
         }
         if (password.length < PASSWORD_MIN) {
@@ -209,7 +210,7 @@ export function AuthForms() {
           setError(MESSAGES.phone);
           return;
         }
-        const problem = await shopSignUp({ name, phone, email, password, offers });
+        const problem = await shopSignUp({ firstName, lastName, phone, email, password, offers });
         if (problem) setError(problem);
         else switchMode('confirm');
       } else if (mode === 'confirm') {
@@ -270,10 +271,7 @@ export function AuthForms() {
           )}
           {mode === 'signup' && signupStep === 2 && (
             <>
-              <label className="block font-medium">
-                {F.name.label}
-                <input required maxLength={NAME_MAX} autoComplete="name" placeholder={F.name.placeholder} value={name} onChange={(e) => setName(e.target.value)} className={fieldClass} />
-              </label>
+              <NameFields firstName={firstName} lastName={lastName} onFirstName={setFirstName} onLastName={setLastName} />
               <label className="block font-medium">
                 {F.phone.label}
                 <input required type="tel" inputMode="tel" autoComplete="tel" placeholder={F.phone.placeholder} value={phone} onChange={(e) => setPhone(e.target.value)} className={fieldClass} />
@@ -352,6 +350,24 @@ export function AuthForms() {
   );
 }
 
+/** First name (required) and last name (optional), side by side on wide screens. */
+export function NameFields({ firstName, lastName, onFirstName, onLastName }: {
+  firstName: string; lastName: string; onFirstName: (v: string) => void; onLastName: (v: string) => void;
+}) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <label className="block font-medium">
+        {F.firstName.label}
+        <input required maxLength={NAME_MAX} autoComplete="given-name" placeholder={F.firstName.placeholder} value={firstName} onChange={(e) => onFirstName(e.target.value)} className={fieldClass} />
+      </label>
+      <label className="block font-medium">
+        {F.lastName.label}
+        <input maxLength={NAME_MAX} autoComplete="family-name" placeholder={F.lastName.placeholder} value={lastName} onChange={(e) => onLastName(e.target.value)} className={fieldClass} />
+      </label>
+    </div>
+  );
+}
+
 /** Asks for the details a confirmed login is missing, which Google doesn't provide. */
 export function FinishAccountForm() {
   const session = useAuth((s) => s.session);
@@ -361,7 +377,9 @@ export function FinishAccountForm() {
   // Only a customer sign-up or Google gives us the person's own name. A staff login made in the
   // ISMS app carries the name typed there, often the business name, so it isn't offered here.
   const isCustomerSignup = meta.account_type === 'customer' || (provider && provider !== 'email' && provider !== 'phone');
-  const [name, setName] = useState<string>(isCustomerSignup ? (meta.name ?? meta.full_name ?? '') : '');
+  const metaName = isCustomerSignup ? namePartsFromMeta(meta) : { firstName: '', lastName: '' };
+  const [firstName, setFirstName] = useState<string>(metaName.firstName);
+  const [lastName, setLastName] = useState<string>(metaName.lastName);
   const [phone, setPhone] = useState<string>(isCustomerSignup ? (meta.customer_phone ?? '') : '');
   const [offers, setOffers] = useState<boolean>(meta.offers === true);
   const [error, setError] = useState('');
@@ -370,8 +388,8 @@ export function FinishAccountForm() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
-    if (!name.trim()) {
-      setError('Please enter your own name.');
+    if (!firstName.trim()) {
+      setError('Please enter your own first name.');
       return;
     }
     if (!isValidPhone(phone)) {
@@ -380,7 +398,7 @@ export function FinishAccountForm() {
     }
     setBusy(true);
     try {
-      await createAccount(name, phone);
+      await createAccount(firstName, lastName, phone);
       if (offers) await saveOffersChoice(true);
       await useAuth.getState().refreshAccount();
       if (!useAuth.getState().account) {
@@ -402,10 +420,7 @@ export function FinishAccountForm() {
       )}
       {accountError && !error && <div className="mt-6"><ErrorText>{accountError}</ErrorText></div>}
       <form onSubmit={handleSubmit} className="mt-8 space-y-4">
-        <label className="block font-medium">
-          {F.name.label}
-          <input required maxLength={NAME_MAX} autoComplete="name" placeholder={F.name.placeholder} value={name} onChange={(e) => setName(e.target.value)} className={fieldClass} />
-        </label>
+        <NameFields firstName={firstName} lastName={lastName} onFirstName={setFirstName} onLastName={setLastName} />
         <label className="block font-medium">
           {F.phone.label}
           <input required type="tel" autoComplete="tel" placeholder={F.phone.placeholder} value={phone} onChange={(e) => setPhone(e.target.value)} className={fieldClass} />

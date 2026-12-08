@@ -21,6 +21,7 @@ import { useUiStore } from './uiStore';
 import { isMoneyMethod } from '../utils/paymentMethods';
 import { formatCurrency } from '../utils/helpers';
 import { restockFromSupplier } from '../services/restock';
+import { joinName, splitName, type PersonName } from '../utils/personName';
 
 interface PendingActionInput {
   type: PendingActionType;
@@ -103,6 +104,18 @@ export function normalizeActionType(raw: string): PendingActionType {
 }
 
 const norm = (v: unknown) => String(v ?? '').trim().toLowerCase();
+
+/**
+ * A customer name from an assistant draft: firstName/lastName when given, else the full name split
+ * (first word / the rest). The action card edits the full name, so when both are there and differ,
+ * the full name wins.
+ */
+function nameFromParams(first: unknown, last: unknown, full: unknown): PersonName {
+  const parts = { firstName: joinName(String(first ?? '')), lastName: joinName(String(last ?? '')) };
+  const whole = joinName(String(full ?? ''));
+  if (parts.firstName && (!whole || norm(whole) === norm(joinName(parts.firstName, parts.lastName)))) return parts;
+  return splitName(whole);
+}
 
 /** Finds by id, then exact name, then a unique partial name (never guesses between two). */
 function findByName<T extends { id: string; name: string }>(list: T[], id?: unknown, name?: unknown): T | undefined {
@@ -204,7 +217,7 @@ export const evaluateValidation = (
     }
   }
 
-  if (type === 'create_customer' && !norm(params.name)) errors.push('The customer needs a name.');
+  if (type === 'create_customer' && !norm(params.firstName) && !norm(params.name)) errors.push('The customer needs a first name.');
   if (type === 'create_product' && !norm(params.name)) errors.push('The product needs a name.');
   if (type === 'create_expense' && amountOf(params.amount) <= 0) errors.push('Enter the expense amount.');
   if (type === 'create_shift' && !findEmployee(params.workerId || params.employeeId, params.workerName || params.employeeName)) {
@@ -322,15 +335,18 @@ export const usePendingActionStore = create<PendingActionState>((set, get) => {
           }
 
           case 'create_customer': {
+            const parts = nameFromParams(params.firstName, params.lastName, params.name);
+            const fullName = joinName(parts.firstName, parts.lastName);
             await useCustomerStore.getState().addCustomer({
-              name: params.name,
+              ...parts,
+              name: fullName,
               phone: params.phone || '',
               email: params.email || '',
               tier: params.tier || 'Bronze',
               loyaltyPoints: 0,
               businessId: activeBizId,
             } as any);
-            doneMessage = `${params.name} was added to your customers.`;
+            doneMessage = `${fullName} was added to your customers.`;
             break;
           }
 
@@ -338,7 +354,10 @@ export const usePendingActionStore = create<PendingActionState>((set, get) => {
             const cust = findCustomer(params.customerId, params.customerName || params.name)!;
             // Only contact details. Balances change through payments, never by editing.
             const updates: Record<string, any> = {};
-            if (params.newName) updates.name = params.newName;
+            if (norm(params.newFirstName) || norm(params.newName)) {
+              const parts = nameFromParams(params.newFirstName, params.newLastName, params.newName);
+              Object.assign(updates, { ...parts, name: joinName(parts.firstName, parts.lastName) });
+            }
             if (params.phone) updates.phone = params.phone;
             if (params.email) updates.email = params.email;
             if (Object.keys(updates).length === 0) throw new Error('Nothing to change. Say the new name, phone or email.');

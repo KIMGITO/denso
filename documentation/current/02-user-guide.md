@@ -146,7 +146,9 @@ arrives as a record and the balances update. A prompt that is not confirmed is n
 ### 3.1 Customers
 
 The customer list: contact details, what they owe, their wallet, points and tier. A customer needs
-a name; a phone number is recommended and is used for prompts and receipts.
+a first name and a phone number; the last name is optional. A customer that isn't a person
+(business, institution or other) has one name box instead, such as **Business name**
+(`src/components/CustomerDetailsFields.tsx`). The phone is used for prompts and receipts.
 
 Customer tasks:
 
@@ -399,7 +401,7 @@ invitation. Accept an alert to stop it ringing on your other devices.
 
 ### 10.3 My Profile
 
-Your name, phone, picture and PIN, your password, and sign out.
+Your first and last name, phone, picture and PIN, your password, and sign out. The last name is optional.
 
 ### 10.4 About this app
 

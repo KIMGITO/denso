@@ -478,7 +478,7 @@ function Header({ section, path }: { section: string; path: string }) {
               <User size={21} strokeWidth={1.6} aria-hidden />
             )}
             <span className="hidden text-sm lg:inline">
-              {account ? `Hi, ${account.name.split(' ')[0]}` : 'Sign in'}
+              {account ? `Hi, ${account.firstName}` : 'Sign in'}
             </span>
           </a>
           <a
@@ -997,7 +997,7 @@ function MenuDrawer() {
             <span className="min-w-0">
               <span className="block font-medium">
                 {account
-                  ? `Hello, ${account.name.split(' ')[0]}`
+                  ? `Hello, ${account.firstName}`
                   : 'Sign in or create an account'}
               </span>
               <span className="block text-sm text-muted">

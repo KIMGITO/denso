@@ -1,13 +1,13 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { CalendarClock, Gift, LogOut, MessageSquare, Package, Pencil, UserRound } from 'lucide-react';
 import { fetchMessages, fetchMyShops, friendlyError, locationOf, MyShop, supabase, updateProfile } from '../api';
-import { CUSTOMER_FIELDS as F, displayPhone, isValidPhone, MESSAGES, NAME_MAX } from '../customerProfile';
+import { CUSTOMER_FIELDS as F, displayPhone, isValidPhone, MESSAGES } from '../customerProfile';
 import DeliveryLocationFields from './DeliveryLocationFields';
 import { useAuth, useCart, useStorefront } from '../store';
 import { navigate } from '../router';
 import { RETURN_KEY } from './CartPage';
 import { dangerButton, ErrorText, fieldClass, Loading, pageClass, primaryButton, secondaryButton } from '../ui';
-import { AuthForms, FinishAccountForm } from './AuthForms';
+import { AuthForms, FinishAccountForm, NameFields } from './AuthForms';
 import OrdersTab from './OrdersTab';
 import SchedulesTab from './SchedulesTab';
 import MessagesTab from './MessagesTab';
@@ -26,7 +26,8 @@ function ProfileTab() {
   const account = useAuth((s) => s.account)!;
   const { deliveryZones } = useStorefront();
   const [editing, setEditing] = useState(false);
-  const [name, setName] = useState(account.name);
+  const [firstName, setFirstName] = useState(account.firstName);
+  const [lastName, setLastName] = useState(account.lastName);
   const [phone, setPhone] = useState(displayPhone(account.phone));
   const [location, setLocation] = useState(locationOf(account));
   const [busy, setBusy] = useState(false);
@@ -34,7 +35,8 @@ function ProfileTab() {
   const [saved, setSaved] = useState(false);
 
   const startEdit = () => {
-    setName(account.name);
+    setFirstName(account.firstName);
+    setLastName(account.lastName);
     setPhone(displayPhone(account.phone));
     setLocation(locationOf(account));
     setError('');
@@ -46,11 +48,11 @@ function ProfileTab() {
     e.preventDefault();
     setError('');
     setSaved(false);
-    if (!name.trim()) return setError(MESSAGES.name);
+    if (!firstName.trim()) return setError(MESSAGES.firstName);
     if (!isValidPhone(phone)) return setError(MESSAGES.phone);
     setBusy(true);
     try {
-      await updateProfile(name, phone, location);
+      await updateProfile(firstName, lastName, phone, location);
       await useAuth.getState().refreshAccount();
       setSaved(true);
       setEditing(false);
@@ -76,10 +78,7 @@ function ProfileTab() {
         <form onSubmit={handleSubmit} className="space-y-6">
           <section className="space-y-4">
             <h2 className="text-xl font-semibold">Your details</h2>
-            <label className="block font-medium">
-              {F.name.label}
-              <input required maxLength={NAME_MAX} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={fieldClass} />
-            </label>
+            <NameFields firstName={firstName} lastName={lastName} onFirstName={setFirstName} onLastName={setLastName} />
             <label className="block font-medium">
               {F.phone.label}
               <input required type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={fieldClass} />
@@ -110,7 +109,8 @@ function ProfileTab() {
               </button>
             </div>
             <dl className="mt-2">
-              {row(F.name.label, account.name)}
+              {row(F.firstName.label, account.firstName)}
+              {row('Last name', account.lastName)}
               {row(F.phone.label, displayPhone(account.phone))}
               {account.email && row(F.email.label, account.email)}
             </dl>
@@ -204,7 +204,7 @@ export default function AccountPage({ route }: { route: string[] }) {
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <p className="text-sm text-muted">My account</p>
-          <h1 className="display-lg">Hello, {account.name.split(' ')[0]}</h1>
+          <h1 className="display-lg">Hello, {account.firstName}</h1>
         </div>
         <button onClick={() => supabase.auth.signOut()} className="ml-auto hidden min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-red-700 hover:bg-red-50 lg:inline-flex">
           <LogOut size={16} aria-hidden /> Sign out

@@ -128,7 +128,9 @@ function contextFor(input: RenderInput): RenderCtx {
     brand,
     businessName: str(shop.name) || platformName,
     platformName,
-    recipient: { name: recipient, first: recipient.split(SPACES)[0] ?? "" },
+    // The recipient's own first name when the sender put it in the payload (to_first_name, from a
+    // row's first_name, 20261231018); otherwise the first word of the full name.
+    recipient: { name: recipient, first: str(input.payload.to_first_name).trim() || (recipient.split(SPACES)[0] ?? "") },
     links: input.links,
     shop,
     platform,

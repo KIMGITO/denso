@@ -122,7 +122,8 @@ export function runPlatformPagesTests(runTest: Run) {
     ok(html.includes("keeps working for 7 days, then is read-only for 30 more days"), "late payment days come from the settings");
     const none = plansPageHtml({ ...P2, plans: P2.plans.map((p) => ({ ...p, suggested: false })) }, "monthly", "https://denso.test", SITE);
     ok(!none.includes('class="plan is-suggested') && !none.includes('class="tag"'), "no suggested plan: no marked card");
-    eq(count(none, /class="btn ghost"/g), 4, "every button is outlined");
+    eq(count(none, /class="btn ghost"/g), 3, "every subscription button is outlined");
+    ok(none.includes('class="tag tag-once"') && none.includes("Or pay once"), "the one-off plan is marked as a plan to choose");
     const noOnce = plansPageHtml({ ...P2, plans: P2.plans.filter((p) => p.kind !== "perpetual") }, "monthly", "https://denso.test", SITE);
     ok(!noOnce.includes('class="plan-once"'), "no one-off plan: no empty block");
     const old = plansPageHtml(PLANS, "monthly", "https://denso.test", SITE);

@@ -16,7 +16,7 @@ export function aliasEmail(id: string, domain: string = Deno.env.get("ALIAS_DOMA
   return `shopper-${id}@${domain}`;
 }
 
-export interface GoogleClaims { sub: string; email: string; name?: string }
+export interface GoogleClaims { sub: string; email: string; name?: string; given_name?: string; family_name?: string }
 export interface GoogleKey { kid: string; kty: string; n: string; e: string; alg?: string }
 
 const b64 = (s: string): Uint8Array<ArrayBuffer> => {
@@ -68,7 +68,11 @@ export async function verifyGoogleIdToken(
     if (claims.nonce !== await sha256Hex(opts.nonce)) throw bad();
     if (claims.email_verified !== true && claims.email_verified !== "true") throw bad();
     if (!claims.sub || !looksLikeEmail(String(claims.email ?? ""))) throw bad();
-    return { sub: String(claims.sub), email: normaliseEmail(claims.email), name: claims.name ? String(claims.name) : undefined };
+    return {
+      sub: String(claims.sub), email: normaliseEmail(claims.email), name: claims.name ? String(claims.name) : undefined,
+      given_name: claims.given_name ? String(claims.given_name) : undefined,
+      family_name: claims.family_name ? String(claims.family_name) : undefined,
+    };
   } catch {
     throw bad();
   }

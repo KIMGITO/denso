@@ -75,14 +75,14 @@ const deps: Deps = {
     if (error) throw error;
     return data === true;
   },
-  async mail(kind, shop, to, code, name) {
+  async mail(kind, shop, to, code, name, firstName) {
     const { data: b } = await admin.from("businesses").select("id").eq("website_slug", shop).is("deleted_at", null).maybeSingle();
     if (!b) return;
     const { data: main } = await admin.rpc("fn_company_main", { p_business_id: b.id });
     const res = await fetch(`${URL_}/functions/v1/send-email`, { signal: outsideCallSignal(),
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}` },
-      body: JSON.stringify({ to, type: kind, businessId: main ?? b.id, variables: { code, name } }),
+      body: JSON.stringify({ to, type: kind, businessId: main ?? b.id, variables: { code, name, ...(firstName ? { first_name: firstName } : {}) } }),
     });
     if (!res.ok) throw new Error(`send-email responded with ${res.status}`);
   },

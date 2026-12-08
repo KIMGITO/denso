@@ -3,6 +3,7 @@
 
 import { Customer, CustomerTier } from "../types";
 import { getSupabase } from "./supabaseClient";
+import { joinName, type PersonName } from "../utils/personName";
 
 export const NO_EMAIL_PLACEHOLDER = "no-email@kaykays.com";
 
@@ -65,13 +66,16 @@ export async function dismissDuplicateCustomers(businessId: string, customerIds:
   if (error) throw error;
 }
 
-export async function mergeCustomers(keepId: string, mergeId: string, name: string, phone: string, email: string): Promise<void> {
+/** Merges `mergeId` into `keepId`, keeping the chosen name (first + last), phone and email. */
+export async function mergeCustomers(keepId: string, mergeId: string, name: PersonName, phone: string, email: string): Promise<void> {
   const { error } = await getSupabase().rpc("merge_customers", {
     p_keep_id: keepId,
     p_merge_id: mergeId,
-    p_name: name,
+    p_name: joinName(name.firstName, name.lastName),
     p_phone: phone,
     p_email: email,
+    p_first_name: name.firstName,
+    p_last_name: name.lastName,
   });
   if (error) throw error;
 }

@@ -2,6 +2,7 @@ import type { HeroSlide } from './heroSlides';
 import type { AdCard } from './adCards';
 import type { PublicBrand } from './engine/brand';
 import { createClient } from '@supabase/supabase-js';
+import { cleanName, joinName, nameParts } from './customerProfile';
 
 /**
  * What the website Worker says about the shop at this address (<meta name="shop">, worker/index.ts).
@@ -234,7 +235,13 @@ export interface PromoCheck {
 
 export interface Account {
   id: string;
+  /** "First Last", kept by the database from the two parts. */
   name: string;
+  first_name?: string | null;
+  last_name?: string | null;
+  /** From first_name/last_name, or the name split (first word / rest) on an older database. */
+  firstName: string;
+  lastName: string;
   phone: string;
   email: string | null;
   delivery_address: string | null;
@@ -491,7 +498,11 @@ async function shopAuth(action: string, body: Record<string, unknown>): Promise<
 /** Each returns a sentence to show when refused, or null when it worked. */
 const problem = (r: { success: boolean; error?: string }): string | null => (r.success ? null : (r.error ?? 'Something went wrong. Please try again.'));
 
-export const shopSignUp = async (f: { name: string; phone: string; email: string; password: string; offers: boolean }) => problem(await shopAuth('signup', f));
+export const shopSignUp = async (f: { firstName: string; lastName: string; phone: string; email: string; password: string; offers: boolean }) =>
+  problem(await shopAuth('signup', {
+    first_name: cleanName(f.firstName), last_name: cleanName(f.lastName), name: joinName(f.firstName, f.lastName),
+    phone: f.phone, email: f.email, password: f.password, offers: f.offers,
+  }));
 export const shopConfirm = async (email: string, code: string, password: string) => problem(await shopAuth('confirm', { email, code, password }));
 export const shopSignIn = async (email: string, password: string) => problem(await shopAuth('signin', { email, password }));
 export const shopSendReset = async (email: string) => problem(await shopAuth('reset_send', { email }));
@@ -733,15 +744,28 @@ export async function fetchAccount(): Promise<Account | null> {
   const uid = await myUserId();
   if (!uid) return null;
   const run = (columns: string) => supabase.from('customer_accounts').select(columns).eq('id', uid).maybeSingle();
-  let result = await run('id, name, phone, email, delivery_address, delivery_building, delivery_landmark, delivery_notes, delivery_zone_id');
-  // Before 20261128001 the building and landmark columns don't exist yet.
+  const full = 'id, name, first_name, last_name, phone, email, delivery_address, delivery_building, delivery_landmark, delivery_notes, delivery_zone_id';
+  let result = await run(full);
+  // Before 20261231018 there are no first_name/last_name columns; before 20261128001 no building/landmark.
+  if (result.error?.code === '42703') result = await run(full.replace('first_name, last_name, ', ''));
   if (result.error?.code === '42703') result = await run('id, name, phone, email, delivery_address, delivery_notes, delivery_zone_id');
   if (result.error) throw result.error;
-  return result.data as unknown as Account | null;
+  const row = result.data as unknown as Omit<Account, 'firstName' | 'lastName'> | null;
+  return row ? { ...row, ...nameParts(row) } : null;
 }
 
-export const createAccount = (name: string, phone: string) =>
-  rpc<string>('create_customer_account', { p_slug: storeSlug(), p_name: name, p_phone: phone });
+/** Calls an RPC with the name parts; an older database without those arguments gets the call without them. */
+async function rpcWithNameParts<T>(fn: string, args: Record<string, unknown>, firstName: string, lastName: string): Promise<T> {
+  try {
+    return await rpc<T>(fn, { ...args, p_first_name: cleanName(firstName), p_last_name: cleanName(lastName) || null });
+  } catch (err) {
+    if ((err as { code?: string }).code !== 'PGRST202') throw err;
+    return rpc<T>(fn, args);
+  }
+}
+
+export const createAccount = (firstName: string, lastName: string, phone: string) =>
+  rpcWithNameParts<string>('create_customer_account', { p_slug: storeSlug(), p_name: joinName(firstName, lastName), p_phone: phone }, firstName, lastName);
 
 /** The customer agreed (or not) to offers; order updates stay on. Same switch as the app's. */
 export async function saveOffersChoice(promotions: boolean) {
@@ -750,20 +774,21 @@ export async function saveOffersChoice(promotions: boolean) {
 }
 
 /** Saves the name, phone and whole delivery location, on the account and on the shop's customer record. */
-export async function updateProfile(name: string, phone: string, loc: LocationDraft) {
+export async function updateProfile(firstName: string, lastName: string, phone: string, loc: LocationDraft) {
+  const name = joinName(firstName, lastName);
   try {
-    await rpc('update_my_profile', {
+    await rpcWithNameParts('update_my_profile', {
       p_name: name, p_phone: phone, p_address: loc.address, p_building: loc.building,
       p_landmark: loc.landmark, p_notes: loc.notes, p_zone_id: loc.zoneId || null,
-    });
+    }, firstName, lastName);
   } catch (err) {
     if ((err as { code?: string }).code !== 'PGRST202') throw err;
     // An older database: the address in one line.
-    await rpc('update_my_account', {
+    await rpcWithNameParts('update_my_account', {
       p_name: name, p_phone: phone,
       p_address: [loc.building, loc.address, loc.landmark].map((p) => p.trim()).filter(Boolean).join(', '),
       p_notes: loc.notes,
-    });
+    }, firstName, lastName);
   }
 }
 
