@@ -1,6 +1,6 @@
 # ISMS System User Guide (UG)
 
-Version 1.15.0 · Written 2026-12-07 from the source code · For: owners, managers, cashiers, riders and suppliers
+Version 1.15.0 · Updated 2026-12-08 from the source code · For: owners, managers, cashiers, riders and suppliers
 
 > **Note:** You see only the screens your role allows. If a screen in this guide is missing from
 > your menu, your role does not include it, or your company's plan does not include it. Ask the
@@ -405,6 +405,11 @@ Your name, phone, picture and PIN, your password, and sign out.
 
 The version you are running and whether an update is ready. On Windows and Linux the app updates
 itself from the release site. On Android the update is installed from inside the app.
+
+Under Legal, the **Terms of Use** and **Privacy Policy** open in the app with their version and
+date. When the Terms change, the app asks each device to read and accept the new version before
+you continue (`src/app/TermsGate.tsx`). The same text is on the public website. The documents are
+`TERMS.md` and `PRIVACY.md` in the repository root (`src/components/legal/TermsDialog.tsx`).
 
 ## Part XI: Customer website (for shoppers)
 

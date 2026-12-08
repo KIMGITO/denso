@@ -67,6 +67,8 @@ website editor. Other suites cover permissions, sales, payments and records.
 - AI features read data with the signed-in person's own access. A company can switch AI on or off per use.
 - The Terms, Privacy Policy and Licence shipped with the product are the legal authority. This
   document does not restate them.
+- The Terms of Use and Privacy Policy can be read in the app (About this app) with their version.
+  When the Terms change, each device must accept the new version before the app opens.
 
 ## Reporting a vulnerability
 
