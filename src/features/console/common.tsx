@@ -131,6 +131,20 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: Array<
   );
 }
 
+/** Tabs as pills in one row that scrolls sideways (phones). */
+export function PillTabs<T extends string>({ tabs, value, onChange, label }: { tabs: Array<{ id: NoInfer<T>; label: string; badge?: number }>; value: T; onChange: (id: NoInfer<T>) => void; label?: string }) {
+  return (
+    <div className="-mx-[2px] mb-3 flex gap-2 overflow-x-auto overscroll-x-contain px-[2px] pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label={label}>
+      {tabs.map((t) => (
+        <button key={t.id} type="button" role="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)}
+          className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-xs font-bold cursor-pointer ${value === t.id ? 'border-amber-500 bg-amber-500 text-slate-950' : 'border-app-border bg-app-card text-app-text-muted hover:text-app-text'}`}>
+          {t.label}{t.badge ? <span className="ml-1.5 rounded-full bg-red-600 px-1.5 text-[10px] text-white">{t.badge}</span> : null}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Colour of a logged action: red = stops/voids, amber = warnings, green = money in / approvals, blue = the rest. */
 export function actionTone(action: string): Tone | 'success' {
   if (/unsuspend|recorded|approved|allowed|restored|admin_added/.test(action)) return 'success';

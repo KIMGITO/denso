@@ -74,7 +74,7 @@ You must not:
 
 ## 9. Services we depend on
 
-The app uses outside services, listed in section 5 of the Privacy Policy. These include Supabase (database and sign-in), Cloudflare (web hosting), GitHub (app downloads), Google (sign-in on business websites), Firebase (notifications on Android), Safaricom, Airtel and Paystack (payments), Resend (email), Telegram (developer alerts), the AI provider your business chooses, and KRA eTIMS and Canva where your business connects them. Those services also follow their own terms. Outages on their side can affect the app, and we are not responsible for them.
+The app uses outside services, listed in section 5 of the Privacy Policy. These include Supabase (database and sign-in), Cloudflare (web hosting), GitHub (app downloads), Google (sign-in on business websites), Firebase (notifications on Android), Safaricom, Airtel and Paystack (payments), Resend (email), Telegram (developer alerts), the AI provider we set for your business, and KRA eTIMS and Canva where your business connects them. Those services also follow their own terms. Outages on their side can affect the app, and we are not responsible for them.
 
 ## 10. Backups
 
@@ -93,7 +93,7 @@ We protect the app and its data with encryption in transit, access rules enforce
 
 ## 13. AI features
 
-The assistant and other AI features give suggestions based on your business's data. They can be wrong. Check anything important, such as prices, stock counts or customer replies, before you rely on it. Your business chooses the AI provider it uses; when you use an AI feature, the text you send is processed by that provider under its own terms. Do not type passwords or M-Pesa PINs into them. AI features can be turned off.
+The assistant and other AI features give suggestions based on your business's data. They can be wrong. Check anything important, such as prices, stock counts or customer replies, before you rely on it. We set the AI provider your business uses; when you use an AI feature, the text you send is processed by that provider under its own terms. Do not type passwords or M-Pesa PINs into them. AI features can be turned off.
 
 ## 14. Our software, your content and your feedback
 

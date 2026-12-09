@@ -6,6 +6,36 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Console on phones, plans page, team seats, AI wording (2026-12-09)
+
+Platform console on phones: the screen scrolls again (root used `h-full` inside a flex column), More shows the area pills (Today, Companies, Prices, Setup, You) in a row that scrolls sideways, and the open area's screens are pills under them. Public plans page: add-on cards lose the + icon, "Included in ..." is plain text, cards no longer lift on hover. Team seats: everyone registered counts (owner and riders too, Support access excluded), migration `20261231019_team_count_everyone.sql`. Privacy and Terms say the platform sets the AI provider (version numbers not bumped). Uncommitted. Plan limits (`max_staff`) were set when the owner and riders were free: check that each plan's number still fits.
+
+1. [ ] Apply the database change to test: `npm run ship` (or `npx supabase db push` against test), then `bash scripts/check-live-grants.sh`. A company on a 3-person plan with only its owner should show 1 of 3 on Plan > Team; adding a rider should show 2 of 3.
+2. [ ] Open the console on a phone (or a narrow browser): the page scrolls, More shows the area pills, picking an area shows its screens as pills.
+3. [ ] Open the plans page on the test website: add-on cards have no + box, no pill, and do not move on hover.
+4. [ ] **You:** review each plan's staff limit in Console > Plans and prices, since the owner and riders now take seats.
+5. [ ] Promote to live after the test check (`npm run promote`).
+
+## Test and live keys kept apart; Google sign-in on the test website (2026-12-09)
+
+Google sign-in on the test shop website failed because the test project had no `GOOGLE_CLIENT_ID` secret, so `shop-auth` refused every Google token. Set on test 2026-12-09, with `PUBLIC_WEBSITE_URL`, `EMAIL_UNSUB_SECRET`, `FCM_WEBHOOK_SECRET` and an https sign-in Site URL (all test only). New GitHub variable `TEST_VITE_GOOGLE_CLIENT_ID`; the test website build reads it (`release-and-deploy.yml`). Full key list: [ENVIRONMENTS.md](ENVIRONMENTS.md). Check: `npm run check:envs` (`scripts/check-env-split.mjs`). README legal links now point to denso.co.ke. Uncommitted.
+
+Email is no longer shared (owner, 2026-12-09): test and live each get a new Resend account made from scratch (nothing reused from the old one); `check:envs` now looks inside each account (domains, webhooks).
+
+Rule (owner): what exists stays with test, live gets new ones. Click-by-click: [operations/test-live-keys-setup.md](operations/test-live-keys-setup.md).
+
+1. [ ] **You:** Part 2 "Test" of the guide: add the test shop addresses to the existing Google client's origins, then press "Continue with Google" on the test shop website. You should be signed in.
+2. [ ] Ship to test (`npm run ship`). The test website build then reads `TEST_VITE_GOOGLE_CLIENT_ID`. The CI run should be green.
+3. [ ] **You:** Part 2 "Live": new Google Cloud project `Denso` with its own Web client. Put its ID on live (`GOOGLE_CLIENT_ID` secret, Google provider) and in the GitHub variable `VITE_GOOGLE_CLIENT_ID`. `npm run check:envs` should then show no Google lines.
+4. [ ] **You:** Part 3 "Test": add DNS `AAAA customers 100::` (proxied) on `interlockingblockbuilders.co.ke`, set its Fallback Origin to `customers.interlockingblockbuilders.co.ke`, set test `CF_SAAS_ZONE_ID` to that zone (it holds the denso.co.ke zone ID now), and make sure the token covers that zone. The test website's own-domain route (`website/wrangler.test.jsonc`) goes out with step 2.
+5. [ ] **You:** Part 3 "Live": new Cloudflare token for `denso.co.ke`; set live `CF_SAAS_API_TOKEN` and `CF_SAAS_ZONE_ID`.
+6. [ ] **You:** Part 4 "Step 0" and "Test": delete `denso.co.ke`, `interlockingblockbuilders.co.ke`, the old keys and webhook from the old Resend account; make a new Resend account for test with `interlockingblockbuilders.co.ke`, a full-access key and a webhook to the test project; set test `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `SENDER_EMAIL` and `.env` `RESEND_TEST_API_KEY`. A test email from the test app should arrive from `@interlockingblockbuilders.co.ke` and show Delivered.
+7. [ ] **You:** Part 4 "Live": new Resend account (another login) with `denso.co.ke`, full-access key and webhook to live; set live `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `SENDER_EMAIL` and `.env` `RESEND_API_KEY`. `npm run check:envs` should show no Resend lines; a test email from live should arrive from `@denso.co.ke`.
+8. [ ] **You:** Part 5 "Test": in the existing Paystack business (test mode), set the Test Webhook URL to the test project.
+9. [ ] **You:** Part 5 "Live": add a new Paystack business, activate it, put its `sk_live_` key on live as `PLATFORM_PAYSTACK_SECRET_KEY` and its Live Webhook URL to live. Live then takes real money.
+10. [ ] Promote to live (`npm run promote`) so the live website uses the new Google client.
+11. [ ] `npm run check:envs` prints "Test and live are kept apart."
+
 ## Link preview picture 8-bit, no "kaykays" shop default (2026-12-08)
 
 `website/public/og-image.png` (the denso.co.ke link preview) and the brand kit social cards are now 8-bit PNGs (were 16-bit, which some apps such as WhatsApp drop); `scripts/denso-icon/generate.py` writes them with `-depth 8`. The website no longer falls back to the old `kaykays` shop when `VITE_WEBSITE_SLUG` is unset (`website/src/api.ts`, `website/scripts/prerender.ts`, both workflows); the prerender skips shop pages when no shop is named. Browser storage keys still start with `kaykays-` (renaming them would empty carts and sign customers out). `tsc` clean. Commit c239735, live with Denso 1.21.0.

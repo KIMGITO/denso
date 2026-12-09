@@ -12,7 +12,7 @@ Developed by **Dennis Kimanthi Gitonga**, **Codensons**.
 | Company | Codensons (codensons@gmail.com) |
 | Phone | +254 743 952 173 |
 | Licence | Commercial. See [LICENSE](LICENSE) |
-| Legal pages | [Terms of Use](https://interlockingblockbuilders.co.ke/terms), [Privacy Policy](https://interlockingblockbuilders.co.ke/privacy), [License Agreement](https://interlockingblockbuilders.co.ke/license) |
+| Legal pages | [Terms of Use](https://denso.co.ke/terms), [Privacy Policy](https://denso.co.ke/privacy), [License Agreement](https://denso.co.ke/license) |
 
 ## Documentation
 

@@ -114,7 +114,7 @@ export function addonCards(data: PublicPlans, cycle: Cycle): string {
   const cards = priced.map((m) => {
     const price = (cycle === 'annual' ? m.addon_annual_price : m.addon_monthly_price) as number;
     const from = planWith(data, m.key);
-    return `<li class="addon"><span class="addon-plus" aria-hidden="true">+</span><h3>${escapeHtml(m.name)}</h3>${ADDON_TEXT[m.key] ? `<p>${escapeHtml(ADDON_TEXT[m.key])}</p>` : ''}<div class="addon-foot"><p class="addon-price"><b>${escapeHtml(money(price))}</b> ${cycle === 'annual' ? 'a year' : 'a month'}</p>${from ? `<p class="addon-in">Included in ${escapeHtml(from)}</p>` : ''}</div></li>`;
+    return `<li class="addon"><h3>${escapeHtml(m.name)}</h3>${ADDON_TEXT[m.key] ? `<p>${escapeHtml(ADDON_TEXT[m.key])}</p>` : ''}<div class="addon-foot"><p class="addon-price"><b>${escapeHtml(money(price))}</b> ${cycle === 'annual' ? 'a year' : 'a month'}</p>${from ? `<p class="addon-in">Included in ${escapeHtml(from)}</p>` : ''}</div></li>`;
   }).join('');
   return `<section class="sect addons"><h2>${escapeHtml(addonHeading(data))}</h2><p class="lead">Pay for one part without moving up a plan.</p><ul class="addon-grid">${cards}</ul></section>`;
 }
@@ -159,8 +159,8 @@ export const PLAN_CSS = `.vh{position:absolute;width:1px;height:1px;overflow:hid
 @media (min-width:60rem){.plan-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .plan-grid,.plan-once,.addon-grid{--amber:#ffb020;--amber-ink:#141414;--amber-deep:#9a4a00;--amber-tint:#fff7e6;--amber-line:#f3c56b}
 @media (prefers-color-scheme:dark){.plan-grid,.plan-once,.addon-grid{--amber:#ffa41b;--amber-deep:#ffb84d;--amber-tint:#2a2113;--amber-line:#6b4a12}}
-.plan{position:relative;border:1px solid var(--line);border-top:4px solid var(--amber);border-radius:14px;padding:28px;display:flex;flex-direction:column;gap:20px;background:var(--bg);transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease,border-color .18s ease}
-.plan:hover{transform:translateY(-4px);background:var(--amber-tint);border-color:var(--amber);box-shadow:0 14px 32px -16px rgba(154,74,0,.45)}
+.plan{position:relative;border:1px solid var(--line);border-top:4px solid var(--amber);border-radius:14px;padding:28px;display:flex;flex-direction:column;gap:20px;background:var(--bg);transition:border-color .18s ease}
+.plan:hover{border-color:var(--amber)}
 .plan .head{display:flex;flex-direction:column}
 .plan h2,.plan h3{margin:0;font-size:1.5rem;letter-spacing:-.015em}.plan .desc{color:var(--muted);margin:4px 0 0;font-size:16px}
 .plan .price{margin:18px 0 4px;color:var(--muted);display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px}.plan .price span{white-space:nowrap}.plan .price b{font-size:2.1rem;font-weight:800;letter-spacing:-.02em;color:var(--text);font-variant-numeric:tabular-nums}
@@ -179,16 +179,12 @@ export const PLAN_CSS = `.vh{position:absolute;width:1px;height:1px;overflow:hid
 .plan.once{border:2px solid var(--amber);border-top-width:6px;padding:27px;background:linear-gradient(135deg,var(--amber-tint),var(--bg) 70%)}
 @media (min-width:60rem){.plan.once{display:grid;grid-template-columns:20rem minmax(0,1fr);gap:16px 48px;align-items:start}.plan.once .ticks{columns:2 14rem;column-gap:32px;padding-left:40px;border-left:1px dashed var(--amber-line)}.plan.once .ticks li{break-inside:avoid}}
 .addon-grid{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))}
-.addon{position:relative;border:1px solid var(--line);border-radius:14px;padding:22px 22px 20px;display:flex;flex-direction:column;gap:6px;background:var(--bg);overflow:hidden;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,background-color .18s ease}
+.addon{position:relative;border:1px solid var(--line);border-radius:14px;padding:22px 22px 20px;display:flex;flex-direction:column;gap:6px;background:var(--bg);overflow:hidden}
 .addon::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--amber)}
-.addon:hover{transform:translateY(-3px);border-color:var(--amber);background:var(--amber-tint);box-shadow:0 12px 26px -16px rgba(154,74,0,.45)}
-.addon-plus{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--amber-tint);color:var(--amber-deep);font-weight:800;font-size:1.3rem;line-height:1;margin-bottom:6px;border:1px solid var(--amber-line);transition:background-color .18s ease,color .18s ease}
-.addon:hover .addon-plus{background:var(--amber);color:var(--amber-ink);border-color:var(--amber)}
 .addon h3{margin:0;font-size:1.15rem}.addon p{margin:0;color:var(--muted);font-size:16px}
 .addon-foot{margin-top:auto;padding-top:14px;border-top:1px dashed var(--amber-line);display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 .addon .addon-price{color:var(--muted);white-space:nowrap}.addon .addon-price b{color:var(--text);font-size:1.3rem;font-weight:800;font-variant-numeric:tabular-nums}
-.addon .addon-in{font-size:13px;font-weight:700;color:var(--amber-deep);background:var(--amber-tint);border:1px solid var(--amber-line);border-radius:999px;padding:2px 10px}
-@media (prefers-reduced-motion:reduce){.plan,.addon{transition:none}.plan:hover,.addon:hover{transform:none}}
+.addon .addon-in{font-size:14px;color:var(--muted)}
 .tablewrap{overflow-x:auto;margin-top:16px;border:1px solid var(--line);border-radius:12px}
 table.features{border-collapse:collapse;width:100%;min-width:28rem;font-size:16px}
 @media (max-width:40rem){.features th,.features td{padding:10px 10px}.features th[scope=row]{max-width:11rem}}
