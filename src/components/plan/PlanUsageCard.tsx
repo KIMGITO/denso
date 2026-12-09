@@ -152,14 +152,14 @@ export default function PlanUsageCard() {
           max={plan.max_branches}
         />
         <Meter
-          label="Staff"
+          label="Team"
           used={plan.staff_used + plan.staff_pending}
           max={plan.max_staff}
           extra={`${
             plan.staff_pending > 0
               ? `${plan.staff_pending} invited, not joined yet. `
               : ''
-          }The owner, riders and suppliers don't count.`}
+          }Everyone counts, the owner and riders included.`}
         />
       </div>
 

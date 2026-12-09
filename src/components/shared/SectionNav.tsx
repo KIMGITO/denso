@@ -28,6 +28,8 @@ interface SectionNavProps<T extends string> {
   navClassName?: string;
   /** One short line per section (no description under the name), for long lists on wide screens. */
   compact?: boolean;
+  /** Phones: false = no list screen at all (the caller shows its own tabs); the open section is always shown. */
+  phoneList?: boolean;
   children: React.ReactNode;
 }
 
@@ -55,15 +57,16 @@ export function SectionNav<T extends string>({
   onPhoneOpenChange,
   navClassName = '',
   compact = false,
+  phoneList = true,
   children,
 }: SectionNavProps<T>) {
   const [query, setQuery] = useState('');
   const [ownOpen, setOwnOpen] = useState(false);
   const controlled = phoneOpen !== undefined && !!onPhoneOpenChange;
-  const openOnPhone = controlled ? phoneOpen : ownOpen;
+  const openOnPhone = !phoneList || (controlled ? phoneOpen : ownOpen);
   const setOpenOnPhone = (v: boolean) => (controlled ? onPhoneOpenChange!(v) : setOwnOpen(v));
   const [collapsed, setCollapsed] = useState(() => readCollapsed(collapseKey));
-  useOverlay(openOnPhone, () => setOpenOnPhone(false), 'screen');
+  useOverlay(openOnPhone && phoneList, () => setOpenOnPhone(false), 'screen');
 
   const toggle = () =>
     setCollapsed((v) => {
@@ -166,11 +169,11 @@ export function SectionNav<T extends string>({
         <button
           type="button"
           onClick={() => setOpenOnPhone(false)}
-          className="mb-3 inline-flex min-h-10 items-center gap-1.5 text-xs font-bold text-app-text-muted md:hidden"
+          className={`mb-3 min-h-10 items-center gap-1.5 text-xs font-bold text-app-text-muted ${phoneList ? 'inline-flex md:hidden' : 'hidden'}`}
         >
           <ArrowLeft size={14} /> All sections
         </button>
-        {current && (
+        {current && phoneList && (
           <header className="mb-4">
             <h2 className="font-display text-lg font-bold text-app-text">{current.label}</h2>
             <p className="text-xs font-medium text-app-text-muted">{current.description}</p>

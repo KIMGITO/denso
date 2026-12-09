@@ -30,6 +30,9 @@
   "routes": [
     { "pattern": "interlockingblockbuilders.co.ke", "custom_domain": true },
     { "pattern": "www.interlockingblockbuilders.co.ke", "custom_domain": true },
-    { "pattern": "*.interlockingblockbuilders.co.ke/*", "zone_name": "interlockingblockbuilders.co.ke" }
+    { "pattern": "*.interlockingblockbuilders.co.ke/*", "zone_name": "interlockingblockbuilders.co.ke" },
+    // Shops' own domains (Cloudflare for SaaS custom hostnames) arrive with their own Host
+    // header; this catch-all sends them to the Worker, as on live. Custom domains above still win.
+    { "pattern": "*/*", "zone_name": "interlockingblockbuilders.co.ke" }
   ]
 }

@@ -66,7 +66,7 @@ We use the services below to run the app. Each one receives only what it needs f
 - Safaricom (M-Pesa), Airtel (Airtel Money) and Paystack (cards).
 - Resend: email.
 - Telegram: developer alerts. A short summary of a problem report is sent to the developer's alert channel. The summary can include what the person typed, so do not put customer details in a problem report.
-- The AI provider a business chooses, when someone uses an AI feature. The choices in the app include Hugging Face, Google Gemini, OpenAI, Anthropic, Groq and DeepSeek.
+- The AI provider we set for the business, when someone uses an AI feature. A business does not pick it.
 - The Kenya Revenue Authority, when a business connects eTIMS.
 - Canva, only when a business connects its own Canva account.
 

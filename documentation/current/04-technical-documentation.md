@@ -1,6 +1,6 @@
 # ISMS Technical Documentation (TD)
 
-Version 1.15.1 · Updated 2026-12-08 from the source code · For: developers and technical staff
+Version 1.15.1 · Updated 2026-12-09 from the source code · For: developers and technical staff
 
 > **Note:** The exact lists (every permission, every screen, every server function and every
 > scheduled job) are generated from the code into [generated/](generated/). This document explains
@@ -158,7 +158,7 @@ must agree: the app lists codes in `src/utils/permissions.ts`, the database chec
 
 ### 4.4 Plans and modules
 
-Plans are rows in `plans`. Each has a monthly and annual price, branch and staff limits, storage, the
+Plans are rows in `plans`. Each has a monthly and annual price, branch and team limits (`max_staff`; everyone registered counts, owner and riders included, only Support access does not, `fn_tenant_staff_used`, migration `20261231019`), storage, the
 daily AI caps, and the list of modules it includes. A company's subscription is in `tenant_subscriptions`.
 The app reads the company's plan through `planStore`; the database enforces the same limits with
 triggers and `has_permission`. Plan prices and modules at the seed are in the Administration Guide,

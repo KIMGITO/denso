@@ -8,6 +8,7 @@
     "release": "bash ./release.sh",
     "ship": "bash scripts/ship.sh",
     "promote": "bash scripts/promote.sh",
+    "check:envs": "node scripts/check-env-split.mjs",
     "sounds:sync": "node scripts/sync-notification-sounds.mjs",
     "android:cap": "npm run sounds:sync && npm run build && npx cap sync android",
     "dev": "vite --mode test",

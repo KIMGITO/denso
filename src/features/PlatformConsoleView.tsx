@@ -26,7 +26,7 @@ import type { PlanModule, PlanRow } from '../stores/planStore';
 import { consumeConsoleTarget, setConsoleOpen } from '../utils/platformConsole';
 import { appDialog } from '../components/AppDialog';
 import { openAsSupport } from '../utils/supportAccess';
-import { CYCLE_TEXT, StatusPill, btnMain, btnQuiet, btnDanger, card, day, num, useCall, when, ActionBar, ConfirmButton, Note, Tabs, StorageUsage, actionTone, TONE_DOT } from './console/common';
+import { CYCLE_TEXT, StatusPill, btnMain, btnQuiet, btnDanger, card, day, num, useCall, when, ActionBar, ConfirmButton, Note, Tabs, PillTabs, StorageUsage, actionTone, TONE_DOT } from './console/common';
 import AboutView from './AboutView';
 import ConsoleHome from './console/ConsoleHome';
 import { EmailWorkspace } from './email/EmailView';
@@ -50,21 +50,21 @@ const SECTIONS: NavSection<Section>[] = [
   { id: 'modules', group: 'Today', label: 'Module requests', description: 'Modules companies asked for; approve once paid', icon: LayoutGrid, keywords: 'addon module approve' },
   { id: 'messages', group: 'Today', label: 'Messages', description: 'Support messages from companies', icon: LifeBuoy, keywords: 'chat help support inbox' },
   { id: 'problems', group: 'Today', label: 'Problem reports', description: 'Problems companies reported; resend alerts', icon: Bug, keywords: 'bug report problem issue telegram alert' },
-  { id: 'companies', group: 'Companies and money', label: 'Companies', description: 'Plans, add-ons, limits, trials', icon: Building2, keywords: 'tenant business suspend' },
-  { id: 'money', group: 'Companies and money', label: 'Money', description: 'Payments received and who owes', icon: Wallet, keywords: 'payment billing paid owe mpesa cash' },
-  { id: 'ledger', group: 'Companies and money', label: 'Platform books', description: 'Money held, income, Paystack fees, fee rates', icon: BookOpen, keywords: 'ledger accounts debit credit fee rate paystack' },
-  { id: 'support', group: 'Companies and money', label: 'Support', description: 'Branches whose owner let you in', icon: LifeBuoy, keywords: 'help access open branch' },
-  { id: 'plans', group: 'Prices and costs', label: 'Plans and prices', description: 'Plan and add-on prices', icon: Tags },
-  { id: 'running_costs', group: 'Prices and costs', label: 'Our running costs', description: 'What the platform costs us; break-even', icon: Receipt, keywords: 'expenses break even supabase' },
-  { id: 'costs', group: 'Prices and costs', label: 'Costs paid to others', description: 'Estimates the plan page shows', icon: Coins, keywords: 'safaricom sms card domain' },
+  { id: 'companies', group: 'Companies', label: 'Companies', description: 'Plans, add-ons, limits, trials', icon: Building2, keywords: 'tenant business suspend' },
+  { id: 'money', group: 'Companies', label: 'Money', description: 'Payments received and who owes', icon: Wallet, keywords: 'payment billing paid owe mpesa cash' },
+  { id: 'ledger', group: 'Companies', label: 'Platform books', description: 'Money held, income, Paystack fees, fee rates', icon: BookOpen, keywords: 'ledger accounts debit credit fee rate paystack' },
+  { id: 'support', group: 'Companies', label: 'Support', description: 'Branches whose owner let you in', icon: LifeBuoy, keywords: 'help access open branch' },
+  { id: 'plans', group: 'Prices', label: 'Plans and prices', description: 'Plan and add-on prices', icon: Tags },
+  { id: 'running_costs', group: 'Prices', label: 'Our running costs', description: 'What the platform costs us; break-even', icon: Receipt, keywords: 'expenses break even supabase' },
+  { id: 'costs', group: 'Prices', label: 'Costs paid to others', description: 'Estimates the plan page shows', icon: Coins, keywords: 'safaricom sms card domain' },
   { id: 'settings', group: 'Setup', label: 'Platform settings', description: 'Name, domain, trial, VAT, terms', icon: Settings2, keywords: 'domain trial vat terms app url' },
   { id: 'email', group: 'Setup', label: 'Email', description: 'Platform emails, sending and logs', icon: Mail, keywords: 'email template invitation resend bounce log' },
   { id: 'ai', group: 'Setup', label: 'AI', description: 'Provider and model for every company', icon: Bot },
   { id: 'activity', group: 'Setup', label: 'Activity', description: 'What platform admins changed', icon: Activity, keywords: 'audit log' },
   { id: 'backups', group: 'Setup', label: 'Backups', description: 'Database backups, restore, health', icon: Database, keywords: 'backup restore recovery database r2 copy' },
-  { id: 'profile', group: 'You and your team', label: 'My profile', description: 'Your name, phone, picture, sign out', icon: UserRound, keywords: 'account me avatar photo password sign out logout' },
-  { id: 'admins', group: 'You and your team', label: 'Platform admins', description: 'Add or remove other admins', icon: ShieldCheck, keywords: 'admin add invite team access remove people' },
-  { id: 'about', group: 'You and your team', label: 'About this app', description: 'Version and app updates', icon: Info, keywords: 'update version upgrade install download release' },
+  { id: 'profile', group: 'You', label: 'My profile', description: 'Your name, phone, picture, sign out', icon: UserRound, keywords: 'account me avatar photo password sign out logout' },
+  { id: 'admins', group: 'You', label: 'Platform admins', description: 'Add or remove other admins', icon: ShieldCheck, keywords: 'admin add invite team access remove people' },
+  { id: 'about', group: 'You', label: 'About this app', description: 'Version and app updates', icon: Info, keywords: 'update version upgrade install download release' },
 ];
 
 /** The areas in the console's list, in order. Each area's screens are its tabs. */
@@ -72,10 +72,10 @@ const GROUP_NAMES = Array.from(new Set(SECTIONS.map((s) => s.group)));
 const screensIn = (name: string) => SECTIONS.filter((s) => s.group === name);
 const GROUP_META: Record<string, { icon: React.ElementType; description: string }> = {
   'Today': { icon: Home, description: 'What is waiting for you now' },
-  'Companies and money': { icon: Wallet, description: 'Companies, payments and the platform books' },
-  'Prices and costs': { icon: Tags, description: 'Plan prices and what the platform costs us' },
+  'Companies': { icon: Building2, description: 'Companies, payments and the platform books' },
+  'Prices': { icon: Tags, description: 'Plan prices and what the platform costs us' },
   'Setup': { icon: Settings2, description: 'Settings, email, AI, activity and backups' },
-  'You and your team': { icon: UserRound, description: 'Your profile, the admins and the app version' },
+  'You': { icon: UserRound, description: 'Your profile, the admins and the app version' },
 };
 
 /** The phone's bottom bar: the busiest sections, then everything else. */
@@ -1318,12 +1318,11 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose 
   // An email's "Open the payment" button lands on Payments to approve, with that payment marked.
   const [target] = useState(() => consumeConsoleTarget());
   const [section, setSection] = useState<Section>(() => (target?.section === 'approvals' ? 'approvals' : 'home'));
-  // Phones: the open section shows instead of the list; Home is open at the start.
-  const [phoneOpen, setPhoneOpen] = useState(true);
+  // Phones: More shows the area pills; the open area's screens are always pills under them.
+  const [moreOpen, setMoreOpen] = useState(false);
   const [companyOpenId, setCompanyOpenId] = useState<string | null>(null);
   const go = (id: Section) => {
     setSection(id);
-    setPhoneOpen(true);
   };
   const [plans, setPlans] = useState<PlanRow[]>([]);
   const [modules, setModules] = useState<PlanModule[]>([]);
@@ -1363,30 +1362,13 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose 
   // five areas and the open area's screens are tabs across the top.
   const wide = useMediaQuery(WIDE_SCREEN);
   const activeGroup = SECTIONS.find((s) => s.id === section)?.group ?? GROUP_NAMES[0];
-  const sections = useMemo<NavSection<string>[]>(
-    () =>
-      wide ? SECTIONS.map((x) => ({ ...x, badge: waiting[x.id] || undefined })) : GROUP_NAMES.map((name) => {
-        const screens = screensIn(name);
-        const waitingHere = screens.reduce((n, s) => n + (waiting[s.id] || 0), 0);
-        return {
-          id: name,
-          group: 'Areas',
-          label: name,
-          description: GROUP_META[name].description,
-          icon: GROUP_META[name].icon,
-          keywords: screens.map((s) => `${s.label} ${s.description} ${s.keywords ?? ''}`).join(' '),
-          badge: waitingHere || undefined,
-        };
-      }),
-    [waiting, wide],
-  );
-  const pickArea = (id: string) => {
-    if (wide) return setSection(id as Section);
-    if (id !== activeGroup) setSection(screensIn(id)[0].id);
+  const sections = useMemo<NavSection<string>[]>(() => SECTIONS.map((x) => ({ ...x, badge: waiting[x.id] || undefined })), [waiting]);
+  const areaTabs = GROUP_NAMES.map((name) => ({ id: name, label: name, badge: screensIn(name).reduce((n, x) => n + (waiting[x.id] || 0), 0) || undefined }));
+  const pickArea = (name: string) => {
+    if (name !== activeGroup) go(screensIn(name)[0].id);
   };
   const screenTabs = wide ? [] : screensIn(activeGroup).map((s) => ({ id: s.id, label: s.label, badge: waiting[s.id] || undefined }));
-  const screenDescription = wide ? undefined : SECTIONS.find((s) => s.id === section)?.description;
-
+  
   const body = (() => {
     switch (section) {
       case 'home': return <ConsoleHome onOpen={go} />;
@@ -1414,7 +1396,7 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose 
   })();
 
   return (
-    <div className="h-full min-h-0 bg-app-bg text-app-text flex flex-col overflow-hidden">
+    <div className="flex-1 h-full min-h-0 bg-app-bg text-app-text flex flex-col overflow-hidden">
       <header className="shrink-0 z-20 bg-app-card/95 backdrop-blur border-b border-app-border px-[2px] pb-2.5" style={{ paddingTop: 'calc(0.625rem + var(--inset-top))' }}>
         <div className="flex items-center gap-3">
           <button type="button" onClick={onClose} className="p-2 -ml-2 rounded-lg text-app-text-muted hover:bg-app-bg cursor-pointer" aria-label="Leave the console" title="Leave the console">
@@ -1431,17 +1413,16 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose 
       <main className="flex-1 min-h-0 w-full overflow-y-auto overscroll-contain px-[2px] pt-[2px] pb-[calc(var(--mobile-nav-room)+0.5rem)] md:pb-[calc(var(--inset-bottom)+24px)]">
         <SectionNav<string>
           sections={sections}
-          active={wide ? section : activeGroup}
+          active={section}
           compact={wide}
-          onSelect={pickArea}
-          phoneOpen={phoneOpen}
-          onPhoneOpenChange={setPhoneOpen}
+          phoneList={false}
+          onSelect={(id) => go(id as Section)}
           searchPlaceholder="Search the console"
           collapseKey="kkm_console_nav_collapsed"
           navClassName="md:max-h-[calc(100dvh-var(--inset-top)-var(--inset-bottom)-5rem)] md:overflow-y-auto md:overscroll-contain"
         >
-          {screenTabs.length > 1 && <Tabs<Section> value={section} onChange={go} tabs={screenTabs} />}
-          {screenDescription && <p className="-mt-2 mb-4 text-xs font-medium text-app-text-muted">{screenDescription}</p>}
+          {!wide && moreOpen && <PillTabs<string> label="Areas" value={activeGroup} onChange={pickArea} tabs={areaTabs} />}
+          {!wide && screenTabs.length > 1 && <PillTabs<Section> label={activeGroup} value={section} onChange={go} tabs={screenTabs} />}
           {body}
         </SectionNav>
       </main>
@@ -1459,14 +1440,14 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose 
         {BAR.map((t) => {
           const Icon = t.icon;
           const onBar = BAR.some((b) => b.id === section);
-          const active = t.id === 'more' ? !phoneOpen || !onBar : phoneOpen && section === t.id;
+          const active = t.id === 'more' ? moreOpen || !onBar : section === t.id;
           return (
             <button
               key={t.id}
               type="button"
               aria-label={t.label}
               aria-current={active ? 'page' : undefined}
-              onClick={() => (t.id === 'more' ? setPhoneOpen(false) : go(t.id))}
+              onClick={() => { if (t.id === 'more') { setMoreOpen((v) => !v); } else { setMoreOpen(false); go(t.id); } }}
               className={`relative flex flex-col items-center justify-center flex-1 min-w-0 h-full cursor-pointer transition-colors ${
                 active ? 'text-amber-400 dark:text-amber-600 font-bold' : 'text-slate-400 hover:text-slate-200 dark:text-slate-500 dark:hover:text-slate-800'
               }`}

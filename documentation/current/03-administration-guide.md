@@ -1,6 +1,6 @@
 # ISMS System Administration Guide (AG)
 
-Version 1.15.1 · Updated 2026-12-08 from the source code · For: business owners and administrators, and the platform operator
+Version 1.15.1 · Updated 2026-12-09 from the source code · For: business owners and administrators, and the platform operator
 
 > **Important:** Some settings need the owner's own logins (database, hosting, payment providers).
 > Those steps are in [docs/operations/owner-setup.md](../../docs/operations/owner-setup.md) and are
@@ -280,10 +280,10 @@ This part is for the person who runs the platform, not for a business's staff.
 The console is inside the app. Platform administrators see the sections below. Other users do not see it.
 
 On a computer the list on the left shows every screen, one line each, under five groups: Today,
-Companies and money, Prices and costs, Setup, and You and your team. On a phone there is no room for that,
-so the list shows the five areas, and opening one shows its screens as tabs across the top that scroll
-sideways (`src/features/PlatformConsoleView.tsx`, `GROUP_META`). The phone's bottom bar has Home,
-Requests, Companies, Money and More (three bars). The search box finds a screen, or on a phone its area.
+Companies, Prices, Setup, and You. On a phone there is no list. The bottom bar has Home, Requests,
+Companies, Money and More. **More** shows the five areas as pills in one row that scrolls sideways;
+the open area's screens are pills under it, and the screen itself scrolls up and down
+(`src/features/PlatformConsoleView.tsx`, `GROUP_META`, `PillTabs`). The search box is on computers only.
 
 **Payments to approve** shows each payment with one row of buttons: green Approve (or blue Link to a company
 when it came in with no company) and red Reject. **Money** lists the companies that pay, with those behind on

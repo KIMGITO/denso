@@ -2,6 +2,8 @@
 
 How Google sign-in works on the customer website, and how to switch it on.
 
+Test and live each have their own Google application (test keeps the existing one, live gets a new one). Follow [test-live-keys-setup.md](test-live-keys-setup.md) Part 2. The project's `GOOGLE_CLIENT_ID` server secret must equal the website's client ID, or `shop-auth` refuses the sign-in.
+
 ## What the customer sees
 
 1. **"Continue with Google" button** with the Google logo, on the Sign in and Create account screens (`/account`). Tapping it opens Google's page and comes back signed in.
