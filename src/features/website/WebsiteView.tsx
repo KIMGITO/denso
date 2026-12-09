@@ -1,10 +1,10 @@
 // The Website workspace (website engine phase 4): every screen that shapes the website, beside
-// a sidebar (a scrolling row on phones). The top bar shows whether the draft differs from the
+// a sidebar that folds to icons (a scrolling row on phones). The top bar shows whether the draft differs from the
 // live website and holds Preview, Throw away and Publish. Opening it needs business.update; the
 // database checks the same permission on every read and write (20261206002).
 import React, { useEffect, useState } from 'react';
 import {
-  BarChart3, Brush, ExternalLink, FileText, Globe, Home, Image, LayoutGrid, Menu, Palette, RefreshCw, Search, Send, Trash2,
+  BarChart3, Brush, ChevronsLeft, ChevronsRight, ExternalLink, FileText, Globe, Home, Image, LayoutGrid, Menu, Palette, RefreshCw, Search, Send, Trash2,
 } from 'lucide-react';
 import { useBusinessStore } from '../../stores/businessStore';
 import { useNotificationStore } from '../../stores/notificationStore';
@@ -40,6 +40,12 @@ const SCREENS: { id: WebsiteScreenId; label: string; icon: React.ElementType }[]
 
 /** Longest note kept with a published version. */
 const NOTE_MAX = 200;
+
+/** Remembers on this device whether the sidebar is folded to icons. */
+const FOLD_KEY = 'website.sidebarFolded';
+const readFold = () => {
+  try { return localStorage.getItem(FOLD_KEY) === '1'; } catch { return false; }
+};
 
 const time = (iso: string) => new Date(iso).toLocaleString('en-KE', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
@@ -139,6 +145,11 @@ export default function WebsiteView() {
   const [screen, setScreen] = useState<WebsiteScreenId>('overview');
   const [leaving, setLeaving] = useState<WebsiteScreenId | null>(null);
   const [slot, setSlot] = useState<HTMLSpanElement | null>(null);
+  const [folded, setFolded] = useState(readFold);
+  const toggleFold = () => setFolded((was) => {
+    try { localStorage.setItem(FOLD_KEY, was ? '0' : '1'); } catch { /* the choice just isn't remembered */ }
+    return !was;
+  });
 
   useEffect(() => {
     if (businessId) load(businessId);
@@ -169,8 +180,21 @@ export default function WebsiteView() {
 
   return (
     <div className="flex h-full flex-col lg:flex-row">
-      <nav aria-label="Website" className="shrink-0 border-b border-app-border lg:w-56 lg:border-b-0 lg:border-r">
-        <h1 className="hidden px-4 pb-2 pt-5 font-display text-xl font-bold text-app-text lg:block">Website</h1>
+      {/* Wide screens: a sidebar that folds to icons for more room. Phones: a scrolling row. */}
+      <nav aria-label="Website" className={`shrink-0 border-b border-app-border transition-[width] lg:border-b-0 lg:border-r ${folded ? 'lg:w-16' : 'lg:w-56'}`}>
+        <div className={`hidden items-center pb-2 pt-4 lg:flex ${folded ? 'justify-center px-2' : 'justify-between pl-4 pr-2'}`}>
+          {!folded && <h1 className="font-display text-xl font-bold text-app-text">Website</h1>}
+          <button
+            type="button"
+            onClick={toggleFold}
+            className="grid size-9 place-items-center rounded-lg text-app-text-muted transition hover:bg-app-bg hover:text-app-text"
+            title={folded ? 'Show the menu' : 'Fold the menu'}
+            aria-label={folded ? 'Show the menu' : 'Fold the menu'}
+            aria-expanded={!folded}
+          >
+            {folded ? <ChevronsRight size={18} /> : <ChevronsLeft size={18} />}
+          </button>
+        </div>
         <ul className="no-scrollbar flex gap-1 overflow-x-auto p-2 lg:flex-col lg:overflow-visible">
           {SCREENS.map((s) => {
             const on = s.id === screen;
@@ -181,9 +205,11 @@ export default function WebsiteView() {
                   type="button"
                   aria-current={on ? 'page' : undefined}
                   onClick={() => go(s.id)}
-                  className={`flex min-h-10 w-full items-center gap-2.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium transition ${on ? 'bg-brand-500/15 text-app-text' : 'text-app-text-muted hover:bg-app-bg hover:text-app-text'}`}
+                  title={folded ? s.label : undefined}
+                  className={`flex min-h-10 w-full items-center gap-2.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium transition ${folded ? 'lg:justify-center lg:px-0' : ''} ${on ? 'bg-brand-500/15 text-app-text' : 'text-app-text-muted hover:bg-app-bg hover:text-app-text'}`}
                 >
-                  <Icon size={16} className={on ? 'text-brand-500' : ''} /> {s.label}
+                  <Icon size={16} className={`shrink-0 ${on ? 'text-brand-500' : ''}`} />
+                  <span className={folded ? 'lg:sr-only' : ''}>{s.label}</span>
                 </button>
               </li>
             );

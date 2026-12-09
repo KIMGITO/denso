@@ -6,10 +6,11 @@
 // every field when the draft is saved and again on Publish (fn_valid_ad_cards, 20261114006).
 import SearchableDropdown from '../SearchableDropdown';
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowRight, ArrowUp, Eye, EyeOff, ImagePlus, Megaphone, Plus, Save, Tag, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, Eye, EyeOff, ImagePlus, Megaphone, Plus, Tag, Trash2, X } from 'lucide-react';
 import UnifiedUploader from '../shared/UnifiedUploader';
 import { Field, TextInput } from '../shared/Input';
 import { Segmented } from '../shared/Choice';
+import { SaveActions } from '../../features/website/ui';
 import { CardStyleCard, withCards } from './LookChoices';
 import { posterButton, posterFrame, posterParts } from '../../../website/src/pages/adLook';
 import type { CardLook, SiteLook } from '../../../website/src/siteLook';
@@ -30,8 +31,6 @@ import {
   visibleAdCards,
 } from '../../../website/src/adCards';
 
-const primaryClass =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-brand-600 disabled:opacity-50';
 const secondaryClass =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-app-border px-3 py-2 text-sm font-semibold text-app-text transition hover:bg-app-bg disabled:opacity-50';
 const iconClass =
@@ -317,7 +316,6 @@ export default function AdCardsEditor({ saved, industry, onSave, look, onLook }:
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState('');
   const [style, setStyle] = useState<CardLook>(look.cards);
-  const [savingLook, setSavingLook] = useState(false);
   const savedStyle = JSON.stringify(look.cards);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => setStyle(look.cards), [savedStyle]);
@@ -350,8 +348,20 @@ export default function AdCardsEditor({ saved, industry, onSave, look, onLook }:
     }
   };
 
+  const styleDirty = JSON.stringify(style) !== JSON.stringify(look.cards);
+  // One Save to draft (up in the workspace bar) saves the card style and the cards together.
   const save = async (e: FormEvent) => {
     e.preventDefault();
+    if (styleDirty) {
+      setSaving(true);
+      try {
+        if (!(await onLook(withCards(look, style)))) return;
+      } finally {
+        setSaving(false);
+      }
+      // Only the style changed: leave the cards (built-in ones stay built-in).
+      if (!touched.current) return;
+    }
     const issue = cards.map(adCardProblem).find(Boolean);
     if (issue) {
       setProblem(issue);
@@ -401,12 +411,6 @@ export default function AdCardsEditor({ saved, industry, onSave, look, onLook }:
       <CardStyleCard
         value={style}
         onChange={setStyle}
-        dirty={JSON.stringify(style) !== JSON.stringify(look.cards)}
-        saving={savingLook}
-        onSave={async () => {
-          setSavingLook(true);
-          try { await onLook(withCards(look, style)); } finally { setSavingLook(false); }
-        }}
       />
 
       <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
@@ -425,9 +429,7 @@ export default function AdCardsEditor({ saved, industry, onSave, look, onLook }:
       </div>
 
       {problem && <p className="text-sm font-medium text-red-500" role="alert">{problem}</p>}
-      <div className="sticky bottom-3 flex justify-end">
-        <button type="submit" disabled={saving} className={`${primaryClass} shadow-lg`}><Save size={16} /> {saving ? 'Saving…' : 'Save to draft'}</button>
-      </div>
+      <SaveActions saving={saving} />
     </form>
   );
 }

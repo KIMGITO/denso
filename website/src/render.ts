@@ -49,11 +49,14 @@ export interface ShopTag {
 
 export const SHOP_META_NAME = 'shop';
 
-function headTags(meta: PageMeta, site: Storefront, siteUrl: string, indexable: boolean, shop?: ShopTag): string {
+function headTags(meta: PageMeta, site: Storefront, siteUrl: string, indexable: boolean, shop?: ShopTag, shareImage?: RouteExtras['shareImage']): string {
   const url = siteUrl ? `${siteUrl}${meta.path}` : null;
   const logo = site.business.logoUrl;
   // The page's own picture, else the shop's logo, else one of its product photos; none rather than a stock photo.
-  const image = meta.image?.startsWith('http') ? meta.image : logo?.startsWith('http') ? logo : shopPictures(site.products, 1)[0]?.src;
+  const picture = meta.image?.startsWith('http') ? meta.image : logo?.startsWith('http') ? logo : shopPictures(site.products, 1)[0]?.src;
+  // Stored pictures are WebP, which WhatsApp won't show: the Worker hands out a 1200 x 630 JPEG copy.
+  const shared = picture && siteUrl && shareImage ? shareImage(picture) : null;
+  const image = shared ? `${siteUrl}${shared}` : picture;
   const title = escapeHtml(meta.title);
   const description = escapeHtml(meta.description);
   const socialTitle = escapeHtml(meta.socialTitle || meta.title);
@@ -75,6 +78,11 @@ function headTags(meta: PageMeta, site: Storefront, siteUrl: string, indexable: 
     `<meta property="og:locale" content="en_KE" />`,
     url && `<meta property="og:url" content="${escapeHtml(url)}" />`,
     image && `<meta property="og:image" content="${escapeHtml(image)}" />`,
+    shared && '<meta property="og:image:type" content="image/jpeg" />',
+    shared && '<meta property="og:image:width" content="1200" />',
+    shared && '<meta property="og:image:height" content="630" />',
+    image && `<meta property="og:image:alt" content="${socialTitle}" />`,
+    image && `<meta name="twitter:image" content="${escapeHtml(image)}" />`,
     `<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}" />`,
     shop && `<meta name="${SHOP_META_NAME}" content="${escapeHtml(JSON.stringify(shop))}" />`,
     ...(meta.jsonLd ?? []).map((data) => `<script type="application/ld+json" data-seo="true">${safeJson(data)}</script>`),
@@ -91,12 +99,12 @@ export function pageHtml(
   site: Storefront,
   siteUrl: string,
   content: string,
-  opts: { indexable: boolean; shop?: ShopTag },
+  opts: { indexable: boolean; shop?: ShopTag; shareImage?: RouteExtras['shareImage'] },
 ): string {
   let html = template
     .replace(/<title>[\s\S]*?<\/title>\s*/, '')
-    .replace(/<meta (name="description"|name="robots"|name="google-site-verification"|name="msvalidate\.01"|property="og:[^"]+"|name="twitter:card")[^>]*>\s*/g, '')
-    .replace('</head>', `  ${headTags(meta, site, siteUrl, opts.indexable, opts.shop)}\n  </head>`)
+    .replace(/<meta (name="description"|name="robots"|name="google-site-verification"|name="msvalidate\.01"|property="og:[^"]+"|name="twitter:card"|name="twitter:image")[^>]*>\s*/g, '')
+    .replace('</head>', `  ${headTags(meta, site, siteUrl, opts.indexable, opts.shop, opts.shareImage)}\n  </head>`)
     .replace('<div id="root"></div>', `<div id="root">${content}</div>`);
   // The shop's design tokens and fonts, so the first paint is already in its colours.
   const tokens = buildTokens(site.business.primaryColor, site.brand);
@@ -256,7 +264,7 @@ export function renderRoute(template: string, site: Storefront, siteUrl: string,
   const page = shopPages(site).find(([p]) => p.join('/') === key);
   const meta = metaForRoute(parts, site, siteUrl, extras);
   const content = `${page?.[1] ?? ''}${footerHtml(site, shop)}`;
-  let html = pageHtml(template, meta, site, siteUrl, content, { indexable: !site.seo?.hideFromSearch, shop });
+  let html = pageHtml(template, meta, site, siteUrl, content, { indexable: !site.seo?.hideFromSearch, shop, shareImage: extras.shareImage });
   const data = safeJson(site);
   if (data.length <= MAX_EMBEDDED) {
     html = html.replace('</body>', `<script id="${STOREFRONT_DATA_ID}" type="application/json">${data}</script>\n  </body>`);

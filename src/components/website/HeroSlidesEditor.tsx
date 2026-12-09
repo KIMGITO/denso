@@ -7,10 +7,11 @@
 // Pictures can be dragged and zoomed anywhere in the display; their boxes are saved as positions.
 import SearchableDropdown from '../SearchableDropdown';
 import { FormEvent, KeyboardEvent, PointerEvent, useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Eye, EyeOff, ImagePlus, Minus, Monitor, Move, Plus, RotateCcw, Save, ShoppingCart, Smartphone, Tablet, Trash2, X, ZoomIn } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Eye, EyeOff, ImagePlus, Minus, Monitor, Move, Plus, RotateCcw, ShoppingCart, Smartphone, Tablet, Trash2, X, ZoomIn } from 'lucide-react';
 import UnifiedUploader from '../shared/UnifiedUploader';
 import { Field, TextInput } from '../shared/Input';
 import { Segmented } from '../shared/Choice';
+import { SaveActions } from '../../features/website/ui';
 import { BannerStyleCard, withBanner } from './LookChoices';
 import { arrowClass, markerText } from '../../../website/src/pages/heroLook';
 import { HERO_ALIGNS, HERO_PLACES } from '../../../website/src/heroSlides';
@@ -39,8 +40,6 @@ import {
 import { AD_TONES, AD_TONE_ORDER, AdTone } from '../../../website/src/adCards';
 import type { Industry } from '../../../website/src/engine/brand';
 
-const primaryClass =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-brand-600 disabled:opacity-50';
 const secondaryClass =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-app-border px-3 py-2 text-sm font-semibold text-app-text transition hover:bg-app-bg disabled:opacity-50';
 const iconClass =
@@ -736,7 +735,6 @@ export default function HeroSlidesEditor({ saved, industry, onSave, look, onLook
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState('');
   const [banner, setBanner] = useState<BannerLook>(look.banner);
-  const [savingLook, setSavingLook] = useState(false);
   const savedBanner = JSON.stringify(look.banner);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => setBanner(look.banner), [savedBanner]);
@@ -773,8 +771,20 @@ export default function HeroSlidesEditor({ saved, industry, onSave, look, onLook
     }
   };
 
+  const bannerDirty = JSON.stringify(banner) !== JSON.stringify(look.banner);
+  // One Save to draft (up in the workspace bar) saves the banner style and the slides together.
   const save = async (e: FormEvent) => {
     e.preventDefault();
+    if (bannerDirty) {
+      setSaving(true);
+      try {
+        if (!(await onLook(withBanner(look, banner)))) return;
+      } finally {
+        setSaving(false);
+      }
+      // Only the style changed: leave the slides (built-in ones stay built-in).
+      if (!touched.current) return;
+    }
     const issue = slides.map(slideProblem).find(Boolean);
     if (issue) {
       setProblem(issue);
@@ -817,12 +827,6 @@ export default function HeroSlidesEditor({ saved, industry, onSave, look, onLook
       <BannerStyleCard
         value={banner}
         onChange={setBanner}
-        dirty={JSON.stringify(banner) !== JSON.stringify(look.banner)}
-        saving={savingLook}
-        onSave={async () => {
-          setSavingLook(true);
-          try { await onLook(withBanner(look, banner)); } finally { setSavingLook(false); }
-        }}
       />
 
       {slides.map((slide, index) => (
@@ -853,10 +857,8 @@ export default function HeroSlidesEditor({ saved, industry, onSave, look, onLook
         >
           <Plus size={15} /> Add slide {slides.length >= HERO_LIMITS.slides ? `(up to ${HERO_LIMITS.slides})` : ''}
         </button>
-        <button type="submit" disabled={saving} className={primaryClass}>
-          <Save size={16} /> {saving ? 'Saving…' : 'Save to draft'}
-        </button>
       </div>
+      <SaveActions saving={saving} />
     </form>
   );
 }

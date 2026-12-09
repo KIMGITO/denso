@@ -3,8 +3,9 @@
 // is fixed on every site and is not editable here. Saved into the draft; the database checks it again
 // (fn_valid_site_look, 20261231005).
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, Plus, Save, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { Segmented } from '../shared/Choice';
+import { SaveActions } from '../../features/website/ui';
 import { Field, TextInput } from '../shared/Input';
 import { Switch } from '../shared/Switch';
 import { LookChoice } from './LookChoices';
@@ -14,8 +15,6 @@ import {
   type FooterColumn, type FooterContact, type FooterLook, type FooterSource, type SiteLook,
 } from '../../../website/src/siteLook';
 
-const primaryClass =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-brand-600 disabled:opacity-50';
 const iconClass =
   'grid size-9 place-items-center rounded-lg border border-app-border text-app-text transition hover:bg-app-bg disabled:opacity-40';
 const secondaryClass =
@@ -199,9 +198,7 @@ export default function FooterEditor({ look, onSave }: { look: SiteLook; onSave:
       </section>
 
       {problem && <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-sm font-medium text-red-600">{problem}</p>}
-      <button type="button" className={primaryClass} disabled={!dirty || saving || problem !== null} onClick={save}>
-        <Save size={16} /> {saving ? 'Saving…' : 'Save footer to draft'}
-      </button>
+      {dirty && <SaveActions onUndo={() => setFooter(look.footer)} onSave={save} saving={saving} disabled={problem !== null} />}
     </div>
   );
 }

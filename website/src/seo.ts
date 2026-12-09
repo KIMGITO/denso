@@ -324,6 +324,8 @@ export const sitemapMeta = (site: Storefront, siteUrl: string): PageMeta => ({
 /** What only the server knows: the shop's running campaigns (undefined in the browser). */
 export interface RouteExtras {
   campaigns?: LandingCampaign[];
+  /** The Worker's JPEG address for a stored picture (worker/shareImage.ts), for link previews. */
+  shareImage?: (url: string) => string | null;
 }
 
 /**

@@ -20,6 +20,7 @@ import { platformKeyFile, platformPaths } from './platformLayout';
 import { homePageHtml } from './homePage';
 import { directoryPageHtml, DirectoryShop } from './directoryPage';
 import { isLegalSlug, legalPageHtml } from '../src/legalPages';
+import { SHARE_IMAGE_PREFIX, shareImagePath, shareImageResponse } from './shareImage';
 
 interface Env {
   ASSETS: { fetch(request: Request | string): Promise<Response> };
@@ -182,6 +183,11 @@ async function serve(request: Request, env: Env, ctx: Ctx): Promise<Response> {
       return Response.redirect(`https://${host}${url.pathname}${url.search}`, 301);
     }
 
+    // Link-preview pictures as JPEG (WhatsApp shows no WebP), on every shop address.
+    if (url.pathname.startsWith(SHARE_IMAGE_PREFIX)) {
+      return shareImageResponse(url.pathname, env.SUPABASE_URL);
+    }
+
     // <business>-app.<domain> is that business's staff app, not a shop (website names may not
     // end in -app, 20261209002).
     if (isAppHost(host)) {
@@ -268,7 +274,10 @@ async function serve(request: Request, env: Env, ctx: Ctx): Promise<Response> {
       platformName: answer.platform_name,
       platformUrl: answer.platform_url,
     };
-    const { html, status } = renderRoute(await shell.text(), site, siteUrl, url.pathname, shop, { campaigns });
+    const { html, status } = renderRoute(await shell.text(), site, siteUrl, url.pathname, shop, {
+      campaigns,
+      shareImage: (picture) => shareImagePath(picture, env.SUPABASE_URL),
+    });
     // A preview link (?preview=, from the app): the page itself is the live one (the draft is
     // fetched by the browser with the secret), but it is never stored or indexed.
     const preview = url.searchParams.has('preview');

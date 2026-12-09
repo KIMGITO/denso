@@ -57,9 +57,10 @@ const heightDraw = (v: CardLook['height']) => (
 export function BannerStyleCard({ value, onChange, dirty, saving, onSave }: {
   value: BannerLook;
   onChange: (next: BannerLook) => void;
-  dirty: boolean;
-  saving: boolean;
-  onSave: () => void;
+  /** Without these the card has no button of its own: the editor's Save to draft saves it. */
+  dirty?: boolean;
+  saving?: boolean;
+  onSave?: () => void;
 }) {
   const id = useId();
   const o = LOOK_OPTIONS.banner;
@@ -79,9 +80,11 @@ export function BannerStyleCard({ value, onChange, dirty, saving, onSave }: {
         <LookChoice label="Jump button" value={value.jump} options={o.jump} onChange={(jump) => set({ jump })} />
         <LookChoice label="Width" value={value.width} options={o.width} onChange={(width) => set({ width })} />
       </div>
-      <button type="button" className={primaryClass} disabled={!dirty || saving} onClick={onSave}>
-        <Save size={16} /> {saving ? 'Saving…' : 'Save style to draft'}
-      </button>
+      {onSave && (
+        <button type="button" className={primaryClass} disabled={!dirty || saving} onClick={onSave}>
+          <Save size={16} /> {saving ? 'Saving…' : 'Save style to draft'}
+        </button>
+      )}
     </section>
   );
 }
@@ -90,9 +93,10 @@ export function BannerStyleCard({ value, onChange, dirty, saving, onSave }: {
 export function CardStyleCard({ value, onChange, dirty, saving, onSave }: {
   value: CardLook;
   onChange: (next: CardLook) => void;
-  dirty: boolean;
-  saving: boolean;
-  onSave: () => void;
+  /** Without these the card has no button of its own: the editor's Save to draft saves it. */
+  dirty?: boolean;
+  saving?: boolean;
+  onSave?: () => void;
 }) {
   const id = useId();
   const o = LOOK_OPTIONS.cards;
@@ -108,9 +112,11 @@ export function CardStyleCard({ value, onChange, dirty, saving, onSave }: {
         <LookChoice label="Corners" value={value.corners} options={o.corners} onChange={(corners) => set({ corners })} />
         <LookChoice label="Button" value={value.button} options={o.button} onChange={(button) => set({ button })} />
       </div>
-      <button type="button" className={primaryClass} disabled={!dirty || saving} onClick={onSave}>
-        <Save size={16} /> {saving ? 'Saving…' : 'Save style to draft'}
-      </button>
+      {onSave && (
+        <button type="button" className={primaryClass} disabled={!dirty || saving} onClick={onSave}>
+          <Save size={16} /> {saving ? 'Saving…' : 'Save style to draft'}
+        </button>
+      )}
     </section>
   );
 }

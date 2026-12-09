@@ -47,27 +47,36 @@ export const SaveActionsSlot = createContext<HTMLElement | null>(null);
 
 /**
  * Undo changes + Save to draft for a screen's form. Render it inside the <form>; Save submits
- * that form even when the buttons are shown up in the pinned bar.
+ * that form even when the buttons are shown up in the pinned bar. A screen with no form passes
+ * onSave instead; one with nothing to undo leaves onUndo out.
  */
-export function SaveActions({ onUndo, disabled }: { onUndo: () => void; disabled?: boolean }) {
+export function SaveActions({ onUndo, onSave, disabled, saving, label = 'Save to draft' }: {
+  onUndo?: () => void;
+  onSave?: () => void;
+  disabled?: boolean;
+  saving?: boolean;
+  label?: string;
+}) {
   const slot = useContext(SaveActionsSlot);
   const anchor = useRef<HTMLSpanElement>(null);
   // The bar sits outside the form, so a submit button there can't submit it by itself.
-  const submit = () => anchor.current?.closest('form')?.requestSubmit();
+  const submit = () => (onSave ? onSave() : anchor.current?.closest('form')?.requestSubmit());
   const buttons = (
     <>
-      <button type="button" className={secondaryClass} onClick={onUndo} title="Undo changes" aria-label="Undo changes">
-        <Undo2 size={15} /> <span className="max-sm:hidden">Undo changes</span>
-      </button>
-      <button type="button" className={primaryClass} disabled={disabled} onClick={submit}>
-        <Save size={16} /> Save to draft
+      {onUndo && (
+        <button type="button" className={secondaryClass} onClick={onUndo} title="Undo changes" aria-label="Undo changes">
+          <Undo2 size={15} /> <span className="max-sm:hidden">Undo changes</span>
+        </button>
+      )}
+      <button type="button" className={primaryClass} disabled={disabled || saving} onClick={submit}>
+        <Save size={16} /> {saving ? 'Saving…' : label}
       </button>
     </>
   );
   return (
     <span ref={anchor} className="contents">
       {/* Keeps Enter in a text box saving, as before the buttons moved into the bar. */}
-      <button type="submit" hidden disabled={disabled} tabIndex={-1} aria-hidden />
+      {!onSave && <button type="submit" hidden disabled={disabled || saving} tabIndex={-1} aria-hidden />}
       {slot ? createPortal(buttons, slot) : <span className="flex flex-wrap justify-end gap-2">{buttons}</span>}
     </span>
   );
