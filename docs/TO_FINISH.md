@@ -45,6 +45,8 @@ Platform console on phones: the screen scrolls again (root used `h-full` inside 
 
 ## Test and live keys kept apart; Google sign-in on the test website (2026-12-09)
 
+Google sign-in on a new browser: when One Tap stays silent, "Continue with Google" now becomes Google's regular popup button (`website/src/GoogleOneTap.tsx`, `AuthForms.tsx`). Uncommitted; website type check passes, not tried in a browser.
+
 Google sign-in on the test shop website failed because the test project had no `GOOGLE_CLIENT_ID` secret, so `shop-auth` refused every Google token. Set on test 2026-12-09, with `PUBLIC_WEBSITE_URL`, `EMAIL_UNSUB_SECRET`, `FCM_WEBHOOK_SECRET` and an https sign-in Site URL (all test only). New GitHub variable `TEST_VITE_GOOGLE_CLIENT_ID`; the test website build reads it (`release-and-deploy.yml`). Full key list: [ENVIRONMENTS.md](ENVIRONMENTS.md). Check: `npm run check:envs` (`scripts/check-env-split.mjs`). README legal links now point to denso.co.ke. Uncommitted.
 
 Email is no longer shared (owner, 2026-12-09): test and live each get a new Resend account made from scratch (nothing reused from the old one); `check:envs` now looks inside each account (domains, webhooks).
@@ -52,7 +54,7 @@ Email is no longer shared (owner, 2026-12-09): test and live each get a new Rese
 Rule (owner): what exists stays with test, live gets new ones. Click-by-click: [operations/test-live-keys-setup.md](operations/test-live-keys-setup.md).
 
 1. [ ] **You:** Part 2 "Test" of the guide: add the test shop addresses to the existing Google client's origins, then press "Continue with Google" on the test shop website. You should be signed in.
-2. [ ] Ship to test (`npm run ship`). The test website build then reads `TEST_VITE_GOOGLE_CLIENT_ID`. The CI run should be green.
+2. [ ] Ship to test (`npm run ship`). The test website build then reads `TEST_VITE_GOOGLE_CLIENT_ID` and has the popup fallback. On a friend's fresh browser, tap Continue with Google: the Google popup should open. The CI run should be green.
 3. [ ] **You:** Part 2 "Live": new Google Cloud project `Denso` with its own Web client. Put its ID on live (`GOOGLE_CLIENT_ID` secret, Google provider) and in the GitHub variable `VITE_GOOGLE_CLIENT_ID`. `npm run check:envs` should then show no Google lines.
 4. [ ] **You:** Part 3 "Test": add DNS `AAAA customers 100::` (proxied) on `interlockingblockbuilders.co.ke`, set its Fallback Origin to `customers.interlockingblockbuilders.co.ke`, set test `CF_SAAS_ZONE_ID` to that zone (it holds the denso.co.ke zone ID now), and make sure the token covers that zone. The test website's own-domain route (`website/wrangler.test.jsonc`) goes out with step 2.
 5. [ ] **You:** Part 3 "Live": new Cloudflare token for `denso.co.ke`; set live `CF_SAAS_API_TOKEN` and `CF_SAAS_ZONE_ID`.

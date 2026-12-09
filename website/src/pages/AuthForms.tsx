@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { Eye, EyeOff, X } from 'lucide-react';
 import { CheckCircle2 } from 'lucide-react';
 import { authErrorMessage, createAccount, friendlyError, saveOffersChoice, shopConfirm, shopReset, shopSendReset, shopSignIn, shopSignUp, supabase } from '../api';
-import { showGoogleOneTap, signInWithGoogle } from '../GoogleOneTap';
+import { GOOGLE_POPUP, renderGoogleButton, showGoogleOneTap, signInWithGoogle } from '../GoogleOneTap';
 import { shopPictures } from '../shopPictures';
 import { useAuth, useStorefront } from '../store';
 import { ErrorText, fieldClass, primaryButton, secondaryButton } from '../ui';
@@ -42,6 +42,14 @@ function rememberReturn() {
 /** The big "Continue with Google" button. Always shown; it never waits on any check. */
 function GoogleButton({ onError, className = '' }: { onError: (message: string) => void; className?: string }) {
   const [busy, setBusy] = useState(false);
+  const [popup, setPopup] = useState(false);
+  const slot = useRef<HTMLDivElement>(null);
+  // One Tap stayed silent (new browser, no Google session): show Google's own popup button instead.
+  useEffect(() => {
+    if (!popup || !slot.current) return;
+    void renderGoogleButton(slot.current, onError).then((problem) => { if (problem) { setPopup(false); onError(problem); } });
+  }, [popup]);
+  if (popup) return <div ref={slot} className={`flex min-h-11 justify-center ${className}`} />;
   return (
     <button
       type="button"
@@ -50,7 +58,8 @@ function GoogleButton({ onError, className = '' }: { onError: (message: string) 
         setBusy(true);
         rememberReturn();
         const problem = await signInWithGoogle();
-        if (problem) onError(problem);
+        if (problem === GOOGLE_POPUP) setPopup(true);
+        else if (problem) onError(problem);
         setBusy(false);
       }}
       className={`google-button ${className}`}

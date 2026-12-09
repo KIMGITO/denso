@@ -46,5 +46,5 @@ The website's security headers already allow Google's sign-in script and frame (
 
 - No `VITE_GOOGLE_CLIENT_ID` in the build, or Google turned off in Supabase: the prompt stays hidden; the button explains Google sign-in isn't available yet.
 - The site address is missing from Authorised JavaScript origins: the browser console shows "The given origin is not allowed".
-- The visitor is not signed in to Google, has third-party sign-in blocked in the browser, or closed it recently: Google decides not to show it. The button always works.
+- The visitor is not signed in to Google, has third-party sign-in blocked in the browser, or closed it recently: Google decides not to show the One Tap box. The "Continue with Google" button then turns into Google's own sign-in button, which opens the regular Google popup and works in any browser (`signInWithGoogle` / `renderGoogleButton` in `website/src/GoogleOneTap.tsx`).
 - "Nonces mismatch" in Supabase: Skip nonce checks must be off and the page must not be cached between prompt and tap; reload and try again.

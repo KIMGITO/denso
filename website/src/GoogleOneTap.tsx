@@ -28,6 +28,7 @@ interface GoogleId {
   initialize: (config: Record<string, unknown>) => void;
   prompt: (listener?: (n: { isDismissedMoment?: () => boolean; getDismissedReason?: () => string; isNotDisplayed?: () => boolean; isSkippedMoment?: () => boolean }) => void) => void;
   cancel: () => void;
+  renderButton: (parent: HTMLElement, options: Record<string, unknown>) => void;
 }
 declare global {
   interface Window { google?: { accounts?: { id?: GoogleId } } }
@@ -124,9 +125,14 @@ export function GoogleOneTap({ section }: { section: string }) {
   return null;
 }
 
+/** Returned by signInWithGoogle when One Tap stayed silent: show Google's own button (a normal popup). */
+export const GOOGLE_POPUP = 'popup';
+
 /**
- * The "Continue with Google" button: opens Google's own sign-in box and signs in through the shop's
- * own login (shop-auth). Returns a sentence when the box can't open, or null when it did.
+ * The "Continue with Google" button: tries Google's One Tap box first. Returns a sentence when
+ * Google can't be used at all, GOOGLE_POPUP when One Tap stayed silent (a new browser, no Google
+ * session, third-party sign-in blocked) so the caller shows Google's regular popup button, or
+ * null when the box opened.
  */
 export async function signInWithGoogle(): Promise<string | null> {
   const unavailable = "Google sign-in isn't available right now. Please use your email instead.";
@@ -148,10 +154,39 @@ export async function signInWithGoogle(): Promise<string | null> {
     });
     return await new Promise<string | null>((resolve) => {
       id.prompt((n) => {
-        if (n.isNotDisplayed?.() || n.isSkippedMoment?.()) resolve(unavailable);
+        if (n.isNotDisplayed?.() || n.isSkippedMoment?.()) resolve(GOOGLE_POPUP);
         else resolve(failed || null);
       });
     });
+  } catch {
+    return unavailable;
+  }
+}
+
+/**
+ * Google's own "Sign in with Google" button, which opens the regular Google sign-in popup and works
+ * in any browser, signed in to Google or not. Same one-time value and same shop-auth check as One Tap.
+ * Returns a sentence when the button can't be drawn.
+ */
+export async function renderGoogleButton(parent: HTMLElement, onError: (message: string) => void): Promise<string | null> {
+  const unavailable = "Google sign-in isn't available right now. Please use your email instead.";
+  try {
+    if (!CLIENT_ID) return unavailable;
+    await loadScript();
+    const id = window.google?.accounts?.id;
+    if (!id) return unavailable;
+    const nonce = await makeNonce();
+    id.initialize({
+      client_id: CLIENT_ID,
+      nonce: nonce.hashed,
+      callback: async ({ credential }: { credential: string }) => {
+        const problem = await shopGoogle(credential, nonce.raw);
+        if (problem) onError(problem);
+      },
+    });
+    parent.replaceChildren();
+    id.renderButton(parent, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', logo_alignment: 'left', width: Math.min(parent.clientWidth || 320, 400) });
+    return null;
   } catch {
     return unavailable;
   }
