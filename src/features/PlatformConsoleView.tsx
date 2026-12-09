@@ -6,7 +6,8 @@
 // What the console shows about a company is counts only (branches, staff, number of sales,
 // AI use): never sales amounts, customers or products. Support access is a later step.
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   Activity, ArrowLeft, Bot, Bug, Info, Building2, CheckCircle2, ClipboardList, Coins, Database, ExternalLink, Home, LayoutGrid,
   BookOpen, LifeBuoy, LogOut, Mail, Menu, Moon, Plus, Receipt, Settings2, ShieldCheck, Sun, Tags, UserRound, Wallet, XCircle,
@@ -26,7 +27,7 @@ import type { PlanModule, PlanRow } from '../stores/planStore';
 import { consumeConsoleTarget, setConsoleOpen } from '../utils/platformConsole';
 import { appDialog } from '../components/AppDialog';
 import { openAsSupport } from '../utils/supportAccess';
-import { CYCLE_TEXT, StatusPill, btnMain, btnQuiet, btnDanger, card, day, num, useCall, when, ActionBar, ConfirmButton, Note, Tabs, PillTabs, StorageUsage, actionTone, TONE_DOT } from './console/common';
+import { CYCLE_TEXT, StatusPill, btnMain, btnQuiet, btnDanger, card, day, num, useCall, when, ActionBar, ConfirmButton, Note, Tabs, StorageUsage, actionTone, TONE_DOT } from './console/common';
 import AboutView from './AboutView';
 import ConsoleHome from './console/ConsoleHome';
 import { EmailWorkspace } from './email/EmailView';
@@ -40,6 +41,12 @@ import ConsolePricingMaths from './console/ConsolePricingMaths';
 import ConsoleMoney, { CompanyPayments, RecordPaymentSheet, RunningCostsSection } from './console/ConsoleMoney';
 import { ApprovalsSection, LedgerSection } from './console/ConsolePaystack';
 import { Loader } from '@/src/components/shared/Loader';
+import MoreSheet, { type MoreItem } from '../app/MoreSheet';
+import PullToRefresh from '../components/PullToRefresh';
+import CountBadge from '../components/shared/CountBadge';
+import { useOverlay } from '../hooks/useOverlay';
+import { useUiStore } from '../stores/uiStore';
+import { loadUnreadCount } from '../services/emailInbox';
 
 type Section = 'profile' | 'admins' | 'home' | 'requests' | 'approvals' | 'ledger' | 'modules' | 'messages' | 'problems' | 'companies' | 'money' | 'support' | 'plans' | 'costs' | 'running_costs' | 'settings' | 'email' | 'ai' | 'activity' | 'backups' | 'about';
 
@@ -67,17 +74,8 @@ const SECTIONS: NavSection<Section>[] = [
   { id: 'about', group: 'You', label: 'About this app', description: 'Version and app updates', icon: Info, keywords: 'update version upgrade install download release' },
 ];
 
-/** The areas in the console's list, in order. Each area's screens are its tabs. */
+/** The groups in the console's list and the More sheet, in order. */
 const GROUP_NAMES = Array.from(new Set(SECTIONS.map((s) => s.group)));
-const screensIn = (name: string) => SECTIONS.filter((s) => s.group === name);
-const GROUP_META: Record<string, { icon: React.ElementType; description: string }> = {
-  'Today': { icon: Home, description: 'What is waiting for you now' },
-  'Companies': { icon: Building2, description: 'Companies, payments and the platform books' },
-  'Prices': { icon: Tags, description: 'Plan prices and what the platform costs us' },
-  'Setup': { icon: Settings2, description: 'Settings, email, AI, activity and backups' },
-  'You': { icon: UserRound, description: 'Your profile, the admins and the app version' },
-};
-
 /** The phone's bottom bar: the busiest sections, then everything else. */
 const BAR: Array<{ id: Section | 'more'; label: string; icon: React.ElementType }> = [
   { id: 'home', label: 'Home', icon: Home },
@@ -86,6 +84,16 @@ const BAR: Array<{ id: Section | 'more'; label: string; icon: React.ElementType 
   { id: 'money', label: 'Money', icon: Wallet },
   { id: 'more', label: 'More', icon: Menu },
 ];
+
+/** The bar slides past the bottom edge while hidden, like the business screens' bar. */
+const NAV_HIDDEN_SCALE = 0.94;
+const NAV_SPRING = { type: 'spring', stiffness: 420, damping: 40, mass: 0.9 } as const;
+const NAV_EASE = [0.32, 0.72, 0, 1] as const;
+const NAV_TRANSITION = (shown: boolean) => ({
+  y: NAV_SPRING,
+  scale: NAV_SPRING,
+  opacity: { duration: shown ? 0.22 : 0.18, ease: NAV_EASE },
+});
 
 // ============================================================================================
 // Requests
@@ -1309,21 +1317,33 @@ function ActivitySection() {
 // ============================================================================================
 // The console
 // ============================================================================================
-export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose }: {
+export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose, isNavVisible = true }: {
   themeMode: 'light' | 'dark';
   onToggleTheme: () => void;
   /** Back to the business (or the branch chooser / start screen). */
   onClose: () => void;
+  /** Phones: the bottom bar shows (hidden while scrolling down or typing), as on the business screens. */
+  isNavVisible?: boolean;
 }) {
   // An email's "Open the payment" button lands on Payments to approve, with that payment marked.
   const [target] = useState(() => consumeConsoleTarget());
   const [section, setSection] = useState<Section>(() => (target?.section === 'approvals' ? 'approvals' : 'home'));
-  // Phones: More shows the area pills; the open area's screens are always pills under them.
+  // Phones: More opens the same sheet as the business screens (MoreSheet).
   const [moreOpen, setMoreOpen] = useState(false);
+  const [moreQuery, setMoreQuery] = useState('');
+  useOverlay(moreOpen, () => setMoreOpen(false), 'bottom-sheet');
   const [companyOpenId, setCompanyOpenId] = useState<string | null>(null);
+  const scroller = useRef<HTMLElement>(null);
+  const setShowNav = useUiStore((s) => s.setShowNav);
   const go = (id: Section) => {
     setSection(id);
+    setMoreOpen(false);
   };
+  // A new screen starts at its top with the bar showing, as on the business screens.
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: 0 });
+    setShowNav(true);
+  }, [section, setShowNav]);
   const [plans, setPlans] = useState<PlanRow[]>([]);
   const [modules, setModules] = useState<PlanModule[]>([]);
   const user = useAuthStore((s) => s.currentUser);
@@ -1342,33 +1362,65 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose 
     loadCatalogue();
   }, [loadCatalogue]);
 
-  // What is waiting for a decision, shown on the list so nothing hides behind a tap.
+  // What is waiting, shown on the bar, the More pills and each screen's row so nothing hides
+  // behind a tap. A count that can't be read (offline, older server) stays off, never wrong.
   const [waiting, setWaiting] = useState<Partial<Record<Section, number>>>({});
-  useEffect(() => {
-    let live = true;
+  const loadWaiting = useCallback(async () => {
     const sb = getSupabase();
-    Promise.all([
+    const [r, m, w, msg, probs, mail] = await Promise.allSettled([
       sb.rpc('platform_requests', { p_include_decided: false }),
       sb.from('module_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       sb.rpc('platform_waiting'),
-    ]).then(([r, m, w]) => {
-      if (!live) return;
-      const pending = ((r.data as Array<{ status: string }> | null) ?? []).filter((x) => x.status === 'pending').length;
-      setWaiting({ requests: pending, modules: m.count ?? 0, approvals: Array.isArray(w.data) ? w.data.length : 0 });
+      sb.from('support_messages').select('id', { count: 'exact', head: true }).eq('from_platform', false).is('read_at', null),
+      sb.rpc('get_problem_reports', { p_business_id: null, p_status: 'open' }),
+      loadUnreadCount(null),
+    ]);
+    const ok = <T,>(x: PromiseSettledResult<T>) => (x.status === 'fulfilled' ? x.value : null);
+    const req = ok(r)?.data as Array<{ status: string }> | null;
+    const way = ok(w)?.data;
+    const reports = ok(probs)?.data;
+    setWaiting({
+      requests: (req ?? []).filter((x) => x.status === 'pending').length,
+      modules: ok(m)?.count ?? 0,
+      approvals: Array.isArray(way) ? way.length : 0,
+      messages: ok(msg)?.count ?? 0,
+      problems: Array.isArray(reports) ? reports.length : 0,
+      email: Number(ok(mail)) || 0,
     });
-    return () => { live = false; };
-  }, [section]);
-  // Laptops: the side list holds every screen, grouped. Phones (no room): the list holds the
-  // five areas and the open area's screens are tabs across the top.
+  }, []);
+  useEffect(() => {
+    void loadWaiting();
+  }, [section, loadWaiting]);
+
+  // Pull down from the top: every count and the open screen load again.
+  const [refreshKey, setRefreshKey] = useState(0);
+  const refresh = useCallback(async () => {
+    setRefreshKey((k) => k + 1);
+    await Promise.all([loadWaiting(), loadCatalogue()]);
+  }, [loadWaiting, loadCatalogue]);
+
+  // Laptops: the side list holds every screen, grouped. Phones: the bottom bar holds the busiest
+  // screens and More holds the rest, as on the business screens.
   const wide = useMediaQuery(WIDE_SCREEN);
-  const activeGroup = SECTIONS.find((s) => s.id === section)?.group ?? GROUP_NAMES[0];
   const sections = useMemo<NavSection<string>[]>(() => SECTIONS.map((x) => ({ ...x, badge: waiting[x.id] || undefined })), [waiting]);
-  const areaTabs = GROUP_NAMES.map((name) => ({ id: name, label: name, badge: screensIn(name).reduce((n, x) => n + (waiting[x.id] || 0), 0) || undefined }));
-  const pickArea = (name: string) => {
-    if (name !== activeGroup) go(screensIn(name)[0].id);
-  };
-  const screenTabs = wide ? [] : screensIn(activeGroup).map((s) => ({ id: s.id, label: s.label, badge: waiting[s.id] || undefined }));
-  
+  const onBar = BAR.some((b) => b.id === section);
+  const moreItems = useMemo<MoreItem[]>(
+    () => SECTIONS.filter((x) => !BAR.some((b) => b.id === x.id)).map((x) => ({
+      id: x.id,
+      title: x.label,
+      description: x.description,
+      icon: x.icon,
+      group: x.group ?? 'You',
+      keywords: x.keywords?.split(' '),
+      count: waiting[x.id] ?? 0,
+      picture: x.id === 'profile' ? user?.avatar || undefined : undefined,
+    })),
+    [waiting, user?.avatar],
+  );
+  const moreCount = moreItems.reduce((n, x) => n + (x.count ?? 0), 0);
+  const avatar = user?.avatar
+    || "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%23f59e0b'%3E%3Ccircle cx='50' cy='35' r='20'/%3E%3Cpath d='M20,80 C20,60 80,60 80,80'/%3E%3C/svg%3E";
+
   const body = (() => {
     switch (section) {
       case 'home': return <ConsoleHome onOpen={go} />;
@@ -1394,41 +1446,51 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose 
       case 'about': return <AboutView />;
     }
   })();
+  const current = SECTIONS.find((x) => x.id === section);
 
   return (
     <div className="flex-1 h-full min-h-0 bg-app-bg text-app-text flex flex-col overflow-hidden">
-      <header className="shrink-0 z-20 bg-app-card/95 backdrop-blur border-b border-app-border px-[2px] pb-2.5" style={{ paddingTop: 'calc(0.625rem + var(--inset-top))' }}>
+      <header className="app-header shrink-0 z-20 bg-app-card/95 backdrop-blur border-b border-app-border px-[2px] pb-2.5" style={{ paddingTop: 'calc(0.625rem + var(--inset-top))' }}>
         <div className="flex items-center gap-3">
           <button type="button" onClick={onClose} className="p-2 -ml-2 rounded-lg text-app-text-muted hover:bg-app-bg cursor-pointer" aria-label="Leave the console" title="Leave the console">
             <ArrowLeft size={18} />
           </button>
           <button type="button" onClick={() => go('profile')} className="min-w-0 flex-1 text-left cursor-pointer" title="My profile" aria-label="Open my profile">
-            <p className="text-sm font-semibold truncate">Platform console</p>
-            <p className="text-[11px] text-app-text-muted truncate">{user?.name ?? ''}   platform admin</p>
+            <p className="text-sm font-semibold truncate">{wide ? 'Platform console' : (current?.label ?? 'Platform console')}</p>
+            <p className="text-[11px] text-app-text-muted truncate">{wide ? `${user?.name ?? ''}   platform admin` : `Platform console   ${current?.group ?? ''}`}</p>
           </button>
           <button type="button" onClick={onToggleTheme} className="p-2 rounded-lg text-app-text-muted hover:bg-app-bg cursor-pointer" aria-label="Light or dark">{themeMode === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>
           <button type="button" onClick={() => void logout()} className="p-2 rounded-lg text-app-text-muted hover:bg-app-bg cursor-pointer" aria-label="Sign out" title="Sign out"><LogOut size={18} /></button>
         </div>
       </header>
-      <main className="flex-1 min-h-0 w-full overflow-y-auto overscroll-contain px-[2px] pt-[2px] pb-[calc(var(--mobile-nav-room)+0.5rem)] md:pb-[calc(var(--inset-bottom)+24px)]">
-        <SectionNav<string>
-          sections={sections}
-          active={section}
-          compact={wide}
-          phoneList={false}
-          onSelect={(id) => go(id as Section)}
-          searchPlaceholder="Search the console"
-          collapseKey="kkm_console_nav_collapsed"
-          navClassName="md:max-h-[calc(100dvh-var(--inset-top)-var(--inset-bottom)-5rem)] md:overflow-y-auto md:overscroll-contain"
-        >
-          {!wide && moreOpen && <PillTabs<string> label="Areas" value={activeGroup} onChange={pickArea} tabs={areaTabs} />}
-          {!wide && screenTabs.length > 1 && <PillTabs<Section> label={activeGroup} value={section} onChange={go} tabs={screenTabs} />}
-          {body}
-        </SectionNav>
-      </main>
-      {/* Phones: the same floating bottom bar as the business screens. */}
-      <nav
+      <PullToRefresh onRefresh={refresh} className="app-viewport flex-1 min-h-0 relative overflow-hidden">
+        <main ref={scroller} className="h-full w-full overflow-y-auto overscroll-contain px-[2px] pt-[2px] pb-nav">
+          <SectionNav<string>
+            sections={sections}
+            active={section}
+            compact={wide}
+            phoneList={false}
+            onSelect={(id) => go(id as Section)}
+            searchPlaceholder="Search the console"
+            collapseKey="kkm_console_nav_collapsed"
+            navClassName="md:max-h-[calc(100dvh-var(--inset-top)-var(--inset-bottom)-5rem)] md:overflow-y-auto md:overscroll-contain"
+          >
+            <React.Fragment key={refreshKey}>{body}</React.Fragment>
+          </SectionNav>
+        </main>
+      </PullToRefresh>
+      {/* Phones: the same floating bottom bar as the business screens; slides away while
+          scrolling down and comes back on scrolling up (useBottomNavBehaviour). */}
+      <motion.nav
         aria-label="Console"
+        initial={{ y: 0, opacity: 1 }}
+        animate={{
+          y: isNavVisible ? 0 : '160%',
+          scale: isNavVisible ? 1 : NAV_HIDDEN_SCALE,
+          opacity: isNavVisible ? 1 : 0,
+          pointerEvents: isNavVisible ? 'auto' : 'none',
+        }}
+        transition={NAV_TRANSITION(isNavVisible)}
         style={{
           bottom: 'calc(var(--mobile-nav-gap) + var(--inset-bottom))',
           left: 'calc(var(--mobile-edge) + var(--inset-left))',
@@ -1439,26 +1501,46 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose 
       >
         {BAR.map((t) => {
           const Icon = t.icon;
-          const onBar = BAR.some((b) => b.id === section);
-          const active = t.id === 'more' ? moreOpen || !onBar : section === t.id;
+          const isMore = t.id === 'more';
+          const active = isMore ? moreOpen || !onBar : section === t.id;
+          const count = isMore ? moreCount : waiting[t.id as Section] ?? 0;
           return (
             <button
               key={t.id}
               type="button"
               aria-label={t.label}
-              aria-current={active ? 'page' : undefined}
-              onClick={() => { if (t.id === 'more') { setMoreOpen((v) => !v); } else { setMoreOpen(false); go(t.id); } }}
+              aria-expanded={isMore ? moreOpen : undefined}
+              aria-current={!isMore && active ? 'page' : undefined}
+              onClick={() => { if (isMore) { setMoreOpen((v) => !v); } else { go(t.id as Section); } }}
               className={`relative flex flex-col items-center justify-center flex-1 min-w-0 h-full cursor-pointer transition-colors ${
                 active ? 'text-amber-400 dark:text-amber-600 font-bold' : 'text-slate-400 hover:text-slate-200 dark:text-slate-500 dark:hover:text-slate-800'
               }`}
             >
-              <Icon size={18} />
+              <span className="relative flex items-center justify-center">
+                <Icon size={18} />
+                <CountBadge count={count} className="absolute -top-1.5 -right-2.5 z-20" label={isMore ? `${count} waiting in More` : undefined} />
+              </span>
               <span className="nav-label text-[11px] mt-0.5 tracking-tight truncate max-w-full">{t.label}</span>
               {active && <span className="absolute bottom-1 w-6 h-0.5 bg-amber-500 rounded-full" />}
             </button>
           );
         })}
-      </nav>
+      </motion.nav>
+      <MoreSheet
+        open={moreOpen}
+        onClose={() => setMoreOpen(false)}
+        items={moreItems}
+        groups={GROUP_NAMES}
+        activeId={section}
+        onOpen={(id) => go(id as Section)}
+        query={moreQuery}
+        setQuery={setMoreQuery}
+        person={{ name: user?.name ?? 'Platform admin', subtitle: 'Platform admin', picture: avatar, onOpen: () => go('profile') }}
+        themeMode={themeMode}
+        onToggleTheme={onToggleTheme}
+        label="Console screens"
+        idPrefix="console-more-"
+      />
     </div>
   );
 }

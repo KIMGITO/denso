@@ -357,6 +357,7 @@ export default function App() {
                 themeMode={themeMode}
                 onToggleTheme={() => setThemeMode(themeMode === 'light' ? 'dark' : 'light')}
                 onClose={() => setConsoleOpen(false)}
+                isNavVisible={isNavVisible}
               />
             </motion.div>
           ) : currentUser && currentUser.isVerified && !currentEmployee && supplierAccounts.length > 0 ? (

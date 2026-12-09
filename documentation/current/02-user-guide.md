@@ -1,6 +1,6 @@
 # ISMS System User Guide (UG)
 
-Version 1.15.0 · Updated 2026-12-08 from the source code · For: owners, managers, cashiers, riders and suppliers
+Version 1.15.0 · Updated 2026-12-09 from the source code · For: owners, managers, cashiers, riders and suppliers
 
 > **Note:** You see only the screens your role allows. If a screen in this guide is missing from
 > your menu, your role does not include it, or your company's plan does not include it. Ask the
@@ -354,7 +354,10 @@ that role can do. The database enforces the same rules. Read Part I of the [Admi
 Your company's mailboxes and emails:
 
 - **Inbox**: messages sent to the company's addresses, and replies. Each person sees only the
-  mailboxes their role allows (`email.inbox`).
+  mailboxes their role allows (`email.inbox`). An email opens formatted, as the sender wrote it, with the
+  earlier messages quoted under a reply folded behind a **...** button. Pictures from the internet load only
+  when you tap Show pictures. The buttons on a conversation sit on one row in their own colours: green
+  Done, blue Back to inbox, amber Unread, red Spam (`src/features/email/ThreadView.tsx`; not in a release yet).
 - **Templates**: the text of automatic emails (receipts, invoices, reminders). You can change the text;
   the layout and the sender details are fixed.
 - **Automatic emails**: which emails go out on their own, and when.

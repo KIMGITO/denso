@@ -1,16 +1,16 @@
 // Phones: the floating bottom bar (hides on scroll or double-tap), its "More" sheet with
-// every other screen grouped and searchable, and the edge handle on the Assistant page.
-import { useState } from 'react';
+// every other screen grouped and searchable (MoreSheet, shared with the console), and the edge handle on the Assistant page.
 import { useAppStore } from '../stores/appStore';
 import type { ActiveBusiness, ThemeMode } from './types';
-import { groupsFor, pickGroup } from '../utils/navGroups';
+import { groupOf } from '../utils/navGroups';
+import MoreSheet, { type MoreItem } from './MoreSheet';
 import { useNavPendingCounts } from '../hooks/useNavPendingCounts';
 import { sumPending } from '../utils/navBadges';
 import CountBadge from '../components/shared/CountBadge';
-import { Search, X, Sun, Moon, ChevronRight, Menu } from 'lucide-react';
+import { Menu } from 'lucide-react';
 import { arrangeMobileNav, MORE_TAB_ID } from '../utils/mobileNav';
-import { canOpenScreen, SCREEN_BY_ID, SCREEN_GROUPS, screenOrder, type ScreenGroup } from '../utils/screens';
-import { motion, AnimatePresence, useDragControls } from 'motion/react';
+import { canOpenScreen, SCREEN_BY_ID, SCREEN_GROUPS, screenOrder } from '../utils/screens';
+import { motion } from 'motion/react';
 import { MOBILE_TABS } from './navConfig';
 
 
@@ -41,9 +41,6 @@ export function MobileNav({
 }) {
   const { currentEmployee, activeTab, setActiveTab, showNav, setShowNav } = useAppStore();
   const pending = useNavPendingCounts(currentEmployee?.role, unreadNotificationsCount);
-  const moreDragControls = useDragControls();
-  // Which group tab is open on the More page (falls back if that group disappears).
-  const [moreGroup, setMoreGroup] = useState<ScreenGroup | null>(null);
   return (
     <>
       {/* Edge handle that shows/hides the bottom nav: only on the AI page,
@@ -85,6 +82,11 @@ export function MobileNav({
         const isOverflowActive = overflow.includes(activeTab as string);
         // More adds the real counts of the screens inside it only (not the bar's own tabs).
         const moreCount = sumPending(pending, overflow);
+        const openFromMore = (id: string) => {
+          setIsMoreOpen(false);
+          setMoreQuery('');
+          setActiveTab(id as any);
+        };
         const avatarSrc =
           currentEmployee.avatar ||
           "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%23f59e0b'%3E%3Ccircle cx='50' cy='35' r='20'/%3E%3Cpath d='M20,80 C20,60 80,60 80,80'/%3E%3C/svg%3E";
@@ -188,276 +190,38 @@ export function MobileNav({
             </motion.nav>
 
             {/* "More" sheet: every screen that doesn't fit on the bar, grouped, with search */}
-            <AnimatePresence>
-              {isMoreOpen && overflowTabs.length > 0 && (() => {
-                const query = moreQuery.trim().toLowerCase();
-                const rows = [...overflowTabs]
-                  .sort((a, b) => screenOrder(a.id) - screenOrder(b.id))
-                  .map((tab) => ({ tab, screen: SCREEN_BY_ID.get(tab.id as any) }))
-                  .filter(({ tab, screen }) =>
-                    !query ||
-                    [tab.label, screen?.title, screen?.description, ...(screen?.keywords ?? [])]
-                      .some((text) => text?.toLowerCase().includes(query)),
-                  );
-                // Group tabs: only groups this person can reach; a single group needs no strip,
-                // and searching looks across every group.
-                const available = groupsFor(overflowTabs.map((tab) => tab.id));
-                const showGroupTabs = available.length > 1 && !query;
-                const currentGroup = showGroupTabs ? pickGroup(moreGroup, available) : null;
-                const open = (id: string) => {
-                  setIsMoreOpen(false);
-                  setMoreQuery('');
-                  setActiveTab(id as any);
-                };
-                return (
-                  <>
-                    <motion.div
-                      key="more-backdrop"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 0.55 }}
-                      exit={{ opacity: 0 }}
-                      onClick={() => setIsMoreOpen(false)}
-                      className="fixed inset-0 bg-black z-40 md:hidden"
-                    />
-                    <motion.div
-                      key="more-sheet"
-                      role="dialog"
-                      aria-modal="true"
-                      aria-label="All screens"
-                      initial={{ y: '100%' }}
-                      animate={{ y: 0 }}
-                      exit={{ y: '100%' }}
-                      transition={{
-                        type: 'spring',
-                        stiffness: 320,
-                        damping: 32,
-                      }}
-                      drag="y"
-                      dragConstraints={{ top: 0, bottom: 0 }}
-                      dragElastic={{ top: 0, bottom: 0.6 }}
-                      dragListener={false}
-                      dragControls={moreDragControls}
-                      onDragEnd={(_, info) => {
-                        if (info.offset.y > 90 || info.velocity.y > 500)
-                          setIsMoreOpen(false);
-                      }}
-                      className="fixed inset-x-0 bottom-0 z-50 md:hidden bg-app-card border-t border-app-border rounded-t-3xl shadow-2xl flex flex-col max-h-[85dvh]"
-                      style={{ paddingBottom: 'var(--inset-bottom)' }}
-                    >
-                      {/* Drag handle and header: swipe down here to close */}
-                      <div
-                        className="shrink-0 px-4 pt-2 pb-3 touch-none cursor-grab active:cursor-grabbing"
-                        onPointerDown={(e) => moreDragControls.start(e)}
-                      >
-                        <div
-                          className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-app-border"
-                          aria-hidden="true"
-                        />
-                        <div className="flex items-center gap-2">
-                          {/* Profile and theme live here on phones, not in the top bar */}
-                          <button
-                            type="button"
-                            onClick={() => open('profile')}
-                            onPointerDown={(e) => e.stopPropagation()}
-                            className="min-w-0 flex-1 flex items-center gap-3 rounded-2xl p-1 -m-1 text-left hover:bg-app-bg cursor-pointer"
-                            aria-label="My profile"
-                          >
-                            <img
-                              src={avatarSrc}
-                              alt=""
-                              className="w-10 h-10 rounded-full object-cover border border-app-border shrink-0"
-                              referrerPolicy="no-referrer"
-                            />
-                            <span className="min-w-0 flex-1">
-                              <span className="block text-sm font-bold text-app-text truncate">
-                                {currentEmployee.name}
-                              </span>
-                              <span className="block text-xs text-app-text-muted truncate">
-                                {currentEmployee.role}
-                                {activeBusiness?.name
-                                  ? `   ${activeBusiness.name}`
-                                  : ''}
-                              </span>
-                            </span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setThemeMode(
-                                themeMode === 'light' ? 'dark' : 'light',
-                              )
-                            }
-                            onPointerDown={(e) => e.stopPropagation()}
-                            aria-label={
-                              themeMode === 'light'
-                                ? 'Dark theme'
-                                : 'Light theme'
-                            }
-                            title={
-                              themeMode === 'light'
-                                ? 'Dark theme'
-                                : 'Light theme'
-                            }
-                            className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-app-text-muted hover:bg-app-bg cursor-pointer"
-                          >
-                            {themeMode === 'light' ? (
-                              <Moon size={19} />
-                            ) : (
-                              <Sun size={19} />
-                            )}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setIsMoreOpen(false)}
-                            aria-label="Close"
-                            className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-app-text-muted hover:bg-app-bg cursor-pointer"
-                          >
-                            <X size={20} />
-                          </button>
-                        </div>
-                        <div className="relative mt-3">
-                          <Search
-                            size={16}
-                            className="absolute left-3 top-1/2 -translate-y-1/2 text-app-text-muted pointer-events-none"
-                          />
-                          <input
-                            type="search"
-                            enterKeyHint="go"
-                            value={moreQuery}
-                            onChange={(e) => setMoreQuery(e.target.value)}
-                            onPointerDown={(e) => e.stopPropagation()}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' && rows.length > 0)
-                                open(rows[0].tab.id);
-                            }}
-                            placeholder="Find a screen"
-                            aria-label="Find a screen"
-                            className="w-full bg-app-bg border border-app-border rounded-xl pl-9 pr-3 py-2.5 text-sm text-app-text placeholder-app-text-muted focus:outline-none focus:border-amber-500"
-                          />
-                        </div>
-                      </div>
-
-                      {showGroupTabs && (
-                        <div
-                          role="tablist"
-                          aria-label="Screen groups"
-                          className="shrink-0 flex gap-2 overflow-x-auto overscroll-x-contain px-3 pb-2 [scrollbar-width:none]"
-                        >
-                          {available.map((group) => {
-                            const selected = group === currentGroup;
-                            return (
-                              <button
-                                key={group}
-                                type="button"
-                                role="tab"
-                                aria-selected={selected}
-                                onClick={() => setMoreGroup(group)}
-                                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold border transition cursor-pointer ${
-                                  selected
-                                    ? 'bg-amber-500 text-slate-950 border-amber-500'
-                                    : 'bg-app-bg text-app-text-muted border-app-border hover:text-app-text'
-                                }`}
-                              >
-                                {group}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-
-                      <div className="flex-1 overflow-y-auto overscroll-contain px-3 pb-4">
-                        {rows.length === 0 && (
-                          <p className="py-8 text-center text-sm text-app-text-muted">
-                            No screen matches “{moreQuery}”.
-                          </p>
-                        )}
-                        {SCREEN_GROUPS.map((group) => {
-                          const inGroup = rows.filter(
-                            ({ screen }) =>
-                              (screen?.group ?? 'You & the app') === group,
-                          );
-                          if (inGroup.length === 0) return null;
-                          if (showGroupTabs && group !== currentGroup) return null;
-                          return (
-                            <section key={group} className="mb-3">
-                              <h3 className="px-2 pt-2 pb-1 text-[11px] font-bold text-app-text-muted">
-                                {group}
-                              </h3>
-                              <ul className="bg-app-bg/60 border border-app-border/60 rounded-2xl overflow-hidden divide-y divide-app-border/50">
-                                {inGroup.map(({ tab, screen }) => {
-                                  const Icon = tab.icon;
-                                  const isActive = activeTab === tab.id;
-                                  return (
-                                    <li key={tab.id}>
-                                      <button
-                                        id={`mobile-more-${tab.id}`}
-                                        type="button"
-                                        onClick={() => open(tab.id)}
-                                        aria-current={
-                                          isActive ? 'page' : undefined
-                                        }
-                                        className={`w-full min-h-14 flex items-center gap-3 px-3 py-2.5 text-left transition cursor-pointer ${
-                                          isActive
-                                            ? 'bg-amber-500/10'
-                                            : 'active:bg-app-card hover:bg-app-card'
-                                        }`}
-                                      >
-                                        <span
-                                          className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center ${
-                                            isActive
-                                              ? 'bg-amber-500 text-slate-950'
-                                              : 'bg-amber-500/10 text-amber-600'
-                                          }`}
-                                        >
-                                          {tab.id === 'profile' ? (
-                                            <img
-                                              src={avatarSrc}
-                                              alt=""
-                                              className="w-6 h-6 rounded-full object-cover"
-                                              referrerPolicy="no-referrer"
-                                            />
-                                          ) : (
-                                            <Icon size={20} />
-                                          )}
-                                        </span>
-                                        <span className="min-w-0 flex-1">
-                                          <span
-                                            className={`block text-sm font-semibold truncate ${
-                                              isActive
-                                                ? 'text-amber-600'
-                                                : 'text-app-text'
-                                            }`}
-                                          >
-                                            {screen?.title ?? tab.label}
-                                          </span>
-                                          {screen?.description && (
-                                            <span className="block text-xs text-app-text-muted truncate">
-                                              {screen.description}
-                                            </span>
-                                          )}
-                                        </span>
-                                        <CountBadge
-                                          count={pending[tab.id] ?? 0}
-                                        />
-                                        <ChevronRight
-                                          size={16}
-                                          className="shrink-0 text-app-text-muted"
-                                          aria-hidden="true"
-                                        />
-                                      </button>
-                                    </li>
-                                  );
-                                })}
-                              </ul>
-                            </section>
-                          );
-                        })}
-                      </div>
-                    </motion.div>
-                  </>
-                );
-              })()}
-            </AnimatePresence>
+            <MoreSheet
+              open={isMoreOpen}
+              onClose={() => setIsMoreOpen(false)}
+              items={[...overflowTabs]
+                .sort((a, b) => screenOrder(a.id) - screenOrder(b.id))
+                .map((tab): MoreItem => {
+                  const screen = SCREEN_BY_ID.get(tab.id as any);
+                  return {
+                    id: tab.id,
+                    title: screen?.title ?? tab.label,
+                    description: screen?.description,
+                    icon: tab.icon,
+                    group: groupOf(tab.id),
+                    keywords: screen?.keywords,
+                    count: pending[tab.id] ?? 0,
+                    picture: tab.id === 'profile' ? avatarSrc : undefined,
+                  };
+                })}
+              groups={[...SCREEN_GROUPS]}
+              activeId={activeTab as string}
+              onOpen={openFromMore}
+              query={moreQuery}
+              setQuery={setMoreQuery}
+              person={{
+                name: currentEmployee.name,
+                subtitle: `${currentEmployee.role}${activeBusiness?.name ? `   ${activeBusiness.name}` : ''}`,
+                picture: avatarSrc,
+                onOpen: () => openFromMore('profile'),
+              }}
+              themeMode={themeMode}
+              onToggleTheme={() => setThemeMode(themeMode === 'light' ? 'dark' : 'light')}
+            />
           </>
         );
       })()}

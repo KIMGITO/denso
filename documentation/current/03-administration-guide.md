@@ -280,10 +280,14 @@ This part is for the person who runs the platform, not for a business's staff.
 The console is inside the app. Platform administrators see the sections below. Other users do not see it.
 
 On a computer the list on the left shows every screen, one line each, under five groups: Today,
-Companies, Prices, Setup, and You. On a phone there is no list. The bottom bar has Home, Requests,
-Companies, Money and More. **More** shows the five areas as pills in one row that scrolls sideways;
-the open area's screens are pills under it, and the screen itself scrolls up and down
-(`src/features/PlatformConsoleView.tsx`, `GROUP_META`, `PillTabs`). The search box is on computers only.
+Companies, Prices, Setup, and You. On a phone it works like the business screens: the bottom bar has Home,
+Requests, Companies, Money and More, and it slides away while you scroll down and comes back when you scroll
+up. **More** opens the same sheet as the business screens: your name, the theme button, a screen search, one
+pill per group and the group's screens as a list. Each bar button, pill and row carries the number waiting
+there: requests and module requests to decide, payments to approve, unread support messages, open problem
+reports and unread platform email. A count that cannot be read stays hidden. Pull down from the top of any
+screen to load it and the counts again (`src/features/PlatformConsoleView.tsx`, `src/app/MoreSheet.tsx`;
+not in a release yet).
 
 **Payments to approve** shows each payment with one row of buttons: green Approve (or blue Link to a company
 when it came in with no company) and red Reject. **Money** lists the companies that pay, with those behind on

@@ -6,12 +6,39 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Console works like the main app on phones; email reading (2026-12-09)
+
+Console on phones: More opens the same sheet as the business screens (`src/app/MoreSheet.tsx`, now shared with `MobileNav`). Group pills, bar buttons and rows carry counts: requests, module requests, payments to approve, unread support messages, open problem reports, unread platform email. The bar hides while scrolling down, pull down reloads the screen and counts, and a new screen opens at its top. The old area pills are gone. Email conversation: Done / Back to inbox / Unread / Spam are one row in green / blue / amber / red; emails open formatted with our reading styles; quoted earlier mail is folded behind "..."; contact and mailbox show as tags. Checked in a 390 px phone browser against faked server answers (counts, sheet, scroll hide, pull reload, one-row buttons); `npm test` passes. Docs: Admin Guide section 28, User Guide 9.2, PDFs rebuilt. Uncommitted.
+
+1. [ ] Release to test (`npm run ship`), then open the console on a phone signed in as platform admin: More shows the sheet with counted pills, scrolling down hides the bar, pulling down reloads.
+2. [ ] Open a received email on test: it shows formatted, the four buttons sit on one row in colour, "..." shows the quoted earlier mail.
+3. [ ] Promote to live after the test check (`npm run promote`).
+
+## Online order notifications don't ring (2026-12-09)
+
+Online orders on test made their notifications (`ring = true`), but the push to phones was refused: `send-fcm` answered 401 at the exact time of each order (`net._http_response`, 14:28 and 14:46). Test's Vault has no `fcm_webhook_secret`, so the trigger `fn_push_new_notification` sends the Vault `service_role_key`, which does not match the function's key. The 5-minute reminder pushes work (200), so Firebase itself is fine. Live's Vault has `fcm_webhook_secret`; whether it matches live's `FCM_WEBHOOK_SECRET` is unchecked. No code change.
+
+1. [ ] Make one new value (`openssl rand -hex 32`), then set it on test as the function secret: `npx supabase secrets set FCM_WEBHOOK_SECRET=<value> --project-ref alydvbkyxylthxmwsibe`.
+2. [ ] Put the same value in test's Vault (SQL editor): `select vault.create_secret('<value>', 'fcm_webhook_secret');`
+3. [ ] Place a test online order. `select status_code, content from net._http_response order by created desc limit 3;` should show send-fcm 200 with `sent` above 0, and the phone should ring.
+4. [ ] Do the same check on live after its first order; if it shows 401, repeat steps 1-2 with `--project-ref eotlehntswllsvzhtioy`.
+
+## Email replies reach the app (2026-12-09)
+
+Replies never reached the app because the test project's `RESEND_WEBHOOK_SECRET` did not match the Resend webhook's signing secret, so every Resend event got 401. Set the right secret on test 2026-12-09; a reply then arrived (1 thread, 1 message on test). No code change.
+
+1. [x] Set the webhook signing secret on test (2026-12-09). A reply to an app email showed under Email > Inbox.
+2. [ ] **You:** in the live Resend account, add the receiving domain (MX), a full-access API key and a webhook to `https://eotlehntswllsvzhtioy.supabase.co/functions/v1/email-webhook` with `email.received` ticked.
+3. [ ] Set the live secrets: `npx supabase secrets set RESEND_API_KEY=... RESEND_WEBHOOK_SECRET=whsec_... --project-ref eotlehntswllsvzhtioy`. In Resend, the webhook's recent events should show 200, not 401.
+4. [ ] **You:** set the inbound domain in Console > Email > Mailboxes on live. Reply to any app email: it should appear under Email > Inbox.
+5. [ ] **You:** put `RESEND_TEST_API_KEY` (test) and a valid live `RESEND_API_KEY` in `.env` (the current one is rejected as invalid), then run `npm run check:envs`.
+
 ## Console on phones, plans page, team seats, AI wording (2026-12-09)
 
 Platform console on phones: the screen scrolls again (root used `h-full` inside a flex column), More shows the area pills (Today, Companies, Prices, Setup, You) in a row that scrolls sideways, and the open area's screens are pills under them. Public plans page: add-on cards lose the + icon, "Included in ..." is plain text, cards no longer lift on hover. Team seats: everyone registered counts (owner and riders too, Support access excluded), migration `20261231019_team_count_everyone.sql`. Privacy and Terms say the platform sets the AI provider (version numbers not bumped). Uncommitted. Plan limits (`max_staff`) were set when the owner and riders were free: check that each plan's number still fits.
 
 1. [ ] Apply the database change to test: `npm run ship` (or `npx supabase db push` against test), then `bash scripts/check-live-grants.sh`. A company on a 3-person plan with only its owner should show 1 of 3 on Plan > Team; adding a rider should show 2 of 3.
-2. [ ] Open the console on a phone (or a narrow browser): the page scrolls, More shows the area pills, picking an area shows its screens as pills.
+2. [x] Replaced by the item "Console works like the main app on phones" (2026-12-09): the area pills are gone.
 3. [ ] Open the plans page on the test website: add-on cards have no + box, no pill, and do not move on hover.
 4. [ ] **You:** review each plan's staff limit in Console > Plans and prices, since the owner and riders now take seats.
 5. [ ] Promote to live after the test check (`npm run promote`).
