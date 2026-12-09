@@ -12,7 +12,14 @@ import { Testimonials } from './Reviews';
 import ProductCarousel from './ProductCarousel';
 import { ArticleCard } from './ArticlesPage';
 import { CategoryChips, CategoryTiles, HeroStatement, ProductGrid, ProductList, StorySection, VisitSection } from './HomeSections';
-import { composeHome, ResolvedSection, SectionKind } from '../engine/layout';
+import { composeHome, ResolvedSection, SectionKind, SpotPick } from '../engine/layout';
+import GuideLooks, { type GuideLook } from './GuideLooks';
+import ReviewLooks, { type ReviewLook } from './ReviewLooks';
+import { Brands, Countdown, Faq, Occasions, VideoSection } from './ExtraSections';
+import CategoryLooks, { type CategoryLook } from './CategoryLooks';
+import HeroLooks, { type HeroLook } from './HeroLooks';
+import ProductLooks, { type ProductLook } from './ProductLooks';
+import { fillSpots } from './spots';
 import { presetFor } from '../engine/tokens';
 import { HeroAds, PromoCards, VideoAds } from '../ads/AdSlots';
 import { CategoryPhotos, CustomerCards, HeroCollage, HeroOverlay, ProductSpotlight, QuoteSlider } from './HomeShowcase';
@@ -241,7 +248,7 @@ function categoryImage(category: string, products: Product[]): string | undefine
 }
 
 /** "Shop by category": round pictures in a row, the biggest categories first. Swipes on phones. */
-function CategoryCircles({ title, gap }: { title: string; gap: string }) {
+function CategoryCircles({ title, gap, picks = [] }: { title: string; gap: string; picks?: readonly (SpotPick | null)[] }) {
   const { products } = useStorefront();
   const counts = new Map<string, number>();
   for (const p of products) counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
@@ -251,8 +258,9 @@ function CategoryCircles({ title, gap }: { title: string; gap: string }) {
     <section className={`site-gutter ${gap}`} aria-labelledby="categories-heading">
       <h2 id="categories-heading" className="display-md text-center font-semibold">{title}</h2>
       <ul className="no-scrollbar -mx-4 mt-5 flex snap-x gap-4 overflow-x-auto scroll-px-4 px-4 pb-1 sm:mx-0 sm:justify-center sm:gap-6 sm:scroll-px-0 sm:px-0 lg:gap-8">
-        {categories.map((category) => {
-          const image = categoryImage(category, products);
+        {categories.map((category, i) => {
+          const picked = picks[i] ? products.find((x) => x.id === picks[i]?.product) : undefined;
+          const image = (picked ? picks[i]?.image ?? picked.image : null) ?? categoryImage(category, products);
           return (
             <li key={category} className="shrink-0 snap-start">
               <a href={categoryPath(category)} className="flex w-[4.625rem] flex-col items-center gap-2 text-center lg:w-[7.5rem]">
@@ -327,12 +335,28 @@ function AdStrip({ card }: { card: AdCard }) {
   );
 }
 
-function AdPosters({ cards, gap }: { cards: AdCard[]; gap: string }) {
+/** How each look of the Advert cards lays its cards out; `first` is extra classes for the first card. */
+const ADVERT_LAYOUTS: Record<string, { list: string; item?: string; first?: string }> = {
+  posters: { list: 'poster-row -mx-4 scroll-px-4 px-4 sm:mx-0 sm:scroll-px-0 sm:px-0' },
+  pairs: { list: 'grid gap-3 sm:grid-cols-2 sm:gap-4' },
+  trio: { list: 'grid gap-3 sm:grid-cols-3 sm:gap-4' },
+  feature: { list: 'grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3', first: 'sm:col-span-2' },
+  mosaic: { list: 'grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3', first: 'lg:row-span-2' },
+  stack: { list: 'mx-auto grid max-w-2xl gap-3 sm:gap-4' },
+  swipe: { list: 'no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto scroll-px-4 px-4 pb-1 sm:mx-0 sm:scroll-px-0 sm:px-0', item: 'w-[82%] shrink-0 snap-start sm:w-[46%] lg:w-[32%]' },
+  oneatatime: { list: 'no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0', item: 'w-full shrink-0 snap-center' },
+  wide: { list: 'grid gap-3 lg:grid-cols-2 lg:gap-6' },
+};
+
+function AdPosters({ cards, gap, variant = 'posters' }: { cards: AdCard[]; gap: string; variant?: string }) {
   if (cards.length === 0) return null;
+  const layout = ADVERT_LAYOUTS[variant] ?? ADVERT_LAYOUTS.posters;
   return (
     <section className={`site-gutter ${gap}`} aria-label="Offers and news">
-      <ul className="poster-row -mx-4 scroll-px-4 px-4 sm:mx-0 sm:scroll-px-0 sm:px-0">
-        {cards.map((card, index) => <li key={card.id || index}><AdPoster card={card} /></li>)}
+      <ul className={layout.list}>
+        {cards.map((card, index) => (
+          <li key={card.id || index} className={`${layout.item ?? ''} ${index === 0 ? layout.first ?? '' : ''}`}><AdPoster card={card} /></li>
+        ))}
       </ul>
     </section>
   );
@@ -380,8 +404,12 @@ export default function HomePage() {
     const { kind, variant, title } = section;
     const legacyRow = 'pt-10 sm:pt-12';
     const gap = original ? ORIGINAL_GAP[kind] ?? legacyRow : section.gap === 'lg' ? 'section-gap-lg' : 'section-gap';
-    const rows = (id: string, list: Product[], viewAll?: string) => variant === 'spotlight'
-      ? <ProductSpotlight key={id} id={id} title={title} products={list} viewAll={viewAll} gap={gap} />
+    const { picks } = section;
+    const picture = ['mosaic', 'duo', 'trio', 'bigtwo', 'strip', 'pricetiles'].includes(variant);
+    const rows = (id: string, list: Product[], viewAll?: string) => picture
+      ? <ProductLooks key={id} look={variant as ProductLook} id={id} title={title} products={list} viewAll={viewAll} gap={gap} picks={picks} />
+      : variant === 'spotlight'
+      ? <ProductSpotlight key={id} id={id} title={title} products={fillSpots(list, picks, products, 5)} viewAll={viewAll} gap={gap} />
       : variant === 'list'
       ? <ProductList key={id} id={id} title={title} products={list} viewAll={viewAll} gap={gap} />
       : variant === 'grid'
@@ -390,15 +418,17 @@ export default function HomePage() {
     switch (kind) {
       case 'hero':
         if (variant === 'carousel') return <Hero key={kind} />;
-        if (variant === 'overlay') return <HeroOverlay key={kind} />;
-        if (variant === 'collage') return <HeroCollage key={kind} />;
-        return <HeroStatement key={kind} variant={variant} />;
+        if (variant === 'overlay') return <HeroOverlay key={kind} picks={section.picks} />;
+        if (variant === 'collage') return <HeroCollage key={kind} picks={section.picks} />;
+        if (['mirror', 'film', 'duo', 'trio', 'colourband'].includes(variant)) return <HeroLooks key={kind} look={variant as HeroLook} picks={section.picks} />;
+        return <HeroStatement key={kind} variant={variant} picks={section.picks} />;
       case 'categories':
-        if (variant === 'tiles') return <CategoryTiles key={kind} title={title} gap={gap} />;
+        if (variant === 'tiles') return <CategoryTiles key={kind} title={title} gap={gap} picks={section.picks} />;
         if (variant === 'chips') return <CategoryChips key={kind} title={title} gap={gap} />;
-        if (variant === 'photos') return <CategoryPhotos key={kind} title={title} gap={gap} />;
-        return <CategoryCircles key={kind} title={title} gap={gap} />;
-      case 'adverts': return <AdPosters key={kind} cards={posters} gap={gap} />;
+        if (variant === 'photos') return <CategoryPhotos key={kind} title={title} gap={gap} picks={section.picks} />;
+        if (['mosaic', 'rows', 'wide', 'pillpics', 'squares', 'cover'].includes(variant)) return <CategoryLooks key={kind} look={variant as CategoryLook} title={title} gap={gap} picks={section.picks} />;
+        return <CategoryCircles key={kind} title={title} gap={gap} picks={section.picks} />;
+      case 'adverts': return <AdPosters key={kind} cards={posters} gap={gap} variant={variant} />;
       case 'strip': return strips[0] ? <div key={kind} className={`site-gutter ${gap}`}><AdStrip card={strips[0]} /></div> : null;
       case 'strip2': return strips[1] ? <div key={kind} className={`site-gutter ${gap}`}><AdStrip card={strips[1]} /></div> : null;
       case 'promotions': return <Promotions key={kind} gap={gap} />;
@@ -412,6 +442,7 @@ export default function HomePage() {
           const list = inStockFirst(products.filter((p) => p.category === category)).slice(0, 12);
           const heading = category.replace(/^./, (c) => c.toUpperCase());
           const viewAll = categoryPath(category);
+          if (['mosaic', 'duo', 'trio', 'bigtwo', 'strip', 'pricetiles'].includes(variant)) return <ProductLooks key={id} look={variant as ProductLook} id={id} title={heading} products={list} viewAll={viewAll} gap={gap} picks={[]} />;
           if (variant === 'list') return <ProductList key={id} id={id} title={heading} products={list} viewAll={viewAll} gap={gap} max={6} />;
           return variant === 'grid'
             ? <ProductGrid key={id} id={id} title={heading} products={list} viewAll={viewAll} gap={gap} max={4} />
@@ -422,11 +453,13 @@ export default function HomePage() {
       case 'testimonials': {
         // Without reviews to show, the new looks fall back to the original's "write a review" card.
         const plain = <Testimonials key={kind} title={title} gap={gap} />;
+        if (['grid', 'wall', 'big', 'compact', 'summary', 'swipe'].includes(variant)) return <ReviewLooks key={kind} look={variant as ReviewLook} title={title} gap={gap} fallback={plain} />;
         if (variant === 'people') return <CustomerCards key={kind} title={title} gap={gap} fallback={plain} />;
         if (variant === 'slider') return <QuoteSlider key={kind} title={title} gap={gap} fallback={plain} />;
         return plain;
       }
       case 'guides':
+        if (variant !== 'cards') return <GuideLooks key={kind} look={variant as GuideLook} title={title} gap={gap} articles={articles} />;
         return articles.length > 0 && (
           <section key={kind} className={`site-gutter ${gap}`} aria-labelledby="guides-heading">
             <Reveal><SectionHeader center id="guides-heading" title={title} subtitle="Tips to get the most from what you buy." /></Reveal>
@@ -435,6 +468,11 @@ export default function HomePage() {
             </RevealList>
           </section>
         );
+      case 'occasions': return <Occasions key={kind} variant={variant} title={title} gap={gap} items={section.items} />;
+      case 'countdown': return <Countdown key={kind} variant={variant} title={title} gap={gap} picks={section.picks} endsAt={section.endsAt} fallback={offers[0]} />;
+      case 'brands': return <Brands key={kind} variant={variant} title={title} gap={gap} items={section.items} />;
+      case 'faq': return <Faq key={kind} variant={variant} title={title} gap={gap} items={section.items} />;
+      case 'video': return <VideoSection key={kind} variant={variant} title={title} gap={gap} video={section.video} text={section.items[0]?.text} />;
       case 'visit': return <VisitSection key={kind} title={title} gap={gap} />;
       case 'contact': return <OrderAnyWayBand key={kind} gap={gap} title={title} track={brand?.industry !== 'professional_services'} />;
       default: return null;

@@ -3,25 +3,32 @@
 // Each returns nothing when the shop has nothing to put in it, so no section is ever empty.
 import { ArrowRight, Clock, MapPin, Phone } from 'lucide-react';
 import { Product } from '../api';
+import type { SpotPick } from '../engine/layout';
 import { hoursText } from '../engine/brand';
 import { industryGroup, safeHref, visibleHeroSlides } from '../heroSlides';
 import { shopPictures } from '../shopPictures';
 import { productPaths } from '../seo';
 import { categoryPath } from '../paths';
 import { useStorefront } from '../store';
+import { heroPictures } from './spots';
 import { bannerGutter, cornerClass, tileCornerClass } from './heroLook';
 import { useSiteLook } from './useLook';
 import { NoPicture, perUnit, ProductImage } from '../ui';
 import ProductCard, { CartStepper, PriceLine } from './ProductCard';
 
 /** The biggest categories first, each with its first product photo. */
-export function topCategories(products: Product[], max = 8) {
+export function topCategories(products: Product[], max = 8, picks: readonly (SpotPick | null)[] = []) {
   const counts = new Map<string, number>();
   for (const p of products) counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
   return Array.from(counts.entries())
     .sort((a, b) => b[1] - a[1])
     .slice(0, max)
-    .map(([name, count]) => ({ name, count, image: products.find((p) => p.category === name && p.image)?.image ?? undefined }));
+    .map(([name, count], i) => {
+      // A product the owner picked for this spot lends its photo (the chosen one) to the category.
+      const pick = picks[i] ? products.find((p) => p.id === picks[i]?.product) : undefined;
+      const own = products.find((p) => p.category === name && p.image)?.image ?? undefined;
+      return { name, count, image: (pick ? picks[i]?.image ?? pick.image : null) ?? own };
+    });
 }
 
 const shopLink = (category: string) => categoryPath(category);
@@ -31,7 +38,7 @@ const shopLink = (category: string) => categoryPath(category);
  * "banner": words on the brand's deep colour, no picture, for firms that sell services.
  * Words come from the first saved slide, else the brand's tagline, else the built-in words.
  */
-export function HeroStatement({ variant }: { variant: string }) {
+export function HeroStatement({ variant, picks = [] }: { variant: string; picks?: readonly (SpotPick | null)[] }) {
   const { business, brand, heroSlides, articles, products } = useStorefront();
   const look = useSiteLook().banner;
   const pictures = shopPictures(products);
@@ -39,7 +46,9 @@ export function HeroStatement({ variant }: { variant: string }) {
   const first = visibleHeroSlides(heroSlides, articles.length > 0, pictures, brand?.industry)[0];
   const title = (!saved && brand?.tagline) || first?.title || business.name;
   const body = first?.body;
-  const picture = (saved && first?.images[0]) || business.coverImageUrl || pictures[0]?.src;
+  const usual = (saved && first?.images[0]) || business.coverImageUrl || pictures[0]?.src;
+  const picked = heroPictures(usual ? [usual] : [], picks, products, productPaths(products), 1)[0];
+  const picture = picked?.src;
   const services = ['services', 'logistics'].includes(industryGroup(brand?.industry));
   const cta = { label: first?.ctaLabel || 'Explore', href: safeHref(first?.ctaHref) };
   const second = services || cta.href === '/contact' ? { label: 'About us', href: '/about' } : { label: 'Contact us', href: '/contact' };
@@ -73,7 +82,7 @@ export function HeroStatement({ variant }: { variant: string }) {
           </div>
         </div>
         <div className={`product-media overflow-hidden ${tileCornerClass(look.corners)} bg-sand sm:max-h-[34rem] sm:w-full`}>
-          <img src={picture} alt="" fetchPriority="high" className="size-full [object-fit:var(--img-fit,cover)]" />
+          <a href={picked?.href} tabIndex={picked?.href ? undefined : -1} className="block size-full"><img src={picture} alt="" fetchPriority="high" className="size-full [object-fit:var(--img-fit,cover)]" /></a>
         </div>
       </div>
     </section>
@@ -81,9 +90,9 @@ export function HeroStatement({ variant }: { variant: string }) {
 }
 
 /** Categories as picture tiles with the name under each. */
-export function CategoryTiles({ title, gap }: { title: string; gap: string }) {
+export function CategoryTiles({ title, gap, picks = [] }: { title: string; gap: string; picks?: readonly (SpotPick | null)[] }) {
   const { products } = useStorefront();
-  const all = topCategories(products);
+  const all = topCategories(products, 8, picks);
   // Two across on phones: an odd count leaves one tile alone, so the smallest one waits for the shop page.
   const categories = all.length > 3 && all.length % 2 === 1 ? all.slice(0, -1) : all;
   if (categories.length < 2) return null;
@@ -203,35 +212,70 @@ export function ProductList({ id, title, products, viewAll, gap, max = 8 }: {
   );
 }
 
-/** The brand's story and mission. Nothing when neither (nor a shop description) is written. */
+/**
+ * The brand's story and mission, in one of nine looks (engine/layout.ts story): split, centred,
+ * reverse, band, quote, stacked, columns, film and card. Nothing when neither a story nor a
+ * mission is written; looks that need a picture fall back to words only when the shop has none.
+ */
 export function StorySection({ variant, title, gap }: { variant: string; title: string; gap: string }) {
   const { business, brand, products } = useStorefront();
   const story = brand?.story?.trim() || business.description?.trim();
   const mission = brand?.mission?.trim();
   if (!story && !mission) return null;
-  const picture = variant === 'split' ? business.coverImageUrl || shopPictures(products)[0]?.src : undefined;
+  const withPicture = ['split', 'reverse', 'stacked', 'film', 'card'].includes(variant);
+  const picture = withPicture ? business.coverImageUrl || shopPictures(products)[0]?.src : undefined;
+  const more = (
+    <a href="/about" className="mt-5 inline-flex min-h-10 items-center gap-1 text-sm font-medium text-ember hover:underline">
+      More about us <ArrowRight size={14} aria-hidden />
+    </a>
+  );
+  const centred = variant === 'centred' || variant === 'quote' || (withPicture && !picture);
   const words = (
-    <div className={variant === 'centred' || !picture ? 'mx-auto max-w-2xl text-center' : ''}>
+    <div className={centred ? 'mx-auto max-w-2xl text-center' : ''}>
       <h2 id="story-heading" className="display-lg">{title}</h2>
-      {mission && <p className="mt-4 text-lg leading-snug sm:text-xl">{mission}</p>}
+      {mission && <p className={`mt-4 leading-snug ${variant === 'quote' ? 'font-display text-2xl sm:text-4xl' : 'text-lg sm:text-xl'}`}>{mission}</p>}
       {story && <p className="mt-4 line-clamp-8 whitespace-pre-line text-sm leading-relaxed text-muted sm:text-base">{story}</p>}
-      <a href="/about" className="mt-5 inline-flex min-h-10 items-center gap-1 text-sm font-medium text-ember hover:underline">
-        More about us <ArrowRight size={14} aria-hidden />
-      </a>
+      {more}
     </div>
   );
-  return (
-    <section className={`site-gutter ${gap}`} aria-labelledby="story-heading">
-      {picture ? (
-        <div className="grid items-center gap-6 sm:grid-cols-2 lg:gap-12">
-          <div className="product-media overflow-hidden rounded-xl bg-sand sm:max-h-[34rem] sm:w-full">
-            <img src={picture} alt="" loading="lazy" className="size-full [object-fit:var(--img-fit,cover)]" />
-          </div>
-          {words}
-        </div>
-      ) : words}
-    </section>
+  const pic = (className: string) => (
+    <div className={`product-media overflow-hidden bg-sand ${className}`}>
+      <img src={picture} alt="" loading="lazy" className="size-full [object-fit:var(--img-fit,cover)]" />
+    </div>
   );
+  let body;
+  if (variant === 'band') {
+    body = <div className="rounded-2xl bg-hero px-5 py-10 text-white sm:px-12 sm:py-14 [&_p]:text-white/85 [&_a]:text-white">{words}</div>;
+  } else if (variant === 'columns' && mission && story) {
+    body = (
+      <div className="grid gap-5 md:grid-cols-[1fr_1.4fr] md:gap-12">
+        <div><h2 id="story-heading" className="display-lg">{title}</h2><p className="mt-4 text-lg leading-snug sm:text-xl">{mission}</p></div>
+        <div><p className="line-clamp-10 whitespace-pre-line text-sm leading-relaxed text-muted sm:text-base">{story}</p>{more}</div>
+      </div>
+    );
+  } else if (picture && variant === 'film') {
+    body = (
+      <div className="relative overflow-hidden rounded-2xl bg-sand">
+        <img src={picture} alt="" loading="lazy" className="aspect-[4/5] w-full object-cover sm:aspect-[16/9]" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent" aria-hidden />
+        <div className="absolute inset-x-4 bottom-4 text-white sm:inset-x-10 sm:bottom-10 sm:max-w-2xl [&_p]:text-white/90 [&_a]:text-white">{words}</div>
+      </div>
+    );
+  } else if (picture && variant === 'stacked') {
+    body = <div className="mx-auto max-w-3xl space-y-5">{pic('rounded-xl aspect-[16/9]')}{words}</div>;
+  } else if (picture && variant === 'card') {
+    body = <div className="mx-auto grid max-w-3xl gap-0 overflow-hidden rounded-2xl border border-line bg-white sm:grid-cols-2">{pic('aspect-square sm:aspect-auto sm:min-h-full')}<div className="p-5 sm:p-8">{words}</div></div>;
+  } else if (picture && (variant === 'split' || variant === 'reverse')) {
+    body = (
+      <div className="grid items-center gap-6 sm:grid-cols-2 lg:gap-12">
+        {pic(`rounded-xl sm:max-h-[34rem] sm:w-full ${variant === 'reverse' ? 'sm:order-2' : ''}`)}
+        {words}
+      </div>
+    );
+  } else {
+    body = words;
+  }
+  return <section className={`site-gutter ${gap}`} aria-labelledby="story-heading">{body}</section>;
 }
 
 /** Address, a map link, opening hours and phone. Nothing when the shop has none of them. */

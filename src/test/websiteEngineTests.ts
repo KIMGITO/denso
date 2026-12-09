@@ -8,7 +8,7 @@ import { buildTokens, presetFor, tokensCss } from "../../website/src/engine/toke
 import { homeHtml, pageHtml } from "../../website/src/render";
 import { businessJsonLd } from "../../website/src/seo";
 import type { Storefront } from "../../website/src/api";
-import { composeHome, defaultHome, normaliseHome, SECTION_KINDS, SECTION_VARIANTS } from "../../website/src/engine/layout";
+import { composeHome, defaultHome, normaliseHome, SECTION_KINDS, SECTION_VARIANTS, spotNames } from "../../website/src/engine/layout";
 import { visibleHeroSlides, defaultHeroSlides } from "../../website/src/heroSlides";
 import { visibleAdCards } from "../../website/src/adCards";
 import { defaultMenu, isCurrentLink, menuLinks, safeMenuHref } from "../../website/src/engine/navigation";
@@ -231,10 +231,40 @@ export function runWebsiteEngineTests(runTest: Run) {
     const sql = readFileSync("supabase/migrations_archive/20261206002_website_drafts_publish.sql", "utf8");
     const list = sql.match(/COALESCE\(e->>'kind', ''\) = ANY \(ARRAY\[([^\]]+)\]/)![1];
     const kinds = Array.from(list.matchAll(/'([a-z0-9]+)'/g), (m) => m[1]);
-    eq(kinds, SECTION_KINDS, "section kinds in fn_valid_home");
+    eq(kinds, SECTION_KINDS.slice(0, kinds.length), "the first section kinds in fn_valid_home (later ones are checked against 20261231020)");
     ok(sql.includes("'^/([A-Za-z0-9_~%+=&?.#-][A-Za-z0-9/_~%+=&?.#-]*)?$'"), "same page-link rule in fn_valid_link");
     for (const good of ["/", "/shop", "/shop?offers=1", "/articles/my-guide", "https://blog.example.com/x"]) eq(safeMenuHref(good), good, good);
     for (const bad of ["javascript:alert(1)", "//evil.test", "http://x.test", "/a b", "https://x.test/\"onmouseover", "data:text/html,x"]) eq(safeMenuHref(bad), null, bad);
+  });
+
+  // 2026-12-09: 9+ looks per picture section and per-spot product picks.
+  runTest("Website: picture sections have 9+ looks and picks are cleaned", () => {
+    for (const k of ["hero", "categories", "adverts", "offers", "products", "reviewed", "aisles", "recent", "story", "testimonials", "guides"] as const) ok(SECTION_VARIANTS[k].length >= 9, `${k} has 9+ looks`);
+    for (const k of SECTION_KINDS) ok(new Set(SECTION_VARIANTS[k]).size === SECTION_VARIANTS[k].length, `${k} looks are unique`);
+    for (const k of SECTION_KINDS) for (const v of SECTION_VARIANTS[k]) ok(v.length <= 20, `${k}/${v} fits the database's 20 characters`);
+    const id = "0076ed74-e09c-4565-aae8-83538cc1c630";
+    const clean = normaliseHome([{ kind: "products", variant: "mosaic", picks: [
+      { product: id, image: "https://x.co/a.webp" }, { product: "../x" }, null, { product: id, image: "http://x.co/a.png" }, "bad",
+    ] }]);
+    eq(clean[0].picks, [{ product: id, image: "https://x.co/a.webp" }, null, null, { product: id }, null], "picks cleaned");
+    eq(normaliseHome([{ kind: "products", picks: [null, { product: "nope" }] }])[0].picks, undefined, "no usable picks, none kept");
+    eq(spotNames("products", "mosaic").length, 5, "mosaic has five spots");
+    eq(spotNames("products", "carousel").length, 0, "carousel fills itself");
+  });
+
+  runTest("Website: the owner's own sections (occasions, countdown, brands, faq, video) are cleaned", () => {
+    for (const k of ["occasions", "countdown", "brands", "faq", "video"] as const) ok(SECTION_KINDS.includes(k), `${k} is a section`);
+    const out = normaliseHome([
+      { kind: "occasions", items: [{ label: "  Braai   night ", href: "javascript:x", product: "nope" }, { label: "" }, { label: "Kids", href: "/shop?offers=1" }] },
+      { kind: "countdown", endsAt: "2026-12-24T18:00", video: "http://x.co/v.mp4" },
+      { kind: "video", video: "https://x.co/v.mp4", endsAt: "tomorrow" },
+    ]);
+    eq(out[0].items, [{ label: "Braai night" }, { label: "Kids", href: "/shop?offers=1" }], "items cleaned");
+    eq([out[1].endsAt, out[1].video], ["2026-12-24T18:00", undefined], "end kept, http video dropped");
+    eq([out[2].video, out[2].endsAt], ["https://x.co/v.mp4", undefined], "video kept, bad end dropped");
+    const sql = readFileSync("supabase/migrations/20261231020_home_picture_picks.sql", "utf8");
+    const kinds = Array.from(sql.match(/COALESCE\(e->>'kind', ''\) = ANY \(ARRAY\[([^\]]+)\]/)![1].matchAll(/'([a-z0-9]+)'/g), (m) => m[1]);
+    eq(kinds, SECTION_KINDS, "section kinds in the latest fn_valid_home");
   });
 
   runTest("Website: the menu fits the business, and a saved menu is cleaned", () => {

@@ -6,6 +6,26 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Home page: 9+ looks and picture spots, batch 1 (2026-12-09)
+
+Opening banner (10 looks), Categories (10), Advert cards (9), Offers, Products and Most reviewed (10 each). Looks with picture spots let the owner pick a product and photo per spot (Website > Home page > Choose the pictures); migration `20261231020_home_picture_picks.sql` lets the database accept `picks`. Code: `website/src/engine/layout.ts`, `website/src/pages/{ProductLooks,CategoryLooks,HeroLooks,spots}.ts*`, `src/components/website/SpotPicks.tsx`. `tsc` passes for app and website, `npm test` passes; never looked at in a browser or on a phone. Also five new sections (occasions, countdown, brands, faq, video; 2 to 5 looks each, `website/src/pages/ExtraSections.tsx`, `src/components/website/SectionContent.tsx`). Aisles, Recently viewed, Story, Customer reviews and Guides also have 9 looks (`ReviewLooks.tsx`, `GuideLooks.tsx`). Not built yet: more looks for Why buy here, Visit us, Contact band, Promo codes and the offer bars; newsletter sign-up; brand logos. User Guide 2.4 updated. Uncommitted.
+
+1. [ ] Apply the database change: `npx supabase db push` (test first), then `bash scripts/check-live-grants.sh`.
+2. [ ] Release to test (`npm run ship`). In Website > Home page choose each new look for the banner, Categories, Products: open the test shop at 390 px and 1280 px wide; nothing should overflow, overlap or look empty.
+3. [ ] In Home page click "Add a section" for each new section, fill it in (two or more tiles, a deal end in the future, a .mp4 address), save and publish: each shows on the shop and a finished countdown hides itself.
+4. [ ] In Home page pick "Big picture and small ones" for Products, choose a product per spot with a different photo for one spot, Save to draft, Publish: the shop shows those products, and clicking a spot opens that product.
+5. [ ] Promote to live after the test check (`npm run promote`).
+
+## Website menu folds, Save at the top, link-preview pictures (2026-12-09)
+
+Website workspace: the left menu folds to icons on wide screens (remembered per device). Every Save to draft is in the pinned top bar beside Preview and Publish; on Content the banner, adverts and footer editors no longer have their own buttons down the page, and one Save saves the style with the slides or cards. Link previews: shop pages' og:image now points at `/share-image/<bucket>/<path>` on the shop's address, which serves the stored WebP as a 1200 x 630 JPEG through Cloudflare Image Transformations (`website/worker/shareImage.ts`). denso.co.ke already sends a correct 1200 x 630 PNG (fixed 2026-12-08 21:15, after the 20:23 share in the screenshot). `tsc` passes for app and website; not tried in a browser. User Guide 2.4 and Part XI, PDF rebuilt. Uncommitted.
+
+1. [ ] **You:** Cloudflare dashboard > denso.co.ke > Images > Transformations > Enable for zone; do the same for interlockingblockbuilders.co.ke (test). Free up to 5,000 new pictures a month.
+2. [ ] Release to test (`npm run ship`). Open `https://testbistro.interlockingblockbuilders.co.ke/share-image/product-images/0076ed74-e09c-4565-aae8-83538cc1c630/1796756852917_IMG-20261208-WA5334.webp`: it should download as `image/jpeg`, 1200 x 630 (`curl -sI` shows `content-type: image/jpeg`).
+3. [ ] Share `https://testbistro.interlockingblockbuilders.co.ke/products/nyama-choma?v=2` in WhatsApp (the `?v=2` skips WhatsApp's saved preview): the nyama choma photo should show. Share `https://denso.co.ke/?v=2`: the Denso picture should show.
+4. [ ] Open Website on a wide screen: the arrows beside "Website" fold the menu to icons; Content > Home banner, Adverts and Footer show Save to draft in the top bar only.
+5. [ ] Promote to live (`npm run promote`).
+
 ## Console works like the main app on phones; email reading (2026-12-09)
 
 Console on phones: More opens the same sheet as the business screens (`src/app/MoreSheet.tsx`, now shared with `MobileNav`). Group pills, bar buttons and rows carry counts: requests, module requests, payments to approve, unread support messages, open problem reports, unread platform email. The bar hides while scrolling down, pull down reloads the screen and counts, and a new screen opens at its top. The old area pills are gone. Email conversation: Done / Back to inbox / Unread / Spam are one row in green / blue / amber / red; emails open formatted with our reading styles; quoted earlier mail is folded behind "..."; contact and mailbox show as tags. Checked in a 390 px phone browser against faked server answers (counts, sheet, scroll hide, pull reload, one-row buttons); `npm test` passes. Docs: Admin Guide section 28, User Guide 9.2, PDFs rebuilt. Uncommitted.

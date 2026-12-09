@@ -10,10 +10,12 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, MessageSquareReply, Quote } from 'lucide-react';
 import { Product, Review } from '../api';
+import type { SpotPick } from '../engine/layout';
 import { industryGroup, safeHref, visibleHeroSlides } from '../heroSlides';
 import { shopPictures } from '../shopPictures';
 import { productPaths } from '../seo';
 import { useStorefront } from '../store';
+import { heroPictures } from './spots';
 import { NoPicture, perUnit, ProductImage, tintFor } from '../ui';
 import ProductCard, { CartStepper, OfferRibbon, PriceLine } from './ProductCard';
 import { reviewStats, Stars } from './Reviews';
@@ -26,7 +28,7 @@ const reducedMotion = () =>
   typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** The words and buttons the other openings use: first saved slide, else tagline, else built-in. */
-function useHeroWords() {
+export function useHeroWords() {
   const { business, brand, heroSlides, articles, products } = useStorefront();
   const pictures = shopPictures(products);
   const saved = (heroSlides ?? []).length > 0;
@@ -45,10 +47,11 @@ function useHeroWords() {
 }
 
 /** One big picture across the page, the words on a card over its lower corner. */
-export function HeroOverlay() {
+export function HeroOverlay({ picks = [] }: { picks?: readonly (SpotPick | null)[] }) {
   const words = useHeroWords();
+  const { products } = useStorefront();
   const look = useSiteLook().banner;
-  const picture = words.pictures[0];
+  const picture = heroPictures(words.pictures, picks, products, productPaths(products), 1)[0]?.src;
   if (!picture) return <HeroStatement variant="banner" />;
   return (
     <section className={`${bannerGutter(look.width)}pt-3 sm:pt-6`} aria-label="Welcome">
@@ -70,10 +73,12 @@ export function HeroOverlay() {
 }
 
 /** Words beside three pictures: one tall, two stacked. Fewer than three pictures: the statement opening. */
-export function HeroCollage() {
+export function HeroCollage({ picks = [] }: { picks?: readonly (SpotPick | null)[] }) {
   const words = useHeroWords();
-  const [a, b, c] = words.pictures;
-  if (!c) return <HeroStatement variant="statement" />;
+  const { products } = useStorefront();
+  const spots = heroPictures(words.pictures, picks, products, productPaths(products), 3);
+  const [a, b, c] = spots.map((s) => s.src);
+  if (!c) return <HeroStatement variant="statement" picks={picks} />;
   const tile = `size-full overflow-hidden ${tileCornerClass(useSiteLook().banner.corners)} bg-sand`;
   return (
     <section className="site-gutter pt-3 sm:pt-6" aria-label="Welcome">
@@ -88,9 +93,9 @@ export function HeroCollage() {
           </div>
         </div>
         <div className="grid aspect-[5/4] grid-cols-[1.25fr_1fr] grid-rows-2 gap-2 sm:gap-3">
-          <div className={`${tile} row-span-2`}><img src={a} alt="" fetchPriority="high" className="size-full object-cover" /></div>
-          <div className={tile}><img src={b} alt="" className="size-full object-cover" /></div>
-          <div className={tile}><img src={c} alt="" loading="lazy" className="size-full object-cover" /></div>
+          <a href={spots[0].href} className={`${tile} row-span-2 block`}><img src={a} alt="" fetchPriority="high" className="size-full object-cover" /></a>
+          <a href={spots[1].href} className={`${tile} block`}><img src={b} alt="" className="size-full object-cover" /></a>
+          <a href={spots[2].href} className={`${tile} block`}><img src={c} alt="" loading="lazy" className="size-full object-cover" /></a>
         </div>
       </div>
     </section>
@@ -98,9 +103,9 @@ export function HeroCollage() {
 }
 
 /** Tall picture cards, the name and item count on the picture. Swipes on phones, a grid from tablets up. */
-export function CategoryPhotos({ title, gap }: { title: string; gap: string }) {
+export function CategoryPhotos({ title, gap, picks = [] }: { title: string; gap: string; picks?: readonly (SpotPick | null)[] }) {
   const { products } = useStorefront();
-  const categories = topCategories(products, 8);
+  const categories = topCategories(products, 8, picks);
   if (categories.length < 2) return null;
   // As many across as there are cards (up to six), so no card sits alone on a last row.
   const n = categories.length;
@@ -194,7 +199,7 @@ function sinceText(iso: string): string {
 }
 
 /** The best reviews to show: 4 stars or more, with something to say, featured first. */
-function usePicks(reviews: Review[], max: number) {
+export function usePicks(reviews: Review[], max: number) {
   return useMemo(
     () => [...reviews].filter((r) => r.rating >= 4 && r.body.length >= 20)
       .sort((a, b) => Number(b.featured) - Number(a.featured) || b.rating - a.rating || b.createdAt.localeCompare(a.createdAt))
@@ -203,7 +208,7 @@ function usePicks(reviews: Review[], max: number) {
   );
 }
 
-function ReviewsHeading({ title, reviews, center = false }: { title: string; reviews: Review[]; center?: boolean }) {
+export function ReviewsHeading({ title, reviews, center = false }: { title: string; reviews: Review[]; center?: boolean }) {
   const { count, average } = reviewStats(reviews);
   return (
     <div className={center ? 'flex flex-col items-center gap-2 text-center' : 'flex flex-wrap items-end justify-between gap-x-4 gap-y-2'}>

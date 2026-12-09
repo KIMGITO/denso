@@ -16,11 +16,21 @@ import {
   SECTION_KINDS,
   SECTION_VARIANTS,
   sectionWords,
+  spotNames,
   VARIANT_LABELS,
 } from '../../../website/src/engine/layout';
+import SectionContent from '../../components/website/SectionContent';
+import SpotPicks from '../../components/website/SpotPicks';
+import { useInventoryStore } from '../../stores/inventoryStore';
+import SearchableDropdown from '../../components/SearchableDropdown';
 import { toPublicBrand } from '../../services/websiteBrand';
 import { cardClass, inputClass, ScreenHeading, secondaryClass, iconButtonClass, useLocalPart, useSaveToDraft, SaveActions } from './ui';
 import { useWebsiteDraft } from './useWebsiteDraft';
+
+/** Categories the website shows at most (the picture spots a categories look can have). */
+const CATEGORY_SPOTS = 8;
+/** From this many looks a dropdown replaces the button row, which would overflow a phone. */
+const MAX_BUTTON_LOOKS = 5;
 
 export default function HomeScreen() {
   const part = useLocalPart('home');
@@ -35,6 +45,13 @@ export default function HomeScreen() {
   const words = sectionWords(brand);
   const missing = SECTION_KINDS.filter((k) => !sections.some((s) => s.kind === k));
   const following = part.value === null;
+  const products = useInventoryStore((s) => s.products);
+  const categoryNames = useMemo(() => {
+    // The 8 biggest categories, as the website draws them (website/src/pages/HomeSections.tsx topCategories).
+    const counts = new Map<string, number>();
+    for (const p of products) if (p.category) counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
+    return Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).slice(0, CATEGORY_SPOTS).map(([name]) => name);
+  }, [products]);
 
   const update = (next: HomeSection[]) => part.setValue(next.slice(0, HOME_LIMITS.sections));
   const change = (index: number, patch: Partial<HomeSection>) =>
@@ -82,15 +99,13 @@ export default function HomeScreen() {
                 </div>
                 {!section.hidden && (
                   <div className="grid gap-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
-                    {variants.length > 1 && (
-                      <Segmented
-                        size="sm"
-                        ariaLabel={`${info.label}: look`}
-                        options={variants.map((v) => ({ id: v, label: VARIANT_LABELS[v] ?? v }))}
-                        value={section.variant && variants.includes(section.variant) ? section.variant : (shown?.variant ?? variants[0])}
-                        onChange={(v) => change(index, { variant: v })}
-                      />
-                    )}
+                    {variants.length > 1 && (() => {
+                      const value = section.variant && variants.includes(section.variant) ? section.variant : (shown?.variant ?? variants[0]);
+                      const options = variants.map((v) => ({ id: v, label: VARIANT_LABELS[v] ?? v }));
+                      return variants.length > MAX_BUTTON_LOOKS
+                        ? <div className="min-w-[14rem]"><SearchableDropdown items={options} selectedValue={value} onChange={(v) => change(index, { variant: v })} placeholder="Look" /></div>
+                        : <Segmented size="sm" ariaLabel={`${info.label}: look`} options={options} value={value} onChange={(v) => change(index, { variant: v })} />;
+                    })()}
                     {defaultTitle && (
                       <input
                         aria-label={`${info.label}: heading`}
@@ -103,6 +118,14 @@ export default function HomeScreen() {
                     )}
                   </div>
                 )}
+                {!section.hidden && <SectionContent section={section} onChange={(patch) => change(index, patch)} />}
+                {!section.hidden && (() => {
+                  const look = section.variant && variants.includes(section.variant) ? section.variant : (shown?.variant ?? variants[0]);
+                  const spots = section.kind === 'categories' ? categoryNames : spotNames(section.kind, look);
+                  return spots.length > 0 ? (
+                    <SpotPicks label={info.label} spots={spots} picks={section.picks} onChange={(picks) => change(index, { picks: picks.some((p) => p !== null) ? picks : undefined })} />
+                  ) : null;
+                })()}
               </li>
             );
           })}

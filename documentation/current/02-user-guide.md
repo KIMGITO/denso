@@ -133,6 +133,38 @@ Typical work:
 4. Check the preview and the SEO checks.
 5. Publish. Publishing puts a saved draft live. Until then, customers see the last published version.
 
+The bar pinned at the top of every Website screen holds **Save to draft** (with Undo changes),
+Preview and Publish, so saving stays in reach while the screen scrolls. On Content, one Save to
+draft saves the banner or card style together with the slides or cards
+(`src/features/website/ui.tsx`, `SaveActions`). On a wide screen the arrows beside "Website" fold
+the left menu to icons for more room; the choice is remembered on that device
+(`src/features/website/WebsiteView.tsx`). This is in the code after release 1.15.0.
+
+Website > Home page: each section's look is chosen from a list. The opening banner, Categories,
+Advert cards, Offers, Products and Most reviewed each have 10 or 9 looks (`SECTION_VARIANTS` in
+`website/src/engine/layout.ts`), drawn in one column or a swipe on phones and opened out on tablets
+and wide screens. Looks with named picture spots (for example "Big picture" and "Small 1" to
+"Small 4") show **Choose the pictures** under the section: for every spot pick one of this
+company's products, and if wanted another of its photos instead of that product's own. A spot
+left on "Website chooses" is filled from the usual products; clicking a picked spot on the
+website opens that product. For Categories each spot is a category, and the picked product's
+photo becomes that category's picture. Advert cards keep choosing their pictures in
+Content > Adverts. Picks are saved with the home page (`picks`, checked by `fn_valid_home`,
+migration `20261231020_home_picture_picks.sql`). Not in a release yet; not checked on a
+phone or in a browser. Five more sections can be added with "Add a section", each filled in on
+its own card (`src/components/website/SectionContent.tsx`): **Shop by need or occasion** (tiles
+with a name, a line and a product whose picture and page the tile uses; 5 looks), **Countdown
+deal** (a product and an end time; the clock runs in the visitor's time and the section
+disappears when the time passes; 3 looks), **Brands and suppliers** (names, up to 8; 3 looks;
+no logos yet), **Questions and answers** (3 looks) and **Video** (an https address; a .mp4 or
+.webm plays on the page, a YouTube or Facebook address opens in its own tab because the site
+does not embed other sites; 2 looks). These new sections have fewer than 9 looks. Also with 9 looks each: A row per category,
+Recently viewed, Your story (words and picture, words on colour, big quote, over a picture and
+more), Customer reviews (grid, big quote, score with quotes, swipe and more) and Guides (list,
+one large, tiles, swipe, compact and more). Why buy here, Visit us, Contact band, Promo codes and
+the offer bars still have one look, and a newsletter sign-up is not built (it needs a sign-up
+list and a consent rule first).
+
 The site also has visitor statistics and a guides section.
 
 ### 2.5 Payment Prompts
@@ -430,6 +462,12 @@ Shoppers sign in with their email. The account belongs to that company: the same
 different password at each company.
 
 A customer can unsubscribe from offers at any time with the link in an advert email.
+
+When a shop page is shared (WhatsApp, Facebook, X), the preview shows the page's picture: the
+product photo on a product page, else the shop's logo, else a product photo. Stored pictures are
+WebP, which WhatsApp does not show, so the link points at a 1200 x 630 JPEG copy the website makes
+(`website/worker/shareImage.ts`). The JPEG copy needs Cloudflare Image Transformations switched on;
+whether it is on for the live address has not been checked. This is in the code after release 1.15.0.
 
 ## Part XII: If something looks wrong
 
