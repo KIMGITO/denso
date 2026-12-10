@@ -50,15 +50,26 @@ export function inboxMailboxFor(kind: string | undefined, scope: "business" | "p
   return mailbox && INBOX_MAILBOXES[scope].includes(mailbox) ? mailbox : "support";
 }
 
+/** A business's own address (20261231030): its handle on the platform domain, or a domain it receives on. */
+export interface BusinessAddress {
+  handle?: string;
+  receivingDomain?: string;
+}
+
 /**
  * Where replies go so they arrive in the app: "orders+<business key>@<inbound domain>" for a
- * business, "orders@<inbound domain>" for the platform. Undefined when receiving is off.
+ * business, "orders@<inbound domain>" for the platform. Undefined when receiving is off. A business
+ * with the email add-ons gets its own address instead, with no random key in it:
+ * "orders@<its domain>" (own domain, receiving) or "orders.<handle>@<inbound domain>" (Support is
+ * the bare "<handle>@<inbound domain>").
  */
 export function inboxReplyAddress(kind: string | undefined, inboundDomain: string | undefined, businessKey: string | undefined,
-  scope: "business" | "platform"): string | undefined {
+  scope: "business" | "platform", own?: BusinessAddress): string | undefined {
   if (!inboundDomain) return undefined;
   if (scope === "business" && !businessKey) return undefined;
   const mailbox = inboxMailboxFor(kind, scope);
+  if (scope === "business" && own?.receivingDomain) return `${mailbox}@${own.receivingDomain}`;
+  if (scope === "business" && own?.handle) return `${mailbox === "support" ? "" : `${mailbox}.`}${own.handle}@${inboundDomain}`;
   return `${mailbox}${businessKey ? `+${businessKey}` : ""}@${inboundDomain}`;
 }
 

@@ -214,6 +214,8 @@ export type PermissionCode =
   | 'communication.send'
   | 'email.inbox'
   | 'email.reply'
+  | 'email.manage_address'
+  | 'email.manage_domain'
   | 'audit.view'
   | 'audit.manage'
   | 'files.view'
@@ -431,6 +433,8 @@ export const ALL_PERMISSIONS: PermissionDetails[] = [
   { code: 'communication.send', category: 'Notifications & Alerts', description: 'Send bulk messages to customers' },
   { code: 'email.inbox', category: 'Notifications & Alerts', description: 'Read the email inbox (only the mailboxes their role is given)' },
   { code: 'email.reply', category: 'Notifications & Alerts', description: 'Answer emails from those mailboxes' },
+  { code: 'email.manage_address', category: 'Notifications & Alerts', description: 'Choose the business email address on the platform domain (Business email add-on)' },
+  { code: 'email.manage_domain', category: 'Notifications & Alerts', description: 'Turn on receiving email on the business\'s own domain (own-domain email add-on)' },
 
   // Reports & AI
   { code: 'reports.view', category: 'Reports & AI', description: 'Access dashboard audit ledger' },

@@ -430,6 +430,17 @@ Your company's mailboxes and emails:
   earlier messages quoted under a reply folded behind a **...** button. Pictures from the internet load only
   when you tap Show pictures. The buttons on a conversation sit on one row in their own colours: green
   Done, blue Back to inbox, amber Unread, red Spam (`src/features/email/ThreadView.tsx`; not in a release yet).
+- **Settings, business address** (Business email add-on, not in a release yet): choose one name
+  (3 to 30 letters, digits or hyphens; the app checks it is free and not reserved) and mail to
+  `name@<platform domain>` reaches your inbox. `orders.name@...` goes to the Orders mailbox, and so on. After a
+  change the old name keeps working for 60 days. Replies to your automatic emails then ask people to answer to
+  this address. Needs `email.manage_address` (`src/components/website/BusinessEmailAddressCard.tsx`).
+- **Settings, mail on your own domain** (own-domain email add-on, needs the own web address and a sending domain
+  added first; not in a release yet): press **Check**. The app looks up your domain's MX records and says what
+  your domain does with mail today. If it already receives mail somewhere (for example Google), it warns you
+  and suggests a sub-domain instead of changing it. Once the MX record points to our receiving address the
+  status turns to *Receiving* and mail to `support@your domain`, `orders@your domain` and the other mailboxes
+  arrives in the inbox. Needs `email.manage_domain` (`src/components/website/EmailReceivingCard.tsx`).
 - **Mailboxes**: each address and which roles read it (tick the roles). On the platform side it also holds the
   domains that receive mail and a **Not filed** list of mail that arrived but could not be placed.
 - **Templates**: the text of automatic emails (receipts, invoices, reminders). You can change the text;

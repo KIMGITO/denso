@@ -64,7 +64,7 @@ import { planPermissions } from "../utils/permissions";
 
 // The app shows only what the open branch's plan includes. Tests run on a full plan unless
 // they set another one (setTestPlan).
-const ALL_MODULES = ["buying", "stock_report", "transfers", "deliveries", "promotions", "regular_orders", "production", "quotes", "messaging", "online_store", "accounting", "ai", "own_domain"];
+const ALL_MODULES = ["buying", "stock_report", "transfers", "deliveries", "promotions", "regular_orders", "production", "quotes", "messaging", "online_store", "accounting", "ai", "own_domain", "business_email", "own_domain_email"];
 function setTestPlan(modules: string[]) {
   setPlanOverrideForTests({ plan: "test", plan_name: "Test", status: "active", writable: true, modules, addons: [] } as unknown as PlanUsage);
 }
@@ -93,6 +93,7 @@ import { runCameraOrderTests } from "./cameraOrderTests";
 import { runPromptCustomerTests } from "./promptCustomerTests";
 import { runNavGroupTests } from "./navGroupTests";
 import { runEmailUiTests, runAutoDraftTests } from "./emailUiTests";
+import { runBusinessEmailTests } from "./businessEmailTests";
 import { runRealtimeHubTests } from "./realtimeHubTests";
 import { runCustomerDetailTests } from "./customerDetailTests";
 import { runPlatformPagesTests } from "./platformPagesTests";
@@ -134,6 +135,7 @@ runCameraOrderTests(runTest);
 runPromptCustomerTests(runTest);
 runNavGroupTests(runTest);
 runEmailUiTests(runTest);
+runBusinessEmailTests(runTest);
 runAutoDraftTests().catch((e) => { console.error(e); process.exit(1); });
 runRealtimeHubTests(runTest);
 runCustomerDetailTests(runTest);

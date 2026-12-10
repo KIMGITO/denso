@@ -7,12 +7,12 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 
 | Role | Description | Permissions at default |
 |---|---|---|
-| Owner | Owns the business. Can do everything | 189 of 189 |
-| Admin | Can do everything | 189 of 189 |
-| Manager | Runs the shop day to day | 111 of 189 |
-| Cashier | Sells at the till | 33 of 189 |
-| Rider | Delivers orders | 10 of 189 |
-| Supplier | A supplier. Sees only their own orders and payments | 6 of 189 |
+| Owner | Owns the business. Can do everything | 191 of 191 |
+| Admin | Can do everything | 191 of 191 |
+| Manager | Runs the shop day to day | 111 of 191 |
+| Cashier | Sells at the till | 33 of 191 |
+| Rider | Delivers orders | 10 of 191 |
+| Supplier | A supplier. Sees only their own orders and payments | 6 of 191 |
 
 ## Every permission
 
@@ -183,6 +183,8 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 | `communication.send` | Notifications & Alerts | Send bulk messages to customers | Owner, Admin, Manager |
 | `email.inbox` | Notifications & Alerts | Read the email inbox (only the mailboxes their role is given) | Owner, Admin, Manager, Cashier |
 | `email.reply` | Notifications & Alerts | Answer emails from those mailboxes | Owner, Admin, Manager, Cashier |
+| `email.manage_address` | Notifications & Alerts | Choose the business email address on the platform domain (Business email add-on) | Owner, Admin |
+| `email.manage_domain` | Notifications & Alerts | Turn on receiving email on the business's own domain (own-domain email add-on) | Owner, Admin |
 | `reports.view` | Reports & AI | Access dashboard audit ledger | Owner, Admin, Manager |
 | `reports.sales` | Reports & AI | View sales trends charts | Owner, Admin, Manager |
 | `reports.inventory` | Reports & AI | Analyze weekly velocity counts | Owner, Admin, Manager |

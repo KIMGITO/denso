@@ -14,6 +14,8 @@ import { getSupabase } from '../../services/supabaseClient';
 import { cardClass, inputClass, primaryClass, ScreenHeading, secondaryClass, useLoad, ErrorBox } from '../marketing/shared';
 import { loadEmailSettings, saveEmailSettings, type EmailSettings } from '../../services/emailAdmin';
 import EmailDomainCard from '../../components/website/EmailDomainCard';
+import BusinessEmailAddressCard from '../../components/website/BusinessEmailAddressCard';
+import EmailReceivingCard from '../../components/website/EmailReceivingCard';
 import { Loader } from '@/src/components/shared/Loader';
 
 const FOOTER_MAX = 300;
@@ -134,7 +136,9 @@ export default function SettingsScreen({ businessId, canEdit }: { businessId: st
         )}
       </section>
 
+      {!platform && businessId && <BusinessEmailAddressCard businessId={businessId} canManage={canEdit} />}
       {!platform && businessId && <EmailDomainCard businessId={businessId} />}
+      {!platform && businessId && <EmailReceivingCard businessId={businessId} canManage={canEdit} />}
     </div>
   );
 }

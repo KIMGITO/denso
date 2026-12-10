@@ -10,6 +10,8 @@
 //   email_add {businessId, domain}   register the business's sending domain with Resend
 //   email_check {businessId}         ask Resend to verify it now
 //   email_remove {businessId}        take it off
+//   receiving_check {businessId}     (own-domain email add-on) look the domain's MX up and record whether mail to it
+//                                    reaches us; answers {status, mx, existing_mx}. Needs RESEND_INBOUND_MX.
 //   platform_launch_check / platform_indexnow   the same two for the platform's own address
 //                                    (Console > Settings > Get found); platform admins only
 //   recheck_all                      every address and sending domain, oldest check first (the
@@ -31,6 +33,7 @@ import { matchesAnySecret } from "../shared/guard.ts";
 import { cfConfig, createHostname, deleteHostname, domainRow, getHostname } from "./cloudflare.ts";
 import { createDomain, deleteDomain, emailRecords, getDomain, resendConfigured, storeDomain, verifyDomain } from "./resend.ts";
 import { indexNow, launchCheck, platformIndexNow } from "./launch.ts";
+import { lookupMx, receivingHost, receivingState } from "./receiving.ts";
 import {
   type AddressInfo, type Db, HTTP_BAD_GATEWAY, HTTP_BAD_REQUEST, HTTP_CONFLICT, HTTP_FORBIDDEN, HTTP_NOT_ALLOWED,
   HTTP_NOT_FOUND, HTTP_SERVER_ERROR, HTTP_UNAUTHORIZED, HTTP_UNAVAILABLE, inTurn, RECHECK_BATCH,
@@ -186,6 +189,20 @@ async function removeEmailDomain(ctx: Ctx): Promise<Response> {
   return jsonResponse({ ok: true });
 }
 
+async function checkReceiving(ctx: Ctx): Promise<Response> {
+  const started = await ctx.user.rpc("business_email_receiving_start", { p_business_id: ctx.businessId });
+  if (started.error) return errorResponse(started.error.message, HTTP_FORBIDDEN);
+  const expected = receivingHost();
+  if (!expected) return errorResponse("Email on your own domain isn't switched on yet. Please contact us.", HTTP_UNAVAILABLE, "NOT_CONFIGURED");
+  const domain = started.data as string;
+  const { status, existing } = receivingState(await lookupMx(domain), expected);
+  await ctx.admin.rpc("business_email_receiving_set", {
+    p_business_id: ctx.businessId, p_status: status,
+    p_error: status === "waiting" ? "The MX record for this domain doesn't point to our receiving address yet." : null,
+  });
+  return jsonResponse({ domain, status, mx: { host: expected, priority: 10 }, existing_mx: existing });
+}
+
 async function runLaunchCheck(ctx: Ctx): Promise<Response> {
   if (!ctx.info.home) return errorResponse("The website has no address yet. Set a website name first.", HTTP_CONFLICT);
   return jsonResponse({ home: ctx.info.home, checks: await launchCheck(ctx.info.home) });
@@ -257,7 +274,7 @@ Deno.serve(async (req) => {
     if (!matchesAnySecret(bearer, [Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")])) return errorResponse("Not allowed.", HTTP_UNAUTHORIZED);
     return recheckAll(adminClient());
   }
-  const run = ACTIONS[body?.action ?? ""];
+  const run = body?.action === "receiving_check" ? checkReceiving : ACTIONS[body?.action ?? ""];
   if (!run) return errorResponse("Unknown action.", HTTP_BAD_REQUEST);
   const businessId = text(body.businessId);
   if (!businessId) return errorResponse("businessId is required.", HTTP_BAD_REQUEST);
@@ -268,8 +285,11 @@ Deno.serve(async (req) => {
   if (limited) return limited;
 
   const user = createUserClient(req);
-  // Also checks the caller is the owner or an admin of this shop.
-  const info = await user.rpc("website_address_info", { p_business_id: businessId });
+  // Also checks the caller is the owner or an admin of this shop (receiving_check is checked by
+  // business_email_receiving_start: the add-ons and email.manage_domain).
+  const info = body.action === "receiving_check"
+    ? { data: {}, error: null }
+    : await user.rpc("website_address_info", { p_business_id: businessId });
   if (info.error) return errorResponse(info.error.message, HTTP_FORBIDDEN);
 
   try {

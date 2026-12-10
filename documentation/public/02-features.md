@@ -111,7 +111,9 @@ screen under five groups; on a phone it shows the five areas, each with its scre
 Companies can be suspended or deleted. A deleted company is suspended and kept for 14 days before a
 nightly job purges it. Dangerous actions wait 3 minutes and can be cancelled.
 
-**Not in release v1.15.0 (in the code after it):** add-on pricing as a percentage of the plan that
+**Not in release v1.15.0 (in the code after it):** business email add-ons (a short address such as
+`yourshop@<platform domain>`, and receiving mail on your own domain, both read and answered in the app);
+add-on pricing as a percentage of the plan that
 already includes the module, with a "Pricing maths" screen; and platform charges paid by M-Pesa or
 card, with a platform ledger and admin approval.
 

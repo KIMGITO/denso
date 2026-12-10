@@ -159,7 +159,8 @@ async function sendOne(run: Run, row: OutboxRow): Promise<void> {
   if (inbox?.references) headers["References"] = inbox.references;
   // A business turns this off in Email > Mailboxes (no inboxKey); a reply-to the platform admins
   // typed themselves wins over the platform's inbox.
-  const inboxAddress = inboxReplyAddress(row.kind, ctx.platform?.inboundDomain, ctx.shop?.inboxKey, ctx.identity);
+  const inboxAddress = inboxReplyAddress(row.kind, ctx.platform?.inboundDomain, ctx.shop?.inboxKey, ctx.identity,
+    { handle: ctx.shop?.emailHandle, receivingDomain: ctx.shop?.receivingDomain });
   const replyTo = inbox?.replyTo ??
     (ctx.identity === "platform" ? email.replyTo ?? inboxAddress : inboxAddress ?? email.replyTo);
   const result = await sendMail({

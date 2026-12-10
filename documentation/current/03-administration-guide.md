@@ -47,6 +47,16 @@ Two add-ons have their own permission (migration `20261231021`, not yet released
 | Online store (the website) | `website.manage` (group *Website*) | The Website screen: look, pages, pictures, publishing and visitor figures; also guides, reviews and shop settings on Online orders | Came with `business.update`, so the website could not be given without the business settings |
 | Stock report | `stock_report.view` (group *Reports & AI*) | The Stock Report screen | Came with any of five report permissions |
 
+Two more add-ons have a permission each (migration `20261231030`, not yet released):
+
+| Add-on | Permission | Gives |
+|---|---|---|
+| Business email address | `email.manage_address` | Choose the business's address on the platform domain (Email > Settings) |
+| Email on your own domain | `email.manage_domain` | Check and turn on receiving mail on the business's own domain. Needs the own web address add-on too |
+
+Both are unpriced until the platform operator sets their percentage in Console > Pricing maths. Owner and Admin
+always have them while the add-on is on; other roles only when ticked on the Roles screen.
+
 Nobody loses access in the change: a saved role that had `business.update` gets `website.manage`,
 and one that had a report permission gets `stock_report.view` (the Manager default includes it).
 The web address (own domain add-on) and the own branch name add-on are not role permissions: only

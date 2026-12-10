@@ -24,6 +24,10 @@ export interface Shop {
   inboxKey?: string;
   /** The business's own sending domain, only while Resend says it is verified (20261226001). */
   sendingDomain?: string;
+  /** The business's email handle on the platform domain (Business email add-on, 20261231030). */
+  emailHandle?: string;
+  /** A domain of its own whose mail reaches the inbox (own-domain email add-on, 20261231030). */
+  receivingDomain?: string;
 }
 
 /** fn_email_platform: the platform's own look and links. */

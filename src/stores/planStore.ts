@@ -78,7 +78,7 @@ export interface PlanRow {
   sort: number;
 }
 
-/** Same rows as module_permissions (20261204001, 20261211002, 20261231021); used until the database copy loads. */
+/** Same rows as module_permissions (20261204001, 20261211002, 20261231021, 20261231030); used until the database copy loads. */
 const DEFAULT_PATTERNS: Array<[string, string]> = [
   ["suppliers.%", "buying"], ["purchases.%", "buying"], ["supplier_bills.%", "buying"],
   ["supplier_portal.%", "buying"],
@@ -96,6 +96,7 @@ const DEFAULT_PATTERNS: Array<[string, string]> = [
   ["stock_report.%", "stock_report"],
   ["accounting.%", "accounting"],
   ["ai.%", "ai"],
+  ["email.manage_address", "business_email"], ["email.manage_domain", "own_domain_email"],
 ];
 
 const PLAN_KEY = (businessId: string) => `kkm_plan_v1_${businessId}`;
