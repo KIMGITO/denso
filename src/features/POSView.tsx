@@ -156,9 +156,15 @@ export default function POSView() {
   // Taking them off (or choosing a pay-now customer) puts back the default, but only if
   // Credit was picked for them; a method the cashier chose stays.
   const autoCredit = useRef(false);
+  // A customer linked from a phone prompt is paying by that prompt: keep the method.
+  const linkedFromPrompt = useRef(false);
   const customerTerms = selectedCustomer?.paymentTerms;
   const paysLater = customerTerms === 'weekly' || customerTerms === 'monthly';
   useEffect(() => {
+    if (linkedFromPrompt.current) {
+      linkedFromPrompt.current = false;
+      return;
+    }
     if (paysLater) {
       autoCredit.current = true;
       setPaymentMethod('Credit_Debt');
@@ -1065,6 +1071,9 @@ export default function POSView() {
                       amount={finalTotal}
                       defaultPhone={selectedCustomer?.phone ?? ''}
                       onPaid={(method, code) => { setPaymentMethod(method); setPaymentRef(code); setCheckoutError(null); }}
+                      customers={customers}
+                      linkedCustomerId={selectedCustomer?.id ?? null}
+                      onLinkCustomer={(c) => { linkedFromPrompt.current = true; selectCustomer(c); }}
                     />
                   )}
 
@@ -1593,7 +1602,7 @@ export default function POSView() {
       </div>
 
       {/* Products Grid */}
-      <div className={`flex-1 overflow-y-auto p-2.5 lg:p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-2.5 lg:gap-3 content-start ${cart.length > 0 && !isWide ? 'pb-[calc(var(--mobile-nav-space)+6rem)]' : 'pb-nav'} lg:pb-6`}>
+      <div className={`flex-1 overflow-y-auto p-2.5 lg:p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-2.5 lg:gap-3 content-start ${(cart.length > 0 || heldSales.length > 0) && !isWide ? 'pb-[calc(var(--mobile-nav-space)+6rem)]' : 'pb-nav'} lg:pb-6`}>
         {filteredProducts.map((product, index) => (
           <ProductCard
             key={product.id}
@@ -1631,6 +1640,23 @@ export default function POSView() {
           <span className="absolute -top-1 -right-1 min-w-6 h-6 px-1.5 rounded-full bg-slate-950 text-amber-400 text-xs font-semibold flex items-center justify-center ring-2 ring-app-bg">
             {cartCount}
           </span>
+        </button>
+      )}
+
+      {/* Phones, empty cart: holding a sale empties the cart, which hid the only way into the
+          held list. This opens the cart sheet, where held sales are resumed or removed. */}
+      {cart.length === 0 && heldSales.length > 0 && !isWide && (
+        <button
+          type="button"
+          onClick={() => {
+            setCheckoutError(null);
+            setIsCartOpen(true);
+          }}
+          className="absolute right-3 bottom-[calc(var(--mobile-nav-space)+0.5rem)] md:bottom-4 z-40 h-12 pl-3 pr-4 flex items-center gap-2 rounded-full bg-app-card ring-2 ring-amber-500 text-app-text text-sm font-semibold shadow-xl active:scale-95 transition cursor-pointer"
+          aria-label={`Show ${heldSales.length} ${heldSales.length === 1 ? 'sale' : 'sales'} on hold`}
+        >
+          <PauseCircle size={20} className="text-amber-600" aria-hidden="true" />
+          {heldSales.length} on hold
         </button>
       )}
 

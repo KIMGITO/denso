@@ -4,9 +4,13 @@
 // A paid till prompt records no money by itself: the sale saved with its code claims it
 // (20261219002). If the sale is never finished, M-Pesa money waits on the Unclaimed screen and
 // Airtel money is recorded as a walk-in payment after 30 minutes, so nothing is lost.
-import { useEffect, useRef, useState, type ReactElement } from 'react';
-import { CheckCircle2, Loader2, Send, XCircle } from 'lucide-react';
+// The chosen customer's number fills the phone box (also when they're picked after the panel
+// opened). Once a prompt is out, a number that belongs to a customer offers "Link sale to ...":
+// that only chooses the sale's customer, and the sale is saved the normal way.
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { CheckCircle2, Link2, Send, XCircle } from 'lucide-react';
 import MobileMoneyPhoneField, { promptTarget } from './MobileMoneyPhoneField';
+import { customersByPhone, promptPhoneAfterCustomerChange } from './promptCustomer';
 import ProviderLogo from './ProviderLogo';
 import { PromptRepository } from '../../services/repositories';
 import { usePromptReadiness } from '../../hooks/usePromptReadiness';
@@ -14,8 +18,8 @@ import { formatCurrency } from '../../utils/helpers';
 import { toUserMessage } from '../../utils/userError';
 import { isNetworkError } from '../../services/offline/salesOutbox';
 import { useTransactionStore } from '../../stores/transactionStore';
-import { PROVIDER_NAMES } from '../../../supabase/functions/shared/kenyaPhone';
-import type { PaymentPrompt, PromptProvider } from '../../types';
+import { normalizeKenyanPhone, PROVIDER_NAMES } from '../../../supabase/functions/shared/kenyaPhone';
+import type { Customer, PaymentPrompt, PromptProvider } from '../../types';
 import { Loader } from '@/src/components/shared/Loader';
 
 const POLL_MS = 3_000;
@@ -41,13 +45,24 @@ function waitingText(provider: PromptProvider, amount: number, late: boolean, is
   return `Prompt sent for ${formatCurrency(amount)}. Waiting for the customer to enter their PIN.`;
 }
 
-export default function TillPromptPanel({ amount, defaultPhone = '', onPaid, className = '' }: {
+const firstName = (c: Customer): string => (c.firstName || c.name).split(' ')[0] || c.name;
+
+export default function TillPromptPanel({
+  amount, defaultPhone = '', onPaid, className = '', customers, linkedCustomerId = null, onLinkCustomer,
+}: {
   /** The sale total. Prompts take whole shillings. */
   readonly amount: number;
+  /** The chosen customer's number. Fills the box until the cashier types another one. */
   readonly defaultPhone?: string;
   /** The customer paid: use this method and code for the sale. */
   readonly onPaid: (method: 'M-Pesa' | 'Airtel Money', code: string) => void;
   readonly className?: string;
+  /** This business's customers, to offer linking the sale when the prompted number is theirs. */
+  readonly customers?: readonly Customer[];
+  /** The sale's customer now, if any. */
+  readonly linkedCustomerId?: string | null;
+  /** Make this the sale's customer (null = none). Omit to never offer linking. */
+  readonly onLinkCustomer?: (customer: Customer | null) => void;
 }): ReactElement | null {
   const readiness = usePromptReadiness();
   const isOnline = useTransactionStore((s) => s.isOnline);
@@ -59,6 +74,26 @@ export default function TillPromptPanel({ amount, defaultPhone = '', onPaid, cla
   const [late, setLate] = useState(false);
   const onPaidRef = useRef(onPaid);
   onPaidRef.current = onPaid;
+  // "Not them" for this number (254...), and who the sale had before a link (for Undo).
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  const [linkedFrom, setLinkedFrom] = useState<{ readonly to: string; readonly prev: string | null } | null>(null);
+
+  // The chosen customer changed: their number replaces one the cashier didn't type. A number
+  // with a prompt out (or paid) never changes under the cashier.
+  const lastDefault = useRef(defaultPhone);
+  useEffect(() => {
+    const prev = lastDefault.current;
+    if (prev === defaultPhone) return;
+    lastDefault.current = defaultPhone;
+    const next = promptPhoneAfterCustomerChange({
+      phone, prevDefault: prev, nextDefault: defaultPhone, promptOut: phase.kind === 'waiting' || phase.kind === 'paid',
+    });
+    if (next === null) return;
+    if (normalizeKenyanPhone(phone) !== normalizeKenyanPhone(next)) setMovedTo(null);
+    setPhone(next);
+  }, [defaultPhone, phase.kind, phone]);
+
+  const phoneIndex = useMemo(() => customersByPhone(customers ?? []), [customers]);
 
   // Follow a sent prompt until the network answers.
   useEffect(() => {
@@ -125,10 +160,70 @@ export default function TillPromptPanel({ amount, defaultPhone = '', onPaid, cla
 
   const stop = (): void => { setPhase({ kind: 'idle' }); setLate(false); };
 
+  // Offer to link the sale once a prompt is out (or paid) to a number that is a customer's.
+  const sentTo = phase.kind === 'waiting' || phase.kind === 'paid' ? normalizeKenyanPhone(phone) : null;
+  const owners = sentTo && onLinkCustomer ? (phoneIndex.get(sentTo) ?? []) : [];
+  const linkedOwner = owners.find((c) => c.id === linkedCustomerId) ?? null;
+  const link = (c: Customer): void => {
+    setLinkedFrom({ to: c.id, prev: linkedCustomerId });
+    onLinkCustomer?.(c);
+  };
+  const undo = (): void => {
+    if (!linkedFrom) return;
+    onLinkCustomer?.((customers ?? []).find((c) => c.id === linkedFrom.prev) ?? null);
+    setLinkedFrom(null);
+    setDismissed(sentTo);
+  };
+  let offer: ReactElement | null = null;
+  if (linkedOwner && linkedFrom?.to === linkedOwner.id) {
+    offer = (
+      <p className="flex items-center gap-1.5 text-xs text-app-text-muted" role="status">
+        <Link2 size={14} className="shrink-0 text-amber-600" aria-hidden="true" />
+        <span>Sale linked to <b className="text-app-text">{linkedOwner.name}</b>.</span>
+        <button type="button" onClick={undo} className="font-semibold text-app-text-muted hover:text-app-text hover:underline cursor-pointer">
+          Undo
+        </button>
+      </p>
+    );
+  } else if (owners.length > 0 && !linkedOwner && dismissed !== sentTo) {
+    offer = (
+      <div className="flex flex-col gap-2 rounded-xl bg-amber-500/10 px-3 py-2.5" role="group" aria-label="Link this sale to a customer">
+        <p className="text-xs text-app-text">
+          {owners.length === 1
+            ? <>This number is <b>{owners[0].name}</b>&apos;s. Link the sale to them?</>
+            : <>This number belongs to {owners.length} customers. Which one is paying?</>}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          {owners.slice(0, 3).map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => link(c)}
+              className="flex items-center gap-2 min-h-9 pl-1.5 pr-3 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold cursor-pointer hover:bg-amber-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600"
+            >
+              <span aria-hidden="true" className="grid place-items-center size-6 rounded-md bg-slate-950/10 text-[11px]">
+                {c.name.trim().charAt(0).toUpperCase() || '?'}
+              </span>
+              {owners.length === 1 ? `Link sale to ${firstName(c)}` : c.name}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => setDismissed(sentTo)}
+            className="min-h-9 px-2 text-xs font-semibold text-app-text-muted hover:text-app-text hover:underline cursor-pointer"
+          >
+            Not them
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (phase.kind === 'paid') {
     return (
+      <div className={`flex flex-col gap-2 ${className}`}>
       <div
-        className={`flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300 ${className}`}
+        className="flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300"
         role="status"
       >
         <ProviderLogo provider={phase.provider} size="sm" />
@@ -137,6 +232,8 @@ export default function TillPromptPanel({ amount, defaultPhone = '', onPaid, cla
           <b>{PROVIDER_NAMES[phase.provider]}</b> paid{' '}
           {formatCurrency(phase.amount)} code {phase.code}. Finish the sale.
         </span>
+      </div>
+      {offer}
       </div>
     );
   }
@@ -150,7 +247,7 @@ export default function TillPromptPanel({ amount, defaultPhone = '', onPaid, cla
       >
         <ProviderLogo provider="mpesa" size="sm" />
         <ProviderLogo provider="airtel" size="sm" />
-        Prompt the customer's phone
+        {normalizeKenyanPhone(phone) ? `Prompt ${phone.trim()}` : 'Prompt the customer\'s phone'}
       </button>
     );
   }
@@ -165,7 +262,7 @@ export default function TillPromptPanel({ amount, defaultPhone = '', onPaid, cla
         onMovedToChange={setMovedTo}
         readiness={readiness}
         disabled={waiting}
-        autoFocus
+        autoFocus={!target}
       />
       {!whole && (
         <p className="text-xs text-amber-700 dark:text-amber-400">
@@ -189,6 +286,8 @@ export default function TillPromptPanel({ amount, defaultPhone = '', onPaid, cla
         <button
           type="button"
           onClick={() => void send()}
+          // A number already filled in from the customer: one more tap (or Enter) sends.
+          autoFocus={!!target}
           disabled={!target || busy || !whole}
           className={`flex items-center justify-center gap-1.5 min-h-10 px-3 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-40 ${target?.provider === 'airtel' ? 'bg-red-600 text-white' : 'bg-emerald-600 text-white'}`}
         >
@@ -201,6 +300,7 @@ export default function TillPromptPanel({ amount, defaultPhone = '', onPaid, cla
           <XCircle size={14} className="shrink-0 mt-0.5" aria-hidden="true" /> {phase.message} Try again, use another number or pay manually.
         </p>
       )}
+      {offer}
     </div>
   );
 }

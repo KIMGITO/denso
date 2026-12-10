@@ -53,6 +53,9 @@ Records a sale in a few taps. Discounts, delivery and credit sales stay in POS.
    Alt+4 and Alt+6.
 4. For M-Pesa, Airtel and bank payments the app asks for the payment's code before it saves the sale. A
    sale is not saved until the code is typed.
+5. To prompt the customer's phone, tap **Prompt the customer's phone**. If the number you prompt belongs
+   to a customer, the screen offers **Link sale to** them, so the sale goes on their account. Tap **Not
+   them** to skip. (Not yet in a release.)
 
 If no payment method is switched on, the screen says "No payment methods are on. Use POS." If the
 connection is down, the sale is queued and shows "Syncs when you're back online."
@@ -74,11 +77,16 @@ The full checkout.
 - **Promotion or referral code.** The server works out what the code gives. The till only shows the result.
 - **Payment.** Choose the method. M-Pesa, Airtel and Bank need the payment code before the sale is saved.
   Credit makes the sale a debt on the customer's account.
+- **Prompt the customer's phone.** The chosen customer's number is filled in. After the prompt is sent,
+  a number that belongs to another customer offers **Link sale to** them (or **Not them**). (Not yet in a
+  release.)
 - **Complete sale** (F9 or Ctrl+Enter).
 
 Other actions in POS:
 - **Hold this sale** (Alt+H) parks the cart and serves the next customer. Nothing is sold, paid or taken from
-  stock until the held cart is resumed from **Sales on hold** and completed.
+  stock until the held cart is resumed from **Sales on hold** and completed. On a phone, an empty cart shows
+  a **N on hold** button that opens the held sales (not yet in a release). On a phone, when the cart is
+  empty, an **On hold** button at the bottom right opens the held sales (not yet in a release).
 - **Save this cart as a quote** (Alt+Q) saves the cart as a quote so the customer can see prices first.
 - **Empty the cart** (Ctrl+Delete).
 - **Keyboard shortcuts** (? or F1).

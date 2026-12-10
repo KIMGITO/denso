@@ -13,6 +13,7 @@ import { SaleCustomerPicker } from '../components/SaleCustomerPicker';
 import PaymentCodeField from '../components/payments/PaymentCodeField';
 import TillPromptPanel from '../components/payments/TillPromptPanel';
 import { useCartStore } from '../stores/cartStore';
+import { useCustomerStore } from '../stores/customerStore';
 import { needsPaymentCode, paymentCodeProblem } from '../utils/paymentProof';
 import { ReceiptService } from '../services/receipt/ReceiptService';
 import { formatCurrency } from '../utils/helpers';
@@ -126,6 +127,14 @@ export default function QuickSaleView() {
   const [codeDraft, setCodeDraft] = useState('');
   const [codeTried, setCodeTried] = useState(false);
   const holdSale = useCartStore((s) => s.holdSale);
+  // A quick sale has no customer box; a prompt to a customer's number can still link one.
+  const saleCustomer = useCartStore((s) => s.selectedCustomer);
+  const selectCustomer = useCartStore((s) => s.selectCustomer);
+  const allCustomers = useCustomerStore((s) => s.customers);
+  const customers = useMemo(
+    () => (Array.isArray(allCustomers) ? allCustomers : []).filter((c) => c.businessId === activeBusinessId),
+    [allCustomers, activeBusinessId],
+  );
   const [error, setError] = useState<string | null>(null);
   const [lastSale, setLastSale] = useState<{ total: number; method: string; tx?: Transaction; offline?: boolean } | null>(null);
   const [receiptTx, setReceiptTx] = useState<Transaction | null>(null);
@@ -517,7 +526,11 @@ export default function QuickSaleView() {
                 {(codeFor === 'M-Pesa' || codeFor === 'Airtel Money') && (
                   <TillPromptPanel
                     amount={total}
+                    defaultPhone={saleCustomer?.phone ?? ''}
                     onPaid={(method, code) => { setCodeFor(method); setCodeDraft(code); }}
+                    customers={customers}
+                    linkedCustomerId={saleCustomer?.id ?? null}
+                    onLinkCustomer={selectCustomer}
                   />
                 )}
                 <div className="grid grid-cols-3 gap-2">

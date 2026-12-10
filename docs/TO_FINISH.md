@@ -6,6 +6,40 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Email receiving fix, role checkboxes, drafts as you type (2026-12-10)
+
+Why support mail never arrived: the database filed mail for one receiving domain only and silently dropped the rest. Now several domains are accepted and unfileable mail is kept under Email > Mailboxes > Not filed. Also: one role-checkbox component, calmer Logs and Settings, email/campaign/website editors save drafts as you type, and a floating button flips editor and preview on phones. Plan: [superpowers/plans/2026-12-10-email-screens-receiving-autodraft.md](superpowers/plans/2026-12-10-email-screens-receiving-autodraft.md). Committed on branch `landing-page-sell-online`. `tsc` clean, unit tests pass, DB test `supabase/tests/email/inbound_domains_test.sh` 22/22 on the test database. Not tried in a browser or on a phone.
+
+1. Apply the database change: `bash scripts/db-push.sh`, then `bash scripts/check-live-grants.sh`. It should print no problems (adds `20261231025`).
+2. **You:** Resend > Domains: for every domain people write to (for example `denso.co.ke`) Receiving must be on and its MX record present in Cloudflare (today `denso.co.ke` has an MX to Resend, `mail.denso.co.ke` has none). Resend > Webhooks: the `email-webhook` endpoint has **email.received** ticked, and `RESEND_API_KEY` is a Full access key.
+3. **You:** Console > Email > Mailboxes: list every receiving domain (first = main, for example `mail.denso.co.ke`, then `denso.co.ke`) and Save.
+4. **You:** send a mail to `support@denso.co.ke`. Within a minute it should appear in Email > Inbox > Support, or under Mailboxes > Not filed with the reason. If it appears in neither, Resend never got it: recheck step 2.
+5. Ship an app release so the new screens are in the app.
+
+## POS on a phone: held sales reachable with an empty cart (2026-12-10)
+
+Bug: after **Hold** on a phone, the held sales could not be seen until a new sale was started. Cause: the held list is inside the cart sheet, and the only way to open that sheet (the floating cart button) shows only when the cart has items; holding empties the cart. Now a floating **N on hold** button shows when the cart is empty and sales are held, and opens the sheet with the held list. `tsc` clean. Not tried on a phone. Docs: User guide 2.1 and public user guide updated, PDFs rebuilt. Uncommitted, no database change.
+
+1. [ ] Ship to test (`npm run ship`). On a phone in POS, add an item and tap Hold: a "1 on hold" button shows at the bottom right. Tap it: the sheet opens with the held sale; tap it to resume, or X then "Remove?" to drop it.
+2. [ ] Promote to live (`npm run promote`).
+
+## POS on phones: held sales reachable with an empty cart (2026-12-10)
+
+Bug: on a phone, held sales are listed inside the cart sheet, and the only way to open that sheet was the floating cart button, which shows only when the cart has items. Holding a sale empties the cart, so the held sales could not be reached without starting a new sale. Now an empty cart with held sales shows a **N on hold** button in the same spot; it opens the cart sheet with the held list (resume or remove). `src/features/POSView.tsx`. `tsc` clean. Not tried on a phone. Docs: User guide 2.1 and public user guide updated, PDFs rebuilt. Uncommitted, no database change.
+
+1. [ ] Ship to test (`npm run ship`). On a phone (or a narrow browser), add an item in POS, open the cart and tap Hold: the cart button is replaced by "1 on hold". Tap it: the sheet opens with the held sale; tap it to resume, and the cart fills again.
+2. [ ] Hold two sales, then remove one with its X (tap again to confirm): the button reads "1 on hold". Hold a sale in Quick Sale, open POS on the phone: "1 on hold" shows.
+3. [ ] Promote to live (`npm run promote`).
+
+## Till prompt: customer's number filled in, offer to link the sale (2026-12-10)
+
+Bug found first: choosing a customer in POS did not put their number in the prompt box. Cause: `TillPromptPanel` copied the number only when it first appeared, and POS starts on M-Pesa, so the box usually appeared before the customer was chosen. Quick Sale passed no number at all. Now the chosen customer's number fills the box (a typed number is kept, and it never changes while a prompt is out). After a prompt is sent, a number that belongs to a customer offers **Link sale to ...** / **Not them**, with Undo. Linking only sets the sale's customer; the sale is saved by the normal checkout with its code, so money and books are recorded as before. Linking from a prompt does not switch a weekly/monthly customer to Credit. The match runs on the customers already on the device (no server call). `tsc` clean, `npm test` passes (new `src/test/promptCustomerTests.ts`). Not tried in a browser or with a real prompt. Docs: User guide 2.1 and public user guide updated, PDFs rebuilt. Uncommitted, no database change.
+
+1. [ ] Ship to test (`npm run ship`). In POS on the test app, add an item (M-Pesa is chosen), then choose a customer with a phone: the button reads "Prompt 07..." and opening it shows their number with the send button focused.
+2. [ ] With no customer chosen, prompt the number of an existing customer: "This number is ...'s. Link the sale to them?" shows at once. Tap Link: the POS customer card shows them and the method stays M-Pesa (also for a weekly customer). Pay the prompt and finish the sale: Sales Log shows the sale on that customer, and the Payments M-Pesa balance and the books move by the sale total once.
+3. [ ] In Quick Sale, prompt a customer's number, link, pay and finish: the sale banner shows the customer's name. Tap Undo on another try: the sale goes back to walk-in.
+4. [ ] Promote to live (`npm run promote`).
+
 ## Website designs that set the whole site; guest checkout; no phone at sign-up (2026-12-10)
 
 Bug found first: on Website > Design the cards showed only a name, and the fonts were never loaded for them, so a design's font and button colour could not be seen (Original looked like plain text). Cause: no per-card sample and no font sheet for the cards. Also, a design only set type and colour; the header/footer/banner look came from a random seed. Now: each card is drawn in its own fonts, page colour and button; 6 new designs (Boutique, Streetwear, Luxe, Wellness, Heritage, Marketplace, 20 in all) with 7 new fonts; 16 more colour sets (34); each design ships its banner, advert-card and footer look (`PRESET_LOOKS`) and its own home page arrangement; picking a design resets single overrides and (ticked) look, home page and colours, saved to the draft; designs that fit the shop's industry come first. Checkout: Google in one tap, **Continue as guest** with a name only (optional email and password make a saved account), or sign in; sign-up, Google and guests are not asked for a phone number (asked at delivery checkout and on the payment step). `tsc` clean, `npm test` passes (new tests for every design/colour set readability and design looks). Not run against a database or a browser. Docs: User guide (2.4 Website, Part XI) and public user guide updated, PDFs rebuilt. Uncommitted.
