@@ -129,7 +129,25 @@ export const saveMailboxRoles = (businessId: string, mailbox: string, roles: str
 export const saveInboxReplies = (businessId: string, on: boolean) =>
   rpc<void>('email_inbox_save_settings', { p_business_id: toUuid(businessId), p_inbox_replies: on });
 
-export const saveInboundDomain = (domain: string) => rpc<void>('email_inbox_set_domain', { p_domain: domain });
+/** Domains that receive mail, main first (20261231025). Platform admins only. */
+export const loadInboundDomains = () => rpc<string[]>('email_inbox_domains', {});
+
+export const saveInboundDomains = (domains: string[]) => rpc<void>('email_inbox_set_domains', { p_domains: domains });
+
+/** Mail that arrived but could not be filed, and why. */
+export interface UnfiledRow {
+  id: string;
+  from: string;
+  to: string[];
+  subject: string;
+  reason: string;
+  receivedAt: string;
+}
+
+export async function loadUnfiled(): Promise<UnfiledRow[]> {
+  const rows = await rpc<Array<{ id: string; from_address: string; to_addresses: string[]; subject: string; reason: string; received_at: string }>>('email_inbox_unfiled_list', {});
+  return rows.map((r) => ({ id: r.id, from: r.from_address, to: r.to_addresses, subject: r.subject, reason: r.reason, receivedAt: r.received_at }));
+}
 
 /** A short-lived link to an attachment (the bucket lets only this conversation's readers in). */
 export async function fileLink(path: string): Promise<string> {

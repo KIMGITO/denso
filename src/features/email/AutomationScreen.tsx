@@ -3,13 +3,13 @@
 // Retries are the same for every email: 5 tries, waiting 2, 4, 8 and 16 minutes between them.
 import { useMemo, useState } from 'react';
 import { Switch } from '../../components/shared/Switch';
-import { Checkbox } from '../../components/shared/Checkbox';
+import { RoleCheckboxes } from '../../components/shared/RoleCheckboxes';
 import { NumberInput, Field } from '../../components/shared/Input';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { toUserMessage } from '../../utils/userError';
 import { cardClass, primaryClass, ScreenHeading } from '../marketing/shared';
 import { saveEmailAutomation, type EmailKindInfo } from '../../services/emailAdmin';
-import { CATEGORY_LABELS, STAFF_ROLES } from './labels';
+import { CATEGORY_LABELS } from './labels';
 
 interface Draft {
   enabled: boolean;
@@ -32,11 +32,6 @@ function Row({ info, businessId, canEdit, onSaved }: { info: EmailKindInfo; busi
   const [saving, setSaving] = useState(false);
   const changed = JSON.stringify(d) !== JSON.stringify(draftOf(info));
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setD((x) => ({ ...x, [key]: value }));
-  const toggleRole = (role: string, on: boolean) => {
-    const now = new Set(d.roles ?? []);
-    if (on) now.add(role); else now.delete(role);
-    set('roles', [...now]);
-  };
 
   const save = async () => {
     setSaving(true);
@@ -72,12 +67,7 @@ function Row({ info, businessId, canEdit, onSaved }: { info: EmailKindInfo; busi
           </Field>
           {info.defaultRoles && (
             <Field group label="Who gets it" className="sm:col-span-2">
-              <div className="flex flex-wrap gap-x-4 gap-y-2">
-                {STAFF_ROLES.map((role) => (
-                  <Checkbox key={role} label={role} disabled={!canEdit} checked={(d.roles ?? []).includes(role)}
-                    onChange={(on) => toggleRole(role, on)} />
-                ))}
-              </div>
+              <RoleCheckboxes value={d.roles ?? []} onChange={(roles) => set('roles', roles)} exclude={['Supplier']} disabled={!canEdit} />
             </Field>
           )}
         </div>

@@ -34,11 +34,6 @@ export const EVENT_LABELS: Record<string, string> = {
   bounced: 'Bounced', complained: 'Marked as spam', requeued: 'Sent again',
 };
 
-/** Roles that can be chosen to get staff emails. */
-export const STAFF_ROLES = [
-  'Owner', 'Admin', 'Administrator', 'Manager', 'Inventory Manager', 'Inventory Staff', 'Sales Staff', 'Production Staff', 'Cashier', 'Staff', 'Viewer',
-] as const;
-
 /** Longest text each part takes (the database checks the same limits). */
 const SUBJECT_MAX = 150;
 const HEADING_MAX = 120;
