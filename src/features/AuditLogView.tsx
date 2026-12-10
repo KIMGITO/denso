@@ -2,6 +2,8 @@
 // suppliers, purchases, assets, files, staff PIN and role changes, and any change to a sale
 // after it was made (20261125001); nobody can edit it.
 // Admins clear old entries from Settings → log cleanup.
+// Undo (20261231028): an opened change to a product, customer, supplier, category and a few more can be
+// put back, and a removed one brought back, by someone who may edit it. Never sales, money or stock.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Activity, RotateCcw, Search, ChevronDown, ChevronUp, SlidersHorizontal } from 'lucide-react';
 import { FilterChips } from '../components/shared/Choice';
@@ -10,7 +12,10 @@ import { toUserMessage } from '../utils/userError';
 import { fieldClass } from '../components/shared/FormSheet';
 import { CopyRef } from '../components/shared/CopyRef';
 import { useUiStore } from '../stores/uiStore';
-import { listAudit, describeAction, describeChanges, AUDIT_TABLES, type AuditEntry } from '../services/operations';
+import { listAudit, describeAction, describeChanges, canUndo, undoAuditChange, AUDIT_TABLES, type AuditEntry } from '../services/operations';
+import { appDialog } from '../components/AppDialog';
+import { useAppStore } from '../stores/appStore';
+import { hasRolePermission, type PermissionCode } from '../utils/permissions';
 import { Loader } from '@/src/components/shared/Loader';
 
 type Period = 'today' | 'week' | 'month' | 'quarter';
@@ -55,6 +60,10 @@ export default function AuditLogView() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [showFilter, setShowFilter] = useState(false);
+  const [undoing, setUndoing] = useState<string | null>(null);
+  const { currentEmployee, showToast } = useAppStore();
+  const role = currentEmployee?.role;
+  const can = (p: PermissionCode) => (role ? hasRolePermission(role, p) : false);
 
   const load = useCallback(async () => {
     if (!businessId) return;
@@ -101,6 +110,30 @@ export default function AuditLogView() {
     }
     return [...m.values()];
   }, [shown]);
+
+  const undo = async (e: AuditEntry) => {
+    const bringBack = e.action === 'DELETE' && !!e.details.before;
+    const fields = describeChanges(e.changes);
+    const ok = await appDialog.confirm({
+      title: bringBack ? `Bring back ${e.label || 'this record'}?` : 'Undo this change?',
+      message: bringBack
+        ? 'It comes back as it was when it was removed.'
+        : `These go back to what they were before: ${fields.join(', ')}. Anything changed since on the same fields is replaced.`,
+      confirmLabel: bringBack ? 'Bring back' : 'Undo',
+      cancelLabel: 'Go back',
+    });
+    if (!ok) return;
+    setUndoing(e.id);
+    try {
+      await undoAuditChange(e.id);
+      showToast(bringBack ? 'Brought back' : 'Undone', e.label || 'Done.', undefined, 'success');
+      void load();
+    } catch (err) {
+      showToast("Couldn't undo", toUserMessage(err, 'Please try again.'), undefined, 'error');
+    } finally {
+      setUndoing(null);
+    }
+  };
 
   const toggle = (id: string) => setOpen((s) => {
     const n = new Set(s);
@@ -243,6 +276,14 @@ export default function AuditLogView() {
                             />
                           ))}
                       </button>
+                      {(isOpen || (e.action === 'DELETE' && !!e.details.before)) && canUndo(e, can) && (
+                        <div className="pl-9 pr-4 -mt-1 pb-2.5">
+                          <button type="button" disabled={undoing === e.id} onClick={() => void undo(e)}
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400 underline disabled:opacity-50 cursor-pointer">
+                            <RotateCcw size={13} /> {e.action === 'DELETE' && e.details.before ? 'Bring back' : 'Undo this change'}
+                          </button>
+                        </div>
+                      )}
                       {e.refNo && (
                         <div className="pl-9 pr-4 -mt-1.5 pb-2.5">
                           <CopyRef value={e.refNo} label="log entry" />

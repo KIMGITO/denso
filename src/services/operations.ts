@@ -5,6 +5,7 @@
 import { getSupabase } from './supabaseClient';
 import { toUuid } from '../utils/idUtils';
 import { joinName, nameParts } from '../utils/personName';
+import type { PermissionCode } from '../utils/permissions';
 
 // ---------------------------------------------------------------- Suppliers
 
@@ -454,6 +455,37 @@ export interface AuditEntry {
   refNo?: string;
 }
 
+/**
+ * Which logged changes can be undone from the Audit Log (20261231028), and the permission that edits
+ * them (any one). The database checks the same again. Sales, payments, purchases and stock: never.
+ */
+export const UNDO_PERMISSIONS: Record<string, PermissionCode[]> = {
+  products: ['products.update'],
+  product_categories: ['products.manage_categories'],
+  suppliers: ['suppliers.update', 'suppliers.manage'],
+  customers: ['customers.update', 'customers.manage'],
+  employees: ['staff.update'],
+  business_assets: ['assets.manage'],
+  delivery_zones: ['deliveries.delivery_zones', 'deliveries.manage'],
+  expense_categories: ['expenses.manage'],
+  petty_cash_categories: ['expenses.manage'],
+  recipes: ['production.update', 'production.manage'],
+};
+const UNDO_ACTIONS = new Set(['UPDATE', 'STATUS', 'DELETE', 'RESTORE']);
+
+/** Whether this entry shows Undo (or Bring back), for a role. */
+export function canUndo(e: AuditEntry, can: (p: PermissionCode) => boolean): boolean {
+  const perms = UNDO_PERMISSIONS[e.table];
+  if (!perms || !UNDO_ACTIONS.has(e.action) || !perms.some(can)) return false;
+  return Object.keys(e.changes).length > 0 || (e.action === 'DELETE' && !!e.details.before);
+}
+
+/** Puts one logged change back, or brings back a removed record. */
+export async function undoAuditChange(auditId: string): Promise<void> {
+  const { error } = await getSupabase().rpc('undo_audit_change', { p_audit_id: auditId });
+  if (error) throw error;
+}
+
 export async function listAudit(
   businessId: string,
   opts: { since?: string; table?: string; limit?: number; id?: string } = {},
@@ -506,6 +538,8 @@ export async function listSaleEdits(businessId: string, sinceDays = 120): Promis
 /** Plain words for the tables the log covers. */
 export const AUDIT_TABLES: Record<string, string> = {
   products: 'Product',
+  product_categories: 'Category',
+  customers: 'Customer',
   suppliers: 'Supplier',
   purchases: 'Purchase',
   business_assets: 'Asset',
