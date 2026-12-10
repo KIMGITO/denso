@@ -80,7 +80,7 @@ has "server work refused when closed" "$(sql "update products set price = 107 wh
 ok "other company's server work fine" "$(sql "update products set price = 51 where id = 'd9000000-0000-0000-0000-000000000000'")"
 ok "the restore tool's bypass writes" "$(sql "set isms.maintenance_bypass = on; update products set price = 108 where id = '$P1'")"
 ok "a platform admin writes when closed" "$(as admin "update products set price = 109 where id = '$P1'")"
-ok "payment inbox still takes callbacks" "$(sql "insert into daraja_callbacks (business_id, kind, dedupe_key, payload) values ('$B1', 'c2b_confirmation', 'mt-1', '{}'::jsonb)")"
+ok "payment inbox still takes callbacks" "$(sql "insert into daraja_callbacks (business_id, kind, dedupe_key, payload) values ('$B1', 'c2b_confirmation', 'mt-' || gen_random_uuid(), '{}'::jsonb)")"
 eq "status copy lists the company" "$(sql "select maintenance_status_json()->'companies'->'$T1'->>'mode'")" "closed"
 sql "select backup_company_maintenance_set('$T1', false)" >/dev/null
 eq "open after the tool" "$(as cash "select maintenance_state('$B1')->>'mode'")" "open"
