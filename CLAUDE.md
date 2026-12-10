@@ -70,6 +70,25 @@ use `NumberInput`, text boxes `Input`, on/off `Switch`, tick boxes `Checkbox`, s
 `Segmented`/`Choice` (`src/components/shared/`). A raw `<select>` found while editing a screen
 is replaced in the same change.
 
+## Secrets rule (set by the owner, 2026-12-10)
+
+Every key, password, token or login the project uses is saved in **one private folder,
+`~/denso-secrets/`** (folder `700`, files `600`); the owner has no password manager or USB.
+
+- **Where:** `live/` for the live project (`eotlehntswllsvzhtioy`), `test/` for the test project
+  (`alydvbkyxylthxmwsibe`), `shared/` for what both use (backup keys, app signing keys, Telegram,
+  account logins in `accounts.txt`). Its `README.txt` lists every file; add a line for a new file.
+- **When:** in the same change that creates, rotates or deletes a secret (new token, new password, new
+  key, new account, new service), write it there. A rotated value replaces the old one. A setup step
+  that makes a secret says which file it goes in ("write it in `test/backup-setup.txt`").
+- **How:** write values straight from the command into the file, never print them in output or the
+  reply. Copies of files the tools read (`.env`, `.env.test`, signing keys) are refreshed by
+  `save-locked-copy.sh`; a new such file is added to that script.
+- **After:** remind the owner to run `bash ~/denso-secrets/save-locked-copy.sh` and put the new
+  `~/denso-secrets-<date>.tar.age` off the computer (Google Drive or email). That locked file is the
+  only copy that survives losing this computer.
+- Never put the folder, or anything from it, inside a git repository.
+
 ## Documentation rule (set by the owner, 2026-12-07)
 
 Every change that alters what the app does, shows or requires updates the documents it affects

@@ -1,6 +1,8 @@
 # Database Backup and Restore Runbook
 
-**Status: BUILT 2026-12-06, not yet switched on. 2026-12-10: covers both live and test (section 0). 2026-12-10: maintenance windows, `restore-company` and bring-back from the Audit Log added (not in a release yet).** The code is written and the database part is tested on a test database, but nothing has run against R2, GitHub or the live Supabase yet. Do section 10 first. Until step 5 of section 10 shows a green backup, no automatic backup is running. [BACKUP_AND_RECOVERY.md](BACKUP_AND_RECOVERY.md) is the old plan and is kept only for the non-database parts (signing keys, offline copy).
+**Status: BUILT 2026-12-06, not yet switched on. 2026-12-10: covers both live and test (section 0); keys in the secrets folder. 2026-12-10: maintenance windows, `restore-company` and bring-back from the Audit Log added (not in a release yet).** The code is written and the database part is tested on a test database, but nothing has run against R2, GitHub or the live Supabase yet. Do section 10 first. Until step 5 of section 10 shows a green backup, no automatic backup is running. [BACKUP_AND_RECOVERY.md](BACKUP_AND_RECOVERY.md) is the old plan and is kept only for the non-database parts (signing keys, offline copy).
+
+**Where the keys and passwords are (2026-12-10):** one private folder on the owner's computer, `~/denso-secrets/` (`live/`, `test/`, `shared/`; its README lists every file). "The secrets folder" below means that folder. Its only copy off the computer is the locked file made by `bash ~/denso-secrets/save-locked-copy.sh` (passphrase on paper), kept on Google Drive, email or a phone. The backup tool's settings `~/.config/kaykays-backup/env` and `env.test` are links into it.
 
 Who this is for: the owner, and anyone the owner asks to run a restore in an emergency. Follow the steps in order. Do not skip a check.
 
@@ -34,8 +36,8 @@ The Worker starts both every hour at :07; each has its own lock, so one never wa
 | What | Where to get it back |
 |---|---|
 | Edge functions | The repository, at the code commit written inside each backup |
-| Function secrets, Vault secrets (`project_url`, `service_role_key`) | Password manager (names listed in ISMS-TD Ch 15) |
-| Supabase sign-in settings (SMTP, redirect URLs, providers) | `supabase/config.toml` and the password manager |
+| Function secrets, Vault secrets (`project_url`, `service_role_key`) | The secrets folder, `shared/server-secrets.env` (names listed in ISMS-TD Ch 15) |
+| Supabase sign-in settings (SMTP, redirect URLs, providers) | `supabase/config.toml` and the secrets folder |
 | App and website builds | GitHub releases, or rebuild from the tag |
 
 ## 2. How a backup runs (automatic, nothing to do)
@@ -101,7 +103,7 @@ scripts/db-backup.sh list daily      # only the daily copies
 
 Use this when records were deleted or changed by mistake, or to see what the data looked like at a time. Live keeps running.
 
-**Needs:** Docker, `age`, `zstd`, the R2 read key in `~/.config/kaykays-backup/env`, and `AGE_KEY_FILE` pointing at `owner.key` fetched from the password manager.
+**Needs:** Docker, `age`, `zstd`, the R2 read key in `~/.config/kaykays-backup/env`, and `AGE_KEY_FILE` pointing at `owner.key` fetched from the secrets folder.
 
 1. Find the backup from **before** the problem: `scripts/db-backup.sh list`
 2. Load it into a private local copy:
@@ -149,7 +151,7 @@ Use this when records were deleted or changed by mistake, or to see what the dat
 
 ## 8. Restore into a new Supabase project (old project lost or unusable)
 
-1. Create a Supabase project in the same region (eu-west-1), Postgres 17. Save its database password in the password manager.
+1. Create a Supabase project in the same region (eu-west-1), Postgres 17. Save its database password in the secrets folder.
 2. Load the backup:
    ```bash
    scripts/db-backup.sh restore-project isms-db-backup-2026-12-03-0807Z --db-url "<new session pooler URL>"
@@ -163,8 +165,8 @@ Use this when records were deleted or changed by mistake, or to see what the dat
    npx supabase link --project-ref <new ref>
    npx supabase functions deploy --use-api
    ```
-   Set the function secrets from the password manager (`npx supabase secrets set ...`).
-6. Sign-in settings: SMTP, redirect URLs and providers, from `supabase/config.toml` and the password manager.
+   Set the function secrets from the secrets folder (`npx supabase secrets set ...`).
+6. Sign-in settings: SMTP, redirect URLs and providers, from `supabase/config.toml` and the secrets folder.
 7. Turn the scheduled jobs on: `scripts/db-backup.sh cron-restore --db-url "<new URL>"`, then check `SELECT jobname FROM cron.job;`.
 8. Point the apps at the new project: update `SUPABASE_URL` and `SUPABASE_ANON_KEY` in GitHub secrets, release a new version of the apps, and redeploy the website and web app. Phones and desktops need that update before they connect.
 9. Tell users: passwords still work, but everyone must sign in again.
@@ -184,7 +186,7 @@ Use this when records were deleted or changed by mistake, or to see what the dat
 
 Do this once for **test** first, then again for **live** (the exact order is in `docs/TO_FINISH.md`, "Database backups"). The age keys, Telegram and the runner repo are shared; the bucket, R2 tokens, `backup_reader` login, Supabase S3 keys and `APP_STATUS_KEY` are made separately for each project, and their secrets go in the GitHub Environment of the same name (`test` or `live`).
 
-1. Make the two age key pairs on your own computer: `age-keygen -o owner.key` and `age-keygen -o drill.key`. Put `owner.key` in the password manager and on the USB, then delete it from the computer. Keep only the public lines (`age1...`).
+1. Make the two age key pairs on your own computer: `age-keygen -o owner.key` and `age-keygen -o drill.key`. Put `owner.key` in the secrets folder and on the USB, then delete it from the computer. Keep only the public lines (`age1...`).
 2. Cloudflare: approve creating bucket `denso-db-backups` (public access off). Make an R2 token with Object Read & Write on that bucket only for the runner, and one with Object Read only for your computer.
 3. Supabase SQL editor: run the `backup_reader` script from the build to create the read-only login. Copy its session pooler URL.
 4. GitHub, repo `denso-backup-runner` > Settings > Secrets: `SUPABASE_DB_URL`, `AGE_RECIPIENTS` (both public keys, one per line), `DRILL_KEY` (the contents of `drill.key`, for the weekly restore test), `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `APP_STATUS_KEY` (a long random key: `openssl rand -hex 32`; then in the SQL editor `SELECT public.set_backup_status_key('<the same key>');`), and for the daily files copy `SUPABASE_S3_ENDPOINT`, `SUPABASE_S3_KEY_ID`, `SUPABASE_S3_SECRET`, `SUPABASE_S3_REGION` (Supabase > Project Settings > Storage > S3 Connection).
