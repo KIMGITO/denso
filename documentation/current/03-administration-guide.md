@@ -213,8 +213,10 @@ carry an unsubscribe link, and a customer who unsubscribes is not sent further o
 
 **Email** (group *Admin*) holds:
 
-- **Mailboxes** (for example sales, support, info). Each has a role-based list of who can read it. Replies
-  go out from the mailbox's address.
+- **Mailboxes** (for example sales, support, info). Each has a role-based list of who can read it (tick the roles;
+  the choices are the roles on the Roles screen). Replies go out from the mailbox's address. The platform operator
+  lists every domain that receives mail; mail that cannot be placed is kept under **Not filed** with the reason
+  (code: `supabase/migrations/20261231025_email_inbound_domains.sql`, not on live until applied).
 - **Sending domain.** The company's own domain is verified with the mail provider through DNS records.
   The Email screen shows whether it is verified.
 - **Templates.** Change the text of automatic emails. The layout is fixed.

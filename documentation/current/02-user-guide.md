@@ -80,6 +80,17 @@ Only methods switched on in **Settings → Payment methods** appear.
 **Credit terms** on a customer: *Pays on purchase*, *Pays weekly* or *Pays monthly*. A customer with
 weekly or monthly terms gets Credit as the payment choice.
 
+**Prompting a customer's phone** (M-Pesa or Airtel Money, POS and Quick Sale; not yet in a release):
+
+- The chosen customer's number is already in the phone box, also when the customer is chosen after the
+  prompt box opened. A number the cashier typed is kept, and the number never changes while a prompt is out.
+- Once a prompt is sent, if the number belongs to a customer the screen offers **Link sale to** that
+  customer (or lists them when several share it), with **Not them** to skip. Linking only chooses the
+  sale's customer; the sale is still saved the normal way with its payment code. **Undo** puts back the
+  customer the sale had before. Linking from a prompt keeps M-Pesa or Airtel even for a weekly or monthly
+  customer. The match uses the customers already loaded on the device, so it does not slow the sale
+  (`src/components/payments/TillPromptPanel.tsx`, `promptCustomer.ts`).
+
 **Delivery on a sale** is paid in one of three ways:
 
 | Choice | Meaning |
@@ -89,6 +100,10 @@ weekly or monthly terms gets Credit as the payment choice.
 | Free | No fee is charged. |
 
 **Hold a sale.** A sale can be held (POS) and finished later. Holds do not move money until they are paid.
+On a phone, when the cart is empty and sales are on hold, a **N on hold** button opens the held list to
+resume or remove them (`src/features/POSView.tsx`; not yet in a release).
+On a phone, while the cart is empty, a floating **On hold** button (with the number held) opens the cart
+sheet, where a held sale is resumed or removed (`src/features/POSView.tsx`; not yet in a release).
 
 **Quotes** are made in POS and listed in the Sales Log. A quote can be turned into a sale or an
 invoice.
@@ -149,7 +164,11 @@ icon. Tap the status (the coloured dot with "Unsaved", "Not published" or "Live"
 details: who saved last, what must be fixed before publishing, **Throw away changes**, and the
 note you can add when you publish (`src/components/shared/EditorActionBar.tsx`). On Content, one
 Save to draft saves the banner or card style together with the slides or cards
-(`src/features/website/ui.tsx`, `SaveActions`). On a wide screen the arrows beside "Website" fold
+(`src/features/website/ui.tsx`, `SaveActions`). Brand, Design, Home, Menu, Pages and Search engine
+screens also save to the draft by themselves about 1.5 seconds after you stop typing (the bar says
+"Saving draft..." then "Saved"); Publish is still the only step that changes the live website. On a
+phone, Brand and Design show the words or the preview one at a time; a floating round button switches
+between them (`src/components/shared/PreviewSwitcher.tsx`). On a wide screen the arrows beside "Website" fold
 the left menu to icons for more room; the choice is remembered on that device
 (`src/features/website/WebsiteView.tsx`). This is in the code after release 1.15.0.
 
@@ -411,10 +430,14 @@ Your company's mailboxes and emails:
   earlier messages quoted under a reply folded behind a **...** button. Pictures from the internet load only
   when you tap Show pictures. The buttons on a conversation sit on one row in their own colours: green
   Done, blue Back to inbox, amber Unread, red Spam (`src/features/email/ThreadView.tsx`; not in a release yet).
+- **Mailboxes**: each address and which roles read it (tick the roles). On the platform side it also holds the
+  domains that receive mail and a **Not filed** list of mail that arrived but could not be placed.
 - **Templates**: the text of automatic emails (receipts, invoices, reminders). You can change the text;
-  the layout and the sender details are fixed.
+  the layout and the sender details are fixed. What you type saves to a draft by itself (a chip shows
+  *Saved to draft*) and new emails use it only when you press **Use these words**. On a phone a floating
+  round button switches between the words and the preview; tap it again to come back (drag it out of the way).
 - **Automatic emails**: which emails go out on their own, and when.
-- **Logs**: whether each email was sent, delivered, bounced or marked as spam.
+- **Logs**: whether each email was sent, delivered, bounced or marked as spam. **Refresh** reloads the list.
 
 ### 9.3 Audit Log
 
