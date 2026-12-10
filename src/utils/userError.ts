@@ -2,6 +2,8 @@
 // The one place that decides what an error looks like to a user.
 // Raw database, network and runtime text must go through toUserMessage before reaching the UI.
 
+import { refusalText } from "./maintenance";
+
 export const GENERIC_ERROR_MESSAGE = "Something went wrong. Please try again.";
 
 /** An error whose message was written for users and is safe to display as-is. */
@@ -52,6 +54,10 @@ export function toUserMessage(err: unknown, fallback: string = GENERIC_ERROR_MES
   const message = typeof err === "string" ? err : typeof (err as any)?.message === "string" ? (err as any).message : "";
   const code = typeof (err as any)?.code === "string" ? (err as any).code : "";
   const hint = typeof (err as any)?.hint === "string" ? (err as any).hint : "";
+
+  // A save refused during a maintenance window (20261231026): say until when, never the raw text.
+  const maintenance = refusalText(message);
+  if (maintenance) return maintenance;
 
   // Plan limits and read-only mode: the database wrote these for the business owner.
   if (/^plan_/.test(hint) && message.trim()) return message;

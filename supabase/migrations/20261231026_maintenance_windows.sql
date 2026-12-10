@@ -258,6 +258,14 @@ AS $$
                                   'mode', CASE WHEN a.kind = 'restore' THEN 'closed' ELSE 'read_only' END,
                                   'until', a.expected_end_at, 'reason', a.reason))
                                FROM active a WHERE a.scope = 'company'), '{}'::jsonb),
+        'upcoming', COALESCE((SELECT jsonb_agg(jsonb_build_object('scope', u.scope, 'tenant_id', u.tenant_id,
+                                  'starts_at', u.starts_at, 'ends_at', u.starts_at + make_interval(mins => u.minutes),
+                                  'reason', u.reason, 'mode', CASE WHEN u.kind = 'restore' THEN 'closed' ELSE 'read_only' END)
+                                  ORDER BY u.starts_at)
+                              FROM public.maintenance_windows u
+                              WHERE u.started_at IS NULL AND u.cancelled_at IS NULL AND u.starts_at < now() + interval '7 days'), '[]'::jsonb),
+        'ended', COALESCE((SELECT jsonb_agg(jsonb_build_object('scope', e.scope, 'tenant_id', e.tenant_id, 'ended_at', e.ended_at))
+                           FROM public.maintenance_windows e WHERE e.ended_at > now() - interval '1 hour'), '[]'::jsonb),
         'incident', (SELECT CASE WHEN s.incident IS NULL THEN NULL
                             ELSE jsonb_build_object('message', s.incident, 'since', s.incident_since) END FROM s));
 $$;

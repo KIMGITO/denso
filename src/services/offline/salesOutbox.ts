@@ -15,6 +15,8 @@
 import { networkService } from "../networkService";
 import type { Transaction } from "../../types";
 import { SupabaseService } from "../supabaseService";
+import { parseMaintenanceError } from "../../utils/maintenance";
+import { useMaintenanceStore } from "../../stores/maintenanceStore";
 
 const STORAGE_KEY = "kaykays.offline.sales.v1";
 
@@ -143,6 +145,11 @@ export const salesOutbox = {
     if (flushing) return flushing;
     flushing = (async () => {
       const result: FlushResult = { synced: [], failed: 0, remaining: 0 };
+      // During a maintenance window nothing can be saved: the sales wait, untouched, until it ends.
+      if (useMaintenanceStore.getState().blocked()) {
+        result.remaining = read().length;
+        return result;
+      }
       for (const entry of read()) {
         try {
           const saved = await SupabaseService.syncOfflineSale(entry.tx);
@@ -158,7 +165,8 @@ export const salesOutbox = {
                 : q,
             ),
           );
-          if (isNetworkError(err)) break;
+          // Network down, or a maintenance window started: the rest would fail the same way. Not refused.
+          if (isNetworkError(err) || parseMaintenanceError(err?.message)) break;
           // Refused by the server: say so on this phone and to the business.
           const message = String(err?.message || err).slice(0, 200);
           write(read().map((q) => (q.tx.referenceId === entry.tx.referenceId ? { ...q, state: 'needs_attention' as const } : q)));

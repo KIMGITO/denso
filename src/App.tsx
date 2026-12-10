@@ -30,6 +30,7 @@ import PlanBanner from './components/PlanBanner';
 import CompanyCheckoutGate from './components/checkout/CompanyCheckoutGate';
 import { usePlan } from './stores/planStore';
 import SupportBanner from './components/support/SupportBanner';
+import MaintenanceBanner from './components/maintenance/MaintenanceBanner';
 import { tourStepsFor } from './app/tour';
 import { AppToast } from './app/AppToast';
 import { DbConnectScreen } from './app/DbConnectScreen';
@@ -424,6 +425,7 @@ export default function App() {
                 <ClockBar />
                 <PlanBanner />
                 <SupportBanner />
+                <MaintenanceBanner />
 
                 <ScreenRouter
                   refreshKey={refreshKey}

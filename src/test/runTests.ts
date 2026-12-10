@@ -98,6 +98,7 @@ import { runCustomerDetailTests } from "./customerDetailTests";
 import { runPlatformPagesTests } from "./platformPagesTests";
 import { runAddonPricingTests } from "./addonPricingTests";
 import { runCompanyCartTests } from "./companyCartTests";
+import { runMaintenanceTests } from "./maintenanceTests";
 
 function runTest(name: string, fn: () => void) {
   try {
@@ -1941,6 +1942,18 @@ runTest("Regular orders: week words, a day's customers, stock outlook", () => {
 
 
 runCompanyCartTests(runTest);
+runMaintenanceTests(runTest, (name, fn) => {
+  void (async () => {
+    try {
+      await fn();
+      console.log(`✅ TEST PASSED: ${name}`);
+    } catch (e) {
+      console.error(`❌ TEST FAILED: ${name}`);
+      console.error(e);
+      process.exit(1);
+    }
+  })();
+});
 
 (async () => {
   const name = "Website Worker: each address gets its own shop, unknown addresses name nobody";

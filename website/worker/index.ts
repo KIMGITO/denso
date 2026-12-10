@@ -31,6 +31,15 @@ interface Env {
   SINGLE_SHOP_HOSTS?: string;
   /** "1" on the test website (wrangler.test.jsonc): search engines are told to list nothing. */
   NOINDEX?: string;
+  /** KV namespace holding the maintenance status copy (docs/TO_FINISH.md: created by the owner). */
+  STATUS?: KvStore;
+  /** Secret the database sends with each status copy (Vault status_push_key). */
+  STATUS_PUSH_KEY?: string;
+}
+
+interface KvStore {
+  get(key: string): Promise<string | null>;
+  put(key: string, value: string): Promise<void>;
 }
 
 interface Ctx {
@@ -175,6 +184,10 @@ async function serve(request: Request, env: Env, ctx: Ctx): Promise<Response> {
     const url = new URL(request.url);
     const host = cleanHost(url.host);
 
+    // The maintenance status copy, on every address, so the app and shops can show a notice even
+    // when the database can't be reached (20261231026).
+    if (url.pathname === '/status.json') return statusResponse(request, env);
+
     if (isSingleShopHost(host, env.SINGLE_SHOP_HOSTS)) {
       return env.ASSETS.fetch(request);
     }
@@ -292,4 +305,43 @@ async function serve(request: Request, env: Env, ctx: Ctx): Promise<Response> {
         },
       }),
     );
+}
+
+const STATUS_DEFAULT = '{"platform":{"mode":"open"},"companies":{},"incident":null}';
+const STATUS_HEADERS = {
+  'Content-Type': 'application/json; charset=utf-8',
+  'Cache-Control': 'public, max-age=30',
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'content-type, x-status-key',
+  'X-Robots-Tag': 'noindex',
+};
+
+/** GET: the last copy the database sent (or "open"). POST: the database sends a new copy. */
+export async function statusResponse(request: Request, env: Pick<Env, 'STATUS' | 'STATUS_PUSH_KEY'>): Promise<Response> {
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: STATUS_HEADERS });
+  if (request.method === 'POST') {
+    const key = request.headers.get('x-status-key') ?? '';
+    if (!env.STATUS_PUSH_KEY || key.length < 32 || key !== env.STATUS_PUSH_KEY) {
+      return new Response('{"error":"not allowed"}', { status: 403, headers: STATUS_HEADERS });
+    }
+    if (!env.STATUS) return new Response('{"error":"status store not set up"}', { status: 503, headers: STATUS_HEADERS });
+    const body = await request.text();
+    if (body.length > 64_000) return new Response('{"error":"too large"}', { status: 413, headers: STATUS_HEADERS });
+    try {
+      const parsed = JSON.parse(body) as { platform?: unknown };
+      if (!parsed || typeof parsed !== 'object' || !parsed.platform) throw new Error('shape');
+    } catch {
+      return new Response('{"error":"bad status"}', { status: 400, headers: STATUS_HEADERS });
+    }
+    await env.STATUS.put('status', JSON.stringify({ ...JSON.parse(body), sent_at: new Date().toISOString() }));
+    return new Response('{"ok":true}', { headers: STATUS_HEADERS });
+  }
+  if (request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, { status: 405, headers: STATUS_HEADERS });
+  let value: string | null = null;
+  try {
+    value = env.STATUS ? await env.STATUS.get('status') : null;
+  } catch {
+    value = null;
+  }
+  return new Response(request.method === 'HEAD' ? null : (value ?? STATUS_DEFAULT), { headers: STATUS_HEADERS });
 }
