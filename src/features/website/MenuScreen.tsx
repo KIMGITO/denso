@@ -93,7 +93,7 @@ export default function MenuScreen() {
           ? 'The links across the top of your website, as suggested for your industry. Offers shows only while a product has an offer price.'
           : `Your own menu, up to ${MENU_LIMITS.links} links. On phones the same links show as buttons on the home page.`}
       </ScreenHeading>
-      {part.dirty && <SaveActions onUndo={part.reset} disabled={busy !== null || problem} />}
+      {part.dirty && <SaveActions auto onUndo={part.reset} disabled={busy !== null || problem} />}
 
       <ol className="space-y-2">
         {links.map((link, index) => (

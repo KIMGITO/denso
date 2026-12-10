@@ -121,6 +121,16 @@ export const loadEmailKinds = async (businessId: string | null) =>
 export const saveEmailTemplate = (businessId: string | null, kind: string, texts: EmailTexts) =>
   rpc<void>('email_admin_save_template', { p_business_id: scope(businessId), p_kind: kind, p_fields: texts });
 
+/** A draft of the words, saved as they are typed; nothing that is sent changes (20261231025). */
+export const saveEmailTemplateDraft = (businessId: string | null, kind: string, texts: EmailTexts) =>
+  rpc<void>('email_admin_save_template_draft', { p_business_id: scope(businessId), p_kind: kind, p_fields: texts });
+
+export const loadEmailTemplateDraft = (businessId: string | null, kind: string) =>
+  rpc<{ fields: Partial<EmailTexts>; updatedAt: string } | null>('email_admin_get_template_draft', { p_business_id: scope(businessId), p_kind: kind });
+
+export const discardEmailTemplateDraft = (businessId: string | null, kind: string) =>
+  rpc<void>('email_admin_discard_template_draft', { p_business_id: scope(businessId), p_kind: kind });
+
 export const resetEmailTemplate = (businessId: string | null, kind: string) =>
   rpc<void>('email_admin_reset_template', { p_business_id: scope(businessId), p_kind: kind });
 

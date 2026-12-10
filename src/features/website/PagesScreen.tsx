@@ -51,7 +51,7 @@ export default function PagesScreen() {
       >
         Every page starts with standard text that stays up to date by itself. Write your own where you want to.
       </ScreenHeading>
-      {part.dirty && <SaveActions onUndo={part.reset} disabled={busy !== null} />}
+      {part.dirty && <SaveActions auto onUndo={part.reset} disabled={busy !== null} />}
 
       <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
         <nav className={`${cardClass} p-2`} aria-label="Website pages">

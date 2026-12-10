@@ -2,7 +2,7 @@
 // message, and the live brand preview (the website's own design tokens on a small page).
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Save, Undo2 } from 'lucide-react';
+import { Check, Save, Undo2 } from 'lucide-react';
 import { buildTokens } from '../../../website/src/engine/tokens';
 import { fontStack } from '../../../website/src/engine/brand';
 import { menuLinks } from '../../../website/src/engine/navigation';
@@ -51,21 +51,42 @@ export const SaveActionsSlot = createContext<HTMLElement | null>(null);
  * that form even when the buttons are shown up in the pinned bar. A screen with no form passes
  * onSave instead; one with nothing to undo leaves onUndo out.
  */
-export function SaveActions({ onUndo, onSave, disabled, saving, label = 'Save to draft' }: {
+export function SaveActions({ onUndo, onSave, disabled, saving, label = 'Save to draft', auto = false }: {
   onUndo?: () => void;
   onSave?: () => void;
   disabled?: boolean;
   saving?: boolean;
   label?: string;
+  /** A screen whose Save button only shows while it holds edits: they save to the draft by themselves a moment after typing stops. */
+  auto?: boolean;
 }) {
   const slot = useContext(SaveActionsSlot);
   const anchor = useRef<HTMLSpanElement>(null);
   // The bar sits outside the form, so a submit button there can't submit it by itself.
   const submit = () => (onSave ? onSave() : anchor.current?.closest('form')?.requestSubmit());
   const inBar = slot !== null;
+  const busy = useWebsiteDraft((s) => s.busy);
+  const savedAt = useWebsiteDraft((s) => s.draft?.savedAt);
   const words = saving ? 'Saving…' : label;
+  // Runs after every render of the screen, so each edit starts the wait again; the screen's own
+  // submit (its checks and clean-up) does the saving, and says so quietly in the chip below.
+  useEffect(() => {
+    if (!auto || onSave || disabled || saving || busy) return undefined;
+    const t = setTimeout(() => {
+      quietNext = true;
+      submit();
+      setTimeout(() => { quietNext = false; }, 0);
+    }, AUTO_SAVE_MS);
+    return () => clearTimeout(t);
+  });
+  const chip = auto && (
+    <span role="status" className={`inline-flex items-center gap-1 whitespace-nowrap px-1 text-xs ${inBar ? 'max-sm:hidden' : ''} text-app-text-muted`}>
+      {saving || busy ? 'Saving draft…' : disabled ? 'Fix the problem to save' : savedAt && !anchor.current ? <><Check size={12} /> Saved</> : 'Saves on its own…'}
+    </span>
+  );
   const buttons = (
     <>
+      {chip}
       {onUndo && (
         <button type="button" className={inBar ? barButtonClass('secondary') : secondaryClass} onClick={onUndo} title="Undo changes" aria-label="Undo changes">
           <Undo2 size={15} /> <span className={inBar ? 'max-lg:sr-only' : 'max-sm:hidden'}>Undo changes</span>
@@ -88,12 +109,20 @@ export function SaveActions({ onUndo, onSave, disabled, saving, label = 'Save to
   );
 }
 
+/** How long typing must stop before a screen saves to the draft by itself. */
+const AUTO_SAVE_MS = 1500;
+/** Set just before an automatic save so it doesn't pop a message on every pause. */
+let quietNext = false;
+const takeQuiet = () => { const q = quietNext; quietNext = false; return q; };
+
 /** Saves parts into the draft and says so. Resolves true when saved. */
 export function useSaveToDraft() {
   const savePart = useWebsiteDraft((s) => s.savePart);
   const showToast = useNotificationStore((s) => s.showToast);
   return async <K extends WebsitePart>(parts: Pick<WebsiteDocument, K>, what: string): Promise<boolean> => {
+    const quiet = takeQuiet();
     const result = await savePart(parts);
+    if (result.ok && quiet) return true;
     if (result.ok) showToast('Website', `${what} saved to the draft. Publish to show it on the website.`, undefined, 'success');
     else showToast('Website', result.message ?? 'Could not save.', undefined, 'error');
     return result.ok;
@@ -107,15 +136,25 @@ export function useSaveToDraft() {
 export function useLocalPart<K extends WebsitePart>(part: K) {
   const saved = useWebsiteDraft((s) => s.draft!.document[part]);
   const setDirty = useWebsiteDraft((s) => s.setDirty);
-  const [value, setValue] = useState<WebsiteDocument[K]>(saved);
-  useEffect(() => setValue(saved), [saved]);
+  const [value, setValueRaw] = useState<WebsiteDocument[K]>(saved);
+  // Typing that happens while a save is on its way must survive the draft coming back.
+  const edits = useRef(0);
+  const editsAtSave = useRef(0);
+  const busy = useWebsiteDraft((s) => s.busy);
+  useEffect(() => { if (busy) editsAtSave.current = edits.current; }, [busy]);
+  const setValue = (v: React.SetStateAction<WebsiteDocument[K]>) => { edits.current += 1; setValueRaw(v); };
+  useEffect(() => {
+    if (edits.current !== editsAtSave.current) return;
+    setValueRaw(saved);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saved]);
   const dirty = JSON.stringify(value) !== JSON.stringify(saved);
   useEffect(() => {
     setDirty(part, dirty);
     return () => setDirty(part, false);
   }, [part, dirty, setDirty]);
   useUnsavedWarning(dirty);
-  return { value, setValue, dirty, saved, reset: () => setValue(saved) };
+  return { value, setValue, dirty, saved, reset: () => setValueRaw(saved) };
 }
 
 /** Warns before leaving the app with unsaved edits on a screen. */

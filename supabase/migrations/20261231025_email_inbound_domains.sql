@@ -135,3 +135,80 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
 $$;
 REVOKE ALL ON FUNCTION public.email_inbox_unfiled_list() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.email_inbox_unfiled_list() TO authenticated, service_role;
+
+-- ── Drafts of email words (2026-12-10) ───────────────────────────────────────────────────
+-- The email editor saves what is typed here as it goes. It changes nothing that is sent: only
+-- email_admin_save_template ("Use these words") does, and it clears the draft.
+CREATE TABLE IF NOT EXISTS public.email_template_drafts (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    business_id uuid REFERENCES public.businesses(id) ON DELETE CASCADE,
+    kind text NOT NULL REFERENCES public.email_kinds(kind) ON DELETE CASCADE,
+    fields jsonb NOT NULL DEFAULT '{}',
+    updated_by uuid,
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS email_template_drafts_one_idx
+    ON public.email_template_drafts ((COALESCE(business_id, '00000000-0000-0000-0000-000000000000'::uuid)), kind);
+ALTER TABLE public.email_template_drafts ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.email_template_drafts FROM PUBLIC, anon, authenticated;
+GRANT ALL ON TABLE public.email_template_drafts TO service_role;
+
+CREATE OR REPLACE FUNCTION public.email_admin_save_template_draft(p_business_id uuid, p_kind text, p_fields jsonb) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+    k public.email_kinds;
+BEGIN
+    PERFORM public.fn_email_admin_check(p_business_id, true);
+    SELECT * INTO k FROM public.email_kinds WHERE kind = p_kind;
+    IF NOT FOUND OR k.identity <> (CASE WHEN p_business_id IS NULL THEN 'platform' ELSE 'business' END) THEN
+        RAISE EXCEPTION 'This email can''t be changed here.';
+    END IF;
+    IF pg_column_size(p_fields) > 20000 THEN
+        RAISE EXCEPTION 'That draft is too long.';
+    END IF;
+    INSERT INTO public.email_template_drafts (business_id, kind, fields, updated_by)
+    VALUES (p_business_id, p_kind, p_fields, public.fn_my_user_id())
+    ON CONFLICT ((COALESCE(business_id, '00000000-0000-0000-0000-000000000000'::uuid)), kind)
+    DO UPDATE SET fields = EXCLUDED.fields, updated_by = EXCLUDED.updated_by, updated_at = now();
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.email_admin_get_template_draft(p_business_id uuid, p_kind text) RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+    PERFORM public.fn_email_admin_check(p_business_id, false);
+    RETURN (SELECT jsonb_build_object('fields', d.fields, 'updatedAt', d.updated_at)
+            FROM public.email_template_drafts d WHERE d.business_id IS NOT DISTINCT FROM p_business_id AND d.kind = p_kind);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.email_admin_discard_template_draft(p_business_id uuid, p_kind text) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+    PERFORM public.fn_email_admin_check(p_business_id, true);
+    DELETE FROM public.email_template_drafts WHERE business_id IS NOT DISTINCT FROM p_business_id AND kind = p_kind;
+END;
+$$;
+
+-- Using the words clears the draft; restoring the defaults does too.
+CREATE OR REPLACE FUNCTION public.fn_email_template_draft_clear() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+    DELETE FROM public.email_template_drafts WHERE business_id IS NOT DISTINCT FROM COALESCE(NEW.business_id, OLD.business_id)
+        AND kind = COALESCE(NEW.kind, OLD.kind);
+    RETURN COALESCE(NEW, OLD);
+END;
+$$;
+DROP TRIGGER IF EXISTS email_template_overrides_clear_draft ON public.email_template_overrides;
+CREATE TRIGGER email_template_overrides_clear_draft AFTER INSERT OR UPDATE OR DELETE ON public.email_template_overrides
+    FOR EACH ROW EXECUTE FUNCTION public.fn_email_template_draft_clear();
+
+DO $$
+DECLARE f text;
+BEGIN
+    FOREACH f IN ARRAY ARRAY['email_admin_save_template_draft(uuid, text, jsonb)', 'email_admin_get_template_draft(uuid, text)',
+                             'email_admin_discard_template_draft(uuid, text)'] LOOP
+        EXECUTE format('REVOKE ALL ON FUNCTION public.%s FROM PUBLIC, anon', f);
+        EXECUTE format('GRANT EXECUTE ON FUNCTION public.%s TO authenticated, service_role', f);
+    END LOOP;
+END $$;

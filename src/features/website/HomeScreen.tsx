@@ -73,7 +73,7 @@ export default function HomeScreen() {
           ? 'Your home page follows the layout suggested for your industry and design. Change anything below to make it your own.'
           : 'Your own layout. Sections with nothing to show (no reviews or guides yet) stay hidden on the website by themselves.'}
       </ScreenHeading>
-      {part.dirty && <SaveActions onUndo={part.reset} disabled={busy !== null} />}
+      {part.dirty && <SaveActions auto onUndo={part.reset} disabled={busy !== null} />}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start">
         <ol className="space-y-2">

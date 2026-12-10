@@ -1,7 +1,7 @@
 // One campaign: its details, schedule (in the shop's time zone), button, the creatives it shows,
 // a preview, its figures and its history. The actions shown depend on the status the database
 // reports; the database refuses anything that doesn't fit (e.g. publishing with no creative).
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
   Archive, ArrowLeft, Copy, ExternalLink, Eye, Pause, Pencil, Play, Plus, RotateCcw, Save, Send, Square, Trash2, Undo2, X,
@@ -25,6 +25,9 @@ import {
   BarPanelRow, EditorActionBar, panelButtonClass, panelDangerClass, panelPrimaryClass, type BarState, type EditorAction,
 } from '../../components/shared/EditorActionBar';
 import AdPreview from './AdPreview';
+import { PreviewSwitcher } from '../../components/shared/PreviewSwitcher';
+import { useAutoDraft } from '../../components/shared/useAutoDraft';
+import { DraftStatus } from '../../components/shared/DraftStatus';
 import CreativeForm from './CreativeForm';
 import CampaignEmailCard from './CampaignEmailCard';
 import { MediaThumb } from './MediaPicker';
@@ -112,11 +115,34 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
   const reloadAll = () => { setDirty(false); loaded.reload(); report.reload(); mediaLoad.reload(); };
   const undo = () => { setDraft(campaign ? fromCampaign(campaign, tz) : blankDraft(newType, tz)); setDirty(false); };
 
+  // A campaign still in draft saves itself as it is edited (it is not on the website yet); one that
+  // is live or scheduled changes only when "Save changes" is pressed, so nothing goes live by accident.
+  const revision = useRef<number | undefined>(undefined);
+  useEffect(() => { revision.current = campaign?.revision; }, [campaign?.revision]);
+  const autoSave = !isNew && !!campaign && campaign.status === 'draft' && canManage && !readOnly && !!draft;
+  const auto = useAutoDraft<CampaignDraft | null>({
+    value: draft,
+    enabled: autoSave,
+    save: async (d) => {
+      if (!d || !campaign || !d.name.trim()) return;
+      const clean: CampaignDraft = { ...d, landing_slug: d.landing_slug ? slugify(d.landing_slug) : '' };
+      await saveCampaign(businessId, clean, revision.current);
+      revision.current = (await getCampaign(campaign.id))?.campaign.revision ?? revision.current;
+    },
+  });
+  useEffect(() => { if (autoSave && auto.status === 'saved' && !auto.dirty) setDirty(false); }, [autoSave, auto.status, auto.dirty]);
+
   const save = async () => {
     if (!draft) return;
     if (!draft.name.trim()) { showToast('Campaign', 'Give the campaign a name.', undefined, 'error'); return; }
     setBusy('save');
     try {
+      if (autoSave) {
+        await auto.flush();
+        setDirty(false);
+        showToast('Campaign', 'Draft saved. It is not on your website until you publish.', undefined, 'success');
+        return;
+      }
       const clean: CampaignDraft = { ...draft, landing_slug: draft.landing_slug ? slugify(draft.landing_slug) : '' };
       const id = await saveCampaign(businessId, clean, campaign?.revision);
       setDirty(false);
@@ -282,7 +308,13 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
         </div>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+      {autoSave && <DraftStatus state={auto} />}
+
+      <PreviewSwitcher
+        id={`campaign-${campaignId}`}
+        breakpoint={1280}
+        sideClassName="xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]"
+        editor={(
         <div className="space-y-5">
           {/* ── Details ── */}
           <fieldset disabled={readOnly} className={`${cardClass} space-y-3`}>
@@ -412,7 +444,8 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
             </section>
           )}
         </div>
-
+        )}
+        preview={(
         <div className="space-y-5">
           {campaign && (
             <section className={cardClass} aria-label="Preview">
@@ -463,7 +496,8 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
             </section>
           )}
         </div>
-      </div>
+        )}
+      />
 
       {creative && campaign && (
         <CreativeForm

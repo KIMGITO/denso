@@ -15,6 +15,7 @@ import { useBusinessStore } from '../../stores/businessStore';
 import { BrandPreview, cardClass, labelClass, ScreenHeading, useLocalPart, useSaveToDraft, SaveActions } from './ui';
 import type { WebsiteDocument } from '../../services/websiteDraft';
 import { useWebsiteDraft } from './useWebsiteDraft';
+import { PreviewSwitcher } from '../../components/shared/PreviewSwitcher';
 
 const AUTO = 'auto';
 
@@ -160,9 +161,13 @@ export default function DesignScreen() {
       >
         Pick a design and the whole website follows it: fonts, buttons, header, footer and home page. Then change single details if you want. Colour sets are on the Brand screen.
       </ScreenHeading>
-      {(part.dirty || pending) && <SaveActions onUndo={() => { part.reset(); setPending(null); }} disabled={busy !== null} />}
+      {(part.dirty || pending) && <SaveActions auto onUndo={() => { part.reset(); setPending(null); }} disabled={busy !== null} />}
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start">
+      <PreviewSwitcher
+        id="website-design"
+        breakpoint={1280}
+        sideClassName="xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start"
+        editor={(
         <div className="space-y-4">
           <section className={`${cardClass} space-y-3`}>
             <h3 className="font-bold text-app-text">Design approach</h3>
@@ -235,12 +240,14 @@ export default function DesignScreen() {
               options={[{ id: 'square', label: 'Square' }, { id: 'portrait', label: 'Tall' }, { id: 'landscape', label: 'Wide' }]} />
           </section>
         </div>
-
+        )}
+        preview={(
         <aside className="space-y-2 xl:sticky xl:top-4">
           <h3 className="text-sm font-bold text-app-text">Preview</h3>
           <BrandPreview doc={preview} name={name} />
         </aside>
-      </div>
+        )}
+      />
     </form>
   );
 }

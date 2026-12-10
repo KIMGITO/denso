@@ -143,7 +143,7 @@ export default function SeoScreen() {
         >
           How your website appears on Google and when its link is shared. Every page gets a title and description from its name; change any of them here.
         </ScreenHeading>
-        {part.dirty && <SaveActions onUndo={part.reset} disabled={busy !== null || !codesOk} />}
+        {part.dirty && <SaveActions auto onUndo={part.reset} disabled={busy !== null || !codesOk} />}
 
         <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
           <section className={`${cardClass} space-y-3`}>

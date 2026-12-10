@@ -1,7 +1,8 @@
 // Editing one email's words, with a live preview on desktop and phone and as plain text.
 // Only the words change: amounts, items, codes and dates are filled from the record when it is
 // sent, and the preview fills them with example values. {{variables}} are checked as you type;
-// an unknown one can't be saved. "Send me a test" goes to your own email only.
+// an unknown one can't be saved. What is typed saves to a draft by itself (nothing sent changes);
+// "Use these words" is what makes new emails use it. On phones a floating button flips to the preview. "Send me a test" goes to your own email only.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Monitor, RotateCcw, Send, Smartphone, Type } from 'lucide-react';
 import { Segmented } from '../../components/shared/Choice';
@@ -9,10 +10,14 @@ import { Field } from '../../components/shared/Input';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { toUserMessage } from '../../utils/userError';
 import { inputClass, primaryClass, secondaryClass, ErrorBox } from '../marketing/shared';
-import { previewEmail, resetEmailTemplate, saveEmailTemplate, type EmailKindInfo, type EmailPreview, type EmailTexts } from '../../services/emailAdmin';
+import { discardEmailTemplateDraft, loadEmailTemplateDraft, previewEmail, resetEmailTemplate, saveEmailTemplate, saveEmailTemplateDraft, type EmailKindInfo, type EmailPreview, type EmailTexts } from '../../services/emailAdmin';
 import { TEXT_FIELDS, type TextKey } from './labels';
 import { OnBadge } from './TemplatesScreen';
 import { Loader } from '@/src/components/shared/Loader';
+import { PreviewSwitcher } from '../../components/shared/PreviewSwitcher';
+import { useAutoDraft } from '../../components/shared/useAutoDraft';
+import { DraftStatus } from '../../components/shared/DraftStatus';
+import { when } from './labels';
 
 type View = 'desktop' | 'phone' | 'text';
 type Texts = Record<TextKey, string>;
@@ -48,6 +53,7 @@ export default function TemplateEditor({ businessId, info, canEdit, onClose, onS
   const [loadError, setLoadError] = useState<string | null>(null);
   const [view, setView] = useState<View>('desktop');
   const [busy, setBusy] = useState<'save' | 'reset' | 'test' | null>(null);
+  const [draftAt, setDraftAt] = useState<string | null>(null);
   const focused = useRef<{ key: TextKey; el: HTMLInputElement | HTMLTextAreaElement } | null>(null);
 
   /** The business's saved words over the defaults: what "no changes" means. */
@@ -62,8 +68,13 @@ export default function TemplateEditor({ businessId, info, canEdit, onClose, onS
         const p = await previewEmail(businessId, info.kind, info.override ?? {});
         if (!live) return;
         const d = { ...EMPTY, ...(p.defaults ?? {}) } as Texts;
+        // A draft left earlier comes back over the live words.
+        const draft = canEdit ? await loadEmailTemplateDraft(businessId, info.kind).catch(() => null) : null;
+        if (!live) return;
+        const over = Object.fromEntries(Object.entries(draft?.fields ?? {}).filter(([, v]) => v));
+        setDraftAt(draft ? draft.updatedAt : null);
         setDefaults(d);
-        setTexts(savedOver(d));
+        setTexts(draft ? ({ ...d, ...over } as Texts) : savedOver(d));
         setPreview(p);
       } catch (e) {
         if (live) setLoadError(toUserMessage(e, 'The preview could not be loaded.'));
@@ -75,6 +86,26 @@ export default function TemplateEditor({ businessId, info, canEdit, onClose, onS
 
   const unknown = useMemo(() => unknownIn(texts, info.variables), [texts, info.variables]);
   const dirty = !!defaults && JSON.stringify(texts) !== JSON.stringify(savedOver(defaults));
+
+  const draft = useAutoDraft<Texts>({
+    value: texts,
+    enabled: !!defaults && canEdit,
+    save: (t) => saveEmailTemplateDraft(businessId, info.kind, changedFrom(t, defaults!)),
+  });
+
+  const close = async () => { await draft.flush(); onClose(); };
+
+  const discardDraft = async () => {
+    if (!defaults) return;
+    try {
+      await discardEmailTemplateDraft(businessId, info.kind);
+      setTexts(savedOver(defaults));
+      setDraftAt(null);
+      showToast('Email', 'Draft discarded. The words are back to what new emails use now.', undefined, 'success');
+    } catch (e) {
+      showToast('Email', toUserMessage(e, 'Could not discard the draft.'), undefined, 'error');
+    }
+  };
 
   // The preview follows the words, a moment after typing stops.
   useEffect(() => {
@@ -111,10 +142,13 @@ export default function TemplateEditor({ businessId, info, canEdit, onClose, onS
     try {
       if (what === 'save') {
         await saveEmailTemplate(businessId, info.kind, changedFrom(texts, defaults));
-        showToast('Email', `"${info.label}" saved. New emails use it now.`, undefined, 'success');
+        setDraftAt(null);
+        showToast('Email', `"${info.label}" is live. New emails use these words now.`, undefined, 'success');
         onSaved();
       } else if (what === 'reset') {
         await resetEmailTemplate(businessId, info.kind);
+        await discardEmailTemplateDraft(businessId, info.kind);
+        setDraftAt(null);
         setTexts(defaults);
         showToast('Email', `"${info.label}" is back to the default words.`, undefined, 'success');
         onSaved();
@@ -135,13 +169,24 @@ export default function TemplateEditor({ businessId, info, canEdit, onClose, onS
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={onClose} className={`${secondaryClass} !px-3`} aria-label="Back to templates"><ArrowLeft size={16} /></button>
+        <button type="button" onClick={close} className={`${secondaryClass} !px-3`} aria-label="Back to templates"><ArrowLeft size={16} /></button>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-display text-lg font-bold text-app-text">{info.label}</h2>
             <OnBadge info={info} />
           </div>
           <p className="text-sm text-app-text-muted">{info.trigger} To: {info.recipient}.{info.attachment === 'pdf' ? ' The PDF is attached.' : ''}</p>
+          {canEdit && defaults && (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <DraftStatus state={draft} />
+              {draftAt && draft.status === 'idle' && (
+                <>
+                  <span className="text-xs text-app-text-muted">Continuing your draft from {when(draftAt)}. New emails still use the earlier words.</span>
+                  <button type="button" className="text-xs font-medium text-brand-600 underline" onClick={discardDraft}>Discard draft</button>
+                </>
+              )}
+            </div>
+          )}
         </div>
         {canEdit && (
           <div className="flex flex-wrap gap-2">
@@ -154,13 +199,15 @@ export default function TemplateEditor({ businessId, info, canEdit, onClose, onS
               <Send size={15} /> {busy === 'test' ? 'Sending...' : 'Send me a test'}
             </button>
             <button type="button" className={primaryClass} disabled={!!busy || !dirty || unknown.length > 0} onClick={() => run('save')}>
-              {busy === 'save' ? 'Saving...' : 'Save'}
+              {busy === 'save' ? 'Going live...' : 'Use these words'}
             </button>
           </div>
         )}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+      <PreviewSwitcher
+        id={`email-${info.kind}`}
+        editor={(
         <div className="space-y-3">
           {!defaults && <Loader label="Loading the words…" />}
           {defaults && TEXT_FIELDS.map((f) => {
@@ -197,7 +244,8 @@ export default function TemplateEditor({ businessId, info, canEdit, onClose, onS
           )}
           {preview?.error && !unknown.length && <ErrorBox message={`${preview.error} With your real records this email would not be sent; change the words.`} />}
         </div>
-
+        )}
+        preview={(
         <div className="min-w-0 space-y-2 lg:sticky lg:top-0 lg:self-start">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Segmented<View>
@@ -222,7 +270,8 @@ export default function TemplateEditor({ businessId, info, canEdit, onClose, onS
           )}
           <PreviewFrame preview={preview} view={view} />
         </div>
-      </div>
+        )}
+      />
     </div>
   );
 }

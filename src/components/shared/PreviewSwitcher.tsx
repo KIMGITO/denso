@@ -33,16 +33,18 @@ function scroller(from: HTMLElement | null): HTMLElement {
   return (document.scrollingElement as HTMLElement) ?? document.documentElement;
 }
 
-export function PreviewSwitcher({ id, editor, preview, className = '', sideClassName = 'lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]' }: {
+export function PreviewSwitcher({ id, editor, preview, className = '', breakpoint = SIDE_BY_SIDE_FROM, sideClassName = 'lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]' }: {
   /** Remembers where the floating button was left, per editor. */
   id: string;
   editor: React.ReactNode;
   preview: React.ReactNode;
   className?: string;
+  /** Width (px) from which both panes show side by side; match it to the column classes. */
+  breakpoint?: number;
   /** Column widths when side by side. */
   sideClassName?: string;
 }) {
-  const wide = useWideScreen();
+  const wide = useWideScreen(breakpoint);
   const [showing, setShowing] = useState<'editor' | 'preview'>('editor');
   const root = useRef<HTMLDivElement>(null);
   const offsets = useRef<Record<'editor' | 'preview', number>>({ editor: 0, preview: 0 });

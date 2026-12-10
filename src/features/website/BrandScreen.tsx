@@ -24,6 +24,7 @@ import { useNotificationStore } from '../../stores/notificationStore';
 import { toUserMessage } from '../../utils/userError';
 import { BrandPreview, cardClass, hintClass, inputClass, labelClass, ScreenHeading, secondaryClass, iconButtonClass, useLocalPart, useSaveToDraft, SaveActions } from './ui';
 import { useWebsiteDraft } from './useWebsiteDraft';
+import { PreviewSwitcher } from '../../components/shared/PreviewSwitcher';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -248,9 +249,13 @@ export default function BrandScreen() {
       >
         What your business is and how it speaks. The industry and personality choose the starting design, layout and words.
       </ScreenHeading>
-      {dirty && <SaveActions onUndo={() => { brandPart.reset(); contactPart.reset(); }} disabled={busy !== null || Boolean(badSocial)} />}
+      {dirty && <SaveActions auto onUndo={() => { brandPart.reset(); contactPart.reset(); }} disabled={busy !== null || Boolean(badSocial)} />}
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start">
+      <PreviewSwitcher
+        id="website-brand"
+        breakpoint={1280}
+        sideClassName="xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start"
+        editor={(
         <div className="space-y-4">
           <section className={`${cardClass} space-y-3`}>
             <h3 className="font-bold text-app-text">Identity</h3>
@@ -364,12 +369,14 @@ export default function BrandScreen() {
 
           <CopyFromShop onCopy={(copied) => brandPart.setValue({ ...b, ...copied })} />
         </div>
-
+        )}
+        preview={(
         <aside className="space-y-2 xl:sticky xl:top-4">
           <h3 className="text-sm font-bold text-app-text">Preview</h3>
           <BrandPreview doc={preview} name={name} />
         </aside>
-      </div>
+        )}
+      />
     </form>
   );
 }

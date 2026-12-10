@@ -38,4 +38,13 @@ receive '{"providerId":"u4","from":"Bob@x.test","to":["orders+zzzzzzzzzz@denso.c
 has "an unknown business key is kept" "$(sql "select reason from email_inbox_unfiled where provider_id='u4'")" "unknown business"
 has "the owner (platform admin) lists them" "$(as owner "select count(*)||' rows' from email_inbox_unfiled_list()")" "3 rows"
 eq "a manager sees none" "$(as mgr "select count(*) from email_inbox_unfiled_list()")" "0"
+echo "--- template drafts"
+B1=b1000000-0000-0000-0000-000000000000
+K=$(sql "select kind from email_kinds where identity='business' limit 1")
+ok "a draft saves" "$(as owner "select email_admin_save_template_draft('$B1','$K','{\"subject\":\"Draft words\"}'::jsonb)")"
+eq "the draft reads back" "$(as owner "select email_admin_get_template_draft('$B1','$K')->'fields'->>'subject'")" "Draft words"
+eq "a draft changes nothing that is sent" "$(sql "select count(*) from email_template_overrides where business_id='$B1' and kind='$K'")" "0"
+has "a cashier can't save one" "$(as cash "select email_admin_save_template_draft('$B1','$K','{}'::jsonb)")" "ERROR"
+ok "using the words" "$(as owner "select email_admin_save_template('$B1','$K','{\"subject\":\"Live words\"}'::jsonb)")"
+eq "using the words clears the draft" "$(sql "select count(*) from email_template_drafts where business_id='$B1' and kind='$K'")" "0"
 echo "passed $PASS, failed $FAIL"; [ "$FAIL" = 0 ]
