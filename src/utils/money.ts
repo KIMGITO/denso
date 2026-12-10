@@ -8,16 +8,24 @@
 
 export const MONEY_DECIMALS = 2;
 export const QTY_DECIMALS = 1;
+const DECIMAL_BASE = 10;
 
 // Number.EPSILON keeps 1.005 -> 1.01 instead of 1.00 (binary floats store 1.005 as 1.00499...).
 const roundTo = (n: number, places: number) => {
   const v = Number(n) || 0;
-  const f = 10 ** places;
+  const f = DECIMAL_BASE ** places;
   return Math.round((v + Math.sign(v) * Number.EPSILON) * f) / f;
 };
 
 /** Money rounded to cents, as stored. */
 export const roundMoney = (n: number | null | undefined): number => roundTo(Number(n) || 0, MONEY_DECIMALS);
+
+/**
+ * Platform prices (plans, add-ons, VAT on them, platform payments) are whole shillings, because an
+ * M-Pesa prompt can only ask for whole shillings (20261231022). Same as Postgres round(x).
+ * Still shown with two decimals: formatMoney(roundShillings(x)) -> "3,046.00".
+ */
+export const roundShillings = (n: number | null | undefined): number => roundTo(Number(n) || 0, 0);
 
 /** A quantity rounded to one decimal place, as stored. */
 export const roundQty = (n: number | null | undefined): number => roundTo(Number(n) || 0, QTY_DECIMALS);

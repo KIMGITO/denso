@@ -11,10 +11,12 @@ import { arrowClass, cornerClass, markerText, slideTextClasses } from "../../web
 import { editorLook } from "../services/websiteDraft";
 import { heroLayout, type HeroSlide } from "../../website/src/heroSlides";
 import { adLayout } from "../../website/src/adCards";
-import { ORIGINAL_LOOK, STARTING_LOOKS, safeLook, siteLookFor, startingLook } from "../../website/src/siteLook";
+import { ORIGINAL_LOOK, PRESET_LOOKS, STARTING_LOOKS, safeLook, siteLookFor, startingLook } from "../../website/src/siteLook";
+import { PRESETS } from "../../website/src/engine/presets";
 
 type Run = (name: string, fn: () => void) => void;
 
+const ok = (c: unknown, what: string) => { if (!c) throw new Error(what); };
 const eq = (got: unknown, want: unknown, what: string) => {
   if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
 };
@@ -26,6 +28,11 @@ export function runSiteLookTests(run: Run) {
   run("site look: starting look is stable", () => {
     eq(siteLookFor(undefined, 77, "modern"), siteLookFor(undefined, 77, "modern"), "stable");
     eq(siteLookFor(undefined, 77, "modern"), startingLook(77), "same as startingLook");
+  });
+  run("site look: every design ships a look and they differ", () => {
+    for (const id of Object.keys(PRESETS)) ok(!!PRESET_LOOKS[id], `design ${id} has a look`);
+    eq(siteLookFor(undefined, 9, "boutique"), PRESET_LOOKS.boutique, "design look beats the seed");
+    ok(new Set(Object.values(PRESET_LOOKS).map((l) => JSON.stringify(l))).size >= 15, "looks are not all the same");
   });
   run("site look: starting looks vary", () => {
     eq(STARTING_LOOKS.length, 8, "count");
@@ -70,8 +77,9 @@ export function runSlideCardLayoutTests(run: Run) {
 }
 
 export function runEditorLookTests(run: Run) {
-  run("editor look: an old draft with no look shows the starting style, and saving keeps it", () => {
-    eq(editorLook({ look: null, brand: { design_preset: "modern" } }, 5), startingLook(5), "starting style");
+  run("editor look: an old draft with no look shows the design's look, and saving keeps it", () => {
+    eq(editorLook({ look: null, brand: { design_preset: "boutique" } }, 5), PRESET_LOOKS.boutique, "the chosen design's look");
+    eq(editorLook({ look: null, brand: { design_preset: "modern" } }, 5), PRESET_LOOKS.friendly, "unknown design: the industry's design look");
     eq(editorLook({ look: null, brand: { design_preset: "original" } }, 5), ORIGINAL_LOOK, "original");
     const shown = editorLook({ look: null, brand: { design_preset: "modern" } }, 5);
     eq(editorLook({ look: shown, brand: { design_preset: "modern" } }, 5), shown, "saved unchanged");

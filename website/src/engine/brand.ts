@@ -7,7 +7,8 @@ export type Industry =
   | 'professional_services' | 'logistics' | 'general_retail' | 'other';
 export type Personality =
   | 'premium' | 'friendly' | 'bold' | 'classic' | 'minimal' | 'natural' | 'technical' | 'playful'
-  | 'fresh' | 'editorial' | 'care' | 'workshop' | 'bistro';
+  | 'fresh' | 'editorial' | 'care' | 'workshop' | 'bistro'
+  | 'boutique' | 'streetwear' | 'luxe' | 'wellness' | 'heritage' | 'marketplace';
 export type Tone = 'warm' | 'formal' | 'confident' | 'playful' | 'plain';
 export type PresetId = 'original' | Personality;
 export type CornerStyle = 'square' | 'soft' | 'round';
@@ -60,7 +61,7 @@ export const INDUSTRIES: (Option<Industry> & { personality: Personality })[] = [
   { id: 'food_grocery', label: 'Food & groceries', hint: 'Dairy, bakery, grocery, farm produce', personality: 'fresh' },
   { id: 'restaurant', label: 'Restaurant & café', hint: 'Meals, drinks, takeaway', personality: 'bistro' },
   { id: 'beauty', label: 'Beauty & personal care', hint: 'Skin care, salon, cosmetics, fragrance', personality: 'premium' },
-  { id: 'fashion', label: 'Fashion', hint: 'Clothes, shoes, accessories', personality: 'editorial' },
+  { id: 'fashion', label: 'Fashion', hint: 'Clothes, shoes, accessories', personality: 'boutique' },
   { id: 'electronics', label: 'Electronics', hint: 'Phones, computers, appliances', personality: 'technical' },
   { id: 'pharmacy', label: 'Pharmacy & health', hint: 'Chemist, health products', personality: 'care' },
   { id: 'hardware', label: 'Hardware & building', hint: 'Tools, paint, building materials', personality: 'workshop' },
@@ -84,7 +85,28 @@ export const PERSONALITIES: Option<Personality>[] = [
   { id: 'care', label: 'Care', hint: 'Clear, calm and easy to read, for health and wellbeing' },
   { id: 'workshop', label: 'Workshop', hint: 'Tall heavy headings, strong contrast, no-nonsense' },
   { id: 'bistro', label: 'Bistro', hint: 'Warm serif menu headings and appetising colours' },
+  { id: 'boutique', label: 'Boutique', hint: 'Fashion-house headings, tall pictures, wine and ivory' },
+  { id: 'streetwear', label: 'Streetwear', hint: 'Tall condensed headings, black and red, sharp and loud' },
+  { id: 'luxe', label: 'Luxe', hint: 'Engraved capitals, gold on cream, plenty of space' },
+  { id: 'wellness', label: 'Wellness', hint: 'Soft round type, calm greens, gentle spacing' },
+  { id: 'heritage', label: 'Heritage', hint: 'Old-style serif, burgundy, for firms that earn trust over years' },
+  { id: 'marketplace', label: 'Marketplace', hint: 'Dense, orange deals, built for browsing a lot of products' },
 ];
+
+/** The designs that suit each kind of business, best first. The Design screen puts them first. */
+export const INDUSTRY_FITS: Record<Industry, Personality[]> = {
+  food_grocery: ['fresh', 'marketplace', 'friendly', 'natural'],
+  restaurant: ['bistro', 'natural', 'editorial', 'playful'],
+  beauty: ['premium', 'wellness', 'luxe', 'boutique'],
+  fashion: ['boutique', 'streetwear', 'luxe', 'editorial', 'minimal'],
+  electronics: ['technical', 'marketplace', 'bold', 'minimal'],
+  pharmacy: ['care', 'wellness', 'classic', 'friendly'],
+  hardware: ['workshop', 'bold', 'marketplace', 'technical'],
+  professional_services: ['heritage', 'classic', 'minimal', 'premium'],
+  logistics: ['bold', 'technical', 'marketplace', 'classic'],
+  general_retail: ['friendly', 'marketplace', 'fresh', 'playful'],
+  other: ['classic', 'minimal', 'friendly', 'bold'],
+};
 
 export const TONES: Option<Tone>[] = [
   { id: 'warm', label: 'Warm', hint: 'Like a neighbour who knows you' },
@@ -108,7 +130,8 @@ export type FontName =
   | 'Space Grotesk' | 'IBM Plex Sans' | 'Lora' | 'Playfair Display' | 'Cormorant Garamond' | 'Fraunces' | 'Source Serif 4'
   | 'Plus Jakarta Sans' | 'Figtree' | 'Sora' | 'Lexend' | 'Rubik' | 'Montserrat' | 'Raleway' | 'Josefin Sans'
   | 'Barlow' | 'Bricolage Grotesque' | 'Syne' | 'Bebas Neue' | 'DM Serif Display' | 'Libre Baskerville'
-  | 'EB Garamond' | 'Merriweather' | 'Abril Fatface';
+  | 'EB Garamond' | 'Merriweather' | 'Abril Fatface'
+  | 'Bodoni Moda' | 'Jost' | 'Marcellus' | 'Oswald' | 'Karla' | 'Quicksand' | 'Spectral';
 
 /**
  * The fonts a shop can choose (Google Fonts; the website's CSP allows only that host). Keep in
@@ -149,6 +172,13 @@ export const FONTS: Record<FontName, { kind: 'sans' | 'serif'; weights: number[]
   'EB Garamond': { kind: 'serif', weights: [400, 500, 600, 700, 800] },
   Merriweather: { kind: 'serif', weights: [400, 700] },
   'Abril Fatface': { kind: 'serif', weights: [400], headingOnly: true },
+  'Bodoni Moda': { kind: 'serif', weights: [400, 500, 600, 700] },
+  Jost: { kind: 'sans', weights: [400, 500, 600, 700] },
+  Marcellus: { kind: 'serif', weights: [400], headingOnly: true },
+  Oswald: { kind: 'sans', weights: [400, 500, 600, 700], headingOnly: true },
+  Karla: { kind: 'sans', weights: [400, 500, 600, 700, 800] },
+  Quicksand: { kind: 'sans', weights: [400, 500, 600, 700] },
+  Spectral: { kind: 'serif', weights: [400, 500, 600, 700, 800] },
 };
 
 export const isFont = (name: unknown): name is FontName => typeof name === 'string' && Object.hasOwn(FONTS, name);

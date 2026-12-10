@@ -78,7 +78,7 @@ export interface PlanRow {
   sort: number;
 }
 
-/** Same rows as module_permissions in 20261204001 (used until the database copy loads). */
+/** Same rows as module_permissions (20261204001, 20261211002, 20261231021); used until the database copy loads. */
 const DEFAULT_PATTERNS: Array<[string, string]> = [
   ["suppliers.%", "buying"], ["purchases.%", "buying"], ["supplier_bills.%", "buying"],
   ["supplier_portal.%", "buying"],
@@ -92,7 +92,8 @@ const DEFAULT_PATTERNS: Array<[string, string]> = [
   ["bom.%", "production"], ["production.%", "production"],
   ["quotes.%", "quotes"], ["sales_orders.%", "quotes"],
   ["communication.%", "messaging"],
-  ["online_store.%", "online_store"],
+  ["online_store.%", "online_store"], ["marketing.%", "online_store"], ["website.%", "online_store"],
+  ["stock_report.%", "stock_report"],
   ["accounting.%", "accounting"],
   ["ai.%", "ai"],
 ];

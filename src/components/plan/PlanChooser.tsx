@@ -11,7 +11,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Infinity as InfinityIcon, Sparkles } from 'lucide-react';
 import { getSupabase } from '../../services/supabaseClient';
 import { usePlanStore, type PlanRow, type PlanModule } from '../../stores/planStore';
-import { formatMoney, roundMoney } from '../../utils/money';
+import { formatMoney, roundMoney, roundShillings } from '../../utils/money';
 import { toUserMessage } from '../../utils/userError';
 import { Segmented } from '../shared/Choice';
 import { Field, NumberInput, TextInput } from '../shared/Input';
@@ -341,7 +341,8 @@ function PlanSummary({
   const unknownPrice = planPrice == null || addonLines.some((a) => a.price == null);
   const recurring = roundMoney(num(planPrice) + addonLines.reduce((t, a) => t + num(a.price), 0));
   const setup = num(plan.setup_fee);
-  const vatOn = (n: number) => roundMoney((n * vat) / 100);
+  // Whole shillings, as fn_checkout_price works it out (20261231022).
+  const vatOn = (n: number) => roundShillings((n * vat) / 100);
   const today = roundMoney(recurring + setup + vatOn(recurring + setup));
   const then = roundMoney(recurring + vatOn(recurring));
 

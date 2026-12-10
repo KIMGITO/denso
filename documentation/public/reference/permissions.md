@@ -7,12 +7,12 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 
 | Role | Description | Permissions at default |
 |---|---|---|
-| Owner | Owns the business. Can do everything | 187 of 187 |
-| Admin | Can do everything | 187 of 187 |
-| Manager | Runs the shop day to day | 110 of 187 |
-| Cashier | Sells at the till | 33 of 187 |
-| Rider | Delivers orders | 10 of 187 |
-| Supplier | A supplier. Sees only their own orders and payments | 6 of 187 |
+| Owner | Owns the business. Can do everything | 189 of 189 |
+| Admin | Can do everything | 189 of 189 |
+| Manager | Runs the shop day to day | 111 of 189 |
+| Cashier | Sells at the till | 33 of 189 |
+| Rider | Delivers orders | 10 of 189 |
+| Supplier | A supplier. Sees only their own orders and payments | 6 of 189 |
 
 ## Every permission
 
@@ -22,6 +22,7 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 | `dashboard.view` | Screens | Open the shifts calendar and own schedule | Owner, Admin, Manager, Cashier, Rider |
 | `complaints.view` | Screens | Open customer reviews and complaints | Owner, Admin, Manager, Cashier |
 | `online_store.view` | Screens | Open website orders and customer messages | Owner, Admin, Manager, Cashier |
+| `website.manage` | Website | Change the website (look, pages, pictures, reviews, guides, shop settings), publish it and see its visitors | Owner, Admin |
 | `complaints.reply` | Screens | Reply to customer reviews and complaints | Owner, Admin, Manager |
 | `staff.schedule` | Screens | Create and edit staff schedules | Owner, Admin, Manager |
 | `business.view` | Business & Settings | View company details | Owner, Admin, Manager, Cashier, Rider |
@@ -185,6 +186,7 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 | `reports.view` | Reports & AI | Access dashboard audit ledger | Owner, Admin, Manager |
 | `reports.sales` | Reports & AI | View sales trends charts | Owner, Admin, Manager |
 | `reports.inventory` | Reports & AI | Analyze weekly velocity counts | Owner, Admin, Manager |
+| `stock_report.view` | Reports & AI | Open the daily and monthly stock report | Owner, Admin, Manager |
 | `reports.customers` | Reports & AI | Analyze customer cohorts | Owner, Admin, Manager |
 | `reports.profit` | Reports & AI | Review gross profitability | Owner, Admin, Manager |
 | `reports.expenses` | Reports & AI | Review operational cost categories | Owner, Admin |

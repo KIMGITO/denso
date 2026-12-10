@@ -6,6 +6,19 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Website designs that set the whole site; guest checkout; no phone at sign-up (2026-12-10)
+
+Bug found first: on Website > Design the cards showed only a name, and the fonts were never loaded for them, so a design's font and button colour could not be seen (Original looked like plain text). Cause: no per-card sample and no font sheet for the cards. Also, a design only set type and colour; the header/footer/banner look came from a random seed. Now: each card is drawn in its own fonts, page colour and button; 6 new designs (Boutique, Streetwear, Luxe, Wellness, Heritage, Marketplace, 20 in all) with 7 new fonts; 16 more colour sets (34); each design ships its banner, advert-card and footer look (`PRESET_LOOKS`) and its own home page arrangement; picking a design resets single overrides and (ticked) look, home page and colours, saved to the draft; designs that fit the shop's industry come first. Checkout: Google in one tap, **Continue as guest** with a name only (optional email and password make a saved account), or sign in; sign-up, Google and guests are not asked for a phone number (asked at delivery checkout and on the payment step). `tsc` clean, `npm test` passes (new tests for every design/colour set readability and design looks). Not run against a database or a browser. Docs: User guide (2.4 Website, Part XI) and public user guide updated, PDFs rebuilt. Uncommitted.
+
+1. [ ] Apply the database changes: `bash scripts/db-push.sh` (migrations `20261231023_website_more_designs.sql`, `20261231024_phone_later_guest_checkout.sql`), then `bash scripts/check-live-grants.sh`.
+2. [ ] Deploy the shop website (`npm run ship` for test). Open Website > Design on the test app: every card shows its own font, a button and three colour dots; Original shows Poppins and an orange pill button.
+3. [ ] On Design, pick Boutique with the first three ticks on, Save to draft, then Preview: wine buttons, Bodoni headings, square corners, the "Big name" light footer and the photo-led home page. Pick Streetwear: different header, footer and home page. Undo changes brings the old look back before saving.
+4. [ ] **You:** decide on guest checkout, then in Supabase (test first) go to Authentication > Sign In / Providers and switch on **Anonymous sign-ins**. This is project-wide: it also lets anonymous logins call the staff app's API, so the permission checks (`has_permission`) are what protect it. Run `bash supabase/tests/permissions/permissions_test.sh` after, and consider switching on CAPTCHA protection.
+5. [ ] On the test shop website, signed out, add a product and open Checkout: Google button, "Continue as guest" form and a Sign in link show. Continue as guest with only a first name; choose Pickup, place the order, and on the payment step enter a phone number: the M-Pesa prompt asks for it. Delivery asks for a phone at checkout.
+6. [ ] Guest with "Save my details" ticked and an email and password: the order works and a confirmation email arrives; after confirming, signing in with that email shows the order. If the confirmation email does not arrive, the guest still ordered but has no saved account (the form says so).
+7. [ ] Sign up with email: step 2 asks only for a name. Sign in with Google on a fresh browser: you land in checkout with no "One last step" page. Account > Profile still asks for a phone when you edit it.
+8. [ ] Promote to live (`npm run promote`), then `bash scripts/check-live-grants.sh`.
+
 ## Floating Save / Preview / Publish bar for editors (2026-12-10)
 
 The Website workspace and the campaign editor each had their own pinned bar at the top (2 to 3 rows on a phone) and the campaign editor had a second Save button too. Now both use one shared component, `src/components/shared/EditorActionBar.tsx`: a one-row pill floating over the screen that you can drag anywhere. It remembers its spot per editor on the device, and a double-click on the grip puts it back. Tap the status to see the details, problems and less used actions. The campaign editor gained Undo changes. Screens' Undo / Save to draft still come from `SaveActions` (`src/features/website/ui.tsx`). Tested in a headless browser on a stand-alone page at 380 px and 1280 px: one row, panel opens, drag moves it and remembers the spot. `tsc` is clean. Not yet seen inside the signed-in app. User guide (Website and Marketing) and public user guide updated, PDFs rebuilt. Uncommitted, no database change.
@@ -16,6 +29,16 @@ The Website workspace and the campaign editor each had their own pinned bar at t
 4. [ ] Tap the status chip: the details open with Throw away changes. Press Publish: the note box opens there. Change screens with unsaved edits: "Leave without saving?" opens there.
 5. [ ] Marketing > open a campaign: Save changes and Undo appear only after an edit. Copy, Back to draft and End now are in the details.
 6. [ ] Promote to live (`npm run promote`).
+
+## Add-on permissions on Roles; plan payments in whole shillings (2026-12-10)
+
+Bug: an add-on's permissions did not show on the Roles screen. The website add-on was guarded by `business.update` (Business & Settings) in its screen and 13 database functions, and the stock report add-on by five core report permissions, so neither could be given to a Cashier on its own. Now `website.manage` and `stock_report.view` belong to those add-ons (migration `20261231021_addon_permissions.sql`); saved roles keep what they had. Bug: platform prices carried cents (the M-Pesa fee rounded up to the cent, add-on %, VAT, upgrades), so Paystack was asked for e.g. KSh 6,091.38. Now every platform price and payment is whole shillings (`20261231022_platform_whole_shillings.sql`). Tests on a local DB: `supabase/tests/saas/addon_permissions_test.sh` (19 pass), `whole_shillings_test.sh` (14 pass), checkout / platform_payments / create_then_pay / website / plans / console / branch_names pass; `npm test` 188 pass; `tsc` clean. Admin, User and Technical guides, public user guide and generated tables updated, PDFs rebuilt. Uncommitted.
+
+1. [ ] Commit, then release to test (`npm run ship`). CI applies both migrations with `scripts/db-push.sh` (it runs the grants check too); the CI log should show both file names and "no problems".
+2. [ ] Signed in as Owner on the test app, open Roles > Cashier: a **Website** group with "Change the website…" should be there. Tick it, save, sign in as the cashier: Website opens. Untick: it disappears.
+3. [ ] On the test app open a plan checkout: every amount (plan, add-ons, VAT, M-Pesa and card totals) ends in `.00`.
+4. [ ] **You:** to see a real M-Pesa prompt arrive, the test project needs a Paystack account with M-Pesa switched on in live mode. With the `sk_test_` key Paystack never sends a prompt to a real phone. Either check the test payment in the Paystack dashboard (Test mode > Transactions) or try one small payment on live after step 5.
+5. [ ] Promote to live (`npm run promote`), then `bash scripts/check-live-grants.sh`.
 
 ## Home page: 9+ looks and picture spots, batch 1 (2026-12-09)
 

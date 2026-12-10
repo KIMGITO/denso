@@ -1,6 +1,6 @@
 # ISMS System Administration Guide (AG)
 
-Version 1.15.1 · Updated 2026-12-09 from the source code · For: business owners and administrators, and the platform operator
+Version 1.15.2 · Updated 2026-12-10 from the source code · For: business owners and administrators, and the platform operator
 
 > **Important:** Some settings need the owner's own logins (database, hosting, payment providers).
 > Those steps are in [docs/operations/owner-setup.md](../../docs/operations/owner-setup.md) and are
@@ -37,6 +37,20 @@ Two rules apply to all of them:
   refuses the same action if the person lacks the permission. Hiding is never the only protection.
 - **A plan can lock a module.** A permission is not enough if the company's plan does not include the
   module (for example online store or deliveries). The screen then does not open for anyone.
+
+**Add-ons on the Roles screen.** A module bought as an add-on counts like one in the plan: its
+permissions appear on the Roles screen once it is on, and the owner decides which roles get them.
+Two add-ons have their own permission (migration `20261231021`, not yet released):
+
+| Add-on | Permission | Gives | Before |
+|---|---|---|---|
+| Online store (the website) | `website.manage` (group *Website*) | The Website screen: look, pages, pictures, publishing and visitor figures; also guides, reviews and shop settings on Online orders | Came with `business.update`, so the website could not be given without the business settings |
+| Stock report | `stock_report.view` (group *Reports & AI*) | The Stock Report screen | Came with any of five report permissions |
+
+Nobody loses access in the change: a saved role that had `business.update` gets `website.manage`,
+and one that had a report permission gets `stock_report.view` (the Manager default includes it).
+The web address (own domain add-on) and the own branch name add-on are not role permissions: only
+the Owner or an Admin changes the web address, and only the company owner buys a branch name.
 
 ### 3. Changing a role
 
@@ -117,6 +131,12 @@ A locked module's screens are hidden and its actions are refused by the database
   company kept working (`grace_days`, 7) come out of the new period; days it was locked after the
   grace are not charged. Example: due 1 March, paid 4 March, the new month starts 1 March; paid
   11 March, it starts 4 March. Migration `20261231016`, not yet released.
+- Plan payments are in whole shillings, because an M-Pesa prompt can only ask for whole shillings
+  (migration `20261231022`, not yet released). Plan and add-on prices, set-up fees, VAT, the days-left
+  price of an upgrade and maintenance amounts are rounded to the nearest shilling, and the payment fee
+  (`fn_platform_fee`) is rounded up to the next shilling. Amounts still show with two decimals
+  (KSh 6,092.00). The console refuses a typed price with cents, and the database refuses a charge or
+  payment attempt with cents (`fn_platform_whole_shillings`).
 - A plan change that needs approval goes to the platform operator, and takes effect once approved.
 - A company whose subscription has ended goes to *grace*, then *read only*, then *suspended*. In read-only
   mode you can see records but not change them.

@@ -23,8 +23,8 @@ balanced(){ sql "select coalesce(sum(debit),0) = coalesce(sum(credit),0) from pl
 paidup(){ sql "select current_period_end::date from tenant_subscriptions where tenant_id='$T'"; }
 
 echo "--- the fee is added on top, rounded up, so Paystack's cut leaves the full price"
-eq "M-Pesa fee on 6000 at 1.5%" "$(sql "select fn_platform_fee('mpesa', 6000)::numeric(14,2)")" "91.38"
-eq "card fee on 6000 at 3.2%" "$(sql "select fn_platform_fee('card', 6000)::numeric(14,2)")" "198.35"
+eq "M-Pesa fee on 6000 at 1.5%, up to a whole shilling" "$(sql "select fn_platform_fee('mpesa', 6000)::numeric(14,2)")" "92.00"
+eq "card fee on 6000 at 3.2%, up to a whole shilling" "$(sql "select fn_platform_fee('card', 6000)::numeric(14,2)")" "199.00"
 has "a stranger channel is refused" "$(sql "select fn_platform_fee('crypto', 6000)")" "not available"
 
 echo "--- only the company owner starts a charge, and the price comes from the server"
@@ -38,7 +38,7 @@ has "maintenance is not the owner's to start" "$(as owner "select owner_start_ch
 
 echo "--- an attempt asks for exactly what is due plus the fee"
 A=$(sql "select platform_start_attempt('$CH','mpesa','0712345678','REFA1',null)")
-has "the total is price + fee" "$A" '"amount": 6091.38'
+has "the total is price + fee" "$A" '"amount": 6092.00'
 has "a second attempt is refused while one waits" "$(sql "select platform_start_attempt('$CH','card',null,'REFA2',null)")" "already waiting"
 has "owner/anon can't call it" "$(as owner "select platform_start_attempt('$CH','mpesa','0712345678','REFA9',null)")" "permission denied"
 
@@ -49,20 +49,20 @@ R=$(sql "select platform_settle_paystack('NOSUCH1', 500, 7.5, 'card', 'KES')")
 has "an unknown reference is kept as unlinked" "$R" '"unlinked"'
 sql "update platform_payments set voided_at = now(), void_reason='test cleanup' where provider='paystack' and tenant_id is null" >/dev/null
 sql "select platform_start_attempt('$CH','mpesa','0712345678','REFA3',null)" >/dev/null
-R=$(sql "select platform_settle_paystack('REFA3', 6091.38, 91.37, 'mpesa', 'KES', '777')")
+R=$(sql "select platform_settle_paystack('REFA3', 6092, 91.37, 'mpesa', 'KES', '777')")
 has "the right payment is recorded" "$R" '"recorded"'
 has "and covers the charge" "$R" '"covered": true'
-eq "the replay is ignored" "$(sql "select platform_settle_paystack('REFA3', 6091.38, 91.37, 'mpesa', 'KES')::jsonb->>'result'")" "duplicate"
+eq "the replay is ignored" "$(sql "select platform_settle_paystack('REFA3', 6092, 91.37, 'mpesa', 'KES')::jsonb->>'result'")" "duplicate"
 P=$(sql "select id from platform_payments where reference='REFA3'")
-eq "one payment row, the price" "$(sql "select count(*)||':'||max(amount)||':'||max(fee_charged) from platform_payments where reference='REFA3'")" "1:6000.00:91.38"
+eq "one payment row, the price" "$(sql "select count(*)||':'||max(amount)||':'||max(fee_charged) from platform_payments where reference='REFA3'")" "1:6000.00:92.00"
 eq "waiting for approval" "$(sql "select approved_at is null from platform_payments where id='$P'")" "t"
 eq "the charge is paid, not approved" "$(sql "select status from platform_charges where id='$CH'")" "paid"
 BEFORE=$(paidup)
 eq "the paid-up date has not moved" "$(paidup)" "$BEFORE"
 eq "ledger balances" "$(balanced)" "t"
-eq "Paystack balance = charged minus Paystack's fee" "$(sql "select (sum(debit-credit))::numeric(14,2) from platform_journal_lines where account='paystack' and journal_id in (select id from platform_journal where payment_id='$P')")" "6000.01"
+eq "Paystack balance = charged minus Paystack's fee" "$(sql "select (sum(debit-credit))::numeric(14,2) from platform_journal_lines where account='paystack' and journal_id in (select id from platform_journal where payment_id='$P')")" "6000.63"
 eq "income is the price" "$(sql "select (sum(credit))::numeric(14,2) from platform_journal_lines where account='inc_subscription' and journal_id in (select id from platform_journal where payment_id='$P')")" "6000.00"
-eq "the fee the customer paid is its own line" "$(sql "select (sum(credit))::numeric(14,2) from platform_journal_lines where account='fees_recovered' and journal_id in (select id from platform_journal where payment_id='$P')")" "91.38"
+eq "the fee the customer paid is its own line" "$(sql "select (sum(credit))::numeric(14,2) from platform_journal_lines where account='fees_recovered' and journal_id in (select id from platform_journal where payment_id='$P')")" "92.00"
 
 echo "--- admin approval is the only thing that activates"
 has "the owner can't approve" "$(as owner "select platform_approve_payment('$P')")" "Only the platform admin"

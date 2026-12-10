@@ -113,6 +113,10 @@ If no prompts are available, "No payment prompts available" is shown. Ask the ow
 - **Online orders** lists orders and messages from the company's website, and customer reviews. A review
   waits here until staff approve it. Only approved reviews show on the website.
 - **Website** has the brand, design, pages and menu. Changes are kept as a draft until you publish them.
+  Picking a design sets the fonts, buttons, header, footer and home page together (twenty designs, thirty-four colour sets,
+  not yet in a release); you can still change any single choice afterwards.
+  Opening it needs the website permission (`website.manage`), which the owner gives on the Roles
+  screen once the online store is on the plan or bought as an add-on (not yet in a release).
 - While editing the website or a marketing campaign, Save, Undo, Preview and Publish sit in a small
   floating bar that can be dragged anywhere on the screen. Tapping its status shows the details and
   the less used actions (`EditorActionBar.tsx`, not yet in a release).

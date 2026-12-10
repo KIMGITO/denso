@@ -1,6 +1,6 @@
 # ISMS System User Guide (UG)
 
-Version 1.15.0 · Updated 2026-12-09 from the source code · For: owners, managers, cashiers, riders and suppliers
+Version 1.15.1 · Updated 2026-12-10 from the source code · For: owners, managers, cashiers, riders and suppliers
 
 > **Note:** You see only the screens your role allows. If a screen in this guide is missing from
 > your menu, your role does not include it, or your company's plan does not include it. Ask the
@@ -123,12 +123,19 @@ Customer messages from the website arrive here too.
 ### 2.4 Website
 
 Brand, design, pages and publishing for the company's customer website. Only people with
-`business.update` can open it.
+`website.manage` can open it (the owner gives it on the Roles screen; before migration `20261231021`,
+not yet released, it came with `business.update`).
 
 Typical work:
 
-1. Set the brand: logo, colours, fonts.
-2. Choose the look (layout and home page sections).
+1. Set the brand: logo, colours, fonts. Brand > Colour sets has 34 ready colour sets, the ones for your kind of
+   business first (`website/src/engine/palettes.ts`).
+2. Choose the look. On **Design**, pick one of 20 design approaches (the ones that fit your industry are marked
+   "Fits your shop"). Each card shows its own fonts, button shape and colours. Picking one sets fonts, shapes,
+   spacing, picture style, header/footer/banner look (`PRESET_LOOKS` in `website/src/siteLook.ts`) and the home page
+   arrangement; four ticks above the cards say which of your own choices it replaces (single font/shape changes,
+   footer and banner, home sections, brand colours). Nothing is live until Save to draft and Publish, and
+   Undo changes brings back the earlier look. Every single choice below the cards can still be changed.
 3. Edit pages, the menu, adverts and banners.
 4. Check the preview and the SEO checks.
 5. Publish. Publishing puts a saved draft live. Until then, customers see the last published version.
@@ -369,6 +376,8 @@ Each figure is worked out from the records in the books, so Home and Finance agr
 A daily and monthly report per product: opening stock, received, sold, transferred, wasted, and
 closing stock, with the money. The report can be sent to the owner (for example as a WhatsApp
 message).
+Opening it needs `stock_report.view` and the Stock report module (migration `20261231021`, not
+yet released; before, any of five report permissions opened it).
 
 ## Part VIII: Team
 
@@ -470,8 +479,11 @@ Shoppers use the company's own website, separate from the staff app. They can:
 - see their orders, their points and their messages;
 - leave a review.
 
-Shoppers sign in with their email. The account belongs to that company: the same email can have a
-different password at each company.
+Shoppers sign in with Google or their email. At checkout they can also continue as a guest with just a
+name (`CheckoutSignIn` in `website/src/pages/AuthForms.tsx`); adding an email and password there makes it a saved
+account. No phone number is asked at sign-up, with Google or as a guest: it is asked at delivery checkout and on the
+payment step. Guest checkout needs "Anonymous sign-ins" switched on in Supabase and migration `20261231024`; not yet
+in a release. The account belongs to that company: the same email can have a different password at each company.
 
 A customer can unsubscribe from offers at any time with the link in an advert email.
 

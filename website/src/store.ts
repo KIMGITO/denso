@@ -181,11 +181,12 @@ async function loadAccountOnce() {
       if (access?.state === 'branch' || access?.state === 'joined') await switchMyStore(storeSlug());
       let account = await fetchAccount();
       if (!account) {
-        // Name and phone are kept in the sign-up metadata until the email is confirmed.
+        // The name is kept in the sign-up metadata until the email is confirmed (Google and guests
+        // carry it too). The phone number is optional: it is asked later, when delivery or payment needs it.
         const meta = session.user.user_metadata;
         const parts = namePartsFromMeta(meta);
-        if (meta?.account_type === 'customer' && parts.firstName && meta?.customer_phone) {
-          await createAccount(parts.firstName, parts.lastName, meta.customer_phone);
+        if (meta?.account_type === 'customer' && parts.firstName) {
+          await createAccount(parts.firstName, parts.lastName, typeof meta.customer_phone === 'string' ? meta.customer_phone : '');
           if (meta.offers === true) await saveOffersChoice(true).catch(() => undefined);
           account = await fetchAccount();
         }

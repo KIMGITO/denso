@@ -165,7 +165,7 @@ function MaintenanceDueSheet({ onClose, onDone }: { onClose: () => void; onDone:
     >
       <div className="space-y-3 text-sm">
         <Field label="Company"><CompanyPicker value={tenant} onChange={setTenant} companies={companies} /></Field>
-        <Field label="Amount (KSh)"><NumberInput value={amount ?? undefined} onChange={(v) => setAmount(v ?? null)} min={0} /></Field>
+        <Field label="Amount (KSh)"><NumberInput value={amount ?? undefined} onChange={(v) => setAmount(v ?? null)} decimals={0} min={0} /></Field>
         <Field label="What it is for"><TextInput value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. December support and updates" /></Field>
       </div>
     </FormSheet>

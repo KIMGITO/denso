@@ -2,8 +2,9 @@
 // fictional businesses of different kinds, and the tokens in the server-built page head.
 import { readFileSync } from "fs";
 import { contrast, ensureContrast, luminance } from "../../website/src/engine/color";
-import { FONTS, hoursText, INDUSTRIES, PERSONALITIES, type PublicBrand } from "../../website/src/engine/brand";
+import { FONTS, hoursText, INDUSTRIES, INDUSTRY_FITS, PERSONALITIES, type PublicBrand } from "../../website/src/engine/brand";
 import { PRESETS } from "../../website/src/engine/presets";
+import { PALETTES } from "../../website/src/engine/palettes";
 import { buildTokens, presetFor, tokensCss } from "../../website/src/engine/tokens";
 import { homeHtml, pageHtml } from "../../website/src/render";
 import { businessJsonLd } from "../../website/src/seo";
@@ -65,7 +66,8 @@ export function runWebsiteEngineTests(runTest: Run) {
 
   runTest("Website engine: the brand vocabulary matches the database rules", () => {
     const sql = ["20261206001_website_brand.sql", "20261216001_website_more_fonts_designs.sql"]
-      .map((f) => readFileSync(`supabase/migrations_archive/${f}`, "utf8")).join("\n");
+      .map((f) => readFileSync(`supabase/migrations_archive/${f}`, "utf8"))
+      .concat(readFileSync("supabase/migrations/20261231023_website_more_designs.sql", "utf8")).join("\n");
     for (const f of Object.keys(FONTS)) ok(sql.includes(`'${f}'`), `font ${f} allowed in the database`);
     for (const i of INDUSTRIES) ok(sql.includes(`'${i.id}'`), `industry ${i.id} allowed in the database`);
     for (const p of PERSONALITIES) ok(sql.includes(`'${p.id}'`), `personality ${p.id} allowed in the database`);
@@ -83,6 +85,24 @@ export function runWebsiteEngineTests(runTest: Run) {
     ok(t.fontHref.includes("family=Poppins"), "Poppins stays");
     eq(buildTokens("#9a4313", { designPreset: "original" }).notes, [], "a readable colour is not adjusted");
     eq(t.notes.length, 1, "a too-light colour is adjusted and the owner told");
+  });
+
+  runTest("Website engine: every design and colour set reads well, and every industry has designs that fit", () => {
+    ok(Object.keys(PRESETS).length >= 20, "twenty designs or more");
+    for (const id of Object.keys(PRESETS)) {
+      const t = buildTokens(null, { designPreset: id as never });
+      const page = t.vars["--color-cream"] ?? PRESETS[id as keyof typeof PRESETS].page;
+      ok(contrast(t.vars["--color-ember"], page) >= 4.5, `design ${id}: buttons read on the page`);
+      ok(contrast(t.vars["--color-ember"], t.vars["--color-on-ember"]) >= 4.5, `design ${id}: button text reads`);
+      ok(t.fontHref.includes("family="), `design ${id}: loads its fonts`);
+    }
+    for (const p of PALETTES) {
+      const t = buildTokens(p.primary, { designPreset: "friendly", secondaryColor: p.secondary, accentColor: p.accent, backgroundColor: p.background });
+      ok(t.vars["--color-cream"] === p.background, `colour set ${p.id}: its background is accepted`);
+      ok(contrast(t.vars["--color-ember"], p.background) >= 4.5, `colour set ${p.id}: buttons read`);
+    }
+    ok(PALETTES.length >= 30, "thirty colour sets or more");
+    for (const i of INDUSTRIES) ok(INDUSTRY_FITS[i.id].length >= 3 && INDUSTRY_FITS[i.id].every((p) => p in PRESETS), `${i.id}: designs that fit`);
   });
 
   runTest("Website engine: five kinds of business get distinct, readable designs", () => {

@@ -96,6 +96,37 @@ export const PRESETS: Record<PresetId, Preset> = {
     headingTracking: '-0.01em', corners: 'soft', buttons: 'pill', density: 'comfortable',
     page: '#fdf8f1', ink: '#2a1810', muted: '#6e5a4c', line: '#eedfd0', primary: '#a3311f',
   },
+  // Fashion, beauty, wellness, trust and deals: looks with their own type pairing and shapes.
+  boutique: {
+    id: 'boutique', label: 'Boutique', headingFont: 'Bodoni Moda', bodyFont: 'Jost', headingWeight: 500,
+    headingTracking: '0', corners: 'square', buttons: 'solid', density: 'airy',
+    page: '#fbf8f6', ink: '#1b1416', muted: '#6b5f62', line: '#eadfe0', primary: '#8c2f4a',
+  },
+  streetwear: {
+    id: 'streetwear', label: 'Streetwear', headingFont: 'Oswald', bodyFont: 'Karla', headingWeight: 700,
+    headingTracking: '0.02em', corners: 'square', buttons: 'solid', density: 'compact',
+    page: '#ffffff', ink: '#0d0d0d', muted: '#565656', line: '#e3e3e3', primary: '#d41f2d',
+  },
+  luxe: {
+    id: 'luxe', label: 'Luxe', headingFont: 'Marcellus', bodyFont: 'Spectral', headingWeight: 400,
+    headingTracking: '0.04em', corners: 'square', buttons: 'outline', density: 'airy',
+    page: '#faf7f0', ink: '#17140f', muted: '#675f52', line: '#e8e1d2', primary: '#8a6a1f',
+  },
+  wellness: {
+    id: 'wellness', label: 'Wellness', headingFont: 'Quicksand', bodyFont: 'Karla', headingWeight: 700,
+    headingTracking: '-0.01em', corners: 'round', buttons: 'pill', density: 'airy',
+    page: '#f9fbf7', ink: '#20302a', muted: '#566a62', line: '#e1eae4', primary: '#3f7f6e',
+  },
+  heritage: {
+    id: 'heritage', label: 'Heritage', headingFont: 'Playfair Display', bodyFont: 'Source Serif 4', headingWeight: 600,
+    headingTracking: '-0.005em', corners: 'square', buttons: 'solid', density: 'comfortable',
+    page: '#fbf9f4', ink: '#1f1a17', muted: '#625a52', line: '#e8e2d6', primary: '#6b1f2a',
+  },
+  marketplace: {
+    id: 'marketplace', label: 'Marketplace', headingFont: 'Montserrat', bodyFont: 'Inter', headingWeight: 700,
+    headingTracking: '-0.02em', corners: 'soft', buttons: 'solid', density: 'compact',
+    page: '#ffffff', ink: '#1a1a2e', muted: '#575a6b', line: '#e6e7ee', primary: '#d9480f',
+  },
 };
 
 /** How an industry shows its products: whole on a plain ground, or a photo filling the frame. */

@@ -1,7 +1,7 @@
 // The Website workspace (website engine phase 4): every screen that shapes the website, beside
 // a sidebar that folds to icons (a scrolling row on phones). The top bar shows whether the draft differs from the
-// live website and holds Preview, Throw away and Publish (EditorActionBar, floating, draggable). Opening it needs business.update; the
-// database checks the same permission on every read and write (20261206002).
+// live website and holds Preview, Throw away and Publish (EditorActionBar, floating, draggable). Opening it needs website.manage; the
+// database checks the same permission on every read and write (20261231021).
 import React, { useEffect, useState } from 'react';
 import {
   BarChart3, Brush, ChevronsLeft, ChevronsRight, ExternalLink, FileText, Globe, Home, Image, LayoutGrid, Menu, Palette, RefreshCw, Search, Send, Trash2,

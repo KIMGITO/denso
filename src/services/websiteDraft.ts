@@ -1,7 +1,7 @@
 // The website draft (20261206002). Every Website screen edits one document; Save puts a part of
 // it in the draft, Publish puts the whole draft live and keeps a numbered version, and any
 // version can be put back. The database checks every value on save and again on publish, and
-// decides who may do it (business.update); nothing here is trusted for that.
+// decides who may do it (website.manage, 20261231021); nothing here is trusted for that.
 import type { HeroSlide } from '../../website/src/heroSlides';
 import type { AdCard } from '../../website/src/adCards';
 import { siteLookFor, type SiteLook } from '../../website/src/siteLook';

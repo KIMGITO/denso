@@ -503,6 +503,26 @@ export const shopSignUp = async (f: { firstName: string; lastName: string; phone
     first_name: cleanName(f.firstName), last_name: cleanName(f.lastName), name: joinName(f.firstName, f.lastName),
     phone: f.phone, email: f.email, password: f.password, offers: f.offers,
   }));
+/**
+ * Guest checkout: an anonymous Supabase login plus an ordinary customer account, so the order,
+ * payment and receipt work as for anyone. With an email and password the login becomes permanent
+ * (a confirmation email follows); without them it is a guest who can add them later. No phone is
+ * asked here: the payment step and delivery ask for it.
+ */
+export async function startGuest(f: { firstName: string; lastName: string; email: string; password: string; offers: boolean }): Promise<string | null> {
+  const names = { first_name: cleanName(f.firstName), last_name: cleanName(f.lastName) };
+  const { error } = await supabase.auth.signInAnonymously({
+    options: { data: { ...names, name: joinName(f.firstName, f.lastName), account_type: 'customer', shop_slug: storeSlug(), offers: f.offers, customer_phone: '', guest: true } },
+  });
+  if (error) return /anonymous/i.test(error.message) ? 'Guest checkout is not available right now. Please sign in or create an account.' : error.message;
+  if (f.email.trim() && f.password) {
+    const { error: upgradeError } = await supabase.auth.updateUser({ email: f.email.trim(), password: f.password, data: { real_email: f.email.trim() } });
+    // The order still works as a guest; only the saved account is missing.
+    if (upgradeError) return `Your details are saved for this order, but we couldn't create the account: ${upgradeError.message}`;
+  }
+  return null;
+}
+
 export const shopConfirm = async (email: string, code: string, password: string) => problem(await shopAuth('confirm', { email, code, password }));
 export const shopSignIn = async (email: string, password: string) => problem(await shopAuth('signin', { email, password }));
 export const shopSendReset = async (email: string) => problem(await shopAuth('reset_send', { email }));

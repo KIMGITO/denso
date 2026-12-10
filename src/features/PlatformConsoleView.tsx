@@ -543,7 +543,7 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Field label={effCycle === 'one_time' ? 'Agreed price, whole licence (KSh)' : 'Agreed price a month (KSh)'}
                       hint={effCycle === 'annual' ? 'A year costs 12 times this' : undefined}>
-                      <NumberInput value={agreed} onChange={setAgreed} min={0} />
+                      <NumberInput value={agreed} onChange={setAgreed} decimals={0} min={0} />
                     </Field>
                     <Field label="What was agreed" hint="Their owner can see this"><TextInput value={agreedNote} onChange={(e) => setAgreedNote(e.target.value)} placeholder="e.g. launch price for 6 months" /></Field>
                   </div>
@@ -956,20 +956,20 @@ function PlansSection({ plans, modules, reload }: { plans: PlanRow[]; modules: P
           <div className="grid grid-cols-2 gap-3 flex-1">
             {p.kind === 'perpetual' ? (
               <Field label="One payment">
-                <NumberInput prefix="KSh" value={val(p, 'one_time_price')} onChange={(v) => set(p.code, 'one_time_price', v)} min={0} />
+                <NumberInput prefix="KSh" value={val(p, 'one_time_price')} onChange={(v) => set(p.code, 'one_time_price', v)} decimals={0} min={0} />
               </Field>
             ) : (
               <>
                 <Field label="A month">
-                  <NumberInput prefix="KSh" value={val(p, 'monthly_price')} onChange={(v) => set(p.code, 'monthly_price', v)} min={0} />
+                  <NumberInput prefix="KSh" value={val(p, 'monthly_price')} onChange={(v) => set(p.code, 'monthly_price', v)} decimals={0} min={0} />
                 </Field>
                 <Field label="A year">
-                  <NumberInput prefix="KSh" value={val(p, 'annual_price')} onChange={(v) => set(p.code, 'annual_price', v)} min={0} />
+                  <NumberInput prefix="KSh" value={val(p, 'annual_price')} onChange={(v) => set(p.code, 'annual_price', v)} decimals={0} min={0} />
                 </Field>
               </>
             )}
             <Field label="Set-up fee">
-              <NumberInput prefix="KSh" value={val(p, 'setup_fee')} onChange={(v) => set(p.code, 'setup_fee', v)} min={0} />
+              <NumberInput prefix="KSh" value={val(p, 'setup_fee')} onChange={(v) => set(p.code, 'setup_fee', v)} decimals={0} min={0} />
             </Field>
           </div>
           {p.kind === 'subscription' && (

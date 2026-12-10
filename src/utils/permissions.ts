@@ -15,6 +15,9 @@ export type PermissionCode =
   | 'dashboard.view'
   | 'complaints.view'
   | 'online_store.view'
+  // Add-ons with their own permission (20261231021)
+  | 'website.manage'
+  | 'stock_report.view'
   | 'complaints.reply'
   | 'staff.schedule'
   // Business
@@ -239,6 +242,8 @@ export const ALL_PERMISSIONS: PermissionDetails[] = [
   { code: 'dashboard.view', category: 'Screens', description: 'Open the shifts calendar and own schedule' },
   { code: 'complaints.view', category: 'Screens', description: 'Open customer reviews and complaints' },
   { code: 'online_store.view', category: 'Screens', description: 'Open website orders and customer messages' },
+  // Website add-on (module online_store, 20261231021): the website itself, apart from the business settings.
+  { code: 'website.manage', category: 'Website', description: 'Change the website (look, pages, pictures, reviews, guides, shop settings), publish it and see its visitors' },
   { code: 'complaints.reply', category: 'Screens', description: 'Reply to customer reviews and complaints' },
   { code: 'staff.schedule', category: 'Screens', description: 'Create and edit staff schedules' },
 
@@ -431,6 +436,8 @@ export const ALL_PERMISSIONS: PermissionDetails[] = [
   { code: 'reports.view', category: 'Reports & AI', description: 'Access dashboard audit ledger' },
   { code: 'reports.sales', category: 'Reports & AI', description: 'View sales trends charts' },
   { code: 'reports.inventory', category: 'Reports & AI', description: 'Analyze weekly velocity counts' },
+  // Stock report add-on (module stock_report, 20261231021).
+  { code: 'stock_report.view', category: 'Reports & AI', description: 'Open the daily and monthly stock report' },
   { code: 'reports.customers', category: 'Reports & AI', description: 'Analyze customer cohorts' },
   { code: 'reports.profit', category: 'Reports & AI', description: 'Review gross profitability' },
   { code: 'reports.expenses', category: 'Reports & AI', description: 'Review operational cost categories' },
@@ -496,7 +503,7 @@ export const SYSTEM_ROLES: Record<string, RoleConfig> = {
       'expenses.view', 'expenses.create', 'expenses.update', 'pettycash.record', 'finance.view', 'accounting.view',
       'quotes.view', 'quotes.manage', 'sales_orders.view', 'sales_orders.manage', 'invoices.view', 'invoices.manage', 'refunds.create',
       'payments.view', 'payments.verify', 'payments.cash', 'payments.card',
-      'reports.view', 'reports.sales', 'reports.inventory', 'reports.customers', 'reports.profit', 'reports.deliveries',
+      'reports.view', 'reports.sales', 'reports.inventory', 'reports.customers', 'reports.profit', 'reports.deliveries', 'stock_report.view',
       'notifications.view', 'notifications.send', 'communication.view', 'communication.send', 'email.inbox', 'email.reply',
       'ai.use', 'ai.insights',
       'files.view', 'assets.view'
@@ -599,8 +606,8 @@ export const SUPPORT_PERMISSIONS: readonly PermissionCode[] = [
   'deliveries.view', 'deliveries.delivery_zones', 'deliveries.delivery_price',
   'bom.view', 'bom.create', 'bom.update',
   'production.view',
-  'online_store.view',
-  'reports.view', 'reports.inventory',
+  'online_store.view', 'website.manage',
+  'reports.view', 'reports.inventory', 'stock_report.view',
 ];
 
 export function hasRolePermission(role: string, permission: PermissionCode): boolean {

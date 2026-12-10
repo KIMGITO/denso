@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Gift, Lock, MapPin, Minus, Plus, ShoppingBag, Store, Tag, Trash2, Truck, X } from 'lucide-react';
 import { acceptsCards, checkPromoCode, CartLine, fetchAvailability, fetchRewards, friendlyError, locationOf, LocationDraft, placeOrder, Product, PromoCheck, Rewards, takesAirtel, updateProfile } from '../api';
-import { displayPhone, formatLocation } from '../customerProfile';
+import { CUSTOMER_FIELDS as F, displayPhone, formatLocation, isValidPhone, MESSAGES } from '../customerProfile';
 import DeliveryLocationFields from './DeliveryLocationFields';
 import { navigate } from '../router';
 import { productPaths } from '../seo';
@@ -9,7 +9,7 @@ import { useAuth, useCart, usePanels, usePromo, useSite, useStorefront } from '.
 import { maxQuantity } from '../cartRules';
 import { hasStorePicker } from '../stores';
 import { cardClass, ErrorText, fieldClass, formatPrice, Notice, pageClass, perUnit, primaryButton, ProductImage, promotionLabel, roundQty, StockNote, TrustStrip } from '../ui';
-import { askToSignIn, AuthForms, FinishAccountForm, RETURN_KEY } from './AuthForms';
+import { CheckoutSignIn, FinishAccountForm, RETURN_KEY } from './AuthForms';
 
 /** Where to send the shopper after a sign-in that leaves the page (Google returns to /account). */
 export { RETURN_KEY };
@@ -302,6 +302,8 @@ export function CheckoutPage() {
   const [usePoints, setUsePoints] = useState(false);
   const [points, setPoints] = useState('');
   const [notes, setNotes] = useState('');
+  // Accounts made without a phone number (Google, guest) give it here, or on the payment step.
+  const [contactPhone, setContactPhone] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -320,11 +322,11 @@ export function CheckoutPage() {
     acceptsCards().then(setCards);
   }, []);
 
-  // Google sign-in comes back to /account, which sends the shopper here again.
+  // Google sign-in comes back to /account, which sends the shopper here again. Nobody is forced to
+  // sign in: the page offers Google, a guest checkout, or an existing account.
   useEffect(() => {
     if (ready && !session) {
       try { sessionStorage.setItem(RETURN_KEY, '/checkout'); } catch { /* they can come back from the cart */ }
-      askToSignIn('Sign in to finish your order. Your cart is saved.');
     }
   }, [ready, session]);
 
@@ -340,8 +342,7 @@ export function CheckoutPage() {
     return (
       <>
         <div className="site-gutter w-standard pt-6"><CheckoutSteps step={2} /></div>
-        <p className="site-gutter w-standard mt-4 text-muted">Sign in or create a free account to finish your order. Your cart is saved.</p>
-        <AuthForms />
+        <CheckoutSignIn />
       </>
     );
   }
@@ -372,8 +373,15 @@ export function CheckoutPage() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
+    const needsPhone = !account.phone;
+    if (needsPhone && contactPhone.trim() && !isValidPhone(contactPhone)) return setError(MESSAGES.phone);
+    if (needsPhone && fulfilment === 'delivery' && !contactPhone.trim()) return setError('Please add a phone number so the rider can reach you.');
     setBusy(true);
     try {
+      if (needsPhone && contactPhone.trim()) {
+        await updateProfile(account.firstName, account.lastName, contactPhone, locationOf(account));
+        useAuth.getState().refreshAccount().catch(() => undefined);
+      }
       const address = formatLocation({ ...location, zoneName: null });
       // Only the lines shown here: the saved cart can still hold products this shop doesn't sell.
       const orderId = await placeOrder(rows.map((r) => r.line), fulfilment, address, notes, zoneId || null, pointsUsed, promo ? promoCode : null);
@@ -409,6 +417,12 @@ export function CheckoutPage() {
             </div>
             <p className="mt-2 font-medium">{account.name}</p>
             <p className="text-muted">{displayPhone(account.phone)}{account.email ? `   ${account.email}` : ''}</p>
+            {!account.phone && (
+              <label className="mt-3 block font-medium">
+                {F.phone.label} <span className="font-normal text-muted">{fulfilment === 'delivery' ? '(for your rider)' : '(optional, asked again when you pay)'}</span>
+                <input type="tel" inputMode="tel" autoComplete="tel" placeholder={F.phone.placeholder} value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} className={fieldClass} />
+              </label>
+            )}
           </section>
 
           <section className={`${cardClass} space-y-4 p-5`}>

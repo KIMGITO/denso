@@ -1,7 +1,7 @@
 // Add-on prices as a percentage of the plan that includes the module, and the proof that
 // upgrading beats piling on add-ons (docs/superpowers/specs/2026-12-07-addon-pricing-maths-nav-tabs-design.md).
 // The database mirrors this in fn_addon_reprice / fn_pricing_check; both are pinned to the same numbers.
-import { roundMoney } from './money';
+import { roundMoney, roundShillings } from './money';
 
 const PERCENT_BASE = 100;
 const DEFAULT_MARGIN = 0.1;
@@ -24,12 +24,12 @@ export interface PairCheck {
   lotOk: boolean;
 }
 
-/** Monthly and yearly price of one add-on: pct % of the base plan's monthly and annual price. */
+/** Monthly and yearly price of one add-on: pct % of the base plan's monthly and annual price, in whole shillings (20261231022). */
 export function addonPrice(basePlan: Pick<PricingPlan, 'monthly' | 'annual'>, pct: number): { monthly: number; annual: number } {
   if (!Number.isFinite(pct) || pct < 0 || pct > PERCENT_BASE) throw new Error('Percentage must be between 0 and 100');
   return {
-    monthly: roundMoney((basePlan.monthly * pct) / PERCENT_BASE),
-    annual: roundMoney((basePlan.annual * pct) / PERCENT_BASE),
+    monthly: roundShillings((basePlan.monthly * pct) / PERCENT_BASE),
+    annual: roundShillings((basePlan.annual * pct) / PERCENT_BASE),
   };
 }
 

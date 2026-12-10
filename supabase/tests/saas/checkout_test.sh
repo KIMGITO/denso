@@ -34,7 +34,7 @@ C1=$(as neo "select start_checkout('pro','monthly','{}')" | tail -1)
 eq "Pro, one month" "$(j "$C1" price)" "6000.00"
 eq "it is a sign-up charge" "$(j "$C1" kind)" "signup"
 has "the lines say what it is" "$C1" '"Pro, 1 month"'
-has "M-Pesa total includes the fee" "$C1" '"total": 6091.38'
+has "M-Pesa total includes the fee" "$C1" '"total": 6092.00'
 eq "a checkout request, no business name yet" "$(sql "select status||':'||coalesce(business_name,'none') from signup_requests where auth_user_id='${UID_OF[neo]}'")" "checkout:none"
 C1B=$(as neo "select start_checkout('pro','monthly','{}')" | tail -1)
 eq "the same choice gives the same charge" "$(j "$C1B" id)" "$(j "$C1" id)"
@@ -53,7 +53,7 @@ CH=$(j "$C2" id)
 
 echo "--- while a prompt is waiting, the choice can't change"
 A=$(sql "select platform_start_attempt('$CH','mpesa','254712345678','SIGNUP01','${UID_OF[neo]}')")
-has "the prompt asks for the new total" "$A" '"amount": 10355.33'
+has "the prompt asks for the new total" "$A" '"amount": 10356.00'
 has "changing add-ons is refused while it waits" "$(as neo "select start_checkout('pro','monthly','{}')")" "still waiting"
 has "the waiting payment shows on the charge" "$(as neo "select (my_signup_state()->'checkout'->'charge'->'pending')::text")" "SIGNUP01"
 eq "the owner reads its status" "$(as neo "select my_platform_attempt('SIGNUP01')->>'status'")" "pending"
@@ -63,7 +63,7 @@ echo "--- paid: approved at once, and the set-up form opens"
 eq "with trials on, a trial is still allowed" "$(as neo "select can_create_business()")" "t"
 sql "update platform_settings set trial_enabled = false" >/dev/null
 eq "(no trial) can't create a business before paying" "$(as neo "select can_create_business()")" "f"
-R=$(sql "select platform_settle_paystack('SIGNUP01', 10355.33, 155.33, 'mpesa', 'KES', '901')")
+R=$(sql "select platform_settle_paystack('SIGNUP01', 10356, 155.33, 'mpesa', 'KES', '901')")
 has "recorded" "$R" '"recorded"'
 has "and switched on" "$R" '"switched_on": true'
 P=$(sql "select id from platform_payments where reference='SIGNUP01'")
@@ -92,7 +92,7 @@ echo "--- upgrades: pro-rata to the paid-up date, switched on at once"
 has "a stranger can't" "$(as joe "select start_upgrade_checkout('$T','pro','monthly','{online_store,accounting}')")" "Only the company owner"
 U=$(as neo "select start_upgrade_checkout('$T','pro','monthly','{online_store,accounting}')" | tail -1)
 DAYS=$(sql "select ceil(extract(epoch from current_period_end - now())/86400)::int from tenant_subscriptions where tenant_id='$T'")
-WANT=$(sql "select round(4200*12/365.0*$DAYS, 2)")
+WANT=$(sql "select round(4200*12/365.0*$DAYS)::numeric(14,2)")  # whole shillings (20261231022)
 eq "the new add-on for the days left" "$(j "$U" price)" "$WANT"
 eq "it buys no extra days" "$(j "$U" days)" "0"
 has "the line says how many days" "$U" "$DAYS days to your paid-up date"
@@ -114,7 +114,7 @@ eq "the earlier upgrade charge was replaced" "$(sql "select status from platform
 
 echo "--- Problem with a payment?"
 has "a message is needed" "$(as neo "select report_payment_problem('', 'SIGNUP01')")" "what went wrong"
-PR=$(as neo "select report_payment_problem('The prompt took money twice', 'signup01', 'QK12ABC Confirmed. Ksh10,355.33 sent to PAYSTACK')" | tail -1)
+PR=$(as neo "select report_payment_problem('The prompt took money twice', 'signup01', 'QK12ABC Confirmed. Ksh10,356.00 sent to PAYSTACK')" | tail -1)
 eq "kept, linked to their payment" "$(sql "select (checkout_id is not null)::text||':'||tenant_id from platform_payment_problems where id='$PR'")" "true:$T"
 eq "every admin is emailed" "$(sql "select count(*) from email_outbox where kind='platform_payment_problem' and ref_id='$PR'")" "1"
 eq "the sender gets a copy" "$(sql "select to_email from email_outbox where kind='payment_problem_received' and ref_id='$PR'")" "neo@t.test"

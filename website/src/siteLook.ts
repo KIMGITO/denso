@@ -85,6 +85,34 @@ export const STARTING_LOOKS: readonly SiteLook[] = [
   mk({ arrows: 'pill', markers: 'lines', markerPlace: 'inside', corners: 'slight', motion: 'slide', jump: 'none' }, { height: 'tall', corners: 'slight', button: 'pill' }, { layout: 'bigname', background: 'page' }),
 ];
 
+/**
+ * The header-to-footer look each design ships with, so choosing a design sets the whole site
+ * (banner, advert cards, footer) and not only type and colour. A shop's own saved look wins.
+ * The original design keeps today's look. Keys are the design ids in engine/presets.ts.
+ */
+export const PRESET_LOOKS: Readonly<Record<string, SiteLook>> = {
+  original: ORIGINAL_LOOK,
+  premium: mk({ arrows: 'square', markers: 'lines', corners: 'slight', motion: 'fade', jump: 'plain' }, { height: 'tall', corners: 'slight', button: 'square' }, { layout: 'light', background: 'light' }),
+  friendly: mk({ arrows: 'round', markers: 'dots', corners: 'rounded' }, { height: 'standard', corners: 'rounded', button: 'pill' }, { layout: 'columns', background: 'dark' }),
+  bold: mk({ arrows: 'pill', markers: 'numbers', markerPlace: 'inside', corners: 'square', width: 'full' }, { height: 'short', corners: 'square', button: 'square' }, { layout: 'bigname', background: 'dark' }),
+  classic: mk({ arrows: 'square', markers: 'dots', corners: 'slight', jump: 'plain' }, { height: 'standard', corners: 'slight', button: 'square' }, { layout: 'columns', background: 'light' }),
+  minimal: mk({ arrows: 'none', markers: 'lines', corners: 'square', motion: 'fade', jump: 'none', width: 'full' }, { height: 'tall', corners: 'square', button: 'link' }, { layout: 'light', background: 'page' }),
+  natural: mk({ arrows: 'round', markers: 'dots', markerPlace: 'inside', corners: 'rounded', motion: 'fade' }, { height: 'standard', corners: 'rounded', button: 'pill' }, { layout: 'centred', background: 'page' }),
+  technical: mk({ arrows: 'square', markers: 'numbers', corners: 'square', jump: 'plain' }, { height: 'short', corners: 'square', button: 'square' }, { layout: 'columns', background: 'dark' }),
+  playful: mk({ arrows: 'pill', markers: 'dots', corners: 'rounded', jump: 'notch' }, { height: 'standard', corners: 'rounded', button: 'pill' }, { layout: 'centred', background: 'dark' }),
+  fresh: mk({ arrows: 'round', markers: 'dots', corners: 'rounded' }, { height: 'short', corners: 'rounded', button: 'pill' }, { layout: 'columns', background: 'dark' }),
+  editorial: mk({ arrows: 'bar', markers: 'lines', markerPlace: 'inside', corners: 'square', width: 'full', jump: 'none' }, { height: 'tall', corners: 'square', button: 'link' }, { layout: 'bigname', background: 'page' }),
+  care: mk({ arrows: 'round', markers: 'dots', corners: 'rounded', motion: 'fade' }, { height: 'standard', corners: 'rounded', button: 'pill' }, { layout: 'columns', background: 'light' }),
+  workshop: mk({ arrows: 'square', markers: 'numbers', corners: 'square', width: 'full', jump: 'plain' }, { height: 'short', corners: 'square', button: 'square' }, { layout: 'columns', background: 'dark' }),
+  bistro: mk({ arrows: 'round', markers: 'dots', markerPlace: 'inside', corners: 'slight', motion: 'fade' }, { height: 'standard', corners: 'slight', button: 'pill' }, { layout: 'centred', background: 'dark' }),
+  boutique: mk({ arrows: 'bar', markers: 'lines', markerPlace: 'inside', corners: 'square', motion: 'fade', jump: 'none', width: 'full' }, { height: 'tall', corners: 'square', button: 'square' }, { layout: 'bigname', background: 'light' }),
+  streetwear: mk({ arrows: 'square', markers: 'numbers', markerPlace: 'inside', corners: 'square', width: 'full', jump: 'plain' }, { height: 'tall', corners: 'square', button: 'square' }, { layout: 'bigname', background: 'dark' }),
+  luxe: mk({ arrows: 'none', markers: 'lines', corners: 'square', motion: 'fade', jump: 'none' }, { height: 'tall', corners: 'square', button: 'link' }, { layout: 'centred', background: 'dark' }),
+  wellness: mk({ arrows: 'round', markers: 'dots', corners: 'rounded', motion: 'fade', jump: 'none' }, { height: 'standard', corners: 'rounded', button: 'pill' }, { layout: 'centred', background: 'page' }),
+  heritage: mk({ arrows: 'square', markers: 'dots', corners: 'slight', jump: 'plain' }, { height: 'standard', corners: 'slight', button: 'square' }, { layout: 'columns', background: 'dark' }),
+  marketplace: mk({ arrows: 'pill', markers: 'dots', corners: 'slight', width: 'full' }, { height: 'short', corners: 'slight', button: 'pill' }, { layout: 'columns', background: 'dark' }),
+};
+
 /** The same seed always gives the same starting look. */
 export function startingLook(seed: number): SiteLook {
   const n = Number.isFinite(seed) ? Math.abs(Math.trunc(seed)) : 0;
@@ -166,8 +194,8 @@ export function safeLook(raw: unknown, fallback: SiteLook): SiteLook {
   };
 }
 
-/** The look a site uses: its saved one, else today's look (original design) or a starting look from the seed. */
+/** The look a site uses: its saved one, else the chosen design's look, else a starting look from the seed. */
 export function siteLookFor(saved: unknown, seed: number | undefined, designPreset: string | undefined): SiteLook {
-  const base = designPreset === 'original' ? ORIGINAL_LOOK : startingLook(seed ?? 0);
+  const base = (designPreset && PRESET_LOOKS[designPreset]) || startingLook(seed ?? 0);
   return isObj(saved) ? safeLook(saved, base) : base;
 }

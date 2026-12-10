@@ -9,7 +9,7 @@ A permission listed as a constant (for example `MONEY_PERMISSIONS`) is shown by 
 | Selling | POS | `pos` | Full checkout | `pos.create_sale` | - |
 | Selling | Sales Log | `sales` | Past sales and receipts | `orders.view` | - |
 | Selling | Online orders | `online-store` | Website orders and messages | `online_store.view` | online_store |
-| Selling | Website | `website` | Brand, design, pages and publishing | `business.update` | online_store |
+| Selling | Website | `website` | Brand, design, pages and publishing | `website.manage` | online_store |
 | Selling | Payment Prompts | `prompt` | Send M-Pesa or Airtel prompts | `payments.mpesa` or `payments.airtel` | - |
 | Customers | Customers | `customers` | Customers, debts and wallets | `customers.view` | - |
 | Customers | Marketing | `marketing` | Campaigns and adverts on your website | `marketing.view` or `marketing.manage` | online_store |
@@ -27,7 +27,7 @@ A permission listed as a constant (for example `MONEY_PERMISSIONS`) is shown by 
 | Money | Petty Cash | `petty-cash` | Money taken from the till | `pettycash.record` | - |
 | Money | Finance & Accounting | `finance` | Profit, books and VAT | `finance.view` or `accounting.view` | - |
 | Reports | Home | `home` | Your figures at a glance | `home.view` | - |
-| Reports | Stock Report | `stock-report` | Daily and monthly report per product | `reports.inventory` or `reports.view` or `reports.sales` or `inventory.stock_history` or `finance.view` | stock_report |
+| Reports | Stock Report | `stock-report` | Daily and monthly report per product | `stock_report.view` | stock_report |
 | Team | Shift | `dashboard` | Clock in and out | `dashboard.view` | - |
 | Team | Workers | `workers` | Staff, invitations and schedules | `staff.view` | - |
 | Admin | Roles | `permissions` | What each role can see and do | `staff.roles` | - |

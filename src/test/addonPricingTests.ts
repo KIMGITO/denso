@@ -16,7 +16,7 @@ const ADVANCED_PCT = 35;
 const ODD_PCT = 33.33;
 const GROWTH_MONTHLY = 600;
 const ADVANCED_MONTHLY = 4200;
-const ODD_MONTHLY = 1999.8;
+const ODD_MONTHLY = 2000; // 1,999.80 rounded to a whole shilling (20261231022)
 const TWO_GROWTH_TOTAL = 1200;
 const BREAK_EVEN_TWO = 2;
 const NEGATIVE_PCT = -5;
@@ -41,10 +41,10 @@ const modules: PricingModule[] = [
 const unpriced: PricingModule[] = [{ key: "ai", pct: null, basePlan: "pro_plus" }];
 
 export function runAddonPricingTests(runTest: Run) {
-  runTest("Add-on pricing: price is a percentage of the base plan, 2 decimals", () => {
+  runTest("Add-on pricing: price is a percentage of the base plan, in whole shillings", () => {
     eq(addonPrice(pro, GROWTH_PCT), { monthly: GROWTH_MONTHLY, annual: GROWTH_MONTHLY * YEAR_FACTOR }, "10% of Pro");
     eq(addonPrice(proPlus, ADVANCED_PCT), { monthly: ADVANCED_MONTHLY, annual: ADVANCED_MONTHLY * YEAR_FACTOR }, "35% of Pro Plus");
-    eq(addonPrice(pro, ODD_PCT).monthly, ODD_MONTHLY, "rounds to 2dp");
+    eq(addonPrice(pro, ODD_PCT).monthly, ODD_MONTHLY, "rounds to a whole shilling");
   });
 
   runTest("Add-on pricing: a bad percentage is refused", () => {

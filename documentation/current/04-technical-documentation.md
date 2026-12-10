@@ -1,6 +1,6 @@
 # ISMS Technical Documentation (TD)
 
-Version 1.15.1 · Updated 2026-12-09 from the source code · For: developers and technical staff
+Version 1.15.2 · Updated 2026-12-10 from the source code · For: developers and technical staff
 
 > **Note:** The exact lists (every permission, every screen, every server function and every
 > scheduled job) are generated from the code into [generated/](generated/). This document explains
@@ -163,6 +163,17 @@ daily AI caps, and the list of modules it includes. A company's subscription is 
 The app reads the company's plan through `planStore`; the database enforces the same limits with
 triggers and `has_permission`. Plan prices and modules at the seed are in the Administration Guide,
 Section 8.
+
+A permission belongs to a module through a LIKE pattern in `module_permissions` (the app keeps the same
+rows in `planStore.ts` `DEFAULT_PATTERNS`). Every add-on module needs at least one permission of its own,
+or the owner can't give it to a role: `website.%` (online store) and `stock_report.%` were added in
+migration `20261231021` (not yet released). Its test is `supabase/tests/saas/addon_permissions_test.sh`.
+
+Platform prices and payments are whole shillings (migration `20261231022`, not yet released): the
+pricing functions round each line, `fn_platform_fee` rounds up to a whole shilling,
+`platform_start_attempt` refuses an amount with cents, and the trigger `fn_platform_whole_shillings`
+refuses a new charge or payment attempt with cents. In the app, `roundShillings` (`src/utils/money.ts`)
+does the same for the add-on and VAT previews. Test: `supabase/tests/saas/whole_shillings_test.sh`.
 
 ## 5. Permissions in three layers
 

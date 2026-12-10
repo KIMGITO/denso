@@ -2,7 +2,7 @@ import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { Eye, EyeOff, X } from 'lucide-react';
 import { CheckCircle2 } from 'lucide-react';
-import { authErrorMessage, createAccount, friendlyError, saveOffersChoice, shopConfirm, shopReset, shopSendReset, shopSignIn, shopSignUp, supabase } from '../api';
+import { authErrorMessage, createAccount, friendlyError, saveOffersChoice, shopConfirm, shopReset, shopSendReset, shopSignIn, shopSignUp, startGuest, supabase } from '../api';
 import { GOOGLE_POPUP, renderGoogleButton, showGoogleOneTap, signInWithGoogle } from '../GoogleOneTap';
 import { shopPictures } from '../shopPictures';
 import { useAuth, useStorefront } from '../store';
@@ -159,11 +159,92 @@ function AuthLayout({ title, subtitle, children }: { title: string; subtitle?: s
   );
 }
 
+/**
+ * Checkout without an account: a name is all it takes. An email and password are optional and make
+ * it a saved account (orders, points, faster next time). The phone number is asked at payment.
+ */
+export function GuestCheckoutForm() {
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [save, setSave] = useState(false);
+  const [offers, setOffers] = useState(false);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (!firstName.trim()) return setError(MESSAGES.firstName);
+    if (save && password.length < PASSWORD_MIN) return setError(`Your password needs at least ${PASSWORD_MIN} characters.`);
+    setBusy(true);
+    try {
+      const problem = await startGuest({ firstName, lastName, email: save ? email : '', password: save ? password : '', offers });
+      if (problem) setError(problem);
+    } catch (err) {
+      setError(friendlyError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <NameFields firstName={firstName} lastName={lastName} onFirstName={setFirstName} onLastName={setLastName} />
+      <label className="flex min-h-11 items-center gap-3">
+        <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} className="size-5 shrink-0 accent-[var(--color-ember)]" />
+        <span>Save my details for next time <span className="text-muted">(optional)</span></span>
+      </label>
+      {save && (
+        <>
+          <label className="block font-medium">
+            Email
+            <input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={fieldClass} />
+          </label>
+          <label className="block font-medium">
+            Password
+            <input required type="password" minLength={PASSWORD_MIN} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={fieldClass} />
+            <span className="mt-1 block text-sm font-normal text-muted">At least {PASSWORD_MIN} characters.</span>
+          </label>
+        </>
+      )}
+      <label className="flex min-h-11 items-center gap-3">
+        <input type="checkbox" checked={offers} onChange={(e) => setOffers(e.target.checked)} className="size-5 shrink-0 accent-[var(--color-ember)]" />
+        <span>Send me offers and news</span>
+      </label>
+      <ErrorText>{error}</ErrorText>
+      <button type="submit" disabled={busy} className={`${primaryButton} w-full`}>{busy ? 'Please wait…' : 'Continue as guest'}</button>
+    </form>
+  );
+}
+
+/** What a visitor sees at checkout: Google in one tap, or a guest checkout, or their own sign-in. Nobody is forced to make an account. */
+export function CheckoutSignIn() {
+  const [error, setError] = useState('');
+  return (
+    <div className="site-gutter w-standard py-8">
+      <div className="mx-auto w-full max-w-md">
+        <h1 className="display-lg">How would you like to check out?</h1>
+        <p className="mt-3 text-muted">Your cart is saved. No account is needed, and no phone number yet.</p>
+        <GoogleButton onError={setError} className="mt-6 w-full" />
+        <ErrorText>{error}</ErrorText>
+        <div className="mt-4"><OrDivider /></div>
+        <h2 className="mt-4 text-lg font-medium">Continue as a guest</h2>
+        <div className="mt-3"><GuestCheckoutForm /></div>
+        <p className="mt-6 text-center text-sm text-muted">
+          Already have an account?{' '}
+          <button type="button" className="font-medium text-ink underline" onClick={() => askToSignIn('Sign in to finish your order. Your cart is saved.')}>Sign in</button>
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export function AuthForms() {
   const [mode, setMode] = useState<Mode>('signin');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
-  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -215,11 +296,8 @@ export function AuthForms() {
           setError(`Your password needs at least ${PASSWORD_MIN} characters.`);
           return;
         }
-        if (!isValidPhone(phone)) {
-          setError(MESSAGES.phone);
-          return;
-        }
-        const problem = await shopSignUp({ firstName, lastName, phone, email, password, offers });
+        // No phone number here: it is asked later, when delivery or payment needs it.
+        const problem = await shopSignUp({ firstName, lastName, phone: '', email, password, offers });
         if (problem) setError(problem);
         else switchMode('confirm');
       } else if (mode === 'confirm') {
@@ -250,7 +328,7 @@ export function AuthForms() {
   const actions = { signin: 'Sign in', signup: signupStep === 1 ? 'Continue' : 'Create account', forgot: resetCodeSent ? 'Save new password' : 'Send me a code', confirm: 'Confirm and sign in' };
   const subtitles = {
     signin: 'Sign in to order and follow your deliveries.',
-    signup: signupStep === 1 ? 'Step 1 of 2: your email and a password.' : 'Step 2 of 2: who to deliver to.',
+    signup: signupStep === 1 ? 'Step 1 of 2: your email and a password.' : 'Step 2 of 2: your name.',
     forgot: resetCodeSent ? `We emailed a 6-digit code to ${email}. Enter it with your new password.` : "Enter your email and we'll send you a code.",
     confirm: `We emailed a 6-digit code to ${email}. Enter it here and your account is ready.`,
   };
@@ -281,11 +359,6 @@ export function AuthForms() {
           {mode === 'signup' && signupStep === 2 && (
             <>
               <NameFields firstName={firstName} lastName={lastName} onFirstName={setFirstName} onLastName={setLastName} />
-              <label className="block font-medium">
-                {F.phone.label}
-                <input required type="tel" inputMode="tel" autoComplete="tel" placeholder={F.phone.placeholder} value={phone} onChange={(e) => setPhone(e.target.value)} className={fieldClass} />
-                <span className="mt-1 block text-sm font-normal text-muted">For your rider and M-Pesa. We never share it.</span>
-              </label>
             </>
           )}
           {mode !== 'confirm' && !(mode === 'signup' && signupStep === 2) && (
@@ -401,7 +474,7 @@ export function FinishAccountForm() {
       setError('Please enter your own first name.');
       return;
     }
-    if (!isValidPhone(phone)) {
+    if (phone.trim() && !isValidPhone(phone)) {
       setError(MESSAGES.phone);
       return;
     }
@@ -421,7 +494,7 @@ export function FinishAccountForm() {
   };
 
   return (
-    <AuthLayout title="One last step" subtitle="Your name and phone number.">
+    <AuthLayout title="One last step" subtitle="Your name. Your phone number can wait.">
       {!isCustomerSignup && (
         <p className="mt-6 rounded-lg bg-amber-50 px-3.5 py-2.5 text-sm text-amber-900">
           {session?.user.email ?? 'This account'} is also a staff login. To shop with it, enter your own name.
@@ -431,8 +504,8 @@ export function FinishAccountForm() {
       <form onSubmit={handleSubmit} className="mt-8 space-y-4">
         <NameFields firstName={firstName} lastName={lastName} onFirstName={setFirstName} onLastName={setLastName} />
         <label className="block font-medium">
-          {F.phone.label}
-          <input required type="tel" autoComplete="tel" placeholder={F.phone.placeholder} value={phone} onChange={(e) => setPhone(e.target.value)} className={fieldClass} />
+          {F.phone.label} <span className="font-normal text-muted">(optional, add it later)</span>
+          <input type="tel" autoComplete="tel" placeholder={F.phone.placeholder} value={phone} onChange={(e) => setPhone(e.target.value)} className={fieldClass} />
         </label>
         <label className="flex min-h-11 items-center gap-3">
           <input type="checkbox" checked={offers} onChange={(e) => setOffers(e.target.checked)} className="size-5 shrink-0 accent-[var(--color-ember)]" />

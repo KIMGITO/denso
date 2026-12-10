@@ -72,7 +72,7 @@ export const MOBILE_TABS = [
   { id: 'customers', label: 'Customers', icon: Heart, permission: 'customers.view' },
   { id: 'feedback', label: 'Feedback', icon: MessageSquare, permission: 'complaints.view' },
   { id: 'online-store', label: 'Online orders', icon: ShoppingBag, permission: 'customers.view' },
-  { id: 'website', label: 'Website', icon: Globe, permission: 'business.update' },
+  { id: 'website', label: 'Website', icon: Globe, permission: 'website.manage' },
   { id: 'marketing', label: 'Marketing', icon: Megaphone, permission: MARKETING_PERMISSIONS },
   { id: 'promotions', label: 'Promotions', icon: BadgePercent, permission: PROMOTION_PERMISSIONS },
   { id: 'regular-orders', label: 'Regular Orders', icon: CalendarClock, permission: REGULAR_ORDER_PERMISSIONS },

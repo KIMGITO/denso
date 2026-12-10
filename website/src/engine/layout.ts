@@ -345,6 +345,19 @@ export function normaliseHome(saved: unknown): HomeSection[] {
   return out;
 }
 
+/**
+ * Each design's own picks of how a section looks, laid over the industry's arrangement so two
+ * designs for the same business still differ. Only variants a section really has are applied.
+ */
+const DESIGN_VARIANTS: Partial<Record<string, Partial<Record<SectionKind, string>>>> = {
+  boutique: { hero: 'overlay', categories: 'photos', products: 'grid', testimonials: 'slider', story: 'split' },
+  streetwear: { hero: 'collage', categories: 'tiles', products: 'grid', story: 'band', testimonials: 'wall' },
+  luxe: { hero: 'statement', categories: 'cover', products: 'spotlight', story: 'centred', testimonials: 'big' },
+  wellness: { hero: 'banner', categories: 'circles', products: 'carousel', story: 'centred', testimonials: 'quotes' },
+  heritage: { hero: 'banner', categories: 'rows', products: 'grid', story: 'quote', testimonials: 'slider' },
+  marketplace: { hero: 'carousel', categories: 'tiles', products: 'carousel', offers: 'carousel', testimonials: 'compact' },
+};
+
 /** The arrangement this brand starts with, before anything is saved. */
 export function defaultHome(brand: PublicBrand | undefined): HomeSection[] {
   const preset = presetFor(brand);
@@ -353,7 +366,10 @@ export function defaultHome(brand: PublicBrand | undefined): HomeSection[] {
   const recipe = RECIPES[industry] ?? STORE;
   // Quiet personalities show products as a calm grid; lively ones keep the sliding rows.
   const calm = preset === 'premium' || preset === 'minimal';
+  const own = DESIGN_VARIANTS[preset] ?? {};
   return recipe.map(([kind, variant]) => {
+    const pick = own[kind];
+    if (pick && variant && SECTION_VARIANTS[kind].includes(pick)) return { kind, variant: pick };
     if (calm && (kind === 'products' || kind === 'offers') && variant) return { kind, variant: 'grid' };
     return { kind, variant };
   });

@@ -971,7 +971,7 @@ function ReviewsTab({ businessId }: { businessId: string }) {
 export default function OnlineStoreView() {
   const businessId = useBusinessStore((s) => s.activeBusinessId);
   const role = useAuthStore((s) => s.currentEmployee?.role);
-  const canManageWebsite = role ? hasRolePermission(role, 'business.update') : false;
+  const canManageWebsite = role ? hasRolePermission(role, 'website.manage') : false;
   const [tab, setTab] = useState<TabId>('orders');
   const tabs = canManageWebsite ? TABS : TABS.filter((t) => !['settings', 'reviews', 'ideas'].includes(t.id));
 
