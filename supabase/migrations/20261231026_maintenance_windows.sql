@@ -192,9 +192,10 @@ SELECT public.fn_maintenance_attach_guards();
 
 REVOKE ALL ON FUNCTION public.fn_maintenance_now(uuid), public.fn_maintenance_any(), public.fn_maintenance_mode(uuid),
     public.fn_maintenance_attach_guards(), public.fn_guard_maintenance() FROM PUBLIC, anon, authenticated;
--- The guard runs as the writer; it needs to call these.
+-- The guard runs as the writer; it needs to call these. Signed-out visitors write no table directly
+-- (they only reach SECURITY DEFINER functions, which run as the owner), so anon doesn't need them.
 GRANT EXECUTE ON FUNCTION public.fn_maintenance_now(uuid), public.fn_maintenance_any(), public.fn_maintenance_mode(uuid),
-    public.fn_request_is_person() TO anon, authenticated, service_role;
+    public.fn_request_is_person() TO authenticated, service_role;
 
 -- ============================================================================================
 -- 4. What the app and website show

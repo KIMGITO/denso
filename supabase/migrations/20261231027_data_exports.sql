@@ -57,6 +57,11 @@ AS $$
                  'maintenance_windows', 'maintenance_settings', 'data_exports']
 $$;
 
+-- Found by grants_check (2026-12-10): email_template_drafts (20261231025) missed the read-only plan check.
+DROP TRIGGER IF EXISTS trg_zz_plan_read_only ON public.email_template_drafts;
+CREATE TRIGGER trg_zz_plan_read_only BEFORE INSERT OR UPDATE OR DELETE ON public.email_template_drafts
+    FOR EACH ROW EXECUTE FUNCTION public.fn_block_when_read_only();
+
 INSERT INTO storage.buckets (id, name, public, file_size_limit)
 VALUES ('data-exports', 'data-exports', false, 5368709120)
 ON CONFLICT (id) DO NOTHING;

@@ -19,7 +19,9 @@ SELECT problem FROM (
           'website_accepts_airtel', 'website_accepts_cards',
           -- Backups (20261231010): the runner has no login, so these two refuse anything without
           -- its secret key (sha256 checked); app_maintenance only answers on/off, before sign-in.
-          'record_backup_run', 'backup_pinned_names', 'app_maintenance')
+          'record_backup_run', 'backup_pinned_names', 'app_maintenance',
+          -- Maintenance (20261231026): the notice before sign-in and on the shop; window times and reason only.
+          'maintenance_state', 'shop_maintenance_state')
     UNION ALL
     -- 2. Server-only functions (passwords, codes, payment callbacks, books): no app role at all.
     SELECT r.rolname || ' can call server-only ' || p.proname
@@ -73,7 +75,10 @@ SELECT problem FROM (
                             'tenant_branch_addons',
                             -- What a company owes the platform: written only by billing functions, and a
                             -- company on an ended plan must still be able to pay.
-                            'platform_charges')
+                            'platform_charges',
+                            -- Full exports (20261231027): written only by server functions, and a company
+                            -- whose plan ended must still be able to take its data away.
+                            'data_exports')
       AND NOT EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgrelid = c.oid AND t.tgname = 'trg_zz_plan_read_only')
 ) problems
 ORDER BY 1;
