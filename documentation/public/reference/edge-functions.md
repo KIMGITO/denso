@@ -28,6 +28,7 @@ gateways, the scheduler) or by signed-out shoppers. Each of those checks its own
 | `email-drain` | no | Sends the emails waiting in email_outbox (20261218003, 20261223001). |
 | `email-unsubscribe` | no | The "Unsubscribe from offers" link in advert emails (and mail apps' one-click unsubscribe). |
 | `email-webhook` | no | Resend's delivery reports: delivered, delayed, bounced, marked as spam, opened, clicked; mail received for the inbox (email.received, inbound.ts); and sending-domain changes (domain.updated, domain.deleted: a business's own domain verified or stopped working, 20261226001). |
+| `export-company` | no | Builds full company exports (20261231027). |
 | `kra-etims` | yes | KRA eTIMS through the Online Sales Control Unit (OSCU) API. |
 | `mpesa-payments` | yes | Staff side of M-Pesa (Daraja). |
 | `mpesa-webhook` | no | Receives Safaricom's STK callback, for online orders and for prompts sent from the app. |
@@ -51,12 +52,14 @@ gateways, the scheduler) or by signed-out shoppers. Each of those checks its own
 | `branch-names-refresh` | `10 0 * * *` |
 | `buying-nightly` | `15 4 * * *` |
 | `customer-portal-daily` | `0 2 * * *` |
+| `data-exports` | `*/5 * * * *` |
 | `data-retention` | `30 0 * * *` |
 | `email-drain` | `* * * * *` |
 | `email-schedules` | `5 * * * *` |
 | `escalate-unaccepted-alerts` | `* * * * *` |
 | `expire-order-holds` | `* * * * *` |
 | `expire-promotion-holds` | `*/5 * * * *` |
+| `maintenance-jobs` | `* * * * *` |
 | `marketing-jobs` | `*/5 * * * *` |
 | `ops-watchdog` | `*/10 * * * *` |
 | `payment-sweep` | `*/2 * * * *` |

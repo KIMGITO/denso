@@ -1,6 +1,6 @@
 # Database Backup and Restore Runbook
 
-**Status: BUILT 2026-12-06, not yet switched on.** The code is written and the database part is tested on a test database, but nothing has run against R2, GitHub or the live Supabase yet. Do section 10 first. Until step 5 of section 10 shows a green backup, no automatic backup is running. [BACKUP_AND_RECOVERY.md](BACKUP_AND_RECOVERY.md) is the old plan and is kept only for the non-database parts (signing keys, offline copy).
+**Status: BUILT 2026-12-06, not yet switched on. 2026-12-10: maintenance windows, `restore-company` and bring-back from the Audit Log added (not in a release yet).** The code is written and the database part is tested on a test database, but nothing has run against R2, GitHub or the live Supabase yet. Do section 10 first. Until step 5 of section 10 shows a green backup, no automatic backup is running. [BACKUP_AND_RECOVERY.md](BACKUP_AND_RECOVERY.md) is the old plan and is kept only for the non-database parts (signing keys, offline copy).
 
 Who this is for: the owner, and anyone the owner asks to run a restore in an emergency. Follow the steps in order. Do not skip a check.
 
@@ -94,7 +94,16 @@ Use this when records were deleted or changed by mistake, or to see what the dat
    It asks for the private key, checks the checksum, opens the file, loads it into a local Supabase, removes scheduled jobs and Vault keys from the copy (so it cannot touch live services), and checks every table's row count.
 3. Check: the last line must say `Check passed: N tables, N rows, all match the backup.` If not, stop and try the backup before it.
 4. Look at the data: `scripts/db-backup.sh psql` (or any SQL tool on 127.0.0.1:55422, user `postgres`, password `restore`).
-5. Copy back only the rows that are needed, using an SQL script that you review before running it on live. (A tool for one business's rows is a later stage.)
+5. Copy back only what is needed:
+   - **Small mistakes first:** most changes to products, customers, suppliers, categories and staff details can be undone by the business itself from **Audit Log → Undo this change / Bring back**, with no backup (migration `20261231028`).
+   - **One company's records** (products, categories, customers, suppliers, staff details, assets, delivery zones, expense and petty cash categories, recipes):
+     ```bash
+     scripts/db-backup.sh restore-company <company id>                 # counts only: what is missing or different
+     scripts/db-backup.sh restore-company <company id> products --apply  # bring back one kind
+     scripts/db-backup.sh restore-company <company id> --apply           # bring back all those kinds
+     ```
+     The company id is in Console > Companies. The backup must be at the same migration as live (the tool checks). With `--apply` it takes a safety backup of live, **closes only that company** (a restore window: its people see "Under maintenance", everyone else keeps working, the owner and staff are emailed), brings back missing records and puts changed ones back as they were in the backup, in one transaction, then opens the company again. Stock, balances, points, PINs and roles are never taken from the backup, and sales, payments, stock and books are never touched: those are corrected by removing and recording again. If anything fails, live is left as it was and the company is opened again.
+   - **Anything else:** an SQL script you review before running it on live.
 6. Finish: `scripts/db-backup.sh stop`, then delete the opened files in `~/kaykays-backups`.
 
 ## 7. Restore: roll back the live database
@@ -102,7 +111,7 @@ Use this when records were deleted or changed by mistake, or to see what the dat
 **This rolls back every business on the platform.** Sales made after the backup are lost, except sales still waiting on phones in offline mode, which sync again afterwards. Use only when live is broken beyond repair. Try section 6 first.
 
 1. **Request in the app.** Platform Console > Backups > pick the backup > **Request restore**. The screen shows the backup time, its size, its check status, how many hours of sales will be lost, and which businesses had activity since. Enter your PIN and type the backup time to confirm. The request is logged and a Telegram message is sent.
-2. **Tell the businesses** that the system will be unavailable for about 30 minutes.
+2. **Tell the businesses.** If there is time, plan a window in Console > Maintenance first (24 hours' notice, or an emergency with a reason): everyone is emailed and sees a notice. Otherwise step 3.3 emails them when the restore starts.
 3. **Run the restore** from the computer:
    ```bash
    scripts/db-backup.sh restore-production isms-db-backup-2026-12-03-0807Z
@@ -110,7 +119,7 @@ Use this when records were deleted or changed by mistake, or to see what the dat
    The tool does these steps itself and stops at the first problem:
    1. Checks there is an approved request for this backup in the app.
    2. Takes a **safety backup of live as it is now** and pins it for 30 days. If this fails, nothing else happens.
-   3. Turns on maintenance mode: the app shows "Under maintenance", sales are refused, scheduled jobs pause.
+   3. Opens a **restore window** for the whole platform (Console > Maintenance shows it): every company is closed, the app shows "Under maintenance", every write is refused (only platform admins and the tool pass), and owners and staff are emailed. M-Pesa callbacks wait in their inbox and are processed after.
    4. Loads the chosen backup into a local copy and checks it (as in section 6).
    5. Checks the backup's migration matches live's. If live's schema is newer, it stops and explains what to do.
    6. Replaces live data in **one transaction**. If anything fails, live is left exactly as it was before this step.
@@ -152,7 +161,7 @@ Use this when records were deleted or changed by mistake, or to see what the dat
 4. `scripts/db-backup.sh` new commands: `restore` (new format), `restore-production`, `restore-project`, `files-restore`, `cron-restore`, `maintenance`.
 5. Daily files copy and daily second copy to the private repo; weekly restore test.
 6. Retire the old hourly `backup-database.yml` schedule; this runbook replaces BACKUP_AND_RECOVERY.md.
-7. Later: restore one business's rows.
+7. One company's records: `scripts/db-backup.sh restore-company` (built 2026-12-10, migration `20261231028`, not run against a real backup yet). Maintenance windows replaced the single maintenance switch (`20261231026`).
 
 ## 10. One-time setup the owner does (after the build)
 

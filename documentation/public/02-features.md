@@ -1,6 +1,6 @@
 # Features
 
-Release v1.15.0 · Screen names are the ones in the app (from `src/utils/screens.ts`).
+Release v1.15.0 (updated 2026-12-10) · Screen names are the ones in the app (from `src/utils/screens.ts`).
 
 ## Selling
 
@@ -73,9 +73,9 @@ holds money in a wallet.
 | Workers | Staff, invitations and schedules |
 | Roles | What each role can see and do |
 | Email | Inbox, templates, automatic emails and delivery logs |
-| Audit Log | Who changed what |
+| Audit Log | Who changed what; undo a change to a product, customer, supplier or category, or bring back a removed one (not in a release yet) |
 | Business Management | Branches, details and logo |
-| Settings | Receipts, messages, backups |
+| Settings | Receipts, messages, exports: a period as a spreadsheet, or everything as one ZIP of every record and file (not in a release yet) |
 
 ## Assistant
 
@@ -105,7 +105,7 @@ screen under five groups; on a phone it shows the five areas, each with its scre
 | Today | Home, Requests (sign-ups and plan changes), Payments to approve, Module requests, Messages, Problem reports |
 | Companies and money | Companies, Money, Platform books, Support |
 | Prices and costs | Plans and prices, Our running costs, Costs paid to others |
-| Setup | Platform settings, Email, AI, Activity, Backups |
+| Setup | Platform settings, Email, AI, Activity, Maintenance (planned read-only windows with notices and emails, not in a release yet), Backups |
 | You and your team | My profile, Platform admins, About this app |
 
 Companies can be suspended or deleted. A deleted company is suspended and kept for 14 days before a

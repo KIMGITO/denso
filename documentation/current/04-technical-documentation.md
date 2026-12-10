@@ -1,6 +1,6 @@
 # ISMS Technical Documentation (TD)
 
-Version 1.15.2 · Updated 2026-12-10 from the source code · For: developers and technical staff
+Version 1.15.3 · Updated 2026-12-10 from the source code · For: developers and technical staff
 
 > **Note:** The exact lists (every permission, every screen, every server function and every
 > scheduled job) are generated from the code into [generated/](generated/). This document explains
@@ -306,6 +306,8 @@ in [generated/edge-functions.md](generated/edge-functions.md). The main ones:
 | `run-due-backups` | Starts backups that are due |
 | `data-retention`, `purge-security-data` | Removes records past their keeping period |
 | `purge-deleted-companies` | Purges companies that have been deleted and waited out their delay |
+| `maintenance-jobs` | Every minute: starts maintenance windows on time, sends the 1-hour reminder, sends the status copy to the website Worker (migration `20261231026`, not in a release yet) |
+| `data-exports` | Every 5 minutes: wakes `export-company` when a full export waits or an old one has expired (migration `20261231027`, not in a release yet) |
 
 ## 11. Security
 
@@ -376,9 +378,50 @@ its manifest.
 
 ### 14.2 Backups
 
-- `backup-second-copy.yml` and `scripts/db-backup.sh` take the database backup. The runner is in
-  `backup-runner/`. A restore drill is run on a schedule; see the restore runbook below.
-- Backups are encrypted with a passphrase held as a secret (`BACKUP_PASSPHRASE`).
+- The runner in `backup-runner/` (a public repo, started hourly by `workers/backup-trigger/`) takes the database
+  backup and locks it with `age` public keys; `backup-second-copy.yml` keeps a daily copy in the private repo.
+  `scripts/db-backup.sh` is the owner's tool: list, open a copy locally, roll live back, restore into a new project,
+  and (not in a release yet) `restore-company TENANT_ID [--apply] [TABLE...]`, which brings back one company's
+  editable records from the opened copy through `backup_restore_company_merge` while only that company is closed.
+  Whether any of it runs on live can't be shown from the code; see the restore runbook below.
+
+### 14.2a Maintenance windows and status copy
+
+Not in a release yet (migration `20261231026`).
+
+- `maintenance_windows` holds each window (scope `platform` or `company`, kind `planned`, `emergency` or
+  `restore`). The Console calls `platform_maintenance_schedule / start / extend / end / cancel / list` and
+  `platform_status_incident_set`; all check `is_platform_admin()`.
+- `fn_guard_maintenance` is a BEFORE INSERT/UPDATE/DELETE row trigger on every public table with `business_id`
+  and on `businesses` (attached by `fn_maintenance_attach_guards()`; `supabase/tests/maintenance/maintenance_test.sh`
+  fails if a business table lacks it). With no window running it returns at once. In a planned or emergency window
+  it refuses writes made by a person (a sign-in token, or role `anon`/`authenticated`); in a restore window it
+  refuses every write. Platform admins, `isms.maintenance_bypass = on` and `session_replication_role = replica`
+  pass. Exempt tables: `fn_maintenance_exempt_tables()`, `email_*`, `backup_*`.
+- The refusal is ERRCODE `55000`, message `MAINTENANCE|<until>|<reason>`; `toUserMessage` turns it into
+  "Read-only until ...". The offline sales queue stops sending during a window (`salesOutbox.flush`).
+- `maintenance_state(business)` and `shop_maintenance_state(slug)` are what the app and website read.
+  `maintenance_status_json()` is pushed by `fn_maintenance_push` (pg_net) to `POST /status.json` on the website
+  Worker (header `x-status-key`, Vault `status_push_url` and `status_push_key`, Worker secret `STATUS_PUSH_KEY`,
+  KV binding `STATUS`). The app reads `GET https://<platform domain>/status.json` every minute and asks the
+  database when it changed. Until the owner sets the KV binding and secrets, the copy is not sent and the app
+  uses the database only.
+- Emails: `maintenance_scheduled`, `_reminder`, `_cancelled`, `_ended` (`templates/maintenance.ts`), to owners
+  and active staff of each company in scope (`fn_maintenance_notify`).
+
+### 14.2b Full export and bringing records back
+
+Not in a release yet (migrations `20261231027`, `20261231028`).
+
+- `request_company_export` (needs `export.data`) queues a `data_exports` row and wakes `export-company`, which
+  reads every table in `export_company_tables()` for the company's branches, leaves out columns matching
+  `export_secret_column_pattern()`, adds `export_company_files()` (up to 150 MB), and writes
+  `<branch id>/<export id>.zip` to the private bucket `data-exports`. `data_export_finish` emails the signed link
+  (`data_export_ready`). A trigger on `tenants.archived_at` queues one before a company is deleted.
+  The function has a time limit; a very large company may need its export split (not built).
+- `customer_data_export(customer)` (needs `customers.export`) returns every row naming one customer.
+- `undo_audit_change(audit id)` puts back the fields of one logged change, or inserts a removed record from
+  `details.before`; `fn_undo_permissions` lists the tables and permissions, `fn_undo_protected` the columns never put back.
 
 ### 14.3 Runbooks
 

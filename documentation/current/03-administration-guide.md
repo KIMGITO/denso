@@ -1,6 +1,6 @@
 # ISMS System Administration Guide (AG)
 
-Version 1.15.2 · Updated 2026-12-10 from the source code · For: business owners and administrators, and the platform operator
+Version 1.15.3 · Updated 2026-12-10 from the source code · For: business owners and administrators, and the platform operator
 
 > **Important:** Some settings need the owner's own logins (database, hosting, payment providers).
 > Those steps are in [docs/operations/owner-setup.md](../../docs/operations/owner-setup.md) and are
@@ -252,6 +252,11 @@ Transfers move stock at cost and are not sales. Each transfer has a sender, a re
 Every change to a record that matters is logged with the person, the time and what changed. The log
 is append-only: no one can edit or clear it.
 
+Not in a release yet (migration `20261231028`): customers, staff, product categories, delivery zones, expense and
+petty cash categories and recipes are logged too, and a record removed for good keeps its last version. Someone
+who may edit that kind of record can **Undo this change** or **Bring back** a removed record from the Audit Log
+(`undo_audit_change`; the database checks the same permission). Money and stock records are never undone this way.
+
 ### 23. What is kept, and for how long
 
 | Record | Kept | Notes |
@@ -267,7 +272,18 @@ A daily retention job removes records only when their keeping period has passed 
 
 ### 24. Exporting your data
 
-**Settings → Export data** downloads your records as a spreadsheet. Keep a copy regularly.
+**Settings → Export data** downloads your records for a period as a spreadsheet. Keep a copy regularly.
+
+**Everything** (not in a release yet; migration `20261231027`, edge function `export-company`). Someone with
+`export.data` asks; the server builds one ZIP: `summary.xlsx`, `README.txt`, one CSV per kind of record (every
+table that holds the company's rows, all branches, all time) and the uploaded files (up to 150 MB; the README
+says if any were left out). Passwords, PINs, payment provider keys and other secrets are left out. The person who
+asked is emailed a link valid 7 days; the last five exports are listed under the button. A company may make 3 a day.
+
+When a platform admin deletes a company, an export is made at once for its owner and kept until the delete day.
+
+A customer's own data (Data Protection Act request): on the customer's page, **Export their data**
+(`customers.export`, `customer_data_export`). Logged in the audit log.
 
 ## Part VII: Daily and periodic checks
 
@@ -291,7 +307,34 @@ A suggested routine. Each cashier closes the till for the shift. The owner or ma
 ### 27. Backups
 
 The platform backs up the database regularly and keeps copies off the main server. A restore is requested
-through the platform operator; the operator restores from a backup.
+through the platform operator; the operator restores from a backup. Whether backups are running on live can't
+be shown from the code: see Console → Backups.
+
+Most mistakes don't need a backup: undo them from the Audit Log (section 22). For one company's records the
+Audit Log can't cover, the operator brings them back from a backup with `scripts/db-backup.sh restore-company`
+(not in a release yet): only that company is closed while it runs, and only products, categories, customers,
+suppliers, staff details, assets, zones and recipes are brought back, never sales, money or stock.
+
+### 27a. Maintenance windows
+
+Not in a release yet (migration `20261231026`, Console → **Maintenance**). The platform operator plans a window
+for the whole platform or one company: a start time, how long, and a reason users see.
+
+- **Notice.** A planned window starts at least 24 hours after it is planned. Sooner is an emergency and needs a
+  reason (kept in the record). Owners and every active staff member with an email are emailed when it is planned,
+  1 hour before, and when it ends (or is cancelled). The app and the online shop show a notice until it ends.
+- **Read-only.** During a planned or emergency window, people can look but not save, in the app and the online
+  shop. The database refuses every save by a signed-in person or shopper on every business table (a check on
+  each table, `fn_guard_maintenance`). Server work keeps running: M-Pesa, Airtel and card payments are recorded,
+  scheduled jobs run, emails are sent. Offline sales wait on the phone.
+- **Closed.** A restore window (opened by the restore tool) stops every write to that company, server work
+  included. M-Pesa callbacks are kept in their inbox and processed after.
+- **Platform admins are never blocked**, so the Console keeps working during any window.
+- **Overrun.** Past its end time, users see "taking longer than planned" and Telegram rings the operator (watchdog).
+  The operator ends it or adds time. Ending is always by hand.
+- **Problem message.** For an unplanned problem the operator can show one line to every user, and clear it.
+- When the database itself can't be reached, the app and the shops read a copy of the status from the website
+  Worker (`/status.json`). This copy needs the owner's set-up first (docs/TO_FINISH.md).
 
 ## Part VIII: Platform operator
 
@@ -331,6 +374,7 @@ paying first (red edge) and those due within 7 days next (amber edge).
 | Email | Platform emails, sending and logs |
 | AI | Provider and model for every company |
 | Activity | What platform administrators changed |
+| Maintenance | Plan read-only windows for the platform or one company, start, extend, end, cancel; the problem message (not in a release yet) |
 | Backups | Database backups, restores and health |
 | Platform admins | Add or remove other platform administrators |
 

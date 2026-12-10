@@ -1,6 +1,6 @@
 # Security and data integrity
 
-Release v1.15.0 · A description of the design from the code. It is not an audit or a certification.
+Release v1.15.0 (updated 2026-12-10) · A description of the design from the code. It is not an audit or a certification.
 
 ## Principles
 
@@ -49,6 +49,11 @@ website editor. Other suites cover permissions, sales, payments and records.
 - A customer can be erased on request (`erase_customer`, needs the `customers.erase` permission). Personal
   details are removed and sales stay under "Erased customer". It is refused while the customer owes
   money or holds wallet money.
+- A customer's own data can be exported on request (`customer_data_export`, needs `customers.export`), and a
+  company can download all its records and files (`request_company_export`, needs `export.data`). Both leave out
+  passwords, PINs and provider keys, and both are logged. Not in a release yet.
+- Logged changes to records people edit (products, customers, suppliers, categories and a few more) can be undone
+  by someone who may edit them (`undo_audit_change`). Sales, payments, purchases and stock cannot. Not in a release yet.
 
 ## Operations
 
@@ -59,6 +64,7 @@ website editor. Other suites cover permissions, sales, payments and records.
 | Health | `ops-alert` answers a health check for uptime monitors and sends problems to the operator on Telegram |
 | Backups | `backup-runner/` produces `age`-encrypted archives for Cloudflare R2. A daily workflow copies the newest to a private repository's artifacts for 7 days. The runbook describes a weekly restore drill |
 | Rollback | `rollback-web.yml` for the web app and website. The database is recovered by restore |
+| Maintenance | A read-only window is enforced by the database on every business table (`fn_guard_maintenance`), not only by the app. Payment callbacks keep being recorded. Users are told at least 24 hours ahead. Not in a release yet |
 | Company deletion | A company is suspended for 14 days, then purged by a nightly job. Danger actions in the console wait 3 minutes and can be cancelled |
 
 ## Privacy

@@ -1,6 +1,6 @@
 # ISMS System User Guide (UG)
 
-Version 1.15.1 · Updated 2026-12-10 from the source code · For: owners, managers, cashiers, riders and suppliers
+Version 1.15.2 · Updated 2026-12-10 from the source code · For: owners, managers, cashiers, riders and suppliers
 
 > **Note:** You see only the screens your role allows. If a screen in this guide is missing from
 > your menu, your role does not include it, or your company's plan does not include it. Ask the
@@ -443,6 +443,20 @@ Your company's mailboxes and emails:
 
 Who changed what, and when, for every record that matters. The log cannot be edited or cleared.
 
+**Undo this change** (not in a release yet; `src/features/AuditLogView.tsx`, migration `20261231028`). Open a
+change to a product, category, customer, supplier, staff member's details, asset, delivery zone, expense or petty
+cash category, or recipe, and press **Undo this change**: the fields it changed go back to what they were. A
+record removed for good shows **Bring back**. You need the permission that edits that kind of record. Sales,
+payments, purchases and stock are never undone here: remove the record and record it again. Stock, balances,
+points, PINs and roles are never put back.
+
+### 9.3a A customer's own data
+
+On a customer's page, **More actions → Export their data** (needs `customers.export`, not in a release yet;
+`src/services/customerExport.ts`) saves one Excel workbook of everything held about that customer: the profile,
+and a sheet for each kind of record that names them (sales and their items, payments, debts, invoices, points,
+messages). Use it when a customer asks what you hold about them. The export is logged.
+
 ### 9.4 Business Management
 
 Company details, branches (their place and name), the logo, and the company's tax number.
@@ -455,11 +469,22 @@ Company details, branches (their place and name), the logo, and the company's ta
 | Receipts & printing | Paper, shop details, printers, KRA eTIMS |
 | Invoices | Layout, texts, payment details and the stamp |
 | AI assistant | Whether the business uses AI, and for what (on or off per use) |
-| Export data | Download your records as a spreadsheet |
+| Export data | Download your records for a period as a spreadsheet. **Everything** (needs `export.data`, not in a release yet) builds one ZIP of every record of every branch from the first day, plus uploaded files; you are emailed a link that works for 7 days, at most 3 a day |
 | Old records | Clear old crash and backup logs. Sales and money records are never cleared. |
 | Device permissions | Camera, location, Bluetooth and notifications on this device |
 | Notifications | What you are alerted about |
 | Help & tour | Restart the guided tour |
+
+### 9.6 Maintenance notices
+
+Not in a release yet (`src/components/maintenance/MaintenanceBanner.tsx`, migration `20261231026`). When the
+platform plans maintenance, a line at the top of every screen says when, at least 24 hours ahead, and every
+owner and staff member with an email is emailed (again 1 hour before). You can hide the line until the last
+hour. During the window the app is **read-only**: you can look at everything, but nothing can be saved, and a
+save says "Read-only until 23:30: <reason>". Sales waiting on a phone without a connection stay waiting until it
+ends. Payments that come in (M-Pesa, Airtel, card) are still recorded. Your online shop shows its products but
+says ordering is paused. When it ends you get an email and a "Maintenance is over" line for an hour. A short
+restore can close the app completely for its minutes; the screen then says until when.
 | Sign out | End your session on this device |
 
 ## Part X: You and the app

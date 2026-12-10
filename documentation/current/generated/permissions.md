@@ -205,5 +205,5 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 | `assets.view` | Files & Audit Logs | Browse business assets registry | Owner, Admin, Manager |
 | `assets.manage` | Files & Audit Logs | Modify assets status conditions | Owner, Admin |
 | `import.data` | Files & Audit Logs | Bulk upload backup JSON data | Owner, Admin |
-| `export.data` | Files & Audit Logs | Export full database SQL/JSON | Owner, Admin |
+| `export.data` | Files & Audit Logs | Download all the company data and files (ZIP) | Owner, Admin |
 | `google.connect` | Files & Audit Logs | Link direct spreadsheet pipelines | Owner, Admin |
