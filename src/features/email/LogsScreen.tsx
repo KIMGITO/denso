@@ -149,9 +149,15 @@ export default function LogsScreen({ businessId, kinds, canEdit }: { businessId:
 
   return (
     <div className="space-y-4">
-      <ScreenHeading title="Logs">
-        Every email, newest first. Accepted means the email service took it; Delivered and Opened show only when the
-        service reports them.
+      <ScreenHeading
+        title="Logs"
+        actions={(
+          <button type="button" className={secondaryClass} disabled={loading} onClick={() => setN((x) => x + 1)}>
+            <RotateCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
+          </button>
+        )}
+      >
+        Every email, newest first. Tap one to see what happened to it.
       </ScreenHeading>
       <div className="grid gap-2 sm:grid-cols-[1fr_16rem]">
         <SearchInput value={search} onChange={setSearch} placeholder="Search by address, name, subject or document number" />

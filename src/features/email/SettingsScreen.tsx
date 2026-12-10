@@ -6,6 +6,8 @@
 import { useEffect, useState } from 'react';
 import { TextInput, Field } from '../../components/shared/Input';
 import { Switch } from '../../components/shared/Switch';
+import { InfoFold } from '../../components/shared/InfoFold';
+import { RotateCw } from 'lucide-react';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { toUserMessage } from '../../utils/userError';
 import { getSupabase } from '../../services/supabaseClient';
@@ -18,10 +20,10 @@ const FOOTER_MAX = 300;
 const NAME_MAX = 70;
 const FOOTER_ROWS = 2;
 
-function Stat({ label, value }: { label: string; value: number | undefined }) {
+function Stat({ label, value, help }: { label: string; value: number | undefined; help: string }) {
   return (
-    <div className="rounded-lg border border-app-border px-3 py-2">
-      <div className="text-xs text-app-text-muted">{label}</div>
+    <div title={help} className="min-w-0 rounded-lg border border-app-border px-3 py-2">
+      <div className="truncate text-xs text-app-text-muted">{label}</div>
       <div className="text-lg font-semibold tabular-nums text-app-text">{(value ?? 0).toLocaleString()}</div>
     </div>
   );
@@ -68,7 +70,10 @@ export default function SettingsScreen({ businessId, canEdit }: { businessId: st
 
   return (
     <div className="max-w-3xl space-y-4">
-      <ScreenHeading title="Settings">
+      <ScreenHeading
+        title="Settings"
+        actions={<button type="button" className={secondaryClass} onClick={loaded.reload}><RotateCw size={14} /> Refresh</button>}
+      >
         {platform ? 'How platform emails look and where people can reach you.' : "How your business's emails look and where replies go."}
       </ScreenHeading>
 
@@ -106,17 +111,19 @@ export default function SettingsScreen({ businessId, canEdit }: { businessId: st
       <section className={`${cardClass} space-y-3`}>
         <h3 className="text-sm font-semibold text-app-text">Sending</h3>
         <div className="grid grid-cols-3 gap-2">
-          <Stat label="Waiting now" value={loaded.data.queued} />
-          <Stat label="Accepted today" value={loaded.data.sentToday} />
-          <Stat label="Blocked addresses" value={loaded.data.suppressed} />
+          <Stat label="Waiting" value={loaded.data.queued} help="Emails in the queue, going within a minute." />
+          <Stat label="Accepted" value={loaded.data.sentToday} help="Emails the email service accepted today." />
+          <Stat label="Blocked" value={loaded.data.suppressed} help="Addresses that bounced or reported spam. Nothing more is sent to them." />
         </div>
-        <ul className="list-disc space-y-1 pl-5 text-sm text-app-text-muted">
-          <li>Emails are sent from the platform's verified domain, with a backup route if the main one is down.</li>
-          <li>{platform ? 'Each kind of email has its own mailbox on that domain (orders@, payments@, team@ ...).' : 'Your emails carry your name and replies go to you. They come from your own domain once it is verified below; until then from the platform domain.'}</li>
-          <li>Adverts stop at 80 a day so order, payment and account emails always fit in the daily allowance.</li>
-          <li>An address that bounces or reports spam is blocked from then on.</li>
-          {platform && <li>The domain's SPF, DKIM and DMARC are checked in the email provider's dashboard (Domains); the app can't read them.</li>}
-        </ul>
+        <InfoFold title="How sending works">
+          <ul className="list-disc space-y-1 pl-5">
+            <li>Emails are sent from the platform's verified domain, with a backup route if the main one is down.</li>
+            <li>{platform ? 'Each kind of email has its own mailbox on that domain (orders@, payments@, team@ ...).' : 'Your emails carry your name and replies go to you. They come from your own domain once it is verified below; until then from the platform domain.'}</li>
+            <li>Adverts stop at 80 a day so order, payment and account emails always fit in the daily allowance.</li>
+            <li>An address that bounces or reports spam is blocked from then on.</li>
+            {platform && <li>The domain's SPF, DKIM and DMARC are checked in the email provider's dashboard (Domains); the app can't read them.</li>}
+          </ul>
+        </InfoFold>
         {platform && canEdit && (
           <div className="flex flex-wrap items-end gap-2">
             <Field label="Unblock an address" className="min-w-[14rem] flex-1">
