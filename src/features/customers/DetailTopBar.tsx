@@ -1,7 +1,7 @@
 // The customer page's sticky bar: back (phones) or close (wide screens), the name, what they owe
 // and their wallet, and a ⋯ menu with Edit, statement and the danger actions.
 import React, { useState } from 'react';
-import { ArrowLeft, Mail, MoreHorizontal, Pencil, Trash2, UserX, X } from 'lucide-react';
+import { ArrowLeft, Download, Mail, MoreHorizontal, Pencil, Trash2, UserX, X } from 'lucide-react';
 import { FormSheet } from '../../components/shared/FormSheet';
 import { customerName } from '../../utils/stringUtils';
 import type { Customer } from '../../types';
@@ -12,6 +12,8 @@ export interface TopBarActions {
   onStatement?: () => void;
   onDelete?: () => void;
   onErase?: () => void;
+  /** Data Protection Act request: everything held about them, as one workbook. */
+  onExport?: () => void;
 }
 
 interface Props extends TopBarActions {
@@ -27,11 +29,12 @@ interface MenuItem {
   danger?: boolean;
 }
 
-export function DetailTopBar({ customer, balance, onClose, onEdit, onStatement, onDelete, onErase }: Props) {
+export function DetailTopBar({ customer, balance, onClose, onEdit, onStatement, onDelete, onErase, onExport }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const items: MenuItem[] = [
     { label: 'Edit details', icon: <Pencil size={18} />, onClick: onEdit },
     { label: 'Email statement', icon: <Mail size={18} />, onClick: onStatement },
+    { label: 'Export their data', icon: <Download size={18} />, onClick: onExport },
     { label: 'Delete customer', icon: <Trash2 size={18} />, onClick: onDelete, danger: true },
     { label: 'Erase personal details', icon: <UserX size={18} />, onClick: onErase, danger: true },
   ].filter((i) => !!i.onClick);

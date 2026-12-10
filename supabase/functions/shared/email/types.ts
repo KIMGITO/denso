@@ -95,6 +95,11 @@ export interface Payload {
   change?: string;
   daysLeft?: number;
   trialEnd?: string;
+  // full export (20261231027)
+  url?: string;
+  size?: number;
+  rows?: number;
+  files?: number;
   // maintenance windows (20261231026)
   startsAt?: string;
   endedAt?: string;

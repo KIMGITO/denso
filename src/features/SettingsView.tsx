@@ -1,4 +1,5 @@
 import DataExportPanel from "../components/export/DataExportPanel";
+import FullExportPanel from "../components/export/FullExportPanel";
 import PaymentMethodsPanel from "../components/payments/PaymentMethodsPanel";
 import { toUserMessage } from '../utils/userError';
 import { useState, useEffect } from 'react';
@@ -66,7 +67,7 @@ const SETTINGS_SECTIONS: (NavSection<SectionId> & { permission?: PermissionCode 
   { id: 'receipts', group: 'Shop', label: 'Receipts & printing', description: 'Paper, shop details, printers and KRA eTIMS', icon: ReceiptText, keywords: 'tax kra etims printer bluetooth wifi thermal qr barcode paper', permission: 'settings.tax' },
   { id: 'invoices', group: 'Shop', label: 'Invoices', description: 'Layout, texts, payment details and stamp', icon: FileText, keywords: 'invoice debt statement a5 stamp prefix number', permission: 'settings.tax' },
   { id: 'ai', group: 'Connections', label: 'AI assistant', description: 'Where your business uses AI', icon: Bot, keywords: 'assistant insights website messages on off', permission: 'settings.integrations' },
-  { id: 'backup', group: 'Data', label: 'Export data', description: 'Download your records as a spreadsheet', icon: Download, keywords: 'export excel spreadsheet xlsx download backup report sheets', permission: 'settings.storage' },
+  { id: 'backup', group: 'Data', label: 'Export data', description: 'Download your records as a spreadsheet, or everything as a ZIP', icon: Download, keywords: 'export excel spreadsheet xlsx download backup report sheets zip everything all data', permission: 'settings.storage' },
   { id: 'records', group: 'Data', label: 'Old records', description: 'Clear old crash and backup logs', icon: Archive, keywords: 'logs history clear delete crash backup points earned space' },
   { id: 'device', group: 'This device', label: 'Device permissions', description: 'Camera, location, Bluetooth and more', icon: Smartphone, keywords: 'notifications storage microphone', permission: 'settings.view' },
   { id: 'notifications', group: 'Account', label: 'Notifications', description: 'Choose what you get notified about', icon: Bell, keywords: 'alerts mute pause push' },
@@ -463,6 +464,9 @@ export default function SettingsView({
 
               {activeSection === 'backup' && hasRolePermission(currentRole, 'settings.storage') && activeBusinessId && (
                 <DataExportPanel businessId={activeBusinessId} />
+              )}
+              {activeSection === 'backup' && hasRolePermission(currentRole, 'export.data') && activeBusinessId && (
+                <FullExportPanel businessId={activeBusinessId} />
               )}
 
               {activeSection === 'payments' && hasRolePermission(currentRole, 'payments.configure') && <PaymentMethodsPanel />}

@@ -458,7 +458,7 @@ export const ALL_PERMISSIONS: PermissionDetails[] = [
   { code: 'assets.view', category: 'Files & Audit Logs', description: 'Browse business assets registry' },
   { code: 'assets.manage', category: 'Files & Audit Logs', description: 'Modify assets status conditions' },
   { code: 'import.data', category: 'Files & Audit Logs', description: 'Bulk upload backup JSON data' },
-  { code: 'export.data', category: 'Files & Audit Logs', description: 'Export full database SQL/JSON' },
+  { code: 'export.data', category: 'Files & Audit Logs', description: 'Download all the company data and files (ZIP)' },
   { code: 'google.connect', category: 'Files & Audit Logs', description: 'Link direct spreadsheet pipelines' }
 ];
 

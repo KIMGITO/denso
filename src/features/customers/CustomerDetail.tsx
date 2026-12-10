@@ -20,6 +20,8 @@ import type { InvoiceDocument } from '../../services/invoice/types';
 import type { Customer, Transaction } from '../../types';
 import { balanceSummary, quickActionState, type PayMode } from './customerSummary';
 import { useCustomerDetail } from './useCustomerDetail';
+import { exportCustomerData } from '../../services/customerExport';
+import { toUserMessage } from '../../utils/userError';
 import { DetailTopBar } from './DetailTopBar';
 import { CustomerSummaryCard } from './CustomerSummaryCard';
 import { ActivitySection } from './ActivitySection';
@@ -50,7 +52,7 @@ const scrollToSection = (id: string) =>
   requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
 
 export function CustomerDetail({ customerId, listCollapsed, onClose, onOpenList, onDelete, onErase }: Props) {
-  const { currentEmployee, activeBusinessId } = useAppStore();
+  const { currentEmployee, activeBusinessId, showToast } = useAppStore();
   const role = currentEmployee?.role;
   const can = (permission: PermissionCode) => (role ? hasRolePermission(role, permission) : false);
   const canInvoice = can('customers.debts');
@@ -131,6 +133,14 @@ export function CustomerDetail({ customerId, listCollapsed, onClose, onOpenList,
         onStatement={canInvoice ? () => setSheet({ kind: 'statement' }) : undefined}
         onDelete={can('customers.delete') ? () => onDelete(customer) : undefined}
         onErase={can('customers.erase') ? () => onErase(customer) : undefined}
+        onExport={can('customers.export') ? async () => {
+          try {
+            const name = await exportCustomerData(customer.id, customer.name);
+            showToast('Saved', `${name}: everything held about ${customer.name}.`, undefined, 'success');
+          } catch (err) {
+            showToast("Couldn't export", toUserMessage(err, 'Please try again.'), undefined, 'error');
+          }
+        } : undefined}
       />
 
       <div className="max-w-6xl mx-auto w-full px-3 sm:px-4 lg:px-5 pt-3 pb-nav lg:pb-8 grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">

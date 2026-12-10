@@ -93,7 +93,7 @@ export default function ConsoleBackups() {
           The backup runner is not connected yet. Finish the setup in the runbook (section 10): until then no automatic backup is running.
         </Note>
       )}
-      {ov.maintenance && <Note tone="warn">A restore window is open: every company is closed (Console > Maintenance). It ends when the restore finishes, or with the restore tool.</Note>}
+      {ov.maintenance && <Note tone="warn">A restore window is open: every company is closed (see Maintenance). It ends when the restore finishes, or with the restore tool.</Note>}
 
       <section className={`${card} space-y-2`}>
         <div className="flex items-center gap-2">

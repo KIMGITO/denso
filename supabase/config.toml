@@ -446,6 +446,10 @@ verify_jwt = false
 [functions.ops-alert]
 verify_jwt = false
 
+# Woken by the database with the Vault service key; it checks the key itself (20261231027).
+[functions.export-company]
+verify_jwt = false
+
 # Called by pg_cron with the Vault service key (may be sb_secret_); it checks the key itself.
 [functions.email-drain]
 verify_jwt = false

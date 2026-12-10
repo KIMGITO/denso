@@ -1539,5 +1539,16 @@
    "company": "Mama Mboga Shop",
    "endedAt": "2026-12-14T20:10:00Z"
   }
+ },
+ "data_export_ready": {
+  "toName": "Mary Wanjiru",
+  "payload": {
+   "company": "Mama Mboga Shop",
+   "url": "https://files.example/export.zip",
+   "expiresAt": "2026-12-21T10:00:00Z",
+   "size": 4404019,
+   "rows": 12000,
+   "files": 40
+  }
  }
 }
