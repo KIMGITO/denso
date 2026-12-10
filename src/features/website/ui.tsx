@@ -154,7 +154,7 @@ export function useLocalPart<K extends WebsitePart>(part: K) {
     return () => setDirty(part, false);
   }, [part, dirty, setDirty]);
   useUnsavedWarning(dirty);
-  return { value, setValue, dirty, saved, reset: () => setValueRaw(saved) };
+  return { value, setValue, dirty, saved, reset: () => { editsAtSave.current = edits.current; setValueRaw(saved); } };
 }
 
 /** Warns before leaving the app with unsaved edits on a screen. */
