@@ -10,6 +10,7 @@ import type { Ctx, Doc, Links, Payload, Platform, Shop, Template, TemplateText }
 import { ACCOUNT } from "./templates/account.ts";
 import { TEAM } from "./templates/team.ts";
 import { BILLING } from "./templates/billing.ts";
+import { MAINTENANCE } from "./templates/maintenance.ts";
 import { ORDERS } from "./templates/orders.ts";
 import { SALES } from "./templates/sales.ts";
 import { BUYING } from "./templates/buying.ts";
@@ -18,7 +19,7 @@ import { MARKETING } from "./templates/marketing.ts";
 import { INBOX } from "./templates/inbox.ts";
 
 export const TEMPLATES: Readonly<Record<string, Template>> = {
-  ...ACCOUNT, ...TEAM, ...BILLING, ...ORDERS, ...SALES, ...BUYING, ...DIGESTS, ...MARKETING, ...INBOX,
+  ...ACCOUNT, ...TEAM, ...BILLING, ...MAINTENANCE, ...ORDERS, ...SALES, ...BUYING, ...DIGESTS, ...MARKETING, ...INBOX,
 };
 
 /** A business's or the platform's own words (email_template_overrides). */

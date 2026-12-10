@@ -95,6 +95,11 @@ export interface Payload {
   change?: string;
   daysLeft?: number;
   trialEnd?: string;
+  // maintenance windows (20261231026)
+  startsAt?: string;
+  endedAt?: string;
+  kind?: string;
+  scope?: string;
   // deleting a company (20261227001)
   deleteOn?: string;
   deletedAt?: string;
