@@ -14,7 +14,10 @@
 #   scripts/db-backup.sh restore-project NAME --db-url URL     load into a NEW Supabase project
 #   scripts/db-backup.sh files-restore --project-url URL --service-key KEY    put uploaded files back
 #   scripts/db-backup.sh cron-restore --db-url URL    turn the scheduled jobs on in a restored project
-#   scripts/db-backup.sh maintenance on|off           app refuses sales (on) or works again (off)
+#   scripts/db-backup.sh maintenance on|off           close every company for a restore (on) or open again (off)
+#   scripts/db-backup.sh restore-company TENANT_ID [--apply] [TABLE...]
+#                                                     bring back ONE company's records from the local copy
+#                                                     (run "restore NAME" first); without --apply it only counts
 #
 # Settings: environment, or ~/.config/kaykays-backup/env (chmod 600):
 #   R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY    R2 token, Object READ ONLY on the bucket
@@ -175,8 +178,8 @@ live_psql() { need psql; [ -n "${SUPABASE_DB_URL:-}" ] || die "Set SUPABASE_DB_U
 
 cmd_maintenance() {
   case "${1:-}" in
-    on) live_psql -c "select public.backup_maintenance_set(true)" >/dev/null; say "Maintenance mode ON: sales are refused." ;;
-    off) live_psql -c "select public.backup_maintenance_set(false)" >/dev/null; say "Maintenance mode OFF." ;;
+    on) live_psql -c "select public.backup_maintenance_set(true)" >/dev/null; say "Maintenance ON: every company is closed (restore window)." ;;
+    off) live_psql -c "select public.backup_maintenance_set(false)" >/dev/null; say "Maintenance OFF: everyone can work again." ;;
     *) die "maintenance on|off" ;;
   esac
 }
@@ -321,6 +324,69 @@ cmd_files_restore() {
   done
 }
 
+
+# One company's records from the opened local copy into live (20261231028). Only the kinds people edit
+# (products, categories, customers, suppliers, staff details, assets, zones, recipes): never sales,
+# payments, stock or books. Missing rows come back, changed rows are put back as in the backup; stock,
+# balances, points, PINs and roles are never taken from the backup. Only that company is closed while
+# it runs. Without --apply nothing is written: it shows what would change.
+COMPANY_TABLES="products product_categories customers suppliers employees business_assets delivery_zones expense_categories petty_cash_categories recipes"
+cmd_restore_company() {
+  need psql; need docker
+  local tenant="${1:?restore-company TENANT_ID [--apply] [TABLE...]}"; shift
+  [[ "$tenant" =~ ^[0-9a-f-]{36}$ ]] || die "TENANT_ID is the company id (Console > Companies)."
+  local apply=false tables=() t
+  for t in "$@"; do if [ "$t" = --apply ]; then apply=true; else tables+=("$t"); fi; done
+  [ ${#tables[@]} -gt 0 ] || read -r -a tables <<<"$COMPANY_TABLES"
+  for t in "${tables[@]}"; do [[ " $COMPANY_TABLES " == *" $t "* ]] || die "$t is not restored this way. Allowed: $COMPANY_TABLES"; done
+  local name; name="$(cat "$BACKUP_HOME/local-restore.txt" 2>/dev/null)" || die "Open the backup first: scripts/db-backup.sh restore NAME"
+  docker exec "$LOCAL_CONTAINER" pg_isready -U postgres -q || die "The local copy is not running. Run: scripts/db-backup.sh restore $name"
+
+  say "Checking the backup's schema version matches live"
+  local mine live_mig
+  mine="$(local_psql -d postgres -At -c "select max(version) from supabase_migrations.schema_migrations")"
+  live_mig="$(live_psql -c "select max(version) from supabase_migrations.schema_migrations")"
+  [ "$mine" = "$live_mig" ] || die "The backup is at migration $mine but live is at $live_mig: the columns may differ. Copy the rows by hand (runbook section 6)."
+  local company; company="$(live_psql -c "select name from public.tenants where id = '$tenant'")"
+  [ -n "$company" ] || die "No company $tenant on live."
+  say "Company: $company. Backup: $name. $([ "$apply" = true ] && echo 'APPLYING' || echo 'Dry run, nothing is written')."
+
+  local work="$BACKUP_HOME/company-$tenant"; mkdir -p "$work"
+  local sql="$work/merge.sql"
+  : > "$sql"
+  for t in "${tables[@]}"; do
+    local_psql -d postgres -c "\\copy (select * from public.\"$t\" where business_id in (select id from public.businesses where tenant_id = '$tenant')) to stdout with csv" > "$work/$t.csv"
+    {
+      echo "CREATE TEMP TABLE restore_in (LIKE public.\"$t\" INCLUDING DEFAULTS);"
+      echo "\\copy restore_in from '$work/$t.csv' with csv"
+      echo "SELECT public.backup_restore_company_merge('$t', '$tenant', $apply)::text;"
+      echo "DROP TABLE restore_in;"
+    } >> "$sql"
+  done
+
+  if [ "$apply" = true ]; then
+    say "Safety backup of live as it is now (kept 30 days)"
+    cmd_now
+    local safety; safety="$(list_names hourly | head -1 | cut -f1)"
+    live_psql -c "select public.backup_pin('$safety', 30)" >/dev/null
+    say "Closing $company only (everyone else keeps working)"
+    live_psql -c "select public.backup_company_maintenance_set('$tenant', true, 'Bringing back records from a backup')" >/dev/null
+  fi
+  local out
+  if ! out="$( { echo "BEGIN;"; cat "$sql"; echo "COMMIT;"; } | live_psql -f - 2>&1)"; then
+    [ "$apply" = true ] && live_psql -c "select public.backup_company_maintenance_set('$tenant', false)" >/dev/null
+    die "Stopped and rolled back, live is as it was: $out"
+  fi
+  echo "$out" | jq -r 'select(type == "object") | "\(.table): \(.missing) missing, \(.changed) changed" + (if .inserted + .updated > 0 then ", brought back \(.inserted) and put back \(.updated)" else "" end)' 2>/dev/null || echo "$out"
+  if [ "$apply" = true ]; then
+    live_psql -c "select public.backup_company_maintenance_set('$tenant', false)" >/dev/null
+    say "Done. $company is open again; its owner and staff were emailed. Check a few records in the app."
+  else
+    say "Nothing written. Run again with --apply to bring these back."
+  fi
+  rm -rf "$work"
+}
+
 case "${1:-}" in
   list) shift; cmd_list "$@" ;;
   now) cmd_now ;;
@@ -333,5 +399,6 @@ case "${1:-}" in
   files-restore) shift; cmd_files_restore "$@" ;;
   cron-restore) shift; cmd_cron_restore "$@" ;;
   maintenance) shift; cmd_maintenance "$@" ;;
-  *) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  restore-company) shift; cmd_restore_company "$@" ;;
+  *) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

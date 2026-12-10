@@ -239,3 +239,61 @@ $$;
 
 REVOKE ALL ON FUNCTION public.undo_audit_change(uuid), public.undo_audit_preview(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.undo_audit_change(uuid), public.undo_audit_preview(uuid) TO authenticated, service_role;
+
+-- ============================================================================================
+-- 4. From a backup, for one company (scripts/db-backup.sh restore-company; platform admin's computer)
+-- ============================================================================================
+-- The tool loads the backup's rows of one table into the temp table pg_temp.restore_in (same columns
+-- as live), then calls this: rows of that company's branches only, missing ones inserted, changed
+-- ones put back (protected columns untouched: ids, stock, balances, points, PINs, roles).
+-- Only the tables Undo allows; never money or stock. Server only.
+CREATE OR REPLACE FUNCTION public.backup_restore_company_merge(p_table text, p_tenant_id uuid, p_apply boolean DEFAULT false)
+RETURNS jsonb
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+DECLARE
+    v_cols text[];
+    v_upd text[];
+    v_missing bigint;
+    v_changed bigint;
+    v_ins bigint := 0;
+    v_up bigint := 0;
+    v_cmp text;
+BEGIN
+    IF public.fn_undo_permissions(p_table) IS NULL THEN
+        RAISE EXCEPTION '% is not restored this way (money, stock or not a record people edit).', p_table;
+    END IF;
+    SELECT array_agg(c.column_name::text ORDER BY c.ordinal_position) INTO v_cols
+    FROM information_schema.columns c
+    WHERE c.table_schema = 'public' AND c.table_name = p_table AND c.is_generated = 'NEVER'
+      AND (c.column_name IN ('id', 'business_id') OR NOT public.fn_undo_protected(c.column_name));
+    SELECT array_agg(x) INTO v_upd FROM unnest(v_cols) x WHERE x NOT IN ('id', 'business_id');
+    v_cmp := (SELECT string_agg(format('b.%1$I IS DISTINCT FROM l.%1$I', x), ' OR ') FROM unnest(v_upd) x);
+    EXECUTE format(
+        'SELECT count(*) FILTER (WHERE l.id IS NULL), count(*) FILTER (WHERE l.id IS NOT NULL AND (%s))
+         FROM pg_temp.restore_in b LEFT JOIN public.%I l ON l.id = b.id
+         WHERE b.business_id IN (SELECT id FROM public.businesses WHERE tenant_id = $1)', v_cmp, p_table)
+    INTO v_missing, v_changed USING p_tenant_id;
+    IF p_apply THEN
+        PERFORM set_config('isms.maintenance_bypass', 'on', true);
+        EXECUTE format(
+            'INSERT INTO public.%1$I (%2$s) SELECT %2$s FROM pg_temp.restore_in b
+             WHERE b.business_id IN (SELECT id FROM public.businesses WHERE tenant_id = $1)
+               AND NOT EXISTS (SELECT 1 FROM public.%1$I l WHERE l.id = b.id)', p_table,
+            (SELECT string_agg(format('%I', x), ', ') FROM unnest(v_cols) x))
+        USING p_tenant_id;
+        GET DIAGNOSTICS v_ins = ROW_COUNT;
+        EXECUTE format(
+            'UPDATE public.%1$I l SET %2$s FROM pg_temp.restore_in b
+             WHERE l.id = b.id AND l.business_id = b.business_id
+               AND b.business_id IN (SELECT id FROM public.businesses WHERE tenant_id = $1) AND (%3$s)', p_table,
+            (SELECT string_agg(format('%1$I = b.%1$I', x), ', ') FROM unnest(v_upd) x), v_cmp)
+        USING p_tenant_id;
+        GET DIAGNOSTICS v_up = ROW_COUNT;
+    END IF;
+    RETURN jsonb_build_object('table', p_table, 'missing', v_missing, 'changed', v_changed, 'inserted', v_ins, 'updated', v_up);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.backup_restore_company_merge(text, uuid, boolean) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.backup_restore_company_merge(text, uuid, boolean) TO service_role;

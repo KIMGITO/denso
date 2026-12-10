@@ -52,4 +52,23 @@ A5=$(last products $P1)
 has "stock alone can't be put back" "$(as owner "select undo_audit_change('$A5')")" "Nothing in this change"
 eq "stock untouched" "$(sql "select stock from products where id='$P1'")" "$STOCK"
 
+echo "--- one company's rows from a backup (the restore tool's merge)"
+T1=$(sql "select tenant_id from businesses where id='$B1'")
+OUT=$(sql "create temp table restore_in (like public.products including defaults);
+  insert into restore_in select * from products where business_id = '$B1';
+  update restore_in set price = 999 where id = '$P1';
+  insert into restore_in (id, business_id, name, category, price, cost, stock) values ('d1000000-0000-0000-0000-0000000000ff', '$B1', 'Gone soap', 'Home', 80, 50, 7);
+  insert into restore_in (id, business_id, name, category, price, cost, stock) values ('d9000000-0000-0000-0000-0000000000ff', 'b9000000-0000-0000-0000-000000000000', 'Other co', 'X', 1, 1, 1);
+  select backup_restore_company_merge('products', '$T1', false)::text;
+  select backup_restore_company_merge('products', '$T1', true)::text;")
+has "dry run counts the missing one" "$OUT" '"missing": 1'
+has "and the changed one" "$OUT" '"changed": 1'
+has "applied" "$OUT" '"inserted": 1'
+eq "price put back from the backup" "$(sql "select price from products where id='$P1'")" "999.00"
+eq "the removed product is back" "$(sql "select name from products where id='d1000000-0000-0000-0000-0000000000ff'")" "Gone soap"
+eq "its stock is not taken from the backup" "$(sql "select stock from products where id='d1000000-0000-0000-0000-0000000000ff'")" "0.0"
+eq "another company's row is never touched" "$(sql "select count(*) from products where id='d9000000-0000-0000-0000-0000000000ff'")" "0"
+has "sales are refused" "$(sql "create temp table restore_in (like public.transactions); select backup_restore_company_merge('transactions', '$T1', true)")" "not restored this way"
+has "a user can't call it" "$(as owner "select backup_restore_company_merge('products', '$T1', true)")" "permission denied"
+
 echo; echo "passed $PASS, failed $FAIL"; [ "$FAIL" -eq 0 ]
