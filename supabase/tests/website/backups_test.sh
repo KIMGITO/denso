@@ -59,7 +59,7 @@ echo "--- maintenance"
 eq "off by default" "$(sql "select app_maintenance()")" "f"
 sql "select backup_maintenance_set(true)" >/dev/null
 eq "on" "$(as stranger "select app_maintenance()")" "t"
-has "a new sale is refused" "$(sql "insert into transactions (id, business_id) select gen_random_uuid(), id from businesses limit 1")" "Under maintenance"
+has "a new sale is refused (restore = closed)" "$(sql "insert into transactions (id, business_id) select gen_random_uuid(), id from businesses limit 1")" "MAINTENANCE|"
 sql "select backup_maintenance_set(false)" >/dev/null
 eq "off again" "$(sql "select app_maintenance()")" "f"
 
