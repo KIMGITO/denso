@@ -6,6 +6,17 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Floating Save / Preview / Publish bar for editors (2026-12-10)
+
+The Website workspace and the campaign editor each had their own pinned bar at the top (2 to 3 rows on a phone) and the campaign editor had a second Save button too. Now both use one shared component, `src/components/shared/EditorActionBar.tsx`: a one-row pill floating over the screen that you can drag anywhere. It remembers its spot per editor on the device, and a double-click on the grip puts it back. Tap the status to see the details, problems and less used actions. The campaign editor gained Undo changes. Screens' Undo / Save to draft still come from `SaveActions` (`src/features/website/ui.tsx`). Tested in a headless browser on a stand-alone page at 380 px and 1280 px: one row, panel opens, drag moves it and remembers the spot. `tsc` is clean. Not yet seen inside the signed-in app. User guide (Website and Marketing) and public user guide updated, PDFs rebuilt. Uncommitted, no database change.
+
+1. [ ] Commit, then release to test (`npm run ship`).
+2. [ ] On the test app, on a phone (or 390 px wide), open Website > Brand and change a colour. The bar at the bottom should show "Unsaved", Undo, **Save** and a greyed Publish icon on one row above the bottom nav. Save, then Publish shows its words.
+3. [ ] Drag the bar by its dotted grip to the top and reload: it stays there. Double-click the grip: it goes back to the bottom middle.
+4. [ ] Tap the status chip: the details open with Throw away changes. Press Publish: the note box opens there. Change screens with unsaved edits: "Leave without saving?" opens there.
+5. [ ] Marketing > open a campaign: Save changes and Undo appear only after an edit. Copy, Back to draft and End now are in the details.
+6. [ ] Promote to live (`npm run promote`).
+
 ## Home page: 9+ looks and picture spots, batch 1 (2026-12-09)
 
 Opening banner (10 looks), Categories (10), Advert cards (9), Offers, Products and Most reviewed (10 each). Looks with picture spots let the owner pick a product and photo per spot (Website > Home page > Choose the pictures); migration `20261231020_home_picture_picks.sql` lets the database accept `picks`. Code: `website/src/engine/layout.ts`, `website/src/pages/{ProductLooks,CategoryLooks,HeroLooks,spots}.ts*`, `src/components/website/SpotPicks.tsx`. `tsc` passes for app and website, `npm test` passes; never looked at in a browser or on a phone. Also five new sections (occasions, countdown, brands, faq, video; 2 to 5 looks each, `website/src/pages/ExtraSections.tsx`, `src/components/website/SectionContent.tsx`). Aisles, Recently viewed, Story, Customer reviews and Guides also have 9 looks (`ReviewLooks.tsx`, `GuideLooks.tsx`). Not built yet: more looks for Why buy here, Visit us, Contact band, Promo codes and the offer bars; newsletter sign-up; brand logos. User Guide 2.4 updated. Uncommitted.

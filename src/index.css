@@ -330,6 +330,14 @@ input[type="number"] {
   }
 }
 
+/* pb-nav plus room for the floating editor bar (EditorActionBar), so the last item of an
+   editor screen can scroll clear of it. */
+@utility pb-editor-bar {
+  padding-bottom: calc(var(--mobile-nav-room) + 3.5rem);
+  @media (width >= 48rem) {
+    padding-bottom: 7rem;
+  }
+}
 
 /* Hide scrollbars for clean lists and menus */
 .scrollbar-none::-webkit-scrollbar {

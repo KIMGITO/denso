@@ -1,6 +1,6 @@
 # User guide: screen by screen
 
-Release v1.15.0 · Updated 2026-12-08 from the screen code · For staff
+Release v1.15.0 · Updated 2026-12-10 from the screen code · For staff
 
 > **Scope of this version.** This guide covers the screens listed below, which were checked against
 > their source files. Screens not yet covered are listed in [Screens not yet covered](#screens-not-yet-covered).
@@ -113,6 +113,9 @@ If no prompts are available, "No payment prompts available" is shown. Ask the ow
 - **Online orders** lists orders and messages from the company's website, and customer reviews. A review
   waits here until staff approve it. Only approved reviews show on the website.
 - **Website** has the brand, design, pages and menu. Changes are kept as a draft until you publish them.
+- While editing the website or a marketing campaign, Save, Undo, Preview and Publish sit in a small
+  floating bar that can be dragged anywhere on the screen. Tapping its status shows the details and
+  the less used actions (`EditorActionBar.tsx`, not yet in a release).
 - A "was" price can be set on a product for the website. It is saved when you leave the box.
 
 ## Customers

@@ -20,13 +20,16 @@ import {
   campaignAction, campaignReport, clickRate, duplicateCampaign, formatInZone, getCampaign, listMedia, removeCreative,
   saveCampaign, toZoneLocal, type CampaignAction, type CampaignDraft, type Creative, type MediaItem,
 } from '../../services/marketing';
-import { CAMPAIGN_TYPES, OBJECTIVES, PLACEMENTS, FORMATS, type CtaKind } from '../../../website/src/ads/rules';
+import { CAMPAIGN_TYPES, OBJECTIVES, PLACEMENTS, FORMATS, STATUS_LABELS, type CampaignStatus, type CtaKind } from '../../../website/src/ads/rules';
+import {
+  BarPanelRow, EditorActionBar, panelButtonClass, panelDangerClass, panelPrimaryClass, type BarState, type EditorAction,
+} from '../../components/shared/EditorActionBar';
 import AdPreview from './AdPreview';
 import CreativeForm from './CreativeForm';
 import CampaignEmailCard from './CampaignEmailCard';
 import { MediaThumb } from './MediaPicker';
 import {
-  cardClass, count, dangerClass, ErrorBox, EVENT_LABELS, hintClass, inputClass, labelClass, percent, primaryClass, ScreenHeading,
+  cardClass, count, ErrorBox, EVENT_LABELS, hintClass, inputClass, labelClass, percent, primaryClass, ScreenHeading,
   secondaryClass, StatusBadge, useCanManage, useLoad, useTimezone,
 } from './shared';
 
@@ -55,6 +58,22 @@ function blankDraft(type: string | undefined, tz: string): CampaignDraft {
     target_product_ids: [], tone: 'brand',
   };
 }
+
+/** The editable copy of a saved campaign. */
+function fromCampaign(campaign: NonNullable<Awaited<ReturnType<typeof getCampaign>>>['campaign'], tz: string): CampaignDraft {
+  return {
+    id: campaign.id, name: campaign.name, description: campaign.description ?? '', campaign_type: campaign.campaign_type, objective: campaign.objective,
+    starts_local: toZoneLocal(campaign.starts_at, tz), ends_local: toZoneLocal(campaign.ends_at, tz), priority: campaign.priority,
+    cta_label: campaign.cta_label ?? '', cta_kind: campaign.cta_kind, cta_target: campaign.cta_target ?? '', discount_label: campaign.discount_label ?? '',
+    promotion_id: campaign.promotion_id, target_product_ids: campaign.target_product_ids ?? [], target_category: campaign.target_category ?? '',
+    landing_slug: campaign.landing_slug ?? '', tone: campaign.tone,
+  };
+}
+
+/** Dot colour in the action bar: green while it is on (or due on) the website. */
+const BAR_STATE: Record<CampaignStatus, BarState> = {
+  draft: 'changed', scheduled: 'saved', active: 'saved', paused: 'changed', completed: 'saved', archived: 'saved',
+};
 
 const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50);
 
@@ -85,18 +104,13 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
   useEffect(() => {
     if (isNew) { setDraft(blankDraft(newType, tz)); return; }
     if (!campaign || dirty) return;
-    setDraft({
-      id: campaign.id, name: campaign.name, description: campaign.description ?? '', campaign_type: campaign.campaign_type, objective: campaign.objective,
-      starts_local: toZoneLocal(campaign.starts_at, tz), ends_local: toZoneLocal(campaign.ends_at, tz), priority: campaign.priority,
-      cta_label: campaign.cta_label ?? '', cta_kind: campaign.cta_kind, cta_target: campaign.cta_target ?? '', discount_label: campaign.discount_label ?? '',
-      promotion_id: campaign.promotion_id, target_product_ids: campaign.target_product_ids ?? [], target_category: campaign.target_category ?? '',
-      landing_slug: campaign.landing_slug ?? '', tone: campaign.tone,
-    });
+    setDraft(fromCampaign(campaign, tz));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [campaign, tz, isNew]);
 
   const set = <K extends keyof CampaignDraft>(k: K, v: CampaignDraft[K]) => { setDraft((d) => (d ? { ...d, [k]: v } : d)); setDirty(true); };
   const reloadAll = () => { setDirty(false); loaded.reload(); report.reload(); mediaLoad.reload(); };
+  const undo = () => { setDraft(campaign ? fromCampaign(campaign, tz) : blankDraft(newType, tz)); setDirty(false); };
 
   const save = async () => {
     if (!draft) return;
@@ -178,39 +192,82 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
     { action: 'restore', label: 'Restore', icon: <RotateCcw size={15} />, show: status === 'archived' },
   ];
 
+  const canEdit = canManage && !readOnly;
+  const schedules = campaign !== undefined && new Date(campaign.starts_at) > new Date();
+  const shown = actionButtons.filter((b) => b.show);
+  // The one state change that belongs in the pill; the rest wait in the panel.
+  const main = shown.find((b) => b.action === 'publish' || b.action === 'resume' || b.action === 'pause');
+  const runAction = (b: (typeof actionButtons)[number]) => (b.ask ? setConfirm(b.action) : act(b.action));
+  const mainWhy = dirty ? 'Save your changes first' : problems.length > 0 && main?.action === 'publish' ? problems.join(' ') : undefined;
+  const barActions: EditorAction[] = [];
+  if (canEdit && dirty && !isNew) barActions.push({ id: 'undo', label: 'Undo changes', icon: <Undo2 />, onClick: undo, disabled: busy !== null });
+  if (canEdit && (dirty || isNew)) {
+    barActions.push({
+      id: 'save', label: busy === 'save' ? 'Saving…' : isNew ? 'Create campaign' : 'Save changes', short: isNew ? 'Create' : 'Save',
+      icon: <Save />, tone: 'primary', onClick: save, disabled: busy !== null,
+    });
+  }
+  if (campaign && canManage) barActions.push({ id: 'preview', label: 'Open on my website', icon: <ExternalLink />, onClick: preview, disabled: busy !== null });
+  if (campaign && canManage && main) {
+    barActions.push({
+      id: main.action, label: main.action === 'publish' && schedules ? 'Schedule' : main.label, icon: main.icon,
+      tone: main.action === 'publish' && !dirty ? 'primary' : 'secondary', title: mainWhy,
+      disabled: busy !== null || dirty || (main.action === 'publish' && problems.length > 0),
+      onClick: () => runAction(main),
+    });
+  }
+  const more = shown.filter((b) => b !== main);
+  const confirming = actionButtons.find((b) => b.action === confirm);
+
+  const panel = (
+    <>
+      {confirming && (
+        <BarPanelRow tone="warn" actions={<>
+          <button type="button" className={panelButtonClass} onClick={() => setConfirm(null)}>Keep it</button>
+          <button type="button" className={confirming.danger ? panelDangerClass : panelPrimaryClass} disabled={busy !== null} onClick={() => act(confirming.action)}>Yes</button>
+        </>}>
+          {confirming.ask}
+        </BarPanelRow>
+      )}
+      <p role="status">
+        {isNew ? 'Not saved yet. Nothing shows on your website until you publish.' : `${STATUS_LABELS[status]}.`}
+        {campaign?.published_at && ` Published ${formatInZone(campaign.published_at, tz)}.`}
+        {dirty && <span className="text-amber-600 dark:text-amber-400"> You have unsaved changes.</span>}
+      </p>
+      {campaign && status === 'draft' && problems.length > 0 && (
+        <BarPanelRow tone="error">
+          <p className="font-semibold">Before you can publish</p>
+          <ul className="mt-1 list-disc pl-5">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
+        </BarPanelRow>
+      )}
+      {campaign && canManage && (
+        <div className="flex flex-wrap justify-end gap-1.5 border-t border-app-border pt-2">
+          <button type="button" className={panelButtonClass} disabled={busy !== null} onClick={duplicate}><Copy /> Copy</button>
+          {more.map((b) => (
+            <button key={b.action} type="button" className={panelButtonClass} disabled={busy !== null || dirty} title={dirty ? 'Save your changes first' : undefined} onClick={() => runAction(b)}>
+              {b.icon} {b.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+
   return (
     <div className="space-y-5">
-      {/* Pinned to the top of the scrolling area: status and Publish/Pause/End stay in reach. */}
-      <div className="sticky top-0 z-20 -mx-4 -mt-4 bg-app-bg/95 px-4 pb-2 pt-2 backdrop-blur sm:-mx-6 sm:-mt-6 sm:px-6 sm:pt-3">
-        <div className={`${cardClass} flex flex-wrap items-center gap-2 p-3 shadow-sm`}>
-          <button type="button" className={`${secondaryClass} !w-auto`} onClick={onClose} aria-label="Campaigns"><ArrowLeft size={15} /> <span className="max-sm:hidden">Campaigns</span></button>
-          {campaign && <StatusBadge status={status} />}
-          {campaign?.published_at && <span className="text-xs text-app-text-muted max-sm:hidden">Published {formatInZone(campaign.published_at, tz)}</span>}
-          {campaign && canManage && (
-            <div className="ml-auto flex flex-wrap justify-end gap-2 [&>button]:w-auto [&>button]:whitespace-nowrap">
-              <button type="button" className={secondaryClass} disabled={busy !== null} onClick={preview} title="Open on my website" aria-label="Open on my website"><ExternalLink size={15} /> <span className="max-sm:hidden">Open on my website</span></button>
-              <button type="button" className={secondaryClass} disabled={busy !== null} onClick={duplicate} title="Copy" aria-label="Copy"><Copy size={15} /> <span className="max-sm:hidden">Copy</span></button>
-              {actionButtons.filter((b) => b.show).map((b) => (
-                <button key={b.action} type="button" disabled={busy !== null || (b.action === 'publish' && problems.length > 0)}
-                  title={b.action === 'publish' && problems.length > 0 ? problems.join(' ') : undefined}
-                  className={b.action === 'publish' ? primaryClass : b.danger ? dangerClass : secondaryClass}
-                  onClick={() => (b.ask ? setConfirm(b.action) : act(b.action))}>
-                  {b.icon} {b.action === 'publish' && campaign && new Date(campaign.starts_at) > new Date() ? 'Schedule' : b.label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        {confirm && (
-          <div role="alertdialog" className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-app-text">
-            {actionButtons.find((b) => b.action === confirm)?.ask}
-            <span className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-              <button type="button" className={secondaryClass} onClick={() => setConfirm(null)}>Keep it</button>
-              <button type="button" className={primaryClass} disabled={busy !== null} onClick={() => act(confirm)}>Yes</button>
-            </span>
-          </div>
-        )}
-      </div>
+      <button type="button" className={`${secondaryClass} !w-auto`} onClick={onClose}><ArrowLeft size={15} /> Campaigns</button>
+
+      {/* Save, Undo, Open on my website and Publish float over the editor (drag to move). */}
+      <EditorActionBar
+        id="campaign"
+        label="Campaign actions"
+        state={dirty ? 'changed' : problems.length > 0 && status === 'draft' ? 'problem' : BAR_STATE[status]}
+        stateLabel={dirty ? 'Unsaved' : isNew ? 'New' : STATUS_LABELS[status]}
+        actions={barActions}
+        panel={panel}
+        keepPanelOpen={confirm !== null}
+        alert={campaign !== undefined && status === 'draft' && problems.length > 0}
+      />
 
       <ScreenHeading
         title={isNew ? 'New campaign' : campaign!.name}
@@ -323,14 +380,6 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
             </label>
             <ProductChooser all={products as any[]} chosen={draft.target_product_ids} onChange={(ids) => set('target_product_ids', ids)} />
           </fieldset>
-
-          {canManage && !readOnly && (
-            <div className="sticky bottom-2 z-10 flex justify-end">
-              <button type="button" className={`${primaryClass} shadow-lg`} disabled={busy !== null || (!dirty && !isNew)} onClick={save}>
-                <Save size={15} /> {busy === 'save' ? 'Saving…' : isNew ? 'Create campaign' : 'Save changes'}
-              </button>
-            </div>
-          )}
 
           {/* ── Creatives ── */}
           {campaign && (

@@ -12,6 +12,7 @@ import { useInventoryStore } from '../../stores/inventoryStore';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { formatMoney } from '../../utils/money';
 import { useWebsiteDraft } from './useWebsiteDraft';
+import { barButtonClass } from '../../components/shared/EditorActionBar';
 
 export const inputClass =
   'w-full rounded-lg border border-app-border bg-app-bg px-3 py-2 text-sm text-app-text outline-none focus:border-brand-500';
@@ -40,8 +41,8 @@ export function ScreenHeading({ title, children, actions }: { title: string; chi
 
 /**
  * Where a screen's Undo / Save to draft buttons go. The Website workspace fills it with a spot in
- * its pinned top bar, so saving stays in reach while the screen scrolls; anywhere else it is
- * empty and the buttons show in the page.
+ * its floating action bar (EditorActionBar), so saving stays in reach while the screen scrolls;
+ * anywhere else it is empty and the buttons show in the page.
  */
 export const SaveActionsSlot = createContext<HTMLElement | null>(null);
 
@@ -61,15 +62,20 @@ export function SaveActions({ onUndo, onSave, disabled, saving, label = 'Save to
   const anchor = useRef<HTMLSpanElement>(null);
   // The bar sits outside the form, so a submit button there can't submit it by itself.
   const submit = () => (onSave ? onSave() : anchor.current?.closest('form')?.requestSubmit());
+  const inBar = slot !== null;
+  const words = saving ? 'Saving…' : label;
   const buttons = (
     <>
       {onUndo && (
-        <button type="button" className={secondaryClass} onClick={onUndo} title="Undo changes" aria-label="Undo changes">
-          <Undo2 size={15} /> <span className="max-sm:hidden">Undo changes</span>
+        <button type="button" className={inBar ? barButtonClass('secondary') : secondaryClass} onClick={onUndo} title="Undo changes" aria-label="Undo changes">
+          <Undo2 size={15} /> <span className={inBar ? 'max-lg:sr-only' : 'max-sm:hidden'}>Undo changes</span>
         </button>
       )}
-      <button type="button" className={primaryClass} disabled={disabled || saving} onClick={submit}>
-        <Save size={16} /> {saving ? 'Saving…' : label}
+      <button type="button" className={inBar ? barButtonClass('primary') : primaryClass} disabled={disabled || saving} onClick={submit} aria-label={words} title={words}>
+        <Save size={16} />
+        {inBar
+          ? <><span className="max-sm:hidden">{words}</span><span className="sm:hidden">{saving ? 'Saving…' : 'Save'}</span></>
+          : words}
       </button>
     </>
   );

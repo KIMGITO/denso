@@ -84,7 +84,7 @@ export default function MarketingView() {
           })}
         </ul>
       </nav>
-      <div className="min-w-0 flex-1 overflow-y-auto p-4 pb-nav sm:p-6">{body}</div>
+      <div className={`min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 ${campaign ? 'pb-editor-bar sm:pb-editor-bar' : 'pb-nav'}`}>{body}</div>
     </div>
   );
 }

@@ -9,23 +9,43 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 const SIZE = 44;
 const EDGE = 12;
+/** Header height when the header can't be measured. */
+const HEADER_FALLBACK = 56;
+/** Below this width the phone bottom nav shows. */
+const PHONE_NAV_BELOW = 768;
+/** Room above the phone bottom nav, and above the phone's own bar on wide screens. */
+const NAV_ROOM = 76;
+const BAR_ROOM = 16;
+/** How long the "drag me" hint plays. */
+const HINT_MS = 2900;
+/** Pixels a press must move before it counts as a drag, not a tap. */
+const DRAG_START_PX = 6;
 
-function bounds() {
+/**
+ * Where a floating thing of this size may sit: below the header and status bar, above the
+ * bottom nav and the phone's bar, inside the side insets. Shared with EditorActionBar.
+ */
+export function floatingBounds(width: number, height: number) {
   const css = getComputedStyle(document.documentElement);
   const px = (v: string) => parseFloat(css.getPropertyValue(v)) || 0;
   const vh = window.visualViewport?.height ?? window.innerHeight;
   const vw = window.visualViewport?.width ?? window.innerWidth;
-  const header = document.querySelector('.app-header')?.getBoundingClientRect().bottom ?? px('--inset-top') + 56;
+  const header = document.querySelector('.app-header')?.getBoundingClientRect().bottom ?? px('--inset-top') + HEADER_FALLBACK;
   // Room the bottom nav leaves on phones (--mobile-nav-space), or just the phone's bar on wide screens.
-  const bottomRoom = vw < 768 ? px('--inset-bottom') + 76 : px('--inset-bottom') + 16;
+  const bottomRoom = px('--inset-bottom') + (vw < PHONE_NAV_BELOW ? NAV_ROOM : BAR_ROOM);
+  const minTop = Math.max(px('--inset-top'), header) + EDGE;
+  const minLeft = px('--inset-left') + EDGE;
   return {
     vw,
-    minTop: Math.max(px('--inset-top'), header) + EDGE,
-    maxTop: vh - bottomRoom - SIZE,
-    minLeft: px('--inset-left') + EDGE,
-    maxLeft: vw - px('--inset-right') - EDGE - SIZE,
+    vh,
+    minTop,
+    maxTop: Math.max(minTop, vh - bottomRoom - height),
+    minLeft,
+    maxLeft: Math.max(minLeft, vw - px('--inset-right') - EDGE - width),
   };
 }
+
+const bounds = () => floatingBounds(SIZE, SIZE);
 
 type Spot = { side: 'left' | 'right'; top: number };
 
@@ -54,7 +74,7 @@ export function FloatingButton({ id, icon, label, onClick, className = 'bg-viole
   // The "you can drag me" hint plays once per screen visit and stops as soon as it is touched.
   const [hint, setHint] = useState(true);
   useEffect(() => {
-    const t = setTimeout(() => setHint(false), 2900);
+    const t = setTimeout(() => setHint(false), HINT_MS);
     return () => clearTimeout(t);
   }, []);
 
@@ -89,7 +109,7 @@ export function FloatingButton({ id, icon, label, onClick, className = 'bg-viole
     if (!s) return;
     const dx = e.clientX - s.x;
     const dy = e.clientY - s.y;
-    if (!s.moved && Math.hypot(dx, dy) < 6) return;
+    if (!s.moved && Math.hypot(dx, dy) < DRAG_START_PX) return;
     s.moved = true;
     setDrag({ x: s.ox + dx, y: s.oy + dy });
   };

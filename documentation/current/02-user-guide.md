@@ -133,9 +133,15 @@ Typical work:
 4. Check the preview and the SEO checks.
 5. Publish. Publishing puts a saved draft live. Until then, customers see the last published version.
 
-The bar pinned at the top of every Website screen holds **Save to draft** (with Undo changes),
-Preview and Publish, so saving stays in reach while the screen scrolls. On Content, one Save to
-draft saves the banner or card style together with the slides or cards
+Every Website screen has a small floating bar that holds **Save to draft** (with Undo changes),
+Preview and Publish, so saving stays in reach while the screen scrolls. Drag it by its grip (the
+dotted handle on its left) to anywhere on the screen; the spot is remembered on that device, and a
+double-click on the grip puts it back at the bottom middle. On a phone only the button you can
+press now (Save, or Publish once everything is saved) shows its words; the others show their
+icon. Tap the status (the coloured dot with "Unsaved", "Not published" or "Live") to open the
+details: who saved last, what must be fixed before publishing, **Throw away changes**, and the
+note you can add when you publish (`src/components/shared/EditorActionBar.tsx`). On Content, one
+Save to draft saves the banner or card style together with the slides or cards
 (`src/features/website/ui.tsx`, `SaveActions`). On a wide screen the arrows beside "Website" fold
 the left menu to icons for more room; the choice is remembered on that device
 (`src/features/website/WebsiteView.tsx`). This is in the code after release 1.15.0.
@@ -198,6 +204,12 @@ Customer tasks:
 Campaigns and adverts shown on the customer website and sent by email. A campaign has creatives
 (pictures or video), placements (where it shows) and a schedule. The figures show impressions,
 clicks and conversions.
+
+A campaign open for editing has the same floating bar as the Website screens: Save changes (with
+Undo changes), Open on my website, and Publish (or Pause or Resume, by the campaign's status).
+Copy, Back to draft, End now, Archive and Restore are in the details that open when you tap the
+status. Publishing and the other status changes wait until the changes are saved
+(`src/features/marketing/CampaignEditor.tsx`). This is in the code after release 1.15.0.
 
 Canva can be connected per person (the person's own Canva account) to make creatives at the right size.
 

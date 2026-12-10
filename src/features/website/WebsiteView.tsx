@@ -1,6 +1,6 @@
 // The Website workspace (website engine phase 4): every screen that shapes the website, beside
 // a sidebar that folds to icons (a scrolling row on phones). The top bar shows whether the draft differs from the
-// live website and holds Preview, Throw away and Publish. Opening it needs business.update; the
+// live website and holds Preview, Throw away and Publish (EditorActionBar, floating, draggable). Opening it needs business.update; the
 // database checks the same permission on every read and write (20261206002).
 import React, { useEffect, useState } from 'react';
 import {
@@ -9,7 +9,10 @@ import {
 import { useBusinessStore } from '../../stores/businessStore';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { Field, TextArea } from '../../components/shared/Input';
-import { cardClass, primaryClass, SaveActionsSlot, secondaryClass } from './ui';
+import { cardClass, SaveActionsSlot, secondaryClass } from './ui';
+import {
+  BarPanelRow, EditorActionBar, panelButtonClass, panelDangerClass, panelPrimaryClass, type BarState, type EditorAction,
+} from '../../components/shared/EditorActionBar';
 import { useReadiness } from './useReadiness';
 import { useWebsiteDraft } from './useWebsiteDraft';
 import OverviewScreen from './OverviewScreen';
@@ -49,7 +52,14 @@ const readFold = () => {
 
 const time = (iso: string) => new Date(iso).toLocaleString('en-KE', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
-function PublishBar({ go, setSlot }: { go: (screen: WebsiteScreenId) => void; setSlot: (el: HTMLSpanElement | null) => void }) {
+function PublishBar({ go, setSlot, leaving, stay, leave }: {
+  go: (screen: WebsiteScreenId) => void;
+  setSlot: (el: HTMLSpanElement | null) => void;
+  /** A screen change waiting on unsaved edits. */
+  leaving: boolean;
+  stay: () => void;
+  leave: () => void;
+}) {
   const { readiness } = useReadiness();
   const blockers = readiness?.blockers ?? [];
   const draft = useWebsiteDraft((s) => s.draft!);
@@ -67,6 +77,10 @@ function PublishBar({ go, setSlot }: { go: (screen: WebsiteScreenId) => void; se
     : draft.published
       ? `Live: version ${draft.published.number}, ${time(draft.published.at)}${draft.published.by ? ` by ${draft.published.by}` : ''}.`
       : 'Live. Nothing published from here yet.';
+  const blocked = draft.changed && blockers.length > 0;
+  const barState: BarState = blocked || conflict ? 'problem' : dirty || draft.changed ? 'changed' : 'saved';
+  const stateLabel = dirty ? 'Unsaved' : draft.changed ? 'Not published' : 'Live';
+  const publishWhy = dirty ? 'Save this screen first' : blockers.length ? 'Fix the problems listed first' : !draft.changed ? 'Nothing new to publish' : 'Publish';
 
   const doPublish = async () => {
     const result = await publish(note);
@@ -83,55 +97,78 @@ function PublishBar({ go, setSlot }: { go: (screen: WebsiteScreenId) => void; se
     else showToast('Website', result.message ?? 'Could not throw the draft away.', undefined, 'error');
   };
 
-  return (
-    <div className={`${cardClass} space-y-2 p-3 shadow-sm sm:p-4`}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex min-w-0 flex-1 basis-60 items-center gap-2 text-sm text-app-text" role="status" title={status}>
-          <span className={`size-2.5 shrink-0 rounded-full ${draft.changed ? 'bg-amber-500' : 'bg-emerald-500'}`} aria-hidden />
-          <span className="min-w-0 truncate">
-            {status}
-            {dirty && <span className="text-amber-600"> This screen has unsaved edits.</span>}
-          </span>
-        </p>
-        {/* The screen's own Undo / Save to draft land in the slot, ahead of Preview and Publish. */}
-        <div className="flex w-full flex-wrap justify-end gap-2 sm:w-auto [&_button]:w-auto [&_button]:flex-auto [&_button]:whitespace-nowrap sm:[&_button]:flex-none">
-          <span ref={setSlot} className="contents" />
-          <button type="button" className={secondaryClass} disabled={preview.opening} onClick={preview.open} title="Preview" aria-label="Preview"><ExternalLink size={15} /> <span className="max-sm:hidden">Preview</span></button>
-          {draft.changed && <button type="button" className={secondaryClass} disabled={busy !== null} onClick={() => setMode('discard')} title="Throw away" aria-label="Throw away"><Trash2 size={15} /> <span className="max-sm:hidden">Throw away</span></button>}
-          <button type="button" className={primaryClass} disabled={!draft.changed || busy !== null || dirty || blockers.length > 0} title={dirty ? 'Save this screen first' : blockers.length ? 'Fix the problems listed first' : undefined} onClick={() => setMode('publish')}>
-            <Send size={15} /> Publish
-          </button>
-        </div>
-      </div>
-      {draft.changed && blockers.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-400">
-          <span>Publish waits until this is fixed. {blockers.map((b) => b.detail).join(' ')}</span>
-          <button type="button" className={secondaryClass} onClick={() => go('overview')}>See what to fix</button>
-        </div>
-      )}
-      {conflict && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-400">
-          Someone else saved the website after you opened it. Reload to see their changes.
-          <button type="button" className={secondaryClass} onClick={() => businessId && load(businessId)}><RefreshCw size={15} /> Reload</button>
-        </div>
+  const actions: EditorAction[] = [
+    { id: 'preview', label: 'Preview', icon: <ExternalLink />, onClick: preview.open, disabled: preview.opening },
+    {
+      id: 'publish', label: 'Publish', icon: <Send />, tone: 'primary', title: publishWhy,
+      disabled: !draft.changed || busy !== null || dirty || blockers.length > 0,
+      onClick: () => setMode('publish'),
+    },
+  ];
+
+  const panel = (
+    <>
+      {leaving && (
+        <BarPanelRow tone="warn" actions={<>
+          <button type="button" className={panelButtonClass} onClick={stay}>Stay</button>
+          <button type="button" className={panelPrimaryClass} onClick={leave}>Leave without saving</button>
+        </>}>
+          This screen has edits that are not saved to the draft. Leave without saving them?
+        </BarPanelRow>
       )}
       {mode === 'publish' && (
-        <div className="flex flex-wrap items-end gap-2 border-t border-app-border pt-2">
-          <Field label="What changed? (optional)" className="min-w-56 flex-1">
+        <div className="space-y-2">
+          <Field label="What changed? (optional)">
             <TextArea autoFocus rows={2} maxLength={NOTE_MAX} showCount value={note} onChange={(e) => setNote(e.target.value)} placeholder="New colours and home page" />
           </Field>
-          <button type="button" className={primaryClass} disabled={busy !== null} onClick={doPublish}>{busy === 'publishing' ? 'Publishing…' : 'Publish now'}</button>
-          <button type="button" className={secondaryClass} onClick={() => setMode('idle')}>Cancel</button>
+          <div className="flex justify-end gap-1.5">
+            <button type="button" className={panelButtonClass} onClick={() => setMode('idle')}>Cancel</button>
+            <button type="button" className={panelPrimaryClass} disabled={busy !== null} onClick={doPublish}><Send /> {busy === 'publishing' ? 'Publishing…' : 'Publish now'}</button>
+          </div>
         </div>
       )}
       {mode === 'discard' && (
-        <div className="flex flex-wrap items-center gap-2 border-t border-app-border pt-2 text-sm text-app-text">
+        <BarPanelRow tone="warn" actions={<>
+          <button type="button" className={panelButtonClass} onClick={() => setMode('idle')}>Keep</button>
+          <button type="button" className={panelDangerClass} disabled={busy !== null} onClick={doDiscard}>Throw away</button>
+        </>}>
           Throw away every unpublished change? The live website stays as it is.
-          <button type="button" className={primaryClass} disabled={busy !== null} onClick={doDiscard}>Throw away</button>
-          <button type="button" className={secondaryClass} onClick={() => setMode('idle')}>Keep</button>
+        </BarPanelRow>
+      )}
+      <p role="status">
+        {status}
+        {dirty && <span className="text-amber-600 dark:text-amber-400"> This screen has unsaved edits.</span>}
+      </p>
+      {blocked && (
+        <BarPanelRow tone="error" actions={<button type="button" className={panelButtonClass} onClick={() => go('overview')}>See what to fix</button>}>
+          Publish waits until this is fixed. {blockers.map((b) => b.detail).join(' ')}
+        </BarPanelRow>
+      )}
+      {conflict && (
+        <BarPanelRow tone="warn" actions={<button type="button" className={panelButtonClass} onClick={() => businessId && load(businessId)}><RefreshCw /> Reload</button>}>
+          Someone else saved the website after you opened it. Reload to see their changes.
+        </BarPanelRow>
+      )}
+      {draft.changed && mode === 'idle' && (
+        <div className="flex justify-end border-t border-app-border pt-2">
+          <button type="button" className={panelButtonClass} disabled={busy !== null} onClick={() => setMode('discard')}><Trash2 /> Throw away changes</button>
         </div>
       )}
-    </div>
+    </>
+  );
+
+  return (
+    <EditorActionBar
+      id="website"
+      label="Website actions"
+      state={barState}
+      stateLabel={stateLabel}
+      actions={actions}
+      panel={panel}
+      keepPanelOpen={leaving || mode !== 'idle'}
+      alert={blocked || conflict}
+      slotRef={setSlot}
+    />
   );
 }
 
@@ -217,7 +254,7 @@ export default function WebsiteView() {
         </ul>
       </nav>
 
-      <div className="min-w-0 flex-1 overflow-y-auto p-4 pb-nav sm:p-6">
+      <div className="min-w-0 flex-1 overflow-y-auto p-4 pb-editor-bar sm:p-6 sm:pb-editor-bar">
         {!businessId && <p className="text-sm text-app-text-muted">Choose a business first.</p>}
         {businessId && loadError && !ready && (
           <div className={`${cardClass} flex flex-wrap items-center justify-between gap-2 text-sm text-app-text-muted`}>
@@ -229,19 +266,8 @@ export default function WebsiteView() {
         {ready && (
           <SaveActionsSlot.Provider value={slot}>
           <div className="space-y-4">
-            {/* Pinned to the top of the scrolling area: status, Save, Preview and Publish stay in reach. */}
-            <div className="sticky top-0 z-20 -mx-4 -mt-4 space-y-2 bg-app-bg/95 px-4 pb-2 pt-2 backdrop-blur sm:-mx-6 sm:-mt-6 sm:px-6 sm:pt-3">
-            <PublishBar go={go} setSlot={setSlot} />
-            {leaving && (
-              <div role="alertdialog" aria-label="Unsaved edits" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-app-text">
-                This screen has edits that are not saved to the draft. Leave without saving them?
-                <span className="flex gap-2">
-                  <button type="button" className={secondaryClass} onClick={() => setLeaving(null)}>Stay</button>
-                  <button type="button" className={primaryClass} onClick={() => { setScreen(leaving); setLeaving(null); }}>Leave without saving</button>
-                </span>
-              </div>
-            )}
-            </div>
+            {/* Status, Save, Preview and Publish float over the screen (drag to move). */}
+            <PublishBar go={go} setSlot={setSlot} leaving={leaving !== null} stay={() => setLeaving(null)} leave={() => { if (leaving) setScreen(leaving); setLeaving(null); }} />
             {body}
           </div>
           </SaveActionsSlot.Provider>
