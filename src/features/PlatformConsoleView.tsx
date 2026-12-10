@@ -11,6 +11,7 @@ import { motion } from 'motion/react';
 import {
   Activity, ArrowLeft, Bot, Bug, Info, Building2, CheckCircle2, ClipboardList, Coins, Database, ExternalLink, Home, LayoutGrid,
   BookOpen, LifeBuoy, LogOut, Mail, Menu, Moon, Plus, Receipt, Settings2, ShieldCheck, Sun, Tags, UserRound, Wallet, XCircle,
+  Wrench,
 } from 'lucide-react';
 import { getSupabase } from '../services/supabaseClient';
 import { useAuthStore } from '../stores/authStore';
@@ -37,6 +38,7 @@ import ProblemReports from './console/ConsoleProblems';
 import PlatformGetFound from './console/PlatformGetFound';
 import { AdminsSection, ConsoleProfile } from './console/ConsoleTeam';
 import ConsoleBackups from './console/ConsoleBackups';
+import ConsoleMaintenance from './console/ConsoleMaintenance';
 import ConsolePricingMaths from './console/ConsolePricingMaths';
 import ConsoleMoney, { CompanyPayments, RecordPaymentSheet, RunningCostsSection } from './console/ConsoleMoney';
 import { ApprovalsSection, LedgerSection } from './console/ConsolePaystack';
@@ -48,7 +50,7 @@ import { useOverlay } from '../hooks/useOverlay';
 import { useUiStore } from '../stores/uiStore';
 import { loadUnreadCount } from '../services/emailInbox';
 
-type Section = 'profile' | 'admins' | 'home' | 'requests' | 'approvals' | 'ledger' | 'modules' | 'messages' | 'problems' | 'companies' | 'money' | 'support' | 'plans' | 'costs' | 'running_costs' | 'settings' | 'email' | 'ai' | 'activity' | 'backups' | 'about';
+type Section = 'profile' | 'admins' | 'home' | 'requests' | 'approvals' | 'ledger' | 'modules' | 'messages' | 'problems' | 'companies' | 'money' | 'support' | 'plans' | 'costs' | 'running_costs' | 'settings' | 'email' | 'ai' | 'activity' | 'backups' | 'maintenance' | 'about';
 
 const SECTIONS: NavSection<Section>[] = [
   { id: 'home', group: 'Today', label: 'Home', description: 'Money, growth, break-even, use', icon: Home, keywords: 'overview charts statistics' },
@@ -68,6 +70,7 @@ const SECTIONS: NavSection<Section>[] = [
   { id: 'email', group: 'Setup', label: 'Email', description: 'Platform emails, sending and logs', icon: Mail, keywords: 'email template invitation resend bounce log' },
   { id: 'ai', group: 'Setup', label: 'AI', description: 'Provider and model for every company', icon: Bot },
   { id: 'activity', group: 'Setup', label: 'Activity', description: 'What platform admins changed', icon: Activity, keywords: 'audit log' },
+  { id: 'maintenance', group: 'Setup', label: 'Maintenance', description: 'Plan downtime, read-only windows, problem message', icon: Wrench, keywords: 'maintenance downtime read-only outage upgrade status incident' },
   { id: 'backups', group: 'Setup', label: 'Backups', description: 'Database backups, restore, health', icon: Database, keywords: 'backup restore recovery database r2 copy' },
   { id: 'profile', group: 'You', label: 'My profile', description: 'Your name, phone, picture, sign out', icon: UserRound, keywords: 'account me avatar photo password sign out logout' },
   { id: 'admins', group: 'You', label: 'Platform admins', description: 'Add or remove other admins', icon: ShieldCheck, keywords: 'admin add invite team access remove people' },
@@ -1443,6 +1446,7 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose,
       case 'profile': return <ConsoleProfile onOpenAdmins={() => go('admins')} />;
       case 'admins': return <AdminsSection />;
       case 'backups': return <ConsoleBackups />;
+      case 'maintenance': return <ConsoleMaintenance />;
       case 'about': return <AboutView />;
     }
   })();

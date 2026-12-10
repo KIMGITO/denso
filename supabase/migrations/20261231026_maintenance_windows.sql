@@ -733,3 +733,19 @@ GRANT EXECUTE ON FUNCTION public.backup_maintenance_set(boolean), public.backup_
     TO service_role;
 REVOKE ALL ON FUNCTION public.app_maintenance() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.app_maintenance() TO anon, authenticated, service_role;
+
+-- ============================================================================================
+-- 9. The shop website asks by its address (it never sees the business id)
+-- ============================================================================================
+-- Placing an order is refused by the guard during a window (the shopper is a person); paying for an
+-- order already placed goes through the server and keeps working. This only drives the notice.
+CREATE OR REPLACE FUNCTION public.shop_maintenance_state(p_slug text)
+RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = ''
+AS $$
+    SELECT public.maintenance_state((SELECT b.id FROM public.businesses b
+                                     WHERE b.website_slug = lower(trim(p_slug)) AND b.deleted_at IS NULL LIMIT 1)) - 'admin';
+$$;
+REVOKE ALL ON FUNCTION public.shop_maintenance_state(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.shop_maintenance_state(text) TO anon, authenticated, service_role;

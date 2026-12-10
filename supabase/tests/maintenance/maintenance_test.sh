@@ -104,6 +104,14 @@ sql "select run_maintenance_jobs()" >/dev/null
 eq "started on time" "$(as cash "select maintenance_state('$B1')->>'mode'")" "read_only"
 as admin "select platform_maintenance_end('$W3')" >/dev/null
 
+echo "--- the shop website"
+sql "update businesses set website_slug='mainshop' where id='$B1'" >/dev/null
+W4=$(as admin "select platform_maintenance_schedule('company', '$T1', null, 20, 'Stock count', 'Owner asked for it now')")
+eq "the shop sees the pause by its address" "$(sql "set role anon; select shop_maintenance_state('mainshop')->>'mode'")" "read_only"
+eq "it does not say who is an admin" "$(sql "set role anon; select shop_maintenance_state('mainshop') ? 'admin'")" "f"
+eq "an unknown address is open" "$(sql "set role anon; select shop_maintenance_state('nope')->>'mode'")" "open"
+as admin "select platform_maintenance_end('$W4')" >/dev/null
+
 echo "--- incident message"
 has "non-admin can't set" "$(as owner "select platform_status_incident_set('Down')")" "Only the platform admin"
 as admin "select platform_status_incident_set('Payments are slow, we are on it')" >/dev/null

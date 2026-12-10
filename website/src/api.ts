@@ -378,6 +378,10 @@ export interface AssistantReply {
 export function friendlyError(err: unknown, fallback = 'That didn\'t work. Please try again, or contact us if it keeps happening.'): string {
   const e = err as { code?: string; message?: string; status?: number; customerMessage?: string; name?: string };
   if (e?.customerMessage) return e.customerMessage;
+  // Refused during a maintenance window (20261231026): "MAINTENANCE|<until>|<reason>".
+  if ((e?.message ?? '').includes('MAINTENANCE|')) {
+    return 'Online ordering is paused for a short maintenance. Please try again a little later. Your cart is kept.';
+  }
   if (e?.code === 'P0001' && e.message) return e.message;
   const message = (e?.message ?? '').toLowerCase();
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -809,6 +813,21 @@ export async function updateProfile(firstName: string, lastName: string, phone: 
       p_address: [loc.building, loc.address, loc.landmark].map((p) => p.trim()).filter(Boolean).join(', '),
       p_notes: loc.notes,
     }, firstName, lastName);
+  }
+}
+
+export interface ShopPause {
+  mode: 'open' | 'read_only' | 'closed';
+  until?: string;
+  upcoming?: { starts_at: string; ends_at: string } | null;
+}
+
+/** Is online ordering paused for maintenance? Null when it can't be told (ordering then decides by itself). */
+export async function fetchShopPause(): Promise<ShopPause | null> {
+  try {
+    return await rpc<ShopPause>('shop_maintenance_state', { p_slug: storeSlug() });
+  } catch {
+    return null;
   }
 }
 

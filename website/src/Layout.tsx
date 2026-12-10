@@ -1,3 +1,4 @@
+import { pauseText, useShopPause } from './shopPause';
 import { SignInSheet } from './pages/AuthForms';
 import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import {
@@ -1758,6 +1759,18 @@ function PreviewBar() {
   );
 }
 
+function PauseBar() {
+  const pause = useShopPause((s) => s.pause);
+  useEffect(() => useShopPause.getState().start(), []);
+  const text = pauseText(pause);
+  if (!text) return null;
+  return (
+    <div role="status" className="site-gutter bg-amber-100 py-2 text-sm font-medium text-amber-950">
+      {text}
+    </div>
+  );
+}
+
 export default function Layout({
   section,
   path,
@@ -1779,6 +1792,7 @@ export default function Layout({
         Skip to content
       </a>
       <PreviewBar />
+      <PauseBar />
       <Header section={section} path={path} />
       <main id="main" className="flex-1">
         {children}

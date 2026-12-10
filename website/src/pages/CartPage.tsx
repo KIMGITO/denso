@@ -1,3 +1,4 @@
+import { orderingPaused, pauseText, useShopPause } from '../shopPause';
 import { FormEvent, useEffect, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Gift, Lock, MapPin, Minus, Plus, ShoppingBag, Store, Tag, Trash2, Truck, X } from 'lucide-react';
 import { acceptsCards, checkPromoCode, CartLine, fetchAvailability, fetchRewards, friendlyError, locationOf, LocationDraft, placeOrder, Product, PromoCheck, Rewards, takesAirtel, updateProfile } from '../api';
@@ -284,6 +285,8 @@ export function CheckoutPage() {
   const site = useStorefront();
   const { business, settings, deliveryZones } = site;
   // False while the company's plan is read-only (20261204004): the shop shows, orders wait.
+  const pause = useShopPause((s) => s.pause);
+  const paused = orderingPaused(pause);
   const ordersClosed = site.site?.ordersOpen === false;
   const rows = useCartRows();
   const clear = useCart((s) => s.clear);
@@ -526,8 +529,9 @@ export function CheckoutPage() {
           {belowMinimum && <p className="text-muted">The minimum order is {formatPrice(business.currency, settings.minOrder)}.</p>}
           {promoCode && !promo && promoError && <p className="text-sm text-red-800">The promo code won't be used: {promoError}</p>}
           {ordersClosed && <p className="text-sm text-red-800">This shop isn't taking online orders right now. Please call or visit the shop.</p>}
+          {paused && !ordersClosed && <p className="text-sm text-amber-900">{pauseText(pause)}</p>}
           <ErrorText>{error}</ErrorText>
-          <button type="submit" disabled={busy || belowMinimum || ordersClosed} className="btn btn-accent min-h-12 w-full">
+          <button type="submit" disabled={busy || belowMinimum || ordersClosed || paused} className="btn btn-accent min-h-12 w-full">
             <ShoppingBag size={18} aria-hidden />
             {busy ? 'Placing your order…' : `Place order   ${formatPrice(business.currency, total)}`}
           </button>
