@@ -12,6 +12,7 @@ import { TEAM } from "./templates/team.ts";
 import { BILLING } from "./templates/billing.ts";
 import { MAINTENANCE } from "./templates/maintenance.ts";
 import { EXPORTS } from "./templates/exports.ts";
+import { BACKUPS } from "./templates/backups.ts";
 import { ORDERS } from "./templates/orders.ts";
 import { SALES } from "./templates/sales.ts";
 import { BUYING } from "./templates/buying.ts";
@@ -20,7 +21,7 @@ import { MARKETING } from "./templates/marketing.ts";
 import { INBOX } from "./templates/inbox.ts";
 
 export const TEMPLATES: Readonly<Record<string, Template>> = {
-  ...ACCOUNT, ...TEAM, ...BILLING, ...MAINTENANCE, ...EXPORTS, ...ORDERS, ...SALES, ...BUYING, ...DIGESTS, ...MARKETING, ...INBOX,
+  ...ACCOUNT, ...TEAM, ...BILLING, ...MAINTENANCE, ...EXPORTS, ...BACKUPS, ...ORDERS, ...SALES, ...BUYING, ...DIGESTS, ...MARKETING, ...INBOX,
 };
 
 /** A business's or the platform's own words (email_template_overrides). */

@@ -3,6 +3,12 @@
 This folder is the contents of the **public** GitHub repo `KIMGITO/denso-backup-runner` (public so Actions
 minutes are free). It lives in the main repo until you copy it out (see `docs/TO_FINISH.md`).
 
+It makes the database backups for both databases: every run has a `target` (`live` or `test`). Make two
+GitHub Environments in this repo, `live` and `test`, each with its own `SUPABASE_DB_URL`, `SUPABASE_URL`,
+`SUPABASE_ANON_KEY`, `APP_STATUS_KEY`, R2 keys, Supabase S3 keys and the variable `BACKUP_BUCKET`
+(`denso-db-backups` / `denso-db-backups-test`). Telegram, `CLOUDFLARE_ACCOUNT_ID`, `AGE_RECIPIENTS` and
+`DRILL_KEY` can be repository secrets shared by both.
+
 It makes the database backups. It can lock a backup with age public keys but can never open one, and it holds
 no private key except `DRILL_KEY`, which only opens backups to check them. Everything is described in
 `docs/BACKUP_AND_RESTORE_RUNBOOK.md` in the main repo.

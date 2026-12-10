@@ -105,6 +105,12 @@ export interface Payload {
   endedAt?: string;
   kind?: string;
   scope?: string;
+  // backup failed (20261231029)
+  environment?: string;
+  failedAt?: string;
+  step?: string;
+  lastGoodAt?: string | null;
+  runUrl?: string;
   // deleting a company (20261227001)
   deleteOn?: string;
   deletedAt?: string;

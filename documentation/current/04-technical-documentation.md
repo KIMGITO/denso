@@ -383,7 +383,15 @@ its manifest.
   `scripts/db-backup.sh` is the owner's tool: list, open a copy locally, roll live back, restore into a new project,
   and (not in a release yet) `restore-company TENANT_ID [--apply] [TABLE...]`, which brings back one company's
   editable records from the opened copy through `backup_restore_company_merge` while only that company is closed.
-  Whether any of it runs on live can't be shown from the code; see the restore runbook below.
+  The same runner backs up both the live and the test project (`target` input; each has a GitHub Environment
+  `live` / `test` with its own secrets and its own bucket, `denso-db-backups` / `denso-db-backups-test`);
+  the Worker starts both every hour and Telegram messages start with `[LIVE]` or `[TEST]`. The owner's tool
+  works on test with `--test` first (`scripts/db-backup.sh --test list`) and refuses settings that point at
+  the other project. The private-repo second copy is for live only.
+  A failed run reported through `record_backup_run`, or the watchdog's `backup:fresh` problem, queues the
+  `backup_failed` email to every platform admin via `fn_backup_email_admins` (6 h cooldown per admin, one
+  email per quiet spell; template `shared/email/templates/backups.ts`; migration `20261231029`, not in a release yet).
+  Whether any of it runs on live or test can't be shown from the code; see the restore runbook below.
 
 ### 14.2a Maintenance windows and status copy
 

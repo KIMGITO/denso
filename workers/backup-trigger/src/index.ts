@@ -14,7 +14,11 @@ const JOB_BY_CRON: Record<string, string> = {
   '40 2 * * 1': 'restore-test',
 };
 
-async function dispatch(env: Env, job: string): Promise<Response> {
+// Both databases get the same jobs. Each runs in its own GitHub Environment (live / test) with its own
+// secrets and bucket, and its own lock, so a slow test run never delays live.
+const TARGETS = ['live', 'test'] as const;
+
+async function dispatch(env: Env, job: string, target: string): Promise<Response> {
   return fetch(`https://api.github.com/repos/${env.RUNNER_REPO}/actions/workflows/backup.yml/dispatches`, {
     method: 'POST',
     headers: {
@@ -24,7 +28,7 @@ async function dispatch(env: Env, job: string): Promise<Response> {
       'User-Agent': 'denso-backup-trigger',
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ ref: env.RUNNER_REF, inputs: { job } }),
+    body: JSON.stringify({ ref: env.RUNNER_REF, inputs: { job, target } }),
   });
 }
 
@@ -32,12 +36,14 @@ export default {
   async scheduled(event: ScheduledEvent, env: Env): Promise<void> {
     const job = JOB_BY_CRON[event.cron];
     if (!job) return;
-    // Try twice: a short GitHub hiccup should not cost an hour.
-    for (let attempt = 1; attempt <= 2; attempt++) {
-      const res = await dispatch(env, job);
-      if (res.status === 204) return;
-      console.error(`dispatch ${job} attempt ${attempt}: ${res.status} ${await res.text()}`);
-      if (attempt === 1) await new Promise((r) => setTimeout(r, 5000));
+    for (const target of TARGETS) {
+      // Try twice: a short GitHub hiccup should not cost an hour.
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        const res = await dispatch(env, job, target);
+        if (res.status === 204) break;
+        console.error(`dispatch ${job} ${target} attempt ${attempt}: ${res.status} ${await res.text()}`);
+        if (attempt === 1) await new Promise((r) => setTimeout(r, 5000));
+      }
     }
   },
 

@@ -1,5 +1,5 @@
 {
-  // Starts the backup runner every hour. Deploy: cd workers/backup-trigger && npx wrangler deploy
+  // Starts the backup runner every hour, once for live and once for test. Deploy: cd workers/backup-trigger && npx wrangler deploy
   // Secrets (npx wrangler secret put NAME): GITHUB_TOKEN (fine-grained, only the runner repo, Actions: read and write)
   "name": "denso-backup-trigger",
   "main": "src/index.ts",

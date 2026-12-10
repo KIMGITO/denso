@@ -1550,5 +1550,17 @@
    "rows": 12000,
    "files": 40
   }
+ },
+ "backup_failed": {
+  "toName": "Dennis Gitonga",
+  "payload": {
+   "environment": "live",
+   "what": "backup",
+   "failedAt": "2026-12-14T08:07:00Z",
+   "step": "dump",
+   "reason": "pg_dump: connection to server failed: password authentication failed for user backup_reader",
+   "lastGoodAt": "2026-12-14T07:07:00Z",
+   "runUrl": "https://github.com/example/denso-backup-runner/actions/runs/1"
+  }
  }
 }

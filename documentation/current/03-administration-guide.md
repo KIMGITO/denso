@@ -308,7 +308,9 @@ A suggested routine. Each cashier closes the till for the shift. The owner or ma
 
 The platform backs up the database regularly and keeps copies off the main server. A restore is requested
 through the platform operator; the operator restores from a backup. Whether backups are running on live can't
-be shown from the code: see Console → Backups.
+be shown from the code: see Console → Backups. When a scheduled backup, files copy, cleanup or restore test
+fails, or no backup is made for 2 hours, every platform admin gets a "Backup failed" email naming the live or test
+database (at most one every 6 hours each; migration `20261231029`, not in a release yet).
 
 Most mistakes don't need a backup: undo them from the Audit Log (section 22). For one company's records the
 Audit Log can't cover, the operator brings them back from a backup with `scripts/db-backup.sh restore-company`

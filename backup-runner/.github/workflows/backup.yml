@@ -5,10 +5,20 @@ name: Backup
 # Cloudflare Worker `denso-backup-trigger`, which starts this workflow through the GitHub API
 # (GitHub's own schedule is late or skipped on busy hours). Plan: docs/BACKUP_AND_RESTORE_RUNBOOK.md
 # in the main repo.
+#
+# Two databases: `target` = live or test. Each has a GitHub Environment of the same name holding its
+# own secrets (SUPABASE_DB_URL, SUPABASE_URL, SUPABASE_ANON_KEY, APP_STATUS_KEY, R2 keys, S3 keys) and
+# the variable BACKUP_BUCKET. Secrets both share (Telegram, CLOUDFLARE_ACCOUNT_ID, AGE_RECIPIENTS,
+# DRILL_KEY) can stay repository secrets; an environment secret of the same name wins.
 
 on:
   workflow_dispatch:
     inputs:
+      target:
+        description: "Which database"
+        type: choice
+        options: [live, test]
+        default: live
       job:
         description: "What to run"
         type: choice
@@ -25,12 +35,13 @@ permissions:
 # One run at a time: a backup, cleanup, files copy or restore test never overlaps another.
 # (GitHub keeps one waiting run; the Worker fires every hour, so a skipped one is made up next hour.)
 concurrency:
-  group: backup-lock
+  group: backup-lock-${{ inputs.target || 'live' }}
   cancel-in-progress: false
 
 jobs:
   run:
     runs-on: ubuntu-24.04
+    environment: ${{ inputs.target || 'live' }}
     timeout-minutes: 40
     env:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
@@ -48,7 +59,8 @@ jobs:
       SUPABASE_S3_KEY_ID: ${{ secrets.SUPABASE_S3_KEY_ID }}
       SUPABASE_S3_SECRET: ${{ secrets.SUPABASE_S3_SECRET }}
       SUPABASE_S3_REGION: ${{ secrets.SUPABASE_S3_REGION }}
-      BACKUP_BUCKET: ${{ vars.BACKUP_BUCKET || 'denso-db-backups' }}
+      BACKUP_TARGET: ${{ inputs.target || 'live' }}
+      BACKUP_BUCKET: ${{ vars.BACKUP_BUCKET || (inputs.target == 'test' && 'denso-db-backups-test' || 'denso-db-backups') }}
       FORCE_DAILY: ${{ inputs.daily }}
       APP_CODE_COMMIT: ${{ vars.APP_CODE_COMMIT || 'unknown' }}
     steps:
@@ -73,7 +85,7 @@ jobs:
             files) for v in SUPABASE_S3_ENDPOINT SUPABASE_S3_KEY_ID SUPABASE_S3_SECRET SUPABASE_S3_REGION; do [ -z "${!v}" ] && missing="$missing $v"; done ;;
             restore-test) [ -z "$DRILL_KEY" ] && missing="$missing DRILL_KEY" ;;
           esac
-          if [ -n "$missing" ]; then echo "::error::Set these repository secrets:$missing"; exit 1; fi
+          if [ -n "$missing" ]; then echo "::error::Set these secrets (environment ${BACKUP_TARGET} or repository):$missing"; exit 1; fi
 
       - name: Run
         run: |

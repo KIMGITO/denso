@@ -1,8 +1,23 @@
 # Database Backup and Restore Runbook
 
-**Status: BUILT 2026-12-06, not yet switched on. 2026-12-10: maintenance windows, `restore-company` and bring-back from the Audit Log added (not in a release yet).** The code is written and the database part is tested on a test database, but nothing has run against R2, GitHub or the live Supabase yet. Do section 10 first. Until step 5 of section 10 shows a green backup, no automatic backup is running. [BACKUP_AND_RECOVERY.md](BACKUP_AND_RECOVERY.md) is the old plan and is kept only for the non-database parts (signing keys, offline copy).
+**Status: BUILT 2026-12-06, not yet switched on. 2026-12-10: covers both live and test (section 0). 2026-12-10: maintenance windows, `restore-company` and bring-back from the Audit Log added (not in a release yet).** The code is written and the database part is tested on a test database, but nothing has run against R2, GitHub or the live Supabase yet. Do section 10 first. Until step 5 of section 10 shows a green backup, no automatic backup is running. [BACKUP_AND_RECOVERY.md](BACKUP_AND_RECOVERY.md) is the old plan and is kept only for the non-database parts (signing keys, offline copy).
 
 Who this is for: the owner, and anyone the owner asks to run a restore in an emergency. Follow the steps in order. Do not skip a check.
+
+## 0. Two databases: live and test (2026-12-10)
+
+Both Supabase projects are backed up the same way, kept apart:
+
+| | Live | Test |
+|---|---|---|
+| Project | `eotlehntswllsvzhtioy` | `alydvbkyxylthxmwsibe` |
+| R2 bucket | `denso-db-backups` | `denso-db-backups-test` |
+| Runner secrets | GitHub Environment `live` in `denso-backup-runner` | GitHub Environment `test` |
+| Telegram messages start with | `[LIVE]` | `[TEST]` |
+| Owner's tool | `scripts/db-backup.sh ...` (settings `~/.config/kaykays-backup/env`) | `scripts/db-backup.sh --test ...` (settings `~/.config/kaykays-backup/env.test`) |
+| Second copy in the private repo | yes | no (test data can be made again) |
+
+The Worker starts both every hour at :07; each has its own lock, so one never waits for the other. The tool refuses to run when the settings file of one points at the other project. Every command below works on test by putting `--test` first. Always try a restore on test before doing it on live.
 
 ---
 
@@ -68,6 +83,8 @@ Every run sends one message to the existing alerts bot.
 | Weekly restore test | Silent if OK, rings if failed | `Restore test OK: 162 tables, every row count matches.` |
 
 Silent messages still appear in the chat; the phone just does not ring.
+
+**Email too (migration `20261231029`):** every failure above (backup, check, files copy, cleanup, restore test) and the "No backup for 2 h" watchdog also email every platform admin a "Backup failed" message that names the database (Live or Test), the step, the reason and the last good backup, with a link to the run. At most one such email per admin every 6 hours; the watchdog's email comes once per quiet spell. The email goes out from the database itself, so it still arrives when GitHub or Cloudflare is down, as long as Supabase and the email service are up.
 
 ## 5. Checking that backups are healthy
 
@@ -164,6 +181,8 @@ Use this when records were deleted or changed by mistake, or to see what the dat
 7. One company's records: `scripts/db-backup.sh restore-company` (built 2026-12-10, migration `20261231028`, not run against a real backup yet). Maintenance windows replaced the single maintenance switch (`20261231026`).
 
 ## 10. One-time setup the owner does (after the build)
+
+Do this once for **test** first, then again for **live** (the exact order is in `docs/TO_FINISH.md`, "Database backups"). The age keys, Telegram and the runner repo are shared; the bucket, R2 tokens, `backup_reader` login, Supabase S3 keys and `APP_STATUS_KEY` are made separately for each project, and their secrets go in the GitHub Environment of the same name (`test` or `live`).
 
 1. Make the two age key pairs on your own computer: `age-keygen -o owner.key` and `age-keygen -o drill.key`. Put `owner.key` in the password manager and on the USB, then delete it from the computer. Keep only the public lines (`age1...`).
 2. Cloudflare: approve creating bucket `denso-db-backups` (public access off). Make an R2 token with Object Read & Write on that bucket only for the runner, and one with Object Read only for your computer.

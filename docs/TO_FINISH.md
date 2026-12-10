@@ -6,6 +6,46 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Database backups for live AND test, failure emails (2026-12-06, updated 2026-12-10)
+
+Design and every command: [BACKUP_AND_RESTORE_RUNBOOK.md](BACKUP_AND_RESTORE_RUNBOOK.md) (section 0 = live and test). Built: the runner (`backup-runner/`, goes in a public repo), the hourly Worker (`workers/backup-trigger/`, now starts live and test), migrations `20261231010` (backup records, Console > Backups; already on test and live) and `20261231029` (a failed backup or "no backup for 2 h" emails every platform admin, naming Live or Test; not on test or live), `scripts/db-backup.sh` (`--test` first for the test project; it refuses settings that point at the other project) and `backup-second-copy.yml` (live only). Tests: `supabase/tests/website/backups_test.sh` 44/44 and `email_render_test.ts` 14/14 on the local test database. **Nothing has run against R2, GitHub Actions or a real Supabase project yet**, so the first run (step 11) will probably show small things to fix. Until step 21 is done, no automatic backup runs, and the "Backup second copy" job on `main` keeps failing every night (its secrets aren't set).
+
+**Part A: once, shared by both**
+
+1. Ship the code: `npm run ship` (test), check, then `npm run promote` (live). CI applies `20261231029` on each; then `bash scripts/check-live-grants.sh`. On each app, Console > Setup > Backups should open and say the runner is not connected.
+2. **You:** on your computer: `age-keygen -o owner.key` and `age-keygen -o drill.key`. Put `owner.key` in the password manager and on the USB, then delete it from the computer. Keep the two `age1...` public lines.
+3. **You:** make the public runner repo from a copy (not inside this repo): `cp -r backup-runner ~/denso-backup-runner && cd ~/denso-backup-runner && git init -b main && git add . && git commit -m "Backup runner" && gh repo create KIMGITO/denso-backup-runner --public --source . --push`. It holds no secrets.
+4. **You:** shared secrets, once: `gh secret set NAME -R KIMGITO/denso-backup-runner` for `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `CLOUDFLARE_ACCOUNT_ID`, `AGE_RECIPIENTS` (both `age1...` lines), `DRILL_KEY` (the whole `drill.key` file).
+5. **You:** make the two environments: `gh api -X PUT repos/KIMGITO/denso-backup-runner/environments/test` and `gh api -X PUT repos/KIMGITO/denso-backup-runner/environments/live`. Both should show under the repo's Settings > Environments.
+
+**Part B: test first**
+
+6. **You:** Cloudflare > R2: bucket `denso-db-backups-test` (public access off), plus two tokens on that bucket only: Object Read & Write (runner) and Object Read (your computer).
+7. **You:** test project's SQL editor: in a copy of `backup-runner/sql/backup_reader.sql` replace `CHANGE_ME` (twice) with a long password, run it. Copy the **Session pooler** string with user `backup_reader.alydvbkyxylthxmwsibe`.
+8. **You:** test project > Project Settings > Storage > S3 Connection: make an access key; note the endpoint and region.
+9. **You:** test secrets, each `gh secret set NAME -e test -R KIMGITO/denso-backup-runner`: `SUPABASE_DB_URL` (step 7), `SUPABASE_URL` (`https://alydvbkyxylthxmwsibe.supabase.co`), `SUPABASE_ANON_KEY` (test), `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` (the Read & Write token of step 6), `SUPABASE_S3_ENDPOINT`, `SUPABASE_S3_KEY_ID`, `SUPABASE_S3_SECRET`, `SUPABASE_S3_REGION` (step 8), and `APP_STATUS_KEY` = `openssl rand -hex 32`. Then `gh variable set BACKUP_BUCKET -e test -b denso-db-backups-test -R KIMGITO/denso-backup-runner`, and in the test SQL editor `SELECT public.set_backup_status_key('<that same key>');`.
+10. Run a test backup by hand: `gh workflow run backup.yml -R KIMGITO/denso-backup-runner -f target=test -f job=backup -f daily=true`, then `gh run watch -R KIMGITO/denso-backup-runner`.
+11. It should go green, a silent "[TEST] Backup OK" should arrive in Telegram, and the test app's Console > Backups should show "Backed up". If it fails: Telegram rings "[TEST] Backup FAILED at step ..." and every platform admin of test gets a "Test database: The database backup failed" email (this also tests the email). Fix what it shows, run step 10 again until green.
+12. **You:** settings for the test project on your computer: `~/.config/kaykays-backup/env.test` (`chmod 600`) with the Read-only token of step 6 (`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`), `CLOUDFLARE_ACCOUNT_ID`, `AGE_KEY_FILE=<path of owner.key>`, and `SUPABASE_DB_URL=<test admin Session pooler URL>`. Then `scripts/db-backup.sh --test list` should list the backup of step 10.
+13. Open it locally: `scripts/db-backup.sh --test restore latest`. It must end with "Check passed: N tables, N rows". Leave it open for step 14.
+14. Bring back one company's records on test: `scripts/db-backup.sh --test restore-company <test company id>` (counts only), then change a product's name in the test app and run it with `products --apply`. It should end "Done. ... is open again", and the product's old name should be back. Then `scripts/db-backup.sh stop`.
+15. Roll the whole test database back once: test app > Console > Backups > the backup > **Request restore** (PIN, type the time), then `scripts/db-backup.sh --test restore-production <name>`. It must end "Restore finished"; sign in to the test app, see data as at the backup time, make a sale and delete it.
+16. Other jobs on test: `gh workflow run backup.yml -R KIMGITO/denso-backup-runner -f target=test -f job=files`, then `-f target=test -f job=restore-test`. Telegram should show "[TEST] Files copy OK" and "[TEST] Restore test OK".
+
+**Part C: live (same steps, live values)**
+
+17. **You:** steps 6 to 9 again for live: bucket `denso-db-backups` with its own two tokens; `backup_reader.sql` in the live SQL editor (user `backup_reader.eotlehntswllsvzhtioy`); the live S3 key; secrets with `-e live` (live URL, live anon key, a NEW `APP_STATUS_KEY` set with `set_backup_status_key` on live); `gh variable set BACKUP_BUCKET -e live -b denso-db-backups -R KIMGITO/denso-backup-runner`.
+18. Run step 10 with `-f target=live`. A silent "[LIVE] Backup OK" and the live Console > Backups showing "Backed up".
+19. **You:** `~/.config/kaykays-backup/env` (live, `chmod 600`) with the live Read-only token, `CLOUDFLARE_ACCOUNT_ID`, `AGE_KEY_FILE`, and the live admin `SUPABASE_DB_URL`. `scripts/db-backup.sh restore latest` must end "Check passed" (this only opens a local copy; live is not touched). Then `scripts/db-backup.sh stop`. Never run `restore-production` on live as a test: step 15 was the rehearsal.
+20. Step 16 with `-f target=live`. Then **You:** in the private repo `KIMGITO/denso`, `gh secret set R2_READ_ACCESS_KEY_ID` and `R2_READ_SECRET_ACCESS_KEY` (the live Read-only token) and `gh workflow run backup-second-copy.yml`; it should finish green with an artifact (this also stops the nightly failure).
+
+**Part D: switch on the hourly schedule**
+
+21. **You:** GitHub fine-grained token, only `KIMGITO/denso-backup-runner`, Actions read and write. Then `cd workers/backup-trigger && npx wrangler secret put GITHUB_TOKEN && npx wrangler deploy`.
+22. At the next :07, two runs should appear in the runner's Actions tab (target live and test), with "[LIVE] Backup OK" and "[TEST] Backup OK" in Telegram and a new row in both Consoles. Next Monday at 02:40 UTC, both "Restore test OK".
+23. Check the email alarm once on test: `SELECT public.set_backup_status_key('wrong-on-purpose-wrong-on-purpose-1234');` in the test SQL editor. Runs still say "[TEST] Backup OK" in Telegram but can't report to the app, so within about 2 hours every test platform admin should get "Test database: The hourly backup failed" by email (once, not hourly). Then put the step 9 key back with `set_backup_status_key`; the next run shows in Console > Backups again.
+24. Later (not done): `TERMS.md` / `PRIVACY.md` can say backups are encrypted and kept 10 hours + 7 days once step 22 has run for a week.
+
 ## Maintenance windows, full export, bring back records (2026-12-10)
 
 Design: [superpowers/specs/2026-12-10-backup-maintenance-export-design.md](superpowers/specs/2026-12-10-backup-maintenance-export-design.md). Plan: [superpowers/plans/2026-12-10-backup-maintenance-export.md](superpowers/plans/2026-12-10-backup-maintenance-export.md). Branch `backup-maintenance-export`. Migrations `20261231026` (maintenance windows), `20261231027` (exports), `20261231028` (bring back); edge function `export-company`. DB tests: `maintenance/maintenance_test.sh`, `exports/data_exports_test.sh`, `records/bring_back_test.sh`. Not tried in a browser, on a phone, or against real Supabase Storage yet. The live backups themselves still need the steps of "Database backups: new design built" below.
@@ -17,7 +57,7 @@ Design: [superpowers/specs/2026-12-10-backup-maintenance-export-design.md](super
 5. Try the full export on test: Settings > Export data > **Export everything**. Within about 5 minutes the row says Ready and the "Your data is ready" email arrives; the ZIP opens and has `summary.xlsx`, `README.txt`, `csv/` and `files/`.
 6. Try undo on test: change a product's price, then Audit Log > open that change > **Undo this change**. The old price is back and the undo is in the log.
 7. Try a customer export on test: a customer > More actions > **Export their data** saves a workbook with their sales.
-8. After the backups are switched on (the "Database backups" item below, steps 1 to 15): rehearse on the TEST project once: `scripts/db-backup.sh restore <name>`, then `SUPABASE_DB_URL=<test admin URL> scripts/db-backup.sh restore-company <test company id>` (counts only), then again with `products --apply`. It should end "Done. ... is open again".
+8. One-company restore on test: done as step 14 of "Database backups for live AND test" above.
 9. Promote: `npm run promote`. Then repeat steps 2 and 3 for live: `npx wrangler kv namespace create denso-status`, the binding in `website/wrangler.jsonc`, `npx wrangler secret put STATUS_PUSH_KEY -c website/wrangler.jsonc`, and the two Vault secrets on live with `https://denso.co.ke/status.json`. Then `bash scripts/check-live-grants.sh`.
 
 ## Email receiving fix, role checkboxes, drafts as you type (2026-12-10)
@@ -408,27 +448,6 @@ The Denso mark is now the DS monogram: an amber-gradient D (`#FFC83D` to `#FF7A0
 2. Ship the app the usual way (test first, then `npm run promote`). After the update, the Windows, Linux and Android app icons should show the dark tile with the amber D and white S.
 3. **You:** on the phone, check the home-screen icon, the status-bar notification icon (a small white DS) and the start-up screen in light and dark mode.
 4. Deploy the website. The browser tab icon and the page loader should show the new mark.
-
-## Database backups: new design built (2026-12-06)
-
-Design and every step of use: [BACKUP_AND_RESTORE_RUNBOOK.md](BACKUP_AND_RESTORE_RUNBOOK.md). Built: the runner (`backup-runner/`, goes in a public repo), the hourly Worker (`workers/backup-trigger/`), migration `20261231010_database_backups.sql` (34 checks in `supabase/tests/website/backups_test.sh`, passing on a test database), the console **Backups** screen, the new `scripts/db-backup.sh`, and `backup-second-copy.yml`. The old `backup-database.yml` and `restore-drill.yml` are deleted (they never worked). **Nothing has run against R2, GitHub or Supabase yet**: the steps below are the first real run, so expect to fix small things. Until step 10 is green, no automatic backup is running.
-
-1. Apply the database change: `scripts/db-push.sh`, then `bash scripts/check-live-grants.sh`. Console > Setup > Backups should open and say the runner is not connected.
-2. Ship the app the usual way (test first, then `npm run promote`).
-3. **You:** make the two key pairs on your computer: `age-keygen -o owner.key` and `age-keygen -o drill.key`. Put `owner.key` in the password manager and on the USB, then delete it from the computer. Keep the `age1...` public lines of both.
-4. **You:** Cloudflare > R2 > create bucket `denso-db-backups` (public access off). Make two R2 tokens: Object Read & Write on that bucket only (runner), and Object Read only (your computer and the second copy).
-5. **You:** Supabase SQL editor: put a long password in `backup-runner/sql/backup_reader.sql` (replace `CHANGE_ME`, twice) and run it. Copy the **Session pooler** string, with user `backup_reader.<project-ref>`.
-6. **You:** make the public runner repo: `cd backup-runner && git init -b main && git add . && git commit -m "Backup runner" && gh repo create KIMGITO/denso-backup-runner --public --source . --push`. Check the repo has no secrets in it (it has none).
-7. **You:** set the runner secrets (list in runbook section 10, step 4): `gh secret set NAME -R KIMGITO/denso-backup-runner` for each. For `APP_STATUS_KEY` use `openssl rand -hex 32`, then in the SQL editor run `SELECT public.set_backup_status_key('<that key>');`.
-8. **You:** make a GitHub fine-grained token that can only use Actions (read and write) on `denso-backup-runner`. Then: `cd workers/backup-trigger && npx wrangler secret put GITHUB_TOKEN && npx wrangler deploy`.
-9. Run it once by hand: `gh workflow run backup.yml -R KIMGITO/denso-backup-runner -f job=backup`, then watch it with `gh run watch -R KIMGITO/denso-backup-runner`.
-10. A silent "Backup OK" message should arrive in Telegram and Console > Backups should show "Backed up" with the new run. Fix what the first run shows (tools, the dump of a Supabase schema, the R2 names), then run it again until it is green.
-11. **You:** in `~/.config/kaykays-backup/env` (chmod 600) put the read-only R2 key, `CLOUDFLARE_ACCOUNT_ID` and `AGE_KEY_FILE=<path of owner.key>`. Run `scripts/db-backup.sh restore latest`. It must end with "Check passed". Then `scripts/db-backup.sh stop`.
-12. Run the other jobs once: `gh workflow run backup.yml -R KIMGITO/denso-backup-runner -f job=files`, `-f job=restore-test` (the restore test needs a daily backup: run step 9 with `-f daily=true` first). Telegram should show "Files copy OK" and "Restore test OK".
-13. **You:** private repo `KIMGITO/denso`: `gh secret set R2_READ_ACCESS_KEY_ID` and `R2_READ_SECRET_ACCESS_KEY` (the Object Read token), then `gh workflow run backup-second-copy.yml`. It should finish green and upload an artifact.
-14. Next hour, check the Worker fired by itself: a new run appears at :07 in the runner repo's Actions tab and Console > Backups lists it.
-15. Rehearse a roll-back once on the TEST project before you ever need it: request a restore for one of its backups in the test app console, then `SUPABASE_DB_URL=<test project admin URL> scripts/db-backup.sh restore-production <name>`. It must end with "Restore finished".
-16. Later (not done): turn on "Under maintenance" in the app screens (the database already refuses sales while maintenance is on), and restore one business's rows only (runbook stage 7).
 
 ## Console: easier to find, My profile, Platform admins (2026-12-05)
 

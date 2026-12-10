@@ -1,5 +1,6 @@
 #!/bin/bash
 # 20261231010: backup records, the runner's key, console screen, restore request, maintenance, watchdog.
+# 20261231029: a failed run or a stale backup emails every platform admin (6 h cooldown), naming live or test.
 # Made-up .test names only. Local test build, never live.
 #   C=supabase_db_isms-seedtest bash supabase/tests/promotions/rebuild.sh
 #   C=supabase_db_isms-seedtest bash supabase/tests/website/backups_test.sh
@@ -14,7 +15,7 @@ INSERT INTO auth.users (id, email, aud, role, email_confirmed_at) VALUES
  ('${UID_OF[admin]}','admin@t.test','authenticated','authenticated', now()),
  ('${UID_OF[stranger]}','stranger@t.test','authenticated','authenticated', now()) ON CONFLICT DO NOTHING;
 INSERT INTO public.platform_admins (auth_user_id, name) VALUES ('${UID_OF[admin]}', 'Pat') ON CONFLICT DO NOTHING;
-delete from backup_runs; delete from backup_restore_requests; update backup_settings set status_key_hash=null, maintenance=false;" >/dev/null
+delete from backup_runs; delete from backup_restore_requests; delete from email_outbox where kind='backup_failed'; update backup_settings set status_key_hash=null, maintenance=false;" >/dev/null
 
 run() { echo "{\"kind\":\"backup\",\"status\":\"ok\",\"name\":\"$1\",\"taken_at\":\"$2\",\"size_bytes\":1500000,\"verified\":true,\"daily\":false,\"tables\":160,\"rows\":9000}"; }
 
@@ -69,5 +70,27 @@ sql "delete from backup_runs where taken_at > now() - interval '3 hours'" >/dev/
 has "stale backup: problem" "$(sql "select problem from ops_watchdog_checks() where check_key='backup:fresh'")" "No backup for 2 h"
 sql "update backup_settings set status_key_hash=null" >/dev/null
 eq "runner not set up: no alarm" "$(sql "select problem is null from ops_watchdog_checks() where check_key='backup:fresh'")" "t"
+
+echo "--- failure emails (20261231029)"
+mails() { sql "select count(*) from email_outbox where kind='backup_failed' $1"; }
+eq "the earlier failed run emailed the admin" "$(mails "and to_email='admin@t.test' and payload->>'what'='backup' and payload->>'step'='dump'")" "1"
+eq "a non-admin got nothing" "$(mails "and to_email='stranger@t.test'")" "0"
+sql "select set_backup_status_key('$KEY')" >/dev/null
+sql "delete from email_outbox where kind='backup_failed'" >/dev/null
+sql "select record_backup_run('$KEY', '{\"kind\":\"files\",\"status\":\"failed\",\"step\":\"copy logos\",\"target\":\"test\"}'::jsonb)" >/dev/null
+eq "a failed files copy emails, naming test" "$(mails "and payload->>'environment'='test' and payload->>'what'='files'")" "1"
+eq "the run is stored as test" "$(sql "select target from backup_runs where kind='files' order by id desc limit 1")" "test"
+sql "select record_backup_run('$KEY', '{\"kind\":\"cleanup\",\"status\":\"failed\",\"target\":\"test\"}'::jsonb)" >/dev/null
+eq "a second failure within 6 h: no second email" "$(mails "")" "1"
+sql "delete from email_outbox where kind='backup_failed'" >/dev/null
+sql "select record_backup_run('$KEY', '$(run n9 "$(date -u +%Y-%m-%dT%H:%M:%SZ)" | sed 's/}$/,"target":"live"}/')'::jsonb)" >/dev/null
+eq "a good run sends nothing" "$(mails "")" "0"
+sql "delete from backup_runs where kind='backup'" >/dev/null
+sql "select * from ops_watchdog_checks()" >/dev/null
+sql "select * from ops_watchdog_checks()" >/dev/null
+eq "no backup for 2 h: one email, not one per check" "$(mails "and payload->>'what'='stale'")" "1"
+has "the stale email names the database of the last run" "$(sql "select payload->>'environment' from email_outbox where kind='backup_failed'")" "test"
+has "a business user can't send these" "$(as stranger "select fn_backup_email_admins('{}'::jsonb, 'x')")" "permission denied"
+has "anon can't send these" "$(sql "set role anon; select fn_backup_email_admins('{}'::jsonb, 'x')")" "permission denied"
 
 echo; echo "passed $PASS, failed $FAIL"; [ "$FAIL" -eq 0 ]

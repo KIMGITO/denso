@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Denso database backups, owner's side: list, look at an old copy, roll live back, restore into a new project.
+# Live by default. Put --test first to work on the TEST project's backups instead:
+#   scripts/db-backup.sh --test list        (settings ~/.config/kaykays-backup/env.test, bucket denso-db-backups-test)
 # The backups are made by the runner repo (backup-runner/, run hourly by the Cloudflare Worker).
 # The step-by-step is in docs/BACKUP_AND_RESTORE_RUNBOOK.md. Needs: age, zstd, docker, psql, aws (or docker), gh, jq.
 #
@@ -29,18 +31,37 @@
 
 set -euo pipefail
 
-CONFIG_FILE="${KAYKAYS_BACKUP_CONFIG:-$HOME/.config/kaykays-backup/env}"
+TARGET=live
+if [ "${1:-}" = --test ]; then TARGET=test; shift; fi
+LIVE_REF=eotlehntswllsvzhtioy
+TEST_REF=alydvbkyxylthxmwsibe
+
+if [ "$TARGET" = test ]; then
+  CONFIG_FILE="${KAYKAYS_BACKUP_CONFIG:-$HOME/.config/kaykays-backup/env.test}"
+else
+  CONFIG_FILE="${KAYKAYS_BACKUP_CONFIG:-$HOME/.config/kaykays-backup/env}"
+fi
 # shellcheck disable=SC1090
 [ -f "$CONFIG_FILE" ] && . "$CONFIG_FILE"
 
+# Settings for one database must never point at the other one.
+if [ -n "${SUPABASE_DB_URL:-}" ]; then
+  if [ "$TARGET" = test ] && [[ "$SUPABASE_DB_URL" == *"$LIVE_REF"* ]]; then
+    echo "error: --test was given but SUPABASE_DB_URL is the LIVE project. Fix $CONFIG_FILE." >&2; exit 1
+  fi
+  if [ "$TARGET" = live ] && [[ "$SUPABASE_DB_URL" == *"$TEST_REF"* ]]; then
+    echo "error: SUPABASE_DB_URL is the TEST project. Put --test first, or fix $CONFIG_FILE." >&2; exit 1
+  fi
+fi
+
 BACKUP_HOME="${KAYKAYS_BACKUP_HOME:-$HOME/kaykays-backups}"
-BACKUP_BUCKET="${BACKUP_BUCKET:-denso-db-backups}"
+if [ "$TARGET" = test ]; then BACKUP_BUCKET="${BACKUP_BUCKET:-denso-db-backups-test}"; else BACKUP_BUCKET="${BACKUP_BUCKET:-denso-db-backups}"; fi
 RUNNER_REPO="${RUNNER_REPO:-KIMGITO/denso-backup-runner}"
 PG_IMAGE="${RESTORE_PG_IMAGE:-supabase/postgres:17.6.1.066}"
 LOCAL_CONTAINER="denso-restore"
 LOCAL_PORT=55422
 LOCAL_PW=restore
-STATE_FILE="$BACKUP_HOME/restore-production.state"
+STATE_FILE="$BACKUP_HOME/restore-production-$TARGET.state"
 
 die() { echo "error: $*" >&2; exit 1; }
 say() { echo "==> $*" >&2; }
@@ -91,8 +112,8 @@ cmd_list() {
 
 cmd_now() {
   need gh
-  say "Starting a backup (kept as a daily copy too)"
-  gh workflow run backup.yml -R "$RUNNER_REPO" -f job=backup -f daily=true
+  say "Starting a $TARGET backup (kept as a daily copy too)"
+  gh workflow run backup.yml -R "$RUNNER_REPO" -f target="$TARGET" -f job=backup -f daily=true
   sleep 8
   local id
   id="$(gh run list -R "$RUNNER_REPO" --workflow backup.yml --limit 1 --json databaseId --jq '.[0].databaseId')"

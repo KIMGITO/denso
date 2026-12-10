@@ -4,7 +4,11 @@
 
 set -euo pipefail
 
-BUCKET="${BACKUP_BUCKET:-denso-db-backups}"
+TARGET="${BACKUP_TARGET:-live}"
+case "$TARGET" in live|test) ;; *) echo "BACKUP_TARGET must be live or test" >&2; exit 1 ;; esac
+if [ "$TARGET" = test ]; then BUCKET="${BACKUP_BUCKET:-denso-db-backups-test}"; else BUCKET="${BACKUP_BUCKET:-denso-db-backups}"; fi
+# Every Telegram message names the database, so a test failure is never mistaken for live.
+LABEL="[LIVE]"; [ "$TARGET" = test ] && LABEL="[TEST]"
 RUN_URL="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-local/local}/actions/runs/${GITHUB_RUN_ID:-0}"
 NOW_UTC="$(date -u +%Y-%m-%d\ %H:%M)"
 
@@ -28,7 +32,7 @@ tell() {
   local silent=false
   [ "$1" = silent ] && silent=true
   curl -sS --max-time 20 "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
-    --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" --data-urlencode "text=$2" \
+    --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" --data-urlencode "text=${LABEL} $2" \
     --data-urlencode "disable_notification=${silent}" >/dev/null || say "Telegram did not answer."
 }
 
@@ -36,7 +40,7 @@ tell() {
 record() {
   [ -n "${SUPABASE_URL:-}" ] && [ -n "${SUPABASE_ANON_KEY:-}" ] && [ -n "${APP_STATUS_KEY:-}" ] || { say "App status not set up."; return 0; }
   local body
-  body="$(jq -nc --arg k "$APP_STATUS_KEY" --argjson r "$1" '{p_key:$k, p_run:$r}')"
+  body="$(jq -nc --arg k "$APP_STATUS_KEY" --arg t "$TARGET" --argjson r "$1" '{p_key:$k, p_run:($r + {target:$t})}')"
   curl -sS --max-time 20 -X POST "${SUPABASE_URL%/}/rest/v1/rpc/record_backup_run" \
     -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
     -H 'Content-Type: application/json' -d "$body" >/dev/null || say "The app did not answer."
