@@ -55,6 +55,10 @@ GRANT ALL ON TABLE public.business_email_handles TO service_role;
 DROP TRIGGER IF EXISTS trg_zz_plan_read_only ON public.business_email_handles;
 CREATE TRIGGER trg_zz_plan_read_only BEFORE INSERT OR UPDATE OR DELETE ON public.business_email_handles
     FOR EACH ROW EXECUTE FUNCTION public.fn_block_when_read_only();
+-- And during a maintenance window (people are read-only, the server keeps running).
+DROP TRIGGER IF EXISTS trg_guard_maintenance ON public.business_email_handles;
+CREATE TRIGGER trg_guard_maintenance BEFORE INSERT OR UPDATE OR DELETE ON public.business_email_handles
+    FOR EACH ROW EXECUTE FUNCTION public.fn_guard_maintenance();
 
 -- null when the handle is fine, else the reason in plain words. Capitals are lower-cased first.
 CREATE OR REPLACE FUNCTION public.fn_email_handle_valid(p text) RETURNS text
