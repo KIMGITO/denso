@@ -46,7 +46,7 @@ export const isAppHost = (host: string) =>
 
 /** Paths that are files of the built site (scripts, pictures, icons), not pages. */
 export const isFilePath = (pathname: string) =>
-  pathname.startsWith('/assets/') || /\.[a-z0-9]{2,5}$/i.test(pathname.split('/').pop() ?? '');
+  pathname.startsWith('/assets/') || pathname.startsWith('/.well-known/') || /\.[a-z0-9]{2,5}$/i.test(pathname.split('/').pop() ?? '');
 
 /** The same page at the shop's home address (keeps the path and query; `store` picks a branch). */
 export function redirectTo(url: URL, host: string, store?: string): string {

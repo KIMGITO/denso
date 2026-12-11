@@ -6,6 +6,34 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Paystack: test key on test, live key on live (2026-12-11)
+
+Checked with `npm run check:envs`: **test** holds `sk_test_` (right). **Live** also holds the same `sk_test_` key, so subscription payments on the live app are not real money. `PAYSTACK_LIVE_SECRET_KEY` and `PAYSTACK_LIVE_PUBLIC_KEY` are empty in `.env` and `~/denso-secrets/live/app.env`, so the live key does not exist on this computer yet. No code change is needed: `platform-pay`, `platform-webhook` and `payment-sweep` read `PLATFORM_PAYSTACK_SECRET_KEY` from whichever project they run on.
+
+1. **You:** in the Paystack dashboard, switch the business to Live (finish business verification and the settlement account if it asks), then Settings > API Keys & Webhooks: copy the live secret and public keys.
+2. **You:** on that same page set the **Live Webhook URL** to `https://eotlehntswllsvzhtioy.supabase.co/functions/v1/platform-webhook` (the Test Webhook URL stays `https://alydvbkyxylthxmwsibe.supabase.co/functions/v1/platform-webhook`).
+3. **You:** write the two live keys into `~/denso-secrets/live/app.env` as `PAYSTACK_LIVE_SECRET_KEY=` and `PAYSTACK_LIVE_PUBLIC_KEY=` (and the same two lines in `.env`). Do not paste them in chat.
+4. Put the live secret on the live project only: `npx supabase secrets set PLATFORM_PAYSTACK_SECRET_KEY=<live secret> --project-ref eotlehntswllsvzhtioy` (with `SUPABASE_ACCESS_TOKEN` = `NEW_SUPABASE_ACCESS_TOKEN`). Claude can do this once step 3 is done.
+5. Run `npm run check:envs`. It should print `live ... Paystack=live` and no longer say the key is the same on both.
+6. On the live app, pay a small plan or add-on with a real M-Pesa number. The Console payments list should show it paid, and the company's paid-up date should move. Refund it from the Paystack dashboard if it was only a test.
+7. `bash ~/denso-secrets/save-locked-copy.sh`, then put the new `~/denso-secrets-<date>.tar.age` on Google Drive or email.
+
+Update 2026-12-11: live secret set (step 4 done, `check:envs` says `live Paystack=live`, `test Paystack=test`). Apple Pay domain file from Paystack added (uncommitted, not deployed): `public/.well-known/apple-developer-merchantid-domain-association` (app) and `website/public/.well-known/...` (website); `website/worker/hosts.ts` now serves `/.well-known/` as a file (the extensionless name was otherwise a 404 or storefront page).
+
+8. Ship it: `npm run ship` (test), then `npm run promote` (live) once checked.
+9. Check each address in a browser or `curl`: `https://app.denso.co.ke/.well-known/apple-developer-merchantid-domain-association` and `https://denso.co.ke/.well-known/apple-developer-merchantid-domain-association` should show `{"version":1,"pspId":"4BE8...`.
+10. **You:** in Paystack > Settings > Apple Pay, add the domain you chose (`app.denso.co.ke` or `denso.co.ke`) and press Verify.
+
+## Demo shop and video ads (2026-12-11)
+
+Demo shop "Mama Njeri Mini Mart" on **test only**, made by `scripts/seed-demo-shop.mjs` through the app's own functions (login in `~/denso-secrets/test/demo-shop-login.txt`): 14 products with CC0 photos, 8 customers, 62 sales, a credit sale per weekly/monthly customer, website `mama-njeri` published. Books checked: 119 entries, debits = credits, no posting errors; M-Pesa balance = M-Pesa sales, Cash = cash sales + debt payment. Ads, screenshots, voiceover (edge-tts, en-US-AndrewNeural) and Remotion project are outside this repo in `~/Projects/denso-ads/`. The test platform's emergency maintenance window (opened 2026-12-10 for "Can't register new account") was overdue and was ended by setting `ended_at`; its "ended" notice was not sent. `scripts/seed-demo-shop.mjs` is uncommitted.
+
+1. [ ] **You:** the saved test `DATABASE_URL` password no longer works (password authentication failed). Copy the current one from the test project's Database settings into `~/denso-secrets/test/app.env`, then `bash ~/denso-secrets/save-locked-copy.sh` and put the new `.tar.age` off the computer.
+2. [ ] **You:** decide the ad's web address. The test platform domain is `interlockingblockbuilders.co.ke`; the ads say "denso.co.ke". If live uses another domain, change `url`/`cta` in `~/Projects/denso-ads/video-studio/src/timeline.json` and `stills.json` and re-render (`npm run render:vertical`, `npm run render:landscape`, `npx remotion still ...`).
+3. [ ] **You:** keep the free trial on in the Console (`trial_enabled`) while the ads run, or the "Try it free" line is untrue.
+4. [ ] **You:** before a paid campaign, make the final voice with Azure Speech (same voice, `en-US-AndrewNeural`): free tier, key in `~/denso-secrets/shared/azure-speech.txt`. edge-tts output is unofficial and its commercial use is unclear.
+5. [ ] Gap under the money rules: there is no record for the owner putting money into the business (capital). The demo shop's opening stock is therefore owed to the supplier ("Nyeri Wholesalers", 14 unpaid bills). Decide whether to add an owner-capital record type (`acc_post_source` source type + `money_assets`).
+
 ## Fair rate limits, no false "offline", unconfirmed sign-ups removed (2026-12-11)
 
 Investigation and design: [RATE_LIMITS.md](RATE_LIMITS.md). Limits are now per email or per network, never one bucket for the whole app; each refusal says which limit and how long. The offline check re-checks before blocking. Sign-ups never confirmed are removed after 7 days. Migration `20261231031_fair_rate_limits.sql`. Tests: `fair_limits_test.sh` 15 and `otp_atomic_test.sh` 19 on the local test DB, `deno test shared/cors_test.ts` 6, `npm test` 210, `tsc` clean. Uncommitted, not on test or live, not tried on a device.
