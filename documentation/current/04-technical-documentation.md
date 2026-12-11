@@ -1,6 +1,6 @@
 # ISMS Technical Documentation (TD)
 
-Version 1.15.3 · Updated 2026-12-10 from the source code · For: developers and technical staff
+Version 1.15.4 · Updated 2026-12-11 from the source code · For: developers and technical staff
 
 > **Note:** The exact lists (every permission, every screen, every server function and every
 > scheduled job) are generated from the code into [generated/](generated/). This document explains
@@ -278,14 +278,28 @@ signed-in person's own access, so an assistant cannot show more than the person 
   statement (`otp_issue_wait`, migration `20261231014`), so simultaneous requests send one email. A
   repeat inside the wait gets the seconds left (`retryIn`), not a second email. If the email fails the
   code is released (`otp_release`). Sending and checking have separate rate limits, and sending is
-  refused when the limiter is unavailable. When email is down, failed sends do not use up the limits:
-  the per-email (4 an hour) and daily (3,000) send limits only count emails that went out
-  (`rate_limit_peek` / `rate_limit_bump`, migration `20261231015`; the per-IP limit still counts every
-  request). After 3 failed sends within 60 s the function answers "Email is slow right now" at once
+  refused when the limiter is unavailable. Every limit is per email or per network (IP), never one
+  bucket for the whole app (`auth-otp/index.ts`, `shared/cors.ts`; not yet released, migration
+  `20261231031`): codes sent, 6 per email an hour and 60 per network per 10 min; requests, 300 per
+  network per 10 min; code checks, 150 per network per 10 min and 60 per email an hour; and a
+  3,000-a-day platform cost cap. The send limits only count emails that went out
+  (`rate_limit_peek` / `rate_limit_bump`, migration `20261231015`). The network is `cf-connecting-ip`
+  (else the first `X-Forwarded-For` entry), IPv6 by its /64; an unknown or private address skips the
+  network limit. Each refusal is HTTP 429 with `retryIn` seconds, a `Retry-After` header and a message
+  that says which limit and how long ("ask for another in 23 minutes"), from `rate_limit_wait`. Full
+  table and reasons: `docs/RATE_LIMITS.md`. After 3 failed sends within 60 s the function answers "Email is slow right now" at once
   instead of waiting on the provider, and a successful send closes it. Codes are sent straight away,
   never queued, so there is no backlog of old codes to send later. Other email goes through
   `email_outbox`, where promotions go last and are capped per day. Calls to outside services have a 15 s limit
   (`shared/timeouts.ts`).
+- A sign-up whose email was never confirmed with the code is removed after 7 days by the nightly
+  `unverified-signup-cleanup` job (`run_unverified_signup_cleanup`, migration `20261231031`, not yet
+  released), so the address can sign up again. It uses `fn_remove_unused_login`, so an account with a
+  branch, a company, a supplier or shop account, an admin role, a Google sign-in or a claimed
+  invitation is never removed. Before this nothing removed them.
+- The app only says "You're offline" after a fresh check of the server fails (`networkService.ts`:
+  10 s per check, a second check 2 s later before switching to offline; `offlineBlock` re-checks a
+  saved "offline" answer before refusing).
 - Sign-out revokes the session on the server: a pre-request check refuses a signed-out token.
 - Shoppers sign in per company through `shop-auth`. Each (company, email) is its own login behind an
   internal alias address, so one email can have a different password at each company and no company

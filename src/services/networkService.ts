@@ -2,8 +2,10 @@ import { configManager } from "./configManager";
 
 type NetworkListener = (isOnline: boolean) => void;
 
-/** A check that takes longer than this counts as "no connection". */
-const CHECK_TIMEOUT_MS = 5 * 1000;
+/** A check that takes longer than this counts as "no connection" (slow mobile data needs room). */
+const CHECK_TIMEOUT_MS = 10 * 1000;
+/** While online, one failed check is retried once after this before the app says "offline". */
+const RECHECK_AFTER_MS = 2 * 1000;
 /** While online, check this often. While offline, back off 5 s, 10 s, then 30 s. */
 const ONE_SECOND_MS = 1000;
 const ONLINE_EVERY_MS = 30 * ONE_SECOND_MS;
@@ -68,6 +70,17 @@ class NetworkService {
       this.setOnline(ok);
     };
     if (typeof navigator !== "undefined" && !navigator.onLine) return apply(false);
+    if (await this.pingServer()) return apply(true);
+    // One slow or dropped ping on mobile data is common. While we think we're online, ask once
+    // more before telling the person they're offline.
+    if (this.onlineStatus) {
+      await new Promise((resolve) => setTimeout(resolve, RECHECK_AFTER_MS));
+      if (await this.pingServer()) return apply(true);
+    }
+    apply(false);
+  }
+
+  private async pingServer(): Promise<boolean> {
     try {
       const { supabaseUrl, supabaseAnonKey } = configManager.getConfig();
       const res = await fetch(`${supabaseUrl}/auth/v1/health`, {
@@ -77,11 +90,16 @@ class NetworkService {
       });
       // Any HTTP answer from our server means the network works; a login page from a
       // hotspot would not carry the server's JSON.
-      const looksLikeServer = (res.headers.get("content-type") || "").includes("json");
-      apply(looksLikeServer);
+      return (res.headers.get("content-type") || "").includes("json");
     } catch {
-      apply(false);
+      return false;
     }
+  }
+
+  /** Checks now (not the last saved answer) and says whether the server can be reached. */
+  public async confirmOnline(): Promise<boolean> {
+    await this.verifyConnection();
+    return this.onlineStatus;
   }
 
   private markReachable() {
@@ -130,7 +148,12 @@ export function needsInternetMessage(what: string): string {
   return `You're offline, so you can't ${what} right now. Connect to the internet and try again.`;
 }
 
-/** The message when the app is offline, otherwise null: use to stop an action before it starts. */
-export function offlineBlock(what: string): string | null {
-  return networkService.isOnline() ? null : needsInternetMessage(what);
+/**
+ * The message when the app is offline, otherwise null: use to stop an action before it starts.
+ * A saved "offline" answer is checked again first, so a stale answer never blocks someone
+ * whose internet is working.
+ */
+export async function offlineBlock(what: string): Promise<string | null> {
+  if (networkService.isOnline()) return null;
+  return (await networkService.confirmOnline()) ? null : needsInternetMessage(what);
 }

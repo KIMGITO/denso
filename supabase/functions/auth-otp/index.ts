@@ -13,11 +13,27 @@ const OTP_TYPES = ["signup", "password_reset"];
 const MIN_PASSWORD_LENGTH = 8;
 const COOLDOWN_SECONDS = 45;
 const SEND_TIMEOUT_MS = 15000;
-// Limits count emails that really went out, so an email outage can't use them up.
-const SEND_PER_EMAIL = 4;
+// Send limits count emails that really went out, so an email outage or a repeat tap inside the
+// 45 s wait (which sends nothing) can't use them up.
+const SEND_PER_EMAIL = 6;
 const HOUR_S = 3600;
+const TEN_MIN_S = 600;
+// Per network, not per app. Many phones share one IP (mobile carriers in Kenya put whole areas
+// behind one address), so these are high: they stop a script, not a busy shop or office.
+const SEND_PER_IP = 60;
+const REQUESTS_PER_IP = 300;
+const CHECKS_PER_IP = 150;
+const CHECKS_PER_EMAIL = 60;
+// Platform-wide cap on sign-up and reset emails, a cost guard only.
 const SEND_PER_DAY = 3000;
 const DAY_S = 86400;
+const PER_EMAIL_FULL = (wait: string) =>
+  `You've asked for ${SEND_PER_EMAIL} codes for this email in the last hour. Use the newest code we sent ` +
+  `(check spam too), or ask for another in ${wait}.`;
+const PER_IP_FULL = (wait: string) =>
+  `Many codes have been asked for from this network in the last few minutes. Please try again in ${wait}.`;
+const ALL_FULL = (wait: string) => `We're sending a lot of emails right now. Please try again in ${wait}.`;
+const CHECKS_FULL = (wait: string) => `Too many code checks in a short time. Please try again in ${wait}.`;
 // After this many failed sends within BREAKER_WINDOW_S, stop calling the provider for the rest of it.
 const BREAKER_FAILS = 3;
 const BREAKER_WINDOW_S = 60;
@@ -68,16 +84,20 @@ Deno.serve(async (req) => {
       return errorResponse("Please enter a valid email address.", 400);
     }
 
-    // Per-code guess limits live in otp_check. This stops one source probing many accounts.
+    // Per-code guess limits live in otp_check (5 tries a code). These stop one source probing
+    // many accounts. Every limit is per email or per network; "" (IP unknown) skips the network
+    // limit so unknown callers never share one bucket. Each refusal says how long to wait.
     const ip = clientIp(req);
+    if (!ip) console.warn("[auth-otp] no client IP header; network limits skipped for this request");
     // Asking for codes and checking codes are limited apart, so guessing at someone's address
     // can't lock them out of asking for a code, and sending fails closed if the limiter is down.
     const limited = action === "send"
-      ? (await enforceRateLimit(`otp:send:ip:${ip}`, 20, 600, true)) ||
-        (await peekRateLimit(`otp:send:email:${email}`, SEND_PER_EMAIL, HOUR_S, true)) ||
-        (await peekRateLimit(`otp:send:all`, SEND_PER_DAY, DAY_S, true))
-      : (await enforceRateLimit(`otp:check:ip:${ip}`, 40, 600)) ||
-        (await enforceRateLimit(`otp:check:email:${email}`, 60, 3600));
+      ? (ip ? await enforceRateLimit(`otp:req:ip:${ip}`, REQUESTS_PER_IP, TEN_MIN_S, true, PER_IP_FULL) : null) ||
+        (ip ? await peekRateLimit(`otp:send:ip:${ip}`, SEND_PER_IP, TEN_MIN_S, true, PER_IP_FULL) : null) ||
+        (await peekRateLimit(`otp:send:email:${email}`, SEND_PER_EMAIL, HOUR_S, true, PER_EMAIL_FULL)) ||
+        (await peekRateLimit(`otp:send:all`, SEND_PER_DAY, DAY_S, true, ALL_FULL))
+      : (ip ? await enforceRateLimit(`otp:check:ip:${ip}`, CHECKS_PER_IP, TEN_MIN_S, false, CHECKS_FULL) : null) ||
+        (await enforceRateLimit(`otp:check:email:${email}`, CHECKS_PER_EMAIL, HOUR_S, false, CHECKS_FULL));
     if (limited) return limited;
 
     const supabase = createClient(
@@ -154,6 +174,7 @@ Deno.serve(async (req) => {
         return jsonResponse({ success: false, error: "We could not send the email. Please try again in a minute." });
       }
       await clearRateLimit(BREAKER_KEY);
+      if (ip) await bumpRateLimit(`otp:send:ip:${ip}`, TEN_MIN_S);
       await bumpRateLimit(`otp:send:email:${email}`, HOUR_S);
       await bumpRateLimit(`otp:send:all`, DAY_S);
       return jsonResponse(accepted);

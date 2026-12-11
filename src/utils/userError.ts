@@ -25,6 +25,29 @@ const KNOWN_MESSAGES: Array<[RegExp, string]> = [
   [/row-level security|permission denied|not authorized|do not have access/i, "You don't have permission to do that."],
 ];
 
+/**
+ * Supabase Auth's own limits, told apart so the person (and support) can see which one it was.
+ * The email one is shared by the whole project, not per person: see docs/RATE_LIMITS.md.
+ */
+const HTTP_TOO_MANY = 429;
+const AUTH_LIMIT_MESSAGES: Record<string, string> = {
+  over_email_send_rate_limit:
+    "Sign-ups are busy right now: too many sign-up emails went out in the last hour. Please try again in a few minutes.",
+  over_request_rate_limit:
+    "Too many sign-ins or sign-ups from this network in the last few minutes. Please wait 5 minutes and try again.",
+};
+
+/** A clear message for a Supabase Auth limit, or null when the error is something else. */
+export function authLimitMessage(err: unknown): string | null {
+  const e = (typeof err === "object" && err !== null ? err : {}) as { code?: unknown; message?: unknown; status?: unknown };
+  const code = typeof e.code === "string" ? e.code : "";
+  if (AUTH_LIMIT_MESSAGES[code]) return AUTH_LIMIT_MESSAGES[code];
+  const message = typeof e.message === "string" ? e.message.toLowerCase() : "";
+  if (message.includes("email rate limit")) return AUTH_LIMIT_MESSAGES.over_email_send_rate_limit;
+  if (e.status === HTTP_TOO_MANY || message.includes("rate limit")) return AUTH_LIMIT_MESSAGES.over_request_rate_limit;
+  return null;
+}
+
 const POSTGRES_CODE_MESSAGES: Record<string, string> = {
   "23505": "This record already exists.",
   "23503": "This record is linked to other data and can't be changed.",

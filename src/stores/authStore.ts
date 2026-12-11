@@ -8,7 +8,7 @@ import { getSupabase, onSessionRevoked } from "../services/supabaseClient";
 import { SupabaseService } from "../services/supabaseService";
 import { allowedBusinessIdsForHost } from "../utils/tenantHost";
 import { AuthOtpService } from "../services/authOtpService";
-import { toUserMessage } from "../utils/userError";
+import { authLimitMessage, toUserMessage } from "../utils/userError";
 import { notificationService } from "../core/native/NotificationService";
 import { startAlarmSync, clearAlarms } from "../services/notifications/alarmSync";
 import { NotificationService } from "../services/notifications/notificationService";
@@ -925,7 +925,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       const lastName = person.lastName.trim();
       const name = joinName(firstName, lastName);
       if (!firstName) return { success: false, error: "Enter your first name." };
-      const offline = offlineBlock("create an account");
+      const offline = await offlineBlock("create an account");
       if (offline) return { success: false, error: offline };
       try {
         const supabase = getSupabase();
@@ -946,6 +946,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
         });
 
         if (error) {
+          const limit = authLimitMessage(error);
+          if (limit) return { success: false, error: limit };
           // Map known Supabase error messages to friendly text
           const msg = toUserMessage(error, "");
           if (msg.includes("User already registered") || msg.includes("already been registered")) {
@@ -1055,7 +1057,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
     loginOnline: async (emailOrPhone, password) => {
       if (!password) return { success: false, error: "Enter your password." };
       // Offline is not "wrong password": say what is really wrong, without trying.
-      const offline = offlineBlock("sign in");
+      const offline = await offlineBlock("sign in");
       if (offline) return { success: false, error: offline };
       try {
         const supabase = getSupabase();
@@ -1066,7 +1068,10 @@ export const useAuthStore = create<AuthState>((set, get) => {
         });
 
         if (error) {
-          if (isNetworkError(error) || error.name === "AuthRetryableFetchError") {
+          const limit = authLimitMessage(error);
+          if (limit) return { success: false, error: limit };
+          // A 502-504 from Supabase is also "retryable": only call it offline when a fresh check agrees.
+          if ((isNetworkError(error) || error.name === "AuthRetryableFetchError") && !(await networkService.confirmOnline())) {
             return { success: false, error: needsInternetMessage("sign in") };
           }
           const isUnconfirmed = error.message.toLowerCase().includes("email not confirmed") || 

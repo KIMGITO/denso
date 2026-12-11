@@ -1,7 +1,7 @@
 import { getSupabase } from "./supabaseClient";
-import { needsInternetMessage, offlineBlock } from "./networkService";
+import { needsInternetMessage, networkService, offlineBlock } from "./networkService";
 import { isNetworkError } from "./offline/salesOutbox";
-import { AppError, toUserMessage } from "../utils/userError";
+import { toUserMessage } from "../utils/userError";
 
 /** `retryIn`: seconds before another code can be asked for. `skipped`: nothing was sent, a recent code is still good. */
 type OtpResult = { success: boolean; error?: string; retryIn?: number; skipped?: boolean };
@@ -15,23 +15,32 @@ const sendAllowedAt = new Map<string, number>();
 /** Client for the auth-otp edge function. Codes are created and checked only on the server. */
 export class AuthOtpService {
   private static async call(body: Record<string, unknown>, fallback: string): Promise<OtpResult> {
-    const offline = offlineBlock(body.action === "send" ? "get a code" : "check the code");
+    const offline = await offlineBlock(body.action === "send" ? "get a code" : "check the code");
     if (offline) return { success: false, error: offline };
     try {
       const { data, error } = await getSupabase().functions.invoke("auth-otp", { body });
       if (error) {
-        const serverMessage = await (error as any).context?.json?.().then((d: any) => d?.error).catch(() => null);
-        throw serverMessage ? new AppError(serverMessage) : error;
+        // The server's own reply (for example "try again in 12 minutes") is shown as it is.
+        const context = (error as { context?: { json?: () => Promise<unknown> } }).context;
+        const reply = (await context?.json?.().catch(() => null)) as { error?: unknown; retryIn?: unknown } | null;
+        if (typeof reply?.error === "string" && reply.error) {
+          return { success: false, error: reply.error, retryIn: typeof reply.retryIn === "number" ? reply.retryIn : undefined };
+        }
+        throw error;
       }
       if (data !== null && typeof data === "object" && typeof data.success !== "boolean") {
         return { success: false, error: fallback };
       }
+      const retryIn = typeof data?.retryIn === "number" ? data.retryIn : undefined;
       return data?.success
-        ? { success: true, retryIn: typeof data.retryIn === "number" ? data.retryIn : undefined }
-        : { success: false, error: data?.error || fallback };
+        ? { success: true, retryIn }
+        : { success: false, error: data?.error || fallback, retryIn };
     } catch (err) {
       console.error(`[AuthOtpService] ${body.action} failed:`, err);
-      if (isNetworkError(err)) return { success: false, error: needsInternetMessage("do that") };
+      // Only say "offline" when a fresh check agrees; a server hiccup is not a lost connection.
+      if (isNetworkError(err) && !(await networkService.confirmOnline())) {
+        return { success: false, error: needsInternetMessage("do that") };
+      }
       return { success: false, error: toUserMessage(err, fallback) };
     }
   }

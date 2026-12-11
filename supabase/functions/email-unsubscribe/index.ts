@@ -26,7 +26,9 @@ h1{margin:0 0 .75rem;font-size:1.25rem;color:#0f172a}button{font:inherit;font-we
 }
 
 Deno.serve(async (req) => {
-  const limited = await enforceRateLimit(`unsub:${clientIp(req)}`, RATE_LIMIT, RATE_WINDOW_S);
+  // An unknown IP skips the limit rather than sharing one bucket with every other caller.
+  const ip = clientIp(req);
+  const limited = ip ? await enforceRateLimit(`unsub:${ip}`, RATE_LIMIT, RATE_WINDOW_S) : null;
   if (limited) return limited;
 
   const token = new URL(req.url).searchParams.get("t") || "";

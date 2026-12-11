@@ -1,6 +1,6 @@
 # ISMS Getting Started and Access (GS)
 
-Version 1.15.1 · Updated 2026-12-08 from the source code · For: anyone starting from nothing
+Version 1.15.2 · Updated 2026-12-11 from the source code · For: anyone starting from nothing
 
 > **Important:** This guide covers how to get in and set up a company for the first time. How each
 > screen works is in the [User Guide](02-user-guide.md). What an administrator must set up is in
@@ -130,7 +130,8 @@ sales into the test system. Use it only if you are asked to test a new release.
 | Symptom | What to check |
 |---|---|
 | The verification code never arrives | Spam folder; then ask an administrator to check Email → Logs |
-| "This email is already registered" | Use Sign in, or Forgot password |
+| "This email is already registered" | Use Sign in, or Forgot password. A sign-up never confirmed with the code is removed after 7 days, then the email can sign up again (from the next release) |
+| "You've asked for 6 codes for this email in the last hour" | Use the newest code already sent (check spam). The message says how long until another can be sent (from the next release) |
 | The company list is empty after sign-in | You may not have been invited to any company. Ask the owner to invite your email |
 | A screen is missing from the menu | Your role does not include it, or the plan does not include its module. The [Screen reference](generated/screens.md) lists what each screen needs |
 | Payment methods are missing at the till | They are switched off in Settings → Payment methods |

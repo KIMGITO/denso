@@ -14,6 +14,10 @@ const URL_ = Deno.env.get("SUPABASE_URL")!;
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 const admin = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, opts);
 const anon = () => createClient(URL_, Deno.env.get("SUPABASE_ANON_KEY")!, opts);
+const SHOP_PER_IP = 150;
+const SHOP_PER_EMAIL = 15;
+const TEN_MIN_S = 600;
+const HOUR_S = 3600;
 
 function sixDigits(): string {
   const limit = Math.floor(0xffffffff / 900000) * 900000;
@@ -120,9 +124,12 @@ Deno.serve(async (req) => {
     }
     const shop = String(body.shop ?? "").trim().toLowerCase();
     const email = normaliseEmail(String(body.email ?? ""));
+    // Per network (many phones share one IP, so it is high) and per shop + email. An unknown IP
+    // skips the network limit instead of putting every caller in one bucket.
+    const ip = clientIp(req);
     const limited =
-      (await enforceRateLimit(`shop:ip:${clientIp(req)}`, 40, 600)) ||
-      (await enforceRateLimit(`shop:who:${shop}:${email}`, 15, 3600));
+      (ip ? await enforceRateLimit(`shop:ip:${ip}`, SHOP_PER_IP, TEN_MIN_S) : null) ||
+      (await enforceRateLimit(`shop:who:${shop}:${email}`, SHOP_PER_EMAIL, HOUR_S));
     if (limited) return limited;
     return jsonResponse(await run(body, deps));
   } catch (err) {

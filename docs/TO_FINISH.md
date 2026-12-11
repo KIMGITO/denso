@@ -6,6 +6,19 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Fair rate limits, no false "offline", unconfirmed sign-ups removed (2026-12-11)
+
+Investigation and design: [RATE_LIMITS.md](RATE_LIMITS.md). Limits are now per email or per network, never one bucket for the whole app; each refusal says which limit and how long. The offline check re-checks before blocking. Sign-ups never confirmed are removed after 7 days. Migration `20261231031_fair_rate_limits.sql`. Tests: `fair_limits_test.sh` 15 and `otp_atomic_test.sh` 19 on the local test DB, `deno test shared/cors_test.ts` 6, `npm test` 210, `tsc` clean. Uncommitted, not on test or live, not tried on a device.
+
+1. [ ] **You:** check Supabase's own Auth limits on live (read only): `SUPABASE_ACCESS_TOKEN=$NEW_SUPABASE_ACCESS_TOKEN bash scripts/check-auth-limits.sh`. If it prints "PROBLEM: 'Confirm email' is ON", that is the cause of whole-app "too many" on sign-up.
+2. [ ] **You:** fix them: the same command with `--apply`. It should end showing `mailer_autoconfirm: True` and `rate_limit_otp: 150`. Then repeat both with `PROJECT_REF=alydvbkyxylthxmwsibe` and the test token.
+3. [ ] Apply to the test project: `C=supabase_db_isms-seedtest bash supabase/tests/otp/fair_limits_test.sh` (should end "15 passed, 0 failed"), then ship to test as usual (CI pushes the migration and functions `auth-otp`, `shop-auth`, `email-unsubscribe`).
+4. [ ] On test, ask for a sign-up code 7 times for one email (wait 45 s between). The 7th should say "You've asked for 6 codes ... ask for another in N minutes", with no email sent.
+5. [ ] On test, in the SQL editor: `select created_at, detail from security_events where kind='rate_limited' order by created_at desc limit 20;`. Keys should end in a real address (or `::/64`), never `unknown`.
+6. [ ] On test, in the SQL editor: `select jobname, schedule from cron.job where jobname = 'unverified-signup-cleanup';` should show `40 2 * * *`.
+7. [ ] **You:** on a phone with slow mobile data, open sign-in and sign up a new email. No "You're offline" should appear while data works.
+8. [ ] Promote to live (`npm run promote`), then `bash scripts/check-live-grants.sh` (with `SUPABASE_ACCESS_TOKEN` = `NEW_SUPABASE_ACCESS_TOKEN`) says no problems.
+
 ## Business email add-ons: your-name@denso.co.ke and mail on your own domain (2026-12-10)
 
 Two add-ons (modules `business_email` and `own_domain_email`, permissions `email.manage_address` and `email.manage_domain`). Spec `docs/superpowers/specs/2026-12-10-business-email-addons-design.md`, plan `docs/superpowers/plans/2026-12-10-business-email-addons.md`. Built: migration `20261231030_business_email_addons.sql` (handles, receiving routing, receiving status), `fn_email_inbox_receive` tries business addresses first, Reply-To uses the clean address, `website-domain` action `receiving_check`, two cards in Email > Settings. Tests on a local test database: `business_handles_test.sh` 27, `business_receiving_test.sh` 27, `business_domain_test.sh` 13, `inbound_domains_test.sh` 22, `email_inbox_test.sh` 71, `business_from_test.ts` 4, `receiving_check_test.ts` 4, `npm test` 210, `tsc` clean. **Not tried against Resend, a real domain or a real device.** The add-ons have no price yet. Uncommitted, not on test or live.
