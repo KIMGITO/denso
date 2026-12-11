@@ -20,8 +20,8 @@ Checked with `npm run check:envs`: **test** holds `sk_test_` (right). **Live** a
 
 Update 2026-12-11: live secret set (step 4 done, `check:envs` says `live Paystack=live`, `test Paystack=test`). Apple Pay domain file from Paystack added (uncommitted, not deployed): `public/.well-known/apple-developer-merchantid-domain-association` (app) and `website/public/.well-known/...` (website); `website/worker/hosts.ts` now serves `/.well-known/` as a file (the extensionless name was otherwise a 404 or storefront page).
 
-8. Ship it: `npm run ship` (test), then `npm run promote` (live) once checked.
-9. Check each address in a browser or `curl`: `https://app.denso.co.ke/.well-known/apple-developer-merchantid-domain-association` and `https://denso.co.ke/.well-known/apple-developer-merchantid-domain-association` should show `{"version":1,"pspId":"4BE8...`.
+8. [x] 2026-12-11 Shipped (test-v1.26.0-231, run green) and promoted as v1.26.0 (run 48836994733 green; migrations 20261231030 + 031 applied on live; `check-live-grants.sh`: no problems). This also put the business email add-ons and fair rate limits live.
+9. [x] 2026-12-11 Both live addresses and both test addresses return the file. Was: check each address in a browser or `curl`: `https://app.denso.co.ke/.well-known/apple-developer-merchantid-domain-association` and `https://denso.co.ke/.well-known/apple-developer-merchantid-domain-association` should show `{"version":1,"pspId":"4BE8...`.
 10. **You:** in Paystack > Settings > Apple Pay, add the domain you chose (`app.denso.co.ke` or `denso.co.ke`) and press Verify.
 
 ## Demo shop and video ads (2026-12-11)
