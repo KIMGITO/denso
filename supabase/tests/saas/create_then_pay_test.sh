@@ -12,17 +12,20 @@ source "$HERE/../promotions/lib.sh"
 UID_OF[kim]=a5100000-0000-0000-0000-000000000000
 UID_OF[lee]=a5200000-0000-0000-0000-000000000000
 UID_OF[unv]=a5300000-0000-0000-0000-000000000000
+UID_OF[tia]=a5400000-0000-0000-0000-000000000000
 
 sql "
 INSERT INTO auth.users (id, email, aud, role) VALUES
  ('${UID_OF[kim]}','kim@t.test','authenticated','authenticated'),
  ('${UID_OF[lee]}','lee@t.test','authenticated','authenticated'),
- ('${UID_OF[unv]}','unv@t.test','authenticated','authenticated') ON CONFLICT DO NOTHING;
+ ('${UID_OF[unv]}','unv@t.test','authenticated','authenticated'),
+ ('${UID_OF[tia]}','tia@t.test','authenticated','authenticated') ON CONFLICT DO NOTHING;
 INSERT INTO public.users (id, auth_user_id, name, email, verified_email) VALUES
  ('00000000-0000-0000-0000-0000000005a1','${UID_OF[kim]}','Kim Create','kim@t.test','kim@t.test'),
  ('00000000-0000-0000-0000-0000000005a2','${UID_OF[lee]}','Lee Late','lee@t.test','lee@t.test'),
- ('00000000-0000-0000-0000-0000000005a3','${UID_OF[unv]}','Un Verified','unv@t.test',NULL) ON CONFLICT DO NOTHING;
-UPDATE public.users SET verified_email = email WHERE auth_user_id IN ('${UID_OF[kim]}','${UID_OF[lee]}');
+ ('00000000-0000-0000-0000-0000000005a3','${UID_OF[unv]}','Un Verified','unv@t.test',NULL),
+ ('00000000-0000-0000-0000-0000000005a4','${UID_OF[tia]}','Tia Trial','tia@t.test','tia@t.test') ON CONFLICT DO NOTHING;
+UPDATE public.users SET verified_email = email WHERE auth_user_id IN ('${UID_OF[kim]}','${UID_OF[lee]}','${UID_OF[tia]}');
 UPDATE public.users SET verified_email = NULL WHERE auth_user_id = '${UID_OF[unv]}';
 UPDATE public.platform_settings SET trial_enabled = false;" >/dev/null
 balanced(){ sql "select coalesce(sum(debit),0) = coalesce(sum(credit),0) from platform_journal_lines"; }
@@ -92,30 +95,35 @@ eq "the books balance" "$(balanced)" "t"
 eq "income is the price" "$(sql "select (sum(credit))::numeric(14,2) from platform_journal_lines where account='inc_subscription' and journal_id in (select id from platform_journal where payment_id=(select id from platform_payments where reference='CTP0MPESA1'))")" "10200.00"
 eq "the owner gets a receipt" "$(sql "select count(*) from email_outbox where kind='subscription_payment_received' and ref_id=(select id from platform_payments where reference='CTP0MPESA1')")" "1"
 
-echo "--- never paid for: emails on day 2, 15 and 30, deleted after day 30"
+echo "--- never paid for: emails on day 2, 5 and 7, deleted after day 7 (20261231033)"
 RL=$(mk lee pro 'Lee Late Shop'); TL=$(j "$RL" tenant_id)
 age(){ sql "update tenants set created_at = now() - interval '$2 days' where id='$1'" >/dev/null; }
 mails(){ sql "select count(*) from email_outbox where kind='$1' and ref_id='$2'"; }
 age "$TL" 1
 eq "day 1: kept, no email" "$(sql "select run_unpaid_company_cleanup()")|$(mails unpaid_company_reminder "$TL")" "0|0"
-eq "the plan says the last day to pay" "$(as lee "select (get_plan_usage('$(j "$RL" business_id)')->>'unpaid_delete_on') = (current_date + 29)::text")" "t"
+eq "the plan says the last day to pay" "$(as lee "select (get_plan_usage('$(j "$RL" business_id)')->>'unpaid_delete_on') = (current_date + 6)::text")" "t"
 age "$TL" 2
 sql "select run_unpaid_company_cleanup()" >/dev/null; sql "select run_unpaid_company_cleanup()" >/dev/null
 eq "day 2: one reminder, even run twice" "$(mails unpaid_company_reminder "$TL")" "1"
-eq "it says the amount and days left" "$(sql "select (payload->>'amount')::numeric > 0 and (payload->>'daysLeft')::int = 28 and payload->>'company' = 'Lee Late Shop' from email_outbox where kind='unpaid_company_reminder' and ref_id='$TL'")" "t"
-age "$TL" 15
+eq "it says the amount and days left" "$(sql "select (payload->>'amount')::numeric > 0 and (payload->>'daysLeft')::int = 5 and payload->>'company' = 'Lee Late Shop' from email_outbox where kind='unpaid_company_reminder' and ref_id='$TL'")" "t"
+age "$TL" 5
 sql "select run_unpaid_company_cleanup()" >/dev/null
-eq "day 15: a second reminder" "$(mails unpaid_company_reminder "$TL")" "2"
-age "$TL" 30
-eq "day 30: still kept" "$(sql "select run_unpaid_company_cleanup()")" "0"
-eq "day 30: the last-day email" "$(mails unpaid_company_last_day "$TL")" "1"
-age "$TL" 31
-eq "day 31: deleted" "$(sql "select run_unpaid_company_cleanup()" | tail -1)" "1"
+eq "day 5: a second reminder" "$(mails unpaid_company_reminder "$TL")" "2"
+age "$TL" 7
+eq "day 7: still kept" "$(sql "select run_unpaid_company_cleanup()")" "0"
+eq "day 7: the last-day email" "$(mails unpaid_company_last_day "$TL")" "1"
+age "$TL" 8
+eq "day 8: deleted" "$(sql "select run_unpaid_company_cleanup()" | tail -1)" "1"
 eq "Lee's company is gone" "$(sql "select purged_at is not null from tenants where id='$TL'")" "t"
 eq "the deleted email says the sign-in went" "$(sql "select payload->>'loginDeleted' from email_outbox where kind='unpaid_company_deleted' and ref_id='$TL'")" "true"
 eq "no second, plain deleted email" "$(mails company_deleted "$TL")" "0"
 eq "Lee's sign-in is deleted" "$(sql "select count(*) from auth.users where id='${UID_OF[lee]}'")|$(sql "select count(*) from users where auth_user_id='${UID_OF[lee]}'")" "0|0"
 eq "Kim's paid company is kept" "$(sql "select archived_at is null from tenants where id='$T'")" "t"
+RT=$(mk tia pro 'Tia Trial Shop'); TT=$(j "$RT" tenant_id)
+sql "update tenant_subscriptions set trial_ends_at = now() - interval '1 day' where tenant_id='$TT'" >/dev/null
+age "$TT" 20
+sql "select run_unpaid_company_cleanup()" >/dev/null
+eq "a company that started on a free trial is never deleted for not paying" "$(sql "select archived_at is null from tenants where id='$TT'")" "t"
 
 echo "--- a sign-in still in use is kept"
 RK=$(mk kim pro 'Kim Second Shop'); TK=$(j "$RK" tenant_id)

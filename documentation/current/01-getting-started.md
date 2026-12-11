@@ -1,6 +1,6 @@
 # ISMS Getting Started and Access (GS)
 
-Version 1.15.2 · Updated 2026-12-11 from the source code · For: anyone starting from nothing
+Version 1.15.3 · Updated 2026-12-11 from the source code · For: anyone starting from nothing
 
 > **Important:** This guide covers how to get in and set up a company for the first time. How each
 > screen works is in the [User Guide](02-user-guide.md). What an administrator must set up is in
@@ -61,9 +61,13 @@ see the create-company screen.
    monthly or yearly, and add-ons; the server works out the total each time. Pay by M-Pesa (a
    prompt on your phone), card, or Google Pay / Apple Pay. A payment stays open 15 minutes for
    M-Pesa and 30 minutes for card, with the time left shown. The screen moves on by itself when
-   the payment is recorded, and the company opens. A company not paid for within 30 days of being
-   created is deleted, with the owner's sign-in unless it is used elsewhere. The owner is emailed
-   on day 2, day 15 and the last day, and paying before then keeps it.
+   the payment is recorded, and the company opens. While it waits, **I have paid** (green) checks
+   at once and **Cancel** (red) stops the payment and goes back to the ways to pay; a prompt
+   cancelled on the phone does the same within seconds, with the reason shown. A company not paid
+   for within 7 days of being created is deleted, with the owner's sign-in unless it is used
+   elsewhere. The owner is emailed on day 2, day 5 and the last day (day 7), and paying before then
+   keeps it. A company that started on a free trial is never deleted this way (migration
+   `20261231033`, not yet released).
 4. "Ask us" plans (perpetual licence) send a request to the platform operator instead.
 
 **Not yet released:** step 3 is in the code as of 2026-12-08 but not on the test or live server.

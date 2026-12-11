@@ -1,6 +1,6 @@
 # ISMS System Administration Guide (AG)
 
-Version 1.15.3 · Updated 2026-12-10 from the source code · For: business owners and administrators, and the platform operator
+Version 1.15.4 · Updated 2026-12-11 from the source code · For: business owners and administrators, and the platform operator
 
 > **Important:** Some settings need the owner's own logins (database, hosting, payment providers).
 > Those steps are in [docs/operations/owner-setup.md](../../docs/operations/owner-setup.md) and are
@@ -129,10 +129,11 @@ A locked module's screens are hidden and its actions are refused by the database
 - A new company on a paid plan is created first, with the status *awaiting payment*: nothing in it
   can be changed and the app shows only its checkout. Paying (Paystack: M-Pesa, card, Google Pay /
   Apple Pay) switches it on at once, with the paid-up date counted from that day. A company with no
-  payment 30 days after it was created (Nairobi date) is deleted by the nightly job
-  `run_unpaid_company_cleanup` (02:50 UTC) the night after day 30. A payment still open, or any
-  money on the company, keeps it. The owner is emailed at 08:00 on day 2 and day 15
-  (`unpaid_company_reminder`: amount and days left), on day 30 (`unpaid_company_last_day`) and after
+  payment 7 days after it was created (Nairobi date) is deleted by the nightly job
+  `run_unpaid_company_cleanup` (02:50 UTC) the night after day 7 (30 days before migration
+  `20261231033`, not yet released). A payment still open, any money on the company, or a free trial
+  at the start keeps it. The owner is emailed at 08:00 on day 2 and day 5
+  (`unpaid_company_reminder`: amount and days left), on day 7 (`unpaid_company_last_day`) and after
   the delete (`unpaid_company_deleted`). The owner's sign-in is deleted too unless it is still used:
   another company or branch, a supplier or shop account, or a platform admin
   (`fn_remove_unused_login`). Migration `20261231016`, not yet released.

@@ -10,9 +10,10 @@
 //    Daraja developer and the last registration wins, so ours is renewed every few minutes.
 //    Live tills are registered once by the owner and never touched here.
 // 4. Payments to the platform (platform-pay) still waiting: settled from Paystack's verify, so a
-//    paid sign-up or upgrade switches on even if the webhook is lost; one Paystack still calls
-//    pending after its window (15 min M-Pesa, 30 min card) is closed. Each change reaches the
-//    open checkout through Realtime (20261231016).
+//    paid sign-up or upgrade switches on even if the webhook is lost, and a cancelled one closes
+//    (Paystack sends no webhook for that); one Paystack still calls pending after its window
+//    (15 min M-Pesa, 30 min card) is closed. run_payment_sweep wakes for these since
+//    20261231032. Each change reaches the open checkout through Realtime (20261231016).
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
@@ -128,11 +129,11 @@ Deno.serve(async (req) => {
     }
     for (const a of attempts ?? []) {
       try {
-        const status = await settlePlatformReference(admin, platformKey, a.reference);
+        const { status } = await settlePlatformReference(admin, platformKey, a.reference);
         if (status === "paid") out.platform++;
         const over = now - new Date(a.created_at).getTime() > attemptWindowMs(a.channel);
         if (status === "pending" && over) {
-          await admin.rpc("platform_attempt_failed", { p_reference: a.reference });
+          await admin.rpc("platform_attempt_failed", { p_reference: a.reference, p_reason: "No payment within the time allowed" });
           out.platformClosed++;
         }
       } catch (err) {

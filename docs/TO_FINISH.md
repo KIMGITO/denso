@@ -6,6 +6,20 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Payments show a cancel at once; unpaid companies deleted after 7 days (2026-12-11)
+
+Found: a cancelled Paystack M-Pesa prompt (or a closed card page) kept "Check your phone" on the checkout for 15 minutes, because Paystack calls the webhook only when money arrives and `run_payment_sweep` never woke for platform payments. Fixed: the checkout asks Paystack every 5 s (M-Pesa) / 10 s (card) and on return to the tab, shows Paystack's reason, and has **I have paid** (green) and **Cancel** (red) side by side; the sweep wakes for platform payments; `failed_at` + `failure_reason` recorded (`20261231032`). Shop M-Pesa: a status-query "cancelled by user" (1032) or "unreachable" (1037) settles at once instead of after 3 minutes; the till asks Safaricom from 25 s. Unpaid companies: deleted after day 7 (was 30), emails day 2, 5, 7, never a company that started on a trial (`20261231033`). Edge functions changed: `platform-pay`, `platform-webhook`, `payment-sweep`, `mpesa-payments`, `customer-checkout` (shares settle.ts), and the email template for `unpaid_company_deleted`.
+
+Order matters: the migrations before the functions (the functions send `p_reason`, which the old `platform_attempt_failed` does not take). The CI pipeline applies migrations before it deploys functions.
+
+1. Ship to test (only these files). The Denso Test build should go green.
+2. On Denso Test, start a plan payment by M-Pesa and press Cancel on the phone. The checkout should go back to the ways to pay within about 5 s, saying it was cancelled. Then try again and press the red **Cancel** on screen: it goes back the same way.
+3. Promote: `npm run promote`, then `bash scripts/check-live-grants.sh`. It should say no problems.
+4. On live, run `SELECT failed_at, failure_reason FROM platform_checkouts WHERE status = 'failed' ORDER BY created_at DESC LIMIT 5;` after a cancelled payment. `failed_at` should be within seconds of the cancel.
+5. Note: the first night after `20261231033` is live, unpaid companies already older than 7 days are deleted (they get the deleted email, not a last-day one).
+6. Not covered: a shop M-Pesa prompt on the test project from 2026-12-09 14:25 is still Pending. Check that the `payment-sweep` cron job runs on test (`SELECT * FROM cron.job_run_details WHERE command LIKE '%payment_sweep%' ORDER BY start_time DESC LIMIT 5;`) and that Vault holds `project_url` and `service_role_key`.
+7. The PDFs of `documentation/current/01`, `03` and `documentation/public/06` were rebuilt but not committed, because those Markdown files also hold another session's unfinished screenshot work. Rebuild and commit them with that work.
+
 ## Paystack: test key on test, live key on live (2026-12-11)
 
 Checked with `npm run check:envs`: **test** holds `sk_test_` (right). **Live** also holds the same `sk_test_` key, so subscription payments on the live app are not real money. `PAYSTACK_LIVE_SECRET_KEY` and `PAYSTACK_LIVE_PUBLIC_KEY` are empty in `.env` and `~/denso-secrets/live/app.env`, so the live key does not exist on this computer yet. No code change is needed: `platform-pay`, `platform-webhook` and `payment-sweep` read `PLATFORM_PAYSTACK_SECRET_KEY` from whichever project they run on.

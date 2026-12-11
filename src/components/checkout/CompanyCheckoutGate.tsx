@@ -3,7 +3,7 @@
 // screen instead of the app. The owner can still change the plan, monthly/yearly and add-ons; the
 // server prices each change (start_company_checkout). The database blocks every other change until
 // the money is in, and this screen goes away when the plan reloads as active. Not paid within
-// 30 days, the company and the owner's unused sign-in are deleted (run_unpaid_company_cleanup).
+// 7 days, the company and the owner's unused sign-in are deleted (run_unpaid_company_cleanup).
 
 import { useEffect, useMemo, useState } from 'react';
 import { LogOut } from 'lucide-react';
@@ -25,7 +25,7 @@ const MS_PER_DAY = 86_400_000;
 /** The deletion warning, with the last day to pay when the server sends it. */
 function deleteNote(lastDay: string | null | undefined): string {
   const tail = 'Your sign-in is deleted too, unless you use it for another business. Pay to keep it.';
-  if (!lastDay) return `A business not paid for within 30 days of being created is deleted. ${tail}`;
+  if (!lastDay) return `A business not paid for within 7 days of being created is deleted. ${tail}`;
   const end = new Date(`${lastDay}T23:59:59+03:00`);
   const left = Math.max(Math.ceil((end.getTime() - Date.now()) / MS_PER_DAY), 0);
   const when = new Intl.DateTimeFormat('en-KE', { timeZone: 'Africa/Nairobi', day: 'numeric', month: 'short', year: 'numeric' }).format(end);

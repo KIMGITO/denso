@@ -9,18 +9,32 @@ import { fromSubunits, paystack, transactionOutcome } from "../card-payments/pay
 
 export type SettleStatus = "paid" | "failed" | "pending" | "unknown";
 
+/** The status, and Paystack's own words when it failed ("Request cancelled by user"). */
+export interface SettleResult {
+  status: SettleStatus;
+  reason: string | null;
+}
+
+/** Paystack's reason for a failed transaction, short enough to show. */
+// deno-lint-ignore no-explicit-any
+export function paystackReason(data: any): string | null {
+  const text = String(data?.gateway_response || data?.message || "").trim();
+  return text ? text.slice(0, 200) : null;
+}
+
 /** Records the money when Paystack says it is paid, closes the attempt when Paystack says it failed. */
-export async function settlePlatformReference(admin: SupabaseClient, secret: string, reference: string): Promise<SettleStatus> {
-  const { data: row } = await admin.from("platform_checkouts").select("status, channel").eq("reference", reference).maybeSingle();
-  if (!row) return "unknown";
-  if (row.status !== "pending") return row.status as SettleStatus;
+export async function settlePlatformReference(admin: SupabaseClient, secret: string, reference: string): Promise<SettleResult> {
+  const { data: row } = await admin.from("platform_checkouts").select("status, channel, failure_reason").eq("reference", reference).maybeSingle();
+  if (!row) return { status: "unknown", reason: null };
+  if (row.status !== "pending") return { status: row.status as SettleStatus, reason: row.failure_reason ?? null };
   const res = await paystack(secret, "GET", `/transaction/verify/${encodeURIComponent(reference)}`);
-  if (!res.ok || !res.data) return "pending";
+  if (!res.ok || !res.data) return { status: "pending", reason: null };
   const outcome = transactionOutcome(res.data.status);
-  if (outcome === "pending") return "pending";
+  if (outcome === "pending") return { status: "pending", reason: null };
   if (outcome === "failed") {
-    await admin.rpc("platform_attempt_failed", { p_reference: reference });
-    return "failed";
+    const reason = paystackReason(res.data);
+    await admin.rpc("platform_attempt_failed", { p_reference: reference, p_reason: reason });
+    return { status: "failed", reason };
   }
   const { error } = await admin.rpc("platform_settle_paystack", {
     p_reference: reference,
@@ -31,7 +45,7 @@ export async function settlePlatformReference(admin: SupabaseClient, secret: str
     p_paystack_id: String(res.data.id ?? ""),
   });
   if (error) throw error;
-  return "paid";
+  return { status: "paid", reason: null };
 }
 
 /** The window a payment stays open, as fn_platform_attempt_window (20261231016). */

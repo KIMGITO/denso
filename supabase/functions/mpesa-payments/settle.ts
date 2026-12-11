@@ -13,6 +13,12 @@ import { DarajaKeys, registerC2bUrls, stkQuery } from "../customer-checkout/dara
 export const PAID_GRACE_SECONDS = 60;
 /** A failed query result waits longer, so a slow callback can't be judged "not paid" too early. */
 export const FAILED_GRACE_SECONDS = 180;
+/**
+ * Results that are final the moment Safaricom gives them: the customer pressed Cancel (1032) or
+ * the phone could not be reached and the prompt has ended (1037). Waiting 3 minutes on these only
+ * kept the till saying "waiting" after the customer had already said no.
+ */
+export const FINAL_NOT_PAID_CODES: ReadonlySet<number> = new Set([1032, 1037]);
 
 export interface PromptRow {
   checkout_request_id: string;
@@ -32,7 +38,8 @@ export async function settlePrompt(admin: any, keys: DarajaKeys, row: PromptRow)
   if (code === null) return { status: "Pending" };
   const ageSeconds = (Date.now() - new Date(row.created_at).getTime()) / 1000;
   const paid = code === 0;
-  if (ageSeconds < (paid ? PAID_GRACE_SECONDS : FAILED_GRACE_SECONDS)) {
+  const grace = paid ? PAID_GRACE_SECONDS : FINAL_NOT_PAID_CODES.has(code) ? 0 : FAILED_GRACE_SECONDS;
+  if (ageSeconds < grace) {
     return { status: "Pending", paid, resultCode: code };
   }
   const args = {

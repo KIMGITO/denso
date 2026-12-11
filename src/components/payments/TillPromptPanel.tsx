@@ -24,8 +24,8 @@ import { Loader } from '@/src/components/shared/Loader';
 
 const POLL_MS = 3_000;
 /** Ask the network directly (not only wait for its callback) after this long, then every so often. */
-const CHECK_AFTER_MS = 45_000;
-const CHECK_EVERY_MS = 30_000;
+const CHECK_AFTER_MS = 25_000;
+const CHECK_EVERY_MS = 15_000;
 /** Stop following after this long; a late payment still lands in the till queue. */
 const GIVE_UP_MS = 300_000;
 /** The status query's stand-in receipt; the real M-Pesa code comes with the late callback. */

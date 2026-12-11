@@ -1,6 +1,6 @@
-# ISMS Technical Documentation (TD)
+# Denso Technical Documentation (TD)
 
-Version 1.15.4 · Updated 2026-12-11 from the source code · For: developers and technical staff
+Release v1.26.0 · Updated 2026-12-11 from the source code · For: developers and technical staff
 
 > **Note:** The exact lists (every permission, every screen, every server function and every
 > scheduled job) are generated from the code into [generated/](generated/). This document explains
@@ -125,7 +125,7 @@ ISMS is one system with several front ends over one database.
 - A new table needs a policy **and** a `GRANT` to `authenticated`, or nobody can read it. This is the
   cause of the invoice-visibility fault fixed on 2026-11-18. The check is in `scripts/check-live-grants.sh`
   and `supabase/tests/permissions/permissions_test.sh`.
-- People's names (`20261231018_first_last_names.sql`, not yet in a release): `users`, `customers`,
+- People's names (`20261231018_first_last_names.sql`, released in v1.21.0): `users`, `customers`,
   `customer_accounts`, `employees`, `invitations` and `suppliers` (the contact person) have `first_name`
   (required) and `last_name` (optional). `name` stays and is always "First Last": trigger
   `trg_aa_person_names` builds it from the parts, or splits a name-only write (first word / the rest).
@@ -167,9 +167,9 @@ Section 8.
 A permission belongs to a module through a LIKE pattern in `module_permissions` (the app keeps the same
 rows in `planStore.ts` `DEFAULT_PATTERNS`). Every add-on module needs at least one permission of its own,
 or the owner can't give it to a role: `website.%` (online store) and `stock_report.%` were added in
-migration `20261231021` (not yet released). Its test is `supabase/tests/saas/addon_permissions_test.sh`.
+migration `20261231021` (released in v1.24.0). Its test is `supabase/tests/saas/addon_permissions_test.sh`.
 
-Platform prices and payments are whole shillings (migration `20261231022`, not yet released): the
+Platform prices and payments are whole shillings (migration `20261231022`, released in v1.24.0): the
 pricing functions round each line, `fn_platform_fee` rounds up to a whole shilling,
 `platform_start_attempt` refuses an amount with cents, and the trigger `fn_platform_whole_shillings`
 refuses a new charge or payment attempt with cents. In the app, `roundShillings` (`src/utils/money.ts`)
@@ -239,11 +239,11 @@ The findings and their cause are written up in [docs/audits/STOCK_BOOKS_AUDIT_20
 
 | Service | Edge functions | Notes |
 |---|---|---|
-| M-Pesa (Daraja) | `mpesa-payments` (staff), `mpesa-webhook` (STK callback), `till-callback` (customer till payments), `payment-sweep` (checks stuck prompts every 2 minutes) | Each company's own Daraja app. Callbacks carry a secret token in the URL, because Safaricom cannot send a Supabase JWT. Callbacks are stored before processing (`darajaInbox.ts`). |
+| M-Pesa (Daraja) | `mpesa-payments` (staff), `mpesa-webhook` (STK callback), `till-callback` (customer till payments), `payment-sweep` (checks stuck prompts every 2 minutes) | Each company's own Daraja app. Callbacks carry a secret token in the URL, because Safaricom cannot send a Supabase JWT. Callbacks are stored before processing (`darajaInbox.ts`). When the callback is late, Safaricom's status query settles the prompt (`mpesa-payments/settle.ts`): paid after 60 s; "cancelled by user" (1032) or "phone unreachable" (1037) at once; any other failure after 180 s. The till screen reads the prompt every 3 s and asks Safaricom from 25 s, then every 15 s (`TillPromptPanel.tsx`). |
 | Airtel Money | `airtel-payments`, `airtel-callback` | Callback carries the company's own token |
 | Paystack (cards) | `card-payments`, `card-webhook` | The amount is confirmed with Paystack, not taken from the request |
 | Customer payments | `customer-checkout` | Signed-in customers pay their own orders |
-| Payments to the platform | `platform-pay` (start, status, cancel), `platform-webhook`, `payment-sweep` (settles or closes waiting ones every 2 minutes) | The platform's own Paystack key. Amounts come from the server (`start_company_checkout`, `start_upgrade_checkout`). One payment stays open 15 min (M-Pesa) or 30 min (card), `fn_platform_attempt_window`. The checkout screen follows `platform_checkouts` through Realtime; the owner can read only their own rows. The M-Pesa prompt call waits up to 60 s; if Paystack does not answer, the payment keeps waiting instead of failing. Unpaid companies: `run_unpaid_company_cleanup` emails on day 2, 15 and 30 and deletes after day 30 with the unused sign-in (`fn_remove_unused_login`). Late renewals: `fn_platform_rechain` starts the new period at the later of the due date and the payment day less `grace_days`. Migration `20261231016`, not yet released |
+| Payments to the platform | `platform-pay` (start, status, cancel), `platform-webhook`, `payment-sweep` (settles or closes waiting ones every 2 minutes; `run_payment_sweep` wakes for them since `20261231032`) | The platform's own Paystack key. Amounts come from the server (`start_company_checkout`, `start_upgrade_checkout`). One payment stays open 15 min (M-Pesa) or 30 min (card), `fn_platform_attempt_window`. Paystack calls the webhook only when money arrives, never for a cancelled prompt, so the checkout screen asks `platform-pay` status every 5 s (M-Pesa) or 10 s (card) and when it comes back to the front, as well as following `platform_checkouts` through Realtime (`usePlatformCheckout.ts`); the owner can read only their own rows. A failed attempt records `failed_at` and Paystack's `failure_reason`, which the screen shows. Waiting shows **I have paid** (green) and **Cancel** (red); a cancel asks Paystack first, then goes back to the ways to pay (`20261231032`, not yet released). The M-Pesa prompt call waits up to 60 s; if Paystack does not answer, the payment keeps waiting instead of failing. Unpaid companies: `run_unpaid_company_cleanup` emails on day 2, 5 and 7 and deletes after day 7 with the unused sign-in, never a company that started on a trial (`20261231033`, not yet released; was 30 days) (`fn_remove_unused_login`). Late renewals: `fn_platform_rechain` starts the new period at the later of the due date and the payment day less `grace_days`. Migration `20261231016`, not yet released |
 | Public plans data (denso.co.ke) | none (the website Worker calls `get_public_plans`, cached 5 minutes) | `get_public_plans` returns each plan's prices, limits, modules and `suggested` flag, the add-on prices, the trial, and `grace_days` / `read_only_days`. The home and plans pages (`website/worker/homePage.ts`, `plansPage.ts`) share plan cards, add-on cards and the tick-and-cross table from `website/worker/planCards.ts`; no price or plan name is typed into the pages. The Console sets the suggested plan with `platform_set_suggested_plan` (one at most, platform admins only). Migration `20261231017`, not yet released |
 | USSD ordering | `ussd` | Africa's Talking gateway, callback token in the URL |
 | KRA eTIMS | `kra-etims` | Online Sales Control Unit API. Connection stores the communication key on the server only |
@@ -279,7 +279,7 @@ signed-in person's own access, so an assistant cannot show more than the person 
   repeat inside the wait gets the seconds left (`retryIn`), not a second email. If the email fails the
   code is released (`otp_release`). Sending and checking have separate rate limits, and sending is
   refused when the limiter is unavailable. Every limit is per email or per network (IP), never one
-  bucket for the whole app (`auth-otp/index.ts`, `shared/cors.ts`; not yet released, migration
+  bucket for the whole app (`auth-otp/index.ts`, `shared/cors.ts`; released in v1.26.0, migration
   `20261231031`): codes sent, 6 per email an hour and 60 per network per 10 min; requests, 300 per
   network per 10 min; code checks, 150 per network per 10 min and 60 per email an hour; and a
   3,000-a-day platform cost cap. The send limits only count emails that went out
@@ -293,8 +293,8 @@ signed-in person's own access, so an assistant cannot show more than the person 
   `email_outbox`, where promotions go last and are capped per day. Calls to outside services have a 15 s limit
   (`shared/timeouts.ts`).
 - A sign-up whose email was never confirmed with the code is removed after 7 days by the nightly
-  `unverified-signup-cleanup` job (`run_unverified_signup_cleanup`, migration `20261231031`, not yet
-  released), so the address can sign up again. It uses `fn_remove_unused_login`, so an account with a
+  `unverified-signup-cleanup` job (`run_unverified_signup_cleanup`, migration `20261231031`, released in
+  v1.26.0), so the address can sign up again. It uses `fn_remove_unused_login`, so an account with a
   branch, a company, a supplier or shop account, an admin role, a Google sign-in or a claimed
   invitation is never removed. Before this nothing removed them.
 - The app only says "You're offline" after a fresh check of the server fails (`networkService.ts`:

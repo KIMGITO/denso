@@ -282,9 +282,9 @@ export const BILLING: Readonly<Record<string, Template>> = {
   unpaid_company_deleted: {
     text: {
       subject: "{{company}} was deleted: it was never paid for",
-      preheader: "Not paid for within 30 days.",
+      preheader: "Not paid for within 7 days.",
       heading: "{{company}} has been deleted",
-      intro: "Hello {{first_name}},\n\n**{{company}}** was not paid for within 30 days of being created, so it was deleted on {{deleted_on}}. Nothing was charged.\n\n{{login_note}}",
+      intro: "Hello {{first_name}},\n\n**{{company}}** was not paid for within 7 days of being created, so it was deleted on {{deleted_on}}. Nothing was charged.\n\n{{login_note}}",
     },
     vars: (c) => ({
       company: str(c.p.company) || "Your business",

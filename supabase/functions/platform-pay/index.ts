@@ -9,7 +9,10 @@
 //           change add-ons or try another way at once.
 //   status  {reference}   asks Paystack whether it was paid and settles it (the webhook and
 //           payment-sweep do the same; whichever comes first wins, repeats are ignored).
-// The checkout screen follows platform_checkouts through Realtime; nothing here is polled.
+//           Returns Paystack's reason when it failed ("Request cancelled by user").
+// Paystack only calls the webhook when money arrives, never for a cancelled prompt, so the
+// checkout screen asks "status" every few seconds while it waits (usePlatformCheckout) and also
+// follows platform_checkouts through Realtime.
 // An M-Pesa prompt can take Paystack a while (it waits on Safaricom): that call gets 60 s, and a
 // call that times out leaves the payment waiting instead of failing it, because the prompt may
 // still reach the phone.
@@ -153,17 +156,17 @@ Deno.serve(async (req) => {
             message: "Paystack is slow to answer. If no prompt reaches your phone within a minute, tap \"No prompt?\" and try again.",
           });
         }
-        await admin.rpc("platform_attempt_failed", { p_reference: reference });
+        await admin.rpc("platform_attempt_failed", { p_reference: reference, p_reason: "Paystack did not answer in time" });
         return errorResponse("Paystack didn't answer in time. Please try again.", BAD_GATEWAY, "PAYSTACK_TIMEOUT");
       }
       // Paystack answered, but the charge itself failed at once (wrong number, M-Pesa not
       // switched on for the account): its own words say why.
       const refusedNow = init.ok && init.data?.status === "failed";
       if (!init.ok || refusedNow) {
-        await admin.rpc("platform_attempt_failed", { p_reference: reference });
         const why = refusedNow
           ? String(init.data?.message || init.data?.gateway_response || init.data?.display_text || "the payment was refused")
           : init.message;
+        await admin.rpc("platform_attempt_failed", { p_reference: reference, p_reason: why });
         console.error("[platform-pay] Paystack refused:", init.status, why);
         return errorResponse(`Paystack didn't start the payment: ${why}`, BAD_GATEWAY, "PAYSTACK_REFUSED");
       }
@@ -180,20 +183,20 @@ Deno.serve(async (req) => {
     if (body.action === "status") {
       const attempt = await ownAttempt(body.reference);
       if (!attempt) return errorResponse("Unknown payment.", NOT_FOUND);
-      const status = await settlePlatformReference(admin, secret, attempt.reference);
-      return jsonResponse({ success: true, status });
+      const { status, reason } = await settlePlatformReference(admin, secret, attempt.reference);
+      return jsonResponse({ success: true, status, reason });
     }
 
     if (body.action === "cancel") {
       const attempt = await ownAttempt(body.reference);
       if (!attempt) return errorResponse("Unknown payment.", NOT_FOUND);
       // Paystack has the last word: money that already arrived is settled, never thrown away.
-      const status = await settlePlatformReference(admin, secret, attempt.reference);
+      const { status, reason } = await settlePlatformReference(admin, secret, attempt.reference);
       if (status === "pending") {
-        await admin.rpc("platform_attempt_failed", { p_reference: attempt.reference });
-        return jsonResponse({ success: true, status: "failed" });
+        await admin.rpc("platform_attempt_failed", { p_reference: attempt.reference, p_reason: "Cancelled by you" });
+        return jsonResponse({ success: true, status: "failed", reason: "Cancelled by you" });
       }
-      return jsonResponse({ success: true, status });
+      return jsonResponse({ success: true, status, reason });
     }
 
     return errorResponse("Unknown action.", BAD_REQUEST);

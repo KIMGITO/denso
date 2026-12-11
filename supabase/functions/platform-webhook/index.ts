@@ -10,6 +10,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { BodyTooLarge, ipAllowed, MAX_CALLBACK_BYTES, readText, securityEvent, tooLarge } from "../shared/guard.ts";
 import { fromSubunits, keyEnvironment, paystack, signatureMatches, transactionOutcome } from "../card-payments/paystack.ts";
+import { paystackReason } from "../platform-pay/settle.ts";
 
 const OK_STATUS = 200;
 const BAD_REQUEST = 400;
@@ -75,7 +76,7 @@ Deno.serve(async (req) => {
     const outcome = transactionOutcome(verify.data.status);
     if (outcome === "pending") return ok();
     if (outcome === "failed") {
-      await admin.rpc("platform_attempt_failed", { p_reference: reference });
+      await admin.rpc("platform_attempt_failed", { p_reference: reference, p_reason: paystackReason(verify.data) });
       return ok();
     }
 

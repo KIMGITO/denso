@@ -1,11 +1,12 @@
 // src/components/checkout/usePlatformCheckout.ts
 // Paying a platform charge (new company, upgrade, renewal, maintenance) through platform-pay, and
-// following the payment. The screen moves when the database says so: the webhook (or the
-// payment-sweep every 2 minutes) settles the payment in platform_checkouts, and Realtime sends
-// that row here (20261231016). Nothing is polled on a timer. The row is also read once when the
-// watch starts, when the screen comes back to the front, and when "I have paid" is tapped (that
-// one asks Paystack too). When the server's window for the payment ends (15 min M-Pesa, 30 min
-// card) Paystack is asked one last time. Nothing here decides an amount.
+// following the payment. Paystack only calls our webhook when money ARRIVES; a cancelled prompt,
+// a wrong PIN or a closed card page sends nothing. So while waiting, Paystack is asked through
+// platform-pay every 5 s (M-Pesa) or 10 s (card page), and again when the screen comes back to
+// the front. platform-pay settles what Paystack says, and the change also arrives through
+// Realtime (20261231016). A cancel or failure stops the wait and goes back to the ways to pay with
+// Paystack's reason. When the server's window ends (15 min M-Pesa, 30 min card) Paystack is asked
+// one last time. Nothing here decides an amount.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getSupabase } from '../../services/supabaseClient';
@@ -57,7 +58,7 @@ export interface PayRun {
   url: string | null;
   /** When the server stops waiting for this payment (ISO). */
   expiresAt: string | null;
-  /** What went wrong (failed), or the server's message while waiting. */
+  /** What went wrong (failed), the server's message while waiting, or a note after a cancel (idle). */
   message: string | null;
   /** "I have paid" is asking Paystack. */
   checking: boolean;
@@ -70,10 +71,24 @@ const CARD_WINDOW_MINUTES = 30;
 const FALLBACK_WINDOW_MINUTES: Readonly<Record<'mpesa' | 'card', number>> = { mpesa: MPESA_WINDOW_MINUTES, card: CARD_WINDOW_MINUTES };
 /** After the window, give the webhook this long before the last Paystack check. */
 const LAST_CHECK_GRACE_MS = 20_000;
+/** How often Paystack is asked while waiting. An M-Pesa answer comes within seconds of the PIN or Cancel. */
+const ASK_EVERY_MS: Readonly<Record<'mpesa' | 'card', number>> = { mpesa: 5_000, card: 10_000 };
 
 const IDLE: PayRun = { phase: 'idle', reference: null, choice: null, amount: null, url: null, expiresAt: null, message: null, checking: false };
 
 const FAILED_TEXT = 'The payment was not completed. Nothing was taken. You can try again.';
+const CANCELLED_TEXT = 'Payment cancelled. Nothing was taken. Choose how to pay to try again.';
+// Paystack's words for a prompt the payer cancelled. Matches "Request cancelled by user" and "Transaction was canceled"; rejects "Insufficient funds".
+// https://regex101.com/?regex=cancell%3Fed&flags=i&testString=Request%20cancelled%20by%20user
+const CANCELLED_WORDS = /cancell?ed/i;
+
+/** What the payer is told when the payment ended unpaid, with Paystack's reason when it gave one. */
+export function failedText(reason: string | null | undefined): string {
+  const why = reason?.trim();
+  if (!why) return FAILED_TEXT;
+  if (CANCELLED_WORDS.test(why)) return `Cancelled (${why}). Nothing was taken. You can try again.`;
+  return `Not paid: ${why}. Nothing was taken. You can try again.`;
+}
 const OVERDUE_TEXT = 'The time for this payment is up and we have not seen the money. If you paid, tap "I have paid"; if not, try again.';
 
 /** The message the server sent with a failed edge function call. */
@@ -99,6 +114,7 @@ export function usePlatformCheckout(onPaid: () => void) {
   paidRef.current = onPaid;
   const stopListen = useRef<(() => void) | null>(null);
   const deadline = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const asker = useRef<ReturnType<typeof setInterval> | null>(null);
   const watching = useRef<string | null>(null);
 
   const unwatch = useCallback(() => {
@@ -106,11 +122,13 @@ export function usePlatformCheckout(onPaid: () => void) {
     stopListen.current = null;
     if (deadline.current) clearTimeout(deadline.current);
     deadline.current = null;
+    if (asker.current) clearInterval(asker.current);
+    asker.current = null;
     watching.current = null;
   }, []);
 
   /** Applies a status the server gave; true when the watch is over. */
-  const apply = useCallback((reference: string, status: string | undefined): boolean => {
+  const apply = useCallback((reference: string, status: string | undefined, reason?: string | null): boolean => {
     if (!live.current || watching.current !== reference) return true;
     if (status === 'paid') {
       unwatch();
@@ -120,7 +138,7 @@ export function usePlatformCheckout(onPaid: () => void) {
     }
     if (status === 'failed') {
       unwatch();
-      setRun((r) => ({ ...r, phase: 'failed', message: FAILED_TEXT, checking: false }));
+      setRun((r) => ({ ...r, phase: 'failed', message: failedText(reason), checking: false }));
       return true;
     }
     return false;
@@ -129,40 +147,56 @@ export function usePlatformCheckout(onPaid: () => void) {
   /** Reads the row once (no Paystack call). */
   const readOnce = useCallback(async (reference: string) => {
     const { data } = await getSupabase().rpc('my_platform_attempt', { p_reference: reference });
-    apply(reference, (data as { status?: string } | null)?.status);
+    const row = data as { status?: string; failure_reason?: string | null } | null;
+    apply(reference, row?.status, row?.failure_reason);
   }, [apply]);
 
   /** Asks Paystack (through platform-pay, which settles it). */
-  const askPaystack = useCallback(async (reference: string): Promise<string | undefined> => {
+  const askPaystack = useCallback(async (reference: string): Promise<{ status?: string; reason?: string | null }> => {
     const { data } = await getSupabase().functions.invoke('platform-pay', { body: { action: 'status', reference } });
-    return (data as { status?: string } | null)?.status;
+    return (data as { status?: string; reason?: string | null } | null) ?? {};
   }, []);
 
-  const watch = useCallback((reference: string, expiresAt: string) => {
+  /** Asks Paystack once and applies the answer; true when the watch is over. */
+  const askAndApply = useCallback(async (reference: string): Promise<boolean> => {
+    const { status, reason } = await askPaystack(reference).catch(() => ({ status: undefined, reason: null }));
+    return apply(reference, status, reason);
+  }, [apply, askPaystack]);
+
+  const watch = useCallback((reference: string, expiresAt: string, channel: 'mpesa' | 'card') => {
     unwatch();
     watching.current = reference;
     stopListen.current = listenTable('platform_checkouts', `reference=eq.${reference}`, (change) => {
-      const row = change.new as { status?: string } | null;
-      apply(reference, row?.status);
+      const row = change.new as { status?: string; failure_reason?: string | null } | null;
+      apply(reference, row?.status, row?.failure_reason);
     });
     // The row may have changed before the listener was in place.
     void readOnce(reference);
+    // Ask Paystack every few seconds: it never calls us for a cancel. One question at a time.
+    let asking = false;
+    asker.current = setInterval(() => {
+      if (asking || watching.current !== reference) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      asking = true;
+      void askAndApply(reference).finally(() => { asking = false; });
+    }, ASK_EVERY_MS[channel]);
     const msLeft = new Date(expiresAt).getTime() - Date.now() + LAST_CHECK_GRACE_MS;
     deadline.current = setTimeout(async () => {
       if (watching.current !== reference) return;
-      const status = await askPaystack(reference);
-      if (apply(reference, status)) return;
+      if (asker.current) clearInterval(asker.current);
+      asker.current = null;
+      if (await askAndApply(reference)) return;
       if (live.current && watching.current === reference) {
         setRun((r) => ({ ...r, phase: 'overdue', message: OVERDUE_TEXT }));
       }
     }, Math.max(msLeft, 0));
-  }, [apply, askPaystack, readOnce, unwatch]);
+  }, [apply, askAndApply, readOnce, unwatch]);
 
   useEffect(() => {
     live.current = true;
-    // Back to the front (phone unlocked after the PIN, tab switched back): read the row once.
+    // Back to the front (phone unlocked after the PIN, tab switched back from Paystack's page): ask Paystack.
     const onFront = () => {
-      if (document.visibilityState === 'visible' && watching.current) void readOnce(watching.current);
+      if (document.visibilityState === 'visible' && watching.current) void askAndApply(watching.current);
     };
     document.addEventListener('visibilitychange', onFront);
     window.addEventListener('focus', onFront);
@@ -172,13 +206,13 @@ export function usePlatformCheckout(onPaid: () => void) {
       window.removeEventListener('focus', onFront);
       unwatch();
     };
-  }, [readOnce, unwatch]);
+  }, [askAndApply, unwatch]);
 
   /** Carry on following a payment started earlier (the screen was closed or reloaded). */
   const resume = useCallback((pending: NonNullable<ChargeView['pending']>) => {
     const expiresAt = windowEnd(pending.created_at, pending.channel, pending.expires_at);
     setRun({ ...IDLE, phase: 'waiting', reference: pending.reference, choice: pending.channel, amount: pending.amount, url: pending.url, expiresAt });
-    watch(pending.reference, expiresAt);
+    watch(pending.reference, expiresAt, pending.channel);
   }, [watch]);
 
   const start = useCallback(async (chargeId: string, choice: PayChoice, phone: string) => {
@@ -196,7 +230,7 @@ export function usePlatformCheckout(onPaid: () => void) {
     const expiresAt = windowEnd(new Date().toISOString(), channel, result.expiresAt);
     setRun({ ...IDLE, phase: 'waiting', reference: result.reference, choice, amount: result.amount, url: result.authorizationUrl, expiresAt, message: result.message });
     if (result.authorizationUrl) window.open(result.authorizationUrl, '_blank', 'noopener');
-    watch(result.reference, expiresAt);
+    watch(result.reference, expiresAt, channel);
   }, [watch]);
 
   /** "I have paid": ask Paystack now. Works while waiting and after the window ended. */
@@ -205,13 +239,12 @@ export function usePlatformCheckout(onPaid: () => void) {
     if (!reference) return;
     setRun((r) => ({ ...r, checking: true }));
     if (!watching.current) watching.current = reference;
-    const status = await askPaystack(reference);
-    if (apply(reference, status)) return;
+    if (await askAndApply(reference)) return;
     if (!live.current) return;
     setRun((r) => ({ ...r, checking: false, message: r.phase === 'overdue' ? OVERDUE_TEXT : 'Not in yet. It shows here the moment it arrives.' }));
-  }, [run.reference, apply, askPaystack]);
+  }, [run.reference, askAndApply]);
 
-  /** Stop waiting. Paystack is asked first: money that already arrived still counts. */
+  /** Stop waiting and go back to the ways to pay. Paystack is asked first: money that already arrived still counts. */
   const cancel = useCallback(async (): Promise<boolean> => {
     const reference = run.reference;
     unwatch();
@@ -226,7 +259,7 @@ export function usePlatformCheckout(onPaid: () => void) {
       paidRef.current();
       return false;
     }
-    setRun(IDLE);
+    setRun({ ...IDLE, message: CANCELLED_TEXT });
     return true;
   }, [run.reference, unwatch]);
 

@@ -855,7 +855,7 @@ const ACTION_TEXT: Record<string, string> = {
   company_purged: 'Company deleted for good',
   company_purge_failed: 'Deleting the company failed',
   company_paid: 'First payment in, company opened',
-  unpaid_company_deleted: 'Never paid for in 30 days, deleted',
+  unpaid_company_deleted: 'Never paid for in 7 days, deleted',
   unpaid_cleanup_failed: 'Deleting the unpaid company failed',
   danger_scheduled: 'Suspend or delete started (3 min)',
   danger_cancelled: 'Suspend or delete cancelled',
