@@ -12,9 +12,9 @@ Found: a cancelled Paystack M-Pesa prompt (or a closed card page) kept "Check yo
 
 Order matters: the migrations before the functions (the functions send `p_reason`, which the old `platform_attempt_failed` does not take). The CI pipeline applies migrations before it deploys functions.
 
-1. Ship to test (only these files). The Denso Test build should go green.
+1. [x] 2026-12-11 Shipped to test as test-v1.26.1-233 (run 48850863233 green, test DB + functions deployed).
 2. On Denso Test, start a plan payment by M-Pesa and press Cancel on the phone. The checkout should go back to the ways to pay within about 5 s, saying it was cancelled. Then try again and press the red **Cancel** on screen: it goes back the same way.
-3. Promote: `npm run promote`, then `bash scripts/check-live-grants.sh`. It should say no problems.
+3. [x] 2026-12-11 Promoted as v1.26.1 (run 48853064657 green; 20261231032 + 033 applied on live, functions deployed); `check-live-grants.sh`: no problems.
 4. On live, run `SELECT failed_at, failure_reason FROM platform_checkouts WHERE status = 'failed' ORDER BY created_at DESC LIMIT 5;` after a cancelled payment. `failed_at` should be within seconds of the cancel.
 5. Note: the first night after `20261231033` is live, unpaid companies already older than 7 days are deleted (they get the deleted email, not a last-day one).
 6. Not covered: a shop M-Pesa prompt on the test project from 2026-12-09 14:25 is still Pending. Check that the `payment-sweep` cron job runs on test (`SELECT * FROM cron.job_run_details WHERE command LIKE '%payment_sweep%' ORDER BY start_time DESC LIMIT 5;`) and that Vault holds `project_url` and `service_role_key`.
