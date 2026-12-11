@@ -10,12 +10,12 @@ All the owner's account settings (Supabase passwords and MFA, backups, GitHub sa
 
 Investigation and design: [RATE_LIMITS.md](RATE_LIMITS.md). Limits are now per email or per network, never one bucket for the whole app; each refusal says which limit and how long. The offline check re-checks before blocking. Sign-ups never confirmed are removed after 7 days. Migration `20261231031_fair_rate_limits.sql`. Tests: `fair_limits_test.sh` 15 and `otp_atomic_test.sh` 19 on the local test DB, `deno test shared/cors_test.ts` 6, `npm test` 210, `tsc` clean. Uncommitted, not on test or live, not tried on a device.
 
-1. [ ] **You:** check Supabase's own Auth limits on live (read only): `SUPABASE_ACCESS_TOKEN=$NEW_SUPABASE_ACCESS_TOKEN bash scripts/check-auth-limits.sh`. If it prints "PROBLEM: 'Confirm email' is ON", that is the cause of whole-app "too many" on sign-up.
-2. [ ] **You:** fix them: the same command with `--apply`. It should end showing `mailer_autoconfirm: True` and `rate_limit_otp: 150`. Then repeat both with `PROJECT_REF=alydvbkyxylthxmwsibe` and the test token.
-3. [ ] Apply to the test project: `C=supabase_db_isms-seedtest bash supabase/tests/otp/fair_limits_test.sh` (should end "15 passed, 0 failed"), then ship to test as usual (CI pushes the migration and functions `auth-otp`, `shop-auth`, `email-unsubscribe`).
-4. [ ] On test, ask for a sign-up code 7 times for one email (wait 45 s between). The 7th should say "You've asked for 6 codes ... ask for another in N minutes", with no email sent.
-5. [ ] On test, in the SQL editor: `select created_at, detail from security_events where kind='rate_limited' order by created_at desc limit 20;`. Keys should end in a real address (or `::/64`), never `unknown`.
-6. [ ] On test, in the SQL editor: `select jobname, schedule from cron.job where jobname = 'unverified-signup-cleanup';` should show `40 2 * * *`.
+1. [x] 2026-12-11 Checked live: "Confirm email" was ON and Supabase's own mailer allowed 2 emails an hour for the whole project (`rate_limit_email_sent: 2`), per-IP sign-in/sign-up 30. **Confirmed cause of whole-app "too many" on sign-up.** Test had the same settings.
+2. [x] 2026-12-11 `--apply` on live and test: `mailer_autoconfirm: True`, `rate_limit_otp: 150`, `rate_limit_verify: 150`. Already in effect on live.
+3. [x] 2026-12-11 `fair_limits_test.sh` 15 passed; shipped to test as 064e5b5 (run 48736941336, attempt 5: database, functions, release test-v1.26.0-230, test web app and website all succeeded). On the way: `RELEASE_TOKEN` had expired (owner renewed it 2026-12-11), one GitHub runner port clash, one Cloudflare version-switch hiccup (job re-run).
+4. [x] 2026-12-11 On test, `delivered@resend.dev`: codes sent until 6 in the hour, then HTTP 429 "You've asked for 6 codes for this email in the last hour ... ask for another in 27 minutes", counting down on each try, no email sent.
+5. [x] 2026-12-11 On test, `rate_limits` keys are per real network (`otp:send:ip:196.98.220.11`), none `unknown`. `security_events` had no rows: refusals from the send limits (peek) are not written there, only counted limits are.
+6. [x] 2026-12-11 On test, `cron.job` shows `unverified-signup-cleanup` at `40 2 * * *`.
 7. [ ] **You:** on a phone with slow mobile data, open sign-in and sign up a new email. No "You're offline" should appear while data works.
 8. [ ] Promote to live (`npm run promote`), then `bash scripts/check-live-grants.sh` (with `SUPABASE_ACCESS_TOKEN` = `NEW_SUPABASE_ACCESS_TOKEN`) says no problems.
 
