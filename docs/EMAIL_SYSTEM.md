@@ -167,7 +167,7 @@ Key:
 | 33 | Trial ending | Built: `trial_ending` (3 days before) |
 | 34 | Renewal reminder | Built: `subscription_renewal_reminder` (7 and 1 days before) |
 | 35 | Subscription renewed | Covered by `subscription_payment_received` |
-| 36 | Subscription payment successful | Built: `subscription_payment_received` (PDF receipt) |
+| 36 | Subscription payment successful | Built: `subscription_payment_received` (PDF receipt: what was paid for, dates covered, fee, total; `20261231040`) |
 | 37 | Subscription payment failed | Not supported: payments are recorded once confirmed; no failed event exists |
 | 38 | Past due | Covered by `subscription_expired` |
 | 39 | Suspended | Built: `subscription_suspended` (with the reason the platform admin gave, 20261227001) |

@@ -1,6 +1,6 @@
 # Denso System Administration Guide (AG)
 
-Release v1.26.0 · Updated 2026-12-12 from the source code · For: business owners and administrators, and the platform operator
+Release v1.26.0 · Updated 2026-12-13 from the source code · For: business owners and administrators, and the platform operator
 
 > **Important:** Some settings need the owner's own logins (database, hosting, payment providers).
 > Those steps are in [docs/operations/owner-setup.md](../../docs/operations/owner-setup.md) and are
@@ -103,16 +103,16 @@ company (see Part VIII).
 ## Part II: Company, branches and plan
 
 <!-- fig -->
-![Business Management](../images/screens/business-management.jpg)
+![Business](../images/screens/business-management.jpg)
 
-*Figure 2: Business Management (demo shop).*
+*Figure 2: Business (demo shop, before the tabs).*
 
 ### 7. Company and branches
 
 A company has one or more branches. A branch is a place where stock is kept and sales are made.
 
 - The first branch is created with the company.
-- Further branches are added from **Business Management** → Branches, up to the plan's limit.
+- Further branches are added from **Business** → Settings, up to the plan's limit.
 - A branch's shown name is made of the company name and the branch's place. A branch can have its own
   name only with the *Own branch name* add-on.
 - Stock, sales, shifts and money are kept per branch. Totals across branches are shown where a screen says so.
@@ -165,6 +165,14 @@ A locked module's screens are hidden and its actions are refused by the database
   be booked by the owner; it still comes to Approvals as a plan-change request. **Companies** has a
   filter (All, Auto-renew, Due today, Card failed, Cancelled) and shows each company's next charge
   or failed tries (`platform_renewals_overview`).
+- Clear billing (migration `20261231040`, not yet released):
+  - Owners can renew from 30 days before the due date (7 when a month or less was paid last);
+    `fn_renewal_opens_on`, enforced in `owner_start_renewal`. A payment recorded in the Console is not limited.
+  - Every payment keeps what it was for (`platform_payments.lines`, `addons`) and the days it covers;
+    they can't be changed afterwards. **Companies → Payments** shows the same lines as the owner sees.
+  - An approved module request becomes a billed add-on from the next bill. Modules approved before this
+    stay in `custom_limits` and are not billed; the owner sees them as "Added by us, free".
+  - Approving, voiding and linking payments work as before.
 - The renewal reminder and "plan ended" emails now count from the paid-up date payments move
   (`current_period_end`); before `20261231037` they read a date frozen at the first payment, so
   companies that paid in the app never got them.
@@ -526,7 +534,7 @@ its own AI assistant on or off, per use. The AI reads each company's figures wit
 |---|---|---|
 | A payment method is missing at the till | Switched off, or the company's keys are not set | Settings → Payment methods; Settings → M-Pesa (Daraja) or Airtel Money |
 | An M-Pesa payment did not appear | Callback not received, or no matching sale | Unclaimed Payments; then the callback inbox |
-| A person cannot see a screen | Role lacks the permission, or the plan lacks the module | Roles; Business Management → plan |
+| A person cannot see a screen | Role lacks the permission, or the plan lacks the module | Roles; Business → Plan |
 | A person cannot change a record | The database refused it, usually a permission or a locked period | Check the role; check whether the books are locked |
 | Two screens show different money | Report it. Do not correct by hand | Problem report from the support message |
 | Invitation email not received | Spam, or the address was mistyped | Revoke and invite again with the right address |

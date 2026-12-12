@@ -1,6 +1,6 @@
 # Features
 
-Release v1.26.0 · Updated 2026-12-12 · Screen names are the ones in the app (from `src/utils/screens.ts`).
+Release v1.26.0 · Updated 2026-12-13 · Screen names are the ones in the app (from `src/utils/screens.ts`).
 
 ## Selling
 
@@ -74,7 +74,7 @@ holds money in a wallet.
 | Roles | What each role can see and do |
 | Email | Inbox, templates, automatic emails and delivery logs |
 | Audit Log | Who changed what; undo a change to a product, customer, supplier or category, or bring back a removed one (not in a release yet) |
-| Business Management | Branches, details and logo |
+| Business | Plan, add-ons, payments, branches and support |
 | Settings | Payment methods and connections (M-Pesa Daraja, Airtel Money, Paystack, KRA eTIMS, AI, Canva), receipts and invoices, selling online, and exports: a period as a spreadsheet, or everything as one ZIP of every record and file. The four-group layout and the ZIP are not in a release yet; people see only the sections their role can change |
 
 ## Assistant

@@ -1,6 +1,6 @@
 # Denso System User Guide (UG)
 
-Release v1.26.0 · Updated 2026-12-12 from the source code · For: owners, managers, cashiers, riders and suppliers
+Release v1.26.0 · Updated 2026-12-13 from the source code · For: owners, managers, cashiers, riders and suppliers
 
 > **Note:** You see only the screens your role allows. If a screen in this guide is missing from
 > your menu, your role does not include it, or your company's plan does not include it. Ask the
@@ -32,7 +32,7 @@ The menu has nine groups. Everyday work comes first.
 | Money | Unclaimed Payments, Payments & Expenses, Petty Cash, Finance & Accounting |
 | Reports | Home, Stock Report |
 | Team | Shift, Workers |
-| Admin | Roles, Email, Audit Log, Business Management, Settings |
+| Admin | Roles, Email, Audit Log, Business, Settings |
 | You & the app | Assistant, Notifications, My Profile, About this app |
 
 On a phone, the most-used screens sit on the bottom bar and the rest are under **More**, grouped under tabs.
@@ -649,33 +649,48 @@ On a customer's page, **More actions → Export their data** (needs `customers.e
 and a sheet for each kind of record that names them (sales and their items, payments, debts, invoices, points,
 messages). Use it when a customer asks what you hold about them. The export is logged.
 
-### 9.4 Business Management
+### 9.4 Business
 
 <!-- fig -->
-![Business Management](../images/screens/business-management.jpg)
+![Business](../images/screens/business-management.jpg)
 
-*Figure 32: Business Management (demo shop).*
+*Figure 32: Business (demo shop, before the tabs).*
 
-Company details, branches (their place and name), the logo, and the company's tax number.
+The screen is in tabs (`src/features/business/BusinessScreen.tsx`; migration `20261231040`, not yet
+released; the picture shows the older single page). The tab row scrolls sideways on a phone.
+**Plan**, **Add-ons** and **Payments** show for the company owner only.
 
-**Your plan and its renewal** (`PlanUsageCard.tsx`, `SubscriptionSection.tsx`; migration `20261231037`,
-not yet released). The company owner sees, on the plan card:
+| Tab | What it shows |
+|---|---|
+| **Overview** | Company, plan and status; paid to, next bill, auto-renew and add-ons; bars for branches, team and storage used |
+| **Plan** | The plan and its dates, the next bill line by line, **Renew**, **Change plan**, **Renew automatically**, **Cancel subscription**, what the plan includes |
+| **Add-ons** | The add-ons the company has, the price and last day of each, **Stop** or **Keep**; then **Not in your plan**, where several can be ticked and paid together |
+| **Payments** | Anything to pay, then every payment made. Each opens to its breakdown, the first and last day it covers, and **Download receipt** (PDF) |
+| **Settings** | Branches, the branch's name and details, contacts, VAT, logo, cover and colours |
+| **Support** | Messages with platform support, and letting support into this branch |
 
-- **The next bill**: the date and the total for the plan and its add-ons, with the card fee included.
-- **Renew automatically**: on, the saved card is charged on the paid-up date, after an email 7 and 1
-  days before (yearly) or 3 and 1 days before (monthly). To save a card, pay once by card and leave
-  **Renew automatically with this card** ticked. Some cards can't be saved; the card then says so.
-  If the charge fails, it is tried again 1, 3 and 5 days after the date (4 tries in all), and each
-  failure is emailed with **Pay now**.
-- **Remove card** turns auto-renew off. **Pay now** pays by M-Pesa or card at any time; time paid
-  by hand or in advance is added after the current paid-up date, and the card is not charged for
-  that period.
-- **A smaller plan or fewer add-ons** chosen in **Change plan** is booked for the paid-up date
-  (nothing to pay, nothing refunded) and shows with **Undo**. It is refused while the company has
-  more branches or team members than the smaller plan allows. A bigger plan or a new add-on is paid
-  now and switches on at once.
-- **Cancel subscription**: nothing more is charged or refunded. The company works as now until the
-  paid-up date, then follows the usual grace and read-only days. Turning auto-renew back on undoes it.
+**What is paid, and when**
+
+| You | You pay | It runs |
+|---|---|---|
+| Renew | The plan and every ticked add-on, in full | From the due date, for the time you chose |
+| Untick an add-on when renewing, or press **Stop** | Nothing for it | Until the due date |
+| Buy an add-on | Its price for the days left | Today to the last paid day; then it renews with the plan |
+| Move to a bigger plan | The new price for the days left, less what is not used of the old one | From today; the due date stays |
+| Change monthly to yearly | A full year, less what is not used | A year from today |
+| Move to a smaller plan | Nothing now, nothing refunded | From the due date; **Undo** until then |
+
+- **Renew** opens 30 days before the due date, or 7 days before when a month or less was paid last.
+  Until then the Plan tab shows the date it opens. After the due date it is always open.
+- The set-up fee is charged once per company, never on an upgrade.
+- A renewal paid early with fewer add-ons can't be changed again until it starts.
+- **Renew automatically**: the saved card is charged on the due date, after an email 7 and 1 days
+  before (yearly) or 3 and 1 days before (monthly). To save a card, pay by card and leave **Renew
+  automatically with this card** ticked. A failed charge is tried again 1, 3 and 5 days after the date.
+- A smaller plan is refused while the company has more branches or team members than it allows.
+- **Cancel subscription**: nothing more is charged or refunded; the company works in full to the last
+  paid day. Paying again undoes it.
+- Payments made before this version may say "Add-ons not recorded".
 
 ### 9.5 Settings
 

@@ -1,6 +1,6 @@
 # User guide: screen by screen
 
-Release v1.26.0 · Updated 2026-12-12 from the screen code · For staff
+Release v1.26.0 · Updated 2026-12-13 from the screen code · For staff
 
 > **Scope of this version.** This guide covers the screens listed below, which were checked against
 > their source files. Screens not yet covered are listed in [Screens not yet covered](#screens-not-yet-covered).
@@ -41,15 +41,22 @@ for another business. You are emailed on day 2, on day 5 and on the last day (da
 time before then keeps it. A business that started on a free trial is not deleted this way. Your paid time starts on the day you pay. If a later
 renewal is paid late, the days you kept working in the 7-day grace period count towards the new month.
 
-**Renewing, changing and cancelling your plan** (`SubscriptionSection.tsx`; not yet in a release).
-The company owner sees the next bill on the plan card, with the add-ons and the card fee included.
-Pay once by card and leave **Renew automatically with this card** ticked to have each next bill
-charged to that card on your paid-up date; you are emailed before it happens. If the card is
-declined it is tried again over the next few days and you are emailed each time with **Pay now**.
-You can pay by M-Pesa or card yourself at any time, including in advance. A smaller plan or fewer
-add-ons starts on your paid-up date (nothing is refunded) and can be undone until then; a bigger plan
-starts at once. **Cancel subscription** stops all charges; you keep using the company until your
-paid-up date.
+**The Business screen** (`src/features/business/BusinessScreen.tsx`; not yet in a release) is in tabs:
+**Overview** (plan, dates, branches, team and storage used), **Plan**, **Add-ons**, **Payments**,
+**Settings** (branches and business details) and **Support**. Plan, Add-ons and Payments show for the
+company owner only.
+
+- **Renewing** pays for the plan and each ticked add-on. It opens 30 days before your due date, or 7
+  days before when you last paid for a month or less. An unticked add-on stops on the due date.
+- **Add-ons** can be ticked together and paid at once. You pay for the days left to your due date; after
+  that they renew with the plan.
+- **A bigger plan** starts at once and keeps your due date. You pay the new price for the days left, less
+  what you have not used of the old plan. A smaller plan starts on the due date; nothing is refunded.
+- **Payments** lists every payment with what it was for and the first and last day it covers, and gives
+  you the receipt as a PDF. The same receipt is emailed.
+- **Renew automatically** charges your saved card on the due date, after an email. A declined card is
+  tried again over the next few days. **Cancel subscription** stops all charges; you keep using the
+  company to the last day paid for.
 
 **Join a business** (`JoinTeamScreen.tsx`). Enter the 8-character code from your invitation email or the
 shop's QR picture. You must sign in with the email the invitation was sent to. A "Create account and join"
@@ -290,5 +297,5 @@ Not in a release yet. Checked against `src/features/NotificationsView.tsx` and
 
 These screens exist in the app and are listed in the [Screen reference](reference/screens.md), but their steps have not
 yet been read and written here: Home, Shift, Workers, Roles, Deliveries, Buying, Stock Transfers, Production and BOM,
-Payments and Expenses, Finance and Accounting, Stock Report, Marketing, Email, Audit Log, Business Management,
+Payments and Expenses, Finance and Accounting, Stock Report, Marketing, Email, Audit Log, Business,
 Settings, Assistant, Notifications, My Profile, About this app, and the platform console.

@@ -6,6 +6,20 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Business screen in tabs and clear billing (2026-12-13)
+
+Built on branch `business-tabs` (folder `/home/dennis/Projects/ISMS-business`), not on test, not live. Migration `20261231040_clear_billing.sql`, edge functions `platform-pay` (new action `receipt`), `email-drain`, `email-admin` (email templates), app. Design `docs/superpowers/specs/2026-12-13-business-screen-billing-design.md`.
+
+1. When the text-shortening work in the main folder is committed, merge: `git merge business-tabs`. Four deleted files (`PlanUsageCard`, `SubscriptionSection`, `PayPlatformSheet`, `ModulesSupportCard`) stay deleted. Then `npx tsc --noEmit` and `npm test` pass.
+2. Ship to test: `npm run ship`, then `bash scripts/check-live-grants.sh` for test. CI green, no grants missing.
+3. **You:** on Denso Test, as a company owner, open Business. Overview, Plan, Add-ons, Payments, Settings and Support show, and the figures match the plan.
+4. **You:** Add-ons > Not in your plan: tick two, Pay (Paystack test number). Both switch on, and the due date does not move.
+5. **You:** Payments: open that payment, check From and To, and press Download receipt. Do it on the phone and on the computer. The PDF matches the emailed one.
+6. **You:** Plan: Renew is closed and shows the day it opens. In the test SQL editor run `update tenant_subscriptions set current_period_end = now() + interval '5 days' where tenant_id = '<that company>';`, reopen Business, press Renew, untick one add-on and pay. Payments shows the new dates, and Add-ons says when the unticked one stops.
+7. **You:** decide what to do with modules approved earlier through "Request modules". They are free for ever today. List: `select t.name, s.custom_limits->'modules' from tenant_subscriptions s join tenants t on t.id = s.tenant_id where s.custom_limits ? 'modules';`.
+8. Promote with the rest of 1.27.0: `npm run promote`, then `bash scripts/check-live-grants.sh` for live.
+9. Take a new picture of the Business screen for the guides (`documentation/tools/capture_screens.mjs`), then rebuild the PDFs.
+
 ## 1.27.0 held back from live; live has no working backup (2026-12-12)
 
 `npm run promote` of `946d430` stopped at the live database step (run 48997052991): `scripts/ship-db-guard.mjs` blocks `20261231038_paystack_mpesa.sql` for `DELETE FROM pg_temp.payout_rows;`, which only empties a temporary list. Nothing was applied, deployed or published; live is on 1.26.1. GitHub's `main` branch did move to `946d430`. Owner's choice: stay on 1.26.1 and try it on Denso Test first. The guard is skipped on test, so check with `SUPABASE_TARGET=live node scripts/ship-db-guard.mjs <files>` before promoting.
