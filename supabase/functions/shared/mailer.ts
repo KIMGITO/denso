@@ -7,6 +7,7 @@
 // sends from that domain instead (orders@kitchen.co.ke); such mail is never retried over SMTP,
 // which would send it from the platform's account under the business's name.
 import nodemailer from "npm:nodemailer@6.9.13";
+import { sendViaSes, sesConfigured } from "./sesMail.ts";
 
 const DEFAULT_SMTP_PORT = 587;
 /** SMTP over TLS from the first byte; other ports upgrade with STARTTLS. */
@@ -100,6 +101,8 @@ export interface MailMessage {
   headers?: Record<string, string>;
   /** Resend drops a second send with the same key (24 h), so a retry can't send twice. */
   idempotencyKey?: string;
+  /** SES only: the business's own configuration set (reports + pause for that business alone). */
+  configurationSet?: string;
 }
 
 export interface MailResult {
@@ -155,6 +158,18 @@ function toBase64(bytes: Uint8Array): string {
 }
 
 export async function sendMail(msg: MailMessage): Promise<MailResult> {
+  // EMAIL_PROVIDER=ses sends through Amazon SES only (no Resend); anything else keeps Resend.
+  if ((Deno.env.get("EMAIL_PROVIDER") || "").toLowerCase() === "ses") {
+    if (!sesConfigured()) return { ok: false, notConfigured: true, error: "No email provider is set up." };
+    const r = await sendViaSes({
+      from: fromHeader(msg.fromName, msg.kind, msg.mailbox, msg.domain),
+      to: msg.to, subject: msg.subject, html: msg.html, text: msg.text,
+      attachments: msg.attachments, replyTo: msg.replyTo, headers: msg.headers,
+      configurationSet: msg.configurationSet,
+    });
+    if (!r.ok) console.warn("[mailer] SES refused:", r.error);
+    return r;
+  }
   const resendKey = Deno.env.get("RESEND_API_KEY") || "";
   const smtpHost = Deno.env.get("SMTP_HOST") || "";
   const smtpUser = Deno.env.get("SMTP_USER") || "";
