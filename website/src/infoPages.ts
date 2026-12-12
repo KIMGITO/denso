@@ -7,7 +7,11 @@ import type { Storefront } from './api';
 
 /** How customers pay on their phone, from what the shop has switched on. (Type-only import above:
  * the ISMS app imports this file and must not load the website's API client.) */
-const phonePay = (site: Storefront) => ((site.business.paymentMethods ?? []).includes('Airtel Money') ? 'M-Pesa or Airtel Money' : 'M-Pesa');
+export const phonePay = (site: Storefront) => {
+  const on = site.business.paymentMethods;
+  if (!on) return 'M-Pesa';
+  return ['M-Pesa', 'Airtel Money'].filter((m) => on.includes(m)).join(' or ');
+};
 import { pointsOn } from './points';
 import { formatPrice } from './numbers';
 
@@ -30,7 +34,7 @@ export const INFO_PAGES: InfoPageDef[] = [
   { id: 'about', path: '/about', label: 'About us', title: 'About Us', eyebrow: 'Our story', group: 'company', summary: 'Who we are, how we work and what we promise every customer.' },
   { id: 'help', path: '/help', label: 'Help & FAQs', title: 'Help & FAQs', eyebrow: 'Customer care', group: 'help', summary: 'Answers to common questions about ordering, paying, delivery and your account.' },
   { id: 'delivery', path: '/delivery', label: 'Delivery & pickup', title: 'Delivery & Pickup', eyebrow: 'Customer care', group: 'help', summary: 'Where we deliver, what it costs, and how to collect your order.' },
-  { id: 'payments', path: '/payments', label: 'Payments', title: 'Paying With M-Pesa', eyebrow: 'Customer care', group: 'help', summary: 'How M-Pesa payment works on our website, step by step.' },
+  { id: 'payments', path: '/payments', label: 'Payments', title: 'How to Pay', eyebrow: 'Customer care', group: 'help', summary: 'How payment works on our website, step by step.' },
   { id: 'returns', path: '/returns', label: 'Returns & refunds', title: 'Returns & Refunds', eyebrow: 'Policies', group: 'legal', legal: true, summary: 'What to do if something is wrong with your order, and how refunds work.' },
   { id: 'terms', path: '/terms', label: 'Terms & conditions', title: 'Terms & Conditions', eyebrow: 'Policies', group: 'legal', legal: true, summary: 'The terms that apply when you use our website and place an order.' },
   { id: 'privacy', path: '/privacy', label: 'Privacy policy', title: 'Privacy Policy', eyebrow: 'Policies', group: 'legal', legal: true, summary: 'What personal information we collect, why, and the choices you have.' },
@@ -114,11 +118,11 @@ function defaultText(id: InfoPageId, site: Storefront): string {
         '## What we promise',
         '- The shop shows our live stock, so you can only order what we have.',
         '- The price you see is the price you pay. Any delivery fee is shown before you pay.',
-        `- You order online, pay with ${phonePay(site)}, and ${site.settings.deliveryEnabled ? 'choose delivery or pickup' : 'pick up from us'}.`,
+        `- You order online, pay ${phonePay(site) ? `with ${phonePay(site)}` : 'online'}, and ${site.settings.deliveryEnabled ? 'choose delivery or pickup' : 'pick up from us'}.`,
         '- Our staff read every message and every piece of feedback.',
         '## How ordering works',
         '1. Choose your products in the [shop](/shop).',
-        `2. Pay with ${phonePay(site)} when the prompt reaches your phone.`,
+        phonePay(site) ? `2. Pay with ${phonePay(site)} when the prompt reaches your phone.` : '2. Pay on the payment screen.',
         `3. ${site.settings.deliveryEnabled ? 'We deliver to you, or you pick up from us.' : 'Pick up your order from us.'}`,
         'Want the same order every week? Set up [regular orders](/account/schedules) and we will prepare it on your chosen days.',
         '## Visit us',
@@ -133,9 +137,15 @@ function defaultText(id: InfoPageId, site: Storefront): string {
         '## Do I need an account?',
         'Yes. Your account keeps your orders, regular orders, messages and reward points in one place. [Create one or sign in](/account) with your email or Google.',
         '## How do I pay?',
-        `With ${phonePay(site)}, or by card where offered. After you place your order, we send a payment prompt to your phone. Enter your PIN and the order is confirmed. [Read more about payments](/payments).`,
-        '## What if the M-Pesa prompt does not arrive?',
-        'Check that your phone is on and unlocked, then open the order in [My orders](/account/orders) and select **Pay with M-Pesa** again. The number to pay from can be different from your account phone.',
+        phonePay(site)
+          ? `With ${phonePay(site)}, or by card where offered. After you place your order, we send a payment prompt to your phone. Enter your PIN and the order is confirmed. [Read more about payments](/payments).`
+          : 'By card where offered, on the payment screen after you place your order. [Read more about payments](/payments).',
+        ...(phonePay(site)
+          ? [
+              '## What if the payment prompt does not arrive?',
+              'Check that your phone is on and unlocked, then open the order in [My orders](/account/orders) and pay again. If **Pay with a link** shows there, you can use that instead. The number to pay from can be different from your account phone.',
+            ]
+          : []),
         '## How much is delivery?',
         ...deliveryLines(site),
         '## Is there a minimum order?',
@@ -174,13 +184,19 @@ function defaultText(id: InfoPageId, site: Storefront): string {
 
     case 'payments':
       return lines(
-        `We take payment with **M-Pesa** through our till. You never share your PIN with us: Safaricom asks for it on your own phone.`,
-        '## Step by step',
-        '1. Place your order from your [cart](/cart).',
-        '2. Check the M-Pesa number on the payment screen and select **Pay with M-Pesa**.',
-        `3. A prompt from Safaricom appears on your phone showing **${name}** and the amount.`,
-        '4. Enter your M-Pesa PIN. The order page updates by itself once payment is confirmed.',
-        '5. You receive an M-Pesa message with the receipt number. The receipt number also appears on your order.',
+        phonePay(site).includes('M-Pesa')
+          ? 'We take payment with **M-Pesa**. You never share your PIN with us: you type it on your own phone.'
+          : 'You pay on the payment screen, after you place your order.',
+        ...(phonePay(site).includes('M-Pesa')
+          ? [
+              '## Step by step',
+              '1. Place your order from your [cart](/cart).',
+              '2. Check the M-Pesa number on the payment screen and select **Pay with M-Pesa**.',
+              '3. A payment prompt appears on your phone with the amount.',
+              '4. Enter your M-Pesa PIN. The order page updates by itself once payment is confirmed.',
+              '5. You receive an M-Pesa message, and the order shows that it is paid.',
+            ]
+          : []),
         ...(site.business.paymentMethods?.includes('Airtel Money')
           ? [
               '## Paying with Airtel Money',
@@ -190,14 +206,14 @@ function defaultText(id: InfoPageId, site: Storefront): string {
         '## Paying by card',
         'When card payment is available, the payment screen offers **Card (Visa, Mastercard)**. You go to Paystack\'s secure page to enter your card, then come straight back to your order. We never see or keep your card number.',
         '## Good to know',
-        '- Totals are rounded **down** to whole shillings, because M-Pesa does not accept cents.',
-        '- An order is only marked paid when Safaricom confirms the payment. Nobody can mark it paid by hand on the website.',
+        '- Totals are rounded **down** to whole shillings, because mobile money does not accept cents.',
+        '- An order is only marked paid when the payment is confirmed to us. Nobody can mark it paid by hand on the website.',
         '- If you pay twice by mistake, or pay the wrong amount, our staff see a warning and will contact you.',
         '- Orders that stay unpaid for 48 hours are cancelled automatically.',
         '## Reward points',
         ...pointsLines(site),
         '## Payment problems',
-        `If money left your M-Pesa but the order still shows **Waiting for payment** after a few minutes, don't pay again. ${contactLine(site)}`,
+        `If money left your phone but the order still shows **Waiting for payment** after a few minutes, don't pay again. ${contactLine(site)}`,
       );
 
     case 'returns':
@@ -235,7 +251,7 @@ function defaultText(id: InfoPageId, site: Storefront): string {
         '- Photos are for illustration and products may look slightly different.',
         '- Stock is shown live, but an item can sell out between your order and its preparation. If that happens we will tell you and refund or replace that item.',
         '## 4. Orders and payment',
-        '- An order is confirmed only when Safaricom confirms your M-Pesa payment. See [how payment works](/payments).',
+        '- An order is confirmed only when your payment is confirmed to us. See [how payment works](/payments).',
         '- Totals are rounded down to whole shillings.',
         '- Orders not paid within 48 hours are cancelled.',
         minOrderLine(site) && `- ${minOrderLine(site)}`,
@@ -283,7 +299,7 @@ function defaultText(id: InfoPageId, site: Storefront): string {
         '- To send you offers, only if you agree. You can change this any time under [Profile](/account/profile).',
         '## Who we share it with',
         'We never sell your data. We share only what is needed with:',
-        '- **Safaricom (M-Pesa)**, to take your payment.',
+        '- **Payment companies** (Safaricom for M-Pesa, Airtel, and Paystack), to take your payment.',
         '- **Our riders**, who see your name, phone number and delivery location for orders they deliver.',
         '- **Our hosting providers**, which store our data and run sign-in and this website securely. The data is stored in the European Union.',
         '- **Google**, only if you choose to sign in with Google.',

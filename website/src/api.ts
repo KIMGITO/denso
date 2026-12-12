@@ -481,7 +481,7 @@ async function callFunction<T>(name: string, body: Record<string, unknown>): Pro
     body: JSON.stringify(body),
   });
   const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error('Function failed'), { customerMessage: json.error });
+  if (!res.ok) throw Object.assign(new Error('Function failed'), { customerMessage: json.error, code: json.code });
   return json as T;
 }
 
@@ -543,9 +543,6 @@ export async function isProviderEnabled(provider: 'google' | 'apple'): Promise<b
     return true;
   }
 }
-
-/** Whether Airtel Money is switched on for the shop (the payment screen also checks it is set up). */
-export const takesAirtel = (site: Pick<Storefront, 'business'>) => (site.business.paymentMethods ?? []).includes('Airtel Money');
 
 // Preview links from the app (Website > Preview) carry ?preview=<secret>. The secret is kept
 // for this tab only and taken out of the address bar, so it is not shared by copying the link.
@@ -916,17 +913,20 @@ export async function fetchOrder(id: string): Promise<Order | null> {
 
 export type PhoneMethod = 'mpesa' | 'airtel';
 
-/** Sends a payment prompt to the phone: M-Pesa (STK push) or Airtel Money. */
+/** Sends a payment prompt to the phone: M-Pesa (STK push) or Airtel Money. `payLink`: it can be replaced by a payment page. */
 /** `ported`: the customer said the number moved network; the server re-checks the prefix otherwise. */
 export const startPayment = (orderId: string, phone: string, method: PhoneMethod = 'mpesa', ported = false) =>
-  callFunction<{ success: boolean }>('customer-checkout', { action: 'pay', orderId, phone, method, ported });
+  callFunction<{ success: boolean; payLink?: boolean }>('customer-checkout', { action: 'pay', orderId, phone, method, ported });
 
 export const checkPayment = (orderId: string) =>
   callFunction<{ status: OrderStatus }>('customer-checkout', { action: 'check', orderId });
 
-/** Starts a Paystack card checkout. Send the customer to authorizationUrl; Paystack sends them back to returnUrl. */
-export const startCardPayment = (orderId: string, returnUrl: string) =>
-  callFunction<{ authorizationUrl: string; reference: string }>('card-payments', { action: 'order_start', orderId, returnUrl });
+/**
+ * Starts a Paystack checkout page. Send the customer to authorizationUrl; Paystack sends them back to
+ * returnUrl. `allowPhone` (after a prompt that didn't arrive): the page also takes M-Pesa and Airtel.
+ */
+export const startCardPayment = (orderId: string, returnUrl: string, allowPhone = false) =>
+  callFunction<{ authorizationUrl: string; reference: string }>('card-payments', { action: 'order_start', orderId, returnUrl, allowPhone });
 
 export const checkCardPayment = (orderId: string, reference?: string) =>
   callFunction<{ status: OrderStatus }>('card-payments', { action: 'order_check', orderId, reference });
@@ -937,6 +937,15 @@ export async function acceptsCards(): Promise<boolean> {
     return (await rpc<boolean>('website_accepts_cards', { p_slug: storeSlug() })) === true;
   } catch {
     return false;
+  }
+}
+
+/** Whether the shop can send M-Pesa prompts. True when we can't tell: the server still refuses if it can't. */
+export async function acceptsMpesa(): Promise<boolean> {
+  try {
+    return (await rpc<boolean>('website_accepts_mpesa', { p_slug: storeSlug() })) !== false;
+  } catch {
+    return true;
   }
 }
 

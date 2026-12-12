@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { ArrowRight, BadgeCheck, CreditCard, Headphones, Store, Truck } from 'lucide-react';
-import { Order, OrderStatus, Product, Storefront, takesAirtel } from './api';
+import { Order, OrderStatus, Product, Storefront } from './api';
+import { phonePay } from './infoPages';
 import { pictureSet, shopPictures, textSeed } from './shopPictures';
 import { useSite } from './store';
 import { HERO_DRAW_ORDER, HeroBox, heroBoxes, heroBoxStyle } from './heroSlides';
@@ -316,7 +317,9 @@ export function PageHeader({ eyebrow, title, body, images, width = '', children 
 export function TrustStrip({ site, compact = false }: { site: Storefront; compact?: boolean }) {
   const { settings, business } = site;
   const items = [
-    { icon: CreditCard, title: takesAirtel(site) ? 'M-Pesa or Airtel Money' : 'Pay with M-Pesa', body: 'Secure prompt on your phone', href: '/payments' },
+    phonePay(site)
+      ? { icon: CreditCard, title: `Pay with ${phonePay(site)}`, body: 'Secure prompt on your phone', href: '/payments' }
+      : { icon: CreditCard, title: 'Secure payment', body: 'See how to pay', href: '/payments' },
     {
       icon: Truck,
       title: settings.deliveryEnabled ? 'Delivery or pickup' : 'Pickup in store',
