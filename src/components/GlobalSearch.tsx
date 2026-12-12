@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { pressShortcut } from "../utils/pressShortcut";
+import { openSettings } from "../features/settings/openSettings";
+import type { SettingsSectionId } from "../features/settings/sections";
 import { useAppStore } from "../stores/appStore";
 import { useInventoryStore } from "../stores/inventoryStore";
 import { useAuthStore } from "../stores/authStore";
@@ -382,6 +384,8 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
           relevance: score + 15,
           action: () => {
             go(f.screen);
+            // A Settings section opens through its own target, not a button.
+            if (f.screen === "settings" && f.target) { openSettings(f.target as SettingsSectionId); return; }
             // Open the exact panel, e.g. Points on Loyalty. A button the role can't use isn't rendered.
             if (f.target) setTimeout(() => {
               pressShortcut(f.target!, document, { skipIfPressed: true });

@@ -1,6 +1,7 @@
 // Settings in one place (docs/superpowers/specs/2026-12-12-settings-one-place-design.md):
 // which sections each role sees, and who may open the Settings tab at all.
-import { pickSection, settingsSectionsFor } from "../features/settings/sections";
+import { pickSection, settingsSectionsFor, SETTINGS_SECTIONS } from "../features/settings/sections";
+import { FEATURES, featuresFor } from "../utils/shortcuts";
 import { canOpenScreen } from "../utils/screens";
 
 type Run = (name: string, fn: () => void) => void;
@@ -41,5 +42,19 @@ export function runSettingsSectionsTests(runTest: Run) {
     eq(pickSection("kra", manager), "canva", "not allowed, first allowed");
     eq(pickSection("receipts", manager), "receipts", "allowed");
     eq(pickSection(null, []), null, "nothing allowed");
+  });
+
+  runTest("Settings: every search result for Settings names a real section, with that section's permission", () => {
+    const settings = FEATURES.filter((f) => f.screen === "settings");
+    for (const f of settings) {
+      const section = SETTINGS_SECTIONS.find((s) => s.id === f.target);
+      if (!section) throw new Error(`${f.id}: target ${f.target} is not a settings section`);
+      const off = f.permissions.filter((p) => !(section.permissions as string[]).includes(p));
+      eq(off, [], `${f.id} permissions outside its section`);
+    }
+    for (const id of ["payment-switch", "receipt-settings", "kra-etims", "airtel-setup", "mpesa-setup", "paystack-setup", "canva-connect", "online-selling"]) {
+      eq(settings.some((f) => f.id === id), true, `${id} opens Settings`);
+    }
+    eq(featuresFor("Manager").some((f) => f.id === "kra-etims"), false, "a manager does not find KRA setup");
   });
 }

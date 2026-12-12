@@ -992,7 +992,8 @@ runTest("Keyboard shortcuts and search features follow the roles", () => {
   for (const sc of SHORTCUTS.filter((x) => x.target)) {
     if (!tagged(sc.target!)) throw new Error(`no button tagged ${sc.target} for ${sc.id}`);
   }
-  for (const f of FEATURES.filter((x) => x.target)) {
+  // Settings results name a section, not a button (checked in settingsSectionsTests.ts).
+  for (const f of FEATURES.filter((x) => x.target && x.screen !== "settings")) {
     if (!tagged(f.target!)) throw new Error(`no button tagged ${f.target} for search result ${f.id}`);
   }
   // Points settings: only roles allowed to change them find them.

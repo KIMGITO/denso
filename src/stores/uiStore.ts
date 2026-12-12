@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { SCREEN_ALIASES } from "../utils/screens";
+import type { SettingsSectionId } from "../features/settings/sections";
 
 /** A question the assistant asks with answers to tap instead of typing. */
 export interface ChatQuestion {
@@ -35,6 +36,8 @@ export type SearchTarget =
   | { kind: "journal"; id: string; no: number; at?: string }
   | { kind: "ledger"; customerId: string; id: string }
   | { kind: "audit"; id: string; at?: string }
+  // One Settings section (openSettings, docs/superpowers/specs/2026-12-12-settings-one-place-design.md).
+  | { kind: "settings"; section: SettingsSectionId }
   | { kind: "delivery"; source: "sale" | "online"; id: string }
   | { kind: "transfer"; id: string }
   | { kind: "order"; id: string };
