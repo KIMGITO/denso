@@ -1,4 +1,5 @@
 mod bg_removal;
+mod google_loopback;
 
 /// Writes a picture or document the app made into the user's Downloads folder and returns
 /// the full path. Only a plain file name is accepted, so nothing can be written elsewhere.
@@ -162,7 +163,10 @@ pub fn run() {
       network_printer::printer_send,
       bg_removal::bg_model_ready,
       bg_removal::bg_save_model,
-      bg_removal::bg_remove
+      bg_removal::bg_remove,
+      google_loopback::google_loopback_start,
+      google_loopback::google_loopback_wait,
+      google_loopback::google_loopback_cancel
     ])
     .setup(|app| {
       // Updates come from GitHub Releases, signed with the key in TAURI_SIGNING_PRIVATE_KEY.

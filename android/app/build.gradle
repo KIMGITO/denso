@@ -61,6 +61,10 @@ dependencies {
     // On-device background removal (SubjectSegmentationPlugin). The model comes through Google Play services.
     implementation "com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1"
     implementation "com.google.android.gms:play-services-base:18.5.0"
+    // "Continue with Google" (GoogleSignInPlugin): the phone's Google account sheet, login only.
+    implementation "androidx.credentials:credentials:1.3.0"
+    implementation "androidx.credentials:credentials-play-services-auth:1.3.0"
+    implementation "com.google.android.libraries.identity.googleid:googleid:1.1.1"
 }
 
 apply from: 'capacitor.build.gradle'

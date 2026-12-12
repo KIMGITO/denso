@@ -10,6 +10,7 @@ import { applyPendingCode } from '../../services/joinCodes';
 import PasswordInput from '../../components/shared/PasswordInput';
 import { Field, TextInput } from '../../components/shared/Input';
 import { Actions, FinePrint, PrimaryButton, StepTitle, TextButton } from './AuthKit';
+import { GoogleButton } from './GoogleButton';
 import { RESEND_WAIT_SECONDS, type AuthFlow } from './useAuthFlow';
 
 export function LoginScreen({
@@ -36,6 +37,13 @@ export function LoginScreen({
     setAuthSuccess,
   } = auth;
 
+  /** Signed in (password or Google): use a code kept from the Join tab, then pick a branch. */
+  const afterSignIn = async (): Promise<void> => {
+    await applyPendingCode();
+    const { currentUser, memberships } = useAuthStore.getState();
+    if (memberships.filter((m) => m.userId === currentUser?.id && m.status === 'Active').length > 1) onOpenBranchChooser();
+  };
+
   const submit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
     if (!loginEmail.trim() || !loginPassword) {
@@ -47,10 +55,8 @@ export function LoginScreen({
     setAuthSuccess('');
     const res = await loginOnline(loginEmail, loginPassword);
     if (res.success) {
-      await applyPendingCode();
+      await afterSignIn();
       setAuthLoading(false);
-      const { currentUser, memberships } = useAuthStore.getState();
-      if (memberships.filter((m) => m.userId === currentUser?.id && m.status === 'Active').length > 1) onOpenBranchChooser();
       return;
     }
     setAuthLoading(false);
@@ -70,7 +76,9 @@ export function LoginScreen({
 
   return (
     <form onSubmit={submit} className="flex flex-1 flex-col gap-5" noValidate>
-      <StepTitle title="Welcome back">Sign in with the email you used for your account.</StepTitle>
+      <StepTitle title="Welcome back">Sign in with Google, or with the email you used for your account.</StepTitle>
+
+      <GoogleButton onSignedIn={afterSignIn} onError={setAuthError} busy={authLoading} setBusy={setAuthLoading} />
 
       <div className="flex flex-col gap-4">
         <Field label="Email">

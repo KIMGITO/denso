@@ -17,6 +17,7 @@ import { CreateBusinessScreen } from './CreateBusinessScreen';
 import { JoinAccountScreen, JoinCodeScreen } from './JoinTeamScreen';
 import { ForgotPasswordScreen, VerifyResetCodeScreen, ResetPasswordScreen } from './PasswordResetScreens';
 import { Actions, Notice, PrimaryButton, StepTitle } from './AuthKit';
+import { AddPhoneScreen } from './AddPhoneScreen';
 
 type EntryTab = 'login' | 'register' | 'join';
 const ENTRY_TABS: ReadonlyArray<{ id: EntryTab; label: string }> = [
@@ -71,6 +72,7 @@ export function AuthPortal({
       'forgot-password': () => <ForgotPasswordScreen auth={auth} />,
       'verify-reset-code': () => <VerifyResetCodeScreen auth={auth} />,
       'reset-password': () => <ResetPasswordScreen auth={auth} />,
+      'add-phone': () => (currentUser ? <AddPhoneScreen auth={auth} /> : null),
       'session-expired': () => (
           <div className="flex flex-1 flex-col gap-5">
             <Clock size={28} className="text-amber-600" aria-hidden />

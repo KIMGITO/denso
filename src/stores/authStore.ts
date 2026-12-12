@@ -26,6 +26,7 @@ import { networkService, offlineBlock, needsInternetMessage } from "../services/
 import { isNetworkError } from "../services/offline/salesOutbox";
 import { saveSessionSnapshot, loadSessionSnapshot, clearSessionSnapshot } from "./sessionSnapshot";
 import { formatToE164 } from "../utils/phoneUtils";
+import { forgetGoogleChoice, type GoogleSession } from "../services/googleSignIn";
 import { joinName, nameParts, splitName, type PersonName } from "../utils/personName";
 import { fetchTeam, saveTeamMember as saveTeamMemberRpc, openWorkspace, leaveBusiness as leaveBusinessRpc, MISSING_FUNCTION, type TeamMemberChanges } from "../services/team";
 
@@ -87,6 +88,10 @@ interface AuthState {
   /** Paid plan: makes the company now, locked until its checkout is paid (20261231016), and opens it. */
   createCompanyForCheckout: (input: { planCode: string; cycle: 'monthly' | 'annual'; addons: string[]; name: string; type: string; country: string; currency: string }) => Promise<{ success: boolean; error?: string }>;
   loginOnline: (emailOrPhone: string, password?: string) => Promise<{ success: boolean; error?: string; emailConfirmRequired?: boolean }>;
+  /** Opens the session staff-auth made after "Continue with Google" (docs/adr/0001). */
+  loginWithGoogle: (session: GoogleSession) => Promise<{ success: boolean; error?: string }>;
+  /** Saves the signed-in person's own phone (the step after a Google sign-up). A taken phone is refused. */
+  saveMyPhone: (phone: string) => Promise<{ success: boolean; error?: string }>;
   /** name: the person's parts (a plain string is split: first word / the rest). */
   inviteUser: (name: PersonName | string, email: string, phone: string, role: EmployeeRole, optionalMessage?: string) => Promise<{ success: boolean; error?: string; invitation?: Invitation }>;
   /** Opens another business after the server confirms the membership. False = refused. */
@@ -116,6 +121,9 @@ interface AuthState {
 }
 
 // Helpers to compute backward-compatible operator values
+/** A phone another account has: the sign-up stops and nothing is saved (owner, 2026-12-12). */
+export const PHONE_TAKEN = "This phone number is already used by another account. Use a different number, or sign in to that account.";
+
 const computeCurrentEmployee = (
   user: User | null,
   bizId: string | null,
@@ -772,6 +780,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       // Explicitly clear local variables and persistent storage caches
       clearBranchChoice();
       clearSessionSnapshot();
+      void forgetGoogleChoice();
       localStorage.removeItem("kkm_current_user_id_v2");
       localStorage.removeItem("kkm_current_business_id_v2");
       localStorage.removeItem("kkm_businesses_v1");
@@ -930,7 +939,13 @@ export const useAuthStore = create<AuthState>((set, get) => {
       try {
         const supabase = getSupabase();
 
-        // 1. SignUp through Supabase Auth
+        // 1. A phone another account has stops the sign-up here, with nothing saved (owner, 2026-12-12).
+        const phoneE164 = formatToE164(phone);
+        const phoneCheck = await AuthOtpService.phoneTaken(email.trim(), phoneE164);
+        if (phoneCheck.error) return { success: false, error: phoneCheck.error };
+        if (phoneCheck.taken) return { success: false, error: PHONE_TAKEN };
+
+        // 2. SignUp through Supabase Auth
         await settleSignOut();
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
@@ -940,7 +955,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
               first_name: firstName,
               last_name: lastName,
               name,
-              phone: formatToE164(phone)
+              phone: phoneE164
             }
           }
         });
@@ -956,6 +971,10 @@ export const useAuthStore = create<AuthState>((set, get) => {
           if (msg.includes("Password should be")) {
             return { success: false, error: "Password must be at least 6 characters long." };
           }
+          // The database refused the phone (someone took it a moment ago): handle_new_user, 20261231034.
+          if (msg.toLowerCase().includes("database error saving new user") && (await AuthOtpService.phoneTaken(email.trim(), phoneE164)).taken) {
+            return { success: false, error: PHONE_TAKEN };
+          }
           throw error;
         }
 
@@ -965,7 +984,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
           return { success: false, error: "This email already has an account. Sign in, or use Forgot password." };
         }
 
-        // 2. Send verification code
+        // 3. Send verification code
         const otpRes = await AuthOtpService.sendSignupCode(email.trim(), name);
         if (!otpRes.success) return otpRes;
 
@@ -1113,6 +1132,50 @@ export const useAuthStore = create<AuthState>((set, get) => {
     },
 
     // Invite User
+    loginWithGoogle: async (session) => {
+      try {
+        const supabase = getSupabase();
+        await settleSignOut();
+        const { data, error } = await supabase.auth.setSession(session);
+        if (error || !data.user) throw error ?? new Error("no user");
+        // staff-auth never signs a customer login in, but check here too (same rule as loginOnline).
+        if (data.user.user_metadata?.account_type === "customer") {
+          await supabase.auth.signOut();
+          return { success: false, error: "This is a customer account. Sign in on the shop's website instead." };
+        }
+        await get().hydrateAuthSessionData(data.user, true);
+        useNotificationStore.getState().showToast("Welcome", `Signed in as ${data.user.email}.`, undefined, "success");
+        return { success: true };
+      } catch (err) {
+        if (isNetworkError(err)) return { success: false, error: needsInternetMessage("sign in") };
+        return { success: false, error: toUserMessage(err, "Google sign-in failed. Please try again.") };
+      }
+    },
+
+    saveMyPhone: async (phoneIn) => {
+      const phone = formatToE164(phoneIn);
+      const user = get().currentUser;
+      if (!user) return { success: false, error: "Sign in first." };
+      if (!phone) return { success: false, error: "Enter your phone number." };
+      const offline = await offlineBlock("save your phone number");
+      if (offline) return { success: false, error: offline };
+      try {
+        const taken = await AuthOtpService.phoneTaken(user.email, phone);
+        if (taken.error) return { success: false, error: taken.error };
+        if (taken.taken) return { success: false, error: PHONE_TAKEN };
+        const { data: auth } = await getSupabase().auth.getUser();
+        if (!auth.user) return { success: false, error: "Sign in first." };
+        const { error } = await getSupabase().from("users").update({ phone }).eq("auth_user_id", auth.user.id);
+        // users_phone_key: taken a moment ago by someone else. Nothing was saved.
+        if (error?.code === "23505") return { success: false, error: PHONE_TAKEN };
+        if (error) throw error;
+        set({ currentUser: { ...user, phone } });
+        return { success: true };
+      } catch (err) {
+        return { success: false, error: toUserMessage(err, "Could not save your phone number. Try again.") };
+      }
+    },
+
     inviteUser: async (nameIn, email, phone, role, optionalMessage) => {
       try {
         const person = typeof nameIn === "string" ? splitName(nameIn) : nameIn;

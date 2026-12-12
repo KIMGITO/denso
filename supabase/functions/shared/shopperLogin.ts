@@ -41,18 +41,20 @@ export async function googleKeys(): Promise<GoogleKey[]> {
 }
 
 /**
- * Checks a Google ID token: signature (RS256), issuer, audience, expiry, the nonce (the page sends
+ * Checks a Google ID token: signature (RS256), issuer, audience (one client ID, or a list of
+ * them for the staff app's web, desktop and Android clients), expiry, the nonce (the page sends
  * Google the SHA-256 of a random value and us the value itself) and a verified email. Throws on any
  * failure, always with the same words.
  */
 export async function verifyGoogleIdToken(
   token: string,
-  opts: { audience: string; nonce: string; now: number; keys?: GoogleKey[] },
+  opts: { audience: string | readonly string[]; nonce: string; now: number; keys?: GoogleKey[] },
 ): Promise<GoogleClaims> {
   const bad = () => new Error("Google sign-in failed.");
   try {
     const parts = String(token).split(".");
-    if (parts.length !== 3 || !opts.audience || !opts.nonce) throw bad();
+    const audiences = (typeof opts.audience === "string" ? [opts.audience] : opts.audience).filter((a) => !!a);
+    if (parts.length !== 3 || audiences.length === 0 || !opts.nonce) throw bad();
     const header = json(parts[0]);
     const claims = json(parts[1]);
     if (header.alg !== "RS256") throw bad();
@@ -63,7 +65,7 @@ export async function verifyGoogleIdToken(
     const okSig = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64(parts[2]), new TextEncoder().encode(`${parts[0]}.${parts[1]}`));
     if (!okSig) throw bad();
     if (claims.iss !== "accounts.google.com" && claims.iss !== "https://accounts.google.com") throw bad();
-    if (claims.aud !== opts.audience) throw bad();
+    if (typeof claims.aud !== "string" || !audiences.includes(claims.aud)) throw bad();
     if (typeof claims.exp !== "number" || claims.exp * 1000 <= opts.now) throw bad();
     if (claims.nonce !== await sha256Hex(opts.nonce)) throw bad();
     if (claims.email_verified !== true && claims.email_verified !== "true") throw bad();

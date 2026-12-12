@@ -85,6 +85,11 @@ env:
   VITE_SUPABASE_ANON_KEY: ${{ github.ref_name == 'test' && (secrets.TEST_SUPABASE_ANON_KEY || 'MISSING') || (secrets.VITE_SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY) }}
   VITE_AI_NAME: ${{ secrets.VITE_AI_NAME || 'Kim' }}
   VITE_UNSPLASH_ACCESS_KEY: ${{ secrets.VITE_UNSPLASH_ACCESS_KEY }}
+  # "Continue with Google" in the app (docs/adr/0001-google-sign-in-staff-app.md). Client IDs are
+  # public, so they are variables. The name is picked first, so test never falls back to live.
+  # Web client: web app + Android (and the website). Desktop client: Windows/Linux app.
+  VITE_GOOGLE_CLIENT_ID: ${{ vars[github.ref_name == 'test' && 'TEST_VITE_GOOGLE_CLIENT_ID' || 'VITE_GOOGLE_CLIENT_ID'] }}
+  VITE_GOOGLE_DESKTOP_CLIENT_ID: ${{ vars[github.ref_name == 'test' && 'TEST_VITE_GOOGLE_DESKTOP_CLIENT_ID' || 'VITE_GOOGLE_DESKTOP_CLIENT_ID'] }}
 
 jobs:
   # ──────────────────────────────────────────

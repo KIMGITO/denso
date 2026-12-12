@@ -2,7 +2,6 @@
 // Server-only OTP lifecycle for email verification and password recovery.
 // Codes are generated, stored and checked here and are never returned to the client.
 
-// deno-lint-ignore-file no-explicit-any
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   bumpRateLimit, clearRateLimit, clientIp, corsHeaders, enforceRateLimit, errorResponse, handleCors, jsonResponse, peekRateLimit,
@@ -41,14 +40,20 @@ const BREAKER_KEY = "otp:mail:fail";
 const MAIL_SLOW = "Email is slow right now. Please wait a minute, then ask for a new code.";
 const INVALID_CODE = "Invalid or expired code. Please check it or request a new one.";
 
+const UINT32_MAX = 0xffffffff;
+const CODE_MIN = 100000;
+const CODE_COUNT = 900000;
+const SAMPLE_LIMIT = Math.floor(UINT32_MAX / CODE_COUNT) * CODE_COUNT;
+const KIB = 1024;
+const BODY_LIMIT = 8 * KIB;
+const BAD_REQUEST = 400;
+const SERVER_ERROR = 500;
+
+/** A 6-digit code. Rejection sampling keeps all 900000 codes equally likely. */
 function generateOtp(): string {
-  // Rejection sampling keeps all 900000 codes equally likely.
-  const limit = Math.floor(0xffffffff / 900000) * 900000;
   const buf = new Uint32Array(1);
-  do {
-    crypto.getRandomValues(buf);
-  } while (buf[0] >= limit);
-  return String(100000 + (buf[0] % 900000));
+  crypto.getRandomValues(buf);
+  return buf[0] >= SAMPLE_LIMIT ? generateOtp() : String(CODE_MIN + (buf[0] % CODE_COUNT));
 }
 
 async function dispatchEmail(to: string, type: string, variables: Record<string, unknown>) {
@@ -69,19 +74,22 @@ Deno.serve(async (req) => {
   if (corsResp) return corsResp;
 
   try {
-    let body: any;
+    let body: Record<string, unknown>;
     try {
-      body = await readJson(req, 8 * 1024);
+      const raw: unknown = await readJson(req, BODY_LIMIT);
+      body = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
     } catch (e) {
       if (e instanceof BodyTooLarge) return tooLarge(corsHeaders);
-      return errorResponse("Invalid request.", 400);
+      return errorResponse("Invalid request.", BAD_REQUEST);
     }
 
-    const { action, type, code, password } = body;
+    const action = String(body.action ?? "");
+    const type = String(body.type ?? "");
+    const { code, password } = body;
     const email = String(body.email || "").trim().toLowerCase();
 
     if (!email || !email.includes("@")) {
-      return errorResponse("Please enter a valid email address.", 400);
+      return errorResponse("Please enter a valid email address.", BAD_REQUEST);
     }
 
     // Per-code guess limits live in otp_check (5 tries a code). These stop one source probing
@@ -120,7 +128,7 @@ Deno.serve(async (req) => {
     // ── SEND ─────────────────────────────────────────────────────────────
     // Responds the same whether or not the account exists, so emails can't be enumerated.
     if (action === "send") {
-      if (!OTP_TYPES.includes(type)) return errorResponse("Invalid request.", 400);
+      if (!OTP_TYPES.includes(type)) return errorResponse("Invalid request.", BAD_REQUEST);
 
       // The provider has failed several times in a row: answer at once instead of waiting 15 s
       // on each tap. Same reply for every address, so nothing about accounts is given away.
@@ -180,6 +188,18 @@ Deno.serve(async (req) => {
       return jsonResponse(accepted);
     }
 
+    // ── PHONE CHECK (before a staff sign-up) ─────────────────────────────
+    // The owner's rule (2026-12-12): a taken phone stops the sign-up with a clear message and
+    // nothing is saved. handle_new_user refuses it too (20261231034); this lets the app say why.
+    // Limited like code checks (per network and per email).
+    if (action === "phone_check") {
+      const phone = String(body.phone ?? "").trim();
+      if (!phone) return jsonResponse({ success: true, taken: false });
+      const { data: taken, error: phoneErr } = await supabase.rpc("staff_phone_taken", { p_phone: phone });
+      if (phoneErr) throw phoneErr;
+      return jsonResponse({ success: true, taken: taken === true });
+    }
+
     // ── VERIFY SIGNUP ────────────────────────────────────────────────────
     if (action === "verify_signup") {
       if (!(await checkCode("signup", true))) {
@@ -237,9 +257,9 @@ Deno.serve(async (req) => {
       return jsonResponse({ success: true });
     }
 
-    return errorResponse("Invalid request.", 400);
-  } catch (err: any) {
+    return errorResponse("Invalid request.", BAD_REQUEST);
+  } catch (err: unknown) {
     console.error("[auth-otp] Critical error:", err);
-    return errorResponse("Something went wrong. Please try again.", 500);
+    return errorResponse("Something went wrong. Please try again.", SERVER_ERROR);
   }
 });

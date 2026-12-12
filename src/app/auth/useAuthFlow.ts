@@ -6,6 +6,8 @@
 //   Join: code (8 boxes, scan, picture) -> what it is for -> new account or sign in
 //         -> confirm the email (6 digits) -> signed in -> the code is used (joined, or request sent)
 //   Forgot password: email -> 6-digit code -> new password -> sign in
+//   Continue with Google (every entry tab): Google proves the email, no code; a new account
+//         adds its phone ('add-phone') before the start screen (docs/adr/0001)
 // One email is one account; it can belong to any number of businesses.
 import { useEffect, useState } from 'react';
 import { useAppStore } from '../../stores/appStore';
@@ -27,6 +29,7 @@ export type AuthViewTab =
   | 'reset-password'
   | 'session-expired'
   | 'unauthorized'
+  | 'add-phone'
   | 'start';
 
 /** Screens someone signed out may be on. */
@@ -181,10 +184,15 @@ export function useAuthFlow() {
       return;
     }
     const inBusiness = memberships.some((m) => m.userId === currentUser.id && m.status === 'Active');
+    // A Google sign-up has no phone yet: ask for it before anything else (a taken one is refused).
+    if (!inBusiness && !currentUser.phone?.trim()) {
+      if (authViewTab !== 'add-phone') setAuthViewTab('add-phone');
+      return;
+    }
     if (!inBusiness) {
       const stay = authViewTab === 'start' || (authViewTab === 'create-biz' && canCreateBusiness);
       if (!stay) setAuthViewTab('start');
-    } else if (authViewTab === 'create-biz' || authViewTab === 'start') {
+    } else if (authViewTab === 'create-biz' || authViewTab === 'start' || authViewTab === 'add-phone') {
       setAuthViewTab('login');
     }
   }, [currentUser, canCreateBusiness, memberships, authViewTab]);

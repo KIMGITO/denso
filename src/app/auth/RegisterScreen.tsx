@@ -8,6 +8,8 @@ import { passwordProblem, PASSWORD_HINT } from '../../utils/passwordRule';
 import PasswordInput from '../../components/shared/PasswordInput';
 import { Field, TextInput } from '../../components/shared/Input';
 import { Actions, FinePrint, PrimaryButton, StepTitle } from './AuthKit';
+import { GoogleButton } from './GoogleButton';
+import { applyPendingCode } from '../../services/joinCodes';
 import { RESEND_WAIT_SECONDS, type AuthFlow } from './useAuthFlow';
 import { fitsEmailHint } from '../../services/joinCodes';
 import { PersonNameFields } from '../../components/shared/PersonNameFields';
@@ -78,6 +80,16 @@ export function NewAccountForm({
   return (
     <form onSubmit={submit} className="flex flex-1 flex-col gap-5" noValidate>
       {beforeFields}
+      {/* Google proves the email, so no code is needed; a new Google account adds its phone next. */}
+      <GoogleButton
+        onSignedIn={async () => {
+          await applyPendingCode();
+        }}
+        onError={setAuthError}
+        busy={authLoading}
+        setBusy={setAuthLoading}
+        emailHint={emailHint}
+      />
       <div className="flex flex-col gap-4">
         <PersonNameFields value={regName} onChange={setRegName} />
         <Field

@@ -390,6 +390,10 @@ allow_dynamic_registration = false
 [functions.auth-otp]
 verify_jwt = false
 
+# Google sign-in for the staff app; callers are signed out (docs/adr/0001).
+[functions.staff-auth]
+verify_jwt = false
+
 # These check the caller's sign-in themselves (getUser / requirePermission) and have always
 # been deployed with --no-verify-jwt. Listed here so CI's deploy of every function keeps them so.
 [functions.ai-config]

@@ -24,6 +24,7 @@ import { Field, TextInput } from '../../components/shared/Input';
 import { Segmented } from '../../components/shared/Choice';
 import { Actions, JoiningCard, PrimaryButton, StepTitle, TextButton } from './AuthKit';
 import { NewAccountForm } from './RegisterScreen';
+import { GoogleButton } from './GoogleButton';
 import { RESEND_WAIT_SECONDS, type AuthFlow } from './useAuthFlow';
 
 /** "As Cashier", or what happens with a join code. */
@@ -192,6 +193,16 @@ export function JoinAccountScreen({ auth }: { readonly auth: AuthFlow }): React.
   return (
     <form onSubmit={signIn} className="flex flex-1 flex-col gap-5" noValidate>
       {top}
+      <GoogleButton
+        onSignedIn={async () => {
+          await applyPendingCode();
+          if (!useAuthStore.getState().currentUser) go('login');
+        }}
+        onError={setAuthError}
+        busy={authLoading}
+        setBusy={setAuthLoading}
+        emailHint={hint}
+      />
       <div className="flex flex-col gap-4">
         <Field
           label="Email"

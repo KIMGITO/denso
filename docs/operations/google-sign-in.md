@@ -48,3 +48,47 @@ The website's security headers already allow Google's sign-in script and frame (
 - The site address is missing from Authorised JavaScript origins: the browser console shows "The given origin is not allowed".
 - The visitor is not signed in to Google, has third-party sign-in blocked in the browser, or closed it recently: Google decides not to show the One Tap box. The "Continue with Google" button then turns into Google's own sign-in button, which opens the regular Google popup and works in any browser (`signInWithGoogle` / `renderGoogleButton` in `website/src/GoogleOneTap.tsx`).
 - "Nonces mismatch" in Supabase: Skip nonce checks must be off and the page must not be cached between prompt and tap; reload and try again.
+
+# Sign in with Google (staff app)
+
+Added 2026-12-12, not yet in a release. Decision record: [docs/adr/0001-google-sign-in-staff-app.md](../adr/0001-google-sign-in-staff-app.md).
+
+The staff app (app.denso.co.ke, the Android app, the Windows/Linux app) shows **Continue with Google** on Sign in, New account and Join. Google is used for login only (`openid email profile`).
+
+## How it works
+
+- Supabase's own Google provider is **not** used for the staff app. The `staff-auth` edge function checks Google's ID token itself (`verifyGoogleIdToken` in `supabase/functions/shared/shopperLogin.ts`: signature, issuer, audience, expiry, nonce, verified email), then opens a normal session.
+- New email: a staff account is made with that email and marked verified (no 6-digit code). The app then asks for a phone number (`AddPhoneScreen.tsx`). A phone another account has is refused and nothing is saved.
+- Existing verified account: the same account is signed in. Its password keeps working.
+- Existing account that was never verified: its password is replaced, invite claims and sessions are dropped (`staff_google_finish` with scrub), then it is signed in. Someone who signed up with an email they don't own loses that account.
+- Customer logins are refused in the staff app.
+- An invitation still needs the invited email: a Google account with another email is signed out again with a message.
+- Database: `20261231034_staff_google_sign_in.sql` (`staff_google_find`, `staff_google_finish`, `staff_phone_taken`, and `handle_new_user` refusing a taken phone).
+
+| Platform | How the token is got | Code |
+|---|---|---|
+| Web | Google's button (Google Identity Services) | `src/services/googleSignIn.ts` `renderGoogleWebButton` |
+| Android | The phone's Google account sheet (Credential Manager) | `android/app/src/main/java/com/kaykays/app/GoogleSignInPlugin.java` |
+| Desktop | The browser opens Google, which returns to `http://127.0.0.1:<port>/callback`; the server swaps the code | `src-tauri/src/google_loopback.rs`, `staff-auth` action `google_code` |
+
+## Setting it up (once per project: test, then live)
+
+Use the same Google Cloud project as the website for that environment.
+
+1. **Web client** (the one the website already uses): add `https://app.denso.co.ke` (live) or the test app's address (test) to **Authorised JavaScript origins**. No redirect URI is needed for the app.
+2. **Android clients**: Credentials → Create → OAuth client ID → **Android**. One per installed app and signing key:
+   - live: package `com.kaykays.app`, SHA-1 of the release signing key (`keytool -list -v -keystore <release keystore>`);
+   - test: package `com.kaykays.app.test`, same SHA-1 if it is signed with the same key;
+   - if the app is on Google Play with Play App Signing, also the SHA-1 from Play Console → App integrity.
+   The app does not use these IDs in code; Google only needs them to exist. The token is issued for the Web client.
+3. **Desktop client**: Create → OAuth client ID → **Desktop app**. Copy its client ID and secret. Write them in `~/denso-secrets/live/google-desktop-client.txt` (or `test/`), not anywhere else.
+4. **Supabase function secrets** (each project): `GOOGLE_CLIENT_ID` (already set for the website), `GOOGLE_DESKTOP_CLIENT_ID`, `GOOGLE_DESKTOP_CLIENT_SECRET`:
+   `npx supabase secrets set GOOGLE_DESKTOP_CLIENT_ID=... GOOGLE_DESKTOP_CLIENT_SECRET=... --project-ref <ref>`
+5. **GitHub → Settings → Variables** (client IDs are public): `VITE_GOOGLE_CLIENT_ID` and `VITE_GOOGLE_DESKTOP_CLIENT_ID` for live; `TEST_VITE_GOOGLE_CLIENT_ID` and `TEST_VITE_GOOGLE_DESKTOP_CLIENT_ID` for test. Without them the button is hidden.
+
+## Checking it works
+
+1. Web: sign in with a Google account that has no Denso account. You land on **Add your phone**. Enter a phone another account uses: "This phone number is already used by another account." Enter a new one: you go on to the start screen.
+2. Sign out, sign in again with Google: same account, no phone step.
+3. Android: tap Continue with Google; the phone's account sheet opens; pick the account; you are signed in.
+4. Desktop: tap Continue with Google; the browser opens Google; after picking the account the tab says "You can close this tab" and the app is signed in. Press Cancel instead: the button comes back.

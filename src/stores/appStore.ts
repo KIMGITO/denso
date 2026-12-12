@@ -90,6 +90,8 @@ export const useAppStore = () => {
     verifyEmailCode: auth.verifyEmailCode,
     createBusinessWithOwner: auth.createBusinessWithOwner,
     loginOnline: auth.loginOnline,
+    loginWithGoogle: auth.loginWithGoogle,
+    saveMyPhone: auth.saveMyPhone,
     inviteUser: auth.inviteUser,
     switchBusiness: auth.switchBusiness,
     revokeInvitation: auth.revokeInvitation,

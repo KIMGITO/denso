@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(RingAlarmPlugin.class);
         registerPlugin(AlarmSchedulerPlugin.class);
         registerPlugin(SubjectSegmentationPlugin.class);
+        registerPlugin(GoogleSignInPlugin.class);
         super.onCreate(savedInstanceState);
         handleRingAccept(getIntent());
     }

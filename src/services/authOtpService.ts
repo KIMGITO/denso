@@ -80,6 +80,23 @@ export class AuthOtpService {
     return this.call({ action: "verify_reset", email, code }, "Invalid or expired recovery code.");
   }
 
+  /**
+   * True when another account already has this phone (owner's rule, 2026-12-12: the sign-up stops
+   * and says so; nothing is saved). The database refuses it too (handle_new_user, 20261231034).
+   */
+  static async phoneTaken(email: string, phone: string): Promise<{ taken: boolean; error?: string }> {
+    const offline = await offlineBlock("check the phone number");
+    if (offline) return { taken: false, error: offline };
+    try {
+      const { data, error } = await getSupabase().functions.invoke("auth-otp", { body: { action: "phone_check", email, phone } });
+      if (error) throw error;
+      return { taken: data?.taken === true };
+    } catch (err) {
+      console.error("[AuthOtpService] phone_check failed:", err);
+      return { taken: false, error: toUserMessage(err, "Could not check the phone number. Try again.") };
+    }
+  }
+
   static resetPassword(email: string, code: string, password: string) {
     return this.call({ action: "reset_password", email, code, password }, "Failed to update password. Please try again.");
   }
