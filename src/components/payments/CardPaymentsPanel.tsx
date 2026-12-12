@@ -70,7 +70,7 @@ export default function CardPaymentsPanel() {
   };
 
   // A till sale paid by card but never saved as a sale (the app closed in between, say).
-  const unattached = rows.filter((r) => r.purpose === 'sale' && r.status === 'success' && !r.transactionId);
+  const unattached = rows.filter((r) => r.purpose === 'sale' && r.status === 'success' && !r.transactionId && !r.paymentId);
   const paidTotal = rows.filter((r) => r.status === 'success').reduce((s, r) => s + (r.amountPaid ?? r.amount), 0);
 
   return (
@@ -114,9 +114,9 @@ export default function CardPaymentsPanel() {
             sale was saved
           </h3>
           <p className="text-xs text-app-text-muted mt-1">
-            Make the sale again: for M-Pesa or Airtel Money, choose that method
-            and type this reference; for a card, choose Card, then Card machine,
-            and type it there. Or refund it.
+            Paid by M-Pesa or Airtel Money: make the sale again with that method
+            and this reference as its code. Otherwise it is recorded as a walk-in
+            payment by itself, 30 minutes after it was paid.
           </p>
           <ul className="mt-2 space-y-1 text-sm">
             {unattached.map((r) => (

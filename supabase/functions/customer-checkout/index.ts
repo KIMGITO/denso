@@ -21,10 +21,8 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 /** What the customer reads after a prompt through Paystack (they never see whose account it is). */
 function paystackAnswer(sent: SendResult, name: string, on: string): Response {
   // The order page may offer Paystack's page when this prompt doesn't arrive.
-  if (sent.sent) return jsonResponse({ success: true, payLink: true });
-  if (sent.uncertain) {
-    return errorResponse(`${name} is slow to answer. Check your phone for the prompt before trying again, so you are not charged twice.`, 504, "STK_UNCERTAIN");
-  }
+  // With no clear answer the prompt may still arrive, so the page waits for it the same way.
+  if (sent.sent || sent.uncertain) return jsonResponse({ success: true, payLink: true });
   return errorResponse(`${name} couldn't send the payment prompt. Check the number is ${on} and try again in a minute.`, 502, "PAYSTACK_REJECTED");
 }
 
@@ -230,7 +228,7 @@ Deno.serve(async (req) => {
       if (pending?.provider === "paystack") {
         const secret = await paystackKeyFor(admin, pending.business_id);
         if (secret && Date.now() - new Date(pending.created_at).getTime() > 10_000) {
-          await settlePaystackPrompt(admin, secret, { reference: pending.checkout_request_id, amount: Number(pending.amount) })
+          await settlePaystackPrompt(admin, secret, { reference: pending.checkout_request_id, amount: Number(pending.amount), created_at: pending.created_at })
             .catch((err) => console.error("[customer-checkout] paystack check:", err));
         }
       } else if (pending && Date.now() - new Date(pending.created_at).getTime() > 20_000) {

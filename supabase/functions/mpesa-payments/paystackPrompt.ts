@@ -101,7 +101,7 @@ export async function promptBlocksLink(admin: any, row: any): Promise<string | n
   if (status === "Pending" && row.provider === "paystack") {
     const secret = await paystackKeyFor(admin, row.business_id);
     if (secret) {
-      status = (await settlePaystackPrompt(admin, secret, { reference: row.checkout_request_id ?? row.reference, amount: Number(row.amount) })).status;
+      status = (await settlePaystackPrompt(admin, secret, { reference: row.checkout_request_id ?? row.reference, amount: Number(row.amount), created_at: row.created_at })).status;
     }
   }
   if (status === "Completed") return "This prompt was just paid.";
@@ -111,12 +111,14 @@ export async function promptBlocksLink(admin: any, row: any): Promise<string | n
 
 /** Asks Paystack about a prompt and records a final answer. */
 export async function settlePaystackPrompt(
-  admin: any, secret: string, row: { reference: string; amount: number },
+  admin: any, secret: string, row: { reference: string; amount: number; created_at?: string },
 ): Promise<{ status: "Pending" | "Completed" | "Failed" }> {
   const res = await paystack(secret, "GET", `/transaction/verify/${encodeURIComponent(row.reference)}`);
   if (!res.ok || !res.data) return { status: "Pending" };
   const outcome = transactionOutcome(res.data.status);
   if (outcome === "pending") return { status: "Pending" };
+  // "Abandoned" also means nobody finished yet: the prompt may still be on the phone.
+  if (res.data.status === "abandoned" && row.created_at && Date.now() - new Date(row.created_at).getTime() < PROMPT_ENDS_MS) return { status: "Pending" };
   const reason = String(res.data.gateway_response || res.data.message || "").trim().slice(0, 200) || null;
   const raw = { source: "paystack", id: res.data.id, status: res.data.status, channel: res.data.channel, reason };
   if (outcome === "failed") {

@@ -355,7 +355,8 @@ Deno.serve(async (req) => {
         if (error) throw error;
         const sent = await sendPaystackPrompt(admin, secret, { reference, phone: msisdn, amount, email, network: "mpesa", purpose: "till" });
         if (!sent.sent && sent.uncertain) {
-          return errorResponse("Paystack is slow to answer. Check the phone for the prompt before trying again.", 504, "STK_UNCERTAIN");
+          // It may still reach the phone: the screen follows it, and offers a link only once it has ended.
+          return jsonResponse({ success: true, id: row.id, checkoutRequestId: reference, uncertain: true });
         }
         if (!sent.sent) return errorResponse(`Paystack didn't send the prompt: ${sent.detail}.`, 502, "STK_REJECTED");
         return jsonResponse({ success: true, id: row.id, checkoutRequestId: reference });
@@ -397,7 +398,7 @@ Deno.serve(async (req) => {
       if (row.provider === "paystack") {
         const secret = await paystackKeyFor(admin, businessId);
         if (!secret) return jsonResponse({ success: true, status: "Pending" });
-        return jsonResponse({ success: true, ...(await settlePaystackPrompt(admin, secret, { reference: row.checkout_request_id, amount: Number(row.amount) })) });
+        return jsonResponse({ success: true, ...(await settlePaystackPrompt(admin, secret, { reference: row.checkout_request_id, amount: Number(row.amount), created_at: row.created_at })) });
       }
       const keys = await darajaKeys(admin, businessId);
       if (!keys) return jsonResponse({ success: true, status: "Pending" });

@@ -332,7 +332,8 @@ export default function PaymentPromptView() {
     };
     setSending(true);
     try {
-      const id = await PromptRepository.send(req.provider, req);
+      const { id, uncertain } = await PromptRepository.send(req.provider, req);
+      if (uncertain) showToast('Slow answer', 'Check their phone for the prompt before sending another.', undefined, 'info');
       setFollowId(id);
       setAmount('');
       setNote('');

@@ -303,6 +303,11 @@ Deno.serve(async (req) => {
       // After a phone prompt that didn't arrive: the page takes M-Pesa and Airtel Money, and cards
       // too unless it is for a till sale (cards have their own button there).
       const phones = body.allowPhone === true && body.channel !== "terminal" && (await phonesViaPaystack(admin, businessId));
+      // A page that takes cards only is a card charge, whatever was asked for.
+      if (purpose === "payment" && !phones) {
+        const cardDenied = await requirePermission(req, businessId, "payments.card");
+        if (cardDenied) return cardDenied;
+      }
       if (cardOn !== true && !phones) return errorResponse("Card payments are switched off for this business.", 409, "METHOD_OFF");
       if (phones && typeof body.afterPrompt === "string" && UUID_PATTERN.test(body.afterPrompt)) {
         for (const table of ["mpesa_transactions", "airtel_transactions"]) {

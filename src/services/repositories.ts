@@ -1602,6 +1602,8 @@ export interface AirtelStatus {
   callbackUrl: string | null;
 }
 
+export interface SentPrompt { id: string; uncertain: boolean }
+
 export class AirtelRepository {
   private static call(action: string, extra: Record<string, unknown> = {}) {
     return SupabaseService.callEdgeFunction("airtel-payments", {
@@ -1628,7 +1630,7 @@ export class AirtelRepository {
     await this.call("remove");
   }
 
-  /** Sends an Airtel Money prompt. Returns the prompt's row id. */
+  /** Sends an Airtel Money prompt. */
   public static async requestPayment(params: {
     phone: string;
     amount: number;
@@ -1636,9 +1638,9 @@ export class AirtelRepository {
     description?: string;
     ported?: boolean;
     forTill?: boolean;
-  }): Promise<string> {
+  }): Promise<SentPrompt> {
     const data = await this.call("request", params);
-    return data.id;
+    return { id: data.id, uncertain: data.uncertain === true };
   }
 
   public static async checkPrompt(id: string): Promise<{ status: PaymentPrompt["status"] }> {
@@ -1752,14 +1754,15 @@ export class PromptRepository {
   }
 
   /**
-   * Sends a prompt with either network. Returns the new prompt's row id. The network comes from
+   * Sends a prompt with either network. Returns the new prompt's row id, and `uncertain` when Paystack
+   * was too slow to say whether it went out (follow it anyway). The network comes from
    * the number (shared/kenyaPhone.ts); `ported` says staff chose the other one because the
    * number moved, and the server re-checks it. `forTill`: for the till sale being rung up.
    */
   public static async send(
     provider: PromptProvider,
     params: { phone: string; amount: number; customerId?: string; description?: string; saleId?: string; ported?: boolean; forTill?: boolean },
-  ): Promise<string> {
+  ): Promise<SentPrompt> {
     if (provider === "airtel") {
       if (params.saleId) throw new Error("Prompts for a saved sale are M-Pesa only.");
       return AirtelRepository.requestPayment(params);
@@ -1769,7 +1772,7 @@ export class PromptRepository {
       businessId: getActiveBusinessId(),
       ...params,
     });
-    return data.id;
+    return { id: data.id, uncertain: data.uncertain === true };
   }
 
   /** One prompt, fresh from the database (a till waiting for its payment). */
@@ -1991,6 +1994,13 @@ export class CardRepository {
       p_transaction_id: toUuid(transactionId),
     });
     if (error) throw error;
+  }
+
+  /** What Paystack has collected and not paid out yet. 0 when this person may not see balances. */
+  public static async heldByPaystack(): Promise<number> {
+    const { data } = await getSupabase()
+      .from("money_assets").select("balance").eq("business_id", getActiveBusinessId()).eq("method", "Paystack").maybeSingle();
+    return Math.max(0, Number(data?.balance) || 0);
   }
 
   /** Money Paystack sent to the bank or M-Pesa, newest first (recorded by itself every day). */

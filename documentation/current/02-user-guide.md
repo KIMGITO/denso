@@ -108,7 +108,8 @@ weekly or monthly terms gets Credit as the payment choice.
 **Who sends the prompt** (not yet in a release): the company's own Daraja or Airtel keys when they are
 connected, otherwise its Paystack account when **M-Pesa and Airtel prompts** is on in Settings → Paystack.
 If Daraja fails, the app shows the error; it never tries Paystack for the same payment. A payment through
-Paystack has Paystack's reference as its code, and the app fills it in by itself.
+Paystack has Paystack's reference as its code, and the app fills it in by itself. Don't type the code from
+the customer's SMS for it: hold the sale until the payment shows.
 
 **No prompt? Pay with a link** (not yet in a release) shows after a prompt through Paystack fails or runs
 out of time (about 3 minutes). It shows a QR code and a link to Paystack's page, where the customer pays by

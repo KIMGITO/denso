@@ -221,6 +221,8 @@ for (const [name, row, paystackSays, expected] of [
   ["still on the phone", { ...PROMPT, created_at: ago(60) }, "pending", "Wait for the prompt to finish."],
   ["over 180 seconds", { ...PROMPT, created_at: ago(200) }, "pending", null],
   ["cancelled just now", { ...PROMPT, created_at: ago(20) }, "failed", null],
+  ["typing the PIN", { ...PROMPT, created_at: ago(40) }, "abandoned", "Wait for the prompt to finish."],
+  ["never answered", { ...PROMPT, created_at: ago(200) }, "abandoned", null],
 ] as const) {
   Deno.test(`link after a prompt, ${name}`, async () => {
     const { admin } = fakeTables(KEY);

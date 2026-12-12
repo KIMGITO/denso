@@ -16,7 +16,7 @@ import { PayWithLink } from './PayLinkQr';
 import { PromptRepository, type CardPayment } from '../../services/repositories';
 import { usePromptReadiness } from '../../hooks/usePromptReadiness';
 import { formatCurrency } from '../../utils/helpers';
-import { toUserMessage } from '../../utils/userError';
+import { AppError, toUserMessage } from '../../utils/userError';
 import { isNetworkError } from '../../services/offline/salesOutbox';
 import { useTransactionStore } from '../../stores/transactionStore';
 import { normalizeKenyanPhone, PROVIDER_NAMES } from '../../../supabase/functions/shared/kenyaPhone';
@@ -33,19 +33,23 @@ const GIVE_UP_MS = 300_000;
 const PAYSTACK_PROMPT_MS = 185_000;
 /** The status query's stand-in receipt; the real M-Pesa code comes with the late callback. */
 const STAND_IN_RECEIPT = 'QRY-';
+/** Server codes for "the prompt was not sent". */
+const REFUSED: readonly string[] = ['STK_REJECTED', 'PUSH_REJECTED'];
 const METHOD: Readonly<Record<PromptProvider, 'M-Pesa' | 'Airtel Money'>> = { mpesa: 'M-Pesa', airtel: 'Airtel Money' };
 
 type Phase =
   | { readonly kind: 'idle' }
-  | { readonly kind: 'waiting'; readonly provider: PromptProvider; readonly id: string; readonly amount: number; readonly started: number; readonly viaPaystack: boolean }
+  | { readonly kind: 'waiting'; readonly provider: PromptProvider; readonly id: string; readonly amount: number; readonly started: number; readonly viaPaystack: boolean; readonly uncertain?: boolean }
   | { readonly kind: 'paid'; readonly provider: PromptProvider; readonly code: string; readonly amount: number }
   /** `link`: it went through Paystack, so a payment link can be sent instead. */
   | { readonly kind: 'failed'; readonly message: string; readonly link?: { readonly provider: PromptProvider; readonly promptId?: string } };
 
 /** What the cashier is told while a prompt is out. Offline is not a failure: the money still lands. */
 function waitingText(provider: PromptProvider, amount: number, late: boolean, isOnline: boolean, viaPaystack: boolean): string {
+  // A prompt through Paystack has Paystack's own code: the SMS code would count the money twice.
+  if (viaPaystack && !isOnline) return 'Offline. Not a failure: hold the sale. If the customer pays, it shows here when you\'re back. Don\'t use their SMS code for this one.';
   if (!isOnline) return `Offline. Not a failure: if the customer pays, the money is kept and shows here when you're back. Or type the code from their ${PROVIDER_NAMES[provider]} SMS.`;
-  if (late && viaPaystack) return 'No answer yet. Ask the customer if they paid, then send a link or another prompt.';
+  if (late && viaPaystack) return 'No answer yet. If they say they paid, hold the sale: it shows here by itself. Don\'t use their SMS code for this one. If they didn\'t, send a link.';
   if (late) return `No code yet. If they paid, type the code from their ${PROVIDER_NAMES[provider]} SMS above.`;
   return `Prompt sent for ${formatCurrency(amount)}. Waiting for the customer to enter their PIN.`;
 }
@@ -150,17 +154,18 @@ export default function TillPromptPanel({
     setBusy(true);
     setLate(false);
     try {
-      const id = await PromptRepository.send(target.provider, {
+      const { id, uncertain } = await PromptRepository.send(target.provider, {
         phone: target.msisdn, amount, ported: target.ported, forTill: true, description: 'Till sale',
       });
-      setPhase({ kind: 'waiting', provider: target.provider, id, amount, started: Date.now(), viaPaystack });
+      setPhase({ kind: 'waiting', provider: target.provider, id, amount, started: Date.now(), viaPaystack, uncertain });
     } catch (e) {
       // A dropped connection is not a "no": the prompt may have reached the phone. If the
       // customer pays it, the money waits in the till queue and shows under the code box.
       const dropped = isNetworkError(e);
       setPhase({
         kind: 'failed',
-        ...(viaPaystack && !dropped ? { link: { provider: target.provider } } : {}),
+        // Only when Paystack refused it: then no prompt is out that could also be paid.
+        ...(viaPaystack && e instanceof AppError && REFUSED.includes(e.code ?? '') ? { link: { provider: target.provider } } : {}),
         message: dropped
           ? 'The connection dropped, so we can\'t tell if the prompt reached the phone. Ask the customer before sending again. If they paid, the payment shows under the code box: tap it.'
           : toUserMessage(e, 'The prompt could not be sent. Try again.'),
@@ -312,12 +317,15 @@ export default function TillPromptPanel({
             <Loader size="inline" px={14} />
             {waitingText(phase.provider, phase.amount, late, isOnline, phase.viaPaystack)}
           </p>
+          {phase.uncertain && !late && (
+            <p className="text-xs text-amber-700 dark:text-amber-400">Paystack is slow to answer. Check the customer's phone for the prompt.</p>
+          )}
           {phase.amount !== amount && (
             <p className="text-xs text-amber-700 dark:text-amber-400">The total changed after the prompt was sent. Send a new prompt for {formatCurrency(amount)}.</p>
           )}
           {late && phase.viaPaystack && linkFor(phase.provider, phase.id)}
           <button type="button" onClick={stop} className="self-start text-xs font-semibold text-app-text-muted hover:text-app-text hover:underline cursor-pointer">
-            Stop waiting (another number or pay manually)
+            {phase.viaPaystack ? 'Stop waiting (another number or method)' : 'Stop waiting (another number or pay manually)'}
           </button>
         </div>
       ) : (
@@ -335,7 +343,7 @@ export default function TillPromptPanel({
       )}
       {phase.kind === 'failed' && (
         <p className="flex items-start gap-1.5 text-xs text-red-600 dark:text-red-400" role="alert">
-          <XCircle size={14} className="shrink-0 mt-0.5" aria-hidden="true" /> {phase.message} Try again, use another number or pay manually.
+          <XCircle size={14} className="shrink-0 mt-0.5" aria-hidden="true" /> {phase.message} {phase.link ? 'Try again, use another number or send a link.' : 'Try again, use another number or pay manually.'}
         </p>
       )}
       {phase.kind === 'failed' && phase.link && linkFor(phase.link.provider, phase.link.promptId)}

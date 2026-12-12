@@ -103,10 +103,10 @@ eq "then paid" "$(paid KKD$R 100 1.5)" "till_queued"
 moved "moved to Paystack" 98.5
 
 echo "--- a sale only partly paid through Paystack"
-mark; mp KKE$R 100 for_till true >/dev/null; paid KKE$R 100 0 >/dev/null
+mark; mp KKE$R 90 for_till true >/dev/null; paid KKE$R 90 0 >/dev/null
 S=$(id_of "$(sale 300 TXN-PC$R M-Pesa SMS1$R)")
-ok "its Paystack part is linked" "$(as owner "select allocate_till_payment((select id from mpesa_till_payments where trans_id='KKE$R'),'$S',100,'Olive')")"
-moved "100 of 300" 100 200
+ok "its Paystack part is linked" "$(as owner "select allocate_till_payment((select id from mpesa_till_payments where trans_id='KKE$R'),'$S',90,'Olive')")"
+moved "90 of 300" 90 210
 ok "sent back to the queue" "$(as owner "select handle_till_payment((select id from mpesa_till_payments where trans_id='KKE$R'),'reopen',null,null,'Olive')")"
 moved "unlinked again" 0 300
 
@@ -114,7 +114,7 @@ echo "--- a till payment no sale used"
 eq "too early" "$(sql "select fn_paystack_till_sweep(30)")" "0"
 mark; sql "update mpesa_till_payments set created_at = now() - interval '40 minutes', handled_at = null where trans_id='KKE$R'" >/dev/null
 eq "recorded after 30 minutes" "$(sql "select fn_paystack_till_sweep(30)" | grep -v WARNING)" "1"
-moved "walk-in" 100
+moved "walk-in" 90
 ok "voided" "$(as owner "select void_business_payment('$(pay KKE$R id)','test','Olive')")"
 sql "select fn_paystack_till_sweep(0)" >/dev/null; eq "a voided one is not recorded again" "$(pay KKE$R "count(*)")" "1"
 
@@ -169,6 +169,34 @@ eq "linked by its code" "$(sql "select transaction_id='$S' from card_payments wh
 moved "till sale by link" 98.5
 eq "shown as confirmed" "$(as cash "select sale_payment_status('$B1', array['$S']::uuid[])->'$S'->>'status'")" "confirmed"
 
+echo "--- a sale paid by link, removed and saved again; a link no sale used"
+mark; cp KLA$R 100 sale >/dev/null; cpaid KLA$R 100 1.5 "'M-Pesa'" >/dev/null
+S=$(id_of "$(sale 100 TXN-LA$R M-Pesa KLA$R)"); sql "update transactions set deleted_at=now() where id='$S'" >/dev/null
+eq "a removed sale frees the link" "$(sql "select transaction_id is null from card_payments where reference='KLA$R'")" "t"
+moved "only the fee while it waits" -1.5
+S=$(id_of "$(sale 100 TXN-LB$R M-Pesa KLA$R)"); ok "the same code pays the corrected sale" "$S"
+moved "counted once" 98.5
+cp KLB$R 100 sale >/dev/null; cpaid KLB$R 100 1.5 "'Airtel Money'" >/dev/null; cp KLC$R 200 sale >/dev/null; cpaid KLC$R 200 6 "'Card'" >/dev/null
+eq "links wait 30 minutes for their sale" "$(sql "select fn_paystack_till_sweep(30)")" "0"
+sql "update card_payments set paid_at=now()-interval '40 minutes', updated_at=now()-interval '40 minutes' where reference in ('KLB$R','KLC$R')" >/dev/null
+eq "then both are walk-in payments" "$(sql "select fn_paystack_till_sweep(30)" | grep -v WARNING)" "2"
+eq "with what they used" "$(pay KLB$R method):$(pay KLC$R method)" "Airtel Money:Card"
+moved "recorded with their money" 391
+eq "only once" "$(sql "select fn_paystack_till_sweep(0)" | grep -v WARNING)" "0"
+has "a late sale can't count it again" "$(sale 100 TXN-LC$R 'Airtel Money' KLB$R)" "already recorded as a walk-in"
+eq "and they are paid out" "$(sql "select record_paystack_payout('$B1','STL$R', current_date, array['KLB$R','KLC$R'])" | grep -v WARNING)" "292.50"
+
+echo "--- the cashier typed the SMS code for a prompt"
+mp KLD$R 850 for_till true >/dev/null; paid KLD$R 850 12 >/dev/null
+S=$(id_of "$(sale 850 TXN-LD$R M-Pesa SMSCODE$R)"); ok "saved with the SMS code" "$S"; mark
+sql "update mpesa_till_payments set created_at=now()-interval '40 minutes' where trans_id='KLD$R'; update transactions set created_at=now()-interval '41 minutes' where id='$S'" >/dev/null
+eq "not recorded a second time" "$(sql "select fn_paystack_till_sweep(30)" | grep -v WARNING)" "0"
+sql "select fn_paystack_till_sweep(30)" >/dev/null; moved "nothing moved" 0
+eq "staff are told once" "$(sql "select count(*) > 0 and count(*) = count(distinct (user_id, role)) from notifications where title='Is this payment for a sale?' and message like '%KLD$R%'")" "t"
+has "Unclaimed says which sale" "$(sql "select note from mpesa_till_payments where trans_id='KLD$R'")" "Looks like sale"
+ok "staff link it" "$(as owner "select allocate_till_payment((select id from mpesa_till_payments where trans_id='KLD$R'),'$S',850,'Olive')")"
+moved "the sale's money is Paystack's" 850 -850
+
 echo "--- Paystack pays out"
 payout(){ sql "select record_paystack_payout('$B1','$1', current_date, array[$2])" | grep -v WARNING; }
 mark; mp KKQ$R 1000 >/dev/null; paid KKQ$R 1000 15 >/dev/null; cp KKR$R 2000 payment >/dev/null; cpaid KKR$R 2000 58 "'Card'" >/dev/null
@@ -192,7 +220,7 @@ eq "and the other's" "$(sql "select record_paystack_payout('$B2','ST4$R', curren
 sql "insert into card_payment_settings (business_id, payout_to) values ('$B1','M-Pesa') on conflict (business_id) do update set payout_to='M-Pesa'" >/dev/null
 mark; mp KKV$R 100 >/dev/null; paid KKV$R 100 1.5 >/dev/null; payout ST5$R "'KKV$R'" >/dev/null
 moved "paid out to M-Pesa" 0 98.5
-has "staff can read payouts" "$(as owner "select count(*) from paystack_payouts where business_id='$B1'")" "3"
+has "staff can read payouts" "$(as owner "select count(*) from paystack_payouts where business_id='$B1'")" "4"
 has "and not write them" "$(as owner "insert into paystack_payouts (business_id, settlement_id, amount, paid_to) values ('$B1','X',1,'Bank')")" "ERROR"
 has "or record one" "$(as owner "select record_paystack_payout('$B1','X',current_date,array['Y'])")" "permission denied"
 P0=$(gl Paystack)

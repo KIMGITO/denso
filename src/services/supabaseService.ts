@@ -832,8 +832,8 @@ export class SupabaseService {
     if (error) {
       console.error(`[callEdgeFunction] "${functionName}" failed:`, error);
       if (typeof window !== "undefined") window.dispatchEvent(new Event("network-action-failed"));
-      const serverMessage = await (error as any).context?.json?.().then((d: any) => d?.error).catch(() => null);
-      throw serverMessage ? new AppError(serverMessage) : error;
+      const answer = await (error as any).context?.json?.().catch(() => null);
+      throw answer?.error ? new AppError(answer.error, answer.code) : error;
     }
     return data;
   }

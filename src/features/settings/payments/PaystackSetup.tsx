@@ -12,6 +12,7 @@ import { useAppStore } from '../../../stores/appStore';
 import { onBranchChange } from '../../../stores/businessStore';
 import { forgetPromptReadiness } from '../../../hooks/usePromptReadiness';
 import { hasRolePermission } from '../../../utils/permissions';
+import { formatMoney } from '../../../utils/money';
 import { toUserMessage } from '../../../utils/userError';
 import { forgetCardStatus, loadCardStatus } from '../../../components/payments/CardChargeSheet';
 import TextInput, { Field } from '../../../components/shared/Input';
@@ -59,6 +60,7 @@ export default function PaystackSetup() {
   const [terminalId, setTerminalId] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [held, setHeld] = useState(0);
 
   const loadStatus = async () => {
     const s = await loadCardStatus(true);
@@ -99,6 +101,16 @@ export default function PaystackSetup() {
     } finally {
       setBusy(null);
     }
+  };
+
+  /** Ask first: money Paystack still holds is only recorded as paid out while the key is here. */
+  const askRemove = async () => {
+    setConfirmRemove(true);
+    setHeld(await CardRepository.heldByPaystack());
+  };
+  const stopNew = () => {
+    setConfirmRemove(false);
+    void save('stop', { onlineEnabled: false, promptsEnabled: false }, ['Stopped', 'No new payments go through Paystack. Payouts are still recorded.']);
   };
 
   const remove = async () => {
@@ -308,6 +320,7 @@ export default function PaystackSetup() {
           {changingKey ? (
             <>
               <h3 className="text-sm font-semibold text-app-text">New secret key</h3>
+              <p className="text-xs text-app-text-muted">A new key of the same Paystack account is fine at any time. For another account, wait until the Paystack balance on Payments is paid out, or those payouts won't be recorded.</p>
               {keyBox}
               <div className="flex flex-wrap gap-2 justify-end">
                 <button type="button" onClick={() => { setChangingKey(false); setSecretKey(''); }} className={quiet}>Cancel</button>
@@ -317,8 +330,14 @@ export default function PaystackSetup() {
           ) : confirmRemove ? (
             <>
               <p className="text-sm text-app-text">Disconnect Paystack? Cards online stop{status.darajaConnected ? '' : ', and M-Pesa prompts too'}. Past payments stay recorded.</p>
-              <div className="flex gap-2 justify-end">
+              {held > 0 && (
+                <p role="alert" className="text-sm text-amber-700 dark:text-amber-400">
+                  Paystack still holds {formatMoney(held)}. If you disconnect now, its payout won't be recorded here. Stop new payments instead, and disconnect once it is paid out.
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2 justify-end">
                 <button type="button" onClick={() => setConfirmRemove(false)} className={quiet}>Keep</button>
+                {held > 0 && <button type="button" disabled={busy !== null} onClick={stopNew} className={strong}>Stop new payments</button>}
                 <button type="button" disabled={busy !== null} onClick={() => void remove()} className="min-h-10 px-4 rounded-xl text-sm font-semibold bg-red-600 text-white cursor-pointer disabled:opacity-50">
                   Disconnect
                 </button>
@@ -327,7 +346,7 @@ export default function PaystackSetup() {
           ) : (
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => setChangingKey(true)} className={quiet}><Settings2 size={14} aria-hidden="true" /> Change the key</button>
-              <button type="button" onClick={() => setConfirmRemove(true)} className="min-h-10 px-3 rounded-xl text-sm font-medium text-red-600 ring-1 ring-red-500/40 cursor-pointer">Disconnect</button>
+              <button type="button" onClick={() => void askRemove()} className="min-h-10 px-3 rounded-xl text-sm font-medium text-red-600 ring-1 ring-red-500/40 cursor-pointer">Disconnect</button>
             </div>
           )}
         </section>

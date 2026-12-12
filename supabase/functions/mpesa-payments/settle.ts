@@ -73,7 +73,7 @@ export async function settleOverduePrompt(
   if (row.provider === "paystack") {
     const secret = await paystackKeyFor(admin, row.business_id);
     if (!secret) return { status: "Pending" };
-    return await settlePaystackPrompt(admin, secret, { reference: row.checkout_request_id, amount: Number(row.amount) });
+    return await settlePaystackPrompt(admin, secret, { reference: row.checkout_request_id, amount: Number(row.amount), created_at: row.created_at });
   }
   const keys = await darajaKeysFor(row.business_id);
   return keys ? await settlePrompt(admin, keys, row) : { status: "Pending" };

@@ -247,7 +247,12 @@ After connecting:
   (`run_paystack_payouts`, 04:30 UTC) reads Paystack's payouts and moves the money out of the Paystack
   balance. Payments the app doesn't know, or from before this change, are left out.
 - The fee Paystack took is recorded as the expense **Payment fees**, once per payment.
-- A paid till prompt that no sale used is recorded as a walk-in payment after 30 minutes, and staff are told.
+- A paid till prompt or link that no sale used is recorded as a walk-in payment after 30 minutes, and staff
+  are told. When an M-Pesa sale of the same amount was saved about then without a confirmed payment (the
+  cashier typed the SMS code), the prompt stays in Unclaimed Payments with a note saying which sale, so the
+  money isn't counted twice. Airtel Money has no such check.
+- Before disconnecting, let Paystack pay out what it holds. The screen shows the amount and offers **Stop new
+  payments**, because payouts are only read while the key is saved.
 - Refunds are not sent through Paystack. Return the money from the Paystack dashboard or pay it by hand, and
   record it as before.
 

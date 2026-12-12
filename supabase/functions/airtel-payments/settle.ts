@@ -34,7 +34,7 @@ export async function refreshPrompt(admin: Admin, row: any): Promise<string> {
   if (row.provider === "paystack") {
     const secret = await paystackKeyFor(admin, row.business_id);
     if (!secret) return row.status;
-    return (await settlePaystackPrompt(admin, secret, { reference: row.reference, amount: Number(row.amount) })).status;
+    return (await settlePaystackPrompt(admin, secret, { reference: row.reference, amount: Number(row.amount), created_at: row.created_at })).status;
   }
   const keys = await keysFor(admin, row.business_id);
   if (!keys) return row.status;

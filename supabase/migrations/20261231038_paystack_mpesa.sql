@@ -17,7 +17,7 @@
 -- fn_post_money_asset, acc_money_key, acc_key_method, settle_card_payment,
 -- fn_settle_online_order_card, website_accepts_airtel (20261120001), acc_ensure_accounts
 -- (20261121001), acc_post_source (20261224003), acc_rebuild_start, acc_source_ids,
--- run_payment_sweep, fn_sale_mpesa_proven, sale_payment_status and fn_audit_sale_change; restore the two
+-- run_payment_sweep, fn_sale_mpesa_proven, sale_payment_status, attach_card_payment_to_sale and fn_audit_sale_change; restore the two
 -- constraints in section 1. Columns can stay. Do this only while the Paystack balance is zero.
 
 -- ── 1. Columns ───────────────────────────────────────────────────────────────────────────────
@@ -624,6 +624,9 @@ BEGIN
     IF c.transaction_id IS NOT NULL THEN
         RAISE EXCEPTION 'The payment % was already used. Check the code again.', c.reference;
     END IF;
+    IF c.payment_id IS NOT NULL THEN
+        RAISE EXCEPTION 'The payment % was already recorded as a walk-in payment. Void that payment first, then save the sale.', c.reference;
+    END IF;
     IF abs(c.amount_paid - round(NEW.final_total, 2)) > 0.004 THEN
         RAISE EXCEPTION 'The payment % is KSh %, but this sale is KSh %.', c.reference,
             to_char(c.amount_paid, 'FM999,999,990.00'), to_char(NEW.final_total, 'FM999,999,990.00');
@@ -635,6 +638,46 @@ $$;
 DROP TRIGGER IF EXISTS trg_sale_claim_paystack_link ON public.transactions;
 CREATE TRIGGER trg_sale_claim_paystack_link AFTER INSERT ON public.transactions
     FOR EACH ROW EXECUTE FUNCTION public.fn_sale_claim_paystack_link();
+
+-- A removed sale frees its link or card payment, like an Airtel prompt (20261219002): it can pay
+-- the sale again, and the 30-minute wait before it counts as a walk-in payment starts again.
+CREATE OR REPLACE FUNCTION public.fn_sale_release_card_payment() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+    UPDATE public.card_payments SET transaction_id = NULL, updated_at = now()
+    WHERE transaction_id = NEW.id AND purpose = 'sale' AND in_paystack;
+    RETURN NULL;
+END;
+$$;
+DROP TRIGGER IF EXISTS trg_sale_release_card_payment ON public.transactions;
+CREATE TRIGGER trg_sale_release_card_payment AFTER UPDATE OF deleted_at ON public.transactions
+    FOR EACH ROW WHEN (OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL)
+    EXECUTE FUNCTION public.fn_sale_release_card_payment();
+
+-- As before (20261120001), and a payment already recorded on its own can't also pay a sale.
+CREATE OR REPLACE FUNCTION public.attach_card_payment_to_sale(p_card_payment_id uuid, p_transaction_id uuid) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_card public.card_payments%ROWTYPE;
+BEGIN
+    SELECT * INTO v_card FROM public.card_payments WHERE id = p_card_payment_id FOR UPDATE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Card payment not found.';
+    END IF;
+    PERFORM public.assert_business_member(v_card.business_id);
+    PERFORM public.assert_permission(v_card.business_id, 'pos.create_sale', 'payments.card');
+    IF v_card.purpose <> 'sale' OR v_card.status <> 'success' THEN
+        RAISE EXCEPTION 'Only a paid card sale can be linked to a sale.';
+    END IF;
+    IF v_card.payment_id IS NOT NULL THEN
+        RAISE EXCEPTION 'The payment % was already recorded as a walk-in payment. Void that payment first.', v_card.reference;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.transactions WHERE id = p_transaction_id AND business_id = v_card.business_id AND deleted_at IS NULL) THEN
+        RAISE EXCEPTION 'Sale not found.';
+    END IF;
+    UPDATE public.card_payments SET transaction_id = p_transaction_id, updated_at = NOW()
+    WHERE id = v_card.id AND transaction_id IS NULL;
+END;
+$$;
 
 -- Whatever links or unlinks a payment and a sale, the sale is counted again.
 CREATE OR REPLACE FUNCTION public.fn_paystack_link_changed() RETURNS trigger
@@ -959,12 +1002,16 @@ BEGIN
 END;
 $$;
 
--- A till prompt that was paid and no sale used, recorded as a walk-in payment like Airtel's
--- (fn_airtel_till_sweep), so its money is in the books before Paystack pays it out.
+-- A till prompt, link or card that was paid and no sale used, recorded as a walk-in payment like
+-- Airtel's (fn_airtel_till_sweep), so its money is in the books before Paystack pays it out.
+-- A prompt is left on Unclaimed when an M-Pesa sale of the same amount, saved about then, has no
+-- proof: the cashier probably typed the SMS code, and recording it again would count it twice.
 CREATE OR REPLACE FUNCTION public.fn_paystack_till_sweep(p_minutes integer DEFAULT 30) RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE
     r public.mpesa_till_payments;
+    c public.card_payments;
+    v_sale public.transactions;
     v_pid uuid;
     v_n integer := 0;
 BEGIN
@@ -977,6 +1024,24 @@ BEGIN
           AND NOT EXISTS (SELECT 1 FROM public.payments x WHERE x.business_id = p.business_id AND x.reference_id = p.trans_id)
         FOR UPDATE OF p SKIP LOCKED
     LOOP
+        SELECT t.* INTO v_sale FROM public.transactions t
+        WHERE t.business_id = r.business_id AND t.deleted_at IS NULL AND t.payment_method = 'M-Pesa'
+          AND abs(t.final_total - r.amount) < 0.005
+          AND t.created_at BETWEEN r.created_at - interval '15 minutes' AND r.created_at + interval '60 minutes'
+          AND public.fn_sale_mpesa_proven(t.id) < t.final_total - 0.004
+        ORDER BY t.created_at LIMIT 1;
+        IF FOUND THEN
+            IF COALESCE(r.note, '') NOT LIKE 'Looks like sale %' THEN
+                UPDATE public.mpesa_till_payments
+                SET note = 'Looks like sale ' || public.fn_receipt_number(v_sale.id) || '. Link it there, or mark it as a walk-in payment.'
+                WHERE id = r.id;
+                PERFORM public.fn_notify_staff(r.business_id, 'Is this payment for a sale?',
+                    format('Ksh %s (%s) was paid by prompt, and sale %s has the same amount with no confirmed payment. Open Unclaimed Payments and link them.',
+                           r.amount, r.trans_id, public.fn_receipt_number(v_sale.id)),
+                    jsonb_build_object('tillPaymentId', r.id));
+            END IF;
+            CONTINUE;
+        END IF;
         v_pid := public.process_business_payment(r.business_id, r.trans_id, r.amount, 'M-Pesa', 'M-Pesa ' || COALESCE(r.msisdn, ''),
             r.msisdn, 'Success', r.trans_time, NULL, NULL, 'walk-in', 'M-Pesa till prompt; no sale used it', 'System');
         UPDATE public.mpesa_till_payments SET status = 'recorded', payment_id = v_pid, handled_by = 'System', handled_at = now()
@@ -984,6 +1049,24 @@ BEGIN
         PERFORM public.fn_notify_staff(r.business_id, 'M-Pesa payment recorded',
             format('Ksh %s from %s (%s) was paid at the till but no sale used it, so it was recorded as a walk-in payment.',
                    r.amount, COALESCE(r.msisdn, 'a customer'), r.trans_id),
+            jsonb_build_object('paymentId', v_pid));
+        v_n := v_n + 1;
+    END LOOP;
+
+    FOR c IN
+        SELECT k.* FROM public.card_payments k
+        WHERE k.purpose = 'sale' AND k.status = 'success' AND k.in_paystack AND k.transaction_id IS NULL AND k.payment_id IS NULL
+          AND GREATEST(k.paid_at, k.updated_at) <= now() - make_interval(mins => p_minutes)
+          AND NOT EXISTS (SELECT 1 FROM public.payments x WHERE x.business_id = k.business_id AND x.reference_code = k.reference)
+        FOR UPDATE OF k SKIP LOCKED
+    LOOP
+        v_pid := public.process_business_payment(c.business_id, c.reference, c.amount_paid, COALESCE(c.paid_method, 'Card'),
+            COALESCE(c.payer_name, COALESCE(c.paid_method, 'Card') || ' payment'), c.payer_phone, 'Success', c.paid_at, NULL, NULL,
+            'walk-in', 'Paid by link or card at the till; no sale used it', 'System');
+        UPDATE public.card_payments SET payment_id = v_pid, updated_at = now() WHERE id = c.id;
+        PERFORM public.fn_notify_staff(c.business_id, 'Payment recorded',
+            format('Ksh %s by %s (%s) was paid at the till but no sale used it, so it was recorded as a walk-in payment.',
+                   c.amount_paid, COALESCE(c.paid_method, 'Card'), c.reference),
             jsonb_build_object('paymentId', v_pid));
         v_n := v_n + 1;
     END LOOP;
@@ -1073,6 +1156,10 @@ BEGIN
         SELECT 1 FROM public.mpesa_till_payments p
         JOIN public.mpesa_transactions m ON m.checkout_request_id = p.trans_id AND m.provider = 'paystack'
         WHERE p.status = 'unclaimed' AND p.created_at > now() - interval '2 days'
+    ) AND NOT EXISTS (
+        SELECT 1 FROM public.card_payments
+        WHERE purpose = 'sale' AND status = 'success' AND in_paystack AND transaction_id IS NULL AND payment_id IS NULL
+          AND GREATEST(paid_at, updated_at) > now() - interval '2 days'
     ) THEN
         RETURN;
     END IF;

@@ -203,7 +203,8 @@ Deno.serve(async (req) => {
       if (secret && email) {
         const sent = await sendPaystackPrompt(admin, secret, { reference, phone: `254${msisdn}`, amount, email, network: "atl", purpose: "till" });
         if (!sent.sent && sent.uncertain) {
-          return errorResponse("Paystack is slow to answer. Check the phone for the prompt before trying again.", 504, "PUSH_UNCERTAIN");
+          // It may still reach the phone: the screen follows it, and offers a link only once it has ended.
+          return jsonResponse({ success: true, id: row.id, reference: row.reference, uncertain: true });
         }
         if (!sent.sent) return errorResponse(`Paystack didn't send the prompt: ${sent.detail}.`, 502, "PUSH_REJECTED");
         return jsonResponse({ success: true, id: row.id, reference: row.reference });

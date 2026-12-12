@@ -66,7 +66,14 @@ Deno.serve(async (req) => {
     const { row } = found;
 
     const secret = await paystackKeyFor(admin, row.business_id);
-    if (!secret) return ok();
+    if (!secret) {
+      // Ours, but Paystack was disconnected while it waited. An error makes Paystack try again for
+      // days, so the payment is recorded if the key comes back.
+      const waiting = found.kind === "card" ? row.status === "pending" : row.status === "Pending";
+      if (!waiting) return ok();
+      console.error("[card-webhook] no Paystack key for a waiting payment:", row.id);
+      return new Response("No key", { status: 500 });
+    }
     if (!(await signatureMatches(secret, raw, req.headers.get("x-paystack-signature")))) {
       console.warn("[card-webhook] signature mismatch for", row.id);
       await securityEvent("bad_signature", "card-webhook", req);
@@ -77,7 +84,7 @@ Deno.serve(async (req) => {
 
     if (found.kind !== "card") {
       if (row.status === "Completed") return ok();
-      await settlePaystackPrompt(admin, secret, { reference: found.kind === "mpesa" ? row.checkout_request_id : row.reference, amount: Number(row.amount) });
+      await settlePaystackPrompt(admin, secret, { reference: found.kind === "mpesa" ? row.checkout_request_id : row.reference, amount: Number(row.amount), created_at: row.created_at });
       return ok();
     }
     // A card reader payment may be settled before its fee is known: its transaction is read below.
