@@ -41,7 +41,7 @@ jobs:
           aws --endpoint-url "$ENDPOINT" s3 cp --only-show-errors "s3://$BUCKET/$key" copy/
           aws --endpoint-url "$ENDPOINT" s3 cp --only-show-errors "s3://$BUCKET/${key%.tar.zst.age}.sha256" copy/
           (cd copy && sha256sum -c ./*.sha256)
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: db-backup-second-copy
           path: copy/
