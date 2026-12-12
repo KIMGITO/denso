@@ -5,7 +5,7 @@
 // Plan and steps: docs/BACKUP_AND_RESTORE_RUNBOOK.md.
 
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, RefreshCw, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, ShieldAlert } from 'lucide-react';
 import SearchableDropdown from '../../components/SearchableDropdown';
 import { Field, TextInput } from '../../components/shared/Input';
 import { ConfirmButton, Note, btnQuiet, card, useCall, when } from './common';
@@ -99,7 +99,6 @@ export default function ConsoleBackups() {
         <div className="flex items-center gap-2">
           {ov.healthy ? <CheckCircle2 size={18} className="text-emerald-600" /> : <ShieldAlert size={18} className="text-red-600" />}
           <h2 className="text-sm font-bold">{ov.healthy ? 'Backed up' : 'No verified backup in the last 2 hours'}</h2>
-          <button type="button" className={`${btnQuiet} ml-auto`} disabled={busy} onClick={load}><RefreshCw size={13} /> Refresh</button>
         </div>
         <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
           <div><div className="text-app-text-muted">Last good backup</div><div className="font-semibold">{ov.last_ok_at ? when(ov.last_ok_at) : 'none'}</div></div>

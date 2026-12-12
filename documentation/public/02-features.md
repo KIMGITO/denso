@@ -97,16 +97,16 @@ cap comes from the plan.
 
 ## Platform operator console
 
-For the party running Denso as a service. On a computer the console's side list shows every
-screen under five groups; on a phone it shows the five areas, each with its screens as tabs that scroll sideways. Screens in the console, from `PlatformConsoleView.tsx`:
+For the party running Denso as a service. Related screens share one page, as tabs. A search box finds
+screens, companies, requests, payments, problem reports and messages (tabs and search: not in a release
+yet). Pages in the console:
 
-| Group | Sections |
+| Group | Pages (tabs) |
 |---|---|
-| Today | Home, Requests (sign-ups and plan changes), Payments to approve, Module requests, Messages, Problem reports |
-| Companies and money | Companies, Money, Platform books, Support |
-| Prices and costs | Plans and prices, Our running costs, Costs paid to others |
-| Setup | Platform settings, Email, AI, Activity, Maintenance (planned read-only windows with notices and emails, not in a release yet), Backups |
-| You and your team | My profile, Platform admins, About this app |
+| Today | Home; Approvals (sign-ups and plans, modules, payments); Help desk (messages, problem reports, support access) |
+| Business | Companies; Money (received and owed, platform books, running costs); Plans and pricing (plans, add-ons, free trial and unpaid, paying, costs to others) |
+| Setup | Email; AI; System (maintenance with planned read-only windows, not in a release yet; backups; activity); Platform settings (name and addresses, get found) |
+| You | Admins and profile; About this app |
 
 Companies can be suspended or deleted. A deleted company is suspended and kept for 14 days before a
 nightly job purges it. Dangerous actions wait 3 minutes and can be cancelled.

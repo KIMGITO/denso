@@ -323,10 +323,7 @@ export function AiSection() {
       </div>
 
       <div className={`${card} space-y-2`}>
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-semibold">Use today and limits</p>
-          <button type="button" className={btnQuiet} onClick={load}>Refresh</button>
-        </div>
+        <p className="text-sm font-semibold">Use today and limits</p>
         <p className="text-[11px] text-app-text-muted">A company is cut off automatically when it reaches its daily cap (set per plan, or per company under Companies, Limits). It starts again at midnight, Nairobi time.</p>
         {!usage && <Loader />}
         {usage && !usage.length && <p className="text-sm text-app-text-muted">No companies yet.</p>}

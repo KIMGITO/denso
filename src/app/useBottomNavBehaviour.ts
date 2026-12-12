@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useAppStore } from '../stores/appStore';
 import { useUiStore } from '../stores/uiStore';
 
-export function useBottomNavBehaviour(isTourOpen: boolean, isKeyboardVisible: boolean) {
+export function useBottomNavBehaviour(isTourOpen: boolean, isKeyboardVisible: boolean, inConsole = false) {
   const { activeTab, showNav, setShowNav, showToast } = useAppStore();
 
   // Auto-scroll the active mobile tab to center when the active tab changes
@@ -73,7 +73,8 @@ export function useBottomNavBehaviour(isTourOpen: boolean, isKeyboardVisible: bo
       return oy === 'auto' || oy === 'scroll';
     };
     const onScroll = (e: Event) => {
-      if (activeTab === 'ai' || isTourOpen || window.innerWidth >= 768) return;
+      // The AI chat keeps the bar; the console covers it, whatever screen was open before.
+      if ((!inConsole && activeTab === 'ai') || isTourOpen || window.innerWidth >= 768) return;
       const el = e.target as HTMLElement;
       if (!(el instanceof HTMLElement) || !scrollable(el)) return;
       if (el.closest('[role="dialog"], [aria-modal="true"]')) return; // sheets and popups don't move the nav
@@ -95,7 +96,7 @@ export function useBottomNavBehaviour(isTourOpen: boolean, isKeyboardVisible: bo
     };
     window.addEventListener('scroll', onScroll, { capture: true, passive: true });
     return () => window.removeEventListener('scroll', onScroll, { capture: true } as EventListenerOptions);
-  }, [activeTab, isTourOpen]);
+  }, [activeTab, isTourOpen, inConsole]);
 
   // The onboarding tour keeps the bottom navigation visible
   useEffect(() => {

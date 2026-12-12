@@ -47,7 +47,7 @@ export function ModuleRequests() {
         return (
           <div key={r.id} className={`${card} space-y-2`}>
             <p className="text-sm font-semibold">{names[r.tenant_id] ?? 'Company'} wants <span className="text-amber-600">{r.module_key.replace(/_/g, ' ')}</span></p>
-            <p className="text-xs text-app-text-muted">Price: {price == null ? 'not set (set it in Plans → Add-ons first)' : `${formatMoney(price)} a month`}</p>
+            <p className="text-xs text-app-text-muted">Price: {price == null ? 'not set (set it in Plans & pricing → Add-ons first)' : `${formatMoney(price)} a month`}</p>
             <p className="text-xs text-app-text-muted">Asked {when(r.created_at)}{r.payment_reference ? `   their payment ref: ${r.payment_reference}` : '   no payment ref given'}</p>
             {theirs.length ? (
               <SearchableDropdown

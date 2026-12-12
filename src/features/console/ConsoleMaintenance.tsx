@@ -7,7 +7,7 @@
 // Design: docs/superpowers/specs/2026-12-10-backup-maintenance-export-design.md.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshCw, Wrench } from 'lucide-react';
+import { Wrench } from 'lucide-react';
 import SearchableDropdown from '../../components/SearchableDropdown';
 import { DateTimeInput, Field, NumberInput, TextInput } from '../../components/shared/Input';
 import { Segmented } from '../../components/shared/Choice';
@@ -98,7 +98,6 @@ export default function ConsoleMaintenance() {
           <div className="flex items-center gap-2">
             <Wrench size={16} className="text-amber-600" />
             <h2 className="text-sm font-bold flex-1">Running: {what(w)}, {w.kind === 'restore' ? 'closed' : 'read-only'}</h2>
-            <button type="button" className={btnQuiet} disabled={busy} onClick={() => void load()}><RefreshCw size={13} /> Refresh</button>
           </div>
           <p className="text-xs">{w.reason}. Started {when(w.started_at)}, expected to end {when(w.expected_end_at)}.</p>
           {new Date(w.expected_end_at).getTime() < Date.now() && (

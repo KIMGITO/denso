@@ -59,7 +59,7 @@ Two more add-ons have a permission each (migration `20261231030`, released in v1
 | Business email address | `email.manage_address` | Choose the business's address on the platform domain (Email > Settings) |
 | Email on your own domain | `email.manage_domain` | Check and turn on receiving mail on the business's own domain. Needs the own web address add-on too |
 
-Both are unpriced until the platform operator sets their percentage in Console > Pricing maths. Owner and Admin
+Both are unpriced until the platform operator sets their percentage in Console > Plans & pricing > Add-ons. Owner and Admin
 always have them while the add-on is on; other roles only when ticked on the Roles screen.
 
 Nobody loses access in the change: a saved role that had `business.update` gets `website.manage`,
@@ -402,39 +402,43 @@ This part is for the person who runs the platform, not for a business's staff.
 
 The console is inside the app. Platform administrators see the sections below. Other users do not see it.
 
-On a computer the list on the left shows every screen, one line each, under five groups: Today,
-Companies, Prices, Setup, and You. On a phone it works like the business screens: the bottom bar has Home,
-Requests, Companies, Money and More, and it slides away while you scroll down and comes back when you scroll
-up. **More** opens the same sheet as the business screens: your name, the theme button, a screen search, one
-pill per group and the group's screens as a list. Each bar button, pill and row carries the number waiting
-there: requests and module requests to decide, payments to approve, unread support messages, open problem
-reports and unread platform email. A count that cannot be read stays hidden. Pull down from the top of any
-screen to load it and the counts again (`src/features/PlatformConsoleView.tsx`, `src/app/MoreSheet.tsx`;
-not in a release yet).
+Related screens share one page and show as tabs on it (not in a release yet; `src/features/console/pages.ts`).
+On a computer the list on the left shows the pages under four groups: Today, Business, Setup and You. On a
+phone the bottom bar has Home, Approvals, Companies, Money and More, and it slides away while you scroll down
+and comes back when you scroll up. **More** opens the same sheet as the business screens. Each page and tab
+carries the number waiting there: sign-ups, modules and payments to approve, unread support messages, open
+problem reports and unread platform email. A count that cannot be read stays hidden.
+
+**Search all** (the magnifier in the top bar, or Ctrl+K) finds screens, companies, requests, payments, problem
+reports and support messages; a payment opens its company (`src/features/console/search.ts`). To reload, pull
+down from the top on a phone, or press the reload button in the top bar (F5 or Ctrl+R) on a computer. The
+screens have no Refresh buttons of their own.
 
 **Payments to approve** shows each payment with one row of buttons: green Approve (or blue Link to a company
 when it came in with no company) and red Reject. **Money** lists the companies that pay, with those behind on
 paying first (red edge) and those due within 7 days next (amber edge).
 
-| Section | Use it to |
-|---|---|
-| Home | Money, growth, break-even and use |
-| Requests | Approve sign-ups and plan changes |
-| Module requests | Approve modules that companies asked for |
-| Messages | Read and reply to support messages from companies |
-| Problem reports | See problems companies reported; resend alerts |
-| Companies | Plans, add-ons, limits, trials, suspend or delete |
-| Money | Payments received and who owes |
-| Support | Open a branch whose owner has allowed it, to help |
-| Plans and prices | Set plan prices; **Pricing maths** sets each add-on as a percentage of the plan that includes it (one Save for all changes) and checks, for each step up from one plan to the next, that one add-on is cheaper than upgrading and all of them cost more; pairs that skip a plan show only when they fail (code after release 1.15.0; `src/features/console/ConsolePricingMaths.tsx`). Any paid plan can buy any priced module as an add-on. A switch on each subscription plan, **Suggested on the plans page**, marks the plan denso.co.ke highlights with the main button; one plan at most, or none (`platform_set_suggested_plan`, migration `20261231017`, not in a release yet) |
-| Running costs | What the platform costs and the break-even point |
-| Platform settings | Name, domain, trial length, VAT, terms |
-| Email | Platform emails, sending and logs |
-| AI | Provider and model for every company |
-| Activity | What platform administrators changed |
-| Maintenance | Plan read-only windows for the platform or one company, start, extend, end, cancel; the problem message (not in a release yet) |
-| Backups | Database backups, restores and health |
-| Platform admins | Invite or remove platform administrators (see below) |
+| Page | Tabs | Use it to |
+|---|---|---|
+| Home | | Money, growth, break-even and use |
+| Approvals | Sign-ups & plans, Modules, Payments | Approve sign-ups, plan changes, requested modules and online payments |
+| Help desk | Messages, Problem reports, Support access | Reply to companies, resend alerts, open a branch whose owner has allowed it |
+| Companies | | Plans, add-ons, limits, trials, suspend or delete |
+| Money | Received & owed, Platform books, Our running costs | Payments received, who owes, what the platform costs and the break-even point |
+| Plans & pricing | Plans, Add-ons, Free trial & unpaid, Paying, Costs to others | Plan prices, add-on prices, the free trial, grace and read-only days, VAT and how to pay, estimates of charges paid to others |
+| Email | | Platform emails, sending and logs |
+| AI | | Provider and model for every company, and use today |
+| System | Maintenance, Backups, Activity | Plan read-only windows (not in a release yet), database backups, restores and health, what administrators changed |
+| Platform settings | Name & addresses, Get found | Name, domain, addresses, search engines |
+| Admins & profile | Platform admins, My profile | Invite or remove platform administrators (see below), your own details |
+| About this app | | Version and updates |
+
+In **Plans**, a switch on each subscription plan, **Suggested on the plans page**, marks the plan denso.co.ke
+highlights with the main button; one plan at most, or none (`platform_set_suggested_plan`, migration
+`20261231017`, not in a release yet). **Add-ons** sets each add-on as a percentage of the plan that includes it
+(one Save for all changes) and checks, for each step up from one plan to the next, that one add-on is cheaper
+than upgrading and all of them cost more; pairs that skip a plan show only when they fail (code after release
+1.15.0; `src/features/console/ConsolePricingMaths.tsx`). Any paid plan can buy any priced module as an add-on.
 
 **Platform admins** (not in a release yet; migration `20261231035`, `src/features/console/ConsoleTeam.tsx`):
 

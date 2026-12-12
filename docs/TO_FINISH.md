@@ -6,6 +6,15 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Admin console: pages with tabs, search all, one reload (2026-12-12)
+
+Built, not shipped. App code only, no migration or function. Checked in a headless browser with fake server data, not on a real phone.
+
+1. Ship to test: commit, then `npm run ship`. The CI run should be green.
+2. **You:** on a Denso Test phone, open the console: the bar has Home, Approvals, Companies, Money, More; scroll **About this app** and the bar hides; pull down and "Up to date" shows; the magnifier finds a company by name.
+3. On a laptop: the top bar reload button and F5 show "Up to date"; Ctrl+K opens Search all.
+4. Promote: `npm run promote`. Live console shows the same.
+
 ## Notification tones and screen, platform admin invitations, clean reply addresses (2026-12-12)
 
 Built, not shipped. Migrations `20261231035_platform_admin_owner_invites.sql` and `20261231036_email_clean_addresses.sql`; edge functions `send-fcm` and `email-drain` (shared email templates) changed; six tones instead of twelve. The tone files and tone code were committed by another session as `bb5b861`; the rest is uncommitted.

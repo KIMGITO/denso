@@ -4,7 +4,6 @@
 // note is shown to the company under Your reports.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
 import {
   loadProblemReports, retryProblemReport, setProblemReportStatus,
   REPORT_STATUS_LABEL, SEVERITY_LABEL,
@@ -16,7 +15,7 @@ import { FilterChips, Segmented } from '../../components/shared/Choice';
 import { SEVERITY_ORDER, SEVERITY_TONE, STATUS_TONE, severityPill, statusPill } from '../../components/problemReportTones';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { toUserMessage } from '../../utils/userError';
-import { Note, card, when, btnQuiet } from './common';
+import { Note, card, when } from './common';
 import { Loader } from '@/src/components/shared/Loader';
 
 type Filter = 'not_resolved' | 'unsent' | 'all';
@@ -105,14 +104,6 @@ export function ProblemReports() {
           size="sm"
           ariaLabel="Which reports"
         />
-        <button
-          type="button"
-          className={btnQuiet}
-          onClick={() => void load()}
-          aria-label="Refresh"
-        >
-          <RefreshCw size={14} />
-        </button>
       </div>
       <FilterChips<SeverityFilter> options={severityTabs} value={severity} onChange={setSeverity} ariaLabel="How bad" />
       {error && <Note tone="danger">{error}</Note>}

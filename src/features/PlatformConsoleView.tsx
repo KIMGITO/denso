@@ -9,9 +9,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
-  Activity, ArrowLeft, Bot, Bug, Info, Building2, CheckCircle2, ClipboardList, Coins, Database, ExternalLink, Home, LayoutGrid,
-  BookOpen, LifeBuoy, LogOut, Mail, Menu, Moon, Plus, Receipt, Settings2, ShieldCheck, Sun, Tags, UserRound, Wallet, XCircle,
-  Wrench,
+  ArrowLeft, Building2, CheckCircle2, ExternalLink, Home, LogOut, Menu, Moon, Plus, RefreshCw, Search, Sun, Wallet, XCircle,
 } from 'lucide-react';
 import { getSupabase } from '../services/supabaseClient';
 import { useAuthStore } from '../stores/authStore';
@@ -25,10 +23,10 @@ import { Switch } from '../components/shared/Switch';
 import { Checkbox } from '../components/shared/Checkbox';
 import { FormSheet } from '../components/shared/FormSheet';
 import type { PlanModule, PlanRow } from '../stores/planStore';
-import { consumeConsoleTarget, setConsoleOpen } from '../utils/platformConsole';
+import { consumeConsoleTarget, setConsoleActions, setConsoleOpen } from '../utils/platformConsole';
 import { appDialog } from '../components/AppDialog';
 import { openAsSupport } from '../utils/supportAccess';
-import { CYCLE_TEXT, StatusPill, btnMain, btnQuiet, btnDanger, card, day, num, useCall, when, ActionBar, ConfirmButton, Note, Tabs, StorageUsage, actionTone, TONE_DOT } from './console/common';
+import { CYCLE_TEXT, StatusPill, btnMain, btnQuiet, btnDanger, card, day, num, useCall, when, ActionBar, ConfirmButton, Note, PillTabs, Tabs, StorageUsage, actionTone, TONE_DOT } from './console/common';
 import AboutView from './AboutView';
 import ConsoleHome from './console/ConsoleHome';
 import { EmailWorkspace } from './email/EmailView';
@@ -49,40 +47,16 @@ import CountBadge from '../components/shared/CountBadge';
 import { useOverlay } from '../hooks/useOverlay';
 import { useUiStore } from '../stores/uiStore';
 import { loadUnreadCount } from '../services/emailInbox';
-
-type Section = 'profile' | 'admins' | 'home' | 'requests' | 'approvals' | 'ledger' | 'modules' | 'messages' | 'problems' | 'companies' | 'money' | 'support' | 'plans' | 'costs' | 'running_costs' | 'settings' | 'email' | 'ai' | 'activity' | 'backups' | 'maintenance' | 'about';
-
-const SECTIONS: NavSection<Section>[] = [
-  { id: 'home', group: 'Today', label: 'Home', description: 'Money, growth, break-even, use', icon: Home, keywords: 'overview charts statistics' },
-  { id: 'requests', group: 'Today', label: 'Requests', description: 'Sign-ups and plan changes to approve', icon: ClipboardList, keywords: 'approve signup payment' },
-  { id: 'approvals', group: 'Today', label: 'Payments to approve', description: 'Online payments waiting for you, and unlinked ones', icon: CheckCircle2, keywords: 'paystack approve payment unlinked link mpesa card maintenance due' },
-  { id: 'modules', group: 'Today', label: 'Module requests', description: 'Modules companies asked for; approve once paid', icon: LayoutGrid, keywords: 'addon module approve' },
-  { id: 'messages', group: 'Today', label: 'Messages', description: 'Support messages from companies', icon: LifeBuoy, keywords: 'chat help support inbox' },
-  { id: 'problems', group: 'Today', label: 'Problem reports', description: 'Problems companies reported; resend alerts', icon: Bug, keywords: 'bug report problem issue telegram alert' },
-  { id: 'companies', group: 'Companies', label: 'Companies', description: 'Plans, add-ons, limits, trials', icon: Building2, keywords: 'tenant business suspend' },
-  { id: 'money', group: 'Companies', label: 'Money', description: 'Payments received and who owes', icon: Wallet, keywords: 'payment billing paid owe mpesa cash' },
-  { id: 'ledger', group: 'Companies', label: 'Platform books', description: 'Money held, income, Paystack fees, fee rates', icon: BookOpen, keywords: 'ledger accounts debit credit fee rate paystack' },
-  { id: 'support', group: 'Companies', label: 'Support', description: 'Branches whose owner let you in', icon: LifeBuoy, keywords: 'help access open branch' },
-  { id: 'plans', group: 'Prices', label: 'Plans and prices', description: 'Plan and add-on prices', icon: Tags },
-  { id: 'running_costs', group: 'Prices', label: 'Our running costs', description: 'What the platform costs us; break-even', icon: Receipt, keywords: 'expenses break even supabase' },
-  { id: 'costs', group: 'Prices', label: 'Costs paid to others', description: 'Estimates the plan page shows', icon: Coins, keywords: 'safaricom sms card domain' },
-  { id: 'settings', group: 'Setup', label: 'Platform settings', description: 'Name, domain, trial, VAT, terms', icon: Settings2, keywords: 'domain trial vat terms app url' },
-  { id: 'email', group: 'Setup', label: 'Email', description: 'Platform emails, sending and logs', icon: Mail, keywords: 'email template invitation resend bounce log' },
-  { id: 'ai', group: 'Setup', label: 'AI', description: 'Provider and model for every company', icon: Bot },
-  { id: 'activity', group: 'Setup', label: 'Activity', description: 'What platform admins changed', icon: Activity, keywords: 'audit log' },
-  { id: 'maintenance', group: 'Setup', label: 'Maintenance', description: 'Plan downtime, read-only windows, problem message', icon: Wrench, keywords: 'maintenance downtime read-only outage upgrade status incident' },
-  { id: 'backups', group: 'Setup', label: 'Backups', description: 'Database backups, restore, health', icon: Database, keywords: 'backup restore recovery database r2 copy' },
-  { id: 'profile', group: 'You', label: 'My profile', description: 'Your name, phone, picture, sign out', icon: UserRound, keywords: 'account me avatar photo password sign out logout' },
-  { id: 'admins', group: 'You', label: 'Platform admins', description: 'Add or remove other admins', icon: ShieldCheck, keywords: 'admin add invite team access remove people' },
-  { id: 'about', group: 'You', label: 'About this app', description: 'Version and app updates', icon: Info, keywords: 'update version upgrade install download release' },
-];
+import { PAGES, landingTab, pageCount, pageOf, type PageId, type Section } from './console/pages';
+import ConsoleSearch from './console/ConsoleSearch';
+import type { SearchHit } from './console/search';
 
 /** The groups in the console's list and the More sheet, in order. */
-const GROUP_NAMES = Array.from(new Set(SECTIONS.map((s) => s.group)));
-/** The phone's bottom bar: the busiest sections, then everything else. */
-const BAR: Array<{ id: Section | 'more'; label: string; icon: React.ElementType }> = [
+const GROUP_NAMES = Array.from(new Set(PAGES.map((p) => p.group)));
+/** The phone's bottom bar: the busiest pages, then everything else. */
+const BAR: Array<{ id: PageId | 'more'; label: string; icon: React.ElementType }> = [
   { id: 'home', label: 'Home', icon: Home },
-  { id: 'requests', label: 'Requests', icon: ClipboardList },
+  { id: 'approve', label: 'Approvals', icon: CheckCircle2 },
   { id: 'companies', label: 'Companies', icon: Building2 },
   { id: 'money', label: 'Money', icon: Wallet },
   { id: 'more', label: 'More', icon: Menu },
@@ -919,7 +893,7 @@ function LogRow({ action, details, at, company }: { action: string; details: Rec
 // ============================================================================================
 // Plans and prices
 // ============================================================================================
-function PlansSection({ plans, modules, reload }: { plans: PlanRow[]; modules: PlanModule[]; reload: () => void }) {
+function PlansSection({ view, plans, modules, reload }: { view: 'plans' | 'addons'; plans: PlanRow[]; modules: PlanModule[]; reload: () => void }) {
   const { call, busy } = useCall();
   const [edit, setEdit] = useState<Record<string, Record<string, number | null>>>({});
   const val = (p: PlanRow, k: keyof PlanRow) => (edit[p.code]?.[k as string] !== undefined ? edit[p.code][k as string] : (p[k] as number | null));
@@ -942,14 +916,12 @@ function PlansSection({ plans, modules, reload }: { plans: PlanRow[]; modules: P
     if (done) reload();
   };
 
-  const [tab, setTab] = useState<'plans' | 'addons'>('plans');
   const priced = plans.filter((p) => p.kind !== 'trial');
   const ordered = [...priced.filter((p) => p.kind !== 'perpetual'), ...priced.filter((p) => p.kind === 'perpetual')];
   return (
     <div className="space-y-4">
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'plans', label: 'Plan prices' }, { id: 'addons', label: 'Pricing maths' }]} />
       <Note tone="info">The plans page and the in-app plan chooser read these. Empty = "ask us".</Note>
-      {tab === 'plans' && (
+      {view === 'plans' && (
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       {ordered.map((p) => (
         <div key={p.code} className={`${card} space-y-3 flex flex-col ${p.kind === 'perpetual' ? 'md:col-span-2 xl:col-span-3 ring-amber-500/40' : ''}`}>
@@ -989,7 +961,7 @@ function PlansSection({ plans, modules, reload }: { plans: PlanRow[]; modules: P
       ))}
       </div>
       )}
-      {tab === 'addons' && <ConsolePricingMaths plans={plans} modules={modules} reload={reload} />}
+      {view === 'addons' && <ConsolePricingMaths plans={plans} modules={modules} reload={reload} />}
     </div>
   );
 }
@@ -1122,10 +1094,9 @@ interface PlatformSettings {
   directory_enabled: boolean;
 }
 
-function SettingsSection() {
+function SettingsSection({ view }: { view: 'name' | 'trial' | 'pay' }) {
   const { call, busy } = useCall();
   const [s, setS] = useState<PlatformSettings | null>(null);
-  const [tab, setTab] = useState<'name' | 'trial' | 'pay' | 'find'>('name');
   useEffect(() => {
     getSupabase().from('platform_settings').select('*').maybeSingle().then(({ data }) => setS(data as PlatformSettings));
   }, []);
@@ -1149,8 +1120,7 @@ function SettingsSection() {
 
   return (
     <div className="space-y-4">
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'name', label: 'Name & addresses' }, { id: 'trial', label: 'Trial & unpaid' }, { id: 'pay', label: 'Paying' }, { id: 'find', label: 'Get found' }]} />
-      {tab === 'name' && (
+      {view === 'name' && (
       <div className={`${card} space-y-3`}>
         <h4 className="font-semibold text-sm">Name and addresses</h4>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -1183,7 +1153,7 @@ function SettingsSection() {
         )}
       </div>
       )}
-      {tab === 'trial' && (
+      {view === 'trial' && (
       <div className={`${card} space-y-3`}>
         <h4 className="font-semibold text-sm">Trial and unpaid companies</h4>
         <Switch checked={s.trial_enabled} onChange={(v) => put({ trial_enabled: v })} label="Free trial open" description="Off: new companies must pay, or ask and wait for your approval." />
@@ -1194,7 +1164,7 @@ function SettingsSection() {
         </div>
       </div>
       )}
-      {tab === 'pay' && (
+      {view === 'pay' && (
       <div className={`${card} space-y-3`}>
         <h4 className="font-semibold text-sm">Paying</h4>
         <Field label="VAT on our prices (%)" className="max-w-[10rem]"><NumberInput value={s.vat_percent} onChange={(v) => put({ vat_percent: v ?? 0 })} min={0} max={50} /></Field>
@@ -1213,12 +1183,9 @@ function SettingsSection() {
         </div>
       </div>
       )}
-      {tab === 'find' && <PlatformGetFound />}
-      {tab !== 'find' && (
-      <ActionBar left="One save covers all three tabs.">
+      <ActionBar>
         <ConfirmButton tone="save" label="Save settings" disabled={busy} question="Save platform settings?" details="These apply to every company and the plans page at once." onConfirm={save} />
       </ActionBar>
-      )}
     </div>
   );
 }
@@ -1340,10 +1307,12 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose,
   const [companyOpenId, setCompanyOpenId] = useState<string | null>(null);
   const scroller = useRef<HTMLElement>(null);
   const setShowNav = useUiStore((s) => s.setShowNav);
+  const [searchOpen, setSearchOpen] = useState(false);
   const go = (id: Section) => {
     setSection(id);
     setMoreOpen(false);
   };
+  const page = pageOf(section);
   // A new screen starts at its top with the bar showing, as on the business screens.
   useEffect(() => {
     scroller.current?.scrollTo({ top: 0 });
@@ -1397,30 +1366,68 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose,
     void loadWaiting();
   }, [section, loadWaiting]);
 
-  // Pull down from the top: every count and the open screen load again.
+  // One reload for pull down (phones), the top button and F5 / Ctrl+R (laptops): every count and
+  // the open screen load again.
   const [refreshKey, setRefreshKey] = useState(0);
-  const refresh = useCallback(async () => {
-    setRefreshKey((k) => k + 1);
-    await Promise.all([loadWaiting(), loadCatalogue()]);
-  }, [loadWaiting, loadCatalogue]);
+  const [isReloading, setIsReloading] = useState(false);
+  const reloading = useRef(false);
+  const toast = useNotificationStore((s) => s.showToast);
+  const reload = useCallback(async () => {
+    if (reloading.current) return;
+    if (!navigator.onLine) {
+      toast('Offline', 'Connect to the internet to refresh.', undefined, 'info');
+      return;
+    }
+    reloading.current = true;
+    setIsReloading(true);
+    try {
+      setRefreshKey((k) => k + 1);
+      await Promise.all([loadWaiting(), loadCatalogue()]);
+      toast('Up to date', 'The latest data is loaded.', undefined, 'success');
+    } catch {
+      toast('Not reloaded', 'Could not fetch the latest data. Try again.', undefined, 'error');
+    } finally {
+      reloading.current = false;
+      setIsReloading(false);
+    }
+  }, [loadWaiting, loadCatalogue, toast]);
+  useEffect(() => setConsoleActions({ reload: () => void reload(), search: () => setSearchOpen(true) }), [reload]);
+
+  const openHit = (hit: SearchHit) => {
+    setSearchOpen(false);
+    if (hit.companyId) setCompanyOpenId(hit.companyId);
+    go(hit.section);
+  };
 
   // Laptops: the side list holds every screen, grouped. Phones: the bottom bar holds the busiest
   // screens and More holds the rest, as on the business screens.
   const wide = useMediaQuery(WIDE_SCREEN);
-  const sections = useMemo<NavSection<string>[]>(() => SECTIONS.map((x) => ({ ...x, badge: waiting[x.id] || undefined })), [waiting]);
-  const onBar = BAR.some((b) => b.id === section);
+  const sections = useMemo<NavSection<PageId>[]>(() => PAGES.map((p) => ({
+    id: p.id,
+    group: p.group,
+    label: p.label,
+    description: p.description,
+    icon: p.icon,
+    keywords: p.tabs.map((t) => `${t.label} ${t.keywords}`).join(' '),
+    badge: pageCount(p, waiting) || undefined,
+  })), [waiting]);
+  const openPage = (id: PageId) => {
+    const next = PAGES.find((p) => p.id === id);
+    if (next) go(landingTab(next, waiting));
+  };
+  const onBar = BAR.some((b) => b.id === page.id);
   const moreItems = useMemo<MoreItem[]>(
-    () => SECTIONS.filter((x) => !BAR.some((b) => b.id === x.id)).map((x) => ({
+    () => sections.filter((x) => !BAR.some((b) => b.id === x.id)).map((x) => ({
       id: x.id,
       title: x.label,
       description: x.description,
       icon: x.icon,
-      group: x.group ?? 'You',
+      group: x.group,
       keywords: x.keywords?.split(' '),
-      count: waiting[x.id] ?? 0,
-      picture: x.id === 'profile' ? user?.avatar || undefined : undefined,
+      count: x.badge ?? 0,
+      picture: x.id === 'admins' ? user?.avatar || undefined : undefined,
     })),
-    [waiting, user?.avatar],
+    [sections, user?.avatar],
   );
   const moreCount = moreItems.reduce((n, x) => n + (x.count ?? 0), 0);
   const avatar = user?.avatar
@@ -1439,9 +1446,13 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose,
       case 'money': return <ConsoleMoney onOpenCompany={(id) => { setCompanyOpenId(id); go('companies'); }} />;
       case 'running_costs': return <RunningCostsSection />;
       case 'support': return <SupportSection />;
-      case 'plans': return <PlansSection plans={plans} modules={modules} reload={loadCatalogue} />;
+      case 'plans':
+      case 'addons': return <PlansSection view={section} plans={plans} modules={modules} reload={loadCatalogue} />;
+      case 'trial':
+      case 'pay': return <SettingsSection view={section} />;
       case 'costs': return <CostsSection modules={modules} />;
-      case 'settings': return <SettingsSection />;
+      case 'settings': return <SettingsSection view="name" />;
+      case 'find': return <PlatformGetFound />;
       case 'email': return <EmailWorkspace businessId={null} canEdit embedded />;
       case 'ai': return <AiSection />;
       case 'activity': return <ActivitySection />;
@@ -1452,7 +1463,6 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose,
       case 'about': return <AboutView />;
     }
   })();
-  const current = SECTIONS.find((x) => x.id === section);
 
   return (
     <div className="flex-1 h-full min-h-0 bg-app-bg text-app-text flex flex-col overflow-hidden">
@@ -1462,26 +1472,37 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose,
             <ArrowLeft size={18} />
           </button>
           <button type="button" onClick={() => go('profile')} className="min-w-0 flex-1 text-left cursor-pointer" title="My profile" aria-label="Open my profile">
-            <p className="text-sm font-semibold truncate">{wide ? 'Platform console' : (current?.label ?? 'Platform console')}</p>
-            <p className="text-[11px] text-app-text-muted truncate">{wide ? `${user?.name ?? ''}   platform admin` : `Platform console   ${current?.group ?? ''}`}</p>
+            <p className="text-sm font-semibold truncate">{wide ? 'Platform console' : page.label}</p>
+            <p className="text-[11px] text-app-text-muted truncate">{wide ? `${user?.name ?? ''}   platform admin` : `Platform console   ${page.group}`}</p>
           </button>
+          <button type="button" onClick={() => setSearchOpen(true)} className="p-2 rounded-lg text-app-text-muted hover:bg-app-bg cursor-pointer" aria-label="Search all" title="Search all (Ctrl+K)"><Search size={18} /></button>
+          {/* Laptops reload here (or F5 / Ctrl+R); phones pull down */}
+          <button type="button" onClick={() => void reload()} disabled={isReloading} className="hidden md:block p-2 rounded-lg text-app-text-muted hover:bg-app-bg cursor-pointer disabled:opacity-60" aria-label="Reload" title="Reload the latest data (F5 or Ctrl+R)"><RefreshCw size={18} className={isReloading ? 'animate-spin' : ''} /></button>
           <button type="button" onClick={onToggleTheme} className="p-2 rounded-lg text-app-text-muted hover:bg-app-bg cursor-pointer" aria-label="Light or dark">{themeMode === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>
           <button type="button" onClick={() => void logout()} className="p-2 rounded-lg text-app-text-muted hover:bg-app-bg cursor-pointer" aria-label="Sign out" title="Sign out"><LogOut size={18} /></button>
         </div>
       </header>
-      <PullToRefresh onRefresh={refresh} className="app-viewport flex-1 min-h-0 relative overflow-hidden">
+      <PullToRefresh onRefresh={reload} className="app-viewport flex-1 min-h-0 relative overflow-hidden">
         <main ref={scroller} className="h-full w-full overflow-y-auto overscroll-contain px-[2px] pt-[2px] pb-nav">
-          <SectionNav<string>
+          <SectionNav<PageId>
             sections={sections}
-            active={section}
+            active={page.id}
             compact={wide}
             phoneList={false}
-            onSelect={(id) => go(id as Section)}
-            searchPlaceholder="Search the console"
+            onSelect={openPage}
+            searchPlaceholder="Find a screen"
             collapseKey="kkm_console_nav_collapsed"
             navClassName="md:max-h-[calc(100dvh-var(--inset-top)-var(--inset-bottom)-5rem)] md:overflow-y-auto md:overscroll-contain"
           >
-            <React.Fragment key={refreshKey}>{body}</React.Fragment>
+            {page.tabs.length > 1 && (
+              <PillTabs<Section>
+                label={page.label}
+                value={section}
+                onChange={go}
+                tabs={page.tabs.map((t) => ({ id: t.id, label: t.label, badge: waiting[t.id] }))}
+              />
+            )}
+            <React.Fragment key={`${page.id}-${refreshKey}`}>{body}</React.Fragment>
           </SectionNav>
         </main>
       </PullToRefresh>
@@ -1508,8 +1529,8 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose,
         {BAR.map((t) => {
           const Icon = t.icon;
           const isMore = t.id === 'more';
-          const active = isMore ? moreOpen || !onBar : section === t.id;
-          const count = isMore ? moreCount : waiting[t.id as Section] ?? 0;
+          const active = isMore ? moreOpen || !onBar : page.id === t.id;
+          const count = isMore ? moreCount : sections.find((x) => x.id === t.id)?.badge ?? 0;
           return (
             <button
               key={t.id}
@@ -1517,7 +1538,7 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose,
               aria-label={t.label}
               aria-expanded={isMore ? moreOpen : undefined}
               aria-current={!isMore && active ? 'page' : undefined}
-              onClick={() => { if (isMore) { setMoreOpen((v) => !v); } else { go(t.id as Section); } }}
+              onClick={() => { if (isMore) { setMoreOpen((v) => !v); } else { openPage(t.id as PageId); } }}
               className={`relative flex flex-col items-center justify-center flex-1 min-w-0 h-full cursor-pointer transition-colors ${
                 active ? 'text-amber-400 dark:text-amber-600 font-bold' : 'text-slate-400 hover:text-slate-200 dark:text-slate-500 dark:hover:text-slate-800'
               }`}
@@ -1537,8 +1558,8 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose,
         onClose={() => setMoreOpen(false)}
         items={moreItems}
         groups={GROUP_NAMES}
-        activeId={section}
-        onOpen={(id) => go(id as Section)}
+        activeId={page.id}
+        onOpen={(id) => openPage(id as PageId)}
         query={moreQuery}
         setQuery={setMoreQuery}
         person={{ name: user?.name ?? 'Platform admin', subtitle: 'Platform admin', picture: avatar, onOpen: () => go('profile') }}
@@ -1547,6 +1568,7 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose,
         label="Console screens"
         idPrefix="console-more-"
       />
+      {searchOpen && <ConsoleSearch onPick={openHit} onClose={() => setSearchOpen(false)} />}
     </div>
   );
 }

@@ -7,7 +7,7 @@ import SupplierPortalView from './features/SupplierPortalView';
 import PlatformConsoleView from './features/PlatformConsoleView';
 import ClaimPlatformAdminPrompt from './components/ClaimPlatformAdminPrompt';
 import PlatformAdminInvitePrompt from './components/PlatformAdminInvitePrompt';
-import { setConsoleOpen, useConsoleOpen, usePlatformAdmin } from './utils/platformConsole';
+import { consoleActions, setConsoleOpen, useConsoleOpen, usePlatformAdmin } from './utils/platformConsole';
 import { useNotificationStore } from './stores/notificationStore';
 import { NotificationRepository } from './services/notifications/notificationRepository';
 import { hasRolePermission } from './utils/permissions';
@@ -87,12 +87,14 @@ export default function App() {
     activeTab: activeTab as string,
     navigate: (tab) => { setShowShortcutHelp(false); setActiveTab(tab as any); },
     openSearch: () => {
+      const inConsole = consoleActions();
+      if (inConsole) return inConsole.search();
       const box = document.querySelector('#global-search-container input') as HTMLInputElement | null;
       if (box && box.getClientRects().length > 0) box.focus();
       else setShowMobileSearch(true);
     },
     toggleHelp: () => setShowShortcutHelp((v) => !v),
-    reload: () => void reloadNow(),
+    reload: () => (consoleActions() ? consoleActions()!.reload() : void reloadNow()),
     goBack: () => useUiStore.getState().goBack(),
   });
   // Big screens: each button with a shortcut shows its key in its corner.
@@ -261,7 +263,7 @@ export default function App() {
   useAppearance(themeMode, onAuthScreen, activeBusiness);
 
   // Bottom nav: hides on scroll down or double-tap, comes back on scroll up and screen changes.
-  useBottomNavBehaviour(isTourOpen, isKeyboardVisible);
+  useBottomNavBehaviour(isTourOpen, isKeyboardVisible, showConsole);
 
   const toggleSidebar = () => {
     setIsSidebarCollapsed((prev) => {

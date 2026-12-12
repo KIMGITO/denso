@@ -38,6 +38,18 @@ export function useConsoleOpen(): boolean {
   return open;
 }
 
+/** What F5 / Ctrl+R and Ctrl+K do while the console is open (the console registers them). */
+let actions: { reload: () => void; search: () => void } | null = null;
+
+export function setConsoleActions(next: { reload: () => void; search: () => void }): () => void {
+  actions = next;
+  return () => {
+    if (actions === next) actions = null;
+  };
+}
+
+export const consoleActions = () => actions;
+
 const TARGET_KEY = 'kkm_console_target';
 const TARGET_SECTIONS: readonly string[] = ['approvals'];
 // A UUID. Matches "0b6e1c1a-5d3e-4c2f-9a41-3f2d8e7b6a10"; rejects "not-a-uuid".
