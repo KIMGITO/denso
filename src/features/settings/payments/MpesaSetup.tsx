@@ -1,20 +1,20 @@
-// src/components/MpesaPaymentsPanel.tsx
-// M-Pesa (Daraja) for the till: connection status, payment prompts sent from the
-// app, and money sent straight to the till waiting for staff to say what it was.
-// A till payment carries no account number, so it can't be matched automatically.
+// src/features/settings/payments/MpesaSetup.tsx (was src/components/MpesaPaymentsPanel.tsx)
+// Settings → M-Pesa: connect this branch's own Daraja app, save and register its till, and (Denso
+// Test only) send a test payment. Prompts are sent from Payment Prompts; till money shows on
+// Payments and Unclaimed. A till payment carries no account number, so it can't be matched automatically.
 
 import { useEffect, useState } from 'react';
-import { onBranchChange } from '../stores/businessStore';
+import { onBranchChange } from '../../../stores/businessStore';
 import { Settings2 } from 'lucide-react';
-import { MpesaRepository, type MpesaStatus } from '../services/repositories';
-import { useAppStore } from '../stores/appStore';
-import { useUiStore } from '../stores/uiStore';
-import { hasRolePermission } from '../utils/permissions';
-import { toUserMessage } from '../utils/userError';
-import SearchableDropdown from './SearchableDropdown';
-import { TextInput } from './shared/Input';
-import TestTillPaymentSheet from './payments/TestTillPaymentSheet';
-import { isTestSystem } from '../config/system';
+import { MpesaRepository, type MpesaStatus } from '../../../services/repositories';
+import { useAppStore } from '../../../stores/appStore';
+import { useUiStore } from '../../../stores/uiStore';
+import { hasRolePermission } from '../../../utils/permissions';
+import { toUserMessage } from '../../../utils/userError';
+import SearchableDropdown from '../../../components/SearchableDropdown';
+import { TextInput } from '../../../components/shared/Input';
+import TestTillPaymentSheet from '../../../components/payments/TestTillPaymentSheet';
+import { isTestSystem } from '../../../config/system';
 
 const card = 'bg-app-card border border-app-border rounded-2xl p-4 sm:p-5 shadow-sm';
 const label = 'text-xs font-semibold text-app-text-muted';
@@ -23,7 +23,7 @@ function when(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
-export default function MpesaPaymentsPanel() {
+export default function MpesaSetup() {
   const { showToast, currentEmployee } = useAppStore();
   const role = currentEmployee?.role || 'Guest';
   const canConfigure = hasRolePermission(role, 'settings.integrations');

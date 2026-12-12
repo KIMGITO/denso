@@ -18,6 +18,9 @@ import DataExportPanel from '../components/export/DataExportPanel';
 import FullExportPanel from '../components/export/FullExportPanel';
 import LogCleanupPanel from '../components/LogCleanupPanel';
 import AiSettings from './settings/AiSettings';
+import MpesaSetup from './settings/payments/MpesaSetup';
+import AirtelSetup from './settings/payments/AirtelSetup';
+import PaystackSetup from './settings/payments/PaystackSetup';
 
 function ExportSection() {
   const { currentEmployee, activeBusinessId } = useAppStore();
@@ -34,6 +37,9 @@ function ExportSection() {
 /** What each section shows. A section without an entry here is left out of the list. */
 const SECTION_COMPONENTS: Partial<Record<SettingsSectionId, React.ComponentType>> = {
   methods: PaymentMethodsPanel,
+  mpesa: MpesaSetup,
+  airtel: AirtelSetup,
+  paystack: PaystackSetup,
   ai: AiSettings,
   receipts: ReceiptSettingsPanel,
   invoices: InvoiceSettingsPanel,

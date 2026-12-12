@@ -1,26 +1,26 @@
-// src/components/payments/AirtelPaymentsPanel.tsx
-// Payments → Airtel Money: connect this business's Airtel Africa developer app, so staff can
+// src/features/settings/payments/AirtelSetup.tsx (was src/components/payments/AirtelPaymentsPanel.tsx)
+// Settings → Airtel Money: connect this business's Airtel Africa developer app, so staff can
 // send Airtel Money prompts. The client secret goes to the server and never comes back.
 //
 // Customers who pay the Airtel merchant code themselves: Airtel's open API doesn't announce
 // those, so they're recorded on the Payments tab with the Airtel transaction ID.
 
-import SearchableDropdown from '../SearchableDropdown';
+import SearchableDropdown from '../../../components/SearchableDropdown';
 import { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Copy, Send, Settings2, Smartphone } from 'lucide-react';
-import { AirtelRepository, type AirtelStatus } from '../../services/repositories';
-import { useAppStore } from '../../stores/appStore';
-import { useUiStore } from '../../stores/uiStore';
-import { hasRolePermission } from '../../utils/permissions';
-import { toUserMessage } from '../../utils/userError';
-import { canOpenScreen } from '../../utils/screens';
-import { isTestSystem } from '../../config/system';
+import { AirtelRepository, type AirtelStatus } from '../../../services/repositories';
+import { useAppStore } from '../../../stores/appStore';
+import { useUiStore } from '../../../stores/uiStore';
+import { hasRolePermission } from '../../../utils/permissions';
+import { toUserMessage } from '../../../utils/userError';
+import { canOpenScreen } from '../../../utils/screens';
+import { isTestSystem } from '../../../config/system';
 
 const card = 'bg-app-card border border-app-border rounded-2xl p-4 sm:p-5 shadow-sm';
 const input = 'w-full bg-app-bg text-app-text border border-app-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-500';
 const label = 'block text-xs font-semibold text-app-text-muted mb-1';
 
-export default function AirtelPaymentsPanel() {
+export default function AirtelSetup() {
   const { showToast, currentEmployee } = useAppStore();
   const setActiveTab = useUiStore((s) => s.setActiveTab);
   const role = currentEmployee?.role || 'Guest';

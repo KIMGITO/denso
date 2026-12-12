@@ -13,11 +13,9 @@ import {
   CircleDollarSign, ShieldCheck, CheckCircle2, 
   ChevronDown,
 } from "lucide-react";
-import MpesaPaymentsPanel from "../components/MpesaPaymentsPanel";
 import PaymentsList from "../components/payments/PaymentsList";
 import TillInbox from "../components/payments/TillInbox";
 import CardPaymentsPanel from "../components/payments/CardPaymentsPanel";
-import AirtelPaymentsPanel from "../components/payments/AirtelPaymentsPanel";
 import ExpensesPanel from "../components/payments/ExpensesPanel";
 import AreaAdvisor from "../components/assistant/AreaAdvisor";
 import { usePaymentMethods } from "../hooks/usePaymentMethods";
@@ -42,7 +40,8 @@ import { Loader } from '@/src/components/shared/Loader';
 // Shown only until the business's own list has loaded.
 
 
-type MoneyTab = "payments" | "expenses" | "mpesa" | "airtel" | "cards";
+// M-Pesa and Airtel setup moved to Settings (2026-12-12); their tabs held nothing else.
+type MoneyTab = "payments" | "expenses" | "cards";
 
 const METHOD_ICONS: Record<MoneyMethod, React.ReactNode> = {
   Cash: <Banknote size={14} className="text-amber-500" />,
@@ -126,9 +125,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
   const role = currentEmployee?.role || "Guest";
   const moneyTabs = ([
     { id: "payments", label: "Payments", shortcut: "money-payments", icon: <CreditCard size={14} />, allowed: hasRolePermission(role, "payments.view") || hasRolePermission(role, "payments.cash") || hasRolePermission(role, "payments.mpesa") || hasRolePermission(role, "payments.verify") },
-    { id: "mpesa", label: "M-Pesa", icon: <Smartphone size={14} />, allowed: hasRolePermission(role, "payments.mpesa") || hasRolePermission(role, "payments.verify") || hasRolePermission(role, "settings.integrations") },
-    { id: "airtel", label: "Airtel Money", shortcut: "money-airtel", icon: <Smartphone size={14} />, allowed: hasRolePermission(role, "payments.airtel") || hasRolePermission(role, "settings.integrations") },
-    { id: "cards", label: "Cards", icon: <CreditCard size={14} />, allowed: hasRolePermission(role, "payments.card") || hasRolePermission(role, "payments.view") || hasRolePermission(role, "settings.integrations") },
+    { id: "cards", label: "Card payments", icon: <CreditCard size={14} />, allowed: hasRolePermission(role, "payments.card") || hasRolePermission(role, "payments.view") || hasRolePermission(role, "settings.integrations") },
     { id: "expenses", label: "Expenses", shortcut: "money-expenses", icon: <Receipt size={14} />, allowed: hasRolePermission(role, "expenses.view") || hasRolePermission(role, "expenses.create") },
   ] as { id: MoneyTab; label: string; shortcut?: string; icon: React.ReactNode; allowed: boolean }[]).filter((t) => t.allowed);
   const [activeSubTab, setActiveSubTab] = useState<"details" | MoneyTab>(
@@ -1238,11 +1235,9 @@ export default function BusinessManagementView({ section = "business" }: { secti
 
               {isMoney && activeSubTab === 'expenses' && <ExpensesPanel />}
 
-              {isMoney && activeSubTab === 'mpesa' && <MpesaPaymentsPanel />}
 
               {isMoney && activeSubTab === 'cards' && <CardPaymentsPanel />}
 
-              {isMoney && activeSubTab === 'airtel' && <AirtelPaymentsPanel />}
 
               <CardChargeSheet
                 open={chargingCard}
