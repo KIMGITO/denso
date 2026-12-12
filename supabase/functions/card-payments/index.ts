@@ -11,7 +11,8 @@
 // Website customer actions (a signed-in customer's session, no businessId):
 //   order_start    card checkout for their own order; returns Paystack's page
 //   order_check    after Paystack sends them back: was it paid?
-// The result is applied by settle_card_payment, whichever comes first: this or card-webhook.
+// The result is applied by settle_paystack_card (settle.ts), whichever comes first: this, card-webhook
+// or payment-sweep.
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
@@ -19,8 +20,10 @@ import {
   handleCors, jsonResponse, errorResponse, verifyUserMembership, requirePermission, enforceRateLimit,
 } from "../shared/cors.ts";
 import {
-  MAX_CARD_AMOUNT, cardDetails, fromSubunits, keyEnvironment, newReference, paystack, toSubunits, transactionOutcome,
+  MAX_CARD_AMOUNT, cardDetails, keyEnvironment, newReference, paystack, toSubunits,
 } from "./paystack.ts";
+import { paystackKeyFor } from "../mpesa-payments/paystackPrompt.ts";
+import { refreshCardPayment } from "./settle.ts";
 import { paystackKeyAllowed, TEST_ONLY_MESSAGE } from "../shared/system.ts";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -37,63 +40,6 @@ function webhookUrl(): string {
 }
 
 type Admin = ReturnType<typeof adminClient>;
-
-async function secretFor(admin: Admin, businessId: string): Promise<string | null> {
-  const { data } = await admin.from("card_payment_secrets").select("secret_key").eq("business_id", businessId).maybeSingle();
-  // Live: a saved sk_test_ key counts as no key, so no pretend card payment becomes money.
-  return data?.secret_key && paystackKeyAllowed(data.secret_key) ? data.secret_key : null;
-}
-
-/** Asks Paystack about one card payment and applies the answer. Returns the row's status. */
-async function refresh(admin: Admin, row: any): Promise<{ status: string; result?: string }> {
-  if (row.status !== "pending") return { status: row.status };
-  const secret = await secretFor(admin, row.business_id);
-  if (!secret) return { status: row.status };
-
-  let outcome: "success" | "failed" | "pending" = "pending";
-  let amount: number | null = null;
-  let providerRef: string | null = row.provider_reference;
-  let card = { brand: null as string | null, last4: null as string | null };
-  let reason: string | null = null;
-  let raw: any = null;
-
-  if (row.channel === "online") {
-    const res = await paystack(secret, "GET", `/transaction/verify/${encodeURIComponent(row.reference)}`);
-    // Until the customer opens the page Paystack doesn't know the reference: still waiting.
-    if (!res.ok || !res.data) return { status: "pending" };
-    outcome = transactionOutcome(res.data.status);
-    if (outcome === "success" && String(res.data.currency || "KES").toUpperCase() !== row.currency) outcome = "pending";
-    amount = fromSubunits(res.data.amount);
-    providerRef = String(res.data.id ?? providerRef ?? "");
-    card = cardDetails(res.data);
-    reason = res.data.gateway_response || null;
-    raw = { source: "verify", status: res.data.status, id: res.data.id, channel: res.data.channel, gateway_response: res.data.gateway_response };
-  } else {
-    if (!row.provider_reference) return { status: "pending" };
-    const res = await paystack(secret, "GET", `/paymentrequest/verify/${encodeURIComponent(row.provider_reference)}`);
-    if (!res.ok || !res.data) return { status: "pending" };
-    if (res.data.paid === true || res.data.status === "success") {
-      outcome = "success";
-      amount = fromSubunits(res.data.amount);
-      card = cardDetails(res.data);
-    }
-    raw = { source: "paymentrequest_verify", status: res.data.status, paid: res.data.paid };
-  }
-
-  if (outcome === "pending") return { status: "pending" };
-  const { data: result, error } = await admin.rpc("settle_card_payment", {
-    p_reference: row.reference,
-    p_success: outcome === "success",
-    p_amount_paid: amount,
-    p_provider_reference: providerRef,
-    p_card_brand: card.brand,
-    p_card_last4: card.last4,
-    p_failure_reason: reason,
-    p_raw: raw,
-  });
-  if (error) throw error;
-  return { status: outcome, result };
-}
 
 /** The shape the app reads. */
 function publicRow(row: any) {
@@ -134,7 +80,7 @@ async function handleCustomer(req: Request, body: any, admin: Admin): Promise<Re
 
     const { data: settings } = await admin
       .from("card_payment_settings").select("online_enabled").eq("business_id", businessId).maybeSingle();
-    const secret = await secretFor(admin, businessId);
+    const secret = await paystackKeyFor(admin, businessId);
     if (!settings?.online_enabled || !secret) {
       return errorResponse("This shop doesn't take card payments online yet. Please pay with M-Pesa.", 409, "CARDS_OFF");
     }
@@ -197,7 +143,7 @@ async function handleCustomer(req: Request, body: any, admin: Admin): Promise<Re
     let query = admin.from("card_payments").select("*").eq("online_order_id", orderId);
     if (typeof body.reference === "string" && body.reference) query = query.eq("reference", body.reference);
     const { data: row } = await query.order("created_at", { ascending: false }).limit(1).maybeSingle();
-    if (row) await refresh(admin, row);
+    if (row) await refreshCardPayment(admin, row);
 
     const { data: latest } = await admin.from("online_orders").select("status").eq("id", orderId).single();
     return jsonResponse({ success: true, status: latest?.status ?? order.status });
@@ -232,7 +178,7 @@ Deno.serve(async (req) => {
       const denied = await requirePermission(req, businessId, "payments.view", "payments.card", "pos.create_sale", "settings.integrations");
       if (denied) return denied;
       const { data: settings } = await admin.from("card_payment_settings").select("*").eq("business_id", businessId).maybeSingle();
-      const hasKey = !!(await secretFor(admin, businessId));
+      const hasKey = !!(await paystackKeyFor(admin, businessId));
       return jsonResponse({
         success: true,
         connected: hasKey && !!settings,
@@ -253,7 +199,7 @@ Deno.serve(async (req) => {
       if (denied) return denied;
 
       const typedKey = typeof body.secretKey === "string" ? body.secretKey.trim() : "";
-      const secret = typedKey || (await secretFor(admin, businessId));
+      const secret = typedKey || (await paystackKeyFor(admin, businessId));
       if (!secret) return errorResponse("Paste your Paystack secret key.", 400);
       const environment = keyEnvironment(secret);
       if (!environment) return errorResponse("That isn't a Paystack secret key. It starts with sk_test_ or sk_live_.", 400);
@@ -320,7 +266,7 @@ Deno.serve(async (req) => {
         return errorResponse(`Card payments are from KSh 1 to KSh ${MAX_CARD_AMOUNT.toLocaleString()}.`, 400);
       }
 
-      const secret = await secretFor(admin, businessId);
+      const secret = await paystackKeyFor(admin, businessId);
       const { data: settings } = await admin.from("card_payment_settings").select("*").eq("business_id", businessId).maybeSingle();
       if (!secret || !settings) return errorResponse("Card payments aren't set up. Add your Paystack key under Money → Cards.", 400, "NOT_CONFIGURED");
       if (channel === "online" && !settings.online_enabled) return errorResponse("Online card payments are switched off.", 400);
@@ -420,7 +366,7 @@ Deno.serve(async (req) => {
       if (!row) return errorResponse("Card payment not found.", 404);
 
       // Asked first even when cancelling, so a payment that went through is never thrown away.
-      await refresh(admin, row);
+      await refreshCardPayment(admin, row);
       if (action === "cancel") {
         await admin.from("card_payments").update({ status: "cancelled", failure_reason: "Cancelled by staff", updated_at: new Date().toISOString() })
           .eq("id", row.id).eq("status", "pending");

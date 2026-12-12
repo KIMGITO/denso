@@ -991,3 +991,67 @@ REVOKE ALL ON FUNCTION public.settle_paystack_prompt(text, boolean, numeric, num
 GRANT EXECUTE ON FUNCTION public.settle_paystack_prompt(text, boolean, numeric, numeric, jsonb),
     public.settle_paystack_card(text, boolean, numeric, numeric, text, text, text, text, text, jsonb),
     public.fn_paystack_till_sweep(integer), public.fn_prompt_provider(uuid, text) TO service_role;
+
+-- ── 6. The sweep also wakes for Paystack prompts, payment links and unused till payments ─────
+CREATE OR REPLACE FUNCTION public.run_payment_sweep()
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+    v_url text;
+    v_key text;
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM public.mpesa_transactions
+        WHERE status = 'Pending' AND checkout_request_id IS NOT NULL
+          AND created_at < now() - interval '60 seconds'
+          AND created_at > now() - interval '1 day'
+    ) AND NOT EXISTS (
+        SELECT 1 FROM public.mpesa_settings m
+        JOIN public.mpesa_payment_secrets s ON s.business_id = m.business_id
+        WHERE s.environment = 'sandbox' AND m.registered_at IS NOT NULL
+          AND m.registered_at < now() - interval '4 minutes'
+    ) AND NOT EXISTS (
+        -- A payment to the platform still waiting (payment-sweep step 4).
+        SELECT 1 FROM public.platform_checkouts
+        WHERE status = 'pending'
+          AND created_at < now() - interval '45 seconds'
+          AND created_at > now() - interval '1 day'
+    ) AND NOT EXISTS (
+        SELECT 1 FROM public.airtel_transactions
+        WHERE provider = 'paystack' AND status = 'Pending'
+          AND created_at < now() - interval '60 seconds' AND created_at > now() - interval '1 day'
+    ) AND NOT EXISTS (
+        SELECT 1 FROM public.card_payments
+        WHERE channel = 'online' AND status = 'pending'
+          AND created_at < now() - interval '30 minutes' AND created_at > now() - interval '1 day'
+    ) AND NOT EXISTS (
+        -- Paid till prompts no sale used: recorded after 30 minutes.
+        SELECT 1 FROM public.airtel_transactions
+        WHERE for_till AND status = 'Completed' AND sale_id IS NULL AND payment_id IS NULL AND paid_at > now() - interval '2 days'
+    ) AND NOT EXISTS (
+        SELECT 1 FROM public.mpesa_till_payments p
+        JOIN public.mpesa_transactions m ON m.checkout_request_id = p.trans_id AND m.provider = 'paystack'
+        WHERE p.status = 'unclaimed' AND p.created_at > now() - interval '2 days'
+    ) THEN
+        RETURN;
+    END IF;
+
+    SELECT decrypted_secret INTO v_url FROM vault.decrypted_secrets WHERE name = 'project_url';
+    SELECT decrypted_secret INTO v_key FROM vault.decrypted_secrets WHERE name = 'service_role_key';
+    IF v_url IS NULL OR v_key IS NULL THEN
+        RAISE WARNING 'run_payment_sweep: Vault secrets project_url and service_role_key are not set.';
+        RETURN;
+    END IF;
+
+    PERFORM net.http_post(
+        url := rtrim(v_url, '/') || '/functions/v1/payment-sweep',
+        headers := jsonb_build_object('Content-Type', 'application/json',
+                                      'Authorization', 'Bearer ' || v_key, 'apikey', v_key),
+        body := '{}'::jsonb,
+        timeout_milliseconds := 55000
+    );
+END;
+$function$;

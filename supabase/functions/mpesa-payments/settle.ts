@@ -8,6 +8,7 @@
 
 // deno-lint-ignore-file no-explicit-any
 import { DarajaKeys, registerC2bUrls, stkQuery } from "../customer-checkout/daraja.ts";
+import { paystackKeyFor, settlePaystackPrompt } from "./paystackPrompt.ts";
 
 /** A paid query result is final, so it is recorded once the callback is a minute late. */
 export const PAID_GRACE_SECONDS = 60;
@@ -58,6 +59,24 @@ export async function settlePrompt(admin: any, keys: DarajaKeys, row: PromptRow)
   }
   console.log(`[settle] ${row.checkout_request_id}: query ${code} -> ${data}`);
   return { status: paid ? "Completed" : "Failed", resultCode: code };
+}
+
+/**
+ * payment-sweep: one overdue M-Pesa prompt, settled by whoever sent it (row.provider), not by what
+ * the business is connected to now. Without that sender's key the prompt keeps waiting.
+ */
+export async function settleOverduePrompt(
+  admin: any,
+  row: PromptRow & { business_id: string; provider: string },
+  darajaKeysFor: (businessId: string) => Promise<DarajaKeys | null>,
+): Promise<SettleResult> {
+  if (row.provider === "paystack") {
+    const secret = await paystackKeyFor(admin, row.business_id);
+    if (!secret) return { status: "Pending" };
+    return await settlePaystackPrompt(admin, secret, { reference: row.checkout_request_id, amount: Number(row.amount) });
+  }
+  const keys = await darajaKeysFor(row.business_id);
+  return keys ? await settlePrompt(admin, keys, row) : { status: "Pending" };
 }
 
 /** Where Safaricom sends till payments (the function name must not contain "mpesa"). */

@@ -2,6 +2,9 @@
 // M-Pesa and Airtel prompts through Paystack (20261231038): what is sent, and that a prompt is
 // settled only from Paystack's own record of it.
 import { assertEquals } from "jsr:@std/assert@1";
+import { findPayment } from "../../functions/card-webhook/findPayment.ts";
+import { paidMethod } from "../../functions/card-payments/paystack.ts";
+import { settleOverduePrompt } from "../../functions/mpesa-payments/settle.ts";
 import { sendPaystackPrompt, settlePaystackPrompt } from "../../functions/mpesa-payments/paystackPrompt.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -97,3 +100,67 @@ for (const [name, reply] of [
     assertEquals(rpcs, []);
   });
 }
+
+/** Tables with rows; supports select().eq()...maybeSingle(). */
+function fakeTables(tables: Record<string, Any[]>) {
+  const from = (table: string) => {
+    let rows = tables[table] ?? [];
+    const q: Any = {
+      select: () => q,
+      eq: (col: string, v: unknown) => { rows = rows.filter((r) => r[col] === v); return q; },
+      maybeSingle: () => Promise.resolve({ data: rows[0] ?? null, error: null }),
+    };
+    return q;
+  };
+  const rpcs: string[] = [];
+  return { rpcs, admin: { from, rpc: (name: string) => { rpcs.push(name); return Promise.resolve({ data: "recorded", error: null }); } } as Any };
+}
+
+Deno.test("findPayment: cards, then Paystack prompts, never a Daraja or Airtel one", async () => {
+  const { admin } = fakeTables({
+    card_payments: [{ id: 1, reference: "C1", provider_reference: "PRQ1" }],
+    mpesa_transactions: [{ id: 2, checkout_request_id: "M1", provider: "paystack" }, { id: 3, checkout_request_id: "M2", provider: "daraja" }],
+    airtel_transactions: [{ id: 4, reference: "A1", provider: "paystack" }, { id: 5, reference: "A2", provider: "airtel" }],
+  });
+  const kind = async (...refs: string[]) => { const f = await findPayment(admin, refs); return f && `${f.kind}:${f.row.id}`; };
+  assertEquals(await kind("C1"), "card:1");
+  assertEquals(await kind("PRQ1"), "card:1");
+  assertEquals(await kind("M1"), "mpesa:2");
+  assertEquals(await kind("A1"), "airtel:4");
+  assertEquals(await kind("M2"), null);
+  assertEquals(await kind("A2"), null);
+  assertEquals(await kind(), null);
+});
+
+const OVERDUE = { business_id: "b1", checkout_request_id: "M1", created_at: new Date(Date.now() - 400_000).toISOString(), amount: 1000 };
+const DARAJA: Any = { businessId: "b1", environment: "sandbox", consumerKey: "k", consumerSecret: "s", passkey: "p", shortcode: "174379" };
+
+Deno.test("sweep: a Paystack prompt asks Paystack, even when the shop has Daraja now", async () => {
+  Deno.env.set("SYSTEM_ENV", "test");
+  const { admin, rpcs } = fakeTables({ card_payment_secrets: [{ business_id: "b1", secret_key: "sk_live_x" }] });
+  const { asked, out } = await withPaystack(verified({ status: "success", amount: 100000, fees: 1500, currency: "KES" }),
+    () => settleOverduePrompt(admin, { ...OVERDUE, provider: "paystack" }, () => Promise.resolve(DARAJA)));
+  assertEquals(asked.map((a) => a.url), ["https://api.paystack.co/transaction/verify/M1"]);
+  assertEquals([out.status, rpcs], ["Completed", ["settle_paystack_prompt"]]);
+});
+
+Deno.test("sweep: Paystack disconnected, the prompt stays waiting", async () => {
+  const { admin, rpcs } = fakeTables({});
+  const { asked, out } = await withPaystack("silent", () => settleOverduePrompt(admin, { ...OVERDUE, provider: "paystack" }, () => Promise.resolve(DARAJA)));
+  assertEquals([asked.length, out.status, rpcs.length], [0, "Pending", 0]);
+});
+
+Deno.test("sweep: a Daraja prompt never asks Paystack", async () => {
+  const { admin } = fakeTables({ card_payment_secrets: [{ business_id: "b1", secret_key: "sk_live_x" }] });
+  const { asked } = await withPaystack({ http: 500, body: {} }, () => settleOverduePrompt(admin, { ...OVERDUE, provider: "daraja" }, () => Promise.resolve(DARAJA)).catch(() => null));
+  assertEquals(asked.some((a) => a.url.includes("paystack")), false);
+});
+
+Deno.test("paidMethod: what a payment link was paid with", () => {
+  assertEquals(paidMethod({ channel: "card" }), "Card");
+  assertEquals(paidMethod({}), "Card");
+  assertEquals(paidMethod({ channel: "mobile_money", authorization: { bank: "M-PESA" } }), "M-Pesa");
+  assertEquals(paidMethod({ channel: "mobile_money", authorization: { bank: "Airtel Money" } }), "Airtel Money");
+  assertEquals(paidMethod({ channel: "mobile_money", authorization: { bank: "ATL_KE" } }), "Airtel Money");
+  assertEquals(paidMethod({ channel: "mobile_money" }), "M-Pesa");
+});
