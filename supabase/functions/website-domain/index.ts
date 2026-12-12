@@ -31,7 +31,7 @@ import {
 } from "../shared/cors.ts";
 import { matchesAnySecret } from "../shared/guard.ts";
 import { cfConfig, createHostname, deleteHostname, domainRow, getHostname } from "./cloudflare.ts";
-import { createDomain, deleteDomain, emailRecords, getDomain, resendConfigured, storeDomain, verifyDomain } from "./resend.ts";
+import { createDomain, deleteDomain, emailConfigured, emailRecords, getDomain, storeDomain, verifyDomain } from "./emailDomain.ts";
 import { indexNow, launchCheck, platformIndexNow } from "./launch.ts";
 import { lookupMx, receivingHost, receivingState } from "./receiving.ts";
 import {
@@ -85,7 +85,7 @@ async function recheckAll(admin: Db): Promise<Response> {
     ? (await admin.from("website_domains").select("hostname, cf_hostname_id, status").not("cf_hostname_id", "is", null)
       .order("checked_at", { ascending: true, nullsFirst: true }).limit(RECHECK_BATCH)).data ?? []
     : [];
-  const mails = resendConfigured()
+  const mails = emailConfigured()
     ? (await admin.from("business_email_domains").select("resend_id, status").not("resend_id", "is", null)
       .order("checked_at", { ascending: true, nullsFirst: true }).limit(RECHECK_BATCH)).data ?? []
     : [];
@@ -217,7 +217,7 @@ async function runIndexNow(ctx: Ctx): Promise<Response> {
 const needsCloudflare = (run: (ctx: Ctx) => Promise<Response>) => (ctx: Ctx) =>
   cfConfig() ? run(ctx) : Promise.resolve(errorResponse("Own web addresses aren't switched on yet. Please contact us.", HTTP_UNAVAILABLE, "NOT_CONFIGURED"));
 const needsResend = (run: (ctx: Ctx) => Promise<Response>) => (ctx: Ctx) =>
-  resendConfigured() ? run(ctx) : Promise.resolve(errorResponse("Branded email isn't switched on yet. Please contact us.", HTTP_UNAVAILABLE, "NOT_CONFIGURED"));
+  emailConfigured() ? run(ctx) : Promise.resolve(errorResponse("Branded email isn't switched on yet. Please contact us.", HTTP_UNAVAILABLE, "NOT_CONFIGURED"));
 
 /** The platform's own address: its checks and IndexNow. Only a platform admin (the database says who). */
 async function platformAction(req: Request, action: string): Promise<Response> {
