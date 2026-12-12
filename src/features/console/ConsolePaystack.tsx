@@ -10,6 +10,7 @@ import SearchableDropdown from '../../components/SearchableDropdown';
 import { FormSheet } from '../../components/shared/FormSheet';
 import { Field, NumberInput, TextInput } from '../../components/shared/Input';
 import { Segmented } from '../../components/shared/Choice';
+import { Switch } from '../../components/shared/Switch';
 import { StatGrid, StatTile } from '../../components/shared/StatTile';
 import { formatMoney } from '../../utils/money';
 import { ConfirmButton, btnInfo, btnMain, btnQuiet, btnDanger, btnSave, btnStop, btnWarn, card, num, useCall, when } from './common';
@@ -390,11 +391,56 @@ function FeeRateRow({ rate, onSaved }: { rate: FeeRate; onSaved: () => void }) {
   );
 }
 
+type PayWays = Record<'mpesa' | 'card' | 'wallet', boolean>;
+const WAY_TEXT: ReadonlyArray<{ id: keyof PayWays; label: string; description: string }> = [
+  { id: 'mpesa', label: 'M-Pesa', description: 'A prompt on their phone.' },
+  { id: 'card', label: 'Card', description: "On Paystack's page. Cards already saved still renew by themselves when this is off." },
+  { id: 'wallet', label: 'Google Pay and Apple Pay', description: "On Paystack's page." },
+];
+
+/** How companies can pay us (20261231039). Saved at once; at least one stays on. */
+function PayWaysCard() {
+  const { call, busy } = useCall();
+  const [ways, setWays] = useState<PayWays | null>(null);
+  const load = useCallback(async () => {
+    const r = await call<PayWays>('platform_pay_ways');
+    if (r) setWays(r);
+  }, [call]);
+  useEffect(() => {
+    load();
+  }, [load]);
+  if (!ways) return <Loader />;
+  const on = Object.values(ways).filter(Boolean).length;
+  const change = async (id: keyof PayWays, value: boolean) => {
+    const next = { ...ways, [id]: value };
+    setWays(next);
+    await call('platform_set_pay_ways', { p_mpesa: next.mpesa, p_card: next.card, p_wallet: next.wallet }, 'Saved. Companies see it at their next payment.');
+    await load();
+  };
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-app-text-muted">What companies can choose when they pay us. At least one stays on.</p>
+      <div className={`${card} space-y-4`}>
+        {WAY_TEXT.map((w) => (
+          <Switch
+            key={w.id}
+            label={w.label}
+            description={w.description}
+            checked={ways[w.id]}
+            disabled={busy || (ways[w.id] && on === 1)}
+            onChange={(v) => void change(w.id, v)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function LedgerSection() {
   const { call } = useCall();
   const [ledger, setLedger] = useState<Ledger | null>(null);
   const [rates, setRates] = useState<FeeRate[]>([]);
-  const [tab, setTab] = useState<'books' | 'fees'>('books');
+  const [tab, setTab] = useState<'books' | 'fees' | 'ways'>('books');
   const load = useCallback(async () => {
     const [l, f] = await Promise.all([call<Ledger>('platform_ledger'), call<FeeRate[]>('platform_fee_rates_list')]);
     if (l) setLedger(l);
@@ -419,8 +465,8 @@ export function LedgerSection() {
   const balanced = Math.round((totals.debit - totals.credit) * CENTS) === 0;
   return (
     <div className="space-y-4">
-      <Segmented<'books' | 'fees'> size="sm" value={tab} onChange={setTab} options={[{ id: 'books', label: 'Books' }, { id: 'fees', label: 'Fee rates' }]} />
-      {tab === 'books' ? (
+      <Segmented<'books' | 'fees' | 'ways'> size="sm" value={tab} onChange={setTab} options={[{ id: 'books', label: 'Books' }, { id: 'fees', label: 'Fee rates' }, { id: 'ways', label: 'Ways to pay' }]} />
+      {tab === 'ways' ? <PayWaysCard /> : tab === 'books' ? (
         <>
           <StatGrid>
             <StatTile label="Money held" value={formatMoney(totals.held)} note="Paystack, cash, bank, mobile money" tone="emerald" />

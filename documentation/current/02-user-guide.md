@@ -99,7 +99,7 @@ Payment methods at the till:
 | Cash | Recorded to the cash balance at once |
 | M-Pesa | Either a payment prompt is sent to the customer's phone, or the customer's M-Pesa code is entered. A sale paid by M-Pesa needs the code before it can be completed. |
 | Airtel Money | As M-Pesa, with Airtel's prompt |
-| Card | Paystack card payment, if the company has connected it |
+| Card | A card machine in the shop, or a Paystack card payment if the company has connected it |
 | Bank | Recorded to the bank balance |
 | Credit | Not paid now. The sale goes on the customer's account to be paid later |
 
@@ -107,6 +107,18 @@ Only methods switched on in **Settings → Payment methods** appear.
 
 **Credit terms** on a customer: *Pays on purchase*, *Pays weekly* or *Pays monthly*. A customer with
 weekly or monthly terms gets Credit as the payment choice.
+
+**Who sends the prompt** (not yet in a release): the company's own Daraja or Airtel keys when they are
+connected, otherwise its Paystack account when **M-Pesa and Airtel prompts** is on in Settings → Paystack.
+If Daraja fails, the app shows the error; it never tries Paystack for the same payment. A payment through
+Paystack has Paystack's reference as its code, and the app fills it in by itself. Don't type the code from
+the customer's SMS for it: hold the sale until the payment shows.
+
+**No prompt? Pay with a link** (not yet in a release) shows after a prompt through Paystack fails or runs
+out of time (about 3 minutes). It shows a QR code and a link to Paystack's page, where the customer pays by
+M-Pesa or Airtel Money. On Payment Prompts the page also takes cards when **Card payments online** is on.
+The app asks Paystack about the old prompt first, so one sale is not paid twice
+(`src/components/payments/PayLinkQr.tsx`).
 
 **Prompting a customer's phone** (M-Pesa or Airtel Money, POS and Quick Sale; in the app since v1.24.0):
 
@@ -457,7 +469,7 @@ The money screen. Its tabs depend on your permissions:
 | Tab | What it shows |
 |---|---|
 | Payments | Money in, by method, and the balance of each money account |
-| Card payments | Card payments taken through Paystack, and any paid card sale that was not saved |
+| Card payments | Card and link payments taken through Paystack, any paid one whose sale was not saved, and what Paystack has paid out (payouts not yet in a release) |
 | Expenses | Spending. Add an expense with its category, amount, and who it was paid to |
 | Voids and refunds | Sales voided or refunded, and the money that moved |
 
@@ -468,6 +480,13 @@ Payments tab and on Unclaimed; prompts are sent from Payment Prompts.
 
 Every balance on this screen is the sum of the records behind it. There is no separate
 balance kept by hand.
+
+**Paystack balance** (not yet in a release). Money Paystack collects (cards, links and prompts) counts as
+**Paystack (not paid out yet)** until Paystack pays it out. Then it moves to Bank or M-Pesa by itself, as
+chosen in Settings → Paystack. Paystack's fee on each payment is recorded by itself as an expense in the
+category **Payment fees**. It is the business's cost, never added to the customer's price, and it can't be
+edited or deleted. The sale and the receipt still say M-Pesa, Airtel Money or Card. Payments from before this
+change keep counting in Card and have no fee recorded.
 
 ### 6.2 Unclaimed Payments
 
@@ -674,7 +693,7 @@ not see Settings at all. Other screens have a **Settings** link that opens the r
 | Payments & connections | Payment methods | Switch Cash, M-Pesa, Card, Bank or Airtel Money on or off | `payments.configure` |
 | Payments & connections | M-Pesa (Daraja) | Daraja keys, till number, registering the till with Safaricom | `settings.integrations` |
 | Payments & connections | Airtel Money | Airtel Africa developer keys | `settings.integrations` |
-| Payments & connections | Paystack | Paystack key for card payments | `settings.integrations` |
+| Payments & connections | Paystack (cards and mobile money) | Connect a Paystack account in six steps; cards online, M-Pesa and Airtel prompts without your own Daraja, where Paystack pays you, card reader | `settings.integrations` |
 | Payments & connections | KRA eTIMS | Connect to KRA; VAT is charged only when connected | `settings.integrations` |
 | Payments & connections | AI assistant | Whether the business uses AI, and for what (on or off per use) | `settings.integrations`, AI in the plan |
 | Payments & connections | Canva | Connect or disconnect Canva for advert designs | `marketing.manage`, online store in the plan |

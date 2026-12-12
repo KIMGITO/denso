@@ -1,6 +1,6 @@
 import React, { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, CheckCircle2, CreditCard, RotateCcw, Smartphone } from 'lucide-react';
-import { acceptsAirtel, acceptsCards, cancelOrder, checkCardPayment, checkPayment, fetchOrder, fetchOrders, friendlyError, Order, startCardPayment, startPayment } from '../api';
+import { acceptsAirtel, acceptsCards, acceptsMpesa, cancelOrder, checkCardPayment, checkPayment, fetchOrder, fetchOrders, friendlyError, Order, startCardPayment, startPayment } from '../api';
 import { navigate } from '../router';
 import { detectProvider, NETWORK_NAMES, normalizeKenyanPhone, PROVIDER_NAMES, providerByPrefix, type PromptProvider } from '../../../supabase/functions/shared/kenyaPhone';
 import mpesaLogo from '../assets/payments/mpesa.png';
@@ -14,6 +14,8 @@ const PAYABLE = ['pending_payment', 'payment_failed'];
 type Method = 'mpesa' | 'airtel' | 'card';
 const METHOD_NAMES: Record<Method, string> = { mpesa: 'M-Pesa', airtel: 'Airtel Money', card: 'card' };
 const PAYMENT_WAIT_MS = 120_000;
+/** A prompt sent through Paystack lasts 3 minutes; only after it may a payment page replace it. */
+const LINKED_WAIT_MS = 185_000;
 const LOGOS: Record<PromptProvider, string> = { mpesa: mpesaLogo, airtel: airtelLogo };
 
 function ProviderLogo({ provider, muted = false }: { provider: PromptProvider; muted?: boolean }) {
@@ -39,6 +41,11 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
   const [movedTo, setMovedTo] = useState<PromptProvider | null>(null);
   const [cardsOn, setCardsOn] = useState(false);
   const [airtelOn, setAirtelOn] = useState(false);
+  const [mpesaOn, setMpesaOn] = useState(true);
+  const [waysKnown, setWaysKnown] = useState(false);
+  // The last prompt didn't work out, and Paystack's page can take the payment instead.
+  const [linkOffered, setLinkOffered] = useState(false);
+  const promptCanLink = useRef(false);
   const [phone, setPhone] = useState(account.phone);
   const [waiting, setWaiting] = useState(false);
   const [confirmingCard, setConfirmingCard] = useState<string | null>(() => cardReturnReference());
@@ -46,14 +53,23 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const startedAt = useRef(0);
+  const mobileRef = useRef('');
 
   useEffect(() => {
-    acceptsCards().then(setCardsOn);
-    acceptsAirtel().then(setAirtelOn);
+    Promise.all([acceptsCards(), acceptsMpesa(), acceptsAirtel()]).then(([cards, mpesa, airtel]) => {
+      setCardsOn(cards);
+      setMpesaOn(mpesa);
+      setAirtelOn(airtel);
+      if (cards && !mpesa && !airtel) setKind('card');
+      setWaysKnown(true);
+    });
   }, []);
 
-  // The shop always takes M-Pesa online (the server says if it is off); Airtel only when set up.
-  const mobileOn: Record<PromptProvider, boolean> = { mpesa: true, airtel: airtelOn };
+  // What the shop can send prompts with. The server checks again.
+  const mobileOn: Record<PromptProvider, boolean> = { mpesa: mpesaOn, airtel: airtelOn };
+  const anyMobile = mpesaOn || airtelOn;
+  const mobileNames = [mpesaOn && 'M-Pesa', airtelOn && 'Airtel Money'].filter(Boolean).join(' or ');
+  mobileRef.current = mobileNames;
   const detection = detectProvider(phone, movedTo);
   const mobileProvider = detection.kind === 'provider' ? detection.provider : null;
   const method: Method = kind === 'card' ? 'card' : mobileProvider ?? 'mpesa';
@@ -66,9 +82,10 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
   useEffect(() => {
     if (!waiting) return;
     const timer = setInterval(async () => {
-      if (Date.now() - startedAt.current > PAYMENT_WAIT_MS) {
+      if (Date.now() - startedAt.current > (promptCanLink.current ? LINKED_WAIT_MS : PAYMENT_WAIT_MS)) {
         setWaiting(false);
         setTimedOut(true);
+        setLinkOffered(promptCanLink.current);
         return;
       }
       try {
@@ -76,6 +93,7 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
         if (status !== 'pending_payment') {
           setWaiting(false);
           if (status === 'payment_failed') {
+            setLinkOffered(promptCanLink.current);
             setError(`The ${METHOD_NAMES[method]} payment wasn't completed (cancelled, wrong PIN, not enough money or no answer). You can try again.`);
           }
           if (status === 'paid' || status === 'preparing') {
@@ -112,7 +130,7 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
           return;
         }
         if (status === 'payment_failed') {
-          finish("The card payment didn't go through. You can try again, or pay with M-Pesa.");
+          finish(`The payment didn't go through. You can try again${mobileRef.current ? `, or pay with ${mobileRef.current}` : ''}.`);
           await onChange();
           return;
         }
@@ -120,7 +138,7 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
         // Keep asking.
       }
       if (Date.now() - began > 60_000) {
-        finish("We haven't had confirmation from the card company yet. If you paid, please refresh this page in a few minutes before paying again.");
+        finish("We haven't had confirmation from Paystack yet. If you paid, please refresh this page in a few minutes before paying again.");
         return;
       }
       setTimeout(tick, 3000);
@@ -134,6 +152,7 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
     setBusy(true);
     setError('');
     setTimedOut(false);
+    setLinkOffered(false);
     try {
       if (method === 'card') {
         const { authorizationUrl } = await startCardPayment(order.id, `${window.location.origin}/account/orders/${order.id}`);
@@ -144,13 +163,31 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
         setError('Enter a phone number that can get a payment prompt.');
         return;
       }
-      await startPayment(order.id, detection.msisdn, detection.provider, detection.ported);
+      promptCanLink.current = false;
+      const sent = await startPayment(order.id, detection.msisdn, detection.provider, detection.ported);
+      promptCanLink.current = sent.payLink === true;
       startedAt.current = Date.now();
       setWaiting(true);
     } catch (err) {
+      if ((err as { code?: string }).code === 'PAYSTACK_REJECTED') setLinkOffered(true);
       setError(friendlyError(err, `We couldn't start the ${METHOD_NAMES[method]} payment. Please try again.`));
     } finally {
       setBusy(false);
+    }
+  };
+
+  /** "No prompt?": Paystack's own page, which also takes mobile money. */
+  const handleLink = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const { authorizationUrl } = await startCardPayment(order.id, `${window.location.origin}/account/orders/${order.id}`, true);
+      window.location.assign(authorizationUrl);
+    } catch (err) {
+      setError(friendlyError(err, "We couldn't open the payment page. Please try again."));
+      setBusy(false);
+      // The prompt may have been paid after all.
+      await onChange().catch(() => undefined);
     }
   };
 
@@ -170,7 +207,7 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
     return (
       <div role="status" className="rounded-xl bg-amber-50 p-6 text-center">
         <CreditCard size={36} className="mx-auto animate-pulse text-brand-deep" aria-hidden />
-        <p className="mt-3 text-xl font-semibold">Confirming your card payment</p>
+        <p className="mt-3 text-xl font-semibold">Confirming your payment</p>
         <p className="mt-1 text-muted">This takes a few seconds. Please don't pay again.</p>
       </div>
     );
@@ -184,6 +221,16 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
         <p className="mt-1 text-muted">
           Enter your {method === 'airtel' ? 'Airtel Money' : 'M-Pesa'} PIN on {phone} to pay {formatPrice(currency, order.total)}. This page will update by itself.
         </p>
+      </div>
+    );
+  }
+
+  if (waysKnown && !anyMobile && !cardsOn) {
+    return (
+      <div className="space-y-4 rounded-xl bg-amber-50 p-5">
+        <p role="status">This shop isn't taking payments online right now. Please contact the shop.</p>
+        <ErrorText>{error}</ErrorText>
+        <button type="button" disabled={busy} onClick={handleCancel} className={secondaryButton}>Cancel order</button>
       </div>
     );
   }
@@ -233,11 +280,17 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
           Not confirmed yet. If you paid, wait a few minutes before paying again.
         </p>
       )}
-      {cardsOn && (
+      {linkOffered && (
+        <div className="rounded-lg bg-white px-3.5 py-3">
+          <p>No prompt on your phone? Pay on Paystack's secure page instead. If you already paid, wait a few minutes.</p>
+          <button type="button" disabled={busy} onClick={() => void handleLink()} className={`${secondaryButton} mt-2 w-full sm:w-auto`}>Pay with a link</button>
+        </div>
+      )}
+      {cardsOn && anyMobile && (
         <fieldset>
           <legend className="mb-2 font-medium">How would you like to pay?</legend>
           <div className="flex flex-col gap-2 sm:flex-row">
-            {choice('mobile', airtelOn ? 'M-Pesa or Airtel Money' : 'M-Pesa', <Smartphone size={18} aria-hidden />)}
+            {choice('mobile', mobileNames, <Smartphone size={18} aria-hidden />)}
             {choice('card', 'Card (Visa, Mastercard)', <CreditCard size={18} aria-hidden />)}
           </div>
         </fieldset>

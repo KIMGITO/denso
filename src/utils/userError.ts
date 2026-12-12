@@ -8,7 +8,8 @@ export const GENERIC_ERROR_MESSAGE = "Something went wrong. Please try again.";
 
 /** An error whose message was written for users and is safe to display as-is. */
 export class AppError extends Error {
-  constructor(message: string) {
+  /** `code`: the server's short reason (e.g. STK_REJECTED), when a screen acts on it. */
+  constructor(message: string, readonly code?: string) {
     super(message);
     this.name = "AppError";
   }

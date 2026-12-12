@@ -1,6 +1,6 @@
 // src/components/checkout/CheckoutPanel.tsx
 // The one checkout for paying the platform: new company, add-ons and upgrades, renewals and
-// maintenance. Shows what the server priced (lines), three ways to pay as cards with their logos,
+// maintenance. Shows what the server priced (lines), the ways to pay (the Console can switch each off) as cards with their logos,
 // the processing fee for the chosen way, and one large Pay button. While paying it shows the
 // waiting state (M-Pesa prompt on the phone, or Paystack's page) with the time left in the
 // server's window, then paid or not paid. While waiting, "I have paid" (green) and "Cancel" (red)
@@ -13,6 +13,7 @@ import { Field, TextInput } from '../shared/Input';
 import { Checkbox } from '../shared/Checkbox';
 import { Loader } from '../shared/Loader';
 import { formatMoney } from '../../utils/money';
+import { getSupabase } from '../../services/supabaseClient';
 import { useAuthStore } from '../../stores/authStore';
 import { ApplePayMark, GooglePayMark, MastercardMark, MpesaMark, VisaMark } from './PaymentLogos';
 import PaymentProblemSheet from './PaymentProblemSheet';
@@ -55,10 +56,10 @@ function payLabel(pricing: boolean, quote: { total: number } | null): string {
   return quote ? `Pay ${formatMoney(quote.total)}` : 'Pay';
 }
 
-function MethodCards({ value, onChange, disabled }: { value: PayChoice; onChange: (v: PayChoice) => void; disabled: boolean }): ReactElement {
+function MethodCards({ methods, value, onChange, disabled }: { methods: ReadonlyArray<Method>; value: PayChoice; onChange: (v: PayChoice) => void; disabled: boolean }): ReactElement {
   return (
-    <div role="radiogroup" aria-label="How to pay" className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-      {METHODS.map((m) => {
+    <div role="radiogroup" aria-label="How to pay" className="grid grid-cols-1 sm:grid-flow-col sm:auto-cols-fr gap-2.5">
+      {methods.map((m) => {
         const on = m.id === value;
         return (
           <button
@@ -114,6 +115,18 @@ export default function CheckoutPanel({ charge, pricing = false, pricingError, o
   const [problemOpen, setProblemOpen] = useState(false);
   const [saveCard, setSaveCard] = useState(true);
   const { run, start, resume, cancel, checkNow } = usePlatformCheckout(onPaid);
+  // Ways to pay switched off in the Console are hidden (20261231039); the server refuses them too.
+  const [methods, setMethods] = useState<ReadonlyArray<Method>>(METHODS);
+  useEffect(() => {
+    let stale = false;
+    void getSupabase().rpc('platform_pay_ways').then(({ data }) => {
+      const on = data ? METHODS.filter((m) => (data as Record<string, boolean>)[m.id] !== false) : METHODS;
+      if (stale || on.length === 0) return;
+      setMethods(on);
+      setChoice((c) => (on.some((m) => m.id === c) ? c : on[0].id));
+    });
+    return () => { stale = true; };
+  }, []);
   const waiting = run.phase === 'starting' || run.phase === 'waiting' || run.phase === 'overdue';
 
   // A payment started earlier (screen closed, app reloaded) carries on.
@@ -205,7 +218,7 @@ export default function CheckoutPanel({ charge, pricing = false, pricingError, o
         <>
           <section className="flex flex-col gap-2.5">
             <h4 className="text-xs font-bold">Pay with</h4>
-            <MethodCards value={choice} onChange={setChoice} disabled={waiting} />
+            <MethodCards methods={methods} value={choice} onChange={setChoice} disabled={waiting} />
           </section>
 
           {choice === 'mpesa' ? (

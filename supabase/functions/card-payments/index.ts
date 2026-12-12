@@ -11,7 +11,8 @@
 // Website customer actions (a signed-in customer's session, no businessId):
 //   order_start    card checkout for their own order; returns Paystack's page
 //   order_check    after Paystack sends them back: was it paid?
-// The result is applied by settle_card_payment, whichever comes first: this or card-webhook.
+// The result is applied by settle_paystack_card (settle.ts), whichever comes first: this, card-webhook
+// or payment-sweep.
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
@@ -19,8 +20,10 @@ import {
   handleCors, jsonResponse, errorResponse, verifyUserMembership, requirePermission, enforceRateLimit,
 } from "../shared/cors.ts";
 import {
-  MAX_CARD_AMOUNT, cardDetails, fromSubunits, keyEnvironment, newReference, paystack, toSubunits, transactionOutcome,
+  MAX_CARD_AMOUNT, cardDetails, keyEnvironment, newReference, paystack, toSubunits,
 } from "./paystack.ts";
+import { linkChannels, paystackKeyFor, promptBlocksLink, promptProvider } from "../mpesa-payments/paystackPrompt.ts";
+import { refreshCardPayment } from "./settle.ts";
 import { paystackKeyAllowed, TEST_ONLY_MESSAGE } from "../shared/system.ts";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -38,63 +41,6 @@ function webhookUrl(): string {
 
 type Admin = ReturnType<typeof adminClient>;
 
-async function secretFor(admin: Admin, businessId: string): Promise<string | null> {
-  const { data } = await admin.from("card_payment_secrets").select("secret_key").eq("business_id", businessId).maybeSingle();
-  // Live: a saved sk_test_ key counts as no key, so no pretend card payment becomes money.
-  return data?.secret_key && paystackKeyAllowed(data.secret_key) ? data.secret_key : null;
-}
-
-/** Asks Paystack about one card payment and applies the answer. Returns the row's status. */
-async function refresh(admin: Admin, row: any): Promise<{ status: string; result?: string }> {
-  if (row.status !== "pending") return { status: row.status };
-  const secret = await secretFor(admin, row.business_id);
-  if (!secret) return { status: row.status };
-
-  let outcome: "success" | "failed" | "pending" = "pending";
-  let amount: number | null = null;
-  let providerRef: string | null = row.provider_reference;
-  let card = { brand: null as string | null, last4: null as string | null };
-  let reason: string | null = null;
-  let raw: any = null;
-
-  if (row.channel === "online") {
-    const res = await paystack(secret, "GET", `/transaction/verify/${encodeURIComponent(row.reference)}`);
-    // Until the customer opens the page Paystack doesn't know the reference: still waiting.
-    if (!res.ok || !res.data) return { status: "pending" };
-    outcome = transactionOutcome(res.data.status);
-    if (outcome === "success" && String(res.data.currency || "KES").toUpperCase() !== row.currency) outcome = "pending";
-    amount = fromSubunits(res.data.amount);
-    providerRef = String(res.data.id ?? providerRef ?? "");
-    card = cardDetails(res.data);
-    reason = res.data.gateway_response || null;
-    raw = { source: "verify", status: res.data.status, id: res.data.id, channel: res.data.channel, gateway_response: res.data.gateway_response };
-  } else {
-    if (!row.provider_reference) return { status: "pending" };
-    const res = await paystack(secret, "GET", `/paymentrequest/verify/${encodeURIComponent(row.provider_reference)}`);
-    if (!res.ok || !res.data) return { status: "pending" };
-    if (res.data.paid === true || res.data.status === "success") {
-      outcome = "success";
-      amount = fromSubunits(res.data.amount);
-      card = cardDetails(res.data);
-    }
-    raw = { source: "paymentrequest_verify", status: res.data.status, paid: res.data.paid };
-  }
-
-  if (outcome === "pending") return { status: "pending" };
-  const { data: result, error } = await admin.rpc("settle_card_payment", {
-    p_reference: row.reference,
-    p_success: outcome === "success",
-    p_amount_paid: amount,
-    p_provider_reference: providerRef,
-    p_card_brand: card.brand,
-    p_card_last4: card.last4,
-    p_failure_reason: reason,
-    p_raw: raw,
-  });
-  if (error) throw error;
-  return { status: outcome, result };
-}
-
 /** The shape the app reads. */
 function publicRow(row: any) {
   return {
@@ -110,7 +56,14 @@ function publicRow(row: any) {
     cardLast4: row.card_last4,
     failureReason: row.failure_reason,
     paymentId: row.payment_id,
+    paidMethod: row.paid_method ?? "Card",
   };
+}
+
+/** Whether phone payments of this business go through Paystack. Its own Daraja or Airtel comes first. */
+async function phonesViaPaystack(admin: Admin, businessId: string): Promise<boolean> {
+  return (await promptProvider(admin, businessId, "M-Pesa")) === "paystack" ||
+    (await promptProvider(admin, businessId, "Airtel Money")) === "paystack";
 }
 
 async function handleCustomer(req: Request, body: any, admin: Admin): Promise<Response> {
@@ -134,8 +87,12 @@ async function handleCustomer(req: Request, body: any, admin: Admin): Promise<Re
 
     const { data: settings } = await admin
       .from("card_payment_settings").select("online_enabled").eq("business_id", businessId).maybeSingle();
-    const secret = await secretFor(admin, businessId);
-    if (!settings?.online_enabled || !secret) {
+    const secret = await paystackKeyFor(admin, businessId);
+    // "Pay with a link" after a phone prompt: the page also takes M-Pesa and Airtel Money.
+    const phones = body.allowPhone === true && !!secret && (await phonesViaPaystack(admin, businessId));
+    const { data: cardOn } = await admin.rpc("fn_method_enabled", { p_business_id: businessId, p_method: "Card" });
+    const cards = !!settings?.online_enabled && cardOn === true;
+    if (!secret || !(phones || cards)) {
       return errorResponse("This shop doesn't take card payments online yet. Please pay with M-Pesa.", 409, "CARDS_OFF");
     }
 
@@ -153,6 +110,13 @@ async function handleCustomer(req: Request, body: any, admin: Admin): Promise<Re
       } catch { /* ignored: Paystack shows its own page instead */ }
     }
 
+    for (const table of ["mpesa_transactions", "airtel_transactions"]) {
+      const { data: prompt } = await admin.from(table).select("*").eq("online_order_id", orderId).eq("status", "Pending")
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      const blocked = prompt?.provider === "paystack" ? await promptBlocksLink(admin, prompt) : null;
+      if (blocked) return errorResponse(blocked, 409, "PROMPT_OPEN");
+    }
+
     const reference = newReference();
     const amount = Number(order.total);
     const init = await paystack(secret, "POST", "/transaction/initialize", {
@@ -160,7 +124,7 @@ async function handleCustomer(req: Request, body: any, admin: Admin): Promise<Re
       amount: toSubunits(amount),
       currency: "KES",
       reference,
-      channels: ["card"],
+      channels: linkChannels(phones, cards),
       ...(callbackUrl ? { callback_url: callbackUrl } : {}),
       metadata: { order_number: order.orderNumber, purpose: "online_order" },
     });
@@ -197,7 +161,7 @@ async function handleCustomer(req: Request, body: any, admin: Admin): Promise<Re
     let query = admin.from("card_payments").select("*").eq("online_order_id", orderId);
     if (typeof body.reference === "string" && body.reference) query = query.eq("reference", body.reference);
     const { data: row } = await query.order("created_at", { ascending: false }).limit(1).maybeSingle();
-    if (row) await refresh(admin, row);
+    if (row) await refreshCardPayment(admin, row);
 
     const { data: latest } = await admin.from("online_orders").select("status").eq("id", orderId).single();
     return jsonResponse({ success: true, status: latest?.status ?? order.status });
@@ -232,12 +196,29 @@ Deno.serve(async (req) => {
       const denied = await requirePermission(req, businessId, "payments.view", "payments.card", "pos.create_sale", "settings.integrations");
       if (denied) return denied;
       const { data: settings } = await admin.from("card_payment_settings").select("*").eq("business_id", businessId).maybeSingle();
-      const hasKey = !!(await secretFor(admin, businessId));
+      const hasKey = !!(await paystackKeyFor(admin, businessId));
+      // Paid since the key was saved, but Paystack never told us: the address in Paystack is missing or wrong.
+      let settledWithoutWebhook = false;
+      if (hasKey && settings && !settings.last_webhook_at) {
+        const since = settings.updated_at;
+        const [card, mpesa, airtel] = await Promise.all([
+          admin.from("card_payments").select("id").eq("business_id", businessId).eq("status", "success").gte("paid_at", since).limit(1),
+          admin.from("mpesa_transactions").select("id").eq("business_id", businessId).eq("provider", "paystack").eq("status", "Completed").gte("updated_at", since).limit(1),
+          admin.from("airtel_transactions").select("id").eq("business_id", businessId).eq("provider", "paystack").eq("status", "Completed").gte("updated_at", since).limit(1),
+        ]);
+        settledWithoutWebhook = [card, mpesa, airtel].some((r) => (r.data?.length ?? 0) > 0);
+      }
+      const { data: daraja } = await admin.from("mpesa_payment_secrets").select("business_id").eq("business_id", businessId).maybeSingle();
       return jsonResponse({
         success: true,
         connected: hasKey && !!settings,
         environment: settings?.environment ?? null,
         onlineEnabled: !!settings?.online_enabled && hasKey,
+        promptsEnabled: settings?.prompts_enabled ?? true,
+        payoutTo: settings?.payout_to ?? "Bank",
+        lastWebhookAt: settings?.last_webhook_at ?? null,
+        settledWithoutWebhook,
+        darajaConnected: !!daraja,
         terminalId: settings?.terminal_id ?? null,
         terminalName: settings?.terminal_name ?? null,
         status: settings?.status ?? null,
@@ -253,7 +234,7 @@ Deno.serve(async (req) => {
       if (denied) return denied;
 
       const typedKey = typeof body.secretKey === "string" ? body.secretKey.trim() : "";
-      const secret = typedKey || (await secretFor(admin, businessId));
+      const secret = typedKey || (await paystackKeyFor(admin, businessId));
       if (!secret) return errorResponse("Paste your Paystack secret key.", 400);
       const environment = keyEnvironment(secret);
       if (!environment) return errorResponse("That isn't a Paystack secret key. It starts with sk_test_ or sk_live_.", 400);
@@ -284,6 +265,11 @@ Deno.serve(async (req) => {
         provider: "paystack",
         environment,
         online_enabled: body.onlineEnabled !== false,
+        // An app that doesn't know these yet leaves them as they are.
+        // A new key may be another Paystack account: wait for its first update again.
+        ...(typedKey ? { last_webhook_at: null } : {}),
+        ...(typeof body.promptsEnabled === "boolean" ? { prompts_enabled: body.promptsEnabled } : {}),
+        ...(body.payoutTo === "Bank" || body.payoutTo === "M-Pesa" ? { payout_to: body.payoutTo } : {}),
         terminal_id: terminalId || null,
         terminal_name: terminalName,
         status: "connected",
@@ -307,12 +293,29 @@ Deno.serve(async (req) => {
       const purpose = body.purpose === "payment" ? "payment" : "sale";
       const denied = purpose === "sale"
         ? await requirePermission(req, businessId, "payments.card", "pos.create_sale")
+        : body.allowPhone === true
+        ? await requirePermission(req, businessId, "payments.card", "payments.mpesa", "payments.airtel")
         : await requirePermission(req, businessId, "payments.card");
       if (denied) return denied;
       const limited = await enforceRateLimit(`card-charge:user:${userId}`, 120, 3600);
       if (limited) return limited;
       const { data: cardOn } = await admin.rpc("fn_method_enabled", { p_business_id: businessId, p_method: "Card" });
-      if (cardOn !== true) return errorResponse("Card payments are switched off for this business.", 409, "METHOD_OFF");
+      // After a phone prompt that didn't arrive: the page takes M-Pesa and Airtel Money, and cards
+      // too unless it is for a till sale (cards have their own button there).
+      const phones = body.allowPhone === true && body.channel !== "terminal" && (await phonesViaPaystack(admin, businessId));
+      // A page that takes cards only is a card charge, whatever was asked for.
+      if (purpose === "payment" && !phones) {
+        const cardDenied = await requirePermission(req, businessId, "payments.card");
+        if (cardDenied) return cardDenied;
+      }
+      if (cardOn !== true && !phones) return errorResponse("Card payments are switched off for this business.", 409, "METHOD_OFF");
+      if (phones && typeof body.afterPrompt === "string" && UUID_PATTERN.test(body.afterPrompt)) {
+        for (const table of ["mpesa_transactions", "airtel_transactions"]) {
+          const { data: prompt } = await admin.from(table).select("*").eq("business_id", businessId).eq("id", body.afterPrompt).maybeSingle();
+          const blocked = prompt ? await promptBlocksLink(admin, prompt) : null;
+          if (blocked) return errorResponse(blocked, 409, "PROMPT_OPEN");
+        }
+      }
 
       const channel = body.channel === "terminal" ? "terminal" : "online";
       const amount = Math.round(Number(body.amount) * 100) / 100;
@@ -320,10 +323,10 @@ Deno.serve(async (req) => {
         return errorResponse(`Card payments are from KSh 1 to KSh ${MAX_CARD_AMOUNT.toLocaleString()}.`, 400);
       }
 
-      const secret = await secretFor(admin, businessId);
+      const secret = await paystackKeyFor(admin, businessId);
       const { data: settings } = await admin.from("card_payment_settings").select("*").eq("business_id", businessId).maybeSingle();
-      if (!secret || !settings) return errorResponse("Card payments aren't set up. Add your Paystack key under Money → Cards.", 400, "NOT_CONFIGURED");
-      if (channel === "online" && !settings.online_enabled) return errorResponse("Online card payments are switched off.", 400);
+      if (!secret || !settings) return errorResponse("Card payments aren't set up. Add your Paystack key under Settings → Paystack.", 400, "NOT_CONFIGURED");
+      if (channel === "online" && !settings.online_enabled && !phones) return errorResponse("Online card payments are switched off.", 400);
       if (channel === "terminal" && !settings.terminal_id) return errorResponse("No card reader is set up.", 400, "NO_TERMINAL");
 
       let customer: any = null;
@@ -354,7 +357,7 @@ Deno.serve(async (req) => {
           amount: toSubunits(amount),
           currency: "KES",
           reference,
-          channels: ["card"],
+          channels: linkChannels(phones, !phones || (purpose === "payment" && cardOn === true && settings.online_enabled)),
           metadata: { purpose, description, business: business?.name },
         });
         if (!init.ok) {
@@ -413,14 +416,14 @@ Deno.serve(async (req) => {
     }
 
     if (action === "check" || action === "cancel") {
-      const denied = await requirePermission(req, businessId, "payments.card", "pos.create_sale");
+      const denied = await requirePermission(req, businessId, "payments.card", "pos.create_sale", "payments.mpesa", "payments.airtel");
       if (denied) return denied;
       const { data: row } = await admin.from("card_payments").select("*")
         .eq("business_id", businessId).eq("reference", body.reference).maybeSingle();
       if (!row) return errorResponse("Card payment not found.", 404);
 
       // Asked first even when cancelling, so a payment that went through is never thrown away.
-      await refresh(admin, row);
+      await refreshCardPayment(admin, row);
       if (action === "cancel") {
         await admin.from("card_payments").update({ status: "cancelled", failure_reason: "Cancelled by staff", updated_at: new Date().toISOString() })
           .eq("id", row.id).eq("status", "pending");

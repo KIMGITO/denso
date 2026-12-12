@@ -9,7 +9,9 @@
 //   check     ask Safaricom about a prompt with no answer  (payments.mpesa)
 //   test_till sandbox, Denso Test only: a test till payment with the amount, name and account typed in, either
 //             straight into the app or through Safaricom's simulator (settings.integrations)
-// The prompt's result arrives at mpesa-webhook and is recorded by the database.
+// The prompt's result arrives at mpesa-webhook and is recorded by the database. A business without its
+// own Daraja keys sends prompts through its Paystack account instead (paystackPrompt.ts); that result
+// arrives at card-webhook.
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
@@ -26,6 +28,8 @@ import { isTestSystem, TEST_ONLY_MESSAGE } from "../shared/system.ts";
 import { accessToken, c2bSimulate, DarajaError, darajaKeys, darajaLog, isStkAmount, STK_MAX_AMOUNT, stkCallbackUrl, stkPush } from "../customer-checkout/daraja.ts";
 import { toMsisdn } from "./phone.ts";
 import { networkOf, promptRefusal } from "../shared/kenyaPhone.ts";
+import { newReference } from "../card-payments/paystack.ts";
+import { paystackKeyFor, promptEmail, promptProvider, sendPaystackPrompt, settlePaystackPrompt } from "./paystackPrompt.ts";
 import { pingCallbackUrl, registerTill, settlePrompt, tillCallbackUrls } from "./settle.ts";
 
 Deno.serve(async (req) => {
@@ -72,17 +76,20 @@ Deno.serve(async (req) => {
           .eq("business_id", businessId).eq("kind", kind).order("received_at", { ascending: false }).limit(1).maybeSingle();
         return data?.received_at ?? null;
       };
-      const [{ data: settings }, keys, lastStkCallbackAt, lastTillPaymentAt] = await Promise.all([
+      const [{ data: settings }, keys, lastStkCallbackAt, lastTillPaymentAt, provider] = await Promise.all([
         admin.from("mpesa_settings").select("till_number, registered_at").eq("business_id", businessId).maybeSingle(),
         darajaKeys(admin, businessId),
         lastCallback("stk"),
         lastCallback("c2b_confirmation"),
+        promptProvider(admin, businessId, "M-Pesa"),
       ]);
       return jsonResponse({
         success: true,
         lastStkCallbackAt,
         lastTillPaymentAt,
         configured: !!keys,
+        // Who sends prompts: "own" Daraja keys, "paystack", or nobody (null).
+        promptProvider: provider === "own" && !keys ? null : provider,
         environment: keys?.environment ?? (isTestSystem() ? "sandbox" : "production"),
         testSystem: isTestSystem(),
         transactionType: keys?.transactionType ?? "CustomerBuyGoodsOnline",
@@ -296,12 +303,14 @@ Deno.serve(async (req) => {
 
       let accountRef = "WALKIN";
       let customerId: string | null = null;
+      let customerEmail: string | null = null;
       if (body.customerId) {
         const { data: customer } = await admin
-          .from("customers").select("id, account_number")
+          .from("customers").select("id, account_number, email")
           .eq("id", body.customerId).eq("business_id", businessId).is("deleted_at", null).maybeSingle();
         if (!customer) return errorResponse("Customer not found.", 404);
         customerId = customer.id;
+        customerEmail = customer.email;
         accountRef = customer.account_number;
       }
 
@@ -317,19 +326,9 @@ Deno.serve(async (req) => {
         if (accountRef === "WALKIN" && saleRef) accountRef = String(saleRef).slice(0, 12);
       }
 
-      const keys = await darajaKeys(admin, businessId);
-      if (!keys) return errorResponse("This business hasn't connected M-Pesa yet.", 400, "NOT_CONFIGURED");
-      const push = await stkPush(keys, msisdn, amount, accountRef, stkCallbackUrl(keys), "Payment");
-      if (!push.accepted) {
-        if (push.uncertain) return errorResponse(`${push.detail}.`, 504, "STK_UNCERTAIN");
-        return errorResponse(`Safaricom didn't send the prompt: ${push.detail ?? "no reason given"}.`, 502, "STK_REJECTED");
-      }
-
       const description = String(body.description ?? "").trim().slice(0, 200) || null;
-      const { data: row, error } = await admin.from("mpesa_transactions").insert({
+      const details = {
         business_id: businessId,
-        checkout_request_id: push.checkoutRequestId,
-        merchant_request_id: push.merchantRequestId,
         phone: msisdn,
         amount,
         customer_id: customerId,
@@ -342,6 +341,39 @@ Deno.serve(async (req) => {
         for_till: forTill,
         network_hint: networkOf(msisdn),
         ported,
+      };
+
+      if ((await promptProvider(admin, businessId, "M-Pesa")) === "paystack") {
+        const secret = await paystackKeyFor(admin, businessId);
+        const email = await promptEmail(admin, businessId, customerEmail);
+        if (!secret || !email) return errorResponse("Add the business's email in Business details, so Paystack can send prompts.", 400, "NOT_CONFIGURED");
+        // Saved first, so a quick answer finds it.
+        const reference = newReference();
+        const { data: row, error } = await admin.from("mpesa_transactions").insert({
+          ...details, provider: "paystack", checkout_request_id: reference, merchant_request_id: reference,
+        }).select("id").single();
+        if (error) throw error;
+        const sent = await sendPaystackPrompt(admin, secret, { reference, phone: msisdn, amount, email, network: "mpesa", purpose: "till" });
+        if (!sent.sent && sent.uncertain) {
+          // It may still reach the phone: the screen follows it, and offers a link only once it has ended.
+          return jsonResponse({ success: true, id: row.id, checkoutRequestId: reference, uncertain: true });
+        }
+        if (!sent.sent) return errorResponse(`Paystack didn't send the prompt: ${sent.detail}.`, 502, "STK_REJECTED");
+        return jsonResponse({ success: true, id: row.id, checkoutRequestId: reference });
+      }
+
+      const keys = await darajaKeys(admin, businessId);
+      if (!keys) return errorResponse("This business hasn't connected M-Pesa yet.", 400, "NOT_CONFIGURED");
+      const push = await stkPush(keys, msisdn, amount, accountRef, stkCallbackUrl(keys), "Payment");
+      if (!push.accepted) {
+        if (push.uncertain) return errorResponse(`${push.detail}.`, 504, "STK_UNCERTAIN");
+        return errorResponse(`Safaricom didn't send the prompt: ${push.detail ?? "no reason given"}.`, 502, "STK_REJECTED");
+      }
+
+      const { data: row, error } = await admin.from("mpesa_transactions").insert({
+        ...details,
+        checkout_request_id: push.checkoutRequestId,
+        merchant_request_id: push.merchantRequestId,
       }).select("id, checkout_request_id").single();
       if (error) {
         // The prompt is on the customer's phone; its callback is kept (daraja_callbacks) even
@@ -357,11 +389,17 @@ Deno.serve(async (req) => {
       const denied = await requirePermission(req, businessId, "payments.mpesa");
       if (denied) return denied;
       const { data: row } = await admin
-        .from("mpesa_transactions").select("status, checkout_request_id, created_at, amount, online_order_id")
+        .from("mpesa_transactions").select("status, checkout_request_id, created_at, amount, online_order_id, provider")
         .eq("business_id", businessId).eq("checkout_request_id", body.checkoutRequestId).maybeSingle();
       if (!row) return errorResponse("Payment prompt not found.", 404);
       if (row.status !== "Pending") return jsonResponse({ success: true, status: row.status });
 
+      // The prompt's own sender answers for it, whatever the business is connected to now.
+      if (row.provider === "paystack") {
+        const secret = await paystackKeyFor(admin, businessId);
+        if (!secret) return jsonResponse({ success: true, status: "Pending" });
+        return jsonResponse({ success: true, ...(await settlePaystackPrompt(admin, secret, { reference: row.checkout_request_id, amount: Number(row.amount), created_at: row.created_at })) });
+      }
       const keys = await darajaKeys(admin, businessId);
       if (!keys) return jsonResponse({ success: true, status: "Pending" });
       // Safaricom's callback decides the result. Once it is overdue, the status query settles

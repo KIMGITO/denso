@@ -1,16 +1,19 @@
 // supabase/functions/card-webhook/index.ts
-// Paystack calls this when a card payment finishes. Each business has its own Paystack
-// account, so the reference finds the business, and that business's secret key must have
-// signed the body. The amount isn't taken from the body: the payment is checked with Paystack
-// and settled by settle_card_payment, which ignores repeats.
+// Paystack calls this when a payment finishes: a card, a payment link, or an M-Pesa or Airtel
+// prompt sent through Paystack. Each business has its own Paystack account, so the reference
+// finds the business, and that business's secret key must have signed the body. The amount isn't
+// taken from the body: the payment is checked with Paystack and settled by settle_paystack_card or
+// settle_paystack_prompt, which ignore repeats.
 //
 // Set this URL as the webhook on each Paystack dashboard: <project>/functions/v1/card-webhook
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { BodyTooLarge, ipAllowed, MAX_CALLBACK_BYTES, readText, securityEvent, tooLarge } from "../shared/guard.ts";
-import { cardDetails, fromSubunits, paystack, signatureMatches, transactionOutcome } from "../card-payments/paystack.ts";
-import { paystackKeyAllowed } from "../shared/system.ts";
+import { cardDetails, fromSubunits, paidMethod, paystack, signatureMatches, transactionOutcome } from "../card-payments/paystack.ts";
+import { feeOf } from "../card-payments/settle.ts";
+import { paystackKeyFor, settlePaystackPrompt } from "../mpesa-payments/paystackPrompt.ts";
+import { findPayment } from "./findPayment.ts";
 
 const ok = () => new Response("ok", { status: 200 });
 
@@ -57,48 +60,73 @@ Deno.serve(async (req) => {
       .filter((v) => typeof v === "string" && v.length > 0 && v.length < 100);
     if (candidates.length === 0) return ok();
 
-    let row: any = null;
-    for (const ref of candidates) {
-      const { data: byRef } = await admin.from("card_payments").select("*").eq("reference", ref).maybeSingle();
-      if (byRef) { row = byRef; break; }
-      const { data: byProvider } = await admin.from("card_payments").select("*").eq("provider_reference", ref).maybeSingle();
-      if (byProvider) { row = byProvider; break; }
-    }
+    const found = await findPayment(admin, candidates);
     // Not ours (another app on the same Paystack account): nothing to do, and Paystack stops retrying.
-    if (!row) return ok();
+    if (!found) return ok();
+    const { row } = found;
 
-    const { data: secretRow } = await admin.from("card_payment_secrets").select("secret_key").eq("business_id", row.business_id).maybeSingle();
-    if (!secretRow?.secret_key || !paystackKeyAllowed(secretRow.secret_key)) return ok();
-    if (!(await signatureMatches(secretRow.secret_key, raw, req.headers.get("x-paystack-signature")))) {
-      console.warn("[card-webhook] signature mismatch for", row.reference);
+    const secret = await paystackKeyFor(admin, row.business_id);
+    if (!secret) {
+      // Ours, but Paystack was disconnected while it waited. An error makes Paystack try again for
+      // days, so the payment is recorded if the key comes back.
+      const waiting = found.kind === "card" ? row.status === "pending" : row.status === "Pending";
+      if (!waiting) return ok();
+      console.error("[card-webhook] no Paystack key for a waiting payment:", row.id);
+      return new Response("No key", { status: 500 });
+    }
+    if (!(await signatureMatches(secret, raw, req.headers.get("x-paystack-signature")))) {
+      console.warn("[card-webhook] signature mismatch for", row.id);
       await securityEvent("bad_signature", "card-webhook", req);
       return new Response("Invalid signature", { status: 401 });
     }
-    if (row.status === "success") return ok();
+    // Proof for the setup screen that Paystack reaches us (Settings > Paystack, "Payment updates").
+    await admin.from("card_payment_settings").update({ last_webhook_at: new Date().toISOString() }).eq("business_id", row.business_id);
+
+    if (found.kind !== "card") {
+      if (row.status === "Completed") return ok();
+      await settlePaystackPrompt(admin, secret, { reference: found.kind === "mpesa" ? row.checkout_request_id : row.reference, amount: Number(row.amount), created_at: row.created_at });
+      return ok();
+    }
+    // A card reader payment may be settled before its fee is known: its transaction is read below.
+    const readerCharge = row.channel !== "online" && event.event === "charge.success" && typeof data.reference === "string";
+    if (row.status === "success" && !readerCharge) return ok();
 
     let success: boolean | null = null;
     let amount: number | null = null;
     let card = cardDetails(data);
     let providerRef: string | null = row.provider_reference;
     let reason: string | null = null;
+    let fee: number | null = null;
+    let method = "Card";
 
     if (row.channel === "online") {
-      const verify = await paystack(secretRow.secret_key, "GET", `/transaction/verify/${encodeURIComponent(row.reference)}`);
+      const verify = await paystack(secret, "GET", `/transaction/verify/${encodeURIComponent(row.reference)}`);
       if (!verify.ok || !verify.data) throw new Error(`verify failed: ${verify.message}`);
       const outcome = transactionOutcome(verify.data.status);
       if (outcome === "pending") return ok();
       success = outcome === "success" && String(verify.data.currency || "KES").toUpperCase() === row.currency;
       amount = fromSubunits(verify.data.amount);
+      fee = feeOf(verify.data);
+      method = paidMethod(verify.data);
       card = cardDetails(verify.data);
       providerRef = String(verify.data.id ?? providerRef ?? "");
       reason = verify.data.gateway_response ?? null;
     } else {
-      const verify = await paystack(secretRow.secret_key, "GET", `/paymentrequest/verify/${encodeURIComponent(row.provider_reference)}`);
+      const verify = await paystack(secret, "GET", `/paymentrequest/verify/${encodeURIComponent(row.provider_reference)}`);
       if (!verify.ok || !verify.data) throw new Error(`paymentrequest verify failed: ${verify.message}`);
       if (verify.data.paid === true || verify.data.status === "success") {
         success = true;
         amount = fromSubunits(verify.data.amount);
         if (!card.last4) card = cardDetails(verify.data);
+        if (readerCharge) {
+          const charge = await paystack(secret, "GET", `/transaction/verify/${encodeURIComponent(data.reference)}`);
+          if (charge.ok && transactionOutcome(charge.data?.status) === "success") {
+            fee = feeOf(charge.data);
+            // Payouts list the reader's own reference, not ours.
+            await admin.from("card_payments").update({ charge_reference: data.reference }).eq("id", row.id);
+          }
+        }
+        if (fee === null) console.warn("[card-webhook] paystack_fee_missing", row.reference);
       } else if (event.event === "charge.failed" || event.event === "paymentrequest.failed") {
         success = false;
         reason = data.gateway_response ?? "Card was declined";
@@ -107,13 +135,15 @@ Deno.serve(async (req) => {
       }
     }
 
-    const { error } = await admin.rpc("settle_card_payment", {
+    const { error } = await admin.rpc("settle_paystack_card", {
       p_reference: row.reference,
       p_success: success,
       p_amount_paid: amount,
+      p_fee: fee,
       p_provider_reference: providerRef,
       p_card_brand: card.brand,
       p_card_last4: card.last4,
+      p_paid_method: method,
       p_failure_reason: reason,
       p_raw: { source: "webhook", event: event.event },
     });

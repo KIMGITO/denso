@@ -19,11 +19,11 @@ gateways, the scheduler) or by signed-out shoppers. Each of those checks its own
 | `bi-analyze` | no | Business advice for the Home screen. |
 | `canva-connect` | no | Canva Connect (official REST API, https://www.canva.dev/docs/connect/) for the Marketing Creative Studio. |
 | `card-payments` | yes | Card payments through Paystack. |
-| `card-webhook` | no | Paystack calls this when a card payment finishes. |
+| `card-webhook` | no | Paystack calls this when a payment finishes: a card, a payment link, or an M-Pesa or Airtel prompt sent through Paystack. |
 | `chat` | no | AI Chat Assistant — fully aware of catalog, inventory, customers, and staff. |
 | `complaints` | no | Customer feedback insights: one AI summary of a business's open feedback (Feedback screen, "Insights"). |
 | `customer-assistant` | no | Public shop assistant. |
-| `customer-checkout` | yes | Starts a payment prompt for a signed-in customer's own order: M-Pesa (STK push) or Airtel Money (USSD push, with the business's own Airtel keys). |
+| `customer-checkout` | yes | Starts a payment prompt for a signed-in customer's own order: M-Pesa (STK push) or Airtel Money (USSD push), with the shop's own Daraja or Airtel keys, or through its Paystack account when it has none (mpesa-payments/paystackPrompt.ts). |
 | `email-admin` | yes | The Email screens' preview and test email. |
 | `email-drain` | no | Sends the emails waiting in email_outbox (20261218003, 20261223001). |
 | `email-unsubscribe` | no | The "Unsubscribe from offers" link in advert emails (and mail apps' one-click unsubscribe). |
@@ -64,6 +64,7 @@ gateways, the scheduler) or by signed-out shoppers. Each of those checks its own
 | `marketing-jobs` | `*/5 * * * *` |
 | `ops-watchdog` | `*/10 * * * *` |
 | `payment-sweep` | `*/2 * * * *` |
+| `paystack-payouts` | `30 4 * * *` |
 | `platform-payment-reminders` | `*/15 * * * *` |
 | `platform-pending-actions` | `* * * * *` |
 | `process-schedule-reminders` | `* * * * *` |

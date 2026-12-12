@@ -39,6 +39,13 @@ export function cardDetails(data: any): { brand: string | null; last4: string | 
   return { brand, last4 };
 }
 
+/** What the customer paid with, from a verify result (a payment link takes cards and phones). */
+export function paidMethod(data: any): "Card" | "M-Pesa" | "Airtel Money" {
+  if (data?.channel !== "mobile_money") return "Card";
+  const named = [data.authorization?.bank, data.authorization?.brand, data.authorization?.card_type].join(" ");
+  return /airtel|\batl/i.test(named) ? "Airtel Money" : "M-Pesa";
+}
+
 /** What a verify result means for us. "pending" means keep waiting. */
 export function transactionOutcome(status: unknown): "success" | "failed" | "pending" {
   if (status === "success") return "success";

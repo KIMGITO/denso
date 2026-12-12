@@ -43,7 +43,7 @@ export const PAGES: ConsolePage[] = [
   { id: 'money', group: 'Business', label: 'Money', description: 'Payments, platform books, running costs', icon: Wallet,
     tabs: [
       { id: 'money', label: 'Received & owed', keywords: 'payment billing paid owe mpesa cash' },
-      { id: 'ledger', label: 'Platform books', keywords: 'ledger accounts debit credit fee rate paystack' },
+      { id: 'ledger', label: 'Platform books', keywords: 'ledger accounts debit credit fee rate paystack ways to pay mpesa card google apple switch' },
       { id: 'running_costs', label: 'Our running costs', keywords: 'expenses break even supabase' },
     ] },
   { id: 'pricing', group: 'Business', label: 'Plans & pricing', description: 'Plans, add-ons, free trial, paying', icon: Tags,

@@ -66,7 +66,7 @@ export interface JournalEntry {
 export type SourceType = 'sale' | 'expense' | 'cledger' | 'payment' | 'purchase' | 'supplier_payment' | 'stock_adj'
   | 'sales_delivery' | 'sales_invoice' | 'invoice_payment' | 'credit_note'
   | 'purchase_receipt' | 'supplier_bill' | 'supplier_return' | 'transfer_out' | 'transfer_close' | 'transfer_in'
-  | 'referral_reward' | 'rider_pay';
+  | 'referral_reward' | 'rider_pay' | 'paystack_payout';
 
 export const SOURCE_LABELS: Record<SourceType | 'manual', string> = {
   sale: 'Sale',
@@ -88,6 +88,7 @@ export const SOURCE_LABELS: Record<SourceType | 'manual', string> = {
   transfer_in: 'Transfer received',
   referral_reward: 'Referral reward',
   rider_pay: 'Rider pay owed',
+  paystack_payout: 'Paystack payout',
   manual: 'Typed entry',
 };
 
@@ -100,7 +101,7 @@ export const TYPE_LABELS: Record<AccountType, string> = {
 };
 
 /** Money accounts, by their key. They move the Payments screen balances too. */
-export const MONEY_KEYS = ['cash', 'mpesa', 'airtel', 'bank', 'card'] as const;
+export const MONEY_KEYS = ['cash', 'mpesa', 'airtel', 'bank', 'card', 'paystack'] as const;
 export const isMoneyKey = (key: string | null) => !!key && (MONEY_KEYS as readonly string[]).includes(key);
 
 const n = (v: unknown) => Number(v) || 0;

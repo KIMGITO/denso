@@ -1,7 +1,7 @@
 import { orderingPaused, pauseText, useShopPause } from '../shopPause';
 import { FormEvent, useEffect, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Gift, Lock, MapPin, Minus, Plus, ShoppingBag, Store, Tag, Trash2, Truck, X } from 'lucide-react';
-import { acceptsCards, checkPromoCode, CartLine, fetchAvailability, fetchRewards, friendlyError, locationOf, LocationDraft, placeOrder, Product, PromoCheck, Rewards, takesAirtel, updateProfile } from '../api';
+import { acceptsAirtel, acceptsCards, acceptsMpesa, checkPromoCode, CartLine, fetchAvailability, fetchRewards, friendlyError, locationOf, LocationDraft, placeOrder, Product, PromoCheck, Rewards, updateProfile } from '../api';
 import { CUSTOMER_FIELDS as F, displayPhone, formatLocation, isValidPhone, MESSAGES } from '../customerProfile';
 import DeliveryLocationFields from './DeliveryLocationFields';
 import { navigate } from '../router';
@@ -301,6 +301,8 @@ export function CheckoutPage() {
   const [location, setLocation] = useState<LocationDraft>(locationOf(null));
   const [saveLocation, setSaveLocation] = useState(true);
   const [cards, setCards] = useState(false);
+  const [mpesa, setMpesa] = useState(true);
+  const [airtel, setAirtel] = useState(false);
   const [rewards, setRewards] = useState<Rewards | null>(null);
   const [usePoints, setUsePoints] = useState(false);
   const [points, setPoints] = useState('');
@@ -323,6 +325,8 @@ export function CheckoutPage() {
 
   useEffect(() => {
     acceptsCards().then(setCards);
+    acceptsMpesa().then(setMpesa);
+    acceptsAirtel().then(setAirtel);
   }, []);
 
   // Google sign-in comes back to /account, which sends the shopper here again. Nobody is forced to
@@ -356,7 +360,7 @@ export function CheckoutPage() {
   const zoneId = zone ? zone.id : '';
   const savedLocation = locationOf(account);
   const locationChanged = (['zoneId', 'address', 'building', 'landmark'] as const).some((k) => location[k].trim() !== savedLocation[k].trim());
-  const payWays = ['M-Pesa', ...(takesAirtel(site) ? ['Airtel Money'] : []), ...(cards ? ['card'] : [])];
+  const payWays = [...(mpesa ? ['M-Pesa'] : []), ...(airtel ? ['Airtel Money'] : []), ...(cards ? ['card'] : [])];
   const fee = fulfilment !== 'delivery' ? 0 : Number(deliveryZones.length > 0 ? zone?.fee ?? 0 : settings.deliveryFee);
   const saving = promo?.saving ?? 0;
   // The same limits the server enforces (fn_build_online_order): from the minimum, up to the
@@ -481,8 +485,8 @@ export function CheckoutPage() {
           <section className={`${cardClass} space-y-4 p-5`}>
             <h2 className="text-lg font-medium">3. Payment</h2>
             <div className="rounded-xl border border-ink bg-amber-50 p-4 text-sm">
-              <p className="font-medium">{payWays.join(', ').replace(/, ([^,]*)$/, ' or $1')}</p>
-              <p className="mt-0.5 text-muted">You pay on the next step. <a href="/payments" className="underline">How it works</a></p>
+              <p className="font-medium">{payWays.join(', ').replace(/, ([^,]*)$/, ' or $1') || 'Ask the shop how to pay'}</p>
+              <p className="mt-0.5 text-muted">{payWays.length ? 'You pay on the next step.' : 'This shop isn\'t taking payments online right now.'} <a href="/payments" className="underline">How it works</a></p>
             </div>
             {rewards && rewards.enabled !== false && (
               <PointsPanel

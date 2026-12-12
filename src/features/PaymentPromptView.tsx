@@ -30,6 +30,7 @@ import SearchableDropdown from '../components/SearchableDropdown';
 import TextInput from '../components/shared/Input';
 import MobileMoneyPhoneField, { promptTarget } from '../components/payments/MobileMoneyPhoneField';
 import ProviderLogo from '../components/payments/ProviderLogo';
+import { PayWithLink } from '../components/payments/PayLinkQr';
 import { usePromptReadiness } from '../hooks/usePromptReadiness';
 import { Loader } from '@/src/components/shared/Loader';
 
@@ -116,6 +117,8 @@ function ProviderBadge({ provider }: { provider: PromptProvider }) {
 const AUTO_CHECKS = [120, 180, 240];
 const CHECK_AFTER = 45;
 const RESEND_AFTER = 180;
+/** A prompt through Paystack ends after this long, so a payment link may replace it. */
+const PAYSTACK_PROMPT_S = 185;
 
 function Tracker({ prompt, customerName, onAgain, onNew }: {
   prompt: PaymentPrompt;
@@ -138,7 +141,7 @@ function Tracker({ prompt, customerName, onAgain, onNew }: {
       const r = await PromptRepository.check(prompt);
       if (r.paid) setPaidSeen(true);
       if (!quiet && r.status === 'Pending') {
-        showToast('Still waiting', r.paid ? 'Safaricom says it is paid. The receipt will show in a moment.' : 'No result from Safaricom yet.', undefined, 'info');
+        showToast('Still waiting', r.paid ? 'Safaricom says it is paid. The receipt will show in a moment.' : `No result from ${prompt.viaPaystack ? PROVIDERS[prompt.provider].name : 'Safaricom'} yet.`, undefined, 'info');
       }
     } catch (err) {
       if (!quiet) showToast('Check', toUserMessage(err, "Couldn't check. Please try again."), undefined, 'error');
@@ -158,6 +161,9 @@ function Tracker({ prompt, customerName, onAgain, onNew }: {
   }, [pending, Math.floor(elapsed)]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const p = PROVIDERS[prompt.provider];
+  // Paystack sends this prompt for the shop, so its result comes from there, not Safaricom.
+  const from = prompt.viaPaystack ? p.name : 'Safaricom';
+  const canLink = !!prompt.viaPaystack && !prompt.forTill && (pending ? elapsed > PAYSTACK_PROMPT_S : outcome !== 'paid');
   const tone = outcome === 'paid' ? 'border-emerald-500/60 bg-emerald-500/5' : pending ? 'border-amber-500/50' : 'border-red-500/50 bg-red-500/5';
 
   return (
@@ -197,12 +203,26 @@ function Tracker({ prompt, customerName, onAgain, onNew }: {
         <p className="text-sm text-app-text-muted mt-3">
           <span className="font-mono font-semibold text-amber-600 tabular-nums">{clock(elapsed)}</span>
           {'   '}
-          {elapsed < 90 ? 'They should see the request on their phone. Waiting for Safaricom to confirm.'
-            : 'Still no result from Safaricom. It can take a few minutes; the result updates here by itself.'}
+          {elapsed < 90 ? `They should see the request on their phone. Waiting for ${from} to confirm.`
+            : `Still no result from ${from}. It can take a few minutes; the result updates here by itself.`}
         </p>
       )}
       {!pending && outcome !== 'paid' && prompt.resultMessage && (
         <p className="text-sm text-app-text-muted mt-3">{prompt.resultMessage}</p>
+      )}
+
+      {canLink && (
+        <PayWithLink
+          key={prompt.id}
+          className="mt-4 max-w-xs mx-auto"
+          purpose="payment"
+          amount={prompt.amount}
+          afterPrompt={prompt.id}
+          phone={prompt.phone}
+          customerId={prompt.customerId}
+          description={prompt.description}
+          onPaid={(paid) => showToast('Paid', `${formatCurrency(paid.amountPaid ?? paid.amount)} by ${paid.paidMethod}. Recorded as a payment.`, undefined, 'success')}
+        />
       )}
 
       <div className="flex flex-wrap justify-center gap-2 mt-5">
@@ -312,7 +332,8 @@ export default function PaymentPromptView() {
     };
     setSending(true);
     try {
-      const id = await PromptRepository.send(req.provider, req);
+      const { id, uncertain } = await PromptRepository.send(req.provider, req);
+      if (uncertain) showToast('Slow answer', 'Check their phone for the prompt before sending another.', undefined, 'info');
       setFollowId(id);
       setAmount('');
       setNote('');

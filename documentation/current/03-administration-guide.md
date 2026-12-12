@@ -168,6 +168,9 @@ A locked module's screens are hidden and its actions are refused by the database
 - The renewal reminder and "plan ended" emails now count from the paid-up date payments move
   (`current_period_end`); before `20261231037` they read a date frozen at the first payment, so
   companies that paid in the app never got them.
+- Ways to pay (migration `20261231039`, not yet released). **Console → Money → Platform books → Ways to pay** switches M-Pesa,
+  Card, and Google Pay / Apple Pay on or off for companies paying the platform. At least one stays on. The
+  checkout hides what is off and the server refuses it. Cards already saved still renew by themselves.
 - Plan payments are in whole shillings, because an M-Pesa prompt can only ask for whole shillings
   (migration `20261231022`, released in v1.24.0). Plan and add-on prices, set-up fees, VAT, the days-left
   price of an upgrade and maintenance amounts are rounded to the nearest shilling, and the payment fee
@@ -215,11 +218,46 @@ Till numbers have no account numbers the app can read. Till payments are matched
 Under **Settings → Airtel Money** enter the company's Airtel keys. Copy the callback address shown there
 into the Airtel developer portal. The callback carries the company's own token, so it is unique to the company.
 
-### 13. Card payments (Paystack)
+### 13. Paystack: cards, M-Pesa and Airtel prompts
 
 Each company connects its own Paystack account under **Settings → Paystack**. The secret key is kept on the server; the app never
-shows it. A card payment is checked with Paystack before it is recorded, and the amount is taken from
-Paystack, not from the request.
+shows it. A payment is checked with Paystack before it is recorded, and the amount is taken from
+Paystack, not from the request. Keys are per branch.
+
+The rest of this section is migration `20261231038`, not yet released.
+
+The screen walks the owner through six steps:
+
+1. Open a Paystack account for the business. Choose Kenya; have the ID, KRA PIN and bank or M-Pesa details ready.
+2. Wait for Paystack to approve the business.
+3. In Paystack, open **Settings → API Keys & Webhooks**.
+4. Copy the address shown in the app into **Live Webhook URL** and save. The same address serves every
+   branch. Leave the Callback URL empty.
+5. Copy the **Live Secret Key** and paste it in the app.
+6. Press **Check and connect**.
+
+After connecting:
+
+- **Payment updates** says *Waiting for the first one*, then *Working* with the time of the last one. If a
+  payment went through but Paystack never told the app, it says to copy the address again. Payments are still
+  found without it, because `payment-sweep` asks Paystack every 2 minutes, but later.
+- **Card payments online** and **M-Pesa and Airtel prompts** are switched separately. A network with its own
+  keys (Daraja, Airtel) always uses those.
+- **Paystack pays us into** Bank or M-Pesa: choose what the Paystack account is set to. A daily job
+  (`run_paystack_payouts`, 04:30 UTC) reads Paystack's payouts and moves the money out of the Paystack
+  balance. Payments the app doesn't know, or from before this change, are left out.
+- The fee Paystack took is recorded as the expense **Payment fees**, once per payment.
+- A paid till prompt or link that no sale used is recorded as a walk-in payment after 30 minutes, and staff
+  are told. When an M-Pesa sale of the same amount was saved about then without a confirmed payment (the
+  cashier typed the SMS code), the prompt stays in Unclaimed Payments with a note saying which sale, so the
+  money isn't counted twice. Airtel Money has no such check.
+- Before disconnecting, let Paystack pay out what it holds. The screen shows the amount and offers **Stop new
+  payments**, because payouts are only read while the key is saved.
+- Refunds are not sent through Paystack. Return the money from the Paystack dashboard or pay it by hand, and
+  record it as before.
+
+> **Note:** Whether M-Pesa and Airtel must be switched on for each Paystack account, and whether tax is
+> added to Paystack's fees, can't be shown from code. Ask Paystack.
 
 ### 14. KRA eTIMS
 
