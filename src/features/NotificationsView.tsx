@@ -6,7 +6,7 @@ import { motion, AnimatePresence, PanInfo, animate, useMotionValue } from "motio
 import { AppNotification } from "../types";
 import { NotificationRepository, SQLiteRow } from "../services/notifications/notificationRepository";
 import { NotificationService } from "../services/notifications/notificationService";
-import NotificationSettingsPanel from "../components/NotificationSettingsPanel";
+import { useUiStore } from "../stores/uiStore";
 import { NotificationToneService, NotificationToneId } from "../services/notifications/notificationTone";
 import { SheetLayer } from "../components/shared/SheetLayer";
 import { useBusinessStore } from "../stores/businessStore";
@@ -173,7 +173,6 @@ export default function NotificationsView() {
   const [toast, setToast] = useState<{ msg: string; kind?: "success" | "danger" } | null>(null);
   const [confirm, setConfirm] = useState<{ ids: string[]; title: string } | null>(null);
   const [liveToast, setLiveToast] = useState<Row | null>(null);
-  const [prefsOpen, setPrefsOpen] = useState(false);
   const [toneOpen, setToneOpen] = useState(false);
   const liveToastTimer = useRef<Delay | null>(null);
   const toastTimer = useRef<Delay | null>(null);
@@ -512,7 +511,11 @@ export default function NotificationsView() {
               </IconButton>
               <IconButton
                 label="Notification settings"
-                onClick={() => setPrefsOpen(true)}
+                onClick={() => {
+                  // Notification settings live on Profile (2026-12-12), in one place.
+                  useUiStore.getState().setActiveTab("profile");
+                  setTimeout(() => document.getElementById("notification-settings")?.scrollIntoView({ behavior: "smooth", block: "start" }), 350);
+                }}
               >
                 <Settings2 size={18} />
               </IconButton>
@@ -831,11 +834,6 @@ export default function NotificationsView() {
           )}
         </AnimatePresence>
 
-        <AnimatePresence>
-          {prefsOpen && (
-            <NotificationPrefsSheet onClose={() => setPrefsOpen(false)} />
-          )}
-        </AnimatePresence>
         <AnimatePresence>
           {toneOpen && (
             <NotificationToneSheet
@@ -1493,13 +1491,7 @@ function Sheet({ title, subtitle, icon, onClose, children, footer, reducedMotion
   );
 }
 
-function NotificationPrefsSheet({ onClose }: { onClose: () => void }) {
-  return (
-    <Sheet title="Notification settings" subtitle="These apply to your account on every device." icon={<Settings2 size={17} />} onClose={onClose}>
-      <NotificationSettingsPanel />
-    </Sheet>
-  );
-}
+
 
 function NotificationToneSheet({ onClose, reducedMotion }: { onClose: () => void; reducedMotion: boolean }) {
   const [toneId, setToneId] = useState(NotificationToneService.getToneId());

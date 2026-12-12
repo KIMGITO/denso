@@ -303,9 +303,7 @@ export function ScreenRouter({
               className="absolute inset-0"
             >
               <SecurityGuard permission="settings.view">
-                <SettingsView
-                  onRestartTour={onStartTour}
-                />
+                <SettingsView />
               </SecurityGuard>
             </motion.div>
           )}
