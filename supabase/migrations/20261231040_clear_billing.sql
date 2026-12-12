@@ -1588,3 +1588,9 @@ BEGIN
     RETURN v_n;
 END;
 $$;
+
+INSERT INTO public.email_kinds AS k (kind, category, identity, purpose, label, description, trigger_text, recipient_text,
+    mandatory, default_on, attachment, instant, default_delay_minutes, default_cooldown_hours, default_roles, variables, sort)
+VALUES
+ ('subscription_payment_received', 'billing', 'platform', 'billing', 'Subscription payment received', 'Receipt for a subscription payment, with the PDF: what was paid for, the dates it covers, the fee and the total.', 'The payment is confirmed.', 'The company owner', true, true, 'pdf', false, 0, 0, NULL, '{amount,plan_name,period_end,covers,receipt_number}', 30)
+ON CONFLICT (kind) DO UPDATE SET description = EXCLUDED.description, trigger_text = EXCLUDED.trigger_text, variables = EXCLUDED.variables;
