@@ -52,6 +52,12 @@ const METHOD_ICONS: Record<MoneyMethod, React.ReactNode> = {
   Bank: <Landmark size={14} className="text-violet-500" />,
 };
 
+/** Payment methods in their usual order, then Paystack (collected, not yet paid out). */
+const balanceOrder = (method: string): number => {
+  const i = MONEY_METHODS.indexOf(method as MoneyMethod);
+  return i < 0 ? MONEY_METHODS.length : i;
+};
+
 /** The picked day at the current time when it is today, otherwise midday, so it sorts and shows on the right day. */
 function paymentDateIso(day: string): string {
   const today = new Date();
@@ -1300,8 +1306,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
                     {[...localMoneyAssets]
                       .sort(
                         (x, y) =>
-                          MONEY_METHODS.indexOf(x.method) -
-                          MONEY_METHODS.indexOf(y.method),
+                          balanceOrder(x.method) - balanceOrder(y.method),
                       )
                       .map((asset) => (
                         <div
@@ -1313,7 +1318,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
                               <Wallet size={14} className="text-slate-500" />
                             )}
                             <span className="text-[11px] font-semibold text-app-text-muted">
-                              {asset.method}
+                              {(asset.method as string) === 'Paystack' ? 'Paystack (not paid out yet)' : asset.method}
                             </span>
                           </div>
                           <span className="text-sm font-semibold font-mono text-emerald-500">

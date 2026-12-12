@@ -6,7 +6,7 @@
 import { Checkbox } from '../shared/Checkbox';
 import { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Clock, Copy, CreditCard, Loader2, Nfc, Globe, Settings2, XCircle } from 'lucide-react';
-import { CardRepository, type CardPayment, type CardStatus } from '../../services/repositories';
+import { CardRepository, type CardPayment, type CardStatus, type PaystackPayout } from '../../services/repositories';
 import { useAppStore } from '../../stores/appStore';
 import { hasRolePermission } from '../../utils/permissions';
 import { formatCurrency } from '../../utils/helpers';
@@ -45,12 +45,15 @@ export default function CardPaymentsPanel() {
 
   const [status, setStatus] = useState<CardStatus | null | undefined>(undefined);
   const [rows, setRows] = useState<CardPayment[]>([]);
+  const [payouts, setPayouts] = useState<PaystackPayout[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
 
   const loadStatus = async () => setStatus(await loadCardStatus(true));
 
   useEffect(() => {
     void loadStatus();
+    // Nothing to show on a database without payouts yet.
+    CardRepository.payouts().then(setPayouts).catch(() => setPayouts([]));
     return CardRepository.subscribe(setRows);
   }, []);
 
@@ -79,12 +82,12 @@ export default function CardPaymentsPanel() {
               <CreditCard size={16} className="text-blue-500" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold">Card payments</h3>
+              <h3 className="text-sm font-semibold">Card payments and links</h3>
               <p className="text-xs text-app-text-muted">
                 {status === undefined
                   ? 'Checking…'
                   : status?.connected
-                  ? <>Paid by card through Paystack: <b>{formatCurrency(paidTotal)}</b></>
+                  ? <>Paid by card or link through Paystack: <b>{formatCurrency(paidTotal)}</b></>
                   : 'Card machine only. Paystack is not connected.'}
               </p>
             </div>
@@ -107,17 +110,18 @@ export default function CardPaymentsPanel() {
       {unattached.length > 0 && (
         <section className="rounded-2xl border border-amber-500/40 bg-amber-500/5 p-4">
           <h3 className="text-sm font-semibold flex items-center gap-1.5">
-            <AlertTriangle size={15} className="text-amber-600" /> Paid by card,
-            but no sale was saved
+            <AlertTriangle size={15} className="text-amber-600" /> Paid, but no
+            sale was saved
           </h3>
           <p className="text-xs text-app-text-muted mt-1">
-            Paid, but the sale wasn't saved. Make it again with Card → Card
-            machine and this reference, or refund it.
+            Make the sale again: for M-Pesa or Airtel Money, choose that method
+            and type this reference; for a card, choose Card, then Card machine,
+            and type it there. Or refund it.
           </p>
           <ul className="mt-2 space-y-1 text-sm">
             {unattached.map((r) => (
               <li key={r.id}>
-                {formatCurrency(r.amountPaid ?? r.amount)} {when(r.paidAt)}{' '}
+                {formatCurrency(r.amountPaid ?? r.amount)} {r.paidMethod} {when(r.paidAt)}{' '}
                 <span className="font-mono">{r.reference}</span>
               </li>
             ))}
@@ -126,7 +130,7 @@ export default function CardPaymentsPanel() {
       )}
 
       <section className={card}>
-        <h3 className="text-sm font-semibold mb-3">Recent card payments</h3>
+        <h3 className="text-sm font-semibold mb-3">Recent payments</h3>
         {rows.length === 0 ? (
           <p className="text-sm text-app-text-muted">
             No card payments through Paystack yet.
@@ -139,7 +143,7 @@ export default function CardPaymentsPanel() {
                   <th className="px-1 py-1.5 font-medium">When</th>
                   <th className="px-1 py-1.5 font-medium">For</th>
                   <th className="px-1 py-1.5 font-medium text-right">Amount</th>
-                  <th className="px-1 py-1.5 font-medium">Card</th>
+                  <th className="px-1 py-1.5 font-medium">Paid with</th>
                   <th className="px-1 py-1.5 font-medium">Status</th>
                   <th className="px-1 py-1.5" />
                 </tr>
@@ -167,7 +171,7 @@ export default function CardPaymentsPanel() {
                       {formatCurrency(r.amountPaid ?? r.amount)}
                     </td>
                     <td className="px-1 py-2 text-xs whitespace-nowrap">
-                      {describeCard(r.cardBrand, r.cardLast4)}
+                      {r.paidMethod === 'Card' ? describeCard(r.cardBrand, r.cardLast4) : r.status === 'success' ? r.paidMethod : ''}
                     </td>
                     <td className="px-1 py-2">
                       <StatusBadge p={r} />
@@ -196,6 +200,28 @@ export default function CardPaymentsPanel() {
           </div>
         )}
       </section>
+
+      {payouts.length > 0 && (
+        <section className={card}>
+          <h3 className="text-sm font-semibold">Paid out by Paystack</h3>
+          <p className="text-xs text-app-text-muted mt-0.5 mb-2">
+            Moves from the Paystack balance by itself, after Paystack's fees.
+          </p>
+          <ul className="divide-y divide-app-border/60 text-sm">
+            {payouts.map((o) => (
+              <li key={o.id} className="flex items-center justify-between gap-3 py-2">
+                <span className="min-w-0">
+                  {new Date(`${o.settledOn}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
+                  <span className="block text-xs text-app-text-muted">
+                    To {o.paidTo}, {o.payments} payment{o.payments === 1 ? '' : 's'}
+                  </span>
+                </span>
+                <span className="font-semibold tabular-nums">{formatCurrency(o.amount)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

@@ -197,11 +197,28 @@ Deno.serve(async (req) => {
       if (denied) return denied;
       const { data: settings } = await admin.from("card_payment_settings").select("*").eq("business_id", businessId).maybeSingle();
       const hasKey = !!(await paystackKeyFor(admin, businessId));
+      // Paid since the key was saved, but Paystack never told us: the address in Paystack is missing or wrong.
+      let settledWithoutWebhook = false;
+      if (hasKey && settings && !settings.last_webhook_at) {
+        const since = settings.updated_at;
+        const [card, mpesa, airtel] = await Promise.all([
+          admin.from("card_payments").select("id").eq("business_id", businessId).eq("status", "success").gte("paid_at", since).limit(1),
+          admin.from("mpesa_transactions").select("id").eq("business_id", businessId).eq("provider", "paystack").eq("status", "Completed").gte("updated_at", since).limit(1),
+          admin.from("airtel_transactions").select("id").eq("business_id", businessId).eq("provider", "paystack").eq("status", "Completed").gte("updated_at", since).limit(1),
+        ]);
+        settledWithoutWebhook = [card, mpesa, airtel].some((r) => (r.data?.length ?? 0) > 0);
+      }
+      const { data: daraja } = await admin.from("mpesa_payment_secrets").select("business_id").eq("business_id", businessId).maybeSingle();
       return jsonResponse({
         success: true,
         connected: hasKey && !!settings,
         environment: settings?.environment ?? null,
         onlineEnabled: !!settings?.online_enabled && hasKey,
+        promptsEnabled: settings?.prompts_enabled ?? true,
+        payoutTo: settings?.payout_to ?? "Bank",
+        lastWebhookAt: settings?.last_webhook_at ?? null,
+        settledWithoutWebhook,
+        darajaConnected: !!daraja,
         terminalId: settings?.terminal_id ?? null,
         terminalName: settings?.terminal_name ?? null,
         status: settings?.status ?? null,
@@ -248,6 +265,11 @@ Deno.serve(async (req) => {
         provider: "paystack",
         environment,
         online_enabled: body.onlineEnabled !== false,
+        // An app that doesn't know these yet leaves them as they are.
+        // A new key may be another Paystack account: wait for its first update again.
+        ...(typedKey ? { last_webhook_at: null } : {}),
+        ...(typeof body.promptsEnabled === "boolean" ? { prompts_enabled: body.promptsEnabled } : {}),
+        ...(body.payoutTo === "Bank" || body.payoutTo === "M-Pesa" ? { payout_to: body.payoutTo } : {}),
         terminal_id: terminalId || null,
         terminal_name: terminalName,
         status: "connected",
@@ -389,7 +411,7 @@ Deno.serve(async (req) => {
     }
 
     if (action === "check" || action === "cancel") {
-      const denied = await requirePermission(req, businessId, "payments.card", "pos.create_sale");
+      const denied = await requirePermission(req, businessId, "payments.card", "pos.create_sale", "payments.mpesa", "payments.airtel");
       if (denied) return denied;
       const { data: row } = await admin.from("card_payments").select("*")
         .eq("business_id", businessId).eq("reference", body.reference).maybeSingle();

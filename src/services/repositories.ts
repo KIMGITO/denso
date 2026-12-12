@@ -1302,8 +1302,12 @@ export class ProductionBatchRepository {
 // Secrets stay on the server; everything Safaricom-facing goes through the
 // mpesa-payments edge function. Rows are read directly, under RLS.
 // ─────────────────────────────────────────────
+/** Who sends this branch's prompts: its own Daraja or Airtel keys, Paystack, or nobody (null). */
+export type PromptSender = "own" | "paystack" | null;
+
 export interface MpesaStatus {
   configured: boolean;
+  promptProvider?: PromptSender;
   environment: "sandbox" | "production";
   transactionType: "CustomerBuyGoodsOnline" | "CustomerPayBillOnline";
   shortcode: string | null;
@@ -1584,6 +1588,7 @@ export class MpesaRepository {
 // ─────────────────────────────────────────────
 export interface AirtelStatus {
   configured: boolean;
+  promptProvider?: PromptSender;
   /** Airtel Money is switched on in this business's payment methods. */
   enabled: boolean;
   environment: "staging" | "production";
@@ -1667,7 +1672,7 @@ function mpesaPrompt(r: any): PaymentPrompt {
     receiptNumber: r.receipt_number || undefined,
     resultCode: codeText,
     resultMessage: r.status === "Failed"
-      ? (codeText && MPESA_RESULTS[codeText]) || callback?.ResultDesc || undefined
+      ? (codeText && MPESA_RESULTS[codeText]) || callback?.ResultDesc || r.raw_callback?.reason || undefined
       : undefined,
     customerId: r.customer_id || undefined,
     description: r.description || undefined,
@@ -1675,6 +1680,7 @@ function mpesaPrompt(r: any): PaymentPrompt {
     paymentId: r.payment_id || undefined,
     saleId: r.transaction_id || undefined,
     forTill: r.for_till === true,
+    viaPaystack: r.provider === "paystack",
     createdAt: r.created_at,
     updatedAt: r.updated_at || undefined,
   };
@@ -1697,6 +1703,7 @@ function airtelPrompt(r: any): PaymentPrompt {
     paymentId: r.payment_id || undefined,
     saleId: r.sale_id || undefined,
     forTill: r.for_till === true,
+    viaPaystack: r.provider === "paystack",
     createdAt: r.created_at,
     updatedAt: r.updated_at || undefined,
   };
@@ -1849,6 +1856,15 @@ export interface CardStatus {
   connected: boolean;
   environment: "test" | "live" | null;
   onlineEnabled: boolean;
+  /** M-Pesa and Airtel prompts through Paystack, for a network without its own keys. */
+  promptsEnabled: boolean;
+  /** Where Paystack sends the money. */
+  payoutTo: "Bank" | "M-Pesa";
+  /** When Paystack last told the app about a payment (its webhook works). */
+  lastWebhookAt: string | null;
+  /** Payments went through since the key was saved, but Paystack never told the app. */
+  settledWithoutWebhook: boolean;
+  darajaConnected: boolean;
   terminalId: string | null;
   terminalName: string | null;
   status: "connected" | "error" | null;
@@ -1873,6 +1889,8 @@ export interface CardPayment {
   cardBrand: string | null;
   cardLast4: string | null;
   failureReason: string | null;
+  /** What the customer used on Paystack's page. */
+  paidMethod: "Card" | "M-Pesa" | "Airtel Money";
   paymentId: string | null;
   transactionId?: string | null;
   payerName?: string | null;
@@ -1880,6 +1898,15 @@ export interface CardPayment {
   requestedBy?: string | null;
   createdAt?: string;
   paidAt?: string | null;
+}
+
+export interface PaystackPayout {
+  id: string;
+  amount: number;
+  paidTo: "Bank" | "M-Pesa";
+  settledOn: string;
+  /** How many payments it covers. */
+  payments: number;
 }
 
 function cardRow(r: any): CardPayment {
@@ -1895,6 +1922,7 @@ function cardRow(r: any): CardPayment {
     cardBrand: r.card_brand,
     cardLast4: r.card_last4,
     failureReason: r.failure_reason,
+    paidMethod: r.paid_method || "Card",
     paymentId: r.payment_id,
     transactionId: r.transaction_id,
     payerName: r.payer_name,
@@ -1919,7 +1947,9 @@ export class CardRepository {
   }
 
   /** Leave secretKey empty to keep the saved key and change only the other settings. */
-  public static async saveSettings(settings: { secretKey?: string; terminalId?: string; onlineEnabled: boolean }): Promise<void> {
+  public static async saveSettings(settings: {
+    secretKey?: string; terminalId?: string; onlineEnabled: boolean; promptsEnabled: boolean; payoutTo: "Bank" | "M-Pesa";
+  }): Promise<void> {
     await this.call("save_settings", settings);
   }
 
@@ -1936,6 +1966,10 @@ export class CardRepository {
     payerName?: string;
     payerPhone?: string;
     description?: string;
+    /** The page also takes M-Pesa and Airtel Money (when they go through Paystack). */
+    allowPhone?: boolean;
+    /** The prompt this link replaces: checked once more before the link is made. */
+    afterPrompt?: string;
   }): Promise<CardPayment> {
     const data = await this.call("charge", params);
     return data.payment;
@@ -1957,6 +1991,17 @@ export class CardRepository {
       p_transaction_id: toUuid(transactionId),
     });
     if (error) throw error;
+  }
+
+  /** Money Paystack sent to the bank or M-Pesa, newest first (recorded by itself every day). */
+  public static async payouts(): Promise<PaystackPayout[]> {
+    const { data, error } = await getSupabase()
+      .from("paystack_payouts").select("id, amount, paid_to, settled_on, payments_count")
+      .eq("business_id", getActiveBusinessId()).order("settled_on", { ascending: false }).limit(30);
+    if (error) throw error;
+    return (data || []).map((r) => ({
+      id: r.id, amount: Number(r.amount), paidTo: r.paid_to, settledOn: r.settled_on, payments: r.payments_count,
+    }));
   }
 
   public static async getRecent(): Promise<CardPayment[]> {

@@ -7,10 +7,9 @@
 // Card numbers are never typed into this app. Paystack's page or reader takes them.
 
 import { useEffect, useRef, useState } from 'react';
-import QRCode from 'qrcode';
-import { CheckCircle2, Copy, CreditCard, ExternalLink, Globe, Loader2, Nfc, X, XCircle } from 'lucide-react';
+import { CheckCircle2, CreditCard, Globe, Loader2, Nfc, X, XCircle } from 'lucide-react';
 import { CardRepository, type CardPayment, type CardStatus } from '../../services/repositories';
-import { ReceiptShareService } from '../../services/receipt/ReceiptShareService';
+import PayLinkQr from './PayLinkQr';
 import { SheetLayer } from '../shared/SheetLayer';
 import { useOverlay } from '../../hooks/useOverlay';
 import { formatCurrency } from '../../utils/helpers';
@@ -77,11 +76,9 @@ export default function CardChargeSheet({ open, amount, purpose, customer, payer
   const [last4, setLast4] = useState('');
   const [email, setEmail] = useState('');
   const [payment, setPayment] = useState<CardPayment | null>(null);
-  const [qr, setQr] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [confirmStop, setConfirmStop] = useState(false);
-  const [copied, setCopied] = useState(false);
   const startedAt = useRef(0);
   const finished = useRef(false);
 
@@ -100,7 +97,6 @@ export default function CardChargeSheet({ open, amount, purpose, customer, payer
     if (!open) return;
     finished.current = false;
     setPayment(null);
-    setQr('');
     setApproval('');
     setLast4('');
     setError('');
@@ -149,13 +145,6 @@ export default function CardChargeSheet({ open, amount, purpose, customer, payer
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, payment?.reference, payment?.status]);
-
-  useEffect(() => {
-    if (!payment?.authorizationUrl) return;
-    QRCode.toDataURL(payment.authorizationUrl, { errorCorrectionLevel: 'M', margin: 1, width: 320 })
-      .then(setQr)
-      .catch(() => setQr(''));
-  }, [payment?.authorizationUrl]);
 
   if (!open) return null;
 
@@ -209,17 +198,6 @@ export default function CardChargeSheet({ open, amount, purpose, customer, payer
     } finally {
       setBusy(false);
       setConfirmStop(false);
-    }
-  };
-
-  const copyLink = async () => {
-    if (!payment?.authorizationUrl) return;
-    try {
-      await navigator.clipboard.writeText(payment.authorizationUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setError("Couldn't copy. Long-press the link to copy it.");
     }
   };
 
@@ -292,7 +270,7 @@ export default function CardChargeSheet({ open, amount, purpose, customer, payer
                     Card was approved
                   </button>
                   {!hasOnline && !hasReader && (
-                    <p className="text-xs text-app-text-muted">Set up Paystack in Money → Cards to charge online.</p>
+                    <p className="text-xs text-app-text-muted">Connect Paystack in Settings → Paystack to charge online.</p>
                   )}
                 </div>
               )}
@@ -336,18 +314,7 @@ export default function CardChargeSheet({ open, amount, purpose, customer, payer
                     </div>
                   )}
                   {payment.channel === 'online' && payment.authorizationUrl && payment.status === 'pending' && (
-                    <>
-                      {qr && <img src={qr} alt="Scan to pay by card" className="mx-auto w-48 h-48 rounded-xl bg-white p-2" />}
-                      <p className="text-xs text-center text-app-text-muted">Scan with the phone camera to pay on that phone</p>
-                      <div className="grid grid-cols-2 gap-2">
-                        <button type="button" onClick={() => void ReceiptShareService.openExternalUrl(payment.authorizationUrl!)} className="py-2.5 rounded-xl ring-1 ring-app-border text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer hover:bg-app-bg">
-                          <ExternalLink size={15} /> Open here
-                        </button>
-                        <button type="button" onClick={() => void copyLink()} className="py-2.5 rounded-xl ring-1 ring-app-border text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer hover:bg-app-bg">
-                          <Copy size={15} /> {copied ? 'Copied' : 'Copy link'}
-                        </button>
-                      </div>
-                    </>
+                    <PayLinkQr url={payment.authorizationUrl} alt="Scan to pay by card" />
                   )}
                   {payment.status !== 'pending' && (
                     <button type="button" onClick={() => { setPayment(null); setError(''); }} className="w-full py-2.5 rounded-xl ring-1 ring-app-border text-sm font-medium cursor-pointer hover:bg-app-bg">

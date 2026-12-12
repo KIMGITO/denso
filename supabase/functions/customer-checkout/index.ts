@@ -20,11 +20,12 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 
 /** What the customer reads after a prompt through Paystack (they never see whose account it is). */
 function paystackAnswer(sent: SendResult, name: string, on: string): Response {
-  if (sent.sent) return jsonResponse({ success: true });
+  // The order page may offer Paystack's page when this prompt doesn't arrive.
+  if (sent.sent) return jsonResponse({ success: true, payLink: true });
   if (sent.uncertain) {
     return errorResponse(`${name} is slow to answer. Check your phone for the prompt before trying again, so you are not charged twice.`, 504, "STK_UNCERTAIN");
   }
-  return errorResponse(`${name} couldn't send the payment prompt. Check the number is ${on} and try again in a minute.`, 502, "STK_REJECTED");
+  return errorResponse(`${name} couldn't send the payment prompt. Check the number is ${on} and try again in a minute.`, 502, "PAYSTACK_REJECTED");
 }
 
 Deno.serve(async (req) => {

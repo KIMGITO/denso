@@ -94,6 +94,7 @@ import { runCameraOrderTests } from "./cameraOrderTests";
 import { runPromptCustomerTests } from "./promptCustomerTests";
 import { runNavGroupTests } from "./navGroupTests";
 import { runSettingsSectionsTests } from "./settingsSectionsTests";
+import "./paystackGuideTests";
 import { runSubscriptionTests } from "./subscriptionTests";
 import { runEmailUiTests, runAutoDraftTests } from "./emailUiTests";
 import { runBusinessEmailTests } from "./businessEmailTests";
@@ -1647,8 +1648,16 @@ runTest("Payment methods switch on and off, and the till never ends up with none
   const sql = SCHEMA_SQL;
   if (!sql.includes("assert_permission(p_business_id, 'payments.configure')")) throw new Error("switching methods needs payments.configure");
   if (!sql.includes("'Card' = ANY(b.default_payment_methods)")) throw new Error("the website must stop offering cards when Card is off");
-  for (const fn of ["mpesa-payments", "airtel-payments", "card-payments", "customer-checkout"]) {
+  for (const fn of ["mpesa-payments", "airtel-payments", "card-payments"]) {
     if (!readFileSync(`supabase/functions/${fn}/index.ts`, "utf8").includes("fn_method_enabled")) throw new Error(`${fn} doesn't check the switch`);
+  }
+  // The website asks who sends the prompt, and nobody does when the method is off (paystack_mpesa_test.sh).
+  const checkout = readFileSync("supabase/functions/customer-checkout/index.ts", "utf8");
+  for (const m of ["M-Pesa", "Airtel Money"]) {
+    if (!checkout.includes(`promptProvider(admin, order.businessId, "${m}")`)) throw new Error(`customer-checkout doesn't check the ${m} switch`);
+  }
+  if (!/fn_prompt_provider[\s\S]{0,300}NOT public\.fn_method_enabled\(p_business_id, p_method\) THEN NULL/.test(readFileSync("supabase/migrations/20261231038_paystack_mpesa.sql", "utf8"))) {
+    throw new Error("a method that is off has no sender");
   }
   if (!SYSTEM_ROLES.Cashier.permissions.includes("payments.airtel")) throw new Error("cashiers send Airtel prompts like M-Pesa ones");
   for (const role of ["Manager", "Cashier", "Rider"]) {

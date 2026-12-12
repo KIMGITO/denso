@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { openSettings } from './settings/openSettings';
+import { usePromptReadiness } from '../hooks/usePromptReadiness';
 import { useOverlay } from '../hooks/useOverlay';
 import {
   AlertTriangle,
@@ -671,6 +672,7 @@ interface WebsiteProductRow {
 }
 
 export function SettingsTab({ businessId }: { businessId: string }) {
+  const readiness = usePromptReadiness();
   const reportError = useReportError();
   const showToast = useNotificationStore((s) => s.showToast);
   const [deliveryEnabled, setDeliveryEnabled] = useState(true);
@@ -768,6 +770,12 @@ export function SettingsTab({ businessId }: { businessId: string }) {
       <form onSubmit={save} className={`${cardClass} space-y-3`}>
         <h3 className="flex items-center gap-2 font-bold text-app-text"><Settings size={16} /> Orders from the website</h3>
         <p className="text-sm text-app-text-muted">These change straight away. The web address is in Website, under Address & publishing.</p>
+        {readiness.mpesa.state === 'blocked' && readiness.mpesa.notConnected && (
+          <p className="text-sm text-app-text-muted">
+            Customers can't pay by M-Pesa on the website yet. No Daraja?{' '}
+            <button type="button" onClick={() => openSettings('paystack')} className="font-semibold text-amber-600 hover:underline cursor-pointer">Connect Paystack</button>
+          </p>
+        )}
         <Switch
           className="min-h-10"
           checked={deliveryEnabled}

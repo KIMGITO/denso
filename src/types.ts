@@ -726,6 +726,8 @@ export interface PaymentPrompt {
   saleId?: string;
   /** Sent from the till before the sale was saved: the sale claims it by its code (20261219002). */
   forTill?: boolean;
+  /** Sent through the business's Paystack account: it can be replaced by a payment link. */
+  viaPaystack?: boolean;
   createdAt: string;
   updatedAt?: string;
 }

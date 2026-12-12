@@ -11,6 +11,7 @@ import { useAppStore } from '../../../stores/appStore';
 import { useUiStore } from '../../../stores/uiStore';
 import { hasRolePermission } from '../../../utils/permissions';
 import { toUserMessage } from '../../../utils/userError';
+import { openSettings } from '../openSettings';
 import SearchableDropdown from '../../../components/SearchableDropdown';
 import { TextInput } from '../../../components/shared/Input';
 import TestTillPaymentSheet from '../../../components/payments/TestTillPaymentSheet';
@@ -103,7 +104,10 @@ export default function MpesaSetup() {
 
         {status && !status.configured && (
           <p className="text-sm text-app-text-muted mb-3">
-            Connect this business's own Daraja app so payments go to its own till.
+            {status.promptProvider === 'paystack'
+              ? 'M-Pesa prompts go through Paystack now. Connect your own Daraja app to send them to your own till instead.'
+              : <>Connect this business's own Daraja app so payments go to its own till. No Daraja?{' '}
+                <button type="button" onClick={() => openSettings('paystack')} className="font-semibold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer">Connect Paystack</button></>}
           </p>
         )}
 

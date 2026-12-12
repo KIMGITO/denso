@@ -14,6 +14,9 @@ import {
 import type { PromptReadiness, ProviderReadiness } from '../../hooks/usePromptReadiness';
 import type { PromptProvider } from '../../types';
 import { Loader } from '@/src/components/shared/Loader';
+import { openSettings } from '../../features/settings/openSettings';
+import { useAppStore } from '../../stores/appStore';
+import { hasRolePermission } from '../../utils/permissions';
 
 const ALL: readonly PromptProvider[] = ['mpesa', 'airtel'];
 const MANUAL_HINT = 'Take the payment manually (the customer pays to the till and you type the code) or use another phone number.';
@@ -63,6 +66,8 @@ export default function MobileMoneyPhoneField({
   readonly id?: string;
   readonly large?: boolean;
 }): ReactElement {
+  const { currentEmployee } = useAppStore();
+  const canConnect = hasRolePermission(currentEmployee?.role || 'Guest', 'settings.integrations');
   const d = detectProvider(phone, movedTo);
   const byPrefix = providerByPrefix(phone);
   const shown = d.kind === 'provider' ? d.provider : null;
@@ -165,6 +170,11 @@ export default function MobileMoneyPhoneField({
             <span>
               {blockedReason(d, ready)}
               {MANUAL_HINT}
+              {ready?.state === 'blocked' && ready.notConnected && canConnect && (
+                <button type="button" onClick={() => openSettings('paystack')} className="block mt-1 font-semibold underline cursor-pointer">
+                  Open payment settings
+                </button>
+              )}
             </span>
           </div>
         )}

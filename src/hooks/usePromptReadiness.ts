@@ -2,7 +2,7 @@
 // plain words. The phone box (MobileMoneyPhoneField) shows the reason read-only when the number
 // it detected belongs to a network that can't be prompted. The server checks all of it again.
 import { useEffect, useState } from 'react';
-import { MpesaRepository, AirtelRepository } from '../services/repositories';
+import { MpesaRepository, AirtelRepository, type PromptSender } from '../services/repositories';
 import { useAppStore } from '../stores/appStore';
 import { useBusinessStore } from '../stores/businessStore';
 import { usePaymentMethods } from './usePaymentMethods';
@@ -11,8 +11,10 @@ import type { PromptProvider } from '../types';
 
 export type ProviderReadiness =
   | { readonly state: 'checking' }
-  | { readonly state: 'ready' }
-  | { readonly state: 'blocked'; readonly reason: string };
+  /** `viaPaystack`: no own keys for this network, so Paystack sends it. */
+  | { readonly state: 'ready'; readonly viaPaystack: boolean }
+  /** `notConnected`: connecting Daraja, Airtel or Paystack in Settings fixes it. */
+  | { readonly state: 'blocked'; readonly reason: string; readonly notConnected?: true };
 
 export type PromptReadiness = Readonly<Record<PromptProvider, ProviderReadiness>>;
 
@@ -21,18 +23,21 @@ const PERMISSION: Readonly<Record<PromptProvider, 'payments.mpesa' | 'payments.a
 /** Connection status is asked again after this long (keys are rarely changed). */
 const STATUS_TTL_MS = 60_000;
 
-type Connected = Readonly<Record<PromptProvider, boolean | null>>;
+/** 'unknown' = couldn't tell (offline); null = nobody can send it. */
+type Connected = Readonly<Record<PromptProvider, PromptSender | 'unknown'>>;
 const cache = new Map<string, { readonly at: number; readonly value: Promise<Connected> }>();
 
-/** Are the business's Daraja / Airtel keys saved? null = couldn't tell (offline). */
+/** Who sends this branch's prompts for each network. */
 function connectedFor(businessId: string): Promise<Connected> {
   const hit = cache.get(businessId);
   if (hit && Date.now() - hit.at < STATUS_TTL_MS) return hit.value;
-  const ask = async (status: () => Promise<{ configured?: boolean }>): Promise<boolean | null> => {
+  const ask = async (status: () => Promise<{ configured?: boolean; promptProvider?: PromptSender }>): Promise<PromptSender | 'unknown'> => {
     try {
-      return (await status()).configured === true;
+      const s = await status();
+      // A server from before Paystack prompts answers only `configured`.
+      return s.promptProvider !== undefined ? s.promptProvider : s.configured ? 'own' : null;
     } catch {
-      return null;
+      return 'unknown';
     }
   };
   const both = async (): Promise<Connected> => {
@@ -76,13 +81,14 @@ export function usePromptReadiness(): PromptReadiness {
       return { state: 'blocked', reason: `Your role can't send ${name} prompts, so this number can't be prompted.` };
     }
     if (connected === 'checking') return { state: 'checking' };
-    if (connected[p] === null) {
+    const sender = connected[p];
+    if (sender === 'unknown') {
       return { state: 'blocked', reason: `Couldn't check whether ${name} is connected. Check the internet connection.` };
     }
-    if (!connected[p]) {
-      return { state: 'blocked', reason: `${name} isn't connected for this business yet, so this number can't be prompted.` };
+    if (!sender) {
+      return { state: 'blocked', notConnected: true, reason: `${name} isn't connected for this business yet, so this number can't be prompted.` };
     }
-    return { state: 'ready' };
+    return { state: 'ready', viaPaystack: sender === 'paystack' };
   };
 
   return { mpesa: one('mpesa'), airtel: one('airtel') };
