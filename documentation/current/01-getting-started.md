@@ -117,7 +117,7 @@ After this step the company has one branch. A second and later branches are adde
 | 5 | Inventory (receive stock) or Buying | Opening stock | Stock is only as right as the first count, so enter it carefully |
 | 6 | Workers | Invite each member of staff, with their role | Roles decide what each person sees (see the [Administration Guide](03-administration-guide.md)) |
 | 7 | Roles | Check the role defaults, change them if needed | Every person's access comes from here |
-| 8 | Business → Payments | M-Pesa and Airtel Money only if you use them | Needs the company's own Daraja or Airtel keys |
+| 8 | Settings → M-Pesa (Daraja) and Settings → Airtel Money | Only if you use them | Needs the company's own Daraja or Airtel keys |
 
 Money and stock are recorded from the first sale. Set the opening stock and the payment methods
 before the first sale, so the books start correctly.
@@ -173,5 +173,5 @@ test system) exist only in Denso Test. The live Denso app does not offer them (n
 | Payment methods are missing at the till | They are switched off in Settings → Payment methods |
 | Sales do not send after going offline | Reconnect, then wait for the sync message. Do not reinstall: unsent sales stay on the device until they send |
 
-When the problem is not listed here, use **Settings → Help & tour** or the in-app support
+When the problem is not listed here, use the in-app support
 message. The platform operator sees problem reports from the app.

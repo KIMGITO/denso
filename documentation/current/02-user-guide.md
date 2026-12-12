@@ -1,6 +1,6 @@
 # Denso System User Guide (UG)
 
-Release v1.26.0 · Updated 2026-12-11 from the source code · For: owners, managers, cashiers, riders and suppliers
+Release v1.26.0 · Updated 2026-12-12 from the source code · For: owners, managers, cashiers, riders and suppliers
 
 > **Note:** You see only the screens your role allows. If a screen in this guide is missing from
 > your menu, your role does not include it, or your company's plan does not include it. Ask the
@@ -293,6 +293,7 @@ status. Publishing and the other status changes wait until the changes are saved
 (`src/features/marketing/CampaignEditor.tsx`). This is in the code after release 1.15.0.
 
 Canva can be connected per person (the person's own Canva account) to make creatives at the right size.
+Connecting and disconnecting is in Settings → Canva (not in a release yet); Studio keeps the designing.
 
 ### 3.3 Promotions & Points
 
@@ -453,12 +454,14 @@ The money screen. Its tabs depend on your permissions:
 | Tab | What it shows |
 |---|---|
 | Payments | Money in, by method, and the balance of each money account |
-| M-Pesa | Till and paybill payments, the callback inbox, and connection settings (`payments.mpesa`) |
-| Airtel Money | Airtel prompts and settings (`payments.airtel`) |
+| Card payments | Card payments taken through Paystack, and any paid card sale that was not saved |
 | Expenses | Spending. Add an expense with its category, amount, and who it was paid to |
 | Voids and refunds | Sales voided or refunded, and the money that moved |
 
-A method can be switched off here and in Settings. A switched-off method does not appear at the till.
+A method is switched on or off in Settings → Payment methods. A switched-off method does not appear at the till.
+Connecting M-Pesa (Daraja), Airtel Money and Paystack is done in Settings (not in a release yet; before
+that change these were the M-Pesa, Airtel Money and Cards tabs here). Till money still shows on the
+Payments tab and on Unclaimed; prompts are sent from Payment Prompts.
 
 Every balance on this screen is the sum of the records behind it. There is no separate
 balance kept by hand.
@@ -639,17 +642,27 @@ Company details, branches (their place and name), the logo, and the company's ta
 
 *Figure 33: Settings (demo shop).*
 
-| Tab | What it is for |
-|---|---|
-| Payment methods | Switch Cash, M-Pesa, Card, Bank or Airtel Money on or off |
-| Receipts & printing | Paper, shop details, printers, KRA eTIMS |
-| Invoices | Layout, texts, payment details and the stamp |
-| AI assistant | Whether the business uses AI, and for what (on or off per use) |
-| Export data | Download your records for a period as a spreadsheet. **Everything** (needs `export.data`, not in a release yet) builds one ZIP of every record of every branch from the first day, plus uploaded files; you are emailed a link that works for 7 days, at most 3 a day |
-| Old records | Clear old crash and backup logs. Sales and money records are never cleared. |
-| Device permissions | Camera, location, Bluetooth and notifications on this device |
-| Notifications | What you are alerted about |
-| Help & tour | Restart the guided tour |
+Settings is in four groups (`src/features/settings/sections.ts`; the four-group layout is not in a
+release yet). You see only the sections your role can change. A role that can change none of them does
+not see Settings at all. Other screens have a **Settings** link that opens the right section.
+
+| Group | Section | What it is for | Needs |
+|---|---|---|---|
+| Payments & connections | Payment methods | Switch Cash, M-Pesa, Card, Bank or Airtel Money on or off | `payments.configure` |
+| Payments & connections | M-Pesa (Daraja) | Daraja keys, till number, registering the till with Safaricom | `settings.integrations` |
+| Payments & connections | Airtel Money | Airtel Africa developer keys | `settings.integrations` |
+| Payments & connections | Paystack | Paystack key for card payments | `settings.integrations` |
+| Payments & connections | KRA eTIMS | Connect to KRA; VAT is charged only when connected | `settings.integrations` |
+| Payments & connections | AI assistant | Whether the business uses AI, and for what (on or off per use) | `settings.integrations`, AI in the plan |
+| Payments & connections | Canva | Connect or disconnect Canva for advert designs | `marketing.manage`, online store in the plan |
+| Documents | Receipts & printing | Paper, shop details, messages, codes and printers | `settings.tax` |
+| Documents | Invoices | Layout, texts, payment details and the stamp | `settings.tax` |
+| Online selling | Selling online | Delivery, delivery fee, minimum order, website assistant and website prices | `website.manage`, online store in the plan |
+| Data | Export data | Download your records for a period as a spreadsheet. **Everything** (needs `export.data`, not in a release yet) builds one ZIP of every record of every branch from the first day, plus uploaded files; you are emailed a link that works for 7 days, at most 3 a day | `settings.storage` or `export.data` |
+| Data | Old records | Clear old crash and backup logs. Sales and money records are never cleared. | Owner or admin |
+
+Notifications, device permissions (camera, location, Bluetooth), the guided tour and signing out are on
+**Profile**, because they belong to you and this device, not to the business.
 
 ### 9.6 Maintenance notices
 
@@ -740,7 +753,7 @@ whether it is on for the live address has not been checked. This is in the code 
 
 | You see | Do this |
 |---|---|
-| Two screens show different money | Note both screens and the time. Report it from Settings → Help & tour or the support message. Do not correct it by hand. |
+| Two screens show different money | Note both screens and the time. Report it from the support message. Do not correct it by hand. |
 | A sale is wrong | Void or refund it from the Sales Log, then sell it again. Do not edit the amounts. |
 | A stock figure is wrong | Make a stock adjustment with a reason. The history keeps both. |
 | A payment is missing | Look in Unclaimed Payments (M-Pesa till) and in Payments. |

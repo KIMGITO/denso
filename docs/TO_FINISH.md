@@ -6,6 +6,20 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Settings in one place (2026-12-12)
+
+Built on branch `settings-one-place`, not merged or shipped. Settings is four groups (Payments & connections, Documents, Online selling, Data) from one list, `src/features/settings/sections.ts`. M-Pesa (Daraja), Airtel Money, Paystack, KRA eTIMS, Canva and Selling online setup moved in; Payments loses its M-Pesa and Airtel tabs (Cards is now "Card payments"); Receipts loses its KRA tab; Online orders loses "Selling online". Notifications, device permissions, tour and sign out are on Profile. The Settings tab shows only for roles that can change at least one section (Cashier and Rider: none). Design: `docs/superpowers/specs/2026-12-12-settings-one-place-design.md`. No migration, no edge function. Checked here: `npx tsc --noEmit`, `npm run test` (6 new Settings tests). Not checked in a browser (no browser tool in that session).
+
+1. Merge `settings-one-place` into the working branch: `git merge settings-one-place`. `src/features/NotificationsView.tsx` may conflict with the notifications work: keep both, and keep the "Notification settings" button opening Profile.
+2. `npx tsc --noEmit` and `npm run test` after the merge: both should pass.
+3. Ship to test: `npm run ship`. The CI run should be green.
+4. **You:** on Denso Test as Owner: Settings shows the four groups; Settings → M-Pesa (Daraja) shows the keys and till; switching branch reloads it. Payments shows Payments, Card payments and Expenses only. Payment Prompts' "Open payment settings" opens Settings → M-Pesa.
+5. **You:** on a phone (or a narrow window), search "receipts": Settings → Receipts & printing opens directly, not the list. Receipts' "Connect in Settings", Studio's "Connect Canva in Settings" and Online orders' "Settings" each open their section.
+6. **You:** sign in as a Manager: Settings shows Documents (and Canva with the online store plan). As a Cashier: no Settings tab, and Profile shows Notifications and Device permissions.
+7. Older open steps in this file that say "Business > Payments > M-Pesa", "Payments → Airtel Money" or "Receipts & printing > KRA" mean Settings → M-Pesa (Daraja), Settings → Airtel Money and Settings → KRA eTIMS once this is shipped.
+8. Promote: `npm run promote`.
+9. Docs updated in this change (Markdown + PDFs): `documentation/current/01`, `02`, `03`, generated screens (the generator now reads Settings' permissions from `sections.ts`); `documentation/public/02`, reference screens.
+
 ## Continue with Google in the staff app; a taken phone stops a sign-up (2026-12-12)
 
 Built, not shipped. Staff can sign up and sign in with Google on the web app, Android and desktop (login only). Rules: [adr/0001-google-sign-in-staff-app.md](adr/0001-google-sign-in-staff-app.md); setup: [operations/google-sign-in.md](operations/google-sign-in.md) "staff app". Also: a staff sign-up whose phone another account has is refused with "This phone number is already used by another account." and nothing is saved (before, the phone was quietly dropped). Migration `20261231034_staff_google_sign_in.sql`; new edge function `staff-auth`; `auth-otp` changed (action `phone_check`); new Android plugin (`GoogleSignInPlugin.java`, Credential Manager libraries); new desktop commands (`google_loopback.rs`); CSP in `public/_headers` allows `accounts.google.com/gsi`. Checked here: `deno test supabase/tests/functions/staff_auth_test.ts` (9 pass) and `shop_auth_test.ts` (still pass), `bash supabase/tests/otp/staff_google_test.sh` on the local test DB (27 pass), `npx tsc --noEmit`, `npm test` (211 pass), `cargo test google_loopback` (3 pass). The Android plugin has not been compiled yet: the CI build in step 4 is its first compile. Not tried against real Google yet.
