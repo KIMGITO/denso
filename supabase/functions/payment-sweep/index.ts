@@ -18,6 +18,9 @@
 //    (15 min M-Pesa, 30 min card) is closed. run_payment_sweep wakes for these since
 //    20261231032. Each change reaches the open checkout through Realtime (20261231016).
 
+// With { "task": "payouts" } (run_paystack_payouts, once a day) it only records what Paystack paid
+// out to each business (payouts.ts).
+
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { isServiceKey } from "../shared/guard.ts";
@@ -25,6 +28,8 @@ import { darajaKeys, DarajaKeys } from "../customer-checkout/daraja.ts";
 import { PAID_GRACE_SECONDS, registerTill, settleOverduePrompt } from "../mpesa-payments/settle.ts";
 import { refreshPrompt } from "../airtel-payments/settle.ts";
 import { refreshCardPayment } from "../card-payments/settle.ts";
+import { paystackKeyFor } from "../mpesa-payments/paystackPrompt.ts";
+import { recordPayouts } from "./payouts.ts";
 import { keyEnvironment } from "../card-payments/paystack.ts";
 import { attemptWindowMs, settlePlatformReference } from "../platform-pay/settle.ts";
 import { paystackKeyAllowed } from "../shared/system.ts";
@@ -48,6 +53,25 @@ Deno.serve(async (req) => {
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false },
   });
+  const { task } = await req.json().catch(() => ({})) as { task?: string };
+  if (task === "payouts") {
+    const { data: connected } = await admin.from("card_payment_secrets").select("business_id");
+    const done = { branches: 0, moved: 0, errors: 0 };
+    for (const { business_id } of connected ?? []) {
+      try {
+        const secret = await paystackKeyFor(admin, business_id);
+        if (!secret) continue;
+        done.moved += await recordPayouts(admin, business_id, secret);
+        done.branches++;
+      } catch (err) {
+        done.errors++;
+        console.error("[payment-sweep] payouts", business_id, (err as Error).message);
+      }
+    }
+    console.log("[payment-sweep] payouts", JSON.stringify(done));
+    return json(done);
+  }
+
   const keyCache = new Map<string, DarajaKeys | null>();
   const keysFor = async (businessId: string) => {
     if (!keyCache.has(businessId)) keyCache.set(businessId, await darajaKeys(admin, businessId));

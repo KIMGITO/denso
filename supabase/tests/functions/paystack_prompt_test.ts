@@ -5,6 +5,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import { findPayment } from "../../functions/card-webhook/findPayment.ts";
 import { paidMethod } from "../../functions/card-payments/paystack.ts";
 import { settleOverduePrompt } from "../../functions/mpesa-payments/settle.ts";
+import { recordPayouts } from "../../functions/payment-sweep/payouts.ts";
 import { sendPaystackPrompt, settlePaystackPrompt } from "../../functions/mpesa-payments/paystackPrompt.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -163,4 +164,42 @@ Deno.test("paidMethod: what a payment link was paid with", () => {
   assertEquals(paidMethod({ channel: "mobile_money", authorization: { bank: "Airtel Money" } }), "Airtel Money");
   assertEquals(paidMethod({ channel: "mobile_money", authorization: { bank: "ATL_KE" } }), "Airtel Money");
   assertEquals(paidMethod({ channel: "mobile_money" }), "M-Pesa");
+});
+
+/** Paystack answering by path; unknown paths fail. */
+async function withPaths(paths: Record<string, Any>, fn: () => Promise<unknown>) {
+  const real = globalThis.fetch;
+  const asked: string[] = [];
+  globalThis.fetch = ((url: string) => {
+    const path = String(url).replace("https://api.paystack.co", "");
+    asked.push(path);
+    const key = Object.keys(paths).find((k) => path.startsWith(k));
+    return Promise.resolve(new Response(JSON.stringify(key ? { status: true, data: paths[key] } : { status: false }), { status: key ? 200 : 500 }));
+  }) as Any;
+  try { return { asked, out: await fn() }; } finally { globalThis.fetch = real; }
+}
+const settlement = (id: number) => ({ id, status: "success", settlement_date: "2026-12-10T00:00:00.000Z", effective_amount: 1 });
+
+Deno.test("payouts: every page of every paid settlement is matched by reference", async () => {
+  const { admin, rpcs } = fakeAdmin(100);
+  const page = (from: number, n: number) => Array.from({ length: n }, (_, i) => ({ reference: `R${from + i}`, status: "success" }));
+  const { asked, out } = await withPaths({
+    "/settlement?": [settlement(1)],
+    "/settlement/1/transactions?perPage=100&page=1": page(0, 100),
+    "/settlement/1/transactions?perPage=100&page=2": page(100, 3),
+  }, () => recordPayouts(admin, "b1", "sk_live_x"));
+  assertEquals(asked[0].includes("status=success") && asked[0].includes("from="), true);
+  assertEquals(rpcs.length, 1);
+  assertEquals([rpcs[0].name, rpcs[0].args.p_settlement_id, rpcs[0].args.p_settled_on, rpcs[0].args.p_references.length],
+    ["record_paystack_payout", "1", "2026-12-10", 103]);
+  assertEquals(out, 100);
+});
+
+Deno.test("payouts: a settlement that can't be read whole records nothing", async () => {
+  const { admin, rpcs } = fakeAdmin(100);
+  await withPaths({
+    "/settlement?": [settlement(1), settlement(2)],
+    "/settlement/2/transactions?perPage=100&page=1": [{ reference: "R9" }],
+  }, () => recordPayouts(admin, "b1", "sk_live_x"));
+  assertEquals(rpcs.map((r) => r.args.p_settlement_id), ["2"]);
 });

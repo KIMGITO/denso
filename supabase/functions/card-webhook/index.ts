@@ -113,7 +113,11 @@ Deno.serve(async (req) => {
         if (!card.last4) card = cardDetails(verify.data);
         if (readerCharge) {
           const charge = await paystack(secret, "GET", `/transaction/verify/${encodeURIComponent(data.reference)}`);
-          if (charge.ok && transactionOutcome(charge.data?.status) === "success") fee = feeOf(charge.data);
+          if (charge.ok && transactionOutcome(charge.data?.status) === "success") {
+            fee = feeOf(charge.data);
+            // Payouts list the reader's own reference, not ours.
+            await admin.from("card_payments").update({ charge_reference: data.reference }).eq("id", row.id);
+          }
         }
         if (fee === null) console.warn("[card-webhook] paystack_fee_missing", row.reference);
       } else if (event.event === "charge.failed" || event.event === "paymentrequest.failed") {

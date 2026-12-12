@@ -162,6 +162,38 @@ eq "website order by link" "$(cpaid KKN$R 100 1.5 "'Airtel Money'")" "paid"
 eq "the sale and order say Airtel Money" "$(sql "select t.payment_method||':'||o.payment_method from online_orders o join transactions t on t.id=o.transaction_id where o.id='$O3'")" "Airtel Money:Airtel Money"
 moved "link website order" 98.5
 
+echo "--- Paystack pays out"
+payout(){ sql "select record_paystack_payout('$B1','$1', current_date, array[$2])" | grep -v WARNING; }
+mark; mp KKQ$R 1000 >/dev/null; paid KKQ$R 1000 15 >/dev/null; cp KKR$R 2000 payment >/dev/null; cpaid KKR$R 2000 58 "'Card'" >/dev/null
+mp KKS$R 500 >/dev/null
+eq "two of ours, one unknown, one not paid yet" "$(payout ST1$R "'KKQ$R','KKR$R','OTHER$R','KKS$R'")" "2927.00"
+moved "paid out to the bank" 0 0 0 0 2927
+eq "one payout row" "$(sql "select amount||':'||paid_to||':'||payments_count from paystack_payouts where settlement_id='ST1$R'")" "2927.00:Bank:2"
+eq "read again" "$(payout ST1$R "'KKQ$R','KKR$R','OTHER$R','KKS$R'")" "0"
+eq "the same payment in another payout" "$(payout ST2$R "'KKQ$R'")" "0"
+moved "once only" 0 0 0 0 2927
+paid KKS$R 500 7.5 >/dev/null; eq "recorded later, added to its payout" "$(payout ST1$R "'KKQ$R','KKS$R'")" "492.50"
+moved "the late one too" 0 0 0 0 3419.5
+eq "one row still" "$(sql "select count(*)||':'||sum(amount) from paystack_payouts where settlement_id='ST1$R'")" "1:3419.50"
+sql "insert into card_payments (business_id,purpose,channel,amount,amount_paid,reference,status) values ('$B1','payment','online',700,700,'OLD$R','success')" >/dev/null
+eq "a card payment from before this change" "$(payout ST3$R "'OLD$R'")" "0"
+B2=b2000000-0000-0000-0000-000000000000
+sql "insert into mpesa_transactions (business_id, provider, checkout_request_id, merchant_request_id, phone, amount) values ('$B2','paystack','KKT$R','KKT$R','254712345678',300)" >/dev/null; paid KKT$R 300 4.5 >/dev/null
+mp KKU$R 100 >/dev/null; paid KKU$R 100 1.5 >/dev/null
+eq "two branches share an account: this one's" "$(payout ST4$R "'KKT$R','KKU$R'")" "98.50"
+eq "and the other's" "$(sql "select record_paystack_payout('$B2','ST4$R', current_date, array['KKT$R','KKU$R'])")" "295.50"
+sql "insert into card_payment_settings (business_id, payout_to) values ('$B1','M-Pesa') on conflict (business_id) do update set payout_to='M-Pesa'" >/dev/null
+mark; mp KKV$R 100 >/dev/null; paid KKV$R 100 1.5 >/dev/null; payout ST5$R "'KKV$R'" >/dev/null
+moved "paid out to M-Pesa" 0 98.5
+has "staff can read payouts" "$(as owner "select count(*) from paystack_payouts where business_id='$B1'")" "3"
+has "and not write them" "$(as owner "insert into paystack_payouts (business_id, settlement_id, amount, paid_to) values ('$B1','X',1,'Bank')")" "ERROR"
+has "or record one" "$(as owner "select record_paystack_payout('$B1','X',current_date,array['Y'])")" "permission denied"
+P0=$(gl Paystack)
+K=$(as owner "select acc_rebuild_start('$B1')->'kinds'")
+has "a books rebuild includes payouts" "$K" "paystack_payout"
+for k in $(sed 's/[][",]/ /g' <<<"$K"); do as owner "select acc_rebuild_chunk('$B1','$k',0,100000)" >/dev/null; done
+eq "rebuilt books say the same" "$(gl Paystack)" "$P0"
+
 echo "--- nothing else changed"
 mark; id_of "$(sale 100 TXN-PF$R Card)" >/dev/null; moved "another bank's card machine" 0 0 0 100
 mark; sql "insert into mpesa_transactions (business_id, checkout_request_id, merchant_request_id, phone, amount) values ('$B1','D1$R','D1$R','254712345678',100)" >/dev/null

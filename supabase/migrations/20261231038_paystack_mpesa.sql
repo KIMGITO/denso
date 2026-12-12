@@ -31,7 +31,9 @@ ALTER TABLE public.card_payment_settings
 ALTER TABLE public.card_payments
     ADD COLUMN IF NOT EXISTS paid_method text CHECK (paid_method IN ('Card', 'M-Pesa', 'Airtel Money')),
     -- Counted in the Paystack balance. Payments settled before this change stay in Card.
-    ADD COLUMN IF NOT EXISTS in_paystack boolean NOT NULL DEFAULT false;
+    ADD COLUMN IF NOT EXISTS in_paystack boolean NOT NULL DEFAULT false,
+    -- Paystack's own reference for a card reader payment (its payouts name that one).
+    ADD COLUMN IF NOT EXISTS charge_reference text;
 ALTER TABLE public.payments ADD COLUMN IF NOT EXISTS collected_by text CHECK (collected_by = 'paystack');
 ALTER TABLE public.transactions ADD COLUMN IF NOT EXISTS paystack_amount numeric(14, 2) NOT NULL DEFAULT 0
     CHECK (paystack_amount >= 0);
@@ -285,7 +287,10 @@ BEGIN
             SELECT method, CASE WHEN collected_by = 'paystack' THEN 'Paystack' ELSE method END INTO v_method, v_place FROM public.payments WHERE id = substring(v_ref FROM 6 FOR 36)::UUID;
         ELSIF v_ref ~ '-(debt-payment|wallet-topup)$' THEN
             SELECT method, CASE WHEN collected_by = 'paystack' THEN 'Paystack' ELSE method END INTO v_method, v_place FROM public.payments
-            WHERE business_id = cl.business_id AND reference_code = regexp_replace(v_ref, '-(debt-payment|wallet-topup)$', '');
+            -- A voided payment's code changes; reference_id keeps the original (rebuilding the books).
+            WHERE business_id = cl.business_id
+              AND regexp_replace(v_ref, '-(debt-payment|wallet-topup)$', '') IN (reference_code, reference_id)
+            LIMIT 1;
         END IF;
         IF v_method IS NULL THEN
             v_method := COALESCE(substring(cl.note FROM 'via (M-Pesa|Airtel Money|Cash|Card|Bank)'), 'Cash');
@@ -403,6 +408,14 @@ BEGIN
     ELSIF p_type = 'rider_pay' THEN
         -- Rider pay (20261130004): delivery pay owed to a rider, on the delivery's day.
         SELECT r.b, r.d, r.m, r.l INTO v_b, v_date, v_memo, v_lines FROM public.acc_rider_pay_lines(p_id) r;
+        IF v_b IS NULL THEN RETURN; END IF;
+
+    ELSIF p_type = 'paystack_payout' THEN
+        -- Paystack sent what it collected to the bank or M-Pesa (20261231038).
+        SELECT o.business_id, o.settled_on, 'Paystack paid out to ' || o.paid_to || ' · ' || o.payments_count || ' payments',
+               public.acc_l(public.acc_l('[]'::jsonb, public.acc_account(o.business_id, public.acc_money_key(o.paid_to)), o.amount),
+                            public.acc_account(o.business_id, 'paystack'), -o.amount)
+        INTO v_b, v_date, v_memo, v_lines FROM public.paystack_payouts o WHERE o.id = p_id;
         IF v_b IS NULL THEN RETURN; END IF;
 
     ELSE
@@ -1053,5 +1066,218 @@ BEGIN
         body := '{}'::jsonb,
         timeout_milliseconds := 55000
     );
+END;
+$function$;
+
+-- ── 7. Payouts ───────────────────────────────────────────────────────────────────────────────
+-- What Paystack sent this branch from one settlement. A settlement can cover several branches that
+-- share a Paystack account: each gets its own row, for its own payments, less their fees.
+CREATE TABLE IF NOT EXISTS public.paystack_payouts (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    business_id uuid NOT NULL REFERENCES public.businesses (id) ON DELETE CASCADE,
+    settlement_id text NOT NULL,
+    amount numeric(14, 2) NOT NULL CHECK (amount > 0),
+    paid_to text NOT NULL CHECK (paid_to IN ('Bank', 'M-Pesa')),
+    settled_on date NOT NULL,
+    payments_count integer NOT NULL DEFAULT 0,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (business_id, settlement_id)
+);
+-- Each payment is paid out once.
+CREATE TABLE IF NOT EXISTS public.paystack_payout_items (
+    business_id uuid NOT NULL REFERENCES public.businesses (id) ON DELETE CASCADE,
+    reference text NOT NULL,
+    payout_id uuid NOT NULL REFERENCES public.paystack_payouts (id) ON DELETE CASCADE,
+    net numeric(14, 2) NOT NULL,
+    PRIMARY KEY (business_id, reference)
+);
+ALTER TABLE public.paystack_payouts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.paystack_payout_items ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.paystack_payouts, public.paystack_payout_items FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.paystack_payouts TO authenticated;
+GRANT ALL ON public.paystack_payouts, public.paystack_payout_items TO service_role;
+DROP POLICY IF EXISTS paystack_payouts_read ON public.paystack_payouts;
+CREATE POLICY paystack_payouts_read ON public.paystack_payouts FOR SELECT TO authenticated
+    USING (public.has_permission(business_id, 'payments.view'));
+
+DROP TRIGGER IF EXISTS trg_zz_plan_read_only ON public.paystack_payouts;
+CREATE TRIGGER trg_zz_plan_read_only BEFORE INSERT OR DELETE OR UPDATE ON public.paystack_payouts
+    FOR EACH ROW EXECUTE FUNCTION public.fn_block_when_read_only();
+DROP TRIGGER IF EXISTS trg_zz_plan_read_only ON public.paystack_payout_items;
+CREATE TRIGGER trg_zz_plan_read_only BEFORE INSERT OR DELETE OR UPDATE ON public.paystack_payout_items
+    FOR EACH ROW EXECUTE FUNCTION public.fn_block_when_read_only();
+
+DROP TRIGGER IF EXISTS trg_acc_paystack_payout ON public.paystack_payouts;
+CREATE CONSTRAINT TRIGGER trg_acc_paystack_payout AFTER INSERT OR UPDATE ON public.paystack_payouts
+    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.acc_trg_post('paystack_payout');
+
+-- Records the payments of one settlement that are ours and already counted. One that isn't counted
+-- yet (a paid prompt waiting for its sale) is added when the settlement is read again.
+CREATE OR REPLACE FUNCTION public.record_paystack_payout(p_business_id uuid, p_settlement_id text, p_settled_on date, p_references text[])
+RETURNS numeric LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+    v_id uuid;
+    v_to text;
+    v_sum numeric(14, 2);
+    v_n integer;
+BEGIN
+    PERFORM 1 FROM public.businesses WHERE id = p_business_id FOR UPDATE;
+    CREATE TEMP TABLE IF NOT EXISTS payout_rows (reference text, net numeric) ON COMMIT DROP;
+    DELETE FROM pg_temp.payout_rows;
+    INSERT INTO pg_temp.payout_rows
+    SELECT x.ref, x.gross - COALESCE((SELECT e.amount FROM public.expenses e
+                                      WHERE e.business_id = p_business_id AND e.provider_fee AND e.deleted_at IS NULL
+                                        AND e.reference_id = 'paystack-fee-' || x.ref), 0)
+    FROM (
+        SELECT m.checkout_request_id AS ref, m.amount AS gross, m.transaction_id AS sale FROM public.mpesa_transactions m
+        WHERE m.business_id = p_business_id AND m.provider = 'paystack' AND m.status = 'Completed' AND m.checkout_request_id = ANY (p_references)
+        UNION ALL
+        SELECT a.reference, a.amount, a.sale_id FROM public.airtel_transactions a
+        WHERE a.business_id = p_business_id AND a.provider = 'paystack' AND a.status = 'Completed' AND a.reference = ANY (p_references)
+        UNION ALL
+        SELECT c.reference, c.amount_paid, c.transaction_id FROM public.card_payments c
+        WHERE c.business_id = p_business_id AND c.in_paystack AND c.status = 'success'
+          AND (c.reference = ANY (p_references) OR c.charge_reference = ANY (p_references))
+    ) x
+    WHERE NOT EXISTS (SELECT 1 FROM public.paystack_payout_items i WHERE i.business_id = p_business_id AND i.reference = x.ref)
+      -- Counted: as a payment, or in a sale that still stands.
+      AND (EXISTS (SELECT 1 FROM public.payments y WHERE y.business_id = p_business_id AND y.collected_by = 'paystack'
+                     AND y.status = 'Success' AND y.reference_code = x.ref)
+        OR EXISTS (SELECT 1 FROM public.transactions t WHERE t.id = x.sale AND t.deleted_at IS NULL AND t.paystack_amount > 0)
+        OR EXISTS (SELECT 1 FROM public.mpesa_till_payments p WHERE p.business_id = p_business_id AND p.trans_id = x.ref
+                     AND p.status = 'matched_sale'));
+
+    SELECT COALESCE(SUM(net), 0), count(*) INTO v_sum, v_n FROM pg_temp.payout_rows;
+    IF v_sum <= 0 THEN RETURN 0; END IF;
+    INSERT INTO public.paystack_payouts (business_id, settlement_id, amount, paid_to, settled_on, payments_count)
+    VALUES (p_business_id, p_settlement_id, v_sum,
+            COALESCE((SELECT payout_to FROM public.card_payment_settings WHERE business_id = p_business_id), 'Bank'), p_settled_on, v_n)
+    ON CONFLICT (business_id, settlement_id) DO UPDATE
+        SET amount = public.paystack_payouts.amount + EXCLUDED.amount,
+            payments_count = public.paystack_payouts.payments_count + EXCLUDED.payments_count, updated_at = now()
+    RETURNING id, paid_to INTO v_id, v_to;
+    INSERT INTO public.paystack_payout_items (business_id, reference, payout_id, net)
+    SELECT p_business_id, reference, v_id, net FROM pg_temp.payout_rows;
+    PERFORM public.fn_post_money_asset(p_business_id, 'Paystack', -v_sum, 'Paid out by Paystack to ' || v_to, NULL, NULL, 'Paystack');
+    PERFORM public.fn_post_money_asset(p_business_id, v_to, v_sum, 'Paid out by Paystack', NULL, NULL, 'Paystack');
+    RETURN v_sum;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.record_paystack_payout(uuid, text, date, text[]) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.record_paystack_payout(uuid, text, date, text[]) TO service_role;
+
+-- Every morning (07:30 Nairobi) payment-sweep reads each connected account's payouts.
+CREATE OR REPLACE FUNCTION public.run_paystack_payouts() RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+    v_url text;
+    v_key text;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM public.card_payment_secrets) THEN RETURN; END IF;
+    SELECT decrypted_secret INTO v_url FROM vault.decrypted_secrets WHERE name = 'project_url';
+    SELECT decrypted_secret INTO v_key FROM vault.decrypted_secrets WHERE name = 'service_role_key';
+    IF v_url IS NULL OR v_key IS NULL THEN
+        RAISE WARNING 'run_paystack_payouts: Vault secrets project_url and service_role_key are not set.';
+        RETURN;
+    END IF;
+    PERFORM net.http_post(
+        url := rtrim(v_url, '/') || '/functions/v1/payment-sweep',
+        headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || v_key, 'apikey', v_key),
+        body := '{"task":"payouts"}'::jsonb,
+        timeout_milliseconds := 120000
+    );
+END;
+$$;
+REVOKE ALL ON FUNCTION public.run_paystack_payouts() FROM PUBLIC, anon, authenticated;
+DO $do$ BEGIN
+    IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'cron') THEN
+        PERFORM cron.schedule('paystack-payouts', '30 4 * * *', $job$SELECT public.run_paystack_payouts()$job$);
+    END IF;
+END $do$;
+
+CREATE OR REPLACE FUNCTION public.acc_rebuild_start(p_business_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE v_lock DATE;
+BEGIN
+    PERFORM public.assert_business_member(p_business_id);
+    PERFORM public.assert_permission(p_business_id, 'accounting.manage');
+    PERFORM public.acc_ensure_accounts(p_business_id);
+    SELECT lock_date INTO v_lock FROM public.acc_settings WHERE business_id = p_business_id;
+    DELETE FROM public.acc_entries
+    WHERE business_id = p_business_id AND source_type IS NOT NULL
+      AND (v_lock IS NULL OR entry_date > v_lock);
+    UPDATE public.acc_entries e SET reversed_at = NULL
+    WHERE e.business_id = p_business_id AND e.reversed_at IS NOT NULL AND e.source_type IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM public.acc_entries r WHERE r.reversal_of = e.id);
+    DELETE FROM public.acc_post_errors WHERE business_id = p_business_id;
+    RETURN jsonb_build_object('kinds', jsonb_build_array('sale', 'expense', 'cledger', 'payment', 'purchase', 'supplier_payment',
+        'stock_adj', 'sales_delivery', 'sales_invoice', 'invoice_payment', 'credit_note',
+        'purchase_receipt', 'supplier_bill', 'supplier_return', 'transfer_out', 'transfer_close', 'transfer_in', 'referral_reward', 'rider_pay', 'refund_payout', 'paystack_payout'));
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.acc_source_ids(p_business_id uuid, p_type text, p_offset integer, p_limit integer)
+ RETURNS SETOF uuid
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+    IF p_type = 'sale' THEN
+        RETURN QUERY SELECT id FROM public.transactions WHERE business_id = p_business_id ORDER BY timestamp, id OFFSET p_offset LIMIT p_limit;
+    ELSIF p_type = 'expense' THEN
+        RETURN QUERY SELECT id FROM public.expenses WHERE business_id = p_business_id ORDER BY date, id OFFSET p_offset LIMIT p_limit;
+    ELSIF p_type = 'cledger' THEN
+        RETURN QUERY SELECT id FROM public.customer_ledger WHERE business_id = p_business_id
+            AND type IN ('debt_payment', 'wallet_topup', 'wallet_usage', 'debt_adjustment', 'debt_creation')
+            AND (transaction_id IS NULL) ORDER BY created_at, id OFFSET p_offset LIMIT p_limit;
+    ELSIF p_type = 'payment' THEN
+        RETURN QUERY SELECT id FROM public.payments WHERE business_id = p_business_id ORDER BY created_at, id OFFSET p_offset LIMIT p_limit;
+    ELSIF p_type = 'purchase' THEN
+        RETURN QUERY SELECT id FROM public.purchases WHERE business_id = p_business_id ORDER BY date, id OFFSET p_offset LIMIT p_limit;
+    ELSIF p_type = 'supplier_payment' THEN
+        RETURN QUERY SELECT id FROM public.supplier_payments WHERE business_id = p_business_id ORDER BY paid_at, id OFFSET p_offset LIMIT p_limit;
+    ELSIF p_type = 'stock_adj' THEN
+        RETURN QUERY SELECT id FROM public.inventory_adjustments WHERE business_id = p_business_id
+            AND ((type::TEXT IN ('Damage', 'Production Waste', 'Reconciliation') AND COALESCE(reason, '') <> 'Sold')
+                 OR (type::TEXT = 'Restock' AND reason = 'Opening stock'))
+            ORDER BY timestamp, id OFFSET p_offset LIMIT p_limit;
+    ELSIF p_type = 'sales_delivery' THEN
+        RETURN QUERY SELECT id FROM public.sales_deliveries WHERE business_id = p_business_id ORDER BY delivered_at, id OFFSET p_offset LIMIT p_limit;
+    ELSIF p_type = 'sales_invoice' THEN
+        RETURN QUERY SELECT id FROM public.sales_invoices WHERE business_id = p_business_id ORDER BY created_at, id OFFSET p_offset LIMIT p_limit;
+    ELSIF p_type = 'invoice_payment' THEN
+        RETURN QUERY SELECT id FROM public.invoice_payments WHERE business_id = p_business_id ORDER BY created_at, id OFFSET p_offset LIMIT p_limit;
+    ELSIF p_type = 'credit_note' THEN
+        RETURN QUERY SELECT id FROM public.credit_notes WHERE business_id = p_business_id ORDER BY created_at, id OFFSET p_offset LIMIT p_limit;
+    ELSIF p_type = 'refund_payout' THEN
+        RETURN QUERY SELECT id FROM public.credit_notes WHERE business_id = p_business_id AND refund_due ORDER BY created_at, id OFFSET p_offset LIMIT p_limit;
+    ELSIF p_type = 'paystack_payout' THEN
+        RETURN QUERY SELECT id FROM public.paystack_payouts WHERE business_id = p_business_id ORDER BY settled_on, id OFFSET p_offset LIMIT p_limit;
+    ELSIF p_type = 'purchase_receipt' THEN
+        RETURN QUERY SELECT id FROM public.purchase_receipts WHERE business_id = p_business_id ORDER BY received_at, id OFFSET p_offset LIMIT p_limit;
+    ELSIF p_type = 'supplier_bill' THEN
+        RETURN QUERY SELECT id FROM public.supplier_bills WHERE business_id = p_business_id ORDER BY created_at, id OFFSET p_offset LIMIT p_limit;
+    ELSIF p_type = 'supplier_return' THEN
+        RETURN QUERY SELECT id FROM public.supplier_returns WHERE business_id = p_business_id ORDER BY created_at, id OFFSET p_offset LIMIT p_limit;
+    ELSIF p_type IN ('transfer_out', 'transfer_close') THEN
+        RETURN QUERY SELECT id FROM public.stock_transfers WHERE from_business_id = p_business_id ORDER BY created_at, id OFFSET p_offset LIMIT p_limit;
+    ELSIF p_type = 'referral_reward' THEN
+        RETURN QUERY SELECT id FROM public.referral_rewards WHERE business_id = p_business_id AND kind = 'wallet' ORDER BY issued_at, id OFFSET p_offset LIMIT p_limit;
+    ELSIF p_type = 'rider_pay' THEN
+        -- Rider pay (20261130004): every delivery sale, website delivery and trip.
+        RETURN QUERY SELECT x.id FROM (
+            SELECT id, timestamp AS d FROM public.transactions WHERE business_id = p_business_id AND is_delivery
+            UNION ALL SELECT id, created_at FROM public.online_orders WHERE business_id = p_business_id AND fulfilment = 'delivery'
+            UNION ALL SELECT id, created_at FROM public.delivery_trips WHERE business_id = p_business_id
+        ) x ORDER BY x.d, x.id OFFSET p_offset LIMIT p_limit;
+    ELSIF p_type = 'transfer_in' THEN
+        RETURN QUERY SELECT id FROM public.stock_transfers WHERE to_business_id = p_business_id ORDER BY created_at, id OFFSET p_offset LIMIT p_limit;
+    END IF;
 END;
 $function$;
