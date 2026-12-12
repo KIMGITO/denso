@@ -28,8 +28,10 @@ import type { Product, Transaction } from '../../types';
 import { NumberInput } from '../shared/Input';
 import { Loader } from '@/src/components/shared/Loader';
 import { isTestSystem } from '@/src/config/system';
+import { openSettings } from '../../features/settings/openSettings';
 
-type Tab = 'layout' | 'shop' | 'messages' | 'codes' | 'printers' | 'kra';
+// KRA eTIMS moved to Settings → KRA eTIMS (2026-12-12); KraTab below is shown there by KraSetup.
+type Tab = 'layout' | 'shop' | 'messages' | 'codes' | 'printers';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'layout', label: 'Paper & format' },
@@ -37,7 +39,6 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'messages', label: 'Messages' },
   { id: 'codes', label: 'Codes' },
   { id: 'printers', label: 'Printers' },
-  { id: 'kra', label: 'KRA eTIMS' },
 ];
 
 const label = 'block text-xs font-medium text-app-text-muted mb-1';
@@ -233,6 +234,9 @@ export default function ReceiptSettingsPanel() {
               </div>
               <p className="text-xs text-app-text-muted">
                 {vatPct > 0 ? `VAT ${vatPct}% (eTIMS connected).` : 'No VAT: KRA eTIMS is not connected.'}
+                {canConnectKra && (
+                  <>{' '}<button type="button" onClick={() => openSettings('kra')} className="font-semibold text-amber-600 hover:underline cursor-pointer">{vatPct > 0 ? 'KRA settings' : 'Connect in Settings'}</button></>
+                )}
               </p>
             </>
           )}
@@ -310,11 +314,9 @@ export default function ReceiptSettingsPanel() {
 
           {tab === 'printers' && <PrintersTab settings={settings} update={update} />}
 
-          {tab === 'kra' && activeBusinessId && <KraTab businessId={activeBusinessId} canConnect={canConnectKra} />}
-
         </div>
 
-        {tab !== 'kra' && tab !== 'printers' && (
+        {tab !== 'printers' && (
           <div className="min-w-0 @3xl:w-[22rem] @5xl:w-[28rem]">
             <p className={label}>Preview <span className="ml-1 px-1.5 py-0.5 rounded bg-app-bg text-[10px]">Example sale</span></p>
             <div className="bg-app-bg rounded-xl p-3 sm:p-4">
@@ -481,7 +483,7 @@ function PrintersTab({ settings, update }: { settings: BusinessReceiptSettings; 
   );
 }
 
-function KraTab({ businessId, canConnect }: { businessId: string; canConnect: boolean }) {
+export function KraTab({ businessId, canConnect }: { businessId: string; canConnect: boolean }) {
   const { showToast } = useAppStore();
   const { status, refresh } = useKraStatus(businessId);
   const current = status?.settings;
