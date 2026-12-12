@@ -6,6 +6,16 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## 1.27.0 held back from live; live has no working backup (2026-12-12)
+
+`npm run promote` of `946d430` stopped at the live database step (run 48997052991): `scripts/ship-db-guard.mjs` blocks `20261231038_paystack_mpesa.sql` for `DELETE FROM pg_temp.payout_rows;`, which only empties a temporary list. Nothing was applied, deployed or published; live is on 1.26.1. GitHub's `main` branch did move to `946d430`. Owner's choice: stay on 1.26.1 and try it on Denso Test first. The guard is skipped on test, so check with `SUPABASE_TARGET=live node scripts/ship-db-guard.mjs <files>` before promoting.
+
+1. **You:** do the Denso Test steps of the items below (Paystack, renewals, password, theme button).
+2. **You:** give the live backup job its settings: `SUPABASE_DB_URL`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` in the `denso-backup-runner` repository (environment `live`), and `R2_READ_ACCESS_KEY_ID`, `R2_READ_SECRET_ACCESS_KEY` in the `denso` repository. Save each in `~/denso-secrets/live/` too. Steps: [BACKUP_AND_RESTORE_RUNBOOK.md](BACKUP_AND_RESTORE_RUNBOOK.md). Then `bash scripts/db-backup.sh now` ends green, and the "Backup second copy" workflow too.
+3. **You:** approve the exception. Then add `20261231038_paystack_mpesa.sql` to `APPROVED` in `scripts/ship-db-guard.mjs`; the check above prints APPROVED.
+4. `npm run ship`, wait for green, then `npm run promote` and type `live`. The run is green and Denso 1.27.0 is published.
+5. `bash scripts/check-live-grants.sh` says no problems.
+
 ## Paystack for businesses: M-Pesa and Airtel prompts, link and QR, fees, payouts, setup guide (2026-12-12)
 
 Built on branch `paystack-momo` (cut from `subscription-renewals`), merged, on test, not live. Migrations `20261231038_paystack_mpesa.sql` and `20261231039_platform_pay_ways.sql`; edge functions `mpesa-payments`, `airtel-payments`, `customer-checkout`, `card-payments`, `card-webhook`, `payment-sweep`, `platform-pay`; app and website screens. Design `docs/superpowers/specs/2026-12-12-paystack-mpesa-and-setup-design.md`. Paystack itself was never called: every check here used a pretend Paystack.
