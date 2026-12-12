@@ -16,7 +16,8 @@
 -- Rollback: drop the functions and triggers created here; re-run the earlier definitions of
 -- fn_post_money_asset, acc_money_key, acc_key_method, settle_card_payment,
 -- fn_settle_online_order_card, website_accepts_airtel (20261120001), acc_ensure_accounts
--- (20261121001), acc_post_source (20261224003) and fn_audit_sale_change; restore the two
+-- (20261121001), acc_post_source (20261224003), acc_rebuild_start, acc_source_ids,
+-- run_payment_sweep, fn_sale_mpesa_proven, sale_payment_status and fn_audit_sale_change; restore the two
 -- constraints in section 1. Columns can stay. Do this only while the Paystack balance is zero.
 
 -- ── 1. Columns ───────────────────────────────────────────────────────────────────────────────

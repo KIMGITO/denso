@@ -205,7 +205,7 @@ Figures are never computed from a second source that could drift from the books.
 `acc_post_source` posts by source type. The types found in the migrations are:
 
 `sale`, `sales_delivery`, `sales_invoice`, `invoice_payment`, `payment`, `refund_payout`, `credit_note`,
-`cledger`, `statement`, `expense`, `rider_pay`, `supplier_bill`, `supplier_payment`, `supplier_return`,
+`cledger`, `statement`, `expense`, `rider_pay`, `paystack_payout` (not yet in a release), `supplier_bill`, `supplier_payment`, `supplier_return`,
 `purchase`, `purchase_receipt`, `stock_adj`, `transfer_out`, `transfer_in`, `transfer_close`, `quote`,
 `suggestion`, `referral_reward`.
 
@@ -241,7 +241,7 @@ The findings and their cause are written up in [docs/audits/STOCK_BOOKS_AUDIT_20
 |---|---|---|
 | M-Pesa (Daraja) | `mpesa-payments` (staff), `mpesa-webhook` (STK callback), `till-callback` (customer till payments), `payment-sweep` (checks stuck prompts every 2 minutes) | Each company's own Daraja app. Callbacks carry a secret token in the URL, because Safaricom cannot send a Supabase JWT. Callbacks are stored before processing (`darajaInbox.ts`). When the callback is late, Safaricom's status query settles the prompt (`mpesa-payments/settle.ts`): paid after 60 s; "cancelled by user" (1032) or "phone unreachable" (1037) at once; any other failure after 180 s. The till screen reads the prompt every 3 s and asks Safaricom from 25 s, then every 15 s (`TillPromptPanel.tsx`). |
 | Airtel Money | `airtel-payments`, `airtel-callback` | Callback carries the company's own token |
-| Paystack (cards) | `card-payments`, `card-webhook` | The amount is confirmed with Paystack, not taken from the request |
+| Paystack (cards, links, prompts) | `card-payments`, `card-webhook`, `mpesa-payments/paystackPrompt.ts`, `payment-sweep` | The amount is confirmed with Paystack, not taken from the request. Prompts, links, fees and payouts: section 7.1 |
 | Customer payments | `customer-checkout` | Signed-in customers pay their own orders |
 | Payments to the platform | `platform-pay` (start, status, cancel; `renew` with the service key and `remove_card` since `20261231037`, not yet released: `renew.ts` charges a saved Paystack authorization with `/transaction/charge_authorization`, `saveCardIfAsked` in `settle.ts` keeps a reusable card after a paid checkout that asked for it), `platform-webhook`, `payment-sweep` (settles or closes waiting ones every 2 minutes; `run_payment_sweep` wakes for them since `20261231032`) | The platform's own Paystack key. Amounts come from the server (`start_company_checkout`, `start_upgrade_checkout`). One payment stays open 15 min (M-Pesa) or 30 min (card), `fn_platform_attempt_window`. Paystack calls the webhook only when money arrives, never for a cancelled prompt, so the checkout screen asks `platform-pay` status every 5 s (M-Pesa) or 10 s (card) and when it comes back to the front, as well as following `platform_checkouts` through Realtime (`usePlatformCheckout.ts`); the owner can read only their own rows. A failed attempt records `failed_at` and Paystack's `failure_reason`, which the screen shows. Waiting shows **I have paid** (green) and **Cancel** (red); a cancel asks Paystack first, then goes back to the ways to pay (`20261231032`, not yet released). The M-Pesa prompt call waits up to 60 s; if Paystack does not answer, the payment keeps waiting instead of failing. Unpaid companies: `run_unpaid_company_cleanup` emails on day 2, 5 and 7 and deletes after day 7 with the unused sign-in, never a company that started on a trial (`20261231033`, not yet released; was 30 days) (`fn_remove_unused_login`). Late renewals: `fn_platform_rechain` starts the new period at the later of the due date and the payment day less `grace_days`. Migration `20261231016`, not yet released |
 | Subscription renewals | `run_subscription_renewals` (pg_cron `subscription-renewals`, `0 5 * * *`) → `fn_renewal_dispatch` → `platform-pay` `renew` | One renewal charge per period (`platform_charges.renewal_period_start`, unique index `platform_charges_one_renewal`); automatic attempts are `platform_checkouts.auto`. Tries on days 0, 1, 3, 5 after `current_period_end`, at most one a day, 4 a period (`tenant_subscriptions.renewal_failures`, counted by `platform_attempt_failed`). Any Paystack answer other than `success` (declined, `send_otp`, `pending`, no answer) is a failed try. `platform_settle_paystack` approves `subscription` charges at once and re-chains the paid-up date; a paid upgrade clears a booked change. Next bill: `fn_next_bill` (one cycle at `fn_platform_rate`, card fee from `fn_platform_fee`). Owner RPCs: `my_subscription`, `owner_set_auto_renew`, `owner_cancel_subscription`, `owner_remove_card`, `owner_schedule_change`, `owner_undo_change`; console: `platform_renewals_overview`. Emails: `auto_renew_upcoming`, `renewal_failed`, `subscription_cancelled`, `plan_change_scheduled`, `card_expiring`. Without Vault (test databases) the job only logs `renewal_sent`. Tests: `supabase/tests/saas/renewals_test.sh`, `supabase/tests/functions/platform_renew_test.ts`. Migration `20261231037`, not yet released |
@@ -258,6 +258,37 @@ The findings and their cause are written up in [docs/audits/STOCK_BOOKS_AUDIT_20
 
 The full list, with the JWT setting and each function's purpose, is in
 [generated/edge-functions.md](generated/edge-functions.md).
+
+### 7.1 Paystack for a company's customers
+
+Migration `20261231038_paystack_mpesa.sql`, not yet in a release.
+
+- **Who sends a prompt:** `fn_prompt_provider(business, method)` answers `own` (Daraja or Airtel keys saved),
+  `paystack` (key saved and `card_payment_settings.prompts_enabled`) or null. `mpesa-payments`,
+  `airtel-payments` and `customer-checkout` all ask it. It never falls through from one to the other.
+- **Records:** a Paystack prompt is an ordinary `mpesa_transactions` or `airtel_transactions` row with
+  `provider = 'paystack'` and our reference. The row is saved before Paystack is called. Links are
+  `card_payments` rows; `paid_method` says what the customer used.
+- **Settling:** `settle_paystack_prompt` and `settle_paystack_card`, called by whichever comes first:
+  `card-webhook` (signature checked with that branch's key, then verified with Paystack), a check from the
+  screen, or `payment-sweep`. An "abandoned" page counts as waiting for 30 minutes.
+- **Where the money counts:** `payments.collected_by` and `transactions.paystack_amount` are set by the
+  database only. Triggers move that part to the **Paystack** balance (`money_assets`), and `acc_post_source`
+  books it in account 1040.
+- **Fee:** `fn_record_paystack_fee` writes one `expenses` row per payment (`provider_fee`), from the fee
+  Paystack reports. `fn_expense_fee_guard` blocks changes to it.
+- **Payouts:** `run_paystack_payouts` (pg_cron, 04:30 UTC) wakes `payment-sweep`, which reads paid settlements
+  and calls `record_paystack_payout`. Tables `paystack_payouts` and `paystack_payout_items` (each payment is
+  paid out once); books source `paystack_payout`.
+- **Website:** `website_accepts_mpesa`, `website_accepts_airtel` and `website_accepts_cards` decide what the
+  order page offers.
+- **Tests:** `supabase/tests/payments/paystack_mpesa_test.sh` and `supabase/tests/functions/paystack_prompt_test.ts`
+  (Paystack is mocked; no real payment has been made).
+
+Migration `20261231039_platform_pay_ways.sql`, not yet in a release: `platform_settings.pay_mpesa`, `pay_card`
+and `pay_wallet`, set by `platform_set_pay_ways`, read by `platform_pay_ways`. Trigger
+`trg_platform_checkout_way` refuses a new attempt by a way that is off, except automatic renewals.
+Test: `supabase/tests/saas/pay_ways_test.sh`.
 
 **Test-only modes (not yet in a release).** `isTestSystem()` in `supabase/functions/shared/system.ts`
 is true only on the test project (`alydvbkyxylthxmwsibe`) or a local Supabase; every other address

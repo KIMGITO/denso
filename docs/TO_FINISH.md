@@ -6,6 +6,21 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Paystack for businesses: M-Pesa and Airtel prompts, link and QR, fees, payouts, setup guide (2026-12-12)
+
+Built on branch `paystack-momo` (cut from `subscription-renewals`), committed, not on test or live. Migrations `20261231038_paystack_mpesa.sql` and `20261231039_platform_pay_ways.sql`; edge functions `mpesa-payments`, `airtel-payments`, `customer-checkout`, `card-payments`, `card-webhook`, `payment-sweep`, `platform-pay`; app and website screens. Design `docs/superpowers/specs/2026-12-12-paystack-mpesa-and-setup-design.md`. Paystack itself was never called: every check here used a pretend Paystack.
+
+1. Merge `paystack-momo`, then ship to test: `npm run ship`, then `bash scripts/check-live-grants.sh` for test. CI should be green and no grants missing.
+2. In the test SQL editor: `select jobname, schedule from cron.job where jobname ilike '%paystack%';`. One row, `30 4 * * *`.
+3. **You:** on Denso Test, pick a branch without Daraja keys. Settings > Paystack: follow the six steps with Paystack's **test** secret key (save the key in `~/denso-secrets/test/` too) and paste the address into Test Webhook URL. It should say Connected (test), and Payment updates "Waiting for the first one".
+4. **You:** pay one website order and one till sale by M-Pesa, one by Airtel, one by card, and one by **Pay with a link** (Paystack's test page lists the test numbers and cards). Each sale should be saved with the right method.
+5. Check Settings > Paystack: Payment updates says "Working, last ...". Payments: the **Paystack (not paid out yet)** balance went up by the amounts less the fees. Finance: "Payment fees" shows under spending.
+6. After Paystack's next test payout: Payments > Card payments lists it under **Paid out by Paystack**, and the Paystack balance went down and Bank up by the same sum.
+7. **You:** Console > Money > Platform books > Ways to pay: switch Card off. A company's checkout no longer shows Card. Switch it on again.
+8. **You:** ask Paystack support: do M-Pesa and Airtel Money need switching on for each business account, and is tax added to the fees?
+9. Promote: `npm run promote`, then `bash scripts/check-live-grants.sh` for live.
+10. **You:** on live, connect one branch with the live key and make one small real M-Pesa sale before telling shops about it.
+
 ## Subscription renewals: saved card, auto-renew, cancel, booked smaller plans (2026-12-12)
 
 Built on branch `subscription-renewals`, not committed, not on test or live. Migration `20261231037_subscription_renewals.sql`, edge functions `platform-pay` (new `renew.ts`), `platform-webhook`, `payment-sweep` (shares `settle.ts`), email templates. Spec `docs/superpowers/specs/2026-12-12-subscription-renewals-design.md`.

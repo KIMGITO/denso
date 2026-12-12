@@ -123,7 +123,7 @@ card, with a platform ledger and admin approval.
 |---|---|---|
 | M-Pesa (Daraja) | Prompts, till payments, callbacks, a scheduled check of stuck prompts | Not provable from code. Confirm per deployment |
 | Airtel Money | Prompts and callbacks | Not provable from code. Confirm per deployment |
-| Card (Paystack) | Payments and webhook; the amount is confirmed with Paystack | Not provable from code. Confirm per deployment |
+| Paystack | Cards, payment links with QR and, not yet in a release, M-Pesa and Airtel Money prompts for a shop without its own keys. The amount is confirmed with Paystack; its fees and payouts are recorded by themselves | Not provable from code. Confirm per deployment |
 | KRA eTIMS | Connection and invoicing. VAT is not offered until eTIMS is connected | Not provable from code. Confirm per deployment |
 | Email (Resend) | Sending, delivery reports, inbound mail for the inbox | Not provable from code |
 | USSD ordering (Africa's Talking) | Dial-code ordering for customers without a smartphone | Not provable from code |

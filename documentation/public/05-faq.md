@@ -1,6 +1,6 @@
 # FAQ
 
-Release v1.26.0 · Updated 2026-12-11
+Release v1.26.0 · Updated 2026-12-12
 
 ## What is it?
 
@@ -15,7 +15,7 @@ Small and medium retail and food businesses with one or several branches.
 
 It is built Kenya-first. When a business is set up it chooses its country (Kenya, Uganda or Tanzania)
 and its currency (Kenyan, Ugandan or Tanzanian shilling). The interface is English only. The payment
-and tax integrations are M-Pesa, Airtel Money and KRA eTIMS, which are Kenyan services. Paystack cards are in the code. Other currencies, languages and local payment providers
+and tax integrations are M-Pesa, Airtel Money and KRA eTIMS, which are Kenyan services. Paystack cards are in the code; M-Pesa and Airtel Money prompts through Paystack are in the code but not yet in a release. Other currencies, languages and local payment providers
 would need localisation work and are not in this version. The core design (several companies, double-entry
 books, permissions in the database) is not tied to Kenya.
 

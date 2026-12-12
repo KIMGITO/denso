@@ -142,6 +142,10 @@ Sends an M-Pesa or Airtel Money prompt to a customer's phone.
    Money at the till.
 4. **Recent prompts** keeps prompts from the last hour. The records stay in the database after that.
 
+Not yet in a release: a shop without its own M-Pesa or Airtel keys can send prompts through its Paystack
+account (Settings, Paystack). If such a prompt fails or runs out of time, **No prompt? Pay with a link** shows
+a QR code and a link the customer can pay on. The same button is on the till's prompt box.
+
 If no prompts are available, "No payment prompts available" is shown. Ask the owner which methods are on.
 
 ### Online orders and Website (`OnlineStoreView.tsx`, `WebsiteView.tsx`)
