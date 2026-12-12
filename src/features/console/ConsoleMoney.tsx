@@ -14,6 +14,8 @@ import { Switch } from '../../components/shared/Switch';
 import { StatGrid, StatTile } from '../../components/shared/StatTile';
 import { getSupabase } from '../../services/supabaseClient';
 import { formatMoney } from '../../utils/money';
+import { paidToDay, type BillLine } from '../../utils/subscription';
+import { BillLines } from '../business/Figures';
 import { StatusPill, btnDanger, btnMain, btnQuiet, btnSave, card, day, num, useCall, CYCLE_TEXT } from './common';
 import { Loader } from '@/src/components/shared/Loader';
 
@@ -39,6 +41,9 @@ export interface PaymentRow {
   voided_at: string | null;
   void_reason: string | null;
   created_at: string;
+  /** What was paid for (20261231040); missing on older payments. */
+  lines?: BillLine[] | null;
+  fee_charged?: number;
 }
 
 interface Rate {
@@ -98,7 +103,7 @@ const URGENCY_TEXT: Record<Urgency, string> = { behind: 'text-red-600', soon: 't
 /** When the company is paid up to, or how much of a licence is left. */
 function paidUpText(c: { cycle: string; paid_up_to: string | null }): string {
   if (c.cycle === 'one_time') return c.paid_up_to ? 'Licence not fully paid' : 'Licence paid in full';
-  return c.paid_up_to ? `Paid up to ${day(c.paid_up_to)}` : 'Not paid yet';
+  return c.paid_up_to ? `Paid to ${paidToDay(c.paid_up_to)}` : 'Not paid yet';
 }
 
 /** "pro_plus" -> "Pro plus": the list carries plan codes. */
@@ -316,6 +321,11 @@ function PaymentList({ rows, onVoid, showCompany = true }: { rows: PaymentRow[];
               {r.period_from && r.period_to && !r.voided_at ? ` (${day(r.period_from)} to ${day(r.period_to)})` : ''}
               {r.request_id && !r.tenant_id ? '   waiting for approval' : ''}
             </p>
+            {r.lines?.length ? (
+              <div className="mt-1.5 max-w-sm rounded-lg bg-app-bg px-2.5 py-1.5">
+                <BillLines lines={r.lines} fee={num(r.fee_charged)} total={num(r.amount) + num(r.fee_charged)} />
+              </div>
+            ) : null}
             {r.voided_at && <p className="text-[11px] text-red-600">Void: {r.void_reason}</p>}
             {r.note && <p className="text-[11px] text-app-text-muted">{r.note}</p>}
           </div>

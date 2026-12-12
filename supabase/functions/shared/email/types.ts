@@ -57,6 +57,19 @@ export interface PayloadItem {
   min?: Amount;
 }
 
+/** One line of a platform bill. */
+export interface BillLine {
+  label?: string;
+  amount?: Amount;
+}
+
+/** fn_next_bill: what the company pays next, and when. */
+export interface Bill {
+  lines?: BillLine[];
+  price?: Amount;
+  due_on?: string;
+}
+
 /** Everything the database puts in an email's payload, by kind. */
 export interface Payload {
   shop?: Shop;
@@ -67,6 +80,10 @@ export interface Payload {
   due_on?: string;
   price?: Amount;
   card_fee?: Amount;
+  /** What the bill is made of (fn_next_bill, 20261231040). */
+  lines?: BillLine[];
+  /** The next bill, on reminders and "ended" emails. */
+  bill?: Bill;
   cardLast4?: string;
   cardBrand?: string;
   cardEnd?: string;
@@ -227,6 +244,7 @@ export interface Doc {
   opening?: number | string;
   /** Subscription receipts. */
   planName?: string;
+  periodFrom?: string;
   periodEnd?: string;
 }
 

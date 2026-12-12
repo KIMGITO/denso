@@ -1,8 +1,6 @@
 // src/utils/subscription.ts
-// The words the plan card shows for a company's subscription (20261231037 my_subscription):
-// the next bill, the saved card, and whether a plan choice is booked for the paid-up date or
-// paid now as an upgrade. The server decides everything; these only label it.
-import { formatMoney } from './money';
+// What the Business screen shows about a company's subscription (my_subscription, owner_payments):
+// dates, the saved card, add-ons and payments. The server decides everything; these only label it.
 import { fromDateKey } from './timeFormat';
 
 export interface SavedCard {
@@ -17,6 +15,47 @@ export interface ScheduledChange {
   plan_name?: string | null;
   billing_cycle: 'monthly' | 'annual';
   addons: string[];
+  /** The day it starts. */
+  from: string;
+  /** Already paid for (renewed early): it can't be changed until it starts. */
+  paid: boolean;
+}
+
+export interface BillLine {
+  label: string;
+  amount: number;
+}
+
+/** One add-on the company has, and its last day. */
+export interface OwnedAddon {
+  key: string;
+  name: string;
+  price: number | null;
+  /** Stops after `until`; otherwise it renews with the plan. */
+  stops: boolean;
+  until: string | null;
+}
+
+/** One payment as owner_payments lists it (20261231040). */
+export interface PaymentRecord {
+  id: string;
+  number: string;
+  paid_on: string;
+  title: string;
+  kind: string;
+  amount: number;
+  fee: number;
+  total: number;
+  lines: BillLine[];
+  /** False for old renewals: their add-ons were not kept. */
+  addons_recorded: boolean;
+  period_from: string | null;
+  period_to: string | null;
+  method: string;
+  reference: string | null;
+  received_by: string | null;
+  status: 'paid' | 'waiting' | 'void';
+  void_reason: string | null;
 }
 
 /** What my_subscription returns. The next-bill fields are missing when there is no next bill. */
@@ -32,6 +71,15 @@ export interface MySubscription {
   plan_code_now: string;
   billing_cycle_now: string;
   paid_up_to: string | null;
+  /** Last day paid for; the next bill falls due the day after. */
+  paid_to: string | null;
+  days_left: number | null;
+  /** First day renewing is open; renew_open says whether it is. */
+  renew_opens_on: string | null;
+  renew_open: boolean;
+  /** The next bill, line by line. */
+  lines?: BillLine[];
+  addon_list: OwnedAddon[];
   auto_renew: boolean;
   card: SavedCard | null;
   scheduled: ScheduledChange | null;
@@ -63,37 +111,15 @@ export function cardLabel(card: SavedCard): string {
   return `${name} ending ${card.last4 ?? '????'}${month && year ? `, expires ${month}/${year}` : ''}`;
 }
 
-/** One line for the plan card. */
-export function describeNextBill(sub: MySubscription): string {
-  if (sub.cancelled_at) {
-    return sub.paid_up_to ? `Cancelled: you can use it until ${billDay(sub.paid_up_to)}` : 'Cancelled';
-  }
-  if (sub.total == null || !sub.due_on) return 'No next bill';
-  const amount = formatMoney(sub.total);
-  return sub.auto_renew
-    ? `Next bill ${amount} on ${billDay(sub.due_on)}`
-    : `${amount} due on ${billDay(sub.due_on)} (pay by M-Pesa or card)`;
+/** The last paid day, from the moment the paid time ends (midnight): 1 Jan 00:00 gives "31 Dec 2026". */
+export function paidToDay(periodEnd: string): string {
+  return billDay(new Date(new Date(periodEnd).getTime() - 1).toISOString());
 }
 
-export interface PlanPick {
-  plan: string;
-  cycle: string;
-  addons: string[];
-  /** Plan plus add-ons, per day (fn_platform_rate's "day"). */
-  dayRate: number;
+/** "13 Dec 2026 to 12 Jan 2027"; empty when the payment covers no dates. */
+export function coversText(from: string | null | undefined, to: string | null | undefined): string {
+  return from && to ? `${billDay(from)} to ${billDay(to)}` : '';
 }
 
-/**
- * "schedule": smaller plan, other cycle or fewer add-ons, from the paid-up date (owner_schedule_change).
- * "upgrade": costs more per day on the same cycle, paid now (start_upgrade_checkout).
- * "same": nothing to change.
- */
-export function canScheduleChange(now: PlanPick, next: PlanPick): 'schedule' | 'upgrade' | 'same' {
-  const sameAddons = [...now.addons].sort().join(',') === [...next.addons].sort().join(',');
-  if (now.plan === next.plan && now.cycle === next.cycle && sameAddons) return 'same';
-  if (next.cycle !== now.cycle) return 'schedule';
-  const dropsAddon = now.addons.some((a) => !next.addons.includes(a));
-  const addsAddon = next.addons.some((a) => !now.addons.includes(a));
-  if (addsAddon || next.dayRate > now.dayRate) return dropsAddon && next.dayRate <= now.dayRate ? 'schedule' : 'upgrade';
-  return 'schedule';
-}
+/** "1 day", "19 days". */
+export const daysText = (n: number): string => `${n} ${n === 1 ? 'day' : 'days'}`;

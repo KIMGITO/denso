@@ -2,7 +2,8 @@
 // really has: recorded payments, plan changes, suspension, paid-up date and trial reminders.
 import { day, money, num, str } from "../format.ts";
 import { docBody, docVars } from "../documents.ts";
-import type { Ctx, Template } from "../types.ts";
+import type { Block } from "../blocks.ts";
+import type { Bill, Ctx, Template } from "../types.ts";
 
 const plan = (c: Ctx): string => str(c.p.planName) || "your plan";
 const reason = (c: Ctx): string => str(c.p.reason).trim() || "No reason was given.";
@@ -44,6 +45,22 @@ const payLink = (c: Ctx): string | undefined => {
 };
 const cardText = (c: Ctx): string => (str(c.p.cardLast4) ? `the card ending ${str(c.p.cardLast4)}` : "your saved card");
 const cycleText = (c: Ctx): string => (str(c.p.cycle || c.p.billing_cycle) === "annual" ? "yearly" : "monthly");
+
+/** Label and value rows, the empty ones left out. */
+const rows = (...all: ReadonlyArray<readonly [string, string]>): Block => ({ t: "facts", rows: all.filter(([, value]) => value !== "") });
+/** The next bill (fn_next_bill) line by line with its total, so the amount is never just a number. */
+function billItems(bill: Bill | undefined, fee?: unknown): Block[] {
+  const lines = bill?.lines ?? [];
+  if (!bill || lines.length === 0) return [];
+  const total = num(bill.price) + num(fee);
+  return [{
+    t: "items",
+    lines: lines.map((l) => ({ name: str(l.label), amount: money(l.amount) })),
+    totals: [...(num(fee) > 0 ? [{ label: "Card fee", amount: money(fee) }] : []), { label: "Total", amount: money(total), strong: true }],
+  }];
+}
+/** The next bill a reminder was queued with (fn_next_bill); older queued emails have none. */
+const bill = (c: Ctx) => c.p.bill;
 
 export const BILLING: Readonly<Record<string, Template>> = {
   subscription_payment_waiting: {
@@ -128,16 +145,17 @@ export const BILLING: Readonly<Record<string, Template>> = {
   },
   subscription_payment_received: {
     text: {
-      subject: "Payment received: {{amount}} for {{plan_name}}",
-      preheader: "Paid up to {{period_end}}. Receipt {{receipt_number}} attached.",
-      heading: "Thank you, your payment is in",
-      intro: "Hello {{first_name}},\n\nWe've received **{{amount}}** for {{plan_name}}. You're paid up to **{{period_end}}**. The receipt is attached as a PDF.",
+      subject: "Receipt {{receipt_number}}: {{amount}} for {{plan_name}}",
+      preheader: "{{covers}}",
+      heading: "Payment received",
+      intro: "Hello {{first_name}},\n\nThank you. The PDF receipt is attached.",
       button: "Open {{platform_name}}",
     },
     vars: (c) => ({
       amount: docVars(c.doc).amount_total ?? "",
       plan_name: str(c.doc?.planName) || plan(c),
       period_end: day(c.doc?.periodEnd),
+      covers: c.doc?.periodEnd ? `Covers ${day(c.doc?.periodFrom)} to ${day(c.doc?.periodEnd)}.` : "The receipt is attached.",
       receipt_number: str(c.doc?.number),
     }),
     body: docBody,
@@ -161,13 +179,18 @@ export const BILLING: Readonly<Record<string, Template>> = {
       subject: "Your {{platform_name}} plan ends in {{days_left}}",
       preheader: "Paid up to {{paid_until}}.",
       heading: "Renew before {{paid_until}}",
-      intro: "Hello {{first_name}},\n\nYour company is paid up to **{{paid_until}}** on {{plan_name}}. Pay before then to keep everything running without a break. Pay by card once and tick \"Renew automatically\" to stop these reminders.",
+      intro: "Hello {{first_name}},\n\nYour plan is paid to **{{paid_until}}**. This is the next bill:",
       button: "Pay now",
     },
     vars: (c) => {
       const left = Number(c.p.daysLeft) || 0;
       return { plan_name: plan(c), paid_until: day(c.p.paidUntil), days_left: left === 1 ? "1 day" : `${left} days` };
     },
+    body: (c) => [
+      rows(["Plan", plan(c)], ["Paid to", day(c.p.paidUntil)], ["Next bill", day(bill(c)?.due_on)]),
+      ...billItems(bill(c)),
+      { t: "small", text: "The payment fee is added when you choose how to pay." },
+    ],
     link: payLink,
     why: "You're getting this because you own this company's subscription.",
   },
@@ -176,10 +199,11 @@ export const BILLING: Readonly<Record<string, Template>> = {
       subject: "Your {{platform_name}} plan has ended",
       preheader: "It was paid up to {{paid_until}}.",
       heading: "Your paid time has ended",
-      intro: "Hello {{first_name}},\n\nYour company was paid up to **{{paid_until}}** on {{plan_name}}. Pay now to keep full access; your records are safe in the meantime.",
+      intro: "Hello {{first_name}},\n\nPay now to keep full access. Your records are safe.",
       button: "Pay now",
     },
     vars: (c) => ({ plan_name: plan(c), paid_until: day(c.p.paidUntil) }),
+    body: (c) => [rows(["Plan", plan(c)], ["Was paid to", day(c.p.paidUntil)]), ...billItems(bill(c))],
     link: payLink,
     why: "You're getting this because you own this company's subscription.",
   },
@@ -188,7 +212,7 @@ export const BILLING: Readonly<Record<string, Template>> = {
       subject: "We'll renew {{plan_name}} on {{due_on}}",
       preheader: "{{total}} from {{card}}.",
       heading: "Your plan renews in {{days_left}}",
-      intro: "Hello {{first_name}},\n\nOn **{{due_on}}** we'll charge **{{total}}** to {{card}} for another period of {{plan_name}} at {{company}}. The amount includes your add-ons and the card fee.\n\nNothing to do. To change your plan, drop add-ons or turn auto-renew off, open Plan in the app before that day.",
+      intro: "Hello {{first_name}},\n\nWe'll charge {{card}} on **{{due_on}}**. Nothing to do. To change anything, open Business in the app before then.",
       button: "Manage subscription",
     },
     vars: (c) => ({
@@ -199,6 +223,10 @@ export const BILLING: Readonly<Record<string, Template>> = {
       card: cardText(c),
       days_left: daysLeft(c),
     }),
+    body: (c) => [
+      rows(["Company", str(c.p.company)], ["Charge date", day(c.p.due_on)], ["Card", str(c.p.cardLast4) ? `Ending ${str(c.p.cardLast4)}` : ""]),
+      ...billItems(c.p, c.p.card_fee),
+    ],
     link: (c) => c.links.app,
     why: "You're getting this because you own this company's subscription and auto-renew is on.",
   },
@@ -225,10 +253,11 @@ export const BILLING: Readonly<Record<string, Template>> = {
       subject: "Your {{platform_name}} subscription is cancelled",
       preheader: "Paid up to {{paid_up_to}}.",
       heading: "Subscription cancelled",
-      intro: "Hello {{first_name}},\n\nYou cancelled the subscription for **{{company}}**. Nothing more will be charged. You can keep using it as now until **{{paid_up_to}}**, then the usual grace days follow before it becomes read-only.\n\nChanged your mind? Turn auto-renew back on, or pay, from Plan in the app.",
+      intro: "Hello {{first_name}},\n\nNothing more will be charged. To keep going after the last day, renew under Business > Plan.",
       button: "Open the app",
     },
     vars: (c) => ({ company: str(c.p.company) || "your company", paid_up_to: day(c.p.paid_up_to) }),
+    body: (c) => [rows(["Company", str(c.p.company)], ["Works in full to", day(c.p.paid_up_to)])],
     link: (c) => c.links.app,
     why: "You're getting this because you own this company's subscription.",
   },
@@ -237,7 +266,7 @@ export const BILLING: Readonly<Record<string, Template>> = {
       subject: "Plan change booked for {{from}}",
       preheader: "{{plan}}, {{cycle}}, from {{from}}.",
       heading: "Your plan changes on {{from}}",
-      intro: "Hello {{first_name}},\n\n**{{company}}** moves to **{{plan}}** ({{cycle}}) on **{{from}}**. Until then nothing changes. The next bill will be **{{total}}** with the card fee.\n\nNothing is refunded for the time already paid. You can undo this from Plan in the app until that day.",
+      intro: "Hello {{first_name}},\n\nNothing changes until **{{from}}**. You can undo it until then under Business > Plan.",
       button: "Manage subscription",
     },
     vars: (c) => ({
@@ -247,6 +276,7 @@ export const BILLING: Readonly<Record<string, Template>> = {
       from: day(c.p.from),
       total: money(c.p.total),
     }),
+    body: (c) => [rows(["Company", str(c.p.company)], ["New plan", `${str(c.p.plan)}, ${cycleText(c)}`], ["Starts", day(c.p.from)], ["Next bill, card fee included", money(c.p.total)])],
     link: (c) => c.links.app,
     why: "You're getting this because you own this company's subscription.",
   },

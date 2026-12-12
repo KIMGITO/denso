@@ -146,6 +146,7 @@ DECLARE
     v_names text;
     v_plan text;
     v_old_plan text;
+    v_old_names text;
     v_mode text;
     v_today date := public.fn_platform_today();
     v_left integer;
@@ -219,6 +220,8 @@ BEGIN
     ELSE
         SELECT string_agg(pm.name, ', ' ORDER BY pm.name) INTO v_names FROM public.plan_modules pm WHERE pm.key = ANY (v_addons);
         v_names := v_plan || ' plan' || COALESCE(' with ' || v_names, '');
+        SELECT string_agg(pm.name, ', ' ORDER BY pm.name) INTO v_old_names FROM public.plan_modules pm WHERE pm.key = ANY (COALESCE(s.addons, '{}'));
+        v_old_names := v_old_plan || ' plan' || COALESCE(' with ' || v_old_names, '');
         v_unused := v_old_day * v_now_days + v_next_day * v_next_days;
         IF p_cycle = s.billing_cycle THEN
             v_mode := 'upgrade';
@@ -235,7 +238,7 @@ BEGIN
         v_sub := round(v_gross - v_unused);
         v_lines := jsonb_build_array(
             jsonb_build_object('label', v_names || ', ' || v_span, 'amount', round(v_gross)),
-            jsonb_build_object('label', 'Less ' || v_old_plan || ' plan not used, ' || v_left || CASE WHEN v_left = 1 THEN ' day' ELSE ' days' END,
+            jsonb_build_object('label', 'Less ' || v_old_names || ' not used, ' || v_left || CASE WHEN v_left = 1 THEN ' day' ELSE ' days' END,
                                'amount', v_sub - round(v_gross)));
         IF v_mode = 'switch' AND v_days < 1 THEN
             v_sub := 0;
@@ -1588,3 +1591,40 @@ BEGIN
     RETURN v_n;
 END;
 $$;
+
+INSERT INTO public.email_kinds AS k (kind, category, identity, purpose, label, description, trigger_text, recipient_text,
+    mandatory, default_on, attachment, instant, default_delay_minutes, default_cooldown_hours, default_roles, variables, sort)
+VALUES
+ ('subscription_payment_received', 'billing', 'platform', 'billing', 'Subscription payment received', 'Receipt for a subscription payment, with the PDF: what was paid for, the dates it covers, the fee and the total.', 'The payment is confirmed.', 'The company owner', true, true, 'pdf', false, 0, 0, NULL, '{amount,plan_name,period_end,covers,receipt_number}', 30)
+ON CONFLICT (kind) DO UPDATE SET description = EXCLUDED.description, trigger_text = EXCLUDED.trigger_text, variables = EXCLUDED.variables;
+
+-- ── 11. Modules approved earlier through "Request modules" ───────────────────────────────────
+-- They sat in custom_limits and were never billed again. Owner's decision 2026-12-13: companies
+-- start paying from their next bill, so they become add-ons. Nothing is charged for the days left,
+-- and the owner can stop them before the due date. Only modules the company asked for, with a
+-- price, on a monthly or yearly plan; anything we gave by hand stays free.
+-- begin: bill requested modules
+DO $bill$
+DECLARE
+    x record;
+BEGIN
+    FOR x IN
+        SELECT s.tenant_id, array_agg(DISTINCT m.key) AS keys
+        FROM public.tenant_subscriptions s
+        JOIN public.plans p ON p.code = s.plan_code AND p.addons_allowed
+        JOIN public.module_requests r ON r.tenant_id = s.tenant_id AND r.status = 'approved'
+        JOIN public.plan_modules m ON m.key = r.module_key AND m.addable AND m.addon_monthly_price > 0 AND m.addon_annual_price > 0
+        WHERE s.billing_cycle IN ('monthly', 'annual') AND s.custom_limits->'modules' ? m.key
+        GROUP BY s.tenant_id
+    LOOP
+        UPDATE public.tenant_subscriptions SET
+            addons = public.fn_clean_addons(plan_code, COALESCE(addons, '{}') || x.keys),
+            next_addons = CASE WHEN next_plan_code IS NULL THEN NULL
+                               ELSE public.fn_clean_addons(next_plan_code, COALESCE(next_addons, '{}') || x.keys) END,
+            custom_limits = jsonb_set(custom_limits, '{modules}', (custom_limits->'modules') - x.keys),
+            updated_at = now()
+        WHERE tenant_id = x.tenant_id;
+        PERFORM public.fn_platform_log(x.tenant_id, 'addons_set', jsonb_build_object('addons', x.keys, 'why', 'Requested modules are billed from the next bill'));
+    END LOOP;
+END $bill$;
+-- end: bill requested modules

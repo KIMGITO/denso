@@ -148,5 +148,17 @@ PAYID=$(sql "select id from platform_payments where tenant_id='$T' and voided_at
 ok "approved" "$(as admin "select platform_decide_module_request('$RQ', true, '$PAYID')")"
 eq "it is a billed add-on" "$(sub "addons::text")" "{accounting}"
 
+echo "--- modules approved before this change start being billed"
+MIG="$HERE/../../migrations/20261231040_clear_billing.sql"
+company pro monthly '{}' 10
+sql "update tenant_subscriptions set custom_limits='{\"max_staff\": 12, \"modules\": [\"accounting\", \"ai\"]}' where tenant_id='$T'" >/dev/null
+BILLS=$(sql "$(sed -n '/^-- begin: bill requested/,/^-- end: bill requested/p' "$MIG")")
+ok "the change runs" "$BILLS"
+eq "the requested one is an add-on, one we gave by hand stays free" "$(sub "addons::text||' '||(custom_limits->'modules')::text||' '||(custom_limits->>'max_staff')")" '{accounting} ["ai"] 12'
+eq "the company keeps both, and the due date" "$(sql "select (fn_tenant_plan('$T')->'modules' @> '[\"accounting\",\"ai\"]')::text") $(due)" "true $(today 10)"
+eq "the next bill includes it" "$(sql "select (fn_next_bill('$T')->>'price')::numeric(14,2)")" "$(sql "select ($PRO+$ACC)::numeric(14,2)")"
+sql "$(sed -n '/^-- begin: bill requested/,/^-- end: bill requested/p' "$MIG")" >/dev/null
+eq "running it again changes nothing" "$(sub "addons::text||' '||(custom_limits->'modules')::text")" '{accounting} ["ai"]'
+
 eq "books balance" "$(balanced)" "t"
 echo "clear billing: $PASS passed, $FAIL failed"; [ $FAIL -eq 0 ]

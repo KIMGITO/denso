@@ -13,6 +13,7 @@ import { Field, TextInput } from '../shared/Input';
 import { Checkbox } from '../shared/Checkbox';
 import { Loader } from '../shared/Loader';
 import { formatMoney } from '../../utils/money';
+import { coversText } from '../../utils/subscription';
 import { getSupabase } from '../../services/supabaseClient';
 import { useAuthStore } from '../../stores/authStore';
 import { ApplePayMark, GooglePayMark, MastercardMark, MpesaMark, VisaMark } from './PaymentLogos';
@@ -173,6 +174,12 @@ export default function CheckoutPanel({ charge, pricing = false, pricingError, o
       <section className="rounded-2xl ring-1 ring-app-border bg-app-card p-4 flex flex-col gap-1.5" aria-busy={pricing || !charge}>
         <h4 className="text-xs font-bold mb-1">Order summary</h4>
         {!charge && !pricingError ? <Loader size="inline" label="Working out the price…" /> : null}
+        {coversText(charge?.covers_from, charge?.covers_to) ? (
+          <div className="flex items-baseline justify-between gap-3 text-xs pb-1.5 mb-1 border-b border-app-border">
+            <span className="text-app-text-muted">Covers</span>
+            <span className="text-right font-semibold tabular-nums">{coversText(charge?.covers_from, charge?.covers_to)}</span>
+          </div>
+        ) : null}
         {lines.map((l) => (
           <div key={l.label} className="flex items-baseline justify-between gap-3 text-xs">
             <span className="min-w-0">{l.label}</span>

@@ -160,7 +160,7 @@
   "payload": {
    "doc": {
     "type": "subscription_receipt",
-    "title": "Subscription receipt",
+    "title": "Receipt",
     "number": "SUB-1A2B3C4D",
     "date": "2026-12-01",
     "party": {
@@ -169,38 +169,53 @@
     },
     "details": [
      [
-      "Plan",
-      "Business"
+      "For",
+      "Business plan, 1 month"
      ],
      [
-      "Covers",
-      "01 Dec 2026 to 31 Dec 2026"
+      "From",
+      "1 Dec 2026"
+     ],
+     [
+      "To",
+      "30 Dec 2026"
      ],
      [
       "Paid by",
       "M-Pesa"
      ],
      [
-      "Reference",
+      "Code",
       "SKL7XYZ12"
      ]
     ],
     "lines": [
      {
-      "name": "Business (monthly)",
-      "quantity": 1,
-      "unitPrice": 6000,
+      "name": "Business plan, 1 month",
       "total": 6000
+     },
+     {
+      "name": "Deliveries add-on, 1 month",
+      "total": 600
      }
     ],
-    "totals": [],
-    "total": 6000,
-    "filename": "SUB-1A2B3C4D.pdf",
-    "paid": 6000,
+    "totals": [
+     {
+      "label": "Subtotal",
+      "amount": 6600
+     },
+     {
+      "label": "Payment fee",
+      "amount": 101
+     }
+    ],
+    "total": 6701,
     "balance": 0,
     "status": "paid",
-    "planName": "Business",
-    "periodEnd": "2026-12-31"
+    "planName": "Business plan, 1 month",
+    "periodFrom": "2026-12-01",
+    "periodEnd": "2026-12-30",
+    "filename": "SUB-1A2B3C4D.pdf"
    }
   }
  },
@@ -217,14 +232,42 @@
   "payload": {
    "planName": "Business",
    "paidUntil": "2026-12-31",
-   "daysLeft": 7
+   "daysLeft": 7,
+   "bill": {
+    "lines": [
+     {
+      "label": "Business plan, 1 month",
+      "amount": 6000
+     },
+     {
+      "label": "Deliveries add-on, 1 month",
+      "amount": 600
+     }
+    ],
+    "price": 6600,
+    "due_on": "2027-01-01"
+   }
   }
  },
  "subscription_expired": {
   "toName": "Mary Wanjiru",
   "payload": {
    "planName": "Business",
-   "paidUntil": "2026-12-31"
+   "paidUntil": "2026-12-31",
+   "bill": {
+    "lines": [
+     {
+      "label": "Business plan, 1 month",
+      "amount": 6000
+     },
+     {
+      "label": "Deliveries add-on, 1 month",
+      "amount": 600
+     }
+    ],
+    "price": 6600,
+    "due_on": "2027-01-01"
+   }
   }
  },
  "trial_ending": {
@@ -1578,13 +1621,23 @@
   "payload": {
    "company": "Mama Mboga Ltd",
    "plan_name": "Business",
-   "due_on": "2026-12-31",
-   "total": 6092,
-   "price": 6000,
-   "card_fee": 92,
+   "due_on": "2027-01-01",
+   "total": 6819,
+   "price": 6600,
+   "card_fee": 219,
    "cardLast4": "4081",
    "cardBrand": "visa",
-   "daysLeft": 3
+   "daysLeft": 3,
+   "lines": [
+    {
+     "label": "Business plan, 1 month",
+     "amount": 6000
+    },
+    {
+     "label": "Deliveries add-on, 1 month",
+     "amount": 600
+    }
+   ]
   }
  },
  "renewal_failed": {

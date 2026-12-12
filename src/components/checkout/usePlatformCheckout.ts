@@ -30,6 +30,9 @@ export interface ChargeView {
   module_key: string | null;
   addons: string[];
   days: number | null;
+  /** The first and last day this pays for (20261231040). */
+  covers_from?: string | null;
+  covers_to?: string | null;
   lines: ChargeLine[];
   price: number;
   note: string | null;
