@@ -16,7 +16,7 @@ Built on branch `business-tabs` (folder `/home/dennis/Projects/ISMS-business`), 
 4. **You:** Add-ons > Not in your plan: tick two, Pay (Paystack test number). Both switch on, and the due date does not move.
 5. **You:** Payments: open that payment, check From and To, and press Download receipt. Do it on the phone and on the computer. The PDF matches the emailed one.
 6. **You:** Plan: Renew is closed and shows the day it opens. In the test SQL editor run `update tenant_subscriptions set current_period_end = now() + interval '5 days' where tenant_id = '<that company>';`, reopen Business, press Renew, untick one add-on and pay. Payments shows the new dates, and Add-ons says when the unticked one stops.
-7. **You:** decide what to do with modules approved earlier through "Request modules". They are free for ever today. List: `select t.name, s.custom_limits->'modules' from tenant_subscriptions s join tenants t on t.id = s.tenant_id where s.custom_limits ? 'modules';`.
+7. Before promoting, list who this affects on live (the owner decided 2026-12-13 that modules approved through "Request modules" are paid for from the next bill; the migration does it): `select t.name, array_agg(distinct r.module_key) from module_requests r join tenants t on t.id = r.tenant_id join tenant_subscriptions s on s.tenant_id = t.id where r.status = 'approved' and s.custom_limits->'modules' ? r.module_key group by 1;`. **You:** tell those companies. After promoting, the modules show under their Add-ons and on their next bill.
 8. Promote with the rest of 1.27.0: `npm run promote`, then `bash scripts/check-live-grants.sh` for live.
 9. Take a new picture of the Business screen for the guides (`documentation/tools/capture_screens.mjs`), then rebuild the PDFs.
 

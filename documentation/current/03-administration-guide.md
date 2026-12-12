@@ -170,8 +170,9 @@ A locked module's screens are hidden and its actions are refused by the database
     `fn_renewal_opens_on`, enforced in `owner_start_renewal`. A payment recorded in the Console is not limited.
   - Every payment keeps what it was for (`platform_payments.lines`, `addons`) and the days it covers;
     they can't be changed afterwards. **Companies → Payments** shows the same lines as the owner sees.
-  - An approved module request becomes a billed add-on from the next bill. Modules approved before this
-    stay in `custom_limits` and are not billed; the owner sees them as "Added by us, free".
+  - An approved module request becomes a billed add-on from the next bill. Modules approved that
+    way before this are billed from the next bill too, with nothing charged for the days left. Modules
+    the platform gave by hand stay in `custom_limits`, free; the owner sees "Added by us, free".
   - Approving, voiding and linking payments work as before.
 - The renewal reminder and "plan ended" emails now count from the paid-up date payments move
   (`current_period_end`); before `20261231037` they read a date frozen at the first payment, so

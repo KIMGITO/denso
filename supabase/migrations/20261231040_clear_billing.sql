@@ -1597,3 +1597,34 @@ INSERT INTO public.email_kinds AS k (kind, category, identity, purpose, label, d
 VALUES
  ('subscription_payment_received', 'billing', 'platform', 'billing', 'Subscription payment received', 'Receipt for a subscription payment, with the PDF: what was paid for, the dates it covers, the fee and the total.', 'The payment is confirmed.', 'The company owner', true, true, 'pdf', false, 0, 0, NULL, '{amount,plan_name,period_end,covers,receipt_number}', 30)
 ON CONFLICT (kind) DO UPDATE SET description = EXCLUDED.description, trigger_text = EXCLUDED.trigger_text, variables = EXCLUDED.variables;
+
+-- ── 11. Modules approved earlier through "Request modules" ───────────────────────────────────
+-- They sat in custom_limits and were never billed again. Owner's decision 2026-12-13: companies
+-- start paying from their next bill, so they become add-ons. Nothing is charged for the days left,
+-- and the owner can stop them before the due date. Only modules the company asked for, with a
+-- price, on a monthly or yearly plan; anything we gave by hand stays free.
+-- begin: bill requested modules
+DO $bill$
+DECLARE
+    x record;
+BEGIN
+    FOR x IN
+        SELECT s.tenant_id, array_agg(DISTINCT m.key) AS keys
+        FROM public.tenant_subscriptions s
+        JOIN public.plans p ON p.code = s.plan_code AND p.addons_allowed
+        JOIN public.module_requests r ON r.tenant_id = s.tenant_id AND r.status = 'approved'
+        JOIN public.plan_modules m ON m.key = r.module_key AND m.addable AND m.addon_monthly_price > 0 AND m.addon_annual_price > 0
+        WHERE s.billing_cycle IN ('monthly', 'annual') AND s.custom_limits->'modules' ? m.key
+        GROUP BY s.tenant_id
+    LOOP
+        UPDATE public.tenant_subscriptions SET
+            addons = public.fn_clean_addons(plan_code, COALESCE(addons, '{}') || x.keys),
+            next_addons = CASE WHEN next_plan_code IS NULL THEN NULL
+                               ELSE public.fn_clean_addons(next_plan_code, COALESCE(next_addons, '{}') || x.keys) END,
+            custom_limits = jsonb_set(custom_limits, '{modules}', (custom_limits->'modules') - x.keys),
+            updated_at = now()
+        WHERE tenant_id = x.tenant_id;
+        PERFORM public.fn_platform_log(x.tenant_id, 'addons_set', jsonb_build_object('addons', x.keys, 'why', 'Requested modules are billed from the next bill'));
+    END LOOP;
+END $bill$;
+-- end: bill requested modules
