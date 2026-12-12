@@ -22,13 +22,13 @@ it. Project 2 adds the Paystack mobile money setup straight into this new home.
   (Website), and business details, contacts, logo and VAT (Business screen).
 - **Access:** the Settings tab shows for anyone allowed to change at least one section in it, and they see
   only the sections they may change. Someone with none of them does not see the tab and cannot open it.
-- **Fewer groups** (five, below).
+- **Fewer groups** (four, below). Personal items (device, notifications, help, sign out) move to Profile.
 - Settings first, Paystack second.
 
 ## Goals
 
 1. All outside-service connections and payment setup live in Settings.
-2. Five groups, searchable by keyword as today.
+2. Four groups, searchable by keyword as today.
 3. Each screen that lost a setup keeps a small "Settings" gear link that opens exactly that section.
 4. No role loses access to a setup it can change today.
 
@@ -53,9 +53,12 @@ it. Project 2 adds the Paystack mobile money setup straight into this new home.
 | **Documents** | Receipts & printing without the KRA tab (Settings, stays); Invoices (Settings, stays) |
 | **Online selling** | Delivery, delivery fee, minimum order, website assistant (Online orders → "Selling online" tab) |
 | **Data** | Export data; Old records (Settings, stay) |
-| **You** | Device permissions; Notifications; Help & tour; Sign out (Settings, stay) |
 
 Order inside the screen is the table order. A group with no section the user may change is hidden.
+
+**Personal items move to Profile** (owner decision): Device permissions, Notifications, Help & tour and
+Sign out leave Settings and live on Profile, which everyone has (`ProfileView.tsx` already has Sign out
+and the tour; the duplicates are merged, not copied). Settings then holds business settings only.
 
 ## How it works
 
@@ -71,13 +74,13 @@ Order inside the screen is the table order. A group with no section the user may
 - **Opening a section from elsewhere:** add `{ kind: 'settings'; section }` to `SearchTarget`
   (`src/stores/uiStore.ts`). Gear links, Studio's "Connect Canva in Settings" and the "Open payment
   settings" button in Payment Prompts use it. The Notifications screen's settings sheet opens
-  Settings → Notifications instead of showing its own copy.
+  the notification settings on Profile instead of showing its own copy.
 - **Access:** one list of sections, each with the exact permission it uses today. The Settings tab's
   permission becomes "any of those" (same pattern as `MONEY_PERMISSIONS` in `src/app/navConfig.ts`, set
   in `src/utils/screens.ts`), so the menu, search and keyboard shortcut all hide it when the list is empty.
-  Sections with no permission today (Notifications, Help, Sign out, Old records for admins) keep their
-  current rules, so in practice every signed-in person still sees "You". The database already checks
-  each setting's own permission, so nothing new is needed there.
+  Old records keeps its admin-only rule. With the personal items on Profile, a role with no setting
+  granted (e.g. a rider) sees no Settings tab at all. The database already checks each setting's own
+  permission, so nothing new is needed there.
 
 ## Documents
 
