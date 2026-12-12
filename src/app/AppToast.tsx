@@ -3,6 +3,7 @@ import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { CheckCircle2, CloudOff } from 'lucide-react';
 import { useAppStore } from '../stores/appStore';
+import { useNotificationStore } from '../stores/notificationStore';
 import { canOpenScreen } from '../utils/screens';
 import type { ActiveBusiness } from './types';
 
@@ -47,7 +48,12 @@ export function AppToast({ activeBusiness }: { activeBusiness: ActiveBusiness })
             exit={{ opacity: 0, y: 24, scale: 0.97 }}
             transition={{ type: 'spring', stiffness: 380, damping: 30 }}
             style={toastBottom}
-            onClick={clearToast}
+            onClick={() => {
+              clearToast();
+              if (!toast.notificationId) return;
+              useNotificationStore.setState({ openNotificationId: toast.notificationId });
+              setActiveTab('notifications' as any);
+            }}
             className={`absolute bottom-(--popup-bottom) md:bottom-6 left-1 right-1 md:left-auto md:right-6 md:w-[380px] z-[9999] backdrop-blur-md rounded-xl p-3 shadow-xl flex items-center gap-3 cursor-pointer select-none ${
               toast.type === 'offline'
                 ? 'bg-rose-700/95 dark:bg-rose-800/95 text-white' // saved offline: solid red, not an error
@@ -63,7 +69,7 @@ export function AppToast({ activeBusiness }: { activeBusiness: ActiveBusiness })
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold truncate">{toast.sender}</p>
-                  <p className="text-xs mt-0.5 text-white/85 line-clamp-2">{toast.message}</p>
+                  <p className="text-xs mt-0.5 text-white/85 line-clamp-2 [overflow-wrap:anywhere]">{toast.message}</p>
                 </div>
               </>
             ) : (<>
@@ -97,8 +103,8 @@ export function AppToast({ activeBusiness }: { activeBusiness: ActiveBusiness })
               <p
                 className={`text-xs mt-0.5 ${
                   toast.type === 'error'
-                    ? 'text-red-700 dark:text-red-300 break-words line-clamp-3'
-                    : 'text-slate-600 dark:text-slate-300 line-clamp-2'
+                    ? 'text-red-700 dark:text-red-300 [overflow-wrap:anywhere] line-clamp-3'
+                    : 'text-slate-600 dark:text-slate-300 [overflow-wrap:anywhere] line-clamp-2'
                 }`}
               >
                 {toast.message}

@@ -96,9 +96,16 @@ export default function BusinessEmailAddressCard({ businessId, canManage }: { bu
             </div>
           )}
           {info.handle && info.domain && (
-            <p className="text-xs text-app-text-muted">
-              For one kind of mail, add its name first: {MAILBOXES.map((m) => `${m}.${info.handle}@${info.domain}`).join(', ')}. Each goes to the people given that mailbox.
-            </p>
+            <div className="space-y-1.5">
+              <p className="text-xs text-app-text-muted">For one kind of mail, use its own address. Each goes to the people given that mailbox. Tap one to copy it.</p>
+              <div className="flex flex-wrap gap-2">
+                {MAILBOXES.map((m) => `${m}.${info.handle}@${info.domain}`).map((a) => (
+                  <button key={a} type="button" onClick={() => copy(a)} className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-app-border px-2.5 py-1.5 text-xs font-semibold text-app-text hover:bg-app-bg cursor-pointer">
+                    <span className="[overflow-wrap:anywhere] text-left">{a}</span><Copy size={12} className="shrink-0" />
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
           {info.previous_handle && info.previous_until && (
             <p className="text-xs text-app-text-muted">

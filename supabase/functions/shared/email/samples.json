@@ -61,6 +61,16 @@
    }
   }
  },
+ "platform_admin_invite": {
+  "toName": "",
+  "payload": {
+   "platform": {
+    "name": "Denso"
+   },
+   "invitedBy": "Mary Wanjiru",
+   "expiresOn": "2026-12-19T09:00:00Z"
+  }
+ },
  "invitation_accepted": {
   "toName": "Mary Wanjiru",
   "payload": {

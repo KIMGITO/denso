@@ -16,6 +16,9 @@ import { tidyNotification } from "../services/notifications/notificationText";
 import { useAuthStore } from "../stores/authStore";
 import { hasRolePermission } from "../utils/permissions";
 import AskSupplierSheet, { type AskSupplierTarget } from "../components/buying/AskSupplierSheet";
+import NotificationDetail, { notificationPayload } from "../components/notifications/NotificationDetail";
+import { TextInput } from "../components/shared/Input";
+import { notificationService } from "../core/native/NotificationService";
 
 import {
   Bell,
@@ -42,7 +45,6 @@ import {
   UserPlus,
   Megaphone,
   RefreshCw,
-  ArrowRight,
   Mail,
   ListChecks,
   CreditCard,
@@ -167,15 +169,13 @@ export default function NotificationsView() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [selecting, setSelecting] = useState(false);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [detailId, setDetailId] = useState<string | null>(null);
   const [openRow, setOpenRow] = useState<{ id: string; side: OpenSide } | null>(null);
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const [toast, setToast] = useState<{ msg: string; kind?: "success" | "danger" } | null>(null);
   const [confirm, setConfirm] = useState<{ ids: string[]; title: string } | null>(null);
-  const [liveToast, setLiveToast] = useState<Row | null>(null);
   const [prefsOpen, setPrefsOpen] = useState(false);
   const [toneOpen, setToneOpen] = useState(false);
-  const liveToastTimer = useRef<Delay | null>(null);
   const toastTimer = useRef<Delay | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -198,22 +198,18 @@ export default function NotificationsView() {
     return () => unsub();
   }, [activeBusinessId]);
 
-  // Banner for a notification that arrived in the last few seconds.
-  useEffect(() => {
-    if (items.length === 0) return;
-    const latest = items[0];
-    const age = Date.now() - new Date(latest.created_at).getTime();
-    if (age < 8000 && !latest.read_at) {
-      setLiveToast(latest);
-      if (liveToastTimer.current) clearTimeout(liveToastTimer.current);
-      liveToastTimer.current = setTimeout(() => setLiveToast(null), 3500);
-    }
-  }, [items]);
-
   useEffect(() => () => {
-    if (liveToastTimer.current) clearTimeout(liveToastTimer.current);
     if (toastTimer.current) clearTimeout(toastTimer.current);
   }, []);
+
+  // A tapped popup asks for its notification to be opened here.
+  const openRequest = useNotificationStore((st) => st.openNotificationId);
+  useEffect(() => {
+    if (!openRequest || !items.some((n) => n.id === openRequest)) return;
+    setDetailId(openRequest);
+    NotificationService.markAsRead(openRequest);
+    useNotificationStore.setState({ openNotificationId: null });
+  }, [openRequest, items]);
 
   useEffect(() => {
     if (isSearchOpen) setTimeout(() => searchInputRef.current?.focus(), 60);
@@ -265,7 +261,7 @@ export default function NotificationsView() {
       next.delete(id);
       return next;
     });
-    setExpandedId((e) => (e === id ? null : e));
+    setDetailId((e) => (e === id ? null : e));
     setOpenRow((o) => (o?.id === id ? null : o));
   };
 
@@ -317,7 +313,7 @@ export default function NotificationsView() {
   };
   const startSelection = (id?: string) => {
     setOpenRow(null);
-    setExpandedId(null);
+    setDetailId(null);
     setSelecting(true);
     setSelected(new Set(id ? [id] : []));
   };
@@ -339,7 +335,7 @@ export default function NotificationsView() {
       return;
     }
     if (!n.read_at) NotificationService.markAsRead(n.id);
-    setExpandedId((e) => (e === n.id ? null : n.id));
+    setDetailId(n.id);
   };
 
   const openMenuAt = (e: React.MouseEvent, id: string) => {
@@ -367,51 +363,13 @@ export default function NotificationsView() {
     return () => window.removeEventListener("keydown", onKey);
   }, [openRow, isSearchOpen]);
 
+  const detail = detailId ? [...feed, ...archived].find((x) => x.id === detailId) : undefined;
   const menuRow = menu && menu.id !== "__page__" ? [...feed, ...archived].find((x) => x.id === menu.id) : undefined;
   const closeMenu = () => setMenu(null);
 
   return (
     <div className="h-full flex flex-col bg-app-bg text-app-text font-sans overflow-hidden">
-      {/* New notification banner */}
       <SheetLayer>
-        <AnimatePresence>
-          {liveToast && (
-            <motion.div
-              initial={{ opacity: 0, y: -16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -16 }}
-              transition={{ duration: reducedMotion ? 0 : 0.2 }}
-              style={{ top: 'calc(var(--inset-top) + 0.75rem)' }}
-              className="absolute left-1/2 -translate-x-1/2 w-[92%] max-w-sm"
-            >
-              <div className="bg-app-card/95 backdrop-blur-md ring-1 ring-app-border rounded-2xl px-3.5 py-3 shadow-xl flex items-center gap-3">
-                <div
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                    getVisual(liveToast.type).cls
-                  }`}
-                >
-                  {getVisual(liveToast.type).icon}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-semibold truncate">
-                    {liveToast.title}
-                  </p>
-                  <p className="text-xs text-app-text-muted truncate">
-                    {liveToast.message}
-                  </p>
-                </div>
-                <button
-                  onClick={() => setLiveToast(null)}
-                  aria-label="Dismiss"
-                  className="p-1.5 rounded-full hover:bg-app-bg text-app-text-muted shrink-0 cursor-pointer"
-                >
-                  <X size={15} />
-                </button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
         {/* Action result */}
         <AnimatePresence>
           {toast && (
@@ -535,23 +493,20 @@ export default function NotificationsView() {
               transition={{ duration: reducedMotion ? 0 : 0.15 }}
               className="overflow-hidden"
             >
-              <div className="relative pt-3">
-                <Search
-                  size={15}
-                  className="absolute left-3 top-[calc(50%+0.375rem)] -translate-y-1/2 text-app-text-muted"
-                />
-                <input
+              <div className="relative mt-3">
+                <TextInput
                   ref={searchInputRef}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search notifications"
-                  className="w-full bg-app-card ring-1 ring-app-border focus:ring-2 focus:ring-amber-500 focus:outline-none rounded-xl py-2.5 pl-9 pr-9 text-sm"
+                  icon={<Search size={15} />}
+                  className="pr-9"
                 />
                 {query && (
                   <button
                     onClick={() => setQuery('')}
                     aria-label="Clear search"
-                    className="absolute right-2.5 top-[calc(50%+0.375rem)] -translate-y-1/2 p-1 text-app-text-muted cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-app-text-muted cursor-pointer"
                   >
                     <X size={14} />
                   </button>
@@ -640,7 +595,6 @@ export default function NotificationsView() {
                       archivedView={view === 'archived'}
                       selected={selected.has(n.id)}
                       selecting={selecting}
-                      expanded={expandedId === n.id}
                       open={openRow?.id === n.id ? openRow.side : null}
                       reducedMotion={reducedMotion}
                       onOpenChange={(side) =>
@@ -656,15 +610,6 @@ export default function NotificationsView() {
                         view === 'archived' ? restore(n.id) : archive(n.id)
                       }
                       onDelete={() => askDelete([n.id])}
-                      onAskSupplier={
-                        canAskSupplier && activeBusinessId
-                          ? (t) =>
-                              setAskTarget({
-                                ...t,
-                                businessId: activeBusinessId,
-                              })
-                          : undefined
-                      }
                     />
                   ))}
                 </ul>
@@ -844,6 +789,32 @@ export default function NotificationsView() {
             />
           )}
         </AnimatePresence>
+        <AnimatePresence>
+          {detail && (
+            <NotificationDetail
+              key={detail.id}
+              notif={detail}
+              icon={getVisual(detail.type).icon}
+              reducedMotion={reducedMotion}
+              onClose={() => setDetailId(null)}
+              onToggleRead={() => {
+                if (detail.read_at) markUnread(detail.id);
+                else markRead(detail.id);
+                setDetailId(null);
+              }}
+              onArchive={() => (detail.archived_at ? restore(detail.id) : archive(detail.id))}
+              onDelete={() => askDelete([detail.id])}
+              onAskSupplier={
+                canAskSupplier && activeBusinessId
+                  ? (t) => {
+                      setDetailId(null);
+                      setAskTarget({ ...t, businessId: activeBusinessId });
+                    }
+                  : undefined
+              }
+            />
+          )}
+        </AnimatePresence>
         {askTarget && (
           <AskSupplierSheet
             target={askTarget}
@@ -1004,7 +975,6 @@ interface RowProps {
   archivedView: boolean;
   selected: boolean;
   selecting: boolean;
-  expanded: boolean;
   open: OpenSide | null;
   reducedMotion: boolean;
   onOpenChange: (side: OpenSide | null) => void;
@@ -1014,19 +984,15 @@ interface RowProps {
   onToggleRead: () => void;
   onArchive: () => void;
   onDelete: () => void;
-  /** Low-stock alerts for a product with a supplier: "Ask supplier". Missing without permission. */
-  onAskSupplier?: (t: Omit<AskSupplierTarget, "businessId">) => void;
 }
-
-const LOW_STOCK_TYPES = new Set(["Stock Almost Finished", "Out Of Stock"]);
 
 /**
  * Drag sideways and let go: the row stays open on its actions until one is tapped, the
  * row is tapped, or it is dragged back. Nothing is archived or deleted by the swipe alone.
  */
 function NotificationRow({
-  notif, archivedView, selected, selecting, expanded, open, reducedMotion,
-  onOpenChange, onTap, onLongPress, onMenu, onToggleRead, onArchive, onDelete, onAskSupplier,
+  notif, archivedView, selected, selecting, open, reducedMotion,
+  onOpenChange, onTap, onLongPress, onMenu, onToggleRead, onArchive, onDelete,
 }: RowProps) {
   const isUnread = !notif.read_at;
   const visual = getVisual(notif.type);
@@ -1083,28 +1049,8 @@ function NotificationRow({
     setTimeout(() => (dragged.current = false), 60);
   };
 
-  let payload: Record<string, any> = {};
-  if (notif.payload) {
-    try {
-      payload = typeof notif.payload === "string" ? JSON.parse(notif.payload) : notif.payload;
-    } catch {
-      /* plain text payload */
-    }
-  }
-  const askSupplier =
-    onAskSupplier && LOW_STOCK_TYPES.has(notif.type as string) && payload.productId
-      ? () =>
-          onAskSupplier({
-            productId: String(payload.productId),
-            productName: String(payload.productName || ""),
-            unit: payload.unit ?? null,
-            supplierId: payload.supplierId ? String(payload.supplierId) : null,
-            supplierName: payload.supplierName ?? null,
-            suggestedQty: payload.suggestedQty != null ? Number(payload.suggestedQty) : null,
-            supplierInApp: typeof payload.supplierInApp === "boolean" ? payload.supplierInApp : null,
-          })
-      : null;
-
+  const note = notificationPayload(notif);
+  const hasMore = !!(note.reportText || note.customMessage);
   const trayButton = "h-full flex flex-col items-center justify-center gap-1 text-white text-xs font-medium cursor-pointer";
   const hidden = open === null;
 
@@ -1164,7 +1110,7 @@ function NotificationRow({
         className={`relative flex items-start gap-3 px-3.5 py-3 cursor-pointer select-none bg-app-card touch-pan-y ${selected ? "!bg-amber-50 dark:!bg-amber-500/15" : ""}`}
         role={selecting ? "checkbox" : "button"}
         aria-checked={selecting ? selected : undefined}
-        aria-expanded={selecting ? undefined : expanded}
+        aria-haspopup={selecting ? undefined : "dialog"}
         aria-label={`${notif.title}. ${isUnread ? "Unread" : "Read"}`}
         tabIndex={0}
         onKeyDown={(e) => {
@@ -1185,17 +1131,18 @@ function NotificationRow({
           </span>
         )}
 
-        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${visual.cls}`}>{visual.icon}</div>
+        <div className={`relative w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${visual.cls}`}>
+          {visual.icon}
+          {isUnread && <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-amber-500 ring-2 ring-app-card" aria-hidden />}
+        </div>
 
         <div className="flex-1 min-w-0">
           <div className="flex items-baseline gap-2">
             <h3 className={`text-[14px] leading-snug flex-1 min-w-0 truncate ${isUnread ? "font-semibold" : "font-medium text-app-text/85"}`}>{notif.title}</h3>
             <span className={`shrink-0 text-xs ${isUnread ? "text-amber-600 dark:text-amber-400 font-medium" : "text-app-text-muted"}`}>{formatTime(whenOf(notif))}</span>
           </div>
-          <div className="flex items-start gap-2 mt-0.5">
-            <p className={`flex-1 min-w-0 text-[13px] leading-relaxed text-app-text-muted ${expanded ? "whitespace-pre-wrap" : "line-clamp-2"}`}>{notif.message}</p>
-            {isUnread && <span className="mt-1.5 w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" aria-hidden />}
-          </div>
+          <p className="mt-0.5 text-[13px] leading-relaxed text-app-text-muted line-clamp-2 [overflow-wrap:anywhere]">{notif.message}</p>
+          {hasMore && <span className="block mt-0.5 text-xs font-medium text-amber-600 dark:text-amber-400">Open to read the rest</span>}
 
           {(notif.priority === "high" || notif.priority === "critical") && (
             <span
@@ -1208,76 +1155,6 @@ function NotificationRow({
             </span>
           )}
 
-          {askSupplier && !selecting && (
-            <div className="mt-2">
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  askSupplier();
-                }}
-                onPointerDown={(e) => e.stopPropagation()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 text-[13px] font-semibold rounded-full transition cursor-pointer"
-              >
-                <BellRing size={14} />
-                {payload.supplierName ? `Ask ${payload.supplierName} to deliver` : "Ask a supplier to deliver"}
-              </button>
-            </div>
-          )}
-
-          <AnimatePresence initial={false}>
-            {expanded && !selecting && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: reducedMotion ? 0 : 0.16 }}
-                className="overflow-hidden"
-              >
-                <div className="mt-3 space-y-2.5" onClick={(e) => e.stopPropagation()}>
-                  {notif.action_target && notif.action_target !== "none" && (
-                    <button
-                      onClick={() => window.dispatchEvent(new CustomEvent("navigate-tab", { detail: { tab: notif.action_target } }))}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 text-[13px] font-semibold rounded-full transition cursor-pointer"
-                    >
-                      Open {labelForTarget(notif.action_target)}
-                      <ArrowRight size={14} />
-                    </button>
-                  )}
-
-                  {payload.reportText && (
-                    <div className="bg-app-bg ring-1 ring-app-border rounded-2xl p-3.5 max-h-96 overflow-y-auto text-app-text">
-                      <div className="text-xs font-semibold text-app-text mb-2 flex items-center justify-between gap-2 border-b border-app-border pb-2">
-                        <span className="min-w-0 truncate">{payload.reportTitle ? String(payload.reportTitle) : "Shift summary"}</span>
-                        {payload.employeeName && <span className="text-app-text-muted font-normal shrink-0">{payload.employeeName}</span>}
-                      </div>
-                      <MarkdownBlock text={String(payload.reportText)} />
-                    </div>
-                  )}
-
-                  {payload.customMessage && !payload.reportText && (
-                    <div className="bg-app-bg rounded-xl p-3">
-                      <div className="text-[11px] font-semibold text-app-text-muted mb-0.5">Note</div>
-                      <div className="text-[13px] leading-relaxed whitespace-pre-wrap">{payload.customMessage}</div>
-                    </div>
-                  )}
-
-                  {payload.shift_date && (
-                    <div className="inline-flex items-center gap-2 text-[13px] bg-app-bg rounded-xl px-3 py-2">
-                      <CalendarClock size={14} className="text-violet-500" />
-                      <span>{payload.shift_date}</span>
-                      {payload.start_time && <span className="text-app-text-muted">at {payload.start_time}</span>}
-                    </div>
-                  )}
-
-                  <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs text-app-text-muted">
-                    <dt>Received</dt>
-                    <dd className="text-app-text">{formatDetailDate(whenOf(notif))}</dd>
-                  </dl>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
         </div>
 
         {/* Mouse users: a menu button on hover */}
@@ -1295,151 +1172,6 @@ function NotificationRow({
       </motion.div>
     </li>
   );
-}
-
-function labelForTarget(target: string): string {
-  switch (target) {
-    case "inventory": return "product";
-    case "sales": return "transaction";
-    case "delivery": return "delivery";
-    case "customer_debt": return "customer";
-    case "ai_insight": return "insight";
-    case "dashboard": return "schedule";
-    case "online-store": return "online store";
-    case "deliveries": return "deliveries";
-    case "money": return "payments";
-    case "stock-transfers": return "transfers";
-    default: return "details";
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Lightweight safe Markdown renderer (no external deps)
-// Supports the markdown-ish summaries produced by EndShiftModal / reports:
-//   *SECTION HEADER*     → bold amber section header
-//   - item               → bullet list
-//   item1 | item2        → split columns
-//   **bold**             → inline bold
-//   everything else      → plain pre-wrap paragraph
-// ---------------------------------------------------------------------------
-
-function renderInline(text: string): React.ReactNode[] {
-  // Parse **bold** into rich segments
-  const parts: React.ReactNode[] = [];
-  const regex = /\*\*(.*?)\*\*/g;
-  let last = 0;
-  let m: RegExpExecArray | null;
-  let key = 0;
-  while ((m = regex.exec(text)) !== null) {
-    if (m.index > last) parts.push(text.slice(last, m.index));
-    parts.push(<strong key={key++} className="font-semibold">{m[1]}</strong>);
-    last = m.index + m[0].length;
-  }
-  if (last < text.length) parts.push(text.slice(last));
-  return parts;
-}
-
-function MarkdownBlock({ text }: { text: string }) {
-  const lines = text.split("\n");
-  const blocks: React.ReactNode[] = [];
-  let list: string[] = [];
-  let inCodeBlock = false;
-  let codeLines: string[] = [];
-  let key = 0;
-
-  const flushList = () => {
-    if (list.length > 0) {
-      blocks.push(
-        <ul key={key++} className="space-y-1 mt-1 mb-1">
-          {list.map((item, i) => (
-            <li key={i} className="flex gap-2 text-[13px] leading-relaxed text-app-text">
-              <span className="text-app-text-muted shrink-0">•</span>
-              <span>{renderInline(item)}</span>
-            </li>
-          ))}
-        </ul>
-      );
-      list = [];
-    }
-  };
-
-  const flushCodeBlock = () => {
-    if (codeLines.length > 0) {
-      blocks.push(
-        <pre key={key++} className="bg-app-card p-2 rounded-lg ring-1 ring-app-border font-mono text-xs text-app-text overflow-x-auto my-2 whitespace-pre">
-          {codeLines.join('\n')}
-        </pre>
-      );
-      codeLines = [];
-    }
-  };
-
-  for (const rawLine of lines) {
-    const line = rawLine.trim();
-
-    if (line.startsWith("```")) {
-      if (inCodeBlock) {
-        flushCodeBlock();
-        inCodeBlock = false;
-      } else {
-        flushList();
-        inCodeBlock = true;
-      }
-      continue;
-    }
-
-    if (inCodeBlock) {
-      codeLines.push(rawLine); // keep original indentation if any
-      continue;
-    }
-    if (!line) {
-      flushList();
-      continue;
-    }
-    // *SECTION HEADER*
-    if (line.startsWith("*") && line.endsWith("*") && line.length > 2) {
-      flushList();
-      const header = line.slice(1, -1).trim();
-      blocks.push(
-        <div key={key++} className="text-[13px] font-semibold text-amber-800 dark:text-amber-300 mt-3 first:mt-0">
-          {renderInline(header)}
-        </div>
-      );
-      continue;
-    }
-    // - bullet
-    if (line.startsWith("- ") || line.startsWith("• ")) {
-      list.push(line.replace(/^[-•]\s*/, ""));
-      continue;
-    }
-    flushList();
-    // a | b | c columns
-    if (line.includes("|")) {
-      const cols = line.split("|").map((c) => c.trim()).filter(Boolean);
-      if (cols.length >= 2) {
-        blocks.push(
-          <div key={key++} className="flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] leading-relaxed">
-            {cols.map((c, i) => (
-              <span key={i} className={i === 0 ? "font-semibold text-app-text" : "text-app-text-muted"}>
-                {renderInline(c)}
-              </span>
-            ))}
-          </div>
-        );
-        continue;
-      }
-    }
-    // plain paragraph
-    blocks.push(
-      <p key={key++} className="text-[13px] leading-relaxed text-app-text whitespace-pre-wrap">
-        {renderInline(line)}
-      </p>
-    );
-  }
-  flushList();
-  flushCodeBlock();
-
-  return <>{blocks}</>;
 }
 
 // ---------------------------------------------------------------------------
@@ -1507,6 +1239,7 @@ function NotificationToneSheet({ onClose, reducedMotion }: { onClose: () => void
     NotificationToneService.setToneId(id);
     NotificationToneService.playWebTone(reducedMotion);
     setToneId(id);
+    void notificationService.applyTone();
   };
   return (
     <Sheet

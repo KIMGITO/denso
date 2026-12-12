@@ -18,6 +18,8 @@ export interface ToastMessage {
   timestamp: string;
   read: boolean;
   category?: "inventory" | "logistics" | "security" | "sales" | "audit" | "system";
+  /** Set on a popup for a stored notification: tapping it opens that one. */
+  notificationId?: string;
   /** A brief confirmation of your own action: shown as a small silent pill. */
   quiet?: boolean;
 }
@@ -29,6 +31,8 @@ interface NotificationState {
   toast: ToastMessage | null;
   notifications: SQLiteRow<AppNotification>[];
   unreadCount: number;
+  /** The notification the Notifications screen should open next. */
+  openNotificationId: string | null;
   scheduleReminders: SQLiteRow<AppNotification>[];
   unreadReminderCount: number;
   init: () => void;
@@ -54,6 +58,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   toast: null,
   notifications: [],
   unreadCount: 0,
+  openNotificationId: null,
   scheduleReminders: [],
   unreadReminderCount: 0,
   
@@ -173,6 +178,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
           set({
             toast: {
               id: latest.id,
+              notificationId: latest.id,
               sender: latest.title,
               message: latest.message,
               avatar: parsedPayload?.avatar || undefined,

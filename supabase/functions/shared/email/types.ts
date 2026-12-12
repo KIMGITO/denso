@@ -77,6 +77,8 @@ export interface Payload {
   expiryMinutes?: number;
   // team
   inviter?: string;
+  invitedBy?: string;
+  expiresOn?: string;
   role?: string;
   expiresAt?: string;
   supplier?: string;

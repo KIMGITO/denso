@@ -6,6 +6,7 @@ import ClockBar from './components/ClockBar';
 import SupplierPortalView from './features/SupplierPortalView';
 import PlatformConsoleView from './features/PlatformConsoleView';
 import ClaimPlatformAdminPrompt from './components/ClaimPlatformAdminPrompt';
+import PlatformAdminInvitePrompt from './components/PlatformAdminInvitePrompt';
 import { setConsoleOpen, useConsoleOpen, usePlatformAdmin } from './utils/platformConsole';
 import { useNotificationStore } from './stores/notificationStore';
 import { NotificationRepository } from './services/notifications/notificationRepository';
@@ -299,6 +300,7 @@ export default function App() {
     <PreviewFrame>
       <div className="w-full h-full flex flex-col relative bg-app-bg overflow-hidden text-app-text transition-colors duration-200">
         <ClaimPlatformAdminPrompt userId={currentUser?.isVerified ? currentUser.id : null} name={currentUser?.name} />
+        <PlatformAdminInvitePrompt userId={currentUser?.isVerified ? currentUser.id : null} />
         {/* Toasts: a brief pill for your own actions, a card for alerts and messages */}
         <AppToast activeBusiness={activeBusiness} />
 

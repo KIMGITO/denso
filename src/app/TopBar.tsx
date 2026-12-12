@@ -1,5 +1,6 @@
 // Top bar of the workspace (it carries the status-bar inset): branch, search, reload,
 // payment prompts, unclaimed payments and the bell. Below it, the offline strip.
+import CountBadge from '../components/shared/CountBadge';
 import { useAppStore } from '../stores/appStore';
 import type { ActiveBusiness } from './types';
 import GlobalSearch from '../components/GlobalSearch';
@@ -233,7 +234,7 @@ export function TopBar({
                     ? 'bg-amber-500/10 border-amber-500/20 text-amber-500'
                     : 'bg-app-bg border-app-border text-app-text hover:text-app-text'
                 }`}
-                title="System Message Center"
+                title="Notifications"
               >
                 <Bell
                   size={16}
@@ -241,11 +242,7 @@ export function TopBar({
                     unreadNotificationsCount > 0 ? 'animate-swing' : ''
                   }
                 />
-                {unreadNotificationsCount > 0 && (
-                  <span className="absolute -top-1 -right-1 bg-amber-500 text-slate-950 font-semibold rounded-full w-3.5 h-3.5 text-[11px] flex items-center justify-center shadow-sm">
-                    {unreadNotificationsCount}
-                  </span>
-                )}
+                <CountBadge count={unreadNotificationsCount} className="absolute -top-1.5 -right-1.5" label={`${unreadNotificationsCount} unread`} />
               </button>
 
               {/* Profile, same size as the buttons beside it */}

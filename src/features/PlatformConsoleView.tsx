@@ -884,6 +884,8 @@ const ACTION_TEXT: Record<string, string> = {
   admin_added: 'Platform admin added',
   admin_invited: 'Platform admin invited',
   admin_invite_cancelled: 'Admin invite cancelled',
+  admin_invite_declined: 'Admin invite declined',
+  admin_rights_changed: 'Admin rights changed',
   admin_removed: 'Platform admin removed',
 };
 

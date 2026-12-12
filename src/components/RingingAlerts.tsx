@@ -180,30 +180,32 @@ export default function RingingAlerts({ businessId, onOpen }: {
 
   return (
     <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 pt-[calc(1rem+var(--inset-top))] pb-[calc(1rem+var(--inset-bottom))]"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="ringing-alert-title"
       aria-describedby="ringing-alert-message"
     >
-      <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 shadow-2xl p-6 text-center">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-amber-500/15 text-amber-500 animate-pulse">
+      <div className="w-full max-w-sm max-h-full flex flex-col rounded-2xl bg-white dark:bg-slate-900 shadow-2xl p-6 text-center">
+        <div className="mx-auto mb-4 flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-amber-500 animate-pulse">
           <BellRing size={32} aria-hidden />
         </div>
+        <div className="min-h-0 overflow-y-auto overscroll-contain [overflow-wrap:anywhere]">
         <h2 id="ringing-alert-title" className="text-lg font-bold text-slate-900 dark:text-white">
           {current.title}
         </h2>
-        <p id="ringing-alert-message" className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+        <p id="ringing-alert-message" className="mt-2 text-sm text-slate-600 dark:text-slate-300 whitespace-pre-wrap">
           {current.message}
         </p>
         <p className="mt-2 text-xs text-slate-400">{timeAgo(current.created_at)}</p>
+        </div>
         {error && <p className="mt-3 text-sm text-red-500" role="alert">{error}</p>}
         <button
           type="button"
           autoFocus
           disabled={busy}
           onClick={() => accept(current.id, current.action_target)}
-          className="mt-5 w-full rounded-xl bg-amber-500 py-3 font-semibold text-white hover:bg-amber-600 disabled:opacity-60"
+          className="mt-5 w-full shrink-0 rounded-xl bg-amber-500 py-3 font-semibold text-white hover:bg-amber-600 disabled:opacity-60"
         >
           {busy ? 'Accepting…' : 'Accept'}
         </button>

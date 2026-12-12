@@ -584,7 +584,8 @@ Your company's mailboxes and emails:
   (3 to 30 letters, digits or hyphens; the app checks it is free and not reserved) and mail to
   `name@<platform domain>` reaches your inbox. `orders.name@...` goes to the Orders mailbox, and so on. After a
   change the old name keeps working for 60 days. Replies to your automatic emails then ask people to answer to
-  this address. Needs `email.manage_address` (`src/components/website/BusinessEmailAddressCard.tsx`).
+  this address, and so do replies you write in the inbox; **Mailboxes** shows the same addresses, each one tap
+  to copy. Needs `email.manage_address` (`src/components/website/BusinessEmailAddressCard.tsx`).
 - **Settings, mail on your own domain** (own-domain email add-on, needs the own web address and a sending domain
   added first; not in a release yet): press **Check**. The app looks up your domain's MX records and says what
   your domain does with mail today. If it already receives mail somewhere (for example Google), it warns you
@@ -688,6 +689,15 @@ provider; the platform sets it up.
 
 Alerts and messages for you: low stock, a delivery not done, a payment received, a reminder, an
 invitation. Accept an alert to stop it ringing on your other devices.
+
+Not in a release yet (`src/features/NotificationsView.tsx`, `src/components/notifications/NotificationDetail.tsx`):
+
+- The list shows two lines of each notification; an orange dot marks an unread one.
+- Tap one to open it. The full text scrolls, and the buttons stay at the bottom: **Ask supplier** and **Open**
+  where they apply, then **Archive**, **Mark read** or **Mark unread**, and **Delete**.
+- Tapping a pop-up opens that notification. Swipe a row for quick actions; hold it to select several.
+- **More options > Notification tone** has six tones: Default, Chime, Ding, Bell, Alert and Marimba. The choice
+  is for this device. On an Android phone it also applies to notifications that arrive while the app is closed.
 
 ### 10.3 My Profile
 

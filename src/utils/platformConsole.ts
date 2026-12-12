@@ -105,14 +105,10 @@ export function usePlatformAdmin(userId: string | null | undefined): boolean {
     }
     let live = true;
     const sb = getSupabase();
-    // Not an admin yet? An admin may have invited this email: claim it (the server checks the email is confirmed).
+    // An invitation is accepted or declined by the person (PlatformAdminInvitePrompt), never taken for them.
     sb.rpc('is_platform_admin')
-      .then(async ({ data, error }) => {
-        let v = !error && data === true;
-        if (!v && !error) {
-          const claimed = await sb.rpc('platform_admin_claim');
-          v = !claimed.error && claimed.data === true;
-        }
+      .then(({ data, error }) => {
+        const v = !error && data === true;
         answers.set(userId, v);
         if (live) setYes(v);
       });

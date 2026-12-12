@@ -6,6 +6,18 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Notification tones and screen, platform admin invitations, clean reply addresses (2026-12-12)
+
+Built, not shipped. Migrations `20261231035_platform_admin_owner_invites.sql` and `20261231036_email_clean_addresses.sql`; edge functions `send-fcm` and `email-drain` (shared email templates) changed; six tones instead of twelve. The tone files and tone code were committed by another session as `bb5b861`; the rest is uncommitted.
+
+1. Ship to test: commit, then `npm run ship`. The CI run should be green, apply `20261231035` and `20261231036`, and deploy `send-fcm` and `email-drain`.
+2. On test, Console > Platform admins: invite a second email address. The invitation email arrives; signing in with it shows **Accept** and **Decline**. After Accept, that person sees no Invite or Remove buttons until the owner switches on **Can invite and remove admins**.
+3. **You:** on a Denso Test Android phone: Notifications > More options > Notification tone, pick **Marimba**, close the app, then cause a notification. It should play Marimba. Phone settings > Apps > Denso Test > Notifications lists "Notifications (Marimba)".
+4. **You:** on the phone, open a long notification: the text scrolls and the buttons stay above the bottom bar.
+5. On a test company with the Business email add-on: Email > Mailboxes shows `orders.<name>@<domain>` with no code; reply to a conversation and check the reply-to of the email received.
+6. Promote: `npm run promote`, then `bash scripts/check-live-grants.sh`. Check on live that Console > Platform admins shows **Owner** beside your own name; if it shows beside someone else, say so before anyone is removed.
+7. **You:** retake the Notifications screenshot (`documentation/current/images/screens/notifications.jpg` shows the old screen).
+
 ## Continue with Google in the staff app; a taken phone stops a sign-up (2026-12-12)
 
 Built, not shipped. Staff can sign up and sign in with Google on the web app, Android and desktop (login only). Rules: [adr/0001-google-sign-in-staff-app.md](adr/0001-google-sign-in-staff-app.md); setup: [operations/google-sign-in.md](operations/google-sign-in.md) "staff app". Also: a staff sign-up whose phone another account has is refused with "This phone number is already used by another account." and nothing is saved (before, the phone was quietly dropped). Migration `20261231034_staff_google_sign_in.sql`; new edge function `staff-auth`; `auth-otp` changed (action `phone_check`); new Android plugin (`GoogleSignInPlugin.java`, Credential Manager libraries); new desktop commands (`google_loopback.rs`); CSP in `public/_headers` allows `accounts.google.com/gsi`. Checked here: `deno test supabase/tests/functions/staff_auth_test.ts` (9 pass) and `shop_auth_test.ts` (still pass), `bash supabase/tests/otp/staff_google_test.sh` on the local test DB (27 pass), `npx tsc --noEmit`, `npm test` (211 pass), `cargo test google_loopback` (3 pass). The Android plugin has not been compiled yet: the CI build in step 4 is its first compile. Not tried against real Google yet.

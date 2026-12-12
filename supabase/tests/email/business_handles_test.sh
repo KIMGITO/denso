@@ -57,6 +57,18 @@ has "another business can't take the held one" "$(as owner "select business_emai
 eq "saving the same handle again changes nothing" "$(as owner "select business_email_set_handle('$B1','kk-shop')")" "kk-shop"
 eq "the held handle stays" "$(sql "select previous_handle from business_email_handles where business_id='$B1'")" "kaykays"
 eq "a reserved name is refused" "$(as owner "select business_email_set_handle('$B1','support')" | grep -c reserved)" "1"
+echo "--- the address people see and answer has no code in it"
+eq "Mailboxes shows orders.<handle>" "$(as owner "select m->>'address' from jsonb_array_elements(email_inbox_overview('$B1')->'mailboxes') m where m->>'mailbox'='orders'")" "orders.kk-shop@denso.co.ke"
+eq "Support is the bare handle" "$(as owner "select m->>'address' from jsonb_array_elements(email_inbox_overview('$B1')->'mailboxes') m where m->>'mailbox'='support'")" "kk-shop@denso.co.ke"
+sql "DELETE FROM email_threads WHERE business_id='$B1';
+     INSERT INTO email_threads (id, business_id, mailbox, contact_email, subject, subject_key)
+     VALUES ('7a000000-0000-0000-0000-000000000001', '$B1', 'orders', 'buyer@t.test', 'My order', 'my order')" >/dev/null
+ok "a reply from the inbox" "$(as owner "select email_inbox_reply('7a000000-0000-0000-0000-000000000001', 'On its way')")"
+eq "carries the clean reply address" "$(sql "select payload->'inbox'->>'replyTo' from email_outbox where ref_type='email_message' order by created_at desc limit 1")" "orders.kk-shop@denso.co.ke"
+
+sql "SELECT fn_email_inbox_receive(jsonb_build_object('providerId','clean-1','from','buyer@t.test','to',jsonb_build_array('orders.kk-shop@denso.co.ke'),'subject','Re: My order','text','Thanks'))" >/dev/null
+eq "the customer's answer lands in the same conversation" "$(sql "select count(*)||','||count(*) filter (where m.thread_id='7a000000-0000-0000-0000-000000000001') from email_messages m where m.business_id='$B1' and m.direction='in' and m.body_text='Thanks'")" "1,1"
+
 # Leave the test company as the fixtures have it (Pro Plus), so tests that run after this one see no change.
 sql "UPDATE tenant_subscriptions SET plan_code = 'pro_plus', status = 'active', billing_cycle = 'manual', addons = '{}' WHERE tenant_id = '$T'" >/dev/null
 echo "passed $PASS, failed $FAIL"; [ "$FAIL" = 0 ]

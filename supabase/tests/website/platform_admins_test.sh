@@ -1,6 +1,6 @@
 #!/bin/bash
-# 20261231008: platform admins add and remove each other, invites wait for a confirmed sign-in,
-# the last admin stays, and an admin saves their own profile with no business open.
+# 20261231008 + 035: the first admin is the owner and stays; others are invited and accept or
+# decline; only the owner or an allowed admin invites and removes; and an admin saves their own profile with no business open.
 # Made-up .test names only. Local test build, never live.
 #   C=supabase_db_isms-seedtest bash supabase/tests/promotions/rebuild.sh
 #   C=supabase_db_isms-seedtest bash supabase/tests/website/platform_admins_test.sh
@@ -13,6 +13,7 @@ UID_OF[unconfirmed]=a8100000-0000-0000-0000-000000000000
 
 sql "
 delete from platform_admin_invites;
+delete from email_outbox where kind = 'platform_admin_invite';
 INSERT INTO auth.users (id, email, aud, role, email_confirmed_at) VALUES
  ('${UID_OF[admin]}','admin@t.test','authenticated','authenticated', now()),
  ('${UID_OF[second]}','second@t.test','authenticated','authenticated', now()),
@@ -31,34 +32,60 @@ has "a stranger can't add one" "$(as stranger "select platform_admin_add('x@t.te
 has "a stranger can't remove one" "$(as stranger "select platform_admin_remove('${UID_OF[admin]}')")" "Only the platform admin"
 has "nobody reads the invites table directly" "$(as admin "select * from platform_admin_invites")" "permission denied"
 
-echo "--- adding"
-has "a bad email is refused" "$(as admin "select platform_admin_add('nope')")" "valid email"
-eq "an existing confirmed account becomes an admin at once" "$(as admin "select platform_admin_add('Second@T.test')")" "added"
-eq "now an admin" "$(as second "select is_platform_admin()")" "t"
-has "adding the same person twice is refused" "$(as admin "select platform_admin_add('second@t.test')")" "already"
-eq "an unknown email waits as an invite" "$(as admin "select platform_admin_add('new@t.test')")" "invited"
-eq "an unconfirmed account also waits" "$(as admin "select platform_admin_add('unconfirmed@t.test')")" "invited"
-eq "the list shows 2 admins and 2 invites" "$(as admin "select jsonb_array_length(platform_admins_list()->'admins')||','||jsonb_array_length(platform_admins_list()->'invites')")" "2,2"
+echo "--- the first admin is the owner"
+eq "owner flag set" "$(sql "select is_owner from platform_admins where auth_user_id='${UID_OF[admin]}'")" "t"
 
-echo "--- claiming"
-eq "a stranger with no invite gets nothing" "$(as stranger "select platform_admin_claim()")" "f"
-eq "an unconfirmed email can't claim" "$(as unconfirmed "select platform_admin_claim()")" "f"
-sql "INSERT INTO public.platform_admin_invites (email, invited_by) VALUES ('stranger@t.test', '${UID_OF[admin]}')" >/dev/null
-eq "a confirmed email with an invite becomes admin" "$(as stranger "select platform_admin_claim()")" "t"
-eq "the invite is used up" "$(sql "select count(*) from platform_admin_invites where email='stranger@t.test'")" "0"
+echo "--- inviting"
+has "a bad email is refused" "$(as admin "select platform_admin_add('nope')")" "valid email"
+eq "an existing account is invited, not added" "$(as admin "select platform_admin_add('Second@T.test')")" "invited"
+eq "not an admin yet" "$(as second "select is_platform_admin()")" "f"
+eq "old app builds can't claim it" "$(as second "select platform_admin_claim()")" "f"
+eq "the invitation email is queued" "$(sql "select count(*) from email_outbox where kind='platform_admin_invite' and to_email='second@t.test'")" "1"
+eq "they see their invitation" "$(as second "select platform_admin_invite_mine()->>'invited_by_name'")" "$(sql "select name from users where auth_user_id='${UID_OF[admin]}'")"
+eq "a stranger sees none" "$(as stranger "select coalesce(platform_admin_invite_mine()::text,'none')")" "none"
+has "a stranger can't answer one" "$(as stranger "select platform_admin_invite_respond(true)")" "no longer valid"
+eq "accepting makes them an admin" "$(as second "select platform_admin_invite_respond(true)")" "t"
+eq "now an admin" "$(as second "select is_platform_admin()")" "t"
+eq "the invite is used up" "$(sql "select count(*) from platform_admin_invites where email='second@t.test'")" "0"
+has "inviting an admin again is refused" "$(as admin "select platform_admin_add('second@t.test')")" "already"
+
+echo "--- declining and expiry"
+eq "invite the stranger" "$(as admin "select platform_admin_add('stranger@t.test')")" "invited"
+eq "they decline" "$(as stranger "select platform_admin_invite_respond(false)")" "f"
+eq "shown as declined" "$(as admin "select platform_admins_list()->'invites'->0->>'status'")" "declined"
+has "a declined invite can't be accepted" "$(as stranger "select platform_admin_invite_respond(true)")" "no longer valid"
+as admin "select platform_admin_add('stranger@t.test')" >/dev/null
+sql "update platform_admin_invites set expires_at = now() - interval '1 minute' where email='stranger@t.test'" >/dev/null
+has "an expired invite can't be accepted" "$(as stranger "select platform_admin_invite_respond(true)")" "no longer valid"
+eq "an unconfirmed email is invited" "$(as admin "select platform_admin_add('unconfirmed@t.test')")" "invited"
+has "but can't accept until confirmed" "$(as unconfirmed "select platform_admin_invite_respond(true)")" "no longer valid"
+
+echo "--- what a second admin may do without the right"
+has "can't invite" "$(as second "select platform_admin_add('x@t.test')")" "owner"
+has "can't remove the owner" "$(as second "select platform_admin_remove('${UID_OF[admin]}')")" "owner"
+has "can't cancel an invite" "$(as second "select platform_admin_invite_cancel('unconfirmed@t.test')")" "owner"
+has "can't give themselves the right" "$(as second "select platform_admin_set_manage('${UID_OF[second]}', true)")" "Only the platform owner"
+
+echo "--- with the right"
+as admin "select platform_admin_set_manage('${UID_OF[second]}', true)" >/dev/null
+eq "can invite" "$(as second "select platform_admin_add('third@t.test')")" "invited"
+has "still can't remove the owner" "$(as second "select platform_admin_remove('${UID_OF[admin]}')")" "can't be removed"
+has "still can't change rights" "$(as second "select platform_admin_set_manage('${UID_OF[second]}', true)")" "Only the platform owner"
+has "not even SQL removes the owner" "$(sql "delete from platform_admins where auth_user_id='${UID_OF[admin]}'" 2>&1)" "owner can't be removed"
+has "not even SQL demotes the owner" "$(sql "update platform_admins set is_owner=false where auth_user_id='${UID_OF[admin]}'" 2>&1)" "owner can't be changed"
+as admin "select platform_admin_set_manage('${UID_OF[second]}', false)" >/dev/null
+eq "taking the right back drops their invites" "$(sql "select count(*) from platform_admin_invites where email='third@t.test'")" "0"
 
 echo "--- cancelling and removing"
-as admin "select platform_admin_invite_cancel('new@t.test')" >/dev/null
-eq "a cancelled invite is gone" "$(sql "select count(*) from platform_admin_invites where email='new@t.test'")" "0"
-has "you can't remove yourself" "$(as admin "select platform_admin_remove('${UID_OF[admin]}')")" "cannot remove yourself"
-as admin "select platform_admin_remove('${UID_OF[stranger]}')" >/dev/null
-eq "a removed admin is no longer one" "$(sql "select is_platform_admin('${UID_OF[stranger]}')")" "f"
+as admin "select platform_admin_invite_cancel('unconfirmed@t.test')" >/dev/null
+eq "a cancelled invite is gone" "$(sql "select count(*) from platform_admin_invites where email='unconfirmed@t.test'")" "0"
+has "the owner can't remove themselves" "$(as admin "select platform_admin_remove('${UID_OF[admin]}')")" "cannot remove yourself"
 as admin "select platform_admin_remove('${UID_OF[second]}')" >/dev/null
-has "the last admin can't be removed" "$(as admin "select platform_admin_remove('${UID_OF[second]}')")" "last platform admin"
+eq "a removed admin is no longer one" "$(sql "select is_platform_admin('${UID_OF[second]}')")" "f"
 eq "still one admin" "$(sql "select count(*) from platform_admins")" "1"
 
 echo "--- the record"
-has "adds, invites and removals are in Activity" "$(sql "select string_agg(distinct action, ',' order by action) from platform_audit where action like 'admin_%'")" "admin_added,admin_invite_cancelled,admin_invited,admin_removed"
+has "it is all in Activity" "$(sql "select string_agg(distinct action, ',' order by action) from platform_audit where action like 'admin_%'")" "admin_added,admin_invite_cancelled,admin_invite_declined,admin_invited,admin_removed,admin_rights_changed"
 
 echo "--- my profile, no business open"
 has "a stranger can't save an admin profile" "$(as stranger "select platform_my_profile_save('Eve','0712345678')")" "Only the platform admin"

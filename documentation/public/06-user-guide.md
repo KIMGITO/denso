@@ -260,6 +260,17 @@ customer. It also lists paid M-Pesa prompts that did not match a sale.
 - Every step is written to a history that cannot be edited.
 - On desktop the list sits beside a details drawer; on a phone each payment opens full screen.
 
+## Notifications
+
+Not in a release yet. Checked against `src/features/NotificationsView.tsx` and
+`src/components/notifications/NotificationDetail.tsx`.
+
+- The list shows each notification's title and two lines of text; an orange dot marks an unread one.
+- Tap one to open it. The full text scrolls and the buttons stay at the bottom: **Open** (where there is
+  something to open), **Archive**, **Mark read** or **Mark unread**, and **Delete**.
+- Swipe a row for quick actions, or hold it to select several.
+- **More options > Notification tone** offers six tones for this device.
+
 ## Screens not yet covered
 
 These screens exist in the app and are listed in the [Screen reference](reference/screens.md), but their steps have not

@@ -7,7 +7,7 @@
 // Android raw resource naming rules: lowercase, [a-z0-9_], no extension.
 // iOS: files must be added to the Xcode project bundle (no script here).
 //
-// Run:  npm run tones:sync   (after placing files in public/sounds/)
+// Run:  npm run sounds:sync   (after placing files in public/sounds/)
 // =============================================================================
 import { mkdirSync, copyFileSync, existsSync, readdirSync, rmSync } from "node:fs";
 import { join, dirname, basename, extname } from "node:path";
@@ -20,15 +20,12 @@ const ANDROID_RAW_DIR = join(PROJECT_ROOT, "android", "app", "src", "main", "res
 
 const SUPPORTED = [".mp3", ".wav", ".ogg", ".m4a"];
 
-// The 12 expected source filenames (uploaded by the user).
-const EXPECTED_FILES = Array.from(
-  { length: 12 },
-  (_, i) => `notification${i + 1}.mp3`
-);
+// The tones in src/services/notifications/notificationTone.ts.
+const EXPECTED_FILES = [1, 2, 3, 5, 6, 9].map((n) => `notification${n}.mp3`);
 
 if (!existsSync(SOUNDS_DIR)) {
   console.error(`❌ Sounds folder not found: ${SOUNDS_DIR}`);
-  console.error("   Create it and drop notification1.mp3 ... notification8.mp3 inside.");
+  console.error("   Create it and put the notification*.mp3 tones inside.");
   process.exit(1);
 }
 

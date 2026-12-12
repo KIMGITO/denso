@@ -77,6 +77,19 @@ export const TEAM: Readonly<Record<string, Template>> = {
     link: (c) => (c.links.app ? `${c.links.app}/?invite=${encodeURIComponent(str(c.p.secret?.code ?? c.p.code))}` : undefined),
     why: "You're getting this because someone at this business invited this email address.",
   },
+  platform_admin_invite: {
+    text: {
+      subject: "{{invited_by}} invited you to be a platform admin of {{platform_name}}",
+      preheader: "Accept or decline after you sign in. The invitation ends on {{expires_on}}.",
+      heading: "You're invited to be a platform admin",
+      intro: "Hello,\n\n**{{invited_by}}** invited you to help run {{platform_name}} as a platform admin.\n\nSign in with this email address (create the account first if you don't have one). You'll be asked to accept or decline. Nothing changes until you accept.",
+      button: "Open {{platform_name}}",
+      note: "The invitation expires on {{expires_on}}. Not expecting it? Ignore this email and nothing happens.",
+    },
+    vars: (c) => ({ invited_by: str(c.p.invitedBy) || "A platform admin", expires_on: day(c.p.expiresOn) }),
+    link: (c) => c.links.app,
+    why: "You're getting this because a platform admin invited this email address.",
+  },
   invitation_accepted: {
     text: {
       subject: "{{member_name}} joined {{business_name}}",

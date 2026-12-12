@@ -56,10 +56,10 @@ eq "done, no error" "$(sql "select count(*) from platform_pending_actions where 
 echo "--- an admin who lost access: it fails, logged"
 ok "restore" "$(as admin "select platform_restore_company('$T')")"
 ok "admin starts a suspend" "$(as admin "select platform_schedule_action('$T','suspend','not paid')")"
-# The last admin can't be removed, so a second one stays.
+# The owner can't be removed, so the trigger is stepped around to stand in for lost access.
 sql "INSERT INTO auth.users (id, email, aud, role) VALUES ('a9100000-0000-0000-0000-000000000000','admin2@t.test','authenticated','authenticated') ON CONFLICT DO NOTHING;
      INSERT INTO public.platform_admins (auth_user_id, name) VALUES ('a9100000-0000-0000-0000-000000000000', 'Sam') ON CONFLICT DO NOTHING;
-     DELETE FROM public.platform_admins WHERE auth_user_id='${UID_OF[admin]}'" >/dev/null
+     SET session_replication_role = replica; DELETE FROM public.platform_admins WHERE auth_user_id='${UID_OF[admin]}'; SET session_replication_role = origin" >/dev/null
 due >/dev/null
 eq "the job tries it" "$(sql "select run_platform_pending_actions()")" "1"
 has "the error is kept" "$(sql "select error from platform_pending_actions where tenant_id='$T' order by created_at desc limit 1")" "Only the platform admin"

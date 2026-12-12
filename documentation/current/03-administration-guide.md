@@ -258,7 +258,9 @@ carry an unsubscribe link, and a customer who unsubscribes is not sent further o
 **Email** (group *Admin*) holds:
 
 - **Mailboxes** (for example sales, support, info). Each has a role-based list of who can read it (tick the roles;
-  the choices are the roles on the Roles screen). Replies go out from the mailbox's address. The platform operator
+  the choices are the roles on the Roles screen). Replies go out from the mailbox's address. A company with its own
+  address (Business email, or mail on its own domain) sees and replies with that address; others see one with a
+  short code after a `+` (not in a release yet, migration `20261231036`). The platform operator
   lists every domain that receives mail; mail that cannot be placed is kept under **Not filed** with the reason
   (code: `supabase/migrations/20261231025_email_inbound_domains.sql`, released in v1.24.0).
 - **Sending domain.** The company's own domain is verified with the mail provider through DNS records.
@@ -432,7 +434,16 @@ paying first (red edge) and those due within 7 days next (amber edge).
 | Activity | What platform administrators changed |
 | Maintenance | Plan read-only windows for the platform or one company, start, extend, end, cancel; the problem message (not in a release yet) |
 | Backups | Database backups, restores and health |
-| Platform admins | Add or remove other platform administrators |
+| Platform admins | Invite or remove platform administrators (see below) |
+
+**Platform admins** (not in a release yet; migration `20261231035`, `src/features/console/ConsoleTeam.tsx`):
+
+- The first platform admin is the **owner**. Nobody can remove or demote the owner.
+- Adding someone sends them an email. They sign in with that email address (creating the account first if they
+  have none) and press **Accept** or **Decline**. Nobody becomes an admin without accepting. An invitation lasts
+  7 days; inviting again sends a new one.
+- Only the owner can invite and remove admins, unless the owner switches on **Can invite and remove admins** for
+  another admin. Switching it off also drops the invitations that admin sent. Only the owner can change the switch.
 
 ### 29. Deleting or suspending a company
 
