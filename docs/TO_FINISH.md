@@ -8,18 +8,18 @@ All the owner's account settings (Supabase passwords and MFA, backups, GitHub sa
 
 ## Admin console: pages with tabs, search all, one reload (2026-12-12)
 
-Built, not shipped. App code only, no migration or function. Checked in a headless browser with fake server data, not on a real phone.
+Built, on test, not live. App code only, no migration or function. Checked in a headless browser with fake server data, not on a real phone.
 
-1. Ship to test: commit, then `npm run ship`. The CI run should be green.
+1. ~~Done 2026-12-12~~ Ship to test: commit, then `npm run ship`. The CI run should be green. (Denso Test 1.27.0-235)
 2. **You:** on a Denso Test phone, open the console: the bar has Home, Approvals, Companies, Money, More; scroll **About this app** and the bar hides; pull down and "Up to date" shows; the magnifier finds a company by name.
 3. On a laptop: the top bar reload button and F5 show "Up to date"; Ctrl+K opens Search all.
 4. Promote: `npm run promote`. Live console shows the same.
 
 ## Notification tones and screen, platform admin invitations, clean reply addresses (2026-12-12)
 
-Built, not shipped. Migrations `20261231035_platform_admin_owner_invites.sql` and `20261231036_email_clean_addresses.sql`; edge functions `send-fcm` and `email-drain` (shared email templates) changed; six tones instead of twelve. The tone files and tone code were committed by another session as `bb5b861`; the rest is uncommitted.
+Built, on test, not live. Migrations `20261231035_platform_admin_owner_invites.sql` and `20261231036_email_clean_addresses.sql`; edge functions `send-fcm` and `email-drain` (shared email templates) changed; six tones instead of twelve.
 
-1. Ship to test: commit, then `npm run ship`. The CI run should be green, apply `20261231035` and `20261231036`, and deploy `send-fcm` and `email-drain`.
+1. ~~Done 2026-12-12~~ Ship to test: commit, then `npm run ship`. The CI run should be green, apply `20261231035` and `20261231036`, and deploy `send-fcm` and `email-drain`. (Denso Test 1.27.0-235)
 2. On test, Console > Platform admins: invite a second email address. The invitation email arrives; signing in with it shows **Accept** and **Decline**. After Accept, that person sees no Invite or Remove buttons until the owner switches on **Can invite and remove admins**.
 3. **You:** on a Denso Test Android phone: Notifications > More options > Notification tone, pick **Marimba**, close the app, then cause a notification. It should play Marimba. Phone settings > Apps > Denso Test > Notifications lists "Notifications (Marimba)".
 4. **You:** on the phone, open a long notification: the text scrolls and the buttons stay above the bottom bar.
@@ -29,11 +29,11 @@ Built, not shipped. Migrations `20261231035_platform_admin_owner_invites.sql` an
 
 ## Settings in one place (2026-12-12)
 
-Built, merged into `backup-maintenance-export`, not yet checked on test. Settings is four groups (Payments & connections, Documents, Online selling, Data) from one list, `src/features/settings/sections.ts`. M-Pesa (Daraja), Airtel Money, Paystack, KRA eTIMS, Canva and Selling online setup moved in; Payments loses its M-Pesa and Airtel tabs (Cards is now "Card payments"); Receipts loses its KRA tab; Online orders loses "Selling online". Notifications, device permissions, tour and sign out are on Profile. The Settings tab shows only for roles that can change at least one section (Cashier and Rider: none). Design: `docs/superpowers/specs/2026-12-12-settings-one-place-design.md`. No migration, no edge function. Checked here: `npx tsc --noEmit`, `npm run test` (6 new Settings tests). Not checked in a browser (no browser tool in that session).
+Built, merged into `backup-maintenance-export`, on test, not yet checked there. Settings is four groups (Payments & connections, Documents, Online selling, Data) from one list, `src/features/settings/sections.ts`. M-Pesa (Daraja), Airtel Money, Paystack, KRA eTIMS, Canva and Selling online setup moved in; Payments loses its M-Pesa and Airtel tabs (Cards is now "Card payments"); Receipts loses its KRA tab; Online orders loses "Selling online". Notifications, device permissions, tour and sign out are on Profile. The Settings tab shows only for roles that can change at least one section (Cashier and Rider: none). Design: `docs/superpowers/specs/2026-12-12-settings-one-place-design.md`. No migration, no edge function. Checked here: `npx tsc --noEmit`, `npm run test` (6 new Settings tests). Not checked in a browser (no browser tool in that session).
 
 1. ~~Done 2026-12-12~~ Merge `settings-one-place` into the working branch: `git merge settings-one-place`. `src/features/NotificationsView.tsx` may conflict with the notifications work: keep both, and keep the "Notification settings" button opening Profile.
 2. ~~Done 2026-12-12~~ `npx tsc --noEmit` and `npm run test` after the merge: both should pass (221 tests).
-3. Ship to test: `npm run ship`. The CI run should be green.
+3. ~~Done 2026-12-12~~ Ship to test: `npm run ship`. The CI run should be green. (Denso Test 1.27.0-235)
 4. **You:** on Denso Test as Owner: Settings shows the four groups; Settings → M-Pesa (Daraja) shows the keys and till; switching branch reloads it. Payments shows Payments, Card payments and Expenses only. Payment Prompts' "Open payment settings" opens Settings → M-Pesa.
 5. **You:** on a phone (or a narrow window), search "receipts": Settings → Receipts & printing opens directly, not the list. Receipts' "Connect in Settings", Studio's "Connect Canva in Settings" and Online orders' "Settings" each open their section.
 6. **You:** sign in as a Manager: Settings shows Receipts & printing and Invoices (and Canva under Payments & connections with the online store plan). As a Cashier: no Settings tab, and Profile shows Notifications and Device permissions. Payments → Payments shows "M-Pesa setup" and "Airtel Money setup" links for the owner.
@@ -43,12 +43,12 @@ Built, merged into `backup-maintenance-export`, not yet checked on test. Setting
 
 ## Continue with Google in the staff app; a taken phone stops a sign-up (2026-12-12)
 
-Built, not shipped. Staff can sign up and sign in with Google on the web app, Android and desktop (login only). Rules: [adr/0001-google-sign-in-staff-app.md](adr/0001-google-sign-in-staff-app.md); setup: [operations/google-sign-in.md](operations/google-sign-in.md) "staff app". Also: a staff sign-up whose phone another account has is refused with "This phone number is already used by another account." and nothing is saved (before, the phone was quietly dropped). Migration `20261231034_staff_google_sign_in.sql`; new edge function `staff-auth`; `auth-otp` changed (action `phone_check`); new Android plugin (`GoogleSignInPlugin.java`, Credential Manager libraries); new desktop commands (`google_loopback.rs`); CSP in `public/_headers` allows `accounts.google.com/gsi`. Checked here: `deno test supabase/tests/functions/staff_auth_test.ts` (9 pass) and `shop_auth_test.ts` (still pass), `bash supabase/tests/otp/staff_google_test.sh` on the local test DB (27 pass), `npx tsc --noEmit`, `npm test` (211 pass), `cargo test google_loopback` (3 pass). The Android plugin has not been compiled yet: the CI build in step 4 is its first compile. Not tried against real Google yet.
+Built, on test, not live. Staff can sign up and sign in with Google on the web app, Android and desktop (login only). Rules: [adr/0001-google-sign-in-staff-app.md](adr/0001-google-sign-in-staff-app.md); setup: [operations/google-sign-in.md](operations/google-sign-in.md) "staff app". Also: a staff sign-up whose phone another account has is refused with "This phone number is already used by another account." and nothing is saved (before, the phone was quietly dropped). Migration `20261231034_staff_google_sign_in.sql`; new edge function `staff-auth`; `auth-otp` changed (action `phone_check`); new Android plugin (`GoogleSignInPlugin.java`, Credential Manager libraries); new desktop commands (`google_loopback.rs`); CSP in `public/_headers` allows `accounts.google.com/gsi`. Checked here: `deno test supabase/tests/functions/staff_auth_test.ts` (9 pass) and `shop_auth_test.ts` (still pass), `bash supabase/tests/otp/staff_google_test.sh` on the local test DB (27 pass), `npx tsc --noEmit`, `npm test` (211 pass), `cargo test google_loopback` (3 pass). The Android plugin has not been compiled yet: the CI build in step 4 is its first compile. Not tried against real Google yet.
 
 1. **You:** Google Cloud, **test** project first: add the test app's address to the Web client's Authorised JavaScript origins; create an Android client for `com.kaykays.app.test` with the release key's SHA-1; create a "Desktop app" client and fill in `~/denso-secrets/test/google-desktop-client.txt`. Steps: operations/google-sign-in.md, "Setting it up".
 2. Set the test function secrets from that file: `npx supabase secrets set GOOGLE_DESKTOP_CLIENT_ID=... GOOGLE_DESKTOP_CLIENT_SECRET=... --project-ref alydvbkyxylthxmwsibe` (`GOOGLE_CLIENT_ID` is already set for the website). `npx supabase secrets list --project-ref alydvbkyxylthxmwsibe` should show all three.
 3. **You:** GitHub → Settings → Variables: `TEST_VITE_GOOGLE_DESKTOP_CLIENT_ID` (and check `TEST_VITE_GOOGLE_CLIENT_ID` is there). Without them the button stays hidden.
-4. Ship to test: commit, then `npm run ship`. The CI run should be green and apply `20261231034`, deploy `staff-auth` and `auth-otp`.
+4. ~~Done 2026-12-12~~ Ship to test: commit, then `npm run ship`. The CI run should be green and apply `20261231034`, deploy `staff-auth` and `auth-otp`. (Denso Test 1.27.0-235)
 5. On the test web app: Continue with Google with an account that has no Denso login. **Add your phone** should appear; a phone another account has should say "This phone number is already used by another account."; a new one goes on to the start screen. Sign out and in again with Google: same account, no phone step.
 6. On test, New account with email and a phone another account has: the same message, and `SELECT count(*) FROM auth.users WHERE email = '<that email>';` should be 0.
 7. **You:** on the Denso Test Android app: Continue with Google opens the phone's account sheet and signs in. If it says "Google sign-in failed", the Android client's package or SHA-1 doesn't match.
@@ -62,7 +62,7 @@ Built, not shipped. Staff can sign up and sign in with Google on the web app, An
 
 Test-only features are hidden in the live app and refused by the server on live, and keep working on test: M-Pesa sandbox keys and **Send a test payment** (`test_till`), Airtel staging keys, Paystack `sk_test_` keys (shop cards and plan payments), KRA eTIMS sandbox. One check decides: `supabase/functions/shared/system.ts` (server) and `src/config/system.ts` (app), test = project `alydvbkyxylthxmwsibe` or local, everything else = live. Edge functions changed: `mpesa-payments`, `till-callback`, `customer-checkout` (daraja.ts), `ussd` and `payment-sweep` (share daraja.ts), `airtel-payments`, `airtel-callback` (shares settle.ts), `card-payments`, `card-webhook`, `platform-pay`, `platform-webhook`, `kra-etims`. No migration.
 
-1. Ship to test: commit, then `npm run ship`. The CI run should be green and deploy the functions.
+1. ~~Done 2026-12-12~~ Ship to test: commit, then `npm run ship`. The CI run should be green and deploy the functions. (Denso Test 1.27.0-235)
 2. On Denso Test, open Business > Payments > M-Pesa: the Environment choice (Sandbox/Production) and **Send a test payment** should still be there. Send one: it should arrive in Unclaimed Payments as before.
 3. Promote: `npm run promote`, then `bash scripts/check-live-grants.sh`.
 4. On live, open Business > Payments > M-Pesa and Airtel Money and Settings > Receipts & printing > KRA: there should be no Sandbox/Test (staging)/KRA test system choice and no **Send a test payment**. The Paystack key box should say `sk_live_…` only.
