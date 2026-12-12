@@ -41,6 +41,16 @@ time before then keeps it. A business that started on a free trial is not delete
 renewal is paid late, the days you kept working in the 7-day grace period count towards the new month.
 
 **Join a business** (`JoinTeamScreen.tsx`). Enter the 8-character code from your invitation email or the
+**Renewing, changing and cancelling your plan** (`SubscriptionSection.tsx`; not yet in a release).
+The company owner sees the next bill on the plan card, with the add-ons and the card fee included.
+Pay once by card and leave **Renew automatically with this card** ticked to have each next bill
+charged to that card on your paid-up date; you are emailed before it happens. If the card is
+declined it is tried again over the next few days and you are emailed each time with **Pay now**.
+You can pay by M-Pesa or card yourself at any time, including in advance. A smaller plan or fewer
+add-ons starts on your paid-up date (nothing is refunded) and can be undone until then; a bigger plan
+starts at once. **Cancel subscription** stops all charges; you keep using the company until your
+paid-up date.
+
 shop's QR picture. You must sign in with the email the invitation was sent to. A "Create account and join"
 option is shown for new people. Suppliers join "as their supplier".
 

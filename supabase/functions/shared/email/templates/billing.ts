@@ -37,6 +37,14 @@ const adminVars = (c: Ctx) => ({
   actions: actionLines(c),
 });
 
+/** Opens the plan card's Pay now sheet for the renewal (?pay=renewal, 20261231037). */
+const payLink = (c: Ctx): string | undefined => {
+  const app = (c.links.app ?? "").replace(/\/+$/, "");
+  return app ? `${app}/?pay=renewal` : undefined;
+};
+const cardText = (c: Ctx): string => (str(c.p.cardLast4) ? `the card ending ${str(c.p.cardLast4)}` : "your saved card");
+const cycleText = (c: Ctx): string => (str(c.p.cycle || c.p.billing_cycle) === "annual" ? "yearly" : "monthly");
+
 export const BILLING: Readonly<Record<string, Template>> = {
   subscription_payment_waiting: {
     text: {
@@ -153,14 +161,14 @@ export const BILLING: Readonly<Record<string, Template>> = {
       subject: "Your {{platform_name}} plan ends in {{days_left}}",
       preheader: "Paid up to {{paid_until}}.",
       heading: "Renew before {{paid_until}}",
-      intro: "Hello {{first_name}},\n\nYour company is paid up to **{{paid_until}}** on {{plan_name}}. Pay before then to keep everything running without a break.",
-      button: "See how to pay",
+      intro: "Hello {{first_name}},\n\nYour company is paid up to **{{paid_until}}** on {{plan_name}}. Pay before then to keep everything running without a break. Pay by card once and tick \"Renew automatically\" to stop these reminders.",
+      button: "Pay now",
     },
     vars: (c) => {
       const left = Number(c.p.daysLeft) || 0;
       return { plan_name: plan(c), paid_until: day(c.p.paidUntil), days_left: left === 1 ? "1 day" : `${left} days` };
     },
-    link: (c) => c.links.app,
+    link: payLink,
     why: "You're getting this because you own this company's subscription.",
   },
   subscription_expired: {
@@ -169,11 +177,95 @@ export const BILLING: Readonly<Record<string, Template>> = {
       preheader: "It was paid up to {{paid_until}}.",
       heading: "Your paid time has ended",
       intro: "Hello {{first_name}},\n\nYour company was paid up to **{{paid_until}}** on {{plan_name}}. Pay now to keep full access; your records are safe in the meantime.",
-      button: "See how to pay",
+      button: "Pay now",
     },
     vars: (c) => ({ plan_name: plan(c), paid_until: day(c.p.paidUntil) }),
+    link: payLink,
+    why: "You're getting this because you own this company's subscription.",
+  },
+  auto_renew_upcoming: {
+    text: {
+      subject: "We'll renew {{plan_name}} on {{due_on}}",
+      preheader: "{{total}} from {{card}}.",
+      heading: "Your plan renews in {{days_left}}",
+      intro: "Hello {{first_name}},\n\nOn **{{due_on}}** we'll charge **{{total}}** to {{card}} for another period of {{plan_name}} at {{company}}. The amount includes your add-ons and the card fee.\n\nNothing to do. To change your plan, drop add-ons or turn auto-renew off, open Plan in the app before that day.",
+      button: "Manage subscription",
+    },
+    vars: (c) => ({
+      company: str(c.p.company) || "your company",
+      plan_name: str(c.p.plan_name) || "your plan",
+      due_on: day(c.p.due_on),
+      total: money(c.p.total),
+      card: cardText(c),
+      days_left: daysLeft(c),
+    }),
+    link: (c) => c.links.app,
+    why: "You're getting this because you own this company's subscription and auto-renew is on.",
+  },
+  renewal_failed: {
+    text: {
+      subject: "We couldn't charge your card ({{try_number}} of {{tries}})",
+      preheader: "{{amount}} for {{company}}. Pay now to keep full access.",
+      heading: "Your card payment didn't go through",
+      intro: "Hello {{first_name}},\n\nWe tried to charge **{{amount}}** for {{company}}'s plan and the card was not charged: {{reason}}\n\nThis was try {{try_number}} of {{tries}}; we try again on the next try day. You can pay now by M-Pesa or card instead.",
+      button: "Pay now",
+    },
+    vars: (c) => ({
+      company: str(c.p.company) || "your company",
+      try_number: String(num(c.p.try)),
+      tries: String(num(c.p.of) || 4),
+      amount: money(c.p.amount),
+      reason: str(c.p.reason).trim() || "no reason was given.",
+    }),
+    link: payLink,
+    why: "You're getting this because you own this company's subscription.",
+  },
+  subscription_cancelled: {
+    text: {
+      subject: "Your {{platform_name}} subscription is cancelled",
+      preheader: "Paid up to {{paid_up_to}}.",
+      heading: "Subscription cancelled",
+      intro: "Hello {{first_name}},\n\nYou cancelled the subscription for **{{company}}**. Nothing more will be charged. You can keep using it as now until **{{paid_up_to}}**, then the usual grace days follow before it becomes read-only.\n\nChanged your mind? Turn auto-renew back on, or pay, from Plan in the app.",
+      button: "Open the app",
+    },
+    vars: (c) => ({ company: str(c.p.company) || "your company", paid_up_to: day(c.p.paid_up_to) }),
     link: (c) => c.links.app,
     why: "You're getting this because you own this company's subscription.",
+  },
+  plan_change_scheduled: {
+    text: {
+      subject: "Plan change booked for {{from}}",
+      preheader: "{{plan}}, {{cycle}}, from {{from}}.",
+      heading: "Your plan changes on {{from}}",
+      intro: "Hello {{first_name}},\n\n**{{company}}** moves to **{{plan}}** ({{cycle}}) on **{{from}}**. Until then nothing changes. The next bill will be **{{total}}** with the card fee.\n\nNothing is refunded for the time already paid. You can undo this from Plan in the app until that day.",
+      button: "Manage subscription",
+    },
+    vars: (c) => ({
+      company: str(c.p.company) || "your company",
+      plan: str(c.p.plan) || "the new plan",
+      cycle: cycleText(c),
+      from: day(c.p.from),
+      total: money(c.p.total),
+    }),
+    link: (c) => c.links.app,
+    why: "You're getting this because you own this company's subscription.",
+  },
+  card_expiring: {
+    text: {
+      subject: "Your saved card runs out before {{due_on}}",
+      preheader: "Update it so your plan renews.",
+      heading: "Your saved card is about to expire",
+      intro: "Hello {{first_name}},\n\n{{card}} expires on **{{card_end}}**, before **{{company}}** renews on **{{due_on}}**. Pay once with your new card and tick \"Renew automatically with this card\" to keep renewals going.",
+      button: "Pay with a new card",
+    },
+    vars: (c) => ({
+      company: str(c.p.company) || "your company",
+      card: cardText(c).replace(/^t/, "T"),
+      card_end: day(c.p.cardEnd),
+      due_on: day(c.p.dueOn),
+    }),
+    link: payLink,
+    why: "You're getting this because you own this company's subscription and auto-renew is on.",
   },
   trial_ending: {
     text: {

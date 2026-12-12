@@ -639,6 +639,25 @@ Company details, branches (their place and name), the logo, and the company's ta
 ### 9.5 Settings
 
 <!-- fig -->
+**Your plan and its renewal** (`PlanUsageCard.tsx`, `SubscriptionSection.tsx`; migration `20261231037`,
+not yet released). The company owner sees, on the plan card:
+
+- **The next bill**: the date and the total for the plan and its add-ons, with the card fee included.
+- **Renew automatically**: on, the saved card is charged on the paid-up date, after an email 7 and 1
+  days before (yearly) or 3 and 1 days before (monthly). To save a card, pay once by card and leave
+  **Renew automatically with this card** ticked. Some cards can't be saved; the card then says so.
+  If the charge fails, it is tried again 1, 3 and 5 days after the date (4 tries in all), and each
+  failure is emailed with **Pay now**.
+- **Remove card** turns auto-renew off. **Pay now** pays by M-Pesa or card at any time; time paid
+  by hand or in advance is added after the current paid-up date, and the card is not charged for
+  that period.
+- **A smaller plan or fewer add-ons** chosen in **Change plan** is booked for the paid-up date
+  (nothing to pay, nothing refunded) and shows with **Undo**. It is refused while the company has
+  more branches or team members than the smaller plan allows. A bigger plan or a new add-on is paid
+  now and switches on at once.
+- **Cancel subscription**: nothing more is charged or refunded. The company works as now until the
+  paid-up date, then follows the usual grace and read-only days. Turning auto-renew back on undoes it.
+
 ![Settings](../images/screens/settings.jpg)
 
 *Figure 33: Settings (demo shop).*

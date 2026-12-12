@@ -10,7 +10,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { BodyTooLarge, ipAllowed, MAX_CALLBACK_BYTES, readText, securityEvent, tooLarge } from "../shared/guard.ts";
 import { fromSubunits, keyEnvironment, paystack, signatureMatches, transactionOutcome } from "../card-payments/paystack.ts";
-import { paystackReason } from "../platform-pay/settle.ts";
+import { paystackReason, saveCardIfAsked } from "../platform-pay/settle.ts";
 import { paystackKeyAllowed } from "../shared/system.ts";
 
 const OK_STATUS = 200;
@@ -92,6 +92,7 @@ Deno.serve(async (req) => {
       p_paystack_id: String(verify.data.id ?? ""),
     });
     if (error) throw error;
+    await saveCardIfAsked(admin, reference, verify.data);
     return ok();
   } catch (err) {
     // A 500 makes Paystack try again later, so a passing outage doesn't lose the payment.

@@ -16,8 +16,14 @@
 // An M-Pesa prompt can take Paystack a while (it waits on Safaricom): that call gets 60 s, and a
 // call that times out leaves the payment waiting instead of failing it, because the prompt may
 // still reach the phone.
-// The customer pays Paystack's fee on top: see fn_platform_fee. Sign-up and upgrade charges are
-// switched on when settled (20261231013); renewals and maintenance wait for a platform admin.
+//   renew   {charge_id}   service key only (the daily job run_subscription_renewals): charges
+//           the saved card for one renewal charge (renew.ts).
+//   remove_card {tenantId} the owner removes the saved card; it is also deactivated at Paystack.
+// start takes saveCard: true for a card payment the owner wants to renew automatically with; the
+// card is kept after settling only when Paystack says it can be reused (saveCardIfAsked).
+// The customer pays Paystack's fee on top: see fn_platform_fee. Sign-up, upgrade and subscription
+// charges are switched on when settled (20261231013, 20261231037); add-ons and maintenance wait
+// for a platform admin.
 // Secret: PLATFORM_PAYSTACK_SECRET_KEY (sk_test_ or sk_live_).
 
 // deno-lint-ignore-file no-explicit-any
@@ -26,6 +32,8 @@ import { enforceRateLimit, errorResponse, handleCors, jsonResponse } from "../sh
 import { normalizeKenyanPhone, promptRefusal, providerByPrefix } from "../shared/kenyaPhone.ts";
 import { keyEnvironment, newReference, paystack, toSubunits } from "../card-payments/paystack.ts";
 import { settlePlatformReference } from "./settle.ts";
+import { renewCharge } from "./renew.ts";
+import { safeEqual } from "../shared/guard.ts";
 import { paystackKeyAllowed } from "../shared/system.ts";
 
 const BAD_REQUEST = 400;
@@ -88,6 +96,26 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const admin = adminClient();
     const token = (req.headers.get("Authorization") || "").replace(BEARER, "");
+
+    // The daily renewal job, with the service key; never an owner's sign-in.
+    if (body.action === "renew") {
+      if (!safeEqual(token, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"))) {
+        return errorResponse("Not allowed.", UNAUTHORIZED, "AUTH_REQUIRED");
+      }
+      if (typeof body.charge_id !== "string" || !UUID.test(body.charge_id)) return errorResponse("Unknown charge.", BAD_REQUEST);
+      const result = await renewCharge({
+        rpc: async (name, args) => {
+          const { data, error } = await admin.rpc(name, args);
+          return { data, error: error ? { message: error.message } : null };
+        },
+        paystack: (method, path, payload) => paystack(secret, method, path, payload),
+        settle: (reference) => settlePlatformReference(admin, secret, reference),
+        newReference,
+      }, body.charge_id);
+      console.log("[platform-pay] renew", body.charge_id, result.status, result.reason ?? "");
+      return jsonResponse({ success: true, ...result });
+    }
+
     const { data: { user } } = await admin.auth.getUser(token);
     if (!user) return errorResponse("Please sign in again.", UNAUTHORIZED, "AUTH_REQUIRED");
 
@@ -127,6 +155,7 @@ Deno.serve(async (req) => {
       const reference = newReference();
       const { data: attempt, error } = await admin.rpc("platform_start_attempt", {
         p_charge_id: charge.id, p_channel: channel, p_phone: phone, p_reference: reference, p_user: user.id,
+        p_auto: false, p_save_card: channel === "card" && body.saveCard === true,
       });
       if (error) return errorResponse(error.message, CONFLICT);
 
@@ -199,6 +228,23 @@ Deno.serve(async (req) => {
         return jsonResponse({ success: true, status: "failed", reason: "Cancelled by you" });
       }
       return jsonResponse({ success: true, status, reason });
+    }
+
+    if (body.action === "remove_card") {
+      if (typeof body.tenantId !== "string" || !UUID.test(body.tenantId)) return errorResponse("Unknown company.", BAD_REQUEST);
+      // As the owner (their own sign-in): the database checks they own the company.
+      const asOwner = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+        auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${token}` } },
+      });
+      const { data: code, error } = await asOwner.rpc("owner_remove_card", { p_tenant_id: body.tenantId });
+      if (error) return errorResponse(error.message, CONFLICT);
+      if (typeof code === "string" && code) {
+        // Our side is already removed; a Paystack hiccup here only leaves an unused authorization.
+        const res = await paystack(secret, "POST", "/customer/deactivate_authorization", { authorization_code: code })
+          .catch((err) => ({ ok: false, message: (err as Error).message }));
+        if (!res.ok) console.error("[platform-pay] deactivate_authorization:", res.message);
+      }
+      return jsonResponse({ success: true });
     }
 
     return errorResponse("Unknown action.", BAD_REQUEST);

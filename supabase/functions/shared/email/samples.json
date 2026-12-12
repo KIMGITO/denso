@@ -1572,5 +1572,58 @@
    "lastGoodAt": "2026-12-14T07:07:00Z",
    "runUrl": "https://github.com/example/denso-backup-runner/actions/runs/1"
   }
+ },
+ "auto_renew_upcoming": {
+  "toName": "Mary Wanjiru",
+  "payload": {
+   "company": "Mama Mboga Ltd",
+   "plan_name": "Business",
+   "due_on": "2026-12-31",
+   "total": 6092,
+   "price": 6000,
+   "card_fee": 92,
+   "cardLast4": "4081",
+   "cardBrand": "visa",
+   "daysLeft": 3
+  }
+ },
+ "renewal_failed": {
+  "toName": "Mary Wanjiru",
+  "payload": {
+   "company": "Mama Mboga Ltd",
+   "try": 1,
+   "of": 4,
+   "amount": 6092,
+   "reason": "Insufficient funds",
+   "paid_up_to": "2026-12-31",
+   "pay_path": "/?pay=renewal"
+  }
+ },
+ "subscription_cancelled": {
+  "toName": "Mary Wanjiru",
+  "payload": {
+   "company": "Mama Mboga Ltd",
+   "paid_up_to": "2026-12-31"
+  }
+ },
+ "plan_change_scheduled": {
+  "toName": "Mary Wanjiru",
+  "payload": {
+   "company": "Mama Mboga Ltd",
+   "plan": "Starter",
+   "cycle": "monthly",
+   "addons": [],
+   "from": "2026-12-31",
+   "total": 3046
+  }
+ },
+ "card_expiring": {
+  "toName": "Mary Wanjiru",
+  "payload": {
+   "company": "Mama Mboga Ltd",
+   "cardLast4": "4081",
+   "cardEnd": "2026-12-31",
+   "dueOn": "2027-01-05"
+  }
  }
 }

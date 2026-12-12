@@ -22,6 +22,30 @@ export function paystackReason(data: any): string | null {
   return text ? text.slice(0, 200) : null;
 }
 
+/** The one database call saveCardIfAsked needs (a SupabaseClient has it). */
+export interface RpcClient {
+  rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }>;
+}
+
+/**
+ * After a paid checkout that asked "Renew automatically with this card": keeps the card when
+ * Paystack says its authorization can be reused (20261231037, platform_save_card decides and
+ * tells the owner when it can't). M-Pesa and wallet payments carry no reusable card.
+ */
+export async function saveCardIfAsked(admin: RpcClient, reference: string, verifyData: unknown): Promise<string> {
+  const data = verifyData as { authorization?: unknown; customer?: { email?: unknown } } | null;
+  if (!data?.authorization || typeof data.authorization !== "object") return "not_asked";
+  const { data: result, error } = await admin.rpc("platform_save_card", {
+    p_reference: reference, p_authorization: data.authorization,
+    p_email: typeof data.customer?.email === "string" ? data.customer.email : "",
+  });
+  if (error) {
+    console.error("[platform-pay] saving the card failed:", error);
+    return "error";
+  }
+  return String(result ?? "not_asked");
+}
+
 /** Records the money when Paystack says it is paid, closes the attempt when Paystack says it failed. */
 export async function settlePlatformReference(admin: SupabaseClient, secret: string, reference: string): Promise<SettleResult> {
   const { data: row } = await admin.from("platform_checkouts").select("status, channel, failure_reason").eq("reference", reference).maybeSingle();
@@ -45,6 +69,7 @@ export async function settlePlatformReference(admin: SupabaseClient, secret: str
     p_paystack_id: String(res.data.id ?? ""),
   });
   if (error) throw error;
+  await saveCardIfAsked(admin, reference, res.data);
   return { status: "paid", reason: null };
 }
 

@@ -12,6 +12,8 @@ import { planNotice } from "../PlanBanner";
 import { FormSheet } from "../shared/FormSheet";
 import PlanChooser from "./PlanChooser";
 import PayPlatformSheet from "./PayPlatformSheet";
+import SubscriptionSection from "./SubscriptionSection";
+import { consumePayLink } from "../../utils/payLink";
 
 interface PlanRequest {
   id: string;
@@ -64,6 +66,7 @@ export default function PlanUsageCard() {
   const [paying, setPaying] = useState(false);
   const [request, setRequest] = useState<PlanRequest | null>(null);
   const [requestError, setRequestError] = useState("");
+  const [subKey, setSubKey] = useState(0);
 
   const loadRequest = useCallback(() => {
     if (!businessId) return;
@@ -78,6 +81,8 @@ export default function PlanUsageCard() {
   useEffect(() => {
     usePlanStore.getState().loadPlan(undefined, true).catch(() => {});
     if (!modules.length || !catalogue.length) usePlanStore.getState().loadCatalogue().catch(() => {});
+    // A renewal email's Pay now link opens the Pay sheet (owner only; checked again below).
+    if (consumePayLink()) setPaying(true);
     // Opened from the plan banner's "See plan".
     try {
       if (sessionStorage.getItem("kkm_business_section") === "plan") {
@@ -289,7 +294,11 @@ export default function PlanUsageCard() {
         </p>
       )}
 
-      {plan.is_company_owner && plan.kind !== 'trial' ? (
+      {plan.is_company_owner && (plan.billing_cycle === 'monthly' || plan.billing_cycle === 'annual') ? (
+        <SubscriptionSection tenantId={plan.tenant_id} onPay={() => setPaying(true)} reloadKey={subKey} />
+      ) : null}
+
+      {plan.is_company_owner && plan.kind !== 'trial' && plan.billing_cycle !== 'monthly' && plan.billing_cycle !== 'annual' ? (
         <button
           type="button"
           onClick={() => setPaying(true)}
@@ -317,8 +326,15 @@ export default function PlanUsageCard() {
         were when the module is added again.
       </p>
 
-      {paying && (
-        <PayPlatformSheet tenantId={plan.tenant_id} cycle={plan.billing_cycle} onClose={() => setPaying(false)} />
+      {paying && plan.is_company_owner && (
+        <PayPlatformSheet
+          tenantId={plan.tenant_id}
+          cycle={plan.billing_cycle}
+          onClose={() => {
+            setPaying(false);
+            setSubKey((k) => k + 1);
+          }}
+        />
       )}
 
       {choosing && businessId && (
@@ -329,12 +345,14 @@ export default function PlanUsageCard() {
             tenantId={plan.tenant_id}
             onPaid={() => {
               setChoosing(false);
+              setSubKey((k) => k + 1);
               usePlanStore.getState().loadPlan(businessId, true).catch(() => {});
             }}
             currentPlanCode={plan.kind === 'trial' ? undefined : plan.plan}
             currentAddons={plan.addons}
             onSent={() => {
               setChoosing(false);
+              setSubKey((k) => k + 1);
               loadRequest();
             }}
           />

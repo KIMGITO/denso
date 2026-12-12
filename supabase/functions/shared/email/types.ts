@@ -62,6 +62,23 @@ export interface Payload {
   shop?: Shop;
   platform?: Platform;
   doc?: Doc;
+  /** Subscription renewals (20261231037): the next bill (fn_next_bill keys), the saved card, tries. */
+  plan_name?: string;
+  due_on?: string;
+  price?: Amount;
+  card_fee?: Amount;
+  cardLast4?: string;
+  cardBrand?: string;
+  cardEnd?: string;
+  dueOn?: string;
+  try?: Amount;
+  of?: Amount;
+  paid_up_to?: string;
+  pay_path?: string;
+  plan?: string;
+  cycle?: string;
+  billing_cycle?: string;
+  from?: string;
   /** Platform payment emails (20261231012): who paid, for what, and what an admin should do. */
   company?: string;
   what?: string;

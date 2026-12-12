@@ -215,10 +215,11 @@ export function usePlatformCheckout(onPaid: () => void) {
     watch(pending.reference, expiresAt, pending.channel);
   }, [watch]);
 
-  const start = useCallback(async (chargeId: string, choice: PayChoice, phone: string) => {
+  /** saveCard: keep the card to renew automatically (card only; kept only if Paystack allows). */
+  const start = useCallback(async (chargeId: string, choice: PayChoice, phone: string, saveCard = false) => {
     setRun({ ...IDLE, phase: 'starting', choice });
     const { data, error } = await getSupabase().functions.invoke('platform-pay', {
-      body: { action: 'start', chargeId, channel: choice, phone, returnUrl: window.location.href },
+      body: { action: 'start', chargeId, channel: choice, phone, returnUrl: window.location.href, saveCard: choice === 'card' && saveCard },
     });
     if (!live.current) return;
     if (error) {

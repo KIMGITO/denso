@@ -6,6 +6,18 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Subscription renewals: saved card, auto-renew, cancel, booked smaller plans (2026-12-12)
+
+Built on branch `subscription-renewals`, not committed, not on test or live. Migration `20261231037_subscription_renewals.sql`, edge functions `platform-pay` (new `renew.ts`), `platform-webhook`, `payment-sweep` (shares `settle.ts`), email templates. Spec `docs/superpowers/specs/2026-12-12-subscription-renewals-design.md`.
+
+1. Commit (owner's say-so), then ship to test: `npm run ship`. CI pushes the migration and functions; then `bash scripts/check-live-grants.sh` for test. It should report no missing grants.
+2. Check the job is scheduled on test: `select jobname, schedule from cron.job where jobname = 'subscription-renewals';` in the SQL editor. One row, `0 5 * * *`.
+3. **You:** on Denso Test, as a company owner on a monthly plan, Plan > Pay now > card, leave **Renew automatically with this card** ticked, pay with Paystack's test card 4084 0840 8408 4081. The plan card should then show "Visa ending 4081" and **Renew automatically** on.
+4. In the test SQL editor: `update tenant_subscriptions set current_period_end = now() where tenant_id = '<that company>'; select public.run_subscription_renewals();`. Within a minute the paid-up date should move one month, and a "Paid online" email reach the platform admins.
+5. **You:** repeat step 3 with Paystack's failing test card (see Paystack test cards, "declined"), then step 4. A "We couldn't charge your card (1 of 4)" email with **Pay now** should arrive, and the console Companies filter **Card failed** should list the company.
+6. **You:** on the plan card, Change plan > remove an add-on > **Book the change**. The card should show the booked plan with **Undo** and a lower next bill; then **Cancel subscription** shows "Cancelled: you can use it until ...".
+7. Promote to live after the test passes (`npm run promote`), then `bash scripts/check-live-grants.sh` for live.
+
 ## Admin console: pages with tabs, search all, one reload (2026-12-12)
 
 Built, on test, not live. App code only, no migration or function. Checked in a headless browser with fake server data, not on a real phone.

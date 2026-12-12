@@ -3,7 +3,8 @@
 // The amount is fixed by the server: the owner picks how many months or years, then pays in the
 // shared checkout (components/checkout: M-Pesa prompt, card, or Google Pay / Apple Pay through
 // Paystack's page). The customer pays Paystack's processing fee on top, shown before they pay.
-// Renewals and maintenance wait for our approval; plan changes (upgrade charges) switch on when paid.
+// Plan time and plan changes switch on when paid (20261231037); add-ons and maintenance wait for
+// our approval. Paying the plan by card can save the card to renew automatically.
 
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Clock } from 'lucide-react';
@@ -57,8 +58,9 @@ function ChargeCard({ charge, onChanged }: { charge: ChargeView; onChanged: () =
       <CheckoutPanel
         charge={charge}
         onPaid={onChanged}
-        paidText={charge.kind === 'upgrade'
-          ? 'Your plan and add-ons are switched on. A receipt is on its way to your email.'
+        offerSaveCard={charge.kind === 'subscription' || charge.kind === 'upgrade'}
+        paidText={charge.kind === 'upgrade' || charge.kind === 'subscription'
+          ? 'Paid and switched on. A receipt is on its way to your email.'
           : 'We check it and email you a receipt once it is approved.'}
       />
     </div>
@@ -106,7 +108,7 @@ export default function PayPlatformSheet({ tenantId, cycle, onClose }: {
     <FormSheet title="Pay us" subtitle="Plan, add-ons and maintenance" onClose={onClose}>
       <div className="space-y-4 text-sm">
         <p className="text-xs text-app-text-muted">
-          Pay by M-Pesa, card, Google Pay or Apple Pay. The amount is set by us, and Paystack's processing fee is shown before you pay. Renewals are checked by us; you get a receipt by email.
+          Pay by M-Pesa, card, Google Pay or Apple Pay. The amount is set by us, and Paystack's processing fee is shown before you pay. Plan time switches on as soon as it is paid, and you get a receipt by email. Pay by card and tick "Renew automatically" to have the next bill charged for you.
         </p>
         {charges === null ? <Loader /> : null}
         {charges?.map((c) => <ChargeCard key={c.id} charge={c} onChanged={load} />)}

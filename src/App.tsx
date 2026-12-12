@@ -8,6 +8,7 @@ import PlatformConsoleView from './features/PlatformConsoleView';
 import ClaimPlatformAdminPrompt from './components/ClaimPlatformAdminPrompt';
 import PlatformAdminInvitePrompt from './components/PlatformAdminInvitePrompt';
 import { consoleActions, setConsoleOpen, useConsoleOpen, usePlatformAdmin } from './utils/platformConsole';
+import { payLinkWaiting } from './utils/payLink';
 import { useNotificationStore } from './stores/notificationStore';
 import { NotificationRepository } from './services/notifications/notificationRepository';
 import { hasRolePermission } from './utils/permissions';
@@ -171,6 +172,11 @@ export default function App() {
       unsubscribe();
     };
   }, []);
+
+  // A renewal email's Pay now link: once a business is open, go to the plan card (it opens Pay).
+  useEffect(() => {
+    if (activeBusinessId && payLinkWaiting()) setActiveTab('business-management' as any);
+  }, [activeBusinessId, setActiveTab]);
 
   // Push registration and the phone's alarms start in authStore after sign-in.
 

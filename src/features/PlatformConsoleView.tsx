@@ -215,12 +215,49 @@ interface TenantRow {
   archive_reason: string | null;
 }
 
+/** One company's renewal state (20261231037 platform_renewals_overview). */
+interface RenewalRow {
+  tenant_id: string;
+  auto_renew: boolean;
+  next_charge_on: string | null;
+  renewal_failures: number;
+  cancelled_at: string | null;
+  card_last4: string | null;
+  scheduled_plan: string | null;
+  due_today: boolean;
+}
+type RenewalFilter = 'all' | 'auto' | 'due' | 'failed' | 'cancelled';
+const RENEWAL_FILTERS: Array<{ id: RenewalFilter; label: string }> = [
+  { id: 'all', label: 'All' }, { id: 'auto', label: 'Auto-renew' }, { id: 'due', label: 'Due today' },
+  { id: 'failed', label: 'Card failed' }, { id: 'cancelled', label: 'Cancelled' },
+];
+const RENEWAL_TEST: Record<RenewalFilter, (r: RenewalRow | undefined) => boolean> = {
+  all: () => true,
+  auto: (r) => !!r?.auto_renew,
+  due: (r) => !!r?.due_today,
+  failed: (r) => (r?.renewal_failures ?? 0) > 0,
+  cancelled: (r) => !!r?.cancelled_at,
+};
+/** "auto-renew, next charge 12 Jan 2027" / "card failed 2 of 4" / "cancelled". */
+function renewalText(r: RenewalRow | undefined): string {
+  if (!r) return '';
+  if (r.cancelled_at) return `   cancelled ${day(r.cancelled_at)}`;
+  if (r.renewal_failures > 0) return `   card failed ${r.renewal_failures} of 4`;
+  if (r.auto_renew) return `   auto-renew${r.next_charge_on ? `, next charge ${day(r.next_charge_on)}` : ''}`;
+  return r.scheduled_plan ? `   moving to ${r.scheduled_plan}` : '';
+}
+
 function CompaniesSection({ plans, modules, openId, onOpened }: { plans: PlanRow[]; modules: PlanModule[]; openId?: string | null; onOpened?: () => void }) {
   const { call } = useCall();
   const [rows, setRows] = useState<TenantRow[] | null>(null);
+  const [renewals, setRenewals] = useState<Map<string, RenewalRow>>(new Map());
+  const [filter, setFilter] = useState<RenewalFilter>('all');
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<TenantRow | null>(null);
-  const load = useCallback(() => call<TenantRow[]>('platform_tenants').then((d) => setRows(d ?? [])), [call]);
+  const load = useCallback(() => {
+    void call<RenewalRow[]>('platform_renewals_overview').then((d) => setRenewals(new Map((d ?? []).map((r) => [r.tenant_id, r]))));
+    return call<TenantRow[]>('platform_tenants').then((d) => setRows(d ?? []));
+  }, [call]);
   useEffect(() => {
     load();
   }, [load]);
@@ -232,8 +269,9 @@ function CompaniesSection({ plans, modules, openId, onOpened }: { plans: PlanRow
   }, [openId, rows, onOpened]);
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return (rows ?? []).filter((r) => !t || `${r.name} ${r.owner_name ?? ''} ${r.owner_email ?? ''} ${r.plan_name}`.toLowerCase().includes(t));
-  }, [rows, q]);
+    return (rows ?? []).filter((r) => (!t || `${r.name} ${r.owner_name ?? ''} ${r.owner_email ?? ''} ${r.plan_name}`.toLowerCase().includes(t))
+      && RENEWAL_TEST[filter](renewals.get(r.tenant_id)));
+  }, [rows, q, filter, renewals]);
 
   if (open) {
     // The sheet follows the list, so an archive or restore shows at once.
@@ -243,6 +281,7 @@ function CompaniesSection({ plans, modules, openId, onOpened }: { plans: PlanRow
   return (
     <div className="space-y-3">
       <SearchInput value={q} onChange={setQ} placeholder="Search companies, owners, plans" />
+      <Segmented size="sm" value={filter} onChange={(v) => setFilter(v as RenewalFilter)} options={RENEWAL_FILTERS} />
       {rows === null && <Loader />}
       {rows && shown.length === 0 && <p className="text-sm text-app-text-muted">No companies.</p>}
       <div className="space-y-2">
@@ -265,6 +304,7 @@ function CompaniesSection({ plans, modules, openId, onOpened }: { plans: PlanRow
               {r.owner_name ?? 'No owner'}{r.owner_email ? `   ${r.owner_email}` : ''}   {r.branches}/{r.max_branches} branches   {r.staff}/{r.max_staff} staff
               {r.status === 'trial' && r.trial_ends_at ? `   trial ends ${day(r.trial_ends_at)}` : ''}
               {r.period_end ? `   paid to ${day(r.period_end)}` : ''}
+              {renewalText(renewals.get(r.tenant_id))}
               {`   last sale ${r.last_sale_at ? day(r.last_sale_at) : 'never'}`}
             </p>
           </button>

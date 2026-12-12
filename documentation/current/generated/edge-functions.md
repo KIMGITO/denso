@@ -74,6 +74,7 @@ gateways, the scheduler) or by signed-out shoppers. Each of those checks its own
 | `referral-and-promotion-jobs` | `*/10 * * * *` |
 | `ring-regular-orders` | `*/10 * * * *` |
 | `run-due-backups` | `5 * * * *` |
+| `subscription-renewals` | `0 5 * * *` |
 | `support-cleanup` | `*/10 * * * *` |
 | `unpaid-company-cleanup` | `50 2 * * *` |
 | `unverified-signup-cleanup` | `40 2 * * *` |

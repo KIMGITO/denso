@@ -10,6 +10,7 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { CheckCircle2, Clock, ExternalLink, Info, Lock, Smartphone, X, XCircle } from 'lucide-react';
 import { Field, TextInput } from '../shared/Input';
+import { Checkbox } from '../shared/Checkbox';
 import { Loader } from '../shared/Loader';
 import { formatMoney } from '../../utils/money';
 import { useAuthStore } from '../../stores/authStore';
@@ -102,13 +103,16 @@ export interface CheckoutPanelProps {
   onWaitingChange?: (waiting: boolean) => void;
   /** Text under "Payment received". */
   paidText?: string;
+  /** Plan payments: offer "Renew automatically with this card" (ticked by default) when paying by card. */
+  offerSaveCard?: boolean;
 }
 
-export default function CheckoutPanel({ charge, pricing = false, pricingError, onPaid, onWaitingChange, paidText }: CheckoutPanelProps) {
+export default function CheckoutPanel({ charge, pricing = false, pricingError, onPaid, onWaitingChange, paidText, offerSaveCard = false }: CheckoutPanelProps) {
   const accountPhone = useAuthStore((s) => s.currentUser?.phone ?? '');
   const [choice, setChoice] = useState<PayChoice>('mpesa');
   const [phone, setPhone] = useState(accountPhone);
   const [problemOpen, setProblemOpen] = useState(false);
+  const [saveCard, setSaveCard] = useState(true);
   const { run, start, resume, cancel, checkNow } = usePlatformCheckout(onPaid);
   const waiting = run.phase === 'starting' || run.phase === 'waiting' || run.phase === 'overdue';
 
@@ -127,7 +131,7 @@ export default function CheckoutPanel({ charge, pricing = false, pricingError, o
   const canPay = !!charge && !!quote && !pricing && !pricingError && phoneOk && !waiting;
 
   const pay = () => {
-    if (charge && canPay) void start(charge.id, choice, phone.trim());
+    if (charge && canPay) void start(charge.id, choice, phone.trim(), offerSaveCard && saveCard);
   };
   const [cancelling, setCancelling] = useState(false);
   /** Cancel: ask Paystack first (money that arrived still counts), then back to the ways to pay. */
@@ -208,6 +212,15 @@ export default function CheckoutPanel({ charge, pricing = false, pricingError, o
             <Field label="M-Pesa number" error={phone && !phoneOk ? 'Enter a Safaricom number like 0712 345 678.' : undefined}>
               <TextInput value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0712 345 678" inputMode="tel" autoComplete="tel" />
             </Field>
+          ) : null}
+
+          {offerSaveCard && choice === 'card' ? (
+            <Checkbox
+              checked={saveCard}
+              onChange={setSaveCard}
+              label="Renew automatically with this card"
+              description="We charge this card for the next period on your paid-up date, after an email reminder. Turn it off any time on Plan."
+            />
           ) : null}
 
           {run.phase === 'idle' && run.message ? (

@@ -49,29 +49,26 @@ R=$(sql "select platform_settle_paystack('NOSUCH1', 500, 7.5, 'card', 'KES')")
 has "an unknown reference is kept as unlinked" "$R" '"unlinked"'
 sql "update platform_payments set voided_at = now(), void_reason='test cleanup' where provider='paystack' and tenant_id is null" >/dev/null
 sql "select platform_start_attempt('$CH','mpesa','0712345678','REFA3',null)" >/dev/null
+BEFORE=$(paidup)
 R=$(sql "select platform_settle_paystack('REFA3', 6092, 91.37, 'mpesa', 'KES', '777')")
 has "the right payment is recorded" "$R" '"recorded"'
 has "and covers the charge" "$R" '"covered": true'
 eq "the replay is ignored" "$(sql "select platform_settle_paystack('REFA3', 6092, 91.37, 'mpesa', 'KES')::jsonb->>'result'")" "duplicate"
 P=$(sql "select id from platform_payments where reference='REFA3'")
 eq "one payment row, the price" "$(sql "select count(*)||':'||max(amount)||':'||max(fee_charged) from platform_payments where reference='REFA3'")" "1:6000.00:92.00"
-eq "waiting for approval" "$(sql "select approved_at is null from platform_payments where id='$P'")" "t"
-eq "the charge is paid, not approved" "$(sql "select status from platform_charges where id='$CH'")" "paid"
-BEFORE=$(paidup)
-eq "the paid-up date has not moved" "$(paidup)" "$BEFORE"
+# Plan time paid through Paystack switches on at once (20261231037); admins can still void it.
+eq "approved on arrival" "$(sql "select approved_at is not null from platform_payments where id='$P'")" "t"
+eq "the charge is approved" "$(sql "select status from platform_charges where id='$CH'")" "approved"
+AFTER=$(paidup)
+eq "the paid-up date moved" "$(sql "select '$AFTER'::date > '$BEFORE'::date")" "t"
 eq "ledger balances" "$(balanced)" "t"
 eq "Paystack balance = charged minus Paystack's fee" "$(sql "select (sum(debit-credit))::numeric(14,2) from platform_journal_lines where account='paystack' and journal_id in (select id from platform_journal where payment_id='$P')")" "6000.63"
 eq "income is the price" "$(sql "select (sum(credit))::numeric(14,2) from platform_journal_lines where account='inc_subscription' and journal_id in (select id from platform_journal where payment_id='$P')")" "6000.00"
 eq "the fee the customer paid is its own line" "$(sql "select (sum(credit))::numeric(14,2) from platform_journal_lines where account='fees_recovered' and journal_id in (select id from platform_journal where payment_id='$P')")" "92.00"
 
-echo "--- admin approval is the only thing that activates"
+echo "--- nothing left to approve for plan time"
 has "the owner can't approve" "$(as owner "select platform_approve_payment('$P')")" "Only the platform admin"
-has "the waiting list shows it" "$(as admin "select platform_waiting()")" "$P"
-ok "the admin approves" "$(as admin "select platform_approve_payment('$P')")"
-AFTER=$(paidup)
-eq "the paid-up date moved" "$(sql "select '$AFTER'::date > '$BEFORE'::date")" "t"
-eq "the charge is approved" "$(sql "select status from platform_charges where id='$CH'")" "approved"
-has "it can't be approved twice" "$(as admin "select platform_approve_payment('$P')")" "not waiting"
+has "it is not waiting for approval" "$(as admin "select platform_approve_payment('$P')")" "not waiting"
 has "the waiting list is empty of it" "$(as admin "select platform_waiting()")" "[]"
 
 echo "--- payments must add up to the charge before approval"

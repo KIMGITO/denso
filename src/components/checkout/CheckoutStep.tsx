@@ -144,7 +144,7 @@ export default function CheckoutStep({
         <section className="rounded-2xl ring-1 ring-app-border bg-app-card p-4 flex flex-col gap-2 text-xs">
           <p className="font-semibold text-sm">Nothing to pay now</p>
           <p className="text-app-text-muted">
-            This costs less than what you pay now, so there is nothing to pay today. Send it to us and it starts from your next renewal.
+            This costs less than what you pay now, so there is nothing to pay today. It starts on your paid-up date, and the next bill is the new price. Nothing is refunded for time already paid; you can undo it on Plan until then.
           </p>
           {sendError ? <p className="font-semibold text-red-600">{sendError}</p> : null}
           <button
@@ -153,7 +153,7 @@ export default function CheckoutStep({
             onClick={onSendChange}
             className="w-full h-11 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-slate-950 text-sm font-semibold cursor-pointer"
           >
-            {sending ? 'Sending...' : 'Send the change'}
+            {sending ? 'Booking...' : 'Book the change'}
           </button>
         </section>
       ) : (

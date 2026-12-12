@@ -354,6 +354,24 @@ function PlanSummary({
   );
   const othersTotal = roundMoney(others.reduce((t, c) => t + c.monthly, 0));
 
+  // A smaller plan or fewer add-ons is booked for the paid-up date (20261231037); nothing is
+  // refunded. A price agreed with us still goes to us as a request.
+  const askUs = () => getSupabase().rpc('request_plan_change', {
+    p_business_id: businessId,
+    p_plan_code: plan.code,
+    p_billing_cycle: billing,
+    p_addons: addons,
+    p_payment_reference: null,
+    p_message: message.trim() || null,
+  });
+  const changePlan = async () => {
+    if (!tenantId) return askUs();
+    const booked = await getSupabase().rpc('owner_schedule_change', {
+      p_tenant_id: tenantId, p_plan_code: plan.code, p_billing_cycle: billing, p_addons: addons,
+    });
+    return booked.error && /agreed/i.test(booked.error.message) ? askUs() : booked;
+  };
+
   const send = async () => {
     setError('');
     if (mode === 'new' && !name.trim()) {
@@ -377,14 +395,7 @@ function PlanSummary({
             p_addons: addons,
             p_payment_reference: null,
           })
-        : await supabase.rpc('request_plan_change', {
-            p_business_id: businessId,
-            p_plan_code: plan.code,
-            p_billing_cycle: billing,
-            p_addons: addons,
-            p_payment_reference: null,
-            p_message: message.trim() || null,
-          });
+        : await changePlan();
     setBusy(false);
     if (res.error) {
       setError(toUserMessage(res.error, 'Could not send the request. Check your connection and try again.'));

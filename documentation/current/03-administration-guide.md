@@ -153,6 +153,21 @@ A locked module's screens are hidden and its actions are refused by the database
   company kept working (`grace_days`, 7) come out of the new period; days it was locked after the
   grace are not charged. Example: due 1 March, paid 4 March, the new month starts 1 March; paid
   11 March, it starts 4 March. Migration `20261231016`, released in v1.19.0.
+- Renewals (migration `20261231037`, not yet released). Plan time paid through Paystack (M-Pesa,
+  card, Google Pay / Apple Pay) switches on at once, like sign-ups and upgrades; add-on and
+  maintenance payments still wait in **Payments to approve**. Admins get the "Paid online" email and
+  can still void a payment, which puts the paid-up date back. An owner who ticks **Renew
+  automatically with this card** has the card saved (`platform_saved_cards`, readable only by the
+  server) when Paystack says it can be reused. The daily job `run_subscription_renewals` (05:00 UTC,
+  08:00 Nairobi) charges saved cards on the paid-up date and 1, 3 and 5 days after it, at most once a
+  day and 4 times a period, through `platform-pay` (action `renew`). It also starts any smaller plan
+  the owner booked (`owner_schedule_change`) once the paid-up date is reached. An agreed price can't
+  be booked by the owner; it still comes to Approvals as a plan-change request. **Companies** has a
+  filter (All, Auto-renew, Due today, Card failed, Cancelled) and shows each company's next charge
+  or failed tries (`platform_renewals_overview`).
+- The renewal reminder and "plan ended" emails now count from the paid-up date payments move
+  (`current_period_end`); before `20261231037` they read a date frozen at the first payment, so
+  companies that paid in the app never got them.
 - Plan payments are in whole shillings, because an M-Pesa prompt can only ask for whole shillings
   (migration `20261231022`, released in v1.24.0). Plan and add-on prices, set-up fees, VAT, the days-left
   price of an upgrade and maintenance amounts are rounded to the nearest shilling, and the payment fee
