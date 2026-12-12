@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { openSettings } from './settings/openSettings';
 import { useOverlay } from '../hooks/useOverlay';
 import {
   AlertTriangle,
@@ -30,7 +31,8 @@ import { NumberInput } from '../components/shared/Input';
 import { formatCurrency } from '../utils/helpers';
 import { Loader } from '@/src/components/shared/Loader';
 
-type TabId = 'orders' | 'messages' | 'feedback' | 'reviews' | 'ideas' | 'settings';
+// "Selling online" moved to Settings → Selling online (2026-12-12); SettingsTab is shown there.
+type TabId = 'orders' | 'messages' | 'feedback' | 'reviews' | 'ideas';
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'orders', label: 'Orders' },
@@ -38,7 +40,6 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'feedback', label: 'Feedback' },
   { id: 'reviews', label: 'Reviews' },
   { id: 'ideas', label: 'Product ideas' },
-  { id: 'settings', label: 'Selling online' },
 ];
 
 const REFRESH_MS = 20000;
@@ -669,7 +670,7 @@ interface WebsiteProductRow {
   website_was_price?: number | null;
 }
 
-function SettingsTab({ businessId }: { businessId: string }) {
+export function SettingsTab({ businessId }: { businessId: string }) {
   const reportError = useReportError();
   const showToast = useNotificationStore((s) => s.showToast);
   const [deliveryEnabled, setDeliveryEnabled] = useState(true);
@@ -973,16 +974,21 @@ export default function OnlineStoreView() {
   const role = useAuthStore((s) => s.currentEmployee?.role);
   const canManageWebsite = role ? hasRolePermission(role, 'website.manage') : false;
   const [tab, setTab] = useState<TabId>('orders');
-  const tabs = canManageWebsite ? TABS : TABS.filter((t) => !['settings', 'reviews', 'ideas'].includes(t.id));
+  const tabs = canManageWebsite ? TABS : TABS.filter((t) => !['reviews', 'ideas'].includes(t.id));
 
   return (
     <div className="h-full overflow-y-auto p-4 sm:p-6 pb-nav">
       <header className="flex items-center gap-3">
         <Package className="text-brand-500" />
-        <div>
+        <div className="flex-1 min-w-0">
           <h1 className="font-display text-xl font-bold text-app-text">Online orders</h1>
           <p className="text-sm text-app-text-muted">Website orders, customer messages, reviews and product ideas. The website itself is built in Website.</p>
         </div>
+        {canManageWebsite && (
+          <button type="button" onClick={() => openSettings('online')} className="shrink-0 inline-flex items-center gap-1.5 text-sm font-semibold text-amber-600 hover:underline cursor-pointer">
+            <Settings size={15} /> Settings
+          </button>
+        )}
       </header>
       <div className="mt-4 overflow-x-auto">
         <Tabs<TabId> tabs={tabs} activeTab={tab} onChange={setTab} className="w-max" />
@@ -997,7 +1003,6 @@ export default function OnlineStoreView() {
             {tab === 'feedback' && <FeedbackTab businessId={businessId} />}
             {tab === 'reviews' && canManageWebsite && <ReviewsTab businessId={businessId} />}
             {tab === 'ideas' && canManageWebsite && <ProductIdeasTab businessId={businessId} />}
-            {tab === 'settings' && canManageWebsite && <SettingsTab businessId={businessId} />}
           </>
         )}
       </div>

@@ -23,6 +23,7 @@ import AirtelSetup from './settings/payments/AirtelSetup';
 import PaystackSetup from './settings/payments/PaystackSetup';
 import KraSetup from './settings/connections/KraSetup';
 import CanvaSetup from './settings/connections/CanvaSetup';
+import OnlineSellingSettings from './settings/online/OnlineSellingSettings';
 
 function ExportSection() {
   const { currentEmployee, activeBusinessId } = useAppStore();
@@ -47,6 +48,7 @@ const SECTION_COMPONENTS: Partial<Record<SettingsSectionId, React.ComponentType>
   canva: CanvaSetup,
   receipts: ReceiptSettingsPanel,
   invoices: InvoiceSettingsPanel,
+  online: OnlineSellingSettings,
   export: ExportSection,
   records: LogCleanupPanel,
 };
