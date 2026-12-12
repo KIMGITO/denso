@@ -1,6 +1,6 @@
 # Security and data integrity
 
-Release v1.15.0 (updated 2026-12-10) · A description of the design from the code. It is not an audit or a certification.
+Release v1.26.0 · Updated 2026-12-12 · A description of the design from the code. It is not an audit or a certification.
 
 ## Principles
 
@@ -15,6 +15,13 @@ Release v1.15.0 (updated 2026-12-10) · A description of the design from the cod
 ## Sign-in and sessions
 
 - Email and password through Supabase Auth. The project configuration sets a minimum password length of 8.
+- Staff can also sign in with Google (not yet in a release). The `staff-auth` function checks Google's ID
+  token itself (signature, issuer, client, expiry, a one-time value and a verified email) instead of
+  Supabase's Google provider. Google is asked for name and email only. An existing account that was never
+  verified has its password removed when its owner signs in with Google, so an account made by someone
+  else with that email can't be kept. On the desktop app the code from Google is swapped for the token
+  on the server, so no Google secret is in the app.
+- A phone number belongs to one staff account: a sign-up with a taken phone is refused and nothing is saved.
 - **Two-step sign-in (MFA) is switched off** in `supabase/config.toml` (`enroll_enabled = false`). It is not offered.
 - Verification and reset codes are produced and checked by the `auth-otp` function, not by the browser.
 - Signing out is enforced on the server: every request passes through `check_request_session`

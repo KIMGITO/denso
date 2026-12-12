@@ -1,5 +1,7 @@
 {
-  "deno.enablePaths": ["supabase/functions"],
+  "deno.enablePaths": [
+    "supabase/functions"
+  ],
   "deno.lint": true,
   "deno.unstable": [
     "bare-node-builtins",
@@ -19,5 +21,59 @@
   "[typescript]": {
     "editor.defaultFormatter": "denoland.vscode-deno"
   },
-  "postman.settings.dotenv-detection-notification-visibility": false
+  "postman.settings.dotenv-detection-notification-visibility": false,
+  "files.watcherExclude": {
+    "**/node_modules/**": true,
+    "**/dist/**": true,
+    "**/website/dist/**": true,
+    "**/release/**": true,
+    "**/release-builds/**": true,
+    "**/android/build/**": true,
+    "**/android/app/build/**": true,
+    "**/android/.gradle/**": true,
+    "**/src-tauri/target/**": true,
+    "**/src-tauri/gen/**": true,
+    "**/backup-runner/node_modules/**": true,
+    "**/workers/*/node_modules/**": true,
+    "**/.wrangler/**": true,
+    "**/.git/objects/**": true,
+    "**/.git/subtree-cache/**": true
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/website/dist": true,
+    "**/release": true,
+    "**/release-builds": true,
+    "**/android/build": true,
+    "**/android/app/build": true,
+    "**/android/.gradle": true,
+    "**/src-tauri/target": true,
+    "**/src-tauri/gen": true,
+    "**/backup-runner/node_modules": true,
+    "**/workers/*/node_modules": true,
+    "**/.wrangler": true,
+    "**/package-lock.json": true,
+    "**/deno.lock": true,
+    "**/Cargo.lock": true,
+    "**/*.pdf": true
+  },
+  "files.exclude": {
+    "**/.wrangler": true
+  },
+  "typescript.tsserver.maxTsServerMemory": 2048,
+  "typescript.disableAutomaticTypeAcquisition": true,
+  "typescript.tsserver.watchOptions": {
+    "watchFile": "useFsEvents",
+    "watchDirectory": "useFsEvents",
+    "fallbackPolling": "dynamicPriority"
+  },
+  "git.autorefresh": false,
+  "git.autofetch": false,
+  "extensions.autoUpdate": false,
+  "telemetry.telemetryLevel": "off",
+  "editor.minimap.enabled": false,
+  "workbench.editor.limit.enabled": true,
+  "workbench.editor.limit.value": 8,
+  "files.hotExit": "onExitAndWindowClose"
 }

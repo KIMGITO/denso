@@ -1,6 +1,6 @@
 # Architecture
 
-Release v1.15.0 · For developers and technical reviewers
+Release v1.26.0 · Updated 2026-12-11 · For developers and technical reviewers
 
 ## Overview
 

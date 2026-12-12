@@ -32,7 +32,7 @@ Each project has its own list. Status as read on 2026-12-09 by `npm run check:en
 |---|---|---|---|---|---|
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_URL` | every function | set by Supabase | set by Supabase | no | apart |
 | `GOOGLE_CLIENT_ID` | `shop-auth` (Google sign-in on shop websites must match this client) | test Google client | live Google client | **no** | test set 2026-12-09; **live missing** |
-| `PLATFORM_PAYSTACK_SECRET_KEY` | `platform-pay`, `platform-webhook`, `payment-sweep` | `sk_test_...` | `sk_live_...` | **no** | **both hold the same `sk_test_` key** |
+| `PLATFORM_PAYSTACK_SECRET_KEY` | `platform-pay`, `platform-webhook`, `payment-sweep` | `sk_test_...` | `sk_live_...` | **no** | **both hold the same `sk_test_` key**; live refuses `sk_test_` (shared/system.ts), so plan checkout on live is off until the `sk_live_` key is set |
 | `PAYSTACK_ALLOWED_IPS` | Paystack webhooks | Paystack's list | Paystack's list | yes (not a secret) | set on both |
 | `CF_SAAS_API_TOKEN`, `CF_SAAS_ZONE_ID` | `website-domain` (shops' own domains) | interlockingblockbuilders.co.ke zone | denso.co.ke zone | **no** | **test holds the denso.co.ke (live) zone id; live missing** |
 | `EMAIL_UNSUB_SECRET` | unsubscribe links in emails | own random value | own random value | **no** | test set 2026-12-09, live set |

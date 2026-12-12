@@ -1,6 +1,6 @@
 # Features
 
-Release v1.15.0 (updated 2026-12-10) · Screen names are the ones in the app (from `src/utils/screens.ts`).
+Release v1.26.0 · Updated 2026-12-11 · Screen names are the ones in the app (from `src/utils/screens.ts`).
 
 ## Selling
 

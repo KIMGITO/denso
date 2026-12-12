@@ -1,6 +1,6 @@
-# ISMS System User Guide (UG)
+# Denso System User Guide (UG)
 
-Version 1.15.2 · Updated 2026-12-10 from the source code · For: owners, managers, cashiers, riders and suppliers
+Release v1.26.0 · Updated 2026-12-11 from the source code · For: owners, managers, cashiers, riders and suppliers
 
 > **Note:** You see only the screens your role allows. If a screen in this guide is missing from
 > your menu, your role does not include it, or your company's plan does not include it. Ask the
@@ -10,6 +10,16 @@ Version 1.15.2 · Updated 2026-12-10 from the source code · For: owners, manage
 ## Part I: Before you start
 
 ### 1.1 How the menu is arranged
+
+<!-- fig -->
+![Home](../images/screens/home.jpg)
+
+*Figure 1: Home (demo shop).*
+
+<!-- fig -->
+![Home on a phone](../images/screens/phone-home.jpg)
+
+*Figure 2: Home on a phone (demo shop).*
 
 The menu has nine groups. Everyday work comes first.
 
@@ -61,6 +71,21 @@ Keyboard shortcuts use the `G` key followed by the first letter of a screen, in 
 
 ### 2.1 Quick Sale and POS
 
+<!-- fig -->
+![Quick Sale](../images/screens/quick-sale.jpg)
+
+*Figure 3: Quick Sale (demo shop).*
+
+<!-- fig -->
+![POS with items in the cart](../images/screens/pos.jpg)
+
+*Figure 4: POS with items in the cart (demo shop).*
+
+<!-- fig -->
+![Quick Sale on a phone](../images/screens/phone-quick-sale.jpg)
+
+*Figure 5: Quick Sale on a phone (demo shop).*
+
 **Quick Sale** is for selling in a few taps: pick products, take payment. **POS** is the full
 checkout with customer, discount, delivery and more. Both need the `pos.create_sale` permission.
 
@@ -80,7 +105,7 @@ Only methods switched on in **Settings → Payment methods** appear.
 **Credit terms** on a customer: *Pays on purchase*, *Pays weekly* or *Pays monthly*. A customer with
 weekly or monthly terms gets Credit as the payment choice.
 
-**Prompting a customer's phone** (M-Pesa or Airtel Money, POS and Quick Sale; not yet in a release):
+**Prompting a customer's phone** (M-Pesa or Airtel Money, POS and Quick Sale; in the app since v1.24.0):
 
 - The chosen customer's number is already in the phone box, also when the customer is chosen after the
   prompt box opened. A number the cashier typed is kept, and the number never changes while a prompt is out.
@@ -101,9 +126,9 @@ weekly or monthly terms gets Credit as the payment choice.
 
 **Hold a sale.** A sale can be held (POS) and finished later. Holds do not move money until they are paid.
 On a phone, when the cart is empty and sales are on hold, a **N on hold** button opens the held list to
-resume or remove them (`src/features/POSView.tsx`; not yet in a release).
+resume or remove them (`src/features/POSView.tsx`; in the app since v1.12.0).
 On a phone, while the cart is empty, a floating **On hold** button (with the number held) opens the cart
-sheet, where a held sale is resumed or removed (`src/features/POSView.tsx`; not yet in a release).
+sheet, where a held sale is resumed or removed (`src/features/POSView.tsx`; in the app since v1.12.0).
 
 **Quotes** are made in POS and listed in the Sales Log. A quote can be turned into a sale or an
 invoice.
@@ -116,6 +141,11 @@ sale that is wrong is refunded or voided, and sold again.
 
 ### 2.2 Sales Log
 
+<!-- fig -->
+![Sales Log](../images/screens/sales-log.jpg)
+
+*Figure 6: Sales Log (demo shop).*
+
 Every sale, with its receipt number (`TXN-` followed by the number), its payment method, status and
 who made it. Use it to:
 
@@ -127,6 +157,11 @@ who made it. Use it to:
 
 ### 2.3 Online orders
 
+<!-- fig -->
+![Online orders](../images/screens/online-orders.jpg)
+
+*Figure 7: Online orders (demo shop).*
+
 Orders placed on the company's customer website. Each order shows what was bought, how it was
 paid (the payment is confirmed by the payment provider before the order is shown as paid), the
 delivery, and the customer's messages.
@@ -137,9 +172,14 @@ Customer messages from the website arrive here too.
 
 ### 2.4 Website
 
+<!-- fig -->
+![Website workspace](../images/screens/website.jpg)
+
+*Figure 8: Website workspace (demo shop).*
+
 Brand, design, pages and publishing for the company's customer website. Only people with
-`website.manage` can open it (the owner gives it on the Roles screen; before migration `20261231021`,
-not yet released, it came with `business.update`).
+`website.manage` can open it (the owner gives it on the Roles screen; before migration `20261231021`
+(released in v1.24.0), it came with `business.update`).
 
 Typical work:
 
@@ -201,6 +241,11 @@ The site also has visitor statistics and a guides section.
 
 ### 2.5 Payment Prompts
 
+<!-- fig -->
+![Payment Prompts](../images/screens/payment-prompts.jpg)
+
+*Figure 9: Payment Prompts (demo shop).*
+
 Send an M-Pesa STK push or an Airtel Money prompt to a customer's phone for an amount they agree to.
 The prompt is recorded against the sale or the customer. When the customer confirms, the payment
 arrives as a record and the balances update. A prompt that is not confirmed is not money received.
@@ -208,6 +253,11 @@ arrives as a record and the balances update. A prompt that is not confirmed is n
 ## Part III: Customers
 
 ### 3.1 Customers
+
+<!-- fig -->
+![A customer's page](../images/screens/customers.jpg)
+
+*Figure 10: A customer's page (demo shop).*
 
 The customer list: contact details, what they owe, their wallet, points and tier. A customer needs
 a first name and a phone number; the last name is optional. A customer that isn't a person
@@ -227,6 +277,11 @@ Customer tasks:
 
 ### 3.2 Marketing
 
+<!-- fig -->
+![Marketing](../images/screens/marketing.jpg)
+
+*Figure 11: Marketing (demo shop).*
+
 Campaigns and adverts shown on the customer website and sent by email. A campaign has creatives
 (pictures or video), placements (where it shows) and a schedule. The figures show impressions,
 clicks and conversions.
@@ -241,6 +296,11 @@ Canva can be connected per person (the person's own Canva account) to make creat
 
 ### 3.3 Promotions & Points
 
+<!-- fig -->
+![Promotions & Points](../images/screens/promotions.jpg)
+
+*Figure 12: Promotions & Points (demo shop).*
+
 - **Promotion codes**: a code a customer types at the till or on the website. A code has a value,
   a start and end, the products or categories it applies to, and a limit on uses. Codes are
   switched off or archived, not deleted.
@@ -254,6 +314,11 @@ reasons, and it does not change anything itself.
 
 ### 3.4 Regular Orders
 
+<!-- fig -->
+![Regular Orders](../images/screens/regular-orders.jpg)
+
+*Figure 13: Regular Orders (demo shop).*
+
 Customers who order on fixed days. One scheduler handles every standing order:
 
 - each weekday can have its own amount;
@@ -264,6 +329,11 @@ Customers who order on fixed days. One scheduler handles every standing order:
 
 ### 3.5 Feedback
 
+<!-- fig -->
+![Feedback](../images/screens/feedback.jpg)
+
+*Figure 14: Feedback (demo shop).*
+
 Customer reviews and complaints from the website and the till. Reply to them (`complaints.reply`).
 The Insights button gives one AI summary of the open feedback. Feedback can be archived, and it
 is never deleted.
@@ -271,6 +341,16 @@ is never deleted.
 ## Part IV: Stock
 
 ### 4.1 Inventory
+
+<!-- fig -->
+![Inventory](../images/screens/inventory.jpg)
+
+*Figure 15: Inventory (demo shop).*
+
+<!-- fig -->
+![Inventory on a phone](../images/screens/phone-inventory.jpg)
+
+*Figure 16: Inventory on a phone (demo shop).*
 
 Products, categories, prices and stock levels per branch. Add a product, set its unit, cost and
 selling price, and its reorder level. Low-stock alerts appear here and can be sent to a supplier as
@@ -283,10 +363,20 @@ Products can be imported and exported as spreadsheets (`products.import`, `produ
 
 ### 4.2 Stock History
 
+<!-- fig -->
+![Stock History](../images/screens/stock-history.jpg)
+
+*Figure 17: Stock History (demo shop).*
+
 The timeline of every change to stock: what changed, by how much, why, and who. Use it to check a
 number. Records here are never deleted.
 
 ### 4.3 Stock Transfers
+
+<!-- fig -->
+![Stock Transfers](../images/screens/stock-transfers.jpg)
+
+*Figure 18: Stock Transfers (demo shop).*
 
 Moving stock between branches of one company:
 
@@ -300,12 +390,22 @@ ask for it (`inventory.request_transfer`) without sending any.
 
 ### 4.4 Production & BOM
 
+<!-- fig -->
+![Production & BOM](../images/screens/production.jpg)
+
+*Figure 19: Production & BOM (demo shop).*
+
 Recipes (bill of materials): what goes into a product, per batch. A production batch uses the
 ingredients and adds the finished product to stock. Recipes state amounts per batch (the yield).
 
 ## Part V: Buying and deliveries
 
 ### 5.1 Buying
+
+<!-- fig -->
+![Buying](../images/screens/buying.jpg)
+
+*Figure 20: Buying (demo shop).*
 
 Suppliers, purchases and supplier bills.
 
@@ -325,6 +425,11 @@ supplier, nor the company's money.
 
 ### 5.2 Deliveries
 
+<!-- fig -->
+![Deliveries](../images/screens/deliveries.jpg)
+
+*Figure 21: Deliveries (demo shop).*
+
 The rider and delivery screen: open deliveries, assigned riders, delivery zones and trips.
 
 - A delivery can be assigned to a rider and completed by the rider.
@@ -337,6 +442,11 @@ Riders see only their own deliveries and zones.
 ## Part VI: Money
 
 ### 6.1 Payments & Expenses
+
+<!-- fig -->
+![Payments & Expenses](../images/screens/payments-expenses.jpg)
+
+*Figure 22: Payments & Expenses (demo shop).*
 
 The money screen. Its tabs depend on your permissions:
 
@@ -355,16 +465,31 @@ balance kept by hand.
 
 ### 6.2 Unclaimed Payments
 
+<!-- fig -->
+![Unclaimed Payments](../images/screens/unclaimed-payments.jpg)
+
+*Figure 23: Unclaimed Payments (demo shop).*
+
 Money that reached the company's M-Pesa till or paybill but is not yet matched to a sale or a
 customer account. Each one must be matched (`payments.verify`) to a sale, a customer's account, or
 treated as a payment received. Until matched, it shows as unclaimed.
 
 ### 6.3 Petty Cash
 
+<!-- fig -->
+![Petty Cash](../images/screens/petty-cash.jpg)
+
+*Figure 24: Petty Cash (demo shop).*
+
 Money taken from the till for small spending. Each withdrawal is a record with its category and
 who took it. Categories can be edited by an administrator. Petty cash is counted in the cash balance.
 
 ### 6.4 Finance & Accounting
+
+<!-- fig -->
+![Finance & Accounting](../images/screens/finance.jpg)
+
+*Figure 25: Finance & Accounting (demo shop).*
 
 Profit and loss, cash, who owes the company, what the company owes, VAT, and the books.
 
@@ -392,6 +517,11 @@ Each figure is worked out from the records in the books, so Home and Finance agr
 
 ### 7.2 Stock Report
 
+<!-- fig -->
+![Stock Report](../images/screens/stock-report.jpg)
+
+*Figure 26: Stock Report (demo shop).*
+
 A daily and monthly report per product: opening stock, received, sold, transferred, wasted, and
 closing stock, with the money. The report can be sent to the owner (for example as a WhatsApp
 message).
@@ -402,6 +532,11 @@ yet released; before, any of five report permissions opened it).
 
 ### 8.1 Shift
 
+<!-- fig -->
+![Shift](../images/screens/shift.jpg)
+
+*Figure 27: Shift (demo shop).*
+
 Clock in and out. The app keeps your hours from the clock records.
 
 - The app asks *Still working?* after 15 hours. If nothing is answered it closes the shift after three
@@ -411,6 +546,11 @@ Clock in and out. The app keeps your hours from the clock records.
 
 ### 8.2 Workers
 
+<!-- fig -->
+![Workers](../images/screens/workers.jpg)
+
+*Figure 28: Workers (demo shop).*
+
 Staff: invite people by email with a role, change a role, remove someone, and see their working hours
 and pay (`staff.pay`). A removed person keeps their past records.
 
@@ -418,10 +558,20 @@ and pay (`staff.pay`). A removed person keeps their past records.
 
 ### 9.1 Roles
 
+<!-- fig -->
+![Roles](../images/screens/roles.jpg)
+
+*Figure 29: Roles (demo shop).*
+
 What each role can see and do, as a grid of permissions. Changing a role changes what everyone with
 that role can do. The database enforces the same rules. Read Part I of the [Administration Guide](03-administration-guide.md) before changing a role.
 
 ### 9.2 Email
+
+<!-- fig -->
+![Email](../images/screens/email.jpg)
+
+*Figure 30: Email (demo shop).*
 
 Your company's mailboxes and emails:
 
@@ -452,6 +602,11 @@ Your company's mailboxes and emails:
 
 ### 9.3 Audit Log
 
+<!-- fig -->
+![Audit Log](../images/screens/audit-log.jpg)
+
+*Figure 31: Audit Log (demo shop).*
+
 Who changed what, and when, for every record that matters. The log cannot be edited or cleared.
 
 **Undo this change** (not in a release yet; `src/features/AuditLogView.tsx`, migration `20261231028`). Open a
@@ -470,9 +625,19 @@ messages). Use it when a customer asks what you hold about them. The export is l
 
 ### 9.4 Business Management
 
+<!-- fig -->
+![Business Management](../images/screens/business-management.jpg)
+
+*Figure 32: Business Management (demo shop).*
+
 Company details, branches (their place and name), the logo, and the company's tax number.
 
 ### 9.5 Settings
+
+<!-- fig -->
+![Settings](../images/screens/settings.jpg)
+
+*Figure 33: Settings (demo shop).*
 
 | Tab | What it is for |
 |---|---|
@@ -502,6 +667,11 @@ restore can close the app completely for its minutes; the screen then says until
 
 ### 10.1 Assistant
 
+<!-- fig -->
+![Assistant](../images/screens/assistant.jpg)
+
+*Figure 34: Assistant (demo shop).*
+
 Ask questions about the business in plain language. It reads the company's figures with your own
 access, so it can show you only what you may see. It can draft messages, quotes and promotions.
 A draft appears as a card in the chat; nothing is sent or changed until you confirm it.
@@ -511,14 +681,29 @@ provider; the platform sets it up.
 
 ### 10.2 Notifications
 
+<!-- fig -->
+![Notifications](../images/screens/notifications.jpg)
+
+*Figure 35: Notifications (demo shop).*
+
 Alerts and messages for you: low stock, a delivery not done, a payment received, a reminder, an
 invitation. Accept an alert to stop it ringing on your other devices.
 
 ### 10.3 My Profile
 
+<!-- fig -->
+![My Profile](../images/screens/my-profile.jpg)
+
+*Figure 36: My Profile (demo shop).*
+
 Your first and last name, phone, picture and PIN, your password, and sign out. The last name is optional.
 
 ### 10.4 About this app
+
+<!-- fig -->
+![About this app](../images/screens/about.jpg)
+
+*Figure 37: About this app (demo shop).*
 
 The version you are running and whether an update is ready. On Windows and Linux the app updates
 itself from the release site. On Android the update is installed from inside the app.
@@ -541,8 +726,7 @@ Shoppers use the company's own website, separate from the staff app. They can:
 Shoppers sign in with Google or their email. At checkout they can also continue as a guest with just a
 name (`CheckoutSignIn` in `website/src/pages/AuthForms.tsx`); adding an email and password there makes it a saved
 account. No phone number is asked at sign-up, with Google or as a guest: it is asked at delivery checkout and on the
-payment step. Guest checkout needs "Anonymous sign-ins" switched on in Supabase and migration `20261231024`; not yet
-in a release. The account belongs to that company: the same email can have a different password at each company.
+payment step. Guest checkout needs "Anonymous sign-ins" switched on in Supabase and migration `20261231024` (released in v1.24.0). The account belongs to that company: the same email can have a different password at each company.
 
 A customer can unsubscribe from offers at any time with the link in an advert email.
 

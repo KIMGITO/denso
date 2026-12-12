@@ -29,7 +29,8 @@ def to_html(md_path: Path) -> str:
     text = md_path.read_text(encoding="utf-8")
     body = markdown.markdown(text, extensions=["tables", "fenced_code", "toc", "sane_lists"])
     body = LINK.sub(lambda m: f'href="{m.group(1)}.pdf{m.group(2) or ""}"', body)
-    return base.HTML_TEMPLATE.format(title=md_path.stem, css=base.CSS, body=body)
+    html = base.HTML_TEMPLATE.format(title=md_path.stem, css=base.CSS, body=body)
+    return html.replace("<head>", f'<head><base href="{md_path.parent.as_uri()}/">', 1)
 
 
 def main() -> int:

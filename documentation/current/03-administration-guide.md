@@ -1,12 +1,17 @@
-# ISMS System Administration Guide (AG)
+# Denso System Administration Guide (AG)
 
-Version 1.15.4 · Updated 2026-12-11 from the source code · For: business owners and administrators, and the platform operator
+Release v1.26.0 · Updated 2026-12-12 from the source code · For: business owners and administrators, and the platform operator
 
 > **Important:** Some settings need the owner's own logins (database, hosting, payment providers).
 > Those steps are in [docs/operations/owner-setup.md](../../docs/operations/owner-setup.md) and are
 > not repeated here. The day-to-day screens are in the [User Guide](02-user-guide.md).
 
 ## Part I: Who can do what
+
+<!-- fig -->
+![Roles](../images/screens/roles.jpg)
+
+*Figure 1: Roles (demo shop).*
 
 ### 1. The roles
 
@@ -40,14 +45,14 @@ Two rules apply to all of them:
 
 **Add-ons on the Roles screen.** A module bought as an add-on counts like one in the plan: its
 permissions appear on the Roles screen once it is on, and the owner decides which roles get them.
-Two add-ons have their own permission (migration `20261231021`, not yet released):
+Two add-ons have their own permission (migration `20261231021`, released in v1.24.0):
 
 | Add-on | Permission | Gives | Before |
 |---|---|---|---|
 | Online store (the website) | `website.manage` (group *Website*) | The Website screen: look, pages, pictures, publishing and visitor figures; also guides, reviews and shop settings on Online orders | Came with `business.update`, so the website could not be given without the business settings |
 | Stock report | `stock_report.view` (group *Reports & AI*) | The Stock Report screen | Came with any of five report permissions |
 
-Two more add-ons have a permission each (migration `20261231030`, not yet released):
+Two more add-ons have a permission each (migration `20261231030`, released in v1.26.0):
 
 | Add-on | Permission | Gives |
 |---|---|---|
@@ -77,7 +82,8 @@ Check the change with a test user before you rely on it.
 ### 4. Adding a person
 
 1. **Workers** → Invite. Enter their first name (the last name is optional) and email, choose a role.
-2. The person receives an invitation email. It works only for that email.
+2. The person receives an invitation email. It works only for that email. They can accept with a
+   password or with Continue with Google (not yet in a release), as long as the Google account has that email.
 3. The invitation can be revoked. Revoking removes the invitation, and removes the account if the
    person has not yet signed up with it.
 
@@ -95,6 +101,11 @@ are requested and approved through the platform operator. The platform operator 
 company (see Part VIII).
 
 ## Part II: Company, branches and plan
+
+<!-- fig -->
+![Business Management](../images/screens/business-management.jpg)
+
+*Figure 2: Business Management (demo shop).*
 
 ### 7. Company and branches
 
@@ -136,14 +147,14 @@ A locked module's screens are hidden and its actions are refused by the database
   (`unpaid_company_reminder`: amount and days left), on day 7 (`unpaid_company_last_day`) and after
   the delete (`unpaid_company_deleted`). The owner's sign-in is deleted too unless it is still used:
   another company or branch, a supplier or shop account, or a platform admin
-  (`fn_remove_unused_login`). Migration `20261231016`, not yet released.
+  (`fn_remove_unused_login`). Migration `20261231016`, released in v1.19.0.
 - Paid-up dates (`fn_platform_rechain`): the first payment starts the count on the day it is paid.
   Each later payment carries on from the end of the last paid time. Paid late, the grace days the
   company kept working (`grace_days`, 7) come out of the new period; days it was locked after the
   grace are not charged. Example: due 1 March, paid 4 March, the new month starts 1 March; paid
-  11 March, it starts 4 March. Migration `20261231016`, not yet released.
+  11 March, it starts 4 March. Migration `20261231016`, released in v1.19.0.
 - Plan payments are in whole shillings, because an M-Pesa prompt can only ask for whole shillings
-  (migration `20261231022`, not yet released). Plan and add-on prices, set-up fees, VAT, the days-left
+  (migration `20261231022`, released in v1.24.0). Plan and add-on prices, set-up fees, VAT, the days-left
   price of an upgrade and maintenance amounts are rounded to the nearest shilling, and the payment fee
   (`fn_platform_fee`) is rounded up to the next shilling. Amounts still show with two decimals
   (KSh 6,092.00). The console refuses a typed price with cents, and the database refuses a charge or
@@ -153,6 +164,11 @@ A locked module's screens are hidden and its actions are refused by the database
   mode you can see records but not change them.
 
 ## Part III: Money set-up
+
+<!-- fig -->
+![Payments & Expenses](../images/screens/payments-expenses.jpg)
+
+*Figure 3: Payments & Expenses (demo shop).*
 
 Money movements are recorded in the app. Before the first sale, switch on only the methods you use.
 
@@ -196,6 +212,13 @@ VAT is charged only when the company is connected to KRA eTIMS. **Settings → R
 section) holds the PIN, the branch and the device serial, verified with KRA. Until it is connected, the
 app shows no VAT and charges none.
 
+> **Note:** Test keys work only on **Denso Test** (not yet in a release). On the live Denso app the
+> M-Pesa sandbox choice, the **Send a test payment** button, Airtel's test (staging) mode, Paystack
+> `sk_test_` keys and KRA's test system are not shown, and the server refuses them, so a pretend payment
+> never becomes real money and no receipt is marked "TEST - NOT VALID". Keys saved earlier in a test mode
+> count as not connected on live; enter the real (live) keys. Checked in `supabase/functions/shared/system.ts`
+> and `src/config/system.ts`.
+
 ### 15. Expenses, petty cash and wages
 
 - **Expenses** are recorded with a category and who was paid. An expense that is paid later is still
@@ -204,6 +227,16 @@ app shows no VAT and charges none.
 - **Wages** are recorded per person (`staff.pay`).
 
 ## Part IV: Website, marketing and email
+
+<!-- fig -->
+![Website workspace](../images/screens/website.jpg)
+
+*Figure 4: Website workspace (demo shop).*
+
+<!-- fig -->
+![Email](../images/screens/email.jpg)
+
+*Figure 5: Email (demo shop).*
 
 ### 16. Customer website
 
@@ -227,7 +260,7 @@ carry an unsubscribe link, and a customer who unsubscribes is not sent further o
 - **Mailboxes** (for example sales, support, info). Each has a role-based list of who can read it (tick the roles;
   the choices are the roles on the Roles screen). Replies go out from the mailbox's address. The platform operator
   lists every domain that receives mail; mail that cannot be placed is kept under **Not filed** with the reason
-  (code: `supabase/migrations/20261231025_email_inbound_domains.sql`, not on live until applied).
+  (code: `supabase/migrations/20261231025_email_inbound_domains.sql`, released in v1.24.0).
 - **Sending domain.** The company's own domain is verified with the mail provider through DNS records.
   The Email screen shows whether it is verified.
 - **Templates.** Change the text of automatic emails. The layout is fixed.
@@ -257,6 +290,11 @@ Invitation and verification emails are sent at once. Other emails are queued and
 Transfers move stock at cost and are not sales. Each transfer has a sender, a receiver and a status (on the way, received, cancelled). Shortages are settled by the sending branch.
 
 ## Part VI: Records, audit and retention
+
+<!-- fig -->
+![Audit Log](../images/screens/audit-log.jpg)
+
+*Figure 6: Audit Log (demo shop).*
 
 ### 22. The audit log
 
@@ -297,6 +335,11 @@ A customer's own data (Data Protection Act request): on the customer's page, **E
 (`customers.export`, `customer_data_export`). Logged in the audit log.
 
 ## Part VII: Daily and periodic checks
+
+<!-- fig -->
+![Settings](../images/screens/settings.jpg)
+
+*Figure 7: Settings (demo shop).*
 
 ### 25. Day-end
 

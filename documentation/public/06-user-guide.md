@@ -1,10 +1,10 @@
 # User guide: screen by screen
 
-Release v1.15.0 · Updated 2026-12-11 from the screen code · For staff
+Release v1.26.0 · Updated 2026-12-12 from the screen code · For staff
 
 > **Scope of this version.** This guide covers the screens listed below, which were checked against
 > their source files. Screens not yet covered are listed in [Screens not yet covered](#screens-not-yet-covered).
-> Button and label names are the ones shown in the app. Nothing here is a screenshot.
+> Button and label names are the ones shown in the app. Screenshots are of the demo shop (test data).
 
 ## Signing in and joining
 
@@ -13,7 +13,14 @@ pair shows "That email and password do not match." If your email is not confirme
 code to it and asks you to confirm first.
 
 **Create an account** (`RegisterScreen.tsx`). Enter your first name, last name (optional), email, phone and a password. A
-6-digit code is sent to the email; enter it to finish. Then you set up your business or join one.
+6-digit code is sent to the email; enter it to finish. Then you set up your business or join one. If another
+account already has that phone, the app says "This phone number is already used by another account." and
+saves nothing.
+
+**Continue with Google** (`GoogleButton.tsx`; not yet in a release). On Sign in, Create an account and Join.
+Google is used for sign-in only. A new email makes an account without an email code, then **Add your phone**
+(`AddPhoneScreen.tsx`) asks for a phone number before anything else. An email that already has an account signs
+in to that account. When joining by invitation, the Google account must have the invited email.
 
 **Set up your business** (`CreateBusinessScreen.tsx`). Only the person allowed to create a business sees
 this screen. Enter:
@@ -22,8 +29,7 @@ this screen. Enter:
 - the country: Kenya, Uganda or Tanzania;
 - the base operating currency: Ksh, USh or TSh.
 
-**Paid plan: create, then pay** (`CompanyDetailsStep.tsx`, `CompanyCheckoutGate.tsx`; not yet in a
-release). After choosing a paid plan you enter the same business details and tap **Create and go to
+**Paid plan: create, then pay** (`CompanyDetailsStep.tsx`, `CompanyCheckoutGate.tsx`; in the app since v1.19.0). After choosing a paid plan you enter the same business details and tap **Create and go to
 checkout**. The business is created and opens on its checkout: change the plan, monthly or yearly
 and add-ons, see the total, and pay by M-Pesa, card, or Google Pay / Apple Pay. The screen shows the
 time left for the payment and moves on by itself when the money arrives. **I have paid** (green)
@@ -43,6 +49,16 @@ Switching branch changes the whole working context: the figures, stock and lists
 
 ## Selling
 
+<!-- fig -->
+![Quick Sale](../images/screens/quick-sale.jpg)
+
+*Figure 1: Quick Sale (demo shop).*
+
+<!-- fig -->
+![POS with items in the cart](../images/screens/pos.jpg)
+
+*Figure 2: POS with items in the cart (demo shop).*
+
 ### Quick Sale (`QuickSaleView.tsx`, screen id `sell`)
 
 Records a sale in a few taps. Discounts, delivery and credit sales stay in POS.
@@ -57,7 +73,7 @@ Records a sale in a few taps. Discounts, delivery and credit sales stay in POS.
    sale is not saved until the code is typed.
 5. To prompt the customer's phone, tap **Prompt the customer's phone**. If the number you prompt belongs
    to a customer, the screen offers **Link sale to** them, so the sale goes on their account. Tap **Not
-   them** to skip. (Not yet in a release.)
+   them** to skip. (In the app since v1.24.0.)
 
 If no payment method is switched on, the screen says "No payment methods are on. Use POS." If the
 connection is down, the sale is queued and shows "Syncs when you're back online."
@@ -87,8 +103,8 @@ The full checkout.
 Other actions in POS:
 - **Hold this sale** (Alt+H) parks the cart and serves the next customer. Nothing is sold, paid or taken from
   stock until the held cart is resumed from **Sales on hold** and completed. On a phone, an empty cart shows
-  a **N on hold** button that opens the held sales (not yet in a release). On a phone, when the cart is
-  empty, an **On hold** button at the bottom right opens the held sales (not yet in a release).
+  a **N on hold** button that opens the held sales (in the app since v1.12.0). On a phone, when the cart is
+  empty, an **On hold** button at the bottom right opens the held sales (in the app since v1.12.0).
 - **Save this cart as a quote** (Alt+Q) saves the cart as a quote so the customer can see prices first.
 - **Empty the cart** (Ctrl+Delete).
 - **Keyboard shortcuts** (? or F1).
@@ -124,15 +140,20 @@ If no prompts are available, "No payment prompts available" is shown. Ask the ow
   waits here until staff approve it. Only approved reviews show on the website.
 - **Website** has the brand, design, pages and menu. Changes are kept as a draft until you publish them.
   Picking a design sets the fonts, buttons, header, footer and home page together (twenty designs, thirty-four colour sets,
-  not yet in a release); you can still change any single choice afterwards.
+  in the app since v1.24.0); you can still change any single choice afterwards.
   Opening it needs the website permission (`website.manage`), which the owner gives on the Roles
-  screen once the online store is on the plan or bought as an add-on (not yet in a release).
+  screen once the online store is on the plan or bought as an add-on (in the app since v1.24.0).
 - While editing the website or a marketing campaign, Save, Undo, Preview and Publish sit in a small
   floating bar that can be dragged anywhere on the screen. Tapping its status shows the details and
-  the less used actions (`EditorActionBar.tsx`, not yet in a release).
+  the less used actions (`EditorActionBar.tsx`, in the app since v1.24.0).
 - A "was" price can be set on a product for the website. It is saved when you leave the box.
 
 ## Customers
+
+<!-- fig -->
+![A customer's page](../images/screens/customers.jpg)
+
+*Figure 3: A customer's page (demo shop).*
 
 ### Customer list and page (`CustomersView.tsx`, `customers/`, screen id `customers`)
 
@@ -189,6 +210,11 @@ Three tabs: **Reviews** (what customers said), **Communication** (messages sent 
 
 ## Stock
 
+<!-- fig -->
+![Inventory](../images/screens/inventory.jpg)
+
+*Figure 4: Inventory (demo shop).*
+
 ### Inventory (`InventoryView.tsx`, screen id `inventory`)
 
 Products and stock levels. Search by name or SKU.
@@ -212,6 +238,11 @@ Stock logs are not deleted. **Hide on this device** only hides a change on that 
 stay in the books.
 
 ## Money
+
+<!-- fig -->
+![Payments & Expenses](../images/screens/payments-expenses.jpg)
+
+*Figure 5: Payments & Expenses (demo shop).*
 
 ### Petty Cash (`PettyCashView.tsx`, screen id `petty-cash`)
 

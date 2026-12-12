@@ -39,6 +39,7 @@ gateways, the scheduler) or by signed-out shoppers. Each of those checks its own
 | `send-email` | no | Emails that must go straight away, not through the queue: * verification_code / password_reset: from auth-otp only (service key). |
 | `send-fcm` | no | (no description in the source) |
 | `shop-auth` | yes | Per-company shopper logins (Part C). |
+| `staff-auth` | no | Sign in and sign up with Google in the staff app (web, Android, desktop). |
 | `sync` | yes | Transaction Sync — replaces GET + POST /api/sync from local server.ts Pushes offline transactions from the app into Supabase's offline_sync_queue table (or retrieves previously synced records) so they survive app restarts and device switches. |
 | `till-callback` | no | Receives payments customers send straight to the till (Daraja C2B). |
 | `ussd` | no | Dial-code ordering for customers without a smartphone or internet, through Africa's Talking. |

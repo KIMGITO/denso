@@ -1,6 +1,6 @@
-# ISMS Getting Started and Access (GS)
+# Denso Getting Started and Access (GS)
 
-Version 1.15.3 · Updated 2026-12-11 from the source code · For: anyone starting from nothing
+Release v1.26.0 · Updated 2026-12-12 from the source code · For: anyone starting from nothing
 
 > **Important:** This guide covers how to get in and set up a company for the first time. How each
 > screen works is in the [User Guide](02-user-guide.md). What an administrator must set up is in
@@ -34,13 +34,41 @@ Sign-in screens are always light. They have no theme switch.
 
 ## 3. Create your account
 
+<!-- fig -->
+![Signing in to Denso](../images/screens/sign-in.jpg)
+
+*Figure 1: Signing in to Denso (demo shop).*
+
 1. Open the app and choose **Create your account**.
-2. Enter your first name (the last name is optional), your email address and a password.
+2. Enter your first name (the last name is optional), your email address, your phone and a password.
 3. The password must be at least 8 characters, with letters and digits.
 4. Enter the code sent to your email. The code is checked on the server only.
 5. Read and accept the Terms of Use. The app shows them the first time, and again when they change.
 
 **Check:** the app goes on to the business step. If it does not, check your spam folder for the code.
+
+**A phone number belongs to one account.** If another account already has the phone you enter,
+the app stops with "This phone number is already used by another account." and nothing is saved.
+Use a different number, or sign in to that account. The database refuses it too
+(`handle_new_user`, migration `20261231034`).
+
+### 3.1 Continue with Google (not yet in a release)
+
+The Sign in, New account and Join screens also show **Continue with Google** when the build has a
+Google client set up. On the web it is Google's own button; on Android the phone's Google account
+sheet opens; on the Windows and Linux app your browser opens Google, and the tab says you can close
+it when you are done. Google is used for sign-in only: the app gets your name and email, nothing else.
+
+- A Google email with no account yet makes one. No email code is needed, because Google has proven
+  the email. The app then asks for your phone (**Add your phone**); a phone another account has is
+  refused in the same way.
+- A Google email that already has a confirmed account signs in to that account. Its password still works.
+- If someone made an account with your email but never confirmed it, signing in with Google takes it
+  over and removes the password they set.
+- Customer accounts from a shop's website cannot sign in to the staff app this way.
+
+The rules are in [docs/adr/0001-google-sign-in-staff-app.md](../../docs/adr/0001-google-sign-in-staff-app.md);
+the server part is the `staff-auth` function.
 
 Only the verified email counts. An invitation is accepted only by the email it was sent to (see
 Part I, section 4 of the [Administration Guide](03-administration-guide.md)).
@@ -54,7 +82,7 @@ see the create-company screen.
    The plan decides what is switched on. The plans and their limits are in Section 4.4 of the
    [Technical Documentation](04-technical-documentation.md).
 2. Free trial: enter the business name, kind, country and currency, then **Create my business**.
-3. Paid plan (not yet in a release, see below): tick any add-ons, tap **Continue**, enter the
+3. Paid plan (create, then pay; released in v1.19.0): tick any add-ons, tap **Continue**, enter the
    business name, kind, country and currency, then **Create and go to checkout**. The company is
    created at once but stays locked on its checkout until it is paid (`CompanyDetailsStep.tsx`,
    `CompanyCheckoutGate.tsx`, migration `20261231016`). At checkout you can still change the plan,
@@ -70,8 +98,8 @@ see the create-company screen.
    `20261231033`, not yet released).
 4. "Ask us" plans (perpetual licence) send a request to the platform operator instead.
 
-**Not yet released:** step 3 is in the code as of 2026-12-08 but not on the test or live server.
-Until it is, a paid plan is paid for first and the business details come after.
+**Released:** step 3 has been in the app since v1.19.0. The seven-day deletion of an unpaid company and its emails
+(migration `20261231033`) are in the code but not yet released.
 
 After this step the company has one branch. A second and later branches are added from
 **Business** → Branches, if the plan allows more than one.
@@ -98,14 +126,15 @@ before the first sale, so the books start correctly.
 
 ### 6.1 Signing in
 
-Use the same email and password on every device. Signing out on one device ends that device's
+Use the same email and password on every device, or Continue with Google with the same email. Signing out on one device ends that device's
 session at once; other devices stay signed in until they sign out or their session expires.
 
 ### 6.2 Joining an existing company
 
 1. The owner or an administrator invites you with your email address.
 2. Open the invitation email, or the app's invitation screen, and choose **Join a business**.
-3. Sign in with the invited email. The invitation works only for that email.
+3. Sign in with the invited email, or Continue with Google with that email. The invitation works
+   only for that email: a Google account with another email is signed out again with a message.
 4. Your role decides what you see. A new member sees only the screens their role allows.
 
 A person can belong to more than one company. The company and branch you are in are shown on
@@ -128,6 +157,9 @@ A customer account is separate for each company, even when the email is the same
 A separate test system exists for trying new versions before they reach the shops. It uses its
 own database, and its app is called **Denso Test**. Test data is not live data. Do not enter real
 sales into the test system. Use it only if you are asked to test a new release.
+
+Test payments (M-Pesa sandbox, **Send a test payment**, Airtel test mode, Paystack test keys, KRA's
+test system) exist only in Denso Test. The live Denso app does not offer them (not yet in a release).
 
 ## 9. If something goes wrong on the first day
 

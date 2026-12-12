@@ -1,6 +1,6 @@
-# ISMS Glossary (GL)
+# Denso Glossary (GL)
 
-Version 1.15.0 · Written 2026-12-07 · Terms as the app and the other documents use them.
+Release v1.26.0 · Updated 2026-12-11 · Terms as the app and the other documents use them.
 
 | Term | Meaning |
 |---|---|

@@ -1,6 +1,6 @@
 # Denso Technical Documentation (TD)
 
-Release v1.26.0 · Updated 2026-12-11 from the source code · For: developers and technical staff
+Release v1.26.0 · Updated 2026-12-12 from the source code · For: developers and technical staff
 
 > **Note:** The exact lists (every permission, every screen, every server function and every
 > scheduled job) are generated from the code into [generated/](generated/). This document explains
@@ -8,7 +8,7 @@ Release v1.26.0 · Updated 2026-12-11 from the source code · For: developers an
 
 ## 1. System overview
 
-ISMS is one system with several front ends over one database.
+Denso (project name ISMS) is one system with several front ends over one database.
 
 ```
  Staff app (React)  ──┐                    ┌── Payment providers (Daraja, Airtel, Paystack, KRA eTIMS)
@@ -256,6 +256,22 @@ The findings and their cause are written up in [docs/audits/STOCK_BOOKS_AUDIT_20
 The full list, with the JWT setting and each function's purpose, is in
 [generated/edge-functions.md](generated/edge-functions.md).
 
+**Test-only modes (not yet in a release).** `isTestSystem()` in `supabase/functions/shared/system.ts`
+is true only on the test project (`alydvbkyxylthxmwsibe`) or a local Supabase; every other address
+counts as live. On live:
+
+- `darajaKeys()` (`customer-checkout/daraja.ts`) returns null for sandbox keys, so no prompt, till
+  registration or sweep runs on them; `mpesa-payments` refuses `save_keys` with sandbox and `test_till`
+  (`TEST_ONLY`); `till-callback` drops payloads marked `_test`, and every payment for a company whose saved keys are still sandbox.
+- `keysFor()` (`airtel-payments/settle.ts`) returns null for staging keys; `save_keys` refuses staging.
+- `paystackKeyAllowed()` refuses `sk_test_` keys in `card-payments` (saving and charging), `card-webhook`,
+  `platform-pay`, `platform-webhook` and `payment-sweep`. Plan checkout says payment is not set up until
+  `PLATFORM_PAYSTACK_SECRET_KEY` on live is an `sk_live_` key.
+- `kra-etims` refuses connecting to, and signing sales with, the KRA sandbox.
+
+The app hides the same choices with `isTestSystem()` in `src/config/system.ts` (from the Supabase
+address the build uses).
+
 ## 8. AI
 
 | Function | Purpose |
@@ -305,6 +321,26 @@ signed-in person's own access, so an assistant cannot show more than the person 
   internal alias address, so one email can have a different password at each company and no company
   sees another's accounts.
 - Invitations are accepted only by the invited email (`verified_email` is the server's truth).
+- **Staff sign-in with Google** (not yet in a release; `docs/adr/0001-google-sign-in-staff-app.md`,
+  setup in `docs/operations/google-sign-in.md`). Supabase's Google provider is not used for staff: with
+  "Confirm email" off it would join Google to an unverified password account. Instead the `staff-auth`
+  function (`verify_jwt = false`) checks the ID token with `verifyGoogleIdToken`, which accepts a list of
+  client IDs (`GOOGLE_CLIENT_ID` for web and Android, `GOOGLE_DESKTOP_CLIENT_ID`), and opens a session with
+  `generateLink` + `verifyOtp`, as `shop-auth` does. Action `google` takes the token (web: Google Identity
+  Services; Android: Credential Manager, `GoogleSignInPlugin.java`); action `google_code` takes a desktop
+  PKCE code from the loopback page (`src-tauri/src/google_loopback.rs`, `127.0.0.1` only, closed after one
+  reply, on cancel or after 5 minutes) and swaps it with `GOOGLE_DESKTOP_CLIENT_SECRET` on the server.
+  `staff_google_find` / `staff_google_finish` (migration `20261231034`, service role only): a new email
+  gets a confirmed account and `verified_email`; a verified account is the same account; an unverified one
+  has its password replaced, then `otp_after_password_reset` drops invite claims and sessions. The Google
+  `sub` is kept in `app_metadata.google_sub`. Customer logins are refused. Limits: 150 per network per
+  10 min, 20 per email an hour. Tests: `supabase/tests/functions/staff_auth_test.ts`,
+  `supabase/tests/otp/staff_google_test.sh`, `cargo test google_loopback`.
+- **A phone belongs to one staff account** (migration `20261231034`). `handle_new_user` refuses a staff
+  sign-up whose phone another account has (the insert rolls back, nothing is saved); customer logins
+  still just leave the phone off. The app asks first through `auth-otp` action `phone_check`
+  (`staff_phone_taken`) so it can say "This phone number is already used by another account." The
+  Google phone step (`saveMyPhone`) checks the same way, and `users_phone_key` is the last guard.
 
 ## 10. Scheduled jobs
 

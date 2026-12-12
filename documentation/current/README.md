@@ -1,6 +1,6 @@
-# ISMS Documentation (current)
+# Denso Documentation (current)
 
-Version 1.15.0 (Denso). Written 2026-12-07 from the source code in this repository.
+Release v1.26.0 (Denso) · Updated 2026-12-12 from the source code in this repository.
 
 This set replaces the earlier PDF and Word set in `documentation/final/`, which is out of date and
 kept only for reference. The Markdown files here are the master copies. Nothing in this set depends

@@ -1,6 +1,6 @@
 # Product overview
 
-Release v1.15.0 · For business owners, clients and partners
+Release v1.26.0 · Updated 2026-12-11 · For business owners, clients and partners
 
 ## The problem
 

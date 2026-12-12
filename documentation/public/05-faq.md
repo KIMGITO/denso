@@ -1,6 +1,6 @@
 # FAQ
 
-Release v1.15.0
+Release v1.26.0 · Updated 2026-12-11
 
 ## What is it?
 

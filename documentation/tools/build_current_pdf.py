@@ -35,6 +35,9 @@ code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.6pt; background:
 pre { background: #f4f4f4; padding: 8px; font-size: 8.4pt; white-space: pre-wrap; page-break-inside: avoid; }
 blockquote { border-left: 4px solid #ffc83d; background: #fff8e1; margin: 10px 0; padding: 6px 10px; }
 a { color: #7a4a00; text-decoration: none; }
+img { max-width: 100%; max-height: 105mm; border: 1px solid #d8d8d8; border-radius: 4px; display: block; margin: 6px auto 2px; }
+p:has(> img) { page-break-inside: avoid; page-break-after: avoid; margin-bottom: 0; }
+p:has(> img) + p { text-align: center; font-size: 8.5pt; color: #666; margin-top: 0; }
 """
 
 HTML_TEMPLATE = """<!doctype html>
@@ -45,7 +48,9 @@ HTML_TEMPLATE = """<!doctype html>
 def to_html(md_path: Path) -> str:
     text = md_path.read_text(encoding="utf-8")
     body = markdown.markdown(text, extensions=["tables", "fenced_code", "toc", "sane_lists"])
-    return HTML_TEMPLATE.format(title=md_path.stem, css=CSS, body=body)
+    html = HTML_TEMPLATE.format(title=md_path.stem, css=CSS, body=body)
+    # The HTML is written to a temp folder; <base> lets ../images/... resolve from the Markdown folder.
+    return html.replace("<head>", f'<head><base href="{md_path.parent.as_uri()}/">', 1)
 
 
 def chrome() -> str:
