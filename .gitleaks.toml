@@ -15,4 +15,6 @@ regexes = [
   # A made-up 0123456789abcdef pattern repeated 2-4 times, used as a test value (the IndexNow
   # key file test, 32 chars; the backup runner key in backups_test.sh, 48 chars).
   '''\b(0123456789abcdef){2,4}\b''',
+  # deno.lock: the SHA-256 checksum of a public esm.sh library file (auth-js), not a key.
+  '''"https://esm\.sh/[^"\s]+": "[0-9a-f]{64}"''',
 ]

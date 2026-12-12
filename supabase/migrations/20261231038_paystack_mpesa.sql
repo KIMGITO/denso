@@ -1220,6 +1220,14 @@ DROP TRIGGER IF EXISTS trg_zz_plan_read_only ON public.paystack_payout_items;
 CREATE TRIGGER trg_zz_plan_read_only BEFORE INSERT OR DELETE OR UPDATE ON public.paystack_payout_items
     FOR EACH ROW EXECUTE FUNCTION public.fn_block_when_read_only();
 
+-- And during a maintenance window (people are read-only, the server keeps running).
+DROP TRIGGER IF EXISTS trg_guard_maintenance ON public.paystack_payouts;
+CREATE TRIGGER trg_guard_maintenance BEFORE INSERT OR UPDATE OR DELETE ON public.paystack_payouts
+    FOR EACH ROW EXECUTE FUNCTION public.fn_guard_maintenance();
+DROP TRIGGER IF EXISTS trg_guard_maintenance ON public.paystack_payout_items;
+CREATE TRIGGER trg_guard_maintenance BEFORE INSERT OR UPDATE OR DELETE ON public.paystack_payout_items
+    FOR EACH ROW EXECUTE FUNCTION public.fn_guard_maintenance();
+
 DROP TRIGGER IF EXISTS trg_acc_paystack_payout ON public.paystack_payouts;
 CREATE CONSTRAINT TRIGGER trg_acc_paystack_payout AFTER INSERT OR UPDATE ON public.paystack_payouts
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.acc_trg_post('paystack_payout');
