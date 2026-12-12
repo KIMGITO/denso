@@ -184,5 +184,5 @@ Note: the M-Pesa and Airtel tabs leave Payments, because only setup and one help
 
 - [ ] **Step 1:** Update the docs from the code (name files where it helps); public docs carry no prices, URLs or secrets.
 - [ ] **Step 2:** Regenerate the tables and rebuild PDFs; both commands exit 0.
-- [ ] **Step 3:** Add the To finish entry: (1) ship to test (`npm run ship`, or the project's ship command), (2) **You:** on Denso Test, sign in as Owner, Manager and Cashier and check Settings shows 4 / documents-only / no tab, (3) `npm run promote` after the check.
+- [ ] **Step 3:** Add the To finish entry: (1) ship to test: `npm run ship`, (2) **You:** on Denso Test, sign in as Owner, Manager and Cashier and check Settings shows 4 / documents-only / no tab, (3) `npm run promote` after the check.
 - [ ] **Step 4:** Final `npx tsc --noEmit` and `npm run test` - PASS. Commit `docs: settings in one place`.
