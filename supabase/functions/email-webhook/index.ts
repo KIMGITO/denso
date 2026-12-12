@@ -13,6 +13,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { jsonResponse } from "../shared/cors.ts";
 import { BodyTooLarge, MAX_CALLBACK_BYTES, readText, safeEqual, tooLarge } from "../shared/guard.ts";
 import { receive, type ReceivedEvent } from "./inbound.ts";
+import { mapSesEvent, snsVerified, trustedSubscribeUrl, type SesEvent, type SnsMessage } from "./sns.ts";
 
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_NOT_ALLOWED = 405;
@@ -55,6 +56,45 @@ async function verified(req: Request, body: string): Promise<boolean> {
   return signatures.split(" ").map((s) => s.split(",")[1] ?? "").some((sig) => safeEqual(sig, expected));
 }
 
+/** Amazon SES reports, sent by SNS (sns.ts): confirm the subscription, then record each event. */
+async function handleSns(body: string): Promise<Response> {
+  let m: SnsMessage;
+  try {
+    m = JSON.parse(body) as SnsMessage;
+  } catch {
+    return jsonResponse({ error: "Not allowed." }, HTTP_UNAUTHORIZED);
+  }
+  if (!(await snsVerified(m))) return jsonResponse({ error: "Not allowed." }, HTTP_UNAUTHORIZED);
+  const allowedTopic = Deno.env.get("SES_SNS_TOPIC_ARN") ?? "";
+  if (!allowedTopic || m.TopicArn !== allowedTopic) return jsonResponse({ error: "Not allowed." }, HTTP_UNAUTHORIZED);
+  if (m.Type === "SubscriptionConfirmation") {
+    if (!trustedSubscribeUrl(m.SubscribeURL)) return jsonResponse({ error: "Not allowed." }, HTTP_UNAUTHORIZED);
+    const res = await fetch(m.SubscribeURL, { signal: AbortSignal.timeout(10000) });
+    return jsonResponse({ ok: res.ok, confirmed: res.ok });
+  }
+  if (m.Type !== "Notification") return jsonResponse({ ok: true, ignored: true });
+  let event: SesEvent;
+  try {
+    event = JSON.parse(m.Message) as SesEvent;
+  } catch {
+    return jsonResponse({ ok: true, ignored: true });
+  }
+  const mapped = mapSesEvent(event);
+  if (!mapped) return jsonResponse({ ok: true, ignored: true });
+  const admin = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "", {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data, error } = await admin.rpc("fn_email_provider_event", {
+    p_provider_id: mapped.providerId, p_event: mapped.event, p_event_id: m.MessageId,
+    p_at: mapped.at, p_detail: mapped.detail,
+  });
+  if (error) {
+    console.error("[email-webhook] ses", error.message);
+    return jsonResponse({ error: "Not recorded." }, HTTP_FAILED);
+  }
+  return jsonResponse({ ok: true, result: data });
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return jsonResponse({ error: "Not allowed." }, HTTP_NOT_ALLOWED);
   let body: string;
@@ -64,6 +104,7 @@ Deno.serve(async (req) => {
     if (err instanceof BodyTooLarge) return tooLarge();
     throw err;
   }
+  if (req.headers.get("x-amz-sns-message-type")) return await handleSns(body);
   if (!(await verified(req, body))) return jsonResponse({ error: "Not allowed." }, HTTP_UNAUTHORIZED);
 
   const event = JSON.parse(body) as ResendEvent;
