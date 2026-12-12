@@ -35,6 +35,7 @@ import { settlePlatformReference } from "./settle.ts";
 import { renewCharge } from "./renew.ts";
 import { safeEqual } from "../shared/guard.ts";
 import { paystackKeyAllowed } from "../shared/system.ts";
+import { MPESA_CHARGE_TIMEOUT_MS } from "../shared/timeouts.ts";
 
 const BAD_REQUEST = 400;
 const UNAUTHORIZED = 401;
@@ -45,8 +46,6 @@ const BAD_GATEWAY = 502;
 const UNAVAILABLE = 503;
 const START_LIMIT = 20;
 const START_WINDOW_SECONDS = 3600;
-/** Paystack's M-Pesa charge answers once Safaricom has taken the prompt. */
-const MPESA_CHARGE_TIMEOUT_MS = 60_000;
 
 // A UUID. Matches "0b6e1c1a-5d3e-4c2f-9a41-3f2d8e7b6a10"; rejects "not-a-uuid".
 // https://regex101.com/?regex=%5E%5B0-9a-f%5D%7B8%7D-%5B0-9a-f%5D%7B4%7D-%5B0-9a-f%5D%7B4%7D-%5B0-9a-f%5D%7B4%7D-%5B0-9a-f%5D%7B12%7D%24&flags=i&testString=0b6e1c1a-5d3e-4c2f-9a41-3f2d8e7b6a10

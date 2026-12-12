@@ -5,6 +5,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { enquire, type AirtelKeys } from "./airtel.ts";
 import { isTestSystem } from "../shared/system.ts";
+import { paystackKeyFor, settlePaystackPrompt } from "../mpesa-payments/paystackPrompt.ts";
 
 type Admin = any;
 
@@ -29,6 +30,12 @@ export async function keysFor(admin: Admin, businessId: string): Promise<AirtelK
 /** Asks Airtel about a pending prompt and applies a final answer. Returns the row's status. */
 export async function refreshPrompt(admin: Admin, row: any): Promise<string> {
   if (row.status !== "Pending") return row.status;
+  // The prompt's own sender answers for it, whatever the business is connected to now.
+  if (row.provider === "paystack") {
+    const secret = await paystackKeyFor(admin, row.business_id);
+    if (!secret) return row.status;
+    return (await settlePaystackPrompt(admin, secret, { reference: row.reference, amount: Number(row.amount) })).status;
+  }
   const keys = await keysFor(admin, row.business_id);
   if (!keys) return row.status;
   const result = await enquire(keys, row.reference);

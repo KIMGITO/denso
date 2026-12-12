@@ -8,7 +8,8 @@
 //   request        send a payment prompt to an Airtel number (payments.airtel)
 //   check          ask Airtel how a prompt went, and settle it (payments.airtel)
 // The result also arrives at airtel-callback. Both settle through confirm_airtel_payment,
-// which records the payment once.
+// which records the payment once. A business without its own Airtel keys sends prompts through its
+// Paystack account (mpesa-payments/paystackPrompt.ts).
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
@@ -17,6 +18,7 @@ import {
 } from "../shared/cors.ts";
 import { MAX_AIRTEL_AMOUNT, accessToken, newReference, pushPayment, type AirtelKeys } from "./airtel.ts";
 import { keysFor, refreshPrompt } from "./settle.ts";
+import { paystackKeyFor, promptEmail, promptProvider, sendPaystackPrompt } from "../mpesa-payments/paystackPrompt.ts";
 import { toAirtelMsisdn } from "./phone.ts";
 import { networkOf, promptRefusal } from "../shared/kenyaPhone.ts";
 import { isTestSystem, TEST_ONLY_MESSAGE } from "../shared/system.ts";
@@ -57,16 +59,19 @@ Deno.serve(async (req) => {
     if (action === "status") {
       const denied = await requirePermission(req, businessId, "payments.view", "payments.airtel", "settings.integrations");
       if (denied) return denied;
-      const [{ data: settings }, { data: secret }, { data: enabled }, canConfigure] = await Promise.all([
+      const [{ data: settings }, { data: secret }, { data: enabled }, canConfigure, provider] = await Promise.all([
         admin.from("airtel_payment_settings").select("*").eq("business_id", businessId).maybeSingle(),
         admin.from("airtel_payment_secrets").select("client_id, callback_token").eq("business_id", businessId).maybeSingle(),
         admin.rpc("fn_method_enabled", { p_business_id: businessId, p_method: "Airtel Money" }),
         requirePermission(req, businessId, "settings.integrations").then((r) => r === null),
+        promptProvider(admin, businessId, "Airtel Money"),
       ]);
       return jsonResponse({
         success: true,
         configured: Boolean(settings && secret),
         enabled: enabled === true,
+        // Who sends prompts: "own" Airtel keys, "paystack", or nobody (null).
+        promptProvider: provider,
         environment: settings?.environment ?? (isTestSystem() ? "staging" : "production"),
         testSystem: isTestSystem(),
         country: settings?.country ?? "KE",
@@ -139,8 +144,9 @@ Deno.serve(async (req) => {
 
       const { data: enabled } = await admin.rpc("fn_method_enabled", { p_business_id: businessId, p_method: "Airtel Money" });
       if (enabled !== true) return errorResponse("Airtel Money is switched off for this business.", 409, "METHOD_OFF");
-      const keys = await keysFor(admin, businessId);
-      if (!keys) return errorResponse("Airtel Money isn't set up for this business yet.", 400, "NOT_CONFIGURED");
+      const viaPaystack = (await promptProvider(admin, businessId, "Airtel Money")) === "paystack";
+      const keys = viaPaystack ? null : await keysFor(admin, businessId);
+      if (!keys && !viaPaystack) return errorResponse("Airtel Money isn't set up for this business yet.", 400, "NOT_CONFIGURED");
 
       const msisdn = toAirtelMsisdn(body.phone);
       if (!msisdn) return errorResponse("Enter an Airtel number like 0733 123 456.", 400);
@@ -158,14 +164,22 @@ Deno.serve(async (req) => {
       }
 
       let customerId: string | null = null;
+      let customerEmail: string | null = null;
       let shownReference = "Payment";
       if (body.customerId) {
         const { data: customer } = await admin
-          .from("customers").select("id, account_number")
+          .from("customers").select("id, account_number, email")
           .eq("id", body.customerId).eq("business_id", businessId).is("deleted_at", null).maybeSingle();
         if (!customer) return errorResponse("Customer not found.", 404);
         customerId = customer.id;
+        customerEmail = customer.email;
         shownReference = `Acc ${customer.account_number}`;
+      }
+
+      const secret = viaPaystack ? await paystackKeyFor(admin, businessId) : null;
+      const email = viaPaystack ? await promptEmail(admin, businessId, customerEmail) : null;
+      if (viaPaystack && (!secret || !email)) {
+        return errorResponse("Add the business's email in Business details, so Paystack can send prompts.", 400, "NOT_CONFIGURED");
       }
 
       // Saved first, so a quick callback finds it.
@@ -173,6 +187,7 @@ Deno.serve(async (req) => {
       const description = String(body.description ?? "").trim().slice(0, 200) || null;
       const { data: row, error } = await admin.from("airtel_transactions").insert({
         business_id: businessId,
+        provider: viaPaystack ? "paystack" : "airtel",
         reference,
         phone: `254${msisdn}`,
         amount,
@@ -185,7 +200,16 @@ Deno.serve(async (req) => {
       }).select("id, reference").single();
       if (error) throw error;
 
-      const push = await pushPayment(keys, msisdn, amount, reference, shownReference);
+      if (secret && email) {
+        const sent = await sendPaystackPrompt(admin, secret, { reference, phone: `254${msisdn}`, amount, email, network: "atl", purpose: "till" });
+        if (!sent.sent && sent.uncertain) {
+          return errorResponse("Paystack is slow to answer. Check the phone for the prompt before trying again.", 504, "PUSH_UNCERTAIN");
+        }
+        if (!sent.sent) return errorResponse(`Paystack didn't send the prompt: ${sent.detail}.`, 502, "PUSH_REJECTED");
+        return jsonResponse({ success: true, id: row.id, reference: row.reference });
+      }
+
+      const push = await pushPayment(keys!, msisdn, amount, reference, shownReference);
       if (!push.accepted) {
         console.error("[airtel-payments] push rejected:", push.detail);
         await admin.from("airtel_transactions")

@@ -1,6 +1,7 @@
 // supabase/functions/customer-checkout/index.ts
 // Starts a payment prompt for a signed-in customer's own order: M-Pesa (STK push) or
-// Airtel Money (USSD push, with the business's own Airtel keys).
+// Airtel Money (USSD push), with the shop's own Daraja or Airtel keys, or through its Paystack
+// account when it has none (mpesa-payments/paystackPrompt.ts).
 // Actions: pay (method "mpesa" by default, or "airtel") | check (both kinds)
 
 // deno-lint-ignore-file no-explicit-any
@@ -8,13 +9,23 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { handleCors, jsonResponse, errorResponse, enforceRateLimit } from "../shared/cors.ts";
 import { darajaKeys, isStkAmount, STK_MAX_AMOUNT, stkCallbackUrl, stkPush } from "./daraja.ts";
 import { settlePrompt } from "../mpesa-payments/settle.ts";
+import { paystackKeyFor, promptEmail, promptProvider, sendPaystackPrompt, type SendResult, settlePaystackPrompt } from "../mpesa-payments/paystackPrompt.ts";
 import { MAX_AIRTEL_AMOUNT, newReference, pushPayment } from "../airtel-payments/airtel.ts";
 import { keysFor, refreshPrompt } from "../airtel-payments/settle.ts";
+import { newReference as newPaystackReference } from "../card-payments/paystack.ts";
 import { toAirtelMsisdn } from "../airtel-payments/phone.ts";
 import { networkOf, normalizeKenyanPhone as toDarajaPhone, promptRefusal } from "../shared/kenyaPhone.ts";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** What the customer reads after a prompt through Paystack (they never see whose account it is). */
+function paystackAnswer(sent: SendResult, name: string, on: string): Response {
+  if (sent.sent) return jsonResponse({ success: true });
+  if (sent.uncertain) {
+    return errorResponse(`${name} is slow to answer. Check your phone for the prompt before trying again, so you are not charged twice.`, 504, "STK_UNCERTAIN");
+  }
+  return errorResponse(`${name} couldn't send the payment prompt. Check the number is ${on} and try again in a minute.`, 502, "STK_REJECTED");
+}
 
 Deno.serve(async (req) => {
   const corsResp = handleCors(req);
@@ -52,9 +63,11 @@ Deno.serve(async (req) => {
         throw error;
       }
 
-      const { data: airtelOn } = await admin.rpc("fn_method_enabled", { p_business_id: order.businessId, p_method: "Airtel Money" });
-      const keys = airtelOn === true ? await keysFor(admin, order.businessId) : null;
-      if (!keys) {
+      const provider = await promptProvider(admin, order.businessId, "Airtel Money");
+      const keys = provider === "own" ? await keysFor(admin, order.businessId) : null;
+      const secret = provider === "paystack" ? await paystackKeyFor(admin, order.businessId) : null;
+      const email = secret ? await promptEmail(admin, order.businessId, user.email) : null;
+      if (!keys && !(secret && email)) {
         return errorResponse("This shop isn't taking Airtel Money online right now. Please pay with M-Pesa.", 409, "METHOD_OFF");
       }
 
@@ -81,6 +94,7 @@ Deno.serve(async (req) => {
       const reference = newReference();
       const { data: row, error: insertError } = await admin.from("airtel_transactions").insert({
         business_id: order.businessId,
+        provider: secret ? "paystack" : "airtel",
         reference,
         phone: `254${msisdn}`,
         amount,
@@ -93,7 +107,13 @@ Deno.serve(async (req) => {
       }).select("id").single();
       if (insertError) throw insertError;
 
-      const push = await pushPayment(keys, msisdn, amount, reference, `Order ${order.orderNumber}`);
+      if (secret && email) {
+        await admin.from("online_orders").update({ status: "pending_payment" }).eq("id", orderId).eq("status", "payment_failed");
+        const sent = await sendPaystackPrompt(admin, secret, { reference, phone: `254${msisdn}`, amount, email, network: "atl", purpose: "online_order" });
+        return paystackAnswer(sent, "Airtel Money", "on Airtel");
+      }
+
+      const push = await pushPayment(keys!, msisdn, amount, reference, `Order ${order.orderNumber}`);
       if (!push.accepted) {
         console.error("[customer-checkout] airtel push rejected:", push.detail);
         await admin.from("airtel_transactions")
@@ -128,10 +148,12 @@ Deno.serve(async (req) => {
         throw error;
       }
 
-      const { data: mpesaOn } = await admin.rpc("fn_method_enabled", { p_business_id: order.businessId, p_method: "M-Pesa" });
+      const provider = await promptProvider(admin, order.businessId, "M-Pesa");
       // The shop's own Daraja app: the money goes to its till, and its token settles the order.
-      const mpesaKeys = mpesaOn === true ? await darajaKeys(admin, order.businessId) : null;
-      if (!mpesaKeys) {
+      const mpesaKeys = provider === "own" ? await darajaKeys(admin, order.businessId) : null;
+      const secret = provider === "paystack" ? await paystackKeyFor(admin, order.businessId) : null;
+      const email = secret ? await promptEmail(admin, order.businessId, user.email) : null;
+      if (!mpesaKeys && !(secret && email)) {
         return errorResponse("This shop isn't taking M-Pesa online right now.", 409, "METHOD_OFF");
       }
 
@@ -144,7 +166,20 @@ Deno.serve(async (req) => {
       if (!isStkAmount(mpesaAmount)) {
         return errorResponse(`M-Pesa takes payments from Ksh 1 to Ksh ${STK_MAX_AMOUNT.toLocaleString()}.`, 409, "AMOUNT_LIMIT");
       }
-      const push = await stkPush(mpesaKeys, darajaPhone, mpesaAmount, `ORDER${order.orderNumber}`, stkCallbackUrl(mpesaKeys));
+      if (secret && email) {
+        // Saved first, so a quick answer finds it.
+        const reference = newPaystackReference();
+        const { error: recordError } = await admin.rpc("record_order_checkout", {
+          p_order_id: orderId, p_checkout_request_id: reference, p_merchant_request_id: reference, p_phone: darajaPhone,
+        });
+        if (recordError) throw recordError;
+        const { error: markError } = await admin.from("mpesa_transactions")
+          .update({ provider: "paystack", network_hint: networkOf(darajaPhone), ported }).eq("checkout_request_id", reference);
+        if (markError) throw markError;
+        const sent = await sendPaystackPrompt(admin, secret, { reference, phone: darajaPhone, amount: mpesaAmount, email, network: "mpesa", purpose: "online_order" });
+        return paystackAnswer(sent, "M-Pesa", "on Safaricom");
+      }
+      const push = await stkPush(mpesaKeys!, darajaPhone, mpesaAmount, `ORDER${order.orderNumber}`, stkCallbackUrl(mpesaKeys!));
       if (!push.accepted) {
         if (push.uncertain) {
           return errorResponse("M-Pesa is slow to answer. Check your phone for the prompt before trying again, so you are not charged twice.", 504, "STK_UNCERTAIN");
@@ -180,7 +215,7 @@ Deno.serve(async (req) => {
 
       const { data: pending, error: pendingError } = await admin
         .from("mpesa_transactions")
-        .select("business_id, checkout_request_id, created_at, amount")
+        .select("business_id, checkout_request_id, created_at, amount, provider")
         .eq("online_order_id", orderId)
         .eq("status", "Pending")
         .order("created_at", { ascending: false })
@@ -191,7 +226,13 @@ Deno.serve(async (req) => {
 
       // Same rule as payment-sweep (mpesa-payments/settle.ts): Safaricom's status query settles a
       // prompt whose callback is overdue; a query error or "still processing" changes nothing.
-      if (pending && Date.now() - new Date(pending.created_at).getTime() > 20_000) {
+      if (pending?.provider === "paystack") {
+        const secret = await paystackKeyFor(admin, pending.business_id);
+        if (secret && Date.now() - new Date(pending.created_at).getTime() > 10_000) {
+          await settlePaystackPrompt(admin, secret, { reference: pending.checkout_request_id, amount: Number(pending.amount) })
+            .catch((err) => console.error("[customer-checkout] paystack check:", err));
+        }
+      } else if (pending && Date.now() - new Date(pending.created_at).getTime() > 20_000) {
         const pendingKeys = await darajaKeys(admin, pending.business_id);
         if (pendingKeys) {
           await settlePrompt(admin, pendingKeys, { ...pending, online_order_id: orderId })
