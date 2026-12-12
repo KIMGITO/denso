@@ -8,9 +8,9 @@ All the owner's account settings (Supabase passwords and MFA, backups, GitHub sa
 
 ## Paystack for businesses: M-Pesa and Airtel prompts, link and QR, fees, payouts, setup guide (2026-12-12)
 
-Built on branch `paystack-momo` (cut from `subscription-renewals`), committed, not on test or live. Migrations `20261231038_paystack_mpesa.sql` and `20261231039_platform_pay_ways.sql`; edge functions `mpesa-payments`, `airtel-payments`, `customer-checkout`, `card-payments`, `card-webhook`, `payment-sweep`, `platform-pay`; app and website screens. Design `docs/superpowers/specs/2026-12-12-paystack-mpesa-and-setup-design.md`. Paystack itself was never called: every check here used a pretend Paystack.
+Built on branch `paystack-momo` (cut from `subscription-renewals`), merged, on test, not live. Migrations `20261231038_paystack_mpesa.sql` and `20261231039_platform_pay_ways.sql`; edge functions `mpesa-payments`, `airtel-payments`, `customer-checkout`, `card-payments`, `card-webhook`, `payment-sweep`, `platform-pay`; app and website screens. Design `docs/superpowers/specs/2026-12-12-paystack-mpesa-and-setup-design.md`. Paystack itself was never called: every check here used a pretend Paystack.
 
-1. Merge `paystack-momo`, then ship to test: `npm run ship`, then `bash scripts/check-live-grants.sh` for test. CI should be green and no grants missing.
+1. ~~Done 2026-12-12~~ Merge `paystack-momo`, then ship to test: `npm run ship`, then `bash scripts/check-live-grants.sh` for test. CI should be green and no grants missing. (Denso Test 1.27.0-238)
 2. In the test SQL editor: `select jobname, schedule from cron.job where jobname ilike '%paystack%';`. One row, `30 4 * * *`.
 3. **You:** on Denso Test, pick a branch without Daraja keys. Settings > Paystack: follow the six steps with Paystack's **test** secret key (save the key in `~/denso-secrets/test/` too) and paste the address into Test Webhook URL. It should say Connected (test), and Payment updates "Waiting for the first one".
 4. **You:** pay one website order and one till sale by M-Pesa, one by Airtel, one by card, and one by **Pay with a link** (Paystack's test page lists the test numbers and cards). Each sale should be saved with the right method.
@@ -23,9 +23,9 @@ Built on branch `paystack-momo` (cut from `subscription-renewals`), committed, n
 
 ## Subscription renewals: saved card, auto-renew, cancel, booked smaller plans (2026-12-12)
 
-Built, committed, not on live. Migration `20261231037_subscription_renewals.sql`, edge functions `platform-pay` (new `renew.ts`), `platform-webhook`, `payment-sweep` (shares `settle.ts`), email templates. Spec `docs/superpowers/specs/2026-12-12-subscription-renewals-design.md`.
+Built, on test, not live. Migration `20261231037_subscription_renewals.sql`, edge functions `platform-pay` (new `renew.ts`), `platform-webhook`, `payment-sweep` (shares `settle.ts`), email templates. Spec `docs/superpowers/specs/2026-12-12-subscription-renewals-design.md`.
 
-1. Commit (owner's say-so), then ship to test: `npm run ship`. CI pushes the migration and functions; then `bash scripts/check-live-grants.sh` for test. It should report no missing grants.
+1. ~~Done 2026-12-12~~ Commit (owner's say-so), then ship to test: `npm run ship`. CI pushes the migration and functions; then `bash scripts/check-live-grants.sh` for test. It should report no missing grants. (Denso Test 1.27.0-238)
 2. Check the job is scheduled on test: `select jobname, schedule from cron.job where jobname = 'subscription-renewals';` in the SQL editor. One row, `0 5 * * *`.
 3. **You:** on Denso Test, as a company owner on a monthly plan, Plan > Pay now > card, leave **Renew automatically with this card** ticked, pay with Paystack's test card 4084 0840 8408 4081. The plan card should then show "Visa ending 4081" and **Renew automatically** on.
 4. In the test SQL editor: `update tenant_subscriptions set current_period_end = now() where tenant_id = '<that company>'; select public.run_subscription_renewals();`. Within a minute the paid-up date should move one month, and a "Paid online" email reach the platform admins.
@@ -35,17 +35,17 @@ Built, committed, not on live. Migration `20261231037_subscription_renewals.sql`
 
 ## Theme button in the top bar on computers (2026-12-12)
 
-Built, committed, not on live. App code only. Types and unit tests pass; not looked at in a browser yet.
+Built, on test, not live. App code only. Types and unit tests pass; not looked at in a browser yet.
 
-1. Ship to test: commit, then `npm run ship`. The CI run should be green.
+1. ~~Done 2026-12-12~~ Ship to test: commit, then `npm run ship`. The CI run should be green. (Denso Test 1.27.0-238)
 2. On Denso Test on a laptop: the moon/sun button is in the top bar beside reload, switches the theme, and is gone from the side menu. On a phone it is still at the top of **More**, not in the top bar.
 3. Promote: `npm run promote`.
 
 ## Password typed twice when making an account (2026-12-12)
 
-Built, committed, not on live. Staff app (New account, and Join a business > I'm new here), website sign-up, and website guest checkout with "Save my details". App and website code only, no migration or function.
+Built, on test, not live. Staff app (New account, and Join a business > I'm new here), website sign-up, and website guest checkout with "Save my details". App and website code only, no migration or function.
 
-1. Ship to test: commit, then `npm run ship`. The CI run should be green.
+1. ~~Done 2026-12-12~~ Ship to test: commit, then `npm run ship`. The CI run should be green. (Denso Test 1.27.0-238)
 2. On Denso Test, New account: type two different passwords. The second box says "Not the same as above." and **Create account** is refused; with the same password twice, the 6-digit code is emailed.
 3. On the test website, Account > Create an account, and checkout as a guest with **Save my details for next time**: both show "Type your password again" and refuse a different one.
 4. Promote: `npm run promote`. The live sign-up shows the second box.
