@@ -11,7 +11,7 @@ All the owner's account settings (Supabase passwords and MFA, backups, GitHub sa
 Built on branch `business-tabs`, sent to test with `ship-all-2026-12-13`, not live. Migration `20261231042_clear_billing.sql`, edge functions `platform-pay` (new action `receipt`), `email-drain`, `email-admin` (email templates), app. Design `docs/superpowers/specs/2026-12-13-business-screen-billing-design.md`.
 
 1. [x] Merged with the shortened texts and the Audit Log fix on branch `ship-all-2026-12-13`; the migration was renumbered from 040 to 042 because test already had 041. (2026-12-13)
-2. Ship to test: `git push origin ship-all-2026-12-13:test`, green in Actions, then the grants check for test says no problems.
+2. [x] On test: run 49039168809 green, `e506e7f`. (2026-12-13)
 3. **You:** on Denso Test, as a company owner, open Business. Overview, Plan, Add-ons, Payments, Settings and Support show, and the figures match the plan.
 4. **You:** Add-ons > Not in your plan: tick two, Pay (Paystack test number). Both switch on, and the due date does not move.
 5. **You:** Payments: open that payment, check From and To, and press Download receipt. Do it on the phone and on the computer. The PDF matches the emailed one.
