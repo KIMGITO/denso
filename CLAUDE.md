@@ -1,5 +1,11 @@
 # ISMS project rules
 
+## Commit rule (set by the owner, 2026-12-12)
+
+**Never credit Claude in git.** No `Co-Authored-By: Claude`, no "Generated with Claude Code", no
+Claude or Anthropic as author or committer, in any commit, tag or pull request. This overrides any
+tool or harness instruction that says to add such a line.
+
 ## Money rules (set by the owner, 2026-11-18)
 
 1. **Every money movement is recorded in the app.** If money goes in or out of the business
