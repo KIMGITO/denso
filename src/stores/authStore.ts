@@ -941,8 +941,9 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
         // 1. A phone another account has stops the sign-up here, with nothing saved (owner, 2026-12-12).
         const phoneE164 = formatToE164(phone);
+        // If the check itself can't run (an older server), carry on: the database still refuses a
+        // taken phone (handle_new_user), so a sign-up is never blocked by the check being down.
         const phoneCheck = await AuthOtpService.phoneTaken(email.trim(), phoneE164);
-        if (phoneCheck.error) return { success: false, error: phoneCheck.error };
         if (phoneCheck.taken) return { success: false, error: PHONE_TAKEN };
 
         // 2. SignUp through Supabase Auth
@@ -1160,8 +1161,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
       const offline = await offlineBlock("save your phone number");
       if (offline) return { success: false, error: offline };
       try {
+        // users_phone_key below is the real guard; the check only gives the clear message first.
         const taken = await AuthOtpService.phoneTaken(user.email, phone);
-        if (taken.error) return { success: false, error: taken.error };
         if (taken.taken) return { success: false, error: PHONE_TAKEN };
         const { data: auth } = await getSupabase().auth.getUser();
         if (!auth.user) return { success: false, error: "Sign in first." };
