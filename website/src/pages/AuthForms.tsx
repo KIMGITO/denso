@@ -8,11 +8,24 @@ import { shopPictures } from '../shopPictures';
 import { useAuth, useStorefront } from '../store';
 import { ErrorText, fieldClass, primaryButton, secondaryButton } from '../ui';
 import { CUSTOMER_FIELDS as F, isValidPhone, MESSAGES, NAME_MAX, namePartsFromMeta } from '../customerProfile';
+import { confirmProblem, passwordsDiffer } from '../../../src/utils/passwordRule';
 
 type Mode = 'signin' | 'signup' | 'forgot' | 'confirm';
 
 /** Shortest password Supabase Auth accepts for a customer here. */
 const PASSWORD_MIN = 8;
+
+/** The second password box on every form that makes an account. Marked as soon as it differs. */
+function PasswordAgain({ password, value, onChange, shown = false }: { password: string; value: string; onChange: (value: string) => void; shown?: boolean }) {
+  const differs = passwordsDiffer(password, value);
+  return (
+    <label className="block font-medium">
+      Type your password again
+      <input required type={shown ? 'text' : 'password'} autoComplete="new-password" aria-invalid={differs} value={value} onChange={(e) => onChange(e.target.value)} className={fieldClass} />
+      {differs && <span className="mt-1 block text-sm font-normal text-red-700">Not the same as above.</span>}
+    </label>
+  );
+}
 
 /** Where the shopper returns after signing in by email from a "sign in to continue" prompt. */
 export const RETURN_KEY = 'kaykays-return-to';
@@ -168,6 +181,7 @@ export function GuestCheckoutForm() {
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordAgain, setPasswordAgain] = useState('');
   const [save, setSave] = useState(false);
   const [offers, setOffers] = useState(false);
   const [error, setError] = useState('');
@@ -178,6 +192,8 @@ export function GuestCheckoutForm() {
     setError('');
     if (!firstName.trim()) return setError(MESSAGES.firstName);
     if (save && password.length < PASSWORD_MIN) return setError(`Your password needs at least ${PASSWORD_MIN} characters.`);
+    const mismatch = save ? confirmProblem(password, passwordAgain) : null;
+    if (mismatch) return setError(mismatch);
     setBusy(true);
     try {
       const problem = await startGuest({ firstName, lastName, email: save ? email : '', password: save ? password : '', offers });
@@ -207,6 +223,7 @@ export function GuestCheckoutForm() {
             <input required type="password" minLength={PASSWORD_MIN} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={fieldClass} />
             <span className="mt-1 block text-sm font-normal text-muted">At least {PASSWORD_MIN} characters.</span>
           </label>
+          <PasswordAgain password={password} value={passwordAgain} onChange={setPasswordAgain} />
         </>
       )}
       <label className="flex min-h-11 items-center gap-3">
@@ -247,6 +264,7 @@ export function AuthForms() {
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordAgain, setPasswordAgain] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
@@ -270,7 +288,7 @@ export function AuthForms() {
   // Sign-up is two short steps: email and password, then name and phone.
   const [signupStep, setSignupStep] = useState<1 | 2>(1);
   const [showPassword, setShowPassword] = useState(false);
-  const switchMode = (next: Mode) => { setError(''); setSignupStep(1); setMode(next); };
+  const switchMode = (next: Mode) => { setError(''); setSignupStep(1); setPasswordAgain(''); setMode(next); };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -283,6 +301,11 @@ export function AuthForms() {
       } else if (mode === 'signup' && signupStep === 1) {
         if (password.length < PASSWORD_MIN) {
           setError(`Your password needs at least ${PASSWORD_MIN} characters.`);
+          return;
+        }
+        const mismatch = confirmProblem(password, passwordAgain);
+        if (mismatch) {
+          setError(mismatch);
           return;
         }
         setSignupStep(2);
@@ -393,6 +416,9 @@ export function AuthForms() {
               </span>
               {mode !== 'signin' && <span className="mt-1 block text-sm font-normal text-muted">At least {PASSWORD_MIN} characters.</span>}
             </label>
+          )}
+          {mode === 'signup' && signupStep === 1 && (
+            <PasswordAgain password={password} value={passwordAgain} onChange={setPasswordAgain} shown={showPassword} />
           )}
           {mode === 'signup' && signupStep === 2 && (
             <label className="flex min-h-11 items-center gap-3">

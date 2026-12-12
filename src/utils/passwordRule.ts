@@ -13,3 +13,19 @@ export function passwordProblem(password: string): string | null {
   }
   return null;
 }
+
+// "Type it again": the second password box on every form that makes an account. The website's
+// sign-up forms use these too (website/src/pages/AuthForms.tsx).
+
+export const PASSWORDS_DIFFER = "The two passwords are not the same.";
+
+/** True once something is typed in the second box and it is not the same (marks the box while typing). */
+export function passwordsDiffer(password: string, again: string): boolean {
+  return again !== "" && again !== password;
+}
+
+/** Returns what is wrong with the second password box, or null when both are the same. */
+export function confirmProblem(password: string, again: string): string | null {
+  if (!again) return "Type your password again to confirm it.";
+  return passwordsDiffer(password, again) ? PASSWORDS_DIFFER : null;
+}

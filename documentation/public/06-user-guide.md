@@ -12,8 +12,9 @@ Release v1.26.0 · Updated 2026-12-12 from the screen code · For staff
 pair shows "That email and password do not match." If your email is not confirmed yet, the app sends a
 code to it and asks you to confirm first.
 
-**Create an account** (`RegisterScreen.tsx`). Enter your first name, last name (optional), email, phone and a password. A
-6-digit code is sent to the email; enter it to finish. Then you set up your business or join one. If another
+**Create an account** (`RegisterScreen.tsx`). Enter your first name, last name (optional), email, phone and a password. Type the
+password again in **Type it again**; the account is not made until both are the same (the second box is not yet in
+a release). A 6-digit code is sent to the email; enter it to finish. Then you set up your business or join one. If another
 account already has that phone, the app says "This phone number is already used by another account." and
 saves nothing.
 
@@ -40,7 +41,6 @@ for another business. You are emailed on day 2, on day 5 and on the last day (da
 time before then keeps it. A business that started on a free trial is not deleted this way. Your paid time starts on the day you pay. If a later
 renewal is paid late, the days you kept working in the 7-day grace period count towards the new month.
 
-**Join a business** (`JoinTeamScreen.tsx`). Enter the 8-character code from your invitation email or the
 **Renewing, changing and cancelling your plan** (`SubscriptionSection.tsx`; not yet in a release).
 The company owner sees the next bill on the plan card, with the add-ons and the card fee included.
 Pay once by card and leave **Renew automatically with this card** ticked to have each next bill
@@ -51,6 +51,7 @@ add-ons starts on your paid-up date (nothing is refunded) and can be undone unti
 starts at once. **Cancel subscription** stops all charges; you keep using the company until your
 paid-up date.
 
+**Join a business** (`JoinTeamScreen.tsx`). Enter the 8-character code from your invitation email or the
 shop's QR picture. You must sign in with the email the invitation was sent to. A "Create account and join"
 option is shown for new people. Suppliers join "as their supplier".
 

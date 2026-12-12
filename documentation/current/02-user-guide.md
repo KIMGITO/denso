@@ -40,6 +40,9 @@ On a computer there is room, so the side menu lists every screen you can open un
 (no group tabs), with a **Recent** row of the last screens you opened on top. Recent never takes more
 than two rows (`src/app/Sidebar.tsx`). This is in the code after release 1.15.0.
 
+The dark or light theme button (moon or sun) is in the top bar on a computer or tablet, beside reload, and at the
+top of **More** on a phone (`src/app/TopBar.tsx`, `src/app/MoreSheet.tsx`). Changed 2026-12-12, not yet released.
+
 ### 1.2 Three rules the app keeps
 
 1. **Every money movement is recorded.** A sale, a refund, a debt payment, a top-up, a supplier
@@ -636,9 +639,6 @@ messages). Use it when a customer asks what you hold about them. The export is l
 
 Company details, branches (their place and name), the logo, and the company's tax number.
 
-### 9.5 Settings
-
-<!-- fig -->
 **Your plan and its renewal** (`PlanUsageCard.tsx`, `SubscriptionSection.tsx`; migration `20261231037`,
 not yet released). The company owner sees, on the plan card:
 
@@ -658,6 +658,9 @@ not yet released). The company owner sees, on the plan card:
 - **Cancel subscription**: nothing more is charged or refunded. The company works as now until the
   paid-up date, then follows the usual grace and read-only days. Turning auto-renew back on undoes it.
 
+### 9.5 Settings
+
+<!-- fig -->
 ![Settings](../images/screens/settings.jpg)
 
 *Figure 33: Settings (demo shop).*
@@ -767,7 +770,7 @@ Shoppers use the company's own website, separate from the staff app. They can:
 
 Shoppers sign in with Google or their email. At checkout they can also continue as a guest with just a
 name (`CheckoutSignIn` in `website/src/pages/AuthForms.tsx`); adding an email and password there makes it a saved
-account. No phone number is asked at sign-up, with Google or as a guest: it is asked at delivery checkout and on the
+account. Signing up with an email, and saving details at guest checkout, ask for the password twice (not yet in a release). No phone number is asked at sign-up, with Google or as a guest: it is asked at delivery checkout and on the
 payment step. Guest checkout needs "Anonymous sign-ins" switched on in Supabase and migration `20261231024` (released in v1.24.0). The account belongs to that company: the same email can have a different password at each company.
 
 A customer can unsubscribe from offers at any time with the link in an advert email.

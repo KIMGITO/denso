@@ -94,6 +94,7 @@ export function useAuthFlow() {
   const [regEmail, setRegEmail] = useState('');
   const [regPhone, setRegPhone] = useState('');
   const [regPassword, setRegPassword] = useState('');
+  const [regPasswordAgain, setRegPasswordAgain] = useState('');
 
   // Join: the code, what it is for, and whether they make an account or sign in.
   const [joinCode, setJoinCode] = useState(linkCode ?? '');
@@ -275,6 +276,8 @@ export function useAuthFlow() {
     setRegPhone,
     regPassword,
     setRegPassword,
+    regPasswordAgain,
+    setRegPasswordAgain,
     joinCode,
     setJoinCode,
     joinCheck,

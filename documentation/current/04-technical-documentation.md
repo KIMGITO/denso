@@ -374,7 +374,9 @@ in [generated/edge-functions.md](generated/edge-functions.md). The main ones:
 - Security checks run in CI: `security.yml` (secret scanning), `db-checks.yml` (database checks, grants),
   and `scripts/check-live-grants.sh` after every push.
 - The threat register is in [docs/security/threat-register.md](../../docs/security/threat-register.md).
-- Passwords: at least 8 characters, letters and digits.
+- Passwords: at least 8 characters, letters and digits. Forms that make an account ask for it twice
+  (`confirmProblem` in `src/utils/passwordRule.ts`, used by the staff app and the website; not yet in a release).
+  This is checked on the form only; the server receives one password.
 - Test data: `supabase/seed_quick.sql` fills only an empty database and refuses to run on one that has a business.
 
 ## 12. Build, test and run

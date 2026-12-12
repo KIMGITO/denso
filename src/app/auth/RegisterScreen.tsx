@@ -1,10 +1,10 @@
-// Create an account: name, email, phone, password; then a 6-digit code is emailed. Used by the
+// Create an account: name, email, phone, password (typed twice); then a 6-digit code is emailed. Used by the
 // "New account" tab (someone starting a business) and by the Join flow (someone with a code).
 import { LegalLink } from '../../components/legal/LegalLink';
 import React from 'react';
 import { Mail, Phone } from 'lucide-react';
 import { useAppStore } from '../../stores/appStore';
-import { passwordProblem, PASSWORD_HINT } from '../../utils/passwordRule';
+import { confirmProblem, passwordProblem, passwordsDiffer, PASSWORD_HINT } from '../../utils/passwordRule';
 import PasswordInput from '../../components/shared/PasswordInput';
 import { Field, TextInput } from '../../components/shared/Input';
 import { Actions, FinePrint, PrimaryButton, StepTitle } from './AuthKit';
@@ -37,6 +37,8 @@ export function NewAccountForm({
     setRegPhone,
     regPassword,
     setRegPassword,
+    regPasswordAgain,
+    setRegPasswordAgain,
     setVerifyEmail,
     setVerifyCountdown,
     setAuthTermsOpen,
@@ -46,6 +48,7 @@ export function NewAccountForm({
     setAuthSuccess,
   } = auth;
   const wrongEmail = !!regEmail.trim() && regEmail.includes('@') && !fitsEmailHint(regEmail, emailHint);
+  const mismatch = passwordsDiffer(regPassword, regPasswordAgain);
 
   const submit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
@@ -57,7 +60,7 @@ export function NewAccountForm({
       setAuthError(`Use the email the invitation was sent to (${emailHint}).`);
       return;
     }
-    const problem = passwordProblem(regPassword);
+    const problem = passwordProblem(regPassword) ?? confirmProblem(regPassword, regPasswordAgain);
     if (problem) {
       setAuthError(problem);
       return;
@@ -113,6 +116,13 @@ export function NewAccountForm({
           <TextInput type="tel" inputMode="tel" autoComplete="tel" icon={<Phone aria-hidden />} placeholder="07XX XXX XXX" value={regPhone} onChange={(e) => setRegPhone(e.target.value)} />
         </Field>
         <PasswordInput label="Password" hint={PASSWORD_HINT} value={regPassword} onChange={setRegPassword} />
+        <PasswordInput
+          label="Type it again"
+          value={regPasswordAgain}
+          onChange={setRegPasswordAgain}
+          invalid={mismatch}
+          hint={mismatch ? 'Not the same as above.' : undefined}
+        />
       </div>
       <Actions>
         <PrimaryButton busy={authLoading} busyText="Creating your account…">{submitLabel}</PrimaryButton>

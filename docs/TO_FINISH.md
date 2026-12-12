@@ -8,7 +8,7 @@ All the owner's account settings (Supabase passwords and MFA, backups, GitHub sa
 
 ## Subscription renewals: saved card, auto-renew, cancel, booked smaller plans (2026-12-12)
 
-Built on branch `subscription-renewals`, not committed, not on test or live. Migration `20261231037_subscription_renewals.sql`, edge functions `platform-pay` (new `renew.ts`), `platform-webhook`, `payment-sweep` (shares `settle.ts`), email templates. Spec `docs/superpowers/specs/2026-12-12-subscription-renewals-design.md`.
+Built, committed, not on live. Migration `20261231037_subscription_renewals.sql`, edge functions `platform-pay` (new `renew.ts`), `platform-webhook`, `payment-sweep` (shares `settle.ts`), email templates. Spec `docs/superpowers/specs/2026-12-12-subscription-renewals-design.md`.
 
 1. Commit (owner's say-so), then ship to test: `npm run ship`. CI pushes the migration and functions; then `bash scripts/check-live-grants.sh` for test. It should report no missing grants.
 2. Check the job is scheduled on test: `select jobname, schedule from cron.job where jobname = 'subscription-renewals';` in the SQL editor. One row, `0 5 * * *`.
@@ -17,6 +17,23 @@ Built on branch `subscription-renewals`, not committed, not on test or live. Mig
 5. **You:** repeat step 3 with Paystack's failing test card (see Paystack test cards, "declined"), then step 4. A "We couldn't charge your card (1 of 4)" email with **Pay now** should arrive, and the console Companies filter **Card failed** should list the company.
 6. **You:** on the plan card, Change plan > remove an add-on > **Book the change**. The card should show the booked plan with **Undo** and a lower next bill; then **Cancel subscription** shows "Cancelled: you can use it until ...".
 7. Promote to live after the test passes (`npm run promote`), then `bash scripts/check-live-grants.sh` for live.
+
+## Theme button in the top bar on computers (2026-12-12)
+
+Built, committed, not on live. App code only. Types and unit tests pass; not looked at in a browser yet.
+
+1. Ship to test: commit, then `npm run ship`. The CI run should be green.
+2. On Denso Test on a laptop: the moon/sun button is in the top bar beside reload, switches the theme, and is gone from the side menu. On a phone it is still at the top of **More**, not in the top bar.
+3. Promote: `npm run promote`.
+
+## Password typed twice when making an account (2026-12-12)
+
+Built, committed, not on live. Staff app (New account, and Join a business > I'm new here), website sign-up, and website guest checkout with "Save my details". App and website code only, no migration or function.
+
+1. Ship to test: commit, then `npm run ship`. The CI run should be green.
+2. On Denso Test, New account: type two different passwords. The second box says "Not the same as above." and **Create account** is refused; with the same password twice, the 6-digit code is emailed.
+3. On the test website, Account > Create an account, and checkout as a guest with **Save my details for next time**: both show "Type your password again" and refuse a different one.
+4. Promote: `npm run promote`. The live sign-up shows the second box.
 
 ## Admin console: pages with tabs, search all, one reload (2026-12-12)
 

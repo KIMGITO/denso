@@ -93,6 +93,7 @@ import { runTestSystemTests } from "./testSystemTests";
 import { runCameraOrderTests } from "./cameraOrderTests";
 import { runPromptCustomerTests } from "./promptCustomerTests";
 import { runNavGroupTests } from "./navGroupTests";
+import { runPasswordRuleTests } from "./passwordRuleTests";
 import { runSettingsSectionsTests } from "./settingsSectionsTests";
 import { runSubscriptionTests } from "./subscriptionTests";
 import { runEmailUiTests, runAutoDraftTests } from "./emailUiTests";
@@ -140,6 +141,7 @@ runTest("Console: related screens share a page, and search finds records", conso
 runCameraOrderTests(runTest);
 runPromptCustomerTests(runTest);
 runNavGroupTests(runTest);
+runPasswordRuleTests(runTest);
 runSettingsSectionsTests(runTest);
 runSubscriptionTests(runTest);
 runEmailUiTests(runTest);

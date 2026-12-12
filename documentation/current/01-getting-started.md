@@ -41,7 +41,8 @@ Sign-in screens are always light. They have no theme switch.
 
 1. Open the app and choose **Create your account**.
 2. Enter your first name (the last name is optional), your email address, your phone and a password.
-3. The password must be at least 8 characters, with letters and digits.
+3. The password must be at least 8 characters, with a capital letter, a small letter and a number. Type it
+   again in **Type it again**: the account is not made until both are the same (the second box is not yet in a release).
 4. Enter the code sent to your email. The code is checked on the server only.
 5. Read and accept the Terms of Use. The app shows them the first time, and again when they change.
 
