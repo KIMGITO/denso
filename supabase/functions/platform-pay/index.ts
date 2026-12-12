@@ -141,6 +141,9 @@ Deno.serve(async (req) => {
       if (charge.status !== "open") return errorResponse("That charge isn't waiting for payment.", CONFLICT);
       const choice = CHOICES[String(body.channel)];
       if (!choice) return errorResponse("Choose M-Pesa, card or Google Pay / Apple Pay.", BAD_REQUEST);
+      // Switched off in the Console. The database refuses too; it stores Google and Apple Pay as card.
+      const { data: ways } = await admin.rpc("platform_pay_ways");
+      if (ways && ways[choice] === false) return errorResponse("That way of paying is switched off.", CONFLICT, "WAY_OFF");
       const channel: "mpesa" | "card" = choice === "mpesa" ? "mpesa" : "card";
       let phone: string | null = null;
       if (channel === "mpesa") {
