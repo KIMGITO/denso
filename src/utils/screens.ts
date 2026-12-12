@@ -4,6 +4,7 @@
 
 import { hasRolePermission } from "./permissions";
 import { hasModule } from "../stores/planStore";
+import { SETTINGS_PERMISSIONS } from "../features/settings/sections";
 
 export type ScreenId =
   | "home" | "dashboard" | "sell" | "pos" | "inventory" | "sales" | "customers" | "feedback"
@@ -66,7 +67,7 @@ export const SCREENS: AppScreen[] = [
   { id: "email", group: "Admin", title: "Email", description: "Inbox, templates, automatic emails and delivery logs", keywords: ["email", "emails", "inbox", "mailbox", "reply", "support", "info", "templates", "invoice email", "receipt email", "automation", "notifications", "logs", "delivery", "bounced", "sender", "reply-to", "unsubscribe"], permissions: ["business.update", "communication.view", "email.inbox"] },
   { id: "audit", group: "Admin", title: "Audit Log", description: "Who changed what", keywords: ["audit", "log", "history", "changes", "who changed", "activity", "security"], permissions: ["audit.view"] },
   { id: "business-management", group: "Admin", title: "Business Management", description: "Branches, details and logo", keywords: ["business", "branches", "branding", "logo", "tax"], permissions: ["business.update"] },
-  { id: "settings", group: "Admin", title: "Settings", description: "Receipts, messages, backups", keywords: ["settings", "sms", "whatsapp", "backup", "printer", "receipts"], permissions: ["settings.view"] },
+  { id: "settings", group: "Admin", title: "Settings", description: "Payments, connections, documents and data", keywords: ["settings", "backup", "printer", "receipts", "daraja", "paystack", "kra", "canva", "connections", "payment methods"], permissions: SETTINGS_PERMISSIONS },
   { id: "ai", group: "You & the app", title: "Assistant", description: "Ask about your business", keywords: ["ai", "assistant", "chat", "insights"], permissions: ["ai.use"], module: "ai" },
   { id: "notifications", group: "You & the app", title: "Notifications", description: "Alerts and messages", keywords: ["alerts", "messages", "inbox"], permissions: [] },
   { id: "profile", group: "You & the app", title: "My Profile", description: "Your details, PIN, sign out", keywords: ["profile", "password", "account", "pin"], permissions: [] },

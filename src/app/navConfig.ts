@@ -35,6 +35,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { SCREEN_BY_ID } from '../utils/screens';
+import { SETTINGS_PERMISSIONS } from '../features/settings/sections';
 
 // Anyone holding one of these sees the Payments screen; each of its tabs checks its own.
 export const MONEY_PERMISSIONS = SCREEN_BY_ID.get('money')!.permissions;
@@ -90,7 +91,7 @@ export const MOBILE_TABS = [
   { id: 'production', label: 'BOM', icon: FlaskConical, permission: 'bom.view' },
   { id: 'email', label: 'Email', icon: Mail, permission: EMAIL_PERMISSIONS },
   { id: 'audit', label: 'Audit Log', icon: Activity, permission: 'audit.view' },
-  { id: 'settings', label: 'Settings', icon: Settings, permission: 'settings.view' },
+  { id: 'settings', label: 'Settings', icon: Settings, permission: SETTINGS_PERMISSIONS },
   { id: 'about', label: 'About', icon: Info, permission: 'about' },
 ] as const;
 

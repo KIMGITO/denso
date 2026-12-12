@@ -6,6 +6,7 @@
 import { hasRolePermission } from "./permissions";
 import { hasModule } from "../stores/planStore";
 import { SCREENS, SCREEN_BY_ID, canOpenScreen, type ScreenId } from "./screens";
+import { SETTINGS_PERMISSIONS } from "../features/settings/sections";
 
 export type ShortcutScope = ScreenId | "everywhere";
 
@@ -84,7 +85,7 @@ const everywhere: Shortcut[] = [
   { id: "page-search", keys: "/ Ctrl+F", action: "Jump to this screen's search box", scope: "everywhere", permissions: [], keywords: ["find", "filter"] },
   { id: "reload", keys: "F5 Ctrl+R", action: "Reload: fetch the latest data (Ctrl+Shift+R restarts the app)", scope: "everywhere", permissions: [], keywords: ["refresh", "reload", "sync", "update"] },
   { id: "back", keys: "Alt+←", action: "Back to the previous screen", scope: "everywhere", permissions: [], keywords: ["back", "previous"] },
-  { id: "settings-key", keys: "Ctrl+,", action: "Open Settings", scope: "everywhere", permissions: ["settings.view"], keywords: ["preferences", "options"] },
+  { id: "settings-key", keys: "Ctrl+,", action: "Open Settings", scope: "everywhere", permissions: SETTINGS_PERMISSIONS, keywords: ["preferences", "options"] },
   { id: "tab-prev", keys: "[", action: "Previous tab on this screen", scope: "everywhere", permissions: [] },
   { id: "tab-next", keys: "]", action: "Next tab on this screen", scope: "everywhere", permissions: [] },
   { id: "close", keys: "Esc", action: "Close a window or clear a search", scope: "everywhere", permissions: [] },
@@ -224,14 +225,19 @@ export const FEATURES: AppFeature[] = [
   { id: "feedback-archive", title: "Archive feedback", description: "Hold a review to archive it", screen: "feedback", permissions: ["complaints.view"], keywords: ["archive", "hide", "complaint", "review", "swipe", "hold"] },
   { id: "petty-cash", title: "Petty cash", description: "Money taken from the till", screen: "petty-cash", permissions: ["pettycash.record"], keywords: ["petty cash", "spending", "float", "cashbook"] },
   { id: "payment-methods", title: "Payment methods", description: "Cash, M-Pesa, Airtel Money, Card or Bank", screen: "pos", permissions: ["pos.create_sale"], keywords: ["card", "paystack", "visa", "mastercard", "bank", "bank transfer", "payment method", "airtel"] },
-  { id: "payment-switch", title: "Switch payment methods on or off", description: "Settings → Payment methods", screen: "settings", permissions: ["payments.configure"], keywords: ["turn off card", "turn off bank", "disable payment", "enable payment", "payment methods", "switch off", "switch on", "methods"] },
+  { id: "payment-switch", title: "Switch payment methods on or off", description: "Settings → Payment methods", screen: "settings", permissions: ["payments.configure"], keywords: ["turn off card", "turn off bank", "disable payment", "enable payment", "payment methods", "switch off", "switch on", "methods"], target: "methods" },
   { id: "payment-prompts", title: "Payment prompts", description: "Send an M-Pesa or Airtel prompt (G then M)", screen: "prompt", permissions: ["payments.mpesa", "payments.airtel"], keywords: ["stk", "prompt", "push", "request payment", "ask to pay", "airtel", "mpesa"] },
-  { id: "airtel-setup", title: "Airtel Money setup", description: "Payments → Airtel Money", screen: "money", permissions: ["settings.integrations", "payments.airtel"], keywords: ["airtel", "airtel money", "airtel africa", "developer", "client id", "callback"], target: "money-airtel" },
+  { id: "airtel-setup", title: "Airtel Money setup", description: "Settings → Airtel Money", screen: "settings", permissions: ["settings.integrations"], keywords: ["airtel", "airtel money", "airtel africa", "developer", "client id", "callback"], target: "airtel" },
+  { id: "mpesa-setup", title: "M-Pesa (Daraja) setup", description: "Settings → M-Pesa", screen: "settings", permissions: ["settings.integrations"], keywords: ["daraja", "consumer key", "passkey", "shortcode", "till number", "register till", "stk"], target: "mpesa" },
+  { id: "paystack-setup", title: "Paystack", description: "Settings → Paystack", screen: "settings", permissions: ["settings.integrations"], keywords: ["paystack", "card", "secret key", "online card"], target: "paystack" },
   { id: "duplicates", title: "Merge duplicate customers", description: "Find customers entered twice and join them", screen: "customers", permissions: ["customers.manage"], keywords: ["duplicate", "merge", "same customer", "link"] },
-  { id: "mpesa-till", title: "M-Pesa till payments", description: "Till payments to match", screen: "money", permissions: ["payments.mpesa", "payments.verify"], keywords: ["mpesa", "m-pesa", "till", "stk", "prompt", "daraja", "unclaimed"] },
+  { id: "mpesa-till", title: "M-Pesa till payments", description: "Till payments to match", screen: "unclaimed-payments", permissions: ["payments.mpesa", "payments.verify"], keywords: ["mpesa", "m-pesa", "till", "stk", "prompt", "daraja", "unclaimed"] },
   { id: "offline-sales", title: "Offline sales", description: "Saved and sent when back online", screen: "sales", permissions: ["pos.create_sale"], keywords: ["offline", "sync", "no internet", "waiting to sync"] },
-  { id: "receipt-settings", title: "Receipts and printers", description: "Receipt layout, paper size, printers and barcodes", screen: "settings", permissions: ["settings.tax"], keywords: ["receipt", "printer", "bluetooth", "thermal", "paper", "barcode", "qr"] },
-  { id: "kra-etims", title: "KRA eTIMS", description: "Sign sales with KRA eTIMS", screen: "settings", permissions: ["settings.tax"], keywords: ["kra", "etims", "tax", "vat", "invoice"] },
+  { id: "receipt-settings", title: "Receipts and printers", description: "Receipt layout, paper size, printers and barcodes", screen: "settings", permissions: ["settings.tax"], keywords: ["receipt", "printer", "bluetooth", "thermal", "paper", "barcode", "qr"], target: "receipts" },
+  { id: "kra-etims", title: "KRA eTIMS", description: "Settings → KRA eTIMS", screen: "settings", permissions: ["settings.integrations"], keywords: ["kra", "etims", "tax", "vat", "invoice"], target: "kra" },
+  { id: "ai-settings", title: "AI settings", description: "Settings → AI assistant", screen: "settings", permissions: ["settings.integrations"], keywords: ["ai", "assistant", "ai on", "ai off", "assistant instructions", "kim"], target: "ai" },
+  { id: "canva-connect", title: "Connect Canva", description: "Settings → Canva", screen: "settings", permissions: ["marketing.manage"], keywords: ["canva", "connect canva", "disconnect canva"], target: "canva" },
+  { id: "online-selling", title: "Selling online", description: "Settings → Selling online", screen: "settings", permissions: ["website.manage"], keywords: ["delivery fee", "minimum order", "website assistant", "online delivery"], target: "online" },
   { id: "branch-transfers", title: "Move stock between branches", description: "Send stock; the branch confirms it", screen: "stock-transfers", permissions: ["inventory.transfer_stock", "inventory.receive_stock"], keywords: ["transfer", "branch", "supply", "send", "receive", "dispatch"] },
   { id: "transfer-request", title: "Ask a branch for stock", description: "Stock Transfers → Ask for stock", screen: "stock-transfers", permissions: ["inventory.transfer_stock", "inventory.request_transfer"], keywords: ["request stock", "ask for stock", "need stock", "branch", "running low"], target: "transfer-request" },
   { id: "transfer-shortage", title: "Settle a transfer that arrived short", description: "Arrived late, found or lost", screen: "stock-transfers", permissions: ["inventory.transfer_stock", "inventory.receive_stock"], keywords: ["short", "missing", "lost", "write off", "arrived late", "found"] },

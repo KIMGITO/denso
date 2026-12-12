@@ -12,11 +12,12 @@ import SearchableDropdown from '../../components/SearchableDropdown';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { toUserMessage } from '../../utils/userError';
 import {
-  canvaConnect, canvaCreateDesign, canvaDisconnect, canvaEditUrl, canvaImport, canvaListDesigns, canvaStatus,
+  canvaCreateDesign, canvaEditUrl, canvaImport, canvaListDesigns, canvaStatus,
   listMedia, removeMedia, updateMedia, type CanvaDesign, type CanvaStatus, type MediaItem,
 } from '../../services/marketing';
 import { DESIGN_SIZES, FORMATS, type AdFormat } from '../../../website/src/ads/rules';
 import { ACCEPT, FocalPointPicker, MediaThumb, UploadButton } from './MediaPicker';
+import { openSettings } from '../settings/openSettings';
 import { cardClass, dangerClass, ErrorBox, hintClass, inputClass, labelClass, primaryClass, ScreenHeading, secondaryClass, useCanManage, useLoad } from './shared';
 
 type Filter = 'all' | 'image' | 'video' | 'captions' | 'canva';
@@ -185,15 +186,9 @@ function CanvaPanel({ businessId, onImported }: { businessId: string; onImported
             <h3 className="flex items-center gap-2 font-semibold text-app-text"><Wand2 size={16} /> Design in Canva</h3>
             <p className="text-sm text-app-text-muted">Optional. Any design tool works; upload the finished file here.</p>
           </div>
+          {/* Connecting Canva is in Settings → Canva (2026-12-12). */}
           {status.data.configured && (
-            <span className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-              <button type="button" className={primaryClass} disabled={busy !== null} onClick={() => run('connect', async () => {
-                const { url } = await canvaConnect(businessId);
-                window.open(url, '_blank', 'noopener');
-                showToast('Canva', 'Allow access in the Canva tab, then come back and press "I have connected".', undefined, 'info' as any);
-              })}><Link2 size={15} /> Connect Canva</button>
-              <button type="button" className={secondaryClass} onClick={status.reload}><RefreshCw size={15} /> I have connected</button>
-            </span>
+            <button type="button" className={secondaryClass} onClick={() => openSettings('canva')}><Link2 size={15} /> Connect Canva in Settings</button>
           )}
         </div>
         <div className="grid gap-3 md:grid-cols-[minmax(0,18rem)_1fr]">
@@ -222,7 +217,7 @@ function CanvaPanel({ businessId, onImported }: { businessId: string; onImported
           <h3 className="flex items-center gap-2 font-semibold text-app-text"><Wand2 size={16} /> Canva</h3>
           <p className="text-sm text-app-text-muted">Connected{status.data.name ? ` as ${status.data.name}` : ''}. Designs stay in your Canva account; imports are copied into this library.</p>
         </div>
-        <button type="button" className={secondaryClass} disabled={busy !== null} onClick={() => run('disconnect', async () => { await canvaDisconnect(businessId); status.reload(); })}><Link2Off size={15} /> Disconnect</button>
+        <button type="button" className={secondaryClass} onClick={() => openSettings('canva')}><Link2Off size={15} /> Canva settings</button>
       </div>
       <div className="grid gap-3 md:grid-cols-[minmax(0,18rem)_auto] md:items-end">
         {formatSelect}

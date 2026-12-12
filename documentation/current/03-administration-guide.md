@@ -180,7 +180,7 @@ who has credit terms.
 
 ### 11. M-Pesa (Safaricom Daraja)
 
-Each company uses its own Daraja app. Under **Business → Payments → M-Pesa** enter the company's
+Each company uses its own Daraja app. Under **Settings → M-Pesa (Daraja)** enter the company's
 Daraja keys and shortcode, and choose the prompt or till set-up you use.
 
 Two kinds of M-Pesa payment come in:
@@ -197,19 +197,19 @@ Till numbers have no account numbers the app can read. Till payments are matched
 
 ### 12. Airtel Money
 
-Under **Payments → Airtel Money** enter the company's Airtel keys. Copy the callback address shown there
+Under **Settings → Airtel Money** enter the company's Airtel keys. Copy the callback address shown there
 into the Airtel developer portal. The callback carries the company's own token, so it is unique to the company.
 
 ### 13. Card payments (Paystack)
 
-Each company connects its own Paystack account. The secret key is kept on the server; the app never
+Each company connects its own Paystack account under **Settings → Paystack**. The secret key is kept on the server; the app never
 shows it. A card payment is checked with Paystack before it is recorded, and the amount is taken from
 Paystack, not from the request.
 
 ### 14. KRA eTIMS
 
-VAT is charged only when the company is connected to KRA eTIMS. **Settings → Receipts & printing** (tax
-section) holds the PIN, the branch and the device serial, verified with KRA. Until it is connected, the
+VAT is charged only when the company is connected to KRA eTIMS. **Settings → KRA eTIMS** (needs
+`settings.integrations`; before the four-group Settings, not in a release yet, this was a tab in Receipts & printing) holds the PIN, the branch and the device serial, verified with KRA. Until it is connected, the
 app shows no VAT and charges none.
 
 > **Note:** Test keys work only on **Denso Test** (not yet in a release). On the live Denso app the
@@ -471,12 +471,12 @@ its own AI assistant on or off, per use. The AI reads each company's figures wit
 
 | Problem | Likely cause | What to do |
 |---|---|---|
-| A payment method is missing at the till | Switched off, or the company's keys are not set | Settings → Payment methods; Payments → M-Pesa or Airtel |
+| A payment method is missing at the till | Switched off, or the company's keys are not set | Settings → Payment methods; Settings → M-Pesa (Daraja) or Airtel Money |
 | An M-Pesa payment did not appear | Callback not received, or no matching sale | Unclaimed Payments; then the callback inbox |
 | A person cannot see a screen | Role lacks the permission, or the plan lacks the module | Roles; Business Management → plan |
 | A person cannot change a record | The database refused it, usually a permission or a locked period | Check the role; check whether the books are locked |
-| Two screens show different money | Report it. Do not correct by hand | Problem report from Settings → Help & tour |
+| Two screens show different money | Report it. Do not correct by hand | Problem report from the support message |
 | Invitation email not received | Spam, or the address was mistyped | Revoke and invite again with the right address |
-| VAT not showing | eTIMS not connected | Settings → Receipts & printing |
+| VAT not showing | eTIMS not connected | Settings → KRA eTIMS |
 
 For developer-level problems, see Section 14 of the [Technical Documentation](04-technical-documentation.md).

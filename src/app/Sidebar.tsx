@@ -9,6 +9,7 @@ import { Zap, Boxes, Receipt, Users, Bot, Sun, Moon, HelpCircle, ChevronLeft, Ch
 import { canOpenScreen, SCREEN_BY_ID, screenOrder, type ScreenId } from '../utils/screens';
 import { GO_TO_KEYS, goToLabel } from '../utils/shortcuts';
 import { parseStored, pushRecent } from '../utils/navGroups';
+import { SETTINGS_PERMISSIONS } from '../features/settings/sections';
 
 const RECENT_KEY = 'isms.nav.recent';
 
@@ -186,7 +187,7 @@ const NAV_ITEMS = [
   {
     id: 'settings',
     icon: Settings,
-    permission: 'settings.view' as const,
+    permission: SETTINGS_PERMISSIONS,
   },
   {
     id: 'about',

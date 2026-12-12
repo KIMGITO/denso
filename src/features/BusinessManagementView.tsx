@@ -11,13 +11,11 @@ import {
   Building, Save, Phone, Image as ImageIcon,  MapPin, Info, Plus, X, Briefcase, Receipt, CreditCard, RefreshCw,
   Edit, Wallet, Smartphone, Banknote, Landmark, User as UserIcon, Store, 
   CircleDollarSign, ShieldCheck, CheckCircle2, 
-  ChevronDown,
+  ChevronDown, Settings2,
 } from "lucide-react";
-import MpesaPaymentsPanel from "../components/MpesaPaymentsPanel";
 import PaymentsList from "../components/payments/PaymentsList";
 import TillInbox from "../components/payments/TillInbox";
 import CardPaymentsPanel from "../components/payments/CardPaymentsPanel";
-import AirtelPaymentsPanel from "../components/payments/AirtelPaymentsPanel";
 import ExpensesPanel from "../components/payments/ExpensesPanel";
 import AreaAdvisor from "../components/assistant/AreaAdvisor";
 import { usePaymentMethods } from "../hooks/usePaymentMethods";
@@ -38,11 +36,13 @@ import CompanyNameCard from './business/CompanyNameCard';
 import { useBranchNaming, branchNamePreview } from './business/useBranchNaming';
 import { formatCurrency } from '../utils/helpers';
 import { Loader } from '@/src/components/shared/Loader';
+import { openSettings } from './settings/openSettings';
 
 // Shown only until the business's own list has loaded.
 
 
-type MoneyTab = "payments" | "expenses" | "mpesa" | "airtel" | "cards";
+// M-Pesa and Airtel setup moved to Settings (2026-12-12); their tabs held nothing else.
+type MoneyTab = "payments" | "expenses" | "cards";
 
 const METHOD_ICONS: Record<MoneyMethod, React.ReactNode> = {
   Cash: <Banknote size={14} className="text-amber-500" />,
@@ -126,9 +126,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
   const role = currentEmployee?.role || "Guest";
   const moneyTabs = ([
     { id: "payments", label: "Payments", shortcut: "money-payments", icon: <CreditCard size={14} />, allowed: hasRolePermission(role, "payments.view") || hasRolePermission(role, "payments.cash") || hasRolePermission(role, "payments.mpesa") || hasRolePermission(role, "payments.verify") },
-    { id: "mpesa", label: "M-Pesa", icon: <Smartphone size={14} />, allowed: hasRolePermission(role, "payments.mpesa") || hasRolePermission(role, "payments.verify") || hasRolePermission(role, "settings.integrations") },
-    { id: "airtel", label: "Airtel Money", shortcut: "money-airtel", icon: <Smartphone size={14} />, allowed: hasRolePermission(role, "payments.airtel") || hasRolePermission(role, "settings.integrations") },
-    { id: "cards", label: "Cards", icon: <CreditCard size={14} />, allowed: hasRolePermission(role, "payments.card") || hasRolePermission(role, "payments.view") || hasRolePermission(role, "settings.integrations") },
+    { id: "cards", label: "Card payments", icon: <CreditCard size={14} />, allowed: hasRolePermission(role, "payments.card") || hasRolePermission(role, "payments.view") || hasRolePermission(role, "settings.integrations") },
     { id: "expenses", label: "Expenses", shortcut: "money-expenses", icon: <Receipt size={14} />, allowed: hasRolePermission(role, "expenses.view") || hasRolePermission(role, "expenses.create") },
   ] as { id: MoneyTab; label: string; shortcut?: string; icon: React.ReactNode; allowed: boolean }[]).filter((t) => t.allowed);
   const [activeSubTab, setActiveSubTab] = useState<"details" | MoneyTab>(
@@ -1238,11 +1236,9 @@ export default function BusinessManagementView({ section = "business" }: { secti
 
               {isMoney && activeSubTab === 'expenses' && <ExpensesPanel />}
 
-              {isMoney && activeSubTab === 'mpesa' && <MpesaPaymentsPanel />}
 
               {isMoney && activeSubTab === 'cards' && <CardPaymentsPanel />}
 
-              {isMoney && activeSubTab === 'airtel' && <AirtelPaymentsPanel />}
 
               <CardChargeSheet
                 open={chargingCard}
@@ -1261,6 +1257,17 @@ export default function BusinessManagementView({ section = "business" }: { secti
 
               {isMoney && activeSubTab === 'payments' && (
                 <div className="space-y-4 animate-in fade-in duration-200">
+                  {/* M-Pesa and Airtel setup moved to Settings (2026-12-12): a way there from where it was. */}
+                  {hasRolePermission(role, 'settings.integrations') && (
+                    <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-xs">
+                      <button type="button" onClick={() => openSettings('mpesa')} className="font-semibold text-amber-600 dark:text-amber-400 hover:underline inline-flex items-center gap-1 cursor-pointer">
+                        <Settings2 size={13} /> M-Pesa setup
+                      </button>
+                      <button type="button" onClick={() => openSettings('airtel')} className="font-semibold text-amber-600 dark:text-amber-400 hover:underline inline-flex items-center gap-1 cursor-pointer">
+                        <Settings2 size={13} /> Airtel Money setup
+                      </button>
+                    </div>
+                  )}
                   {(hasRolePermission(role, 'payments.mpesa') ||
                     hasRolePermission(role, 'payments.verify')) && (
                     <TillInbox customers={localCustomers} canAssign />

@@ -93,6 +93,7 @@ import { runTestSystemTests } from "./testSystemTests";
 import { runCameraOrderTests } from "./cameraOrderTests";
 import { runPromptCustomerTests } from "./promptCustomerTests";
 import { runNavGroupTests } from "./navGroupTests";
+import { runSettingsSectionsTests } from "./settingsSectionsTests";
 import { runEmailUiTests, runAutoDraftTests } from "./emailUiTests";
 import { runBusinessEmailTests } from "./businessEmailTests";
 import { runRealtimeHubTests } from "./realtimeHubTests";
@@ -138,6 +139,7 @@ runTest("Console: related screens share a page, and search finds records", conso
 runCameraOrderTests(runTest);
 runPromptCustomerTests(runTest);
 runNavGroupTests(runTest);
+runSettingsSectionsTests(runTest);
 runEmailUiTests(runTest);
 runBusinessEmailTests(runTest);
 runAutoDraftTests().catch((e) => { console.error(e); process.exit(1); });
@@ -992,7 +994,8 @@ runTest("Keyboard shortcuts and search features follow the roles", () => {
   for (const sc of SHORTCUTS.filter((x) => x.target)) {
     if (!tagged(sc.target!)) throw new Error(`no button tagged ${sc.target} for ${sc.id}`);
   }
-  for (const f of FEATURES.filter((x) => x.target)) {
+  // Settings results name a section, not a button (checked in settingsSectionsTests.ts).
+  for (const f of FEATURES.filter((x) => x.target && x.screen !== "settings")) {
     if (!tagged(f.target!)) throw new Error(`no button tagged ${f.target} for search result ${f.id}`);
   }
   // Points settings: only roles allowed to change them find them.

@@ -9,6 +9,7 @@
 // or use the prompt for debts and deposits.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { openSettings } from './settings/openSettings';
 import { NumberInput } from '../components/shared/Input';
 import {
   CheckCircle2, Clock, Loader2, RefreshCw, RotateCcw, Send, Smartphone, XCircle, Plus, Settings2,
@@ -357,7 +358,7 @@ export default function PaymentPromptView() {
                 : "Your role can't send payment prompts. Ask the admin to allow M-Pesa or Airtel Money prompts under Roles."}
             </p>
             {canSetUp && (
-              <button type="button" onClick={() => setActiveTab('money')} className="min-h-10 px-4 bg-amber-500 text-slate-950 font-bold rounded-xl text-sm inline-flex items-center gap-2 cursor-pointer">
+              <button type="button" onClick={() => openSettings(hasRolePermission(role, 'settings.integrations') ? 'mpesa' : 'methods')} className="min-h-10 px-4 bg-amber-500 text-slate-950 font-bold rounded-xl text-sm inline-flex items-center gap-2 cursor-pointer">
                 <Settings2 size={14} /> Open payment settings
               </button>
             )}

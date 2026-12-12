@@ -1,5 +1,6 @@
 // src/components/payments/CardPaymentsPanel.tsx
-// Money → Cards: the Paystack connection and every card payment taken through it.
+// Payments → Card payments: every card payment taken through Paystack. Connecting Paystack is in
+// Settings → Paystack (src/features/settings/payments/PaystackSetup.tsx).
 // Card machine (PDQ) payments aren't here; they are ordinary Card payments and sales.
 
 import { Checkbox } from '../shared/Checkbox';
@@ -12,6 +13,7 @@ import { formatCurrency } from '../../utils/helpers';
 import { toUserMessage } from '../../utils/userError';
 import { describeCard, forgetCardStatus, loadCardStatus } from './CardChargeSheet';
 import { Loader } from '@/src/components/shared/Loader';
+import { openSettings } from '../../features/settings/openSettings';
 import { isTestSystem } from '@/src/config/system';
 
 const card = 'bg-app-card border border-app-border rounded-2xl p-4 sm:p-5 shadow-sm';
@@ -43,55 +45,14 @@ export default function CardPaymentsPanel() {
 
   const [status, setStatus] = useState<CardStatus | null | undefined>(undefined);
   const [rows, setRows] = useState<CardPayment[]>([]);
-  const [editing, setEditing] = useState(false);
-  const [secretKey, setSecretKey] = useState('');
-  const [terminalId, setTerminalId] = useState('');
-  const [onlineEnabled, setOnlineEnabled] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
-  const [confirmRemove, setConfirmRemove] = useState(false);
 
-  const loadStatus = async () => {
-    const s = await loadCardStatus(true);
-    setStatus(s);
-    setTerminalId(s?.terminalId || '');
-    setOnlineEnabled(s ? s.onlineEnabled || !s.connected : true);
-    setEditing(!s?.connected);
-  };
+  const loadStatus = async () => setStatus(await loadCardStatus(true));
 
   useEffect(() => {
     void loadStatus();
     return CardRepository.subscribe(setRows);
   }, []);
-
-  const save = async () => {
-    setBusy('save');
-    try {
-      await CardRepository.saveSettings({ secretKey: secretKey.trim() || undefined, terminalId: terminalId.trim(), onlineEnabled });
-      setSecretKey('');
-      forgetCardStatus();
-      await loadStatus();
-      showToast('Cards connected', 'Paystack accepted the key. Card payments are ready.', undefined, 'success');
-    } catch (err) {
-      showToast('Not saved', toUserMessage(err, "Couldn't save the card settings."), undefined, 'error');
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const remove = async () => {
-    setBusy('remove');
-    try {
-      await CardRepository.remove();
-      forgetCardStatus();
-      setConfirmRemove(false);
-      await loadStatus();
-      showToast('Cards disconnected', 'Paystack was removed. The card machine option still works.', undefined, 'success');
-    } catch (err) {
-      showToast('Not removed', toUserMessage(err), undefined, 'error');
-    } finally {
-      setBusy(null);
-    }
-  };
 
   const recheck = async (p: CardPayment) => {
     setBusy(p.reference);
@@ -102,15 +63,6 @@ export default function CardPaymentsPanel() {
       showToast('Check failed', toUserMessage(err), undefined, 'error');
     } finally {
       setBusy(null);
-    }
-  };
-
-  const copy = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      showToast('Copied', 'Webhook link copied.', undefined, 'success');
-    } catch {
-      showToast('Copy failed', 'Select the link and copy it by hand.', undefined, 'error');
     }
   };
 
@@ -132,181 +84,23 @@ export default function CardPaymentsPanel() {
                 {status === undefined
                   ? 'Checking…'
                   : status?.connected
-                  ? `Paystack connected${
-                      status.environment === 'test'
-                        ? ' in test mode (no real money)'
-                        : ''
-                    }`
-                  : 'Card machine only. Connect Paystack to charge cards online or on a card reader.'}
+                  ? <>Paid by card through Paystack: <b>{formatCurrency(paidTotal)}</b></>
+                  : 'Card machine only. Paystack is not connected.'}
               </p>
             </div>
           </div>
-          {status?.connected && canConfigure && !editing && (
+          {canConfigure && status !== undefined && (
             <button
               type="button"
-              onClick={() => setEditing(true)}
+              onClick={() => openSettings('paystack')}
               className="text-xs font-semibold text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1 cursor-pointer"
             >
-              <Settings2 size={14} /> Change
+              <Settings2 size={14} /> {status?.connected ? 'Paystack settings' : 'Set up Paystack in Settings'}
             </button>
           )}
         </div>
-
-        {status?.connected && !editing && (
-          <div className="grid sm:grid-cols-3 gap-2 mt-4 text-sm">
-            <div className="rounded-xl bg-app-bg p-3">
-              <Globe size={14} className="inline mr-1 text-app-text-muted" />
-              Online / link: <b>{status.onlineEnabled ? 'On' : 'Off'}</b>
-            </div>
-            <div className="rounded-xl bg-app-bg p-3">
-              <Nfc size={14} className="inline mr-1 text-app-text-muted" />
-              Card reader:{' '}
-              <b>{status.terminalName || status.terminalId || 'None'}</b>
-            </div>
-            <div className="rounded-xl bg-app-bg p-3">
-              Paid by card here: <b>{formatCurrency(paidTotal)}</b>
-            </div>
-          </div>
-        )}
-
-        {status?.lastError && (
-          <p className="mt-3 text-xs text-red-600 dark:text-red-400 flex items-start gap-1">
-            <AlertTriangle size={14} className="shrink-0" />
-            Last problem: {status.lastError}
-          </p>
-        )}
-
-        {editing && canConfigure && (
-          <div className="mt-4 space-y-3">
-            <ol className="text-xs text-app-text-muted list-decimal pl-4 space-y-1">
-              <li>
-                Open a Paystack account for the business (paystack.com). It
-                takes cards in KES.
-              </li>
-              <li>
-                In Paystack, Settings → API Keys &amp; Webhooks: copy the{' '}
-                <b>secret key</b> here.
-              </li>
-              <li>Paste this webhook link on the same page.</li>
-            </ol>
-            <label className={label}>
-              Paystack secret key{' '}
-              {status?.connected && '(leave empty to keep the saved one)'}
-              <input
-                type="password"
-                autoComplete="off"
-                value={secretKey}
-                onChange={(e) => setSecretKey(e.target.value)}
-                placeholder={isTestSystem() ? 'sk_live_… or sk_test_…' : 'sk_live_…'}
-                className={`${input} mt-1 font-mono`}
-              />
-            </label>
-            <label className={label}>
-              Paystack card reader ID (optional)
-              <input
-                value={terminalId}
-                onChange={(e) => setTerminalId(e.target.value)}
-                placeholder="From Paystack → Terminals"
-                className={`${input} mt-1 font-mono`}
-              />
-            </label>
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox
-                checked={onlineEnabled}
-                onChange={(on) => setOnlineEnabled(on)}
-              />
-              Online card payments (payment page, link and QR, and the website
-              checkout)
-            </label>
-            {status?.webhookUrl && (
-              <div className={label}>
-                Webhook link for Paystack
-                <div className="mt-1 flex gap-2">
-                  <code className="flex-1 min-w-0 truncate rounded-xl bg-app-bg px-3 py-2 text-xs">
-                    {status.webhookUrl}
-                  </code>
-                  <button
-                    type="button"
-                    onClick={() => void copy(status.webhookUrl)}
-                    className="px-3 rounded-xl ring-1 ring-app-border cursor-pointer"
-                    aria-label="Copy webhook link"
-                  >
-                    <Copy size={14} />
-                  </button>
-                </div>
-              </div>
-            )}
-            <div className="flex flex-wrap gap-2 justify-end">
-              {status?.connected && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmRemove(true)}
-                    className="px-4 py-2 rounded-xl text-sm text-red-600 ring-1 ring-red-500/40 cursor-pointer"
-                  >
-                    Disconnect
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditing(false);
-                      setSecretKey('');
-                    }}
-                    className="px-4 py-2 rounded-xl text-sm bg-app-bg cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                </>
-              )}
-              <button
-                type="button"
-                disabled={
-                  busy === 'save' || (!status?.connected && !secretKey.trim())
-                }
-                onClick={() => void save()}
-                className="px-4 py-2 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-slate-950 disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
-              >
-                {busy === 'save' && (
-                  <Loader size="inline" px={14} />
-                )}{' '}
-                <span
-                  className="whitespace-nowrap"
-                  title="Check the key with Paystack, then save"
-                >
-                  Verify & save
-                </span>
-              </button>
-            </div>
-            {confirmRemove && (
-              <div className="rounded-xl ring-1 ring-red-500/40 p-3 space-y-2">
-                <p className="text-sm">
-                  Disconnect Paystack? Online card payments stop.
-                </p>
-                <div className="flex gap-2 justify-end">
-                  <button
-                    type="button"
-                    onClick={() => setConfirmRemove(false)}
-                    className="px-3 py-2 rounded-lg text-sm bg-app-bg cursor-pointer"
-                  >
-                    Keep
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy === 'remove'}
-                    onClick={() => void remove()}
-                    className="px-3 py-2 rounded-lg text-sm font-semibold bg-red-600 text-white cursor-pointer"
-                  >
-                    Disconnect
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-        {editing && !canConfigure && (
-          <p className="mt-3 text-sm text-app-text-muted">
-            Ask an owner or admin to connect Paystack.
-          </p>
+        {!status?.connected && status !== undefined && !canConfigure && (
+          <p className="mt-3 text-sm text-app-text-muted">Ask an owner or admin to connect Paystack.</p>
         )}
       </section>
 

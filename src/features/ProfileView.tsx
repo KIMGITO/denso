@@ -17,6 +17,8 @@ import { PersonNameFields } from "../components/shared/PersonNameFields";
 import { Field, TextInput } from "../components/shared/Input";
 import MyEmailsCard from "./email/MyEmailsCard";
 import { Loader } from '@/src/components/shared/Loader';
+import NotificationSettingsPanel from "../components/NotificationSettingsPanel";
+import DevicePermissionsPanel from "../components/DevicePermissionsPanel";
 
 
 interface ProfileViewProps {
@@ -280,6 +282,15 @@ export default function ProfileView({ onRestartTour, onOpenConsole }: ProfileVie
       </div>
 
       <MyEmailsCard />
+
+      {/* Personal settings moved here from Settings (2026-12-12): they follow the person and the device. */}
+      <div id="notification-settings" className="bg-app-card border border-app-border rounded-2xl p-4 shadow-sm min-w-0">
+        <h3 className="text-sm font-bold text-app-text mb-1">Notifications</h3>
+        <p className="text-xs text-app-text-muted mb-3">These apply to your account on every device.</p>
+        <NotificationSettingsPanel />
+      </div>
+
+      <DevicePermissionsPanel />
 
       {/* Permissions Privilege Audit List - Collapsed by Default */}
       <div className="bg-app-card border border-app-border rounded-2xl p-4 shadow-sm space-y-3">

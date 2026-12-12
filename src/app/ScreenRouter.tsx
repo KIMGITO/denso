@@ -39,6 +39,7 @@ import PromotionsView from '../features/PromotionsView';
 import SecurityGuard from '../components/SecurityGuard';
 import { motion, AnimatePresence } from 'motion/react';
 import { ErrorBoundary } from '../components/ErrorBoundary';
+import { SETTINGS_PERMISSIONS } from '../features/settings/sections';
 import { MONEY_PERMISSIONS, BUYING_PERMISSIONS, FINANCE_PERMISSIONS, PROMPT_PERMISSIONS, TRANSFER_PERMISSIONS, STOCK_REPORT_PERMISSIONS, PROMOTION_PERMISSIONS, MARKETING_PERMISSIONS, REGULAR_ORDER_PERMISSIONS, EMAIL_PERMISSIONS, SCREEN_MOTION } from './navConfig';
 
 
@@ -302,10 +303,8 @@ export function ScreenRouter({
               {...SCREEN_MOTION}
               className="absolute inset-0"
             >
-              <SecurityGuard permission="settings.view">
-                <SettingsView
-                  onRestartTour={onStartTour}
-                />
+              <SecurityGuard permission={SETTINGS_PERMISSIONS}>
+                <SettingsView />
               </SecurityGuard>
             </motion.div>
           )}

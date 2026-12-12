@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { pressShortcut } from "../utils/pressShortcut";
+import { openSettings } from "../features/settings/openSettings";
+import type { SettingsSectionId } from "../features/settings/sections";
 import { useAppStore } from "../stores/appStore";
 import { useInventoryStore } from "../stores/inventoryStore";
 import { useAuthStore } from "../stores/authStore";
@@ -382,6 +384,8 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
           relevance: score + 15,
           action: () => {
             go(f.screen);
+            // A Settings section opens through its own target, not a button.
+            if (f.screen === "settings" && f.target) { openSettings(f.target as SettingsSectionId); return; }
             // Open the exact panel, e.g. Points on Loyalty. A button the role can't use isn't rendered.
             if (f.target) setTimeout(() => {
               pressShortcut(f.target!, document, { skipIfPressed: true });
@@ -889,34 +893,6 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
           action: () => {
             setSearchTarget({ kind: "audit", id: log.id, at: log.at });
             onNavigateTab("audit");
-            setIsOpen(false);
-            setQuery("");
-          }
-        });
-      }
-    });
-
-    // 25. Search Settings Configurations
-    const settingTerms = [
-      { term: "connections sms whatsapp ai keys", name: "Connections", desc: `SMS, WhatsApp and ${aiName} settings` },
-      { term: "tax kra etims vat", name: "KRA eTIMS and VAT", desc: "Connect eTIMS and set tax on receipts" },
-      { term: "dark mode theme", name: "Light or dark look", desc: "Switch the app colours" },
-      { term: "ai assistant", name: `${aiName} settings`, desc: "Turn the assistant on and give it instructions" }
-    ];
-    settingTerms.forEach(st => {
-      const scoreTerm = getRelevance(st.term, lower);
-      const scoreName = getRelevance(st.name, lower);
-      const score = Math.max(scoreTerm, scoreName);
-      if (score > 0) {
-        matched.push({
-          id: `setting-${st.term}`,
-          title: st.name,
-          subtitle: st.desc,
-          category: "Settings",
-          businessName: activeBizName,
-          relevance: score,
-          action: () => {
-            onNavigateTab("settings");
             setIsOpen(false);
             setQuery("");
           }

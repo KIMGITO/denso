@@ -91,6 +91,17 @@ def write_permissions():
 
 # ---------- screens ----------
 
+def settings_permissions():
+    """Every permission a Settings section checks, in order, once each."""
+    src = read("src/features/settings/sections.ts")
+    seen = []
+    for group in re.findall(r"permissions: \[([^\]]*)\]", src):
+        for code in re.findall(r"'([^']+)'", group):
+            if code not in seen:
+                seen.append(code)
+    return seen
+
+
 def parse_screens():
     src = read("src/utils/screens.ts")
     body = re.search(r"export const SCREENS: AppScreen\[\] = \[(.*?)\n\];", src, re.S).group(1)
@@ -101,9 +112,13 @@ def parse_screens():
             continue
         perms = re.search(r"permissions: \[([^\]]*)\]", line)
         mod = re.search(r'module: "([^"]+)"', line)
+        codes = re.findall(r'"([^"]+)"', perms.group(1)) if perms else []
+        # Settings: any permission of any of its sections (src/features/settings/sections.ts).
+        if "permissions: SETTINGS_PERMISSIONS" in line:
+            codes = settings_permissions()
         screens.append({
             "id": m.group(1), "group": m.group(2), "title": m.group(3), "description": m.group(4),
-            "permissions": re.findall(r'"([^"]+)"', perms.group(1)) if perms else [],
+            "permissions": codes,
             "module": mod.group(1) if mod else "",
         })
     return screens
