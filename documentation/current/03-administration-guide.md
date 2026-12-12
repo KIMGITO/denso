@@ -1,6 +1,6 @@
 # Denso System Administration Guide (AG)
 
-Release v1.26.0 · Updated 2026-12-12 from the source code · For: business owners and administrators, and the platform operator
+Release v1.26.0 · Updated 2026-12-13 from the source code · For: business owners and administrators, and the platform operator
 
 > **Important:** Some settings need the owner's own logins (database, hosting, payment providers).
 > Those steps are in [docs/operations/owner-setup.md](../../docs/operations/owner-setup.md) and are
@@ -355,6 +355,11 @@ Transfers move stock at cost and are not sales. Each transfer has a sender, a re
 
 Every change to a record that matters is logged with the person, the time and what changed. The log
 is append-only: no one can edit or clear it.
+
+Not in a release yet (migration `20261231041`): expenses and the permissions of each role are logged; staff being
+online and the side effects of a sale are not; a PIN is never written to the log, only that it changed. Entries
+written before this update keep what they hold: between migrations `20261231028` and `20261231041` a changed PIN was
+written into the entry. The app never shows it. Change any PIN that was set in that time to be safe.
 
 Not in a release yet (migration `20261231028`): customers, staff, product categories, delivery zones, expense and
 petty cash categories and recipes are logged too, and a record removed for good keeps its last version. Someone

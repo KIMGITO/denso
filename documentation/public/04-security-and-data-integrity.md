@@ -1,6 +1,6 @@
 # Security and data integrity
 
-Release v1.26.0 · Updated 2026-12-12 · A description of the design from the code. It is not an audit or a certification.
+Release v1.26.0 · Updated 2026-12-13 · A description of the design from the code. It is not an audit or a certification.
 
 ## Principles
 
@@ -48,6 +48,8 @@ website editor. Other suites cover permissions, sales, payments and records.
 
 ## Audit and retention
 
+- The audit trail records changes to records, staff roles and role permissions with the person and the time. PINs are
+  never written to it (`fn_audit_row_change`, migration `20261231041`, not in a release yet).
 - The audit trail rejects edits and deletes (`fn_audit_logs_append_only`). Only the retention job may
   remove entries, and only those older than 7 years.
 - The daily retention job (`run_data_retention`) removes: notifications older than 1 year, customer

@@ -6,6 +6,16 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Audit Log that says something (2026-12-13)
+
+The log was almost only "Staff changed": migration `20261231028` started logging the `employees` table, so every open app's "I'm online" beat (every 2 minutes) became an entry and pushed real changes out of the 500 the screen loads. Fixed in `20261231041_audit_log_clear.sql` and `src/services/operations.ts`: beats and side effects are not logged (old ones are left out of the list), entries show the details in words, expenses and role permissions are logged, PINs are never written. Branch `audit-log-clear`, sent to test on its own.
+
+1. `git push origin audit-log-clear:test`, wait for green in Actions, then `SUPABASE_TARGET=test bash scripts/check-live-grants.sh`. No grants missing.
+2. Renumber `20261231040_clear_billing.sql` (branches `business-screen-billing` and `business-tabs`) to `20261231042` and every mention of it, before those branches go to test. Test will already have `041`, and a lower number is refused there.
+3. **You:** on Denso Test, change a product's price, add an expense, change what a Cashier can do on Roles, then open Audit Log. Each is there with its details, and no "Staff changed" lines from being online.
+4. **You:** after this is live, ask staff who changed their PIN since version 1.24 to change it again. The old entries hold those PINs (the app doesn't show them; the log can't be edited).
+5. Live: goes with the next `npm run promote`.
+
 ## Paystack for businesses: M-Pesa and Airtel prompts, link and QR, fees, payouts, setup guide (2026-12-12)
 
 Built on branch `paystack-momo` (cut from `subscription-renewals`), committed, not on test or live. Migrations `20261231038_paystack_mpesa.sql` and `20261231039_platform_pay_ways.sql`; edge functions `mpesa-payments`, `airtel-payments`, `customer-checkout`, `card-payments`, `card-webhook`, `payment-sweep`, `platform-pay`; app and website screens. Design `docs/superpowers/specs/2026-12-12-paystack-mpesa-and-setup-design.md`. Paystack itself was never called: every check here used a pretend Paystack.

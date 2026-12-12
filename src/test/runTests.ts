@@ -78,7 +78,7 @@ import { defaultInfoPageText, INFO_PAGES } from "../../website/src/infoPages";
 import { analyse, analyseBranches, bucketIndex, getRange, growth, kenyaNow, kenyaTime, makeBuckets, pickGranularity, previousRange } from "../features/home/metrics";
 import { buildShiftReport, shiftAttention, shiftReportText } from "../services/shiftReport";
 import { buildStockReport, normalizeRaw, periodRange as stockPeriodRange, stockReportText } from "../services/stockReport";
-import { lineTotal, purchaseRef, nextAssetCode, describeChanges, describeAction } from "../services/operations";
+import { lineTotal, purchaseRef, nextAssetCode, describeChanges, describeAction, describeEntry, saysSomething, canUndo, type AuditEntry } from "../services/operations";
 import { balanceSheet, checkDraft, profitAndLoss, quickLines, QUICK_ENTRIES, trialBalance, type AccountBalance } from "../services/accounting";
 import { checkLines, creditNotePayload, creditPreview, draftTotals, lineAmounts, refundPreview, termsDaysOf, termsSetting, toInvoiceDocument, type InvoiceLineRow } from "../services/salesDocs";
 import { formatHours, minutesWithin, periodRange } from "../utils/workedHours";
@@ -892,9 +892,33 @@ runTest("Purchases, assets and the audit log read correctly", () => {
   if (nextAssetCode([]) !== "AST-001") throw new Error("first asset code");
   if (nextAssetCode([asset("AST-009"), asset("FRIDGE"), asset("ast-002")]) !== "AST-010") throw new Error("next asset code follows the highest");
   const changes = describeChanges({ price: { from: 50, to: 60 }, deleted_at: { from: null, to: "2026-11-16" }, received_at: { from: null, to: "x" } });
-  if (changes.join("|") !== "Price: 50 → 60|Removed") throw new Error(`audit changes read wrong: ${changes.join("|")}`);
+  if (changes.join("|") !== "Price: KSh 50.00 → KSh 60.00|Removed") throw new Error(`audit changes read wrong: ${changes.join("|")}`);
   const entry = { id: "1", action: "STATUS", table: "purchases", recordId: "", label: "", by: "", at: "", changes: {}, details: { status: "Received" } };
   if (describeAction(entry) !== "Purchase marked received") throw new Error("audit action read wrong");
+});
+
+runTest("Audit log entries say what happened, and bookkeeping is left out", () => {
+  const entry = (over: Partial<AuditEntry>): AuditEntry => ({ id: "1", action: "UPDATE", table: "employees", recordId: "", label: "", by: "", at: "", changes: {}, details: {}, ...over });
+  const from = (...keys: string[]) => Object.fromEntries(keys.map((k) => [k, { from: 1, to: 2 }]));
+  const want = (got: string, expected: string) => { if (got !== expected) throw new Error(`expected "${expected}", got "${got}"`); };
+  if (saysSomething(entry({ changes: from("last_seen_at") }))) throw new Error("an online beat is not a change");
+  if (saysSomething(entry({ changes: from("pin") }))) throw new Error("a PIN has its own entry and is never shown");
+  if (saysSomething(entry({ table: "customers", changes: from("loyalty_points", "purchases_count") }))) throw new Error("a sale's points are not an edit");
+  if (!saysSomething(entry({ table: "customers", changes: from("loyalty_points") }))) throw new Error("points changed by hand are shown");
+  if (!saysSomething(entry({ action: "UPDATE_PIN" })) || !saysSomething(entry({ action: "CREATE" }))) throw new Error("entries without changes stay");
+  want(describeChanges({ ...from("pin", "supplier_id"), name: { from: "A B", to: "A C" }, last_name: { from: "B", to: "C" } }).join("|"), "Name: A B → A C");
+  want(describeChanges({ show_on_website: { from: false, to: true }, phone: { from: null, to: "0711" }, tasks: { from: [], to: [1] } }).join("|"), "On website: No → Yes|Phone: none → 0711|Tasks changed");
+  want(describeChanges({ started_on: { from: null, to: "2026-12-01" } }).join("|").replace(/\s/g, " "), "Started: none → 1 Dec 2026");
+  want(describeChanges({ "Bread price": { from: 50, to: 45 }, "Bread quantity": { from: 2, to: 3 }, preferred_supplier_id: { from: null, to: "x" } }).join("|"),
+    "Bread price: KSh 50.00 → KSh 45.00|Bread quantity: 2 → 3|Preferred supplier changed");
+  if (canUndo(entry({ table: "customers", changes: from("wallet_balance") }), () => true)) throw new Error("a balance is never put back, so no Undo");
+  if (!canUndo(entry({ table: "customers", changes: from("wallet_balance", "phone") }), () => true)) throw new Error("a phone can be put back");
+  want(describeAction(entry({ table: "products", changes: from("price") })), "Product price changed");
+  want(describeAction(entry({ changes: from("phone", "kra_pin") })), "Staff phone and KRA PIN changed");
+  want(describeAction(entry({ changes: from("phone", "email", "job_title") })), "Staff details changed");
+  want(describeEntry(entry({ table: "expenses", action: "DELETE", details: { facts: { amount: 120 } }, changes: { deleted_at: { from: null, to: "x" }, removed_reason: { from: null, to: "Twice" } } })).join("|"), "Amount: KSh 120.00|Why removed: none → Twice");
+  want(describeEntry(entry({ action: "UPDATE_ROLE", details: { old_role: "Cashier", new_role: "Manager" } })).join("|"), "Role: Cashier → Manager");
+  want(describeEntry(entry({ table: "role_permissions", action: "UPDATE_PERMISSIONS", details: { added: ["home.view"], removed: ["audit.view"] } })).join("|"), "Can now: Open Home and business figures|No longer: Access system audit logs");
 });
 
 runTest("Accounting statements add up", () => {

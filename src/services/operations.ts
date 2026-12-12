@@ -5,7 +5,8 @@
 import { getSupabase } from './supabaseClient';
 import { toUuid } from '../utils/idUtils';
 import { joinName, nameParts } from '../utils/personName';
-import type { PermissionCode } from '../utils/permissions';
+import { ALL_PERMISSIONS, type PermissionCode } from '../utils/permissions';
+import { formatMoney } from '../utils/money';
 
 // ---------------------------------------------------------------- Suppliers
 
@@ -472,12 +473,14 @@ export const UNDO_PERMISSIONS: Record<string, PermissionCode[]> = {
   recipes: ['production.update', 'production.manage'],
 };
 const UNDO_ACTIONS = new Set(['UPDATE', 'STATUS', 'DELETE', 'RESTORE']);
+/** Never put back, as fn_undo_protected (20261231028): identity, stock, balances, points, PIN and role. */
+const UNDO_PROTECTED = /^(id|business_id|tenant_id|created_at|updated_at|version|search_vector|sync_status|stock|pin|role|user_id|auth_user_id|ref_no)$|(balance|wallet|points|_total$|total_spent|debt)/;
 
 /** Whether this entry shows Undo (or Bring back), for a role. */
 export function canUndo(e: AuditEntry, can: (p: PermissionCode) => boolean): boolean {
   const perms = UNDO_PERMISSIONS[e.table];
   if (!perms || !UNDO_ACTIONS.has(e.action) || !perms.some(can)) return false;
-  return Object.keys(e.changes).length > 0 || (e.action === 'DELETE' && !!e.details.before);
+  return Object.keys(e.changes).some((k) => !UNDO_PROTECTED.test(k)) || (e.action === 'DELETE' && !!e.details.before);
 }
 
 /** Puts one logged change back, or brings back a removed record. */
@@ -494,6 +497,8 @@ export async function listAudit(
     .from('audit_logs')
     .select('id, action, table_name, record_id, details, timestamp, ref_no')
     .eq('business_id', toUuid(businessId))
+    // Until 20261231041 every "I'm online" beat was logged; they'd fill the list and hide the real changes.
+    .is('details->changes->last_seen_at', null)
     .order('timestamp', { ascending: false })
     .limit(opts.limit ?? 300);
   if (opts.since) q = q.gte('timestamp', opts.since);
@@ -515,7 +520,7 @@ export async function listAudit(
       details: d,
       refNo: r.ref_no || undefined,
     };
-  });
+  }).filter(saysSomething);
 }
 
 /**
@@ -535,20 +540,30 @@ export async function listSaleEdits(businessId: string, sinceDays = 120): Promis
   return bySale;
 }
 
-/** Plain words for the tables the log covers. */
-export const AUDIT_TABLES: Record<string, string> = {
-  products: 'Product',
-  product_categories: 'Category',
-  customers: 'Customer',
-  suppliers: 'Supplier',
-  purchases: 'Purchase',
-  business_assets: 'Asset',
-  storage_files: 'File',
-  employees: 'Staff',
-  transactions: 'Sale',
+/** Plain words for the tables the log covers, one and many. */
+const AUDIT_WORDS: Record<string, [one: string, many: string]> = {
+  products: ['Product', 'Products'],
+  product_categories: ['Category', 'Categories'],
+  customers: ['Customer', 'Customers'],
+  suppliers: ['Supplier', 'Suppliers'],
+  purchases: ['Purchase', 'Purchases'],
+  transactions: ['Sale', 'Sales'],
+  credit_notes: ['Refund', 'Refunds'],
+  expenses: ['Expense', 'Expenses'],
+  employees: ['Staff', 'Staff'],
+  role_permissions: ['Permissions', 'Permissions'],
+  business_assets: ['Asset', 'Assets'],
+  storage_files: ['File', 'Files'],
+  delivery_zones: ['Delivery zone', 'Delivery zones'],
+  recipes: ['Recipe', 'Recipes'],
+  expense_categories: ['Expense category', 'Expense categories'],
+  petty_cash_categories: ['Petty cash category', 'Petty cash categories'],
+  businesses: ['Branch', 'Branches'],
 };
+/** The type filter on the Audit Log. */
+export const AUDIT_FILTERS = Object.entries(AUDIT_WORDS).map(([id, [, many]]) => ({ id, label: many }));
 
-/** "Price: 50 → 60", for the fields people care about, in plain words. */
+/** "Price: KSh 50.00 → KSh 60.00", for the fields people care about, in plain words. */
 const FIELD_LABELS: Record<string, string> = {
   name: 'Name', price: 'Price', cost: 'Cost', category: 'Category', sku: 'SKU', unit: 'Unit',
   min_stock: 'Low-stock level', status: 'Status', phone: 'Phone', email: 'Email', company: 'Company',
@@ -556,33 +571,104 @@ const FIELD_LABELS: Record<string, string> = {
   code: 'Code', total_amount: 'Total', supplier_name: 'Supplier', reference_number: 'Number',
   deleted_at: 'Removed', notes: 'Notes', note: 'Note',
   final_total: 'Total', total: 'Before discounts', discount: 'Discount', tax: 'VAT', amount_paid: 'Paid',
-  payment_method: 'Payment', customer_name: 'Customer', customer_id: 'Customer link', delivery_fee: 'Delivery fee',
+  payment_method: 'Payment', customer_name: 'Customer', delivery_fee: 'Delivery fee',
   delivery_mode: 'Delivery paid', rider_pay: 'Rider pay', is_delivery: 'Delivery', timestamp: 'Time of sale', wallet_applied: 'From wallet',
-  staff_name: 'Sold by', received_by: 'Received by', created_by: 'Created by', supplier_id: 'Supplier link', description: 'Description', image: 'Photo', is_active: 'On sale',
+  staff_name: 'Sold by', received_by: 'Received by', created_by: 'Created by', description: 'Description', is_active: 'On sale',
+  job_title: 'Job title', employee_number: 'Staff number', employment_status: 'Employment', work_schedule: 'Work schedule',
+  started_on: 'Started', left_at: 'Left', assigned_branches: 'Branches', tasks: 'Tasks',
+  debt_balance: 'Owes', wallet_balance: 'Wallet', loyalty_points: 'Points', tier: 'Tier', customer_type: 'Type',
+  payment_terms: 'Payment terms', notify_promotions: 'Promotion messages', notify_service: 'Service messages',
+  show_on_website: 'On website', website_was_price: 'Website was-price', supplier_price: 'Supplier price',
+  reorder_level: 'Reorder at', reorder_qty: 'Reorder quantity', perishable: 'Perishable', expiry_days: 'Days to expiry',
+  lead_time_days: 'Days to deliver', approved_amount: 'Approved amount', approved_by: 'Approved by',
+  rejected_by: 'Rejected by', reject_reason: 'Why rejected', fee: 'Fee', active: 'Active', purchased_on: 'Bought on',
+  amount: 'Amount', reason: 'Reason', removed_by: 'Removed by', removed_reason: 'Why removed', date: 'Date',
+  refund_status: 'Refund', refund_due: 'Refund due', yield_quantity: 'Makes', yield_unit: 'Makes (unit)',
+  kra_pin: 'KRA PIN', mpesa_paybill: 'Paybill', mpesa_account: 'Paybill account', mpesa_till: 'Till number', bank_name: 'Bank', bank_account: 'Bank account',
 };
+const MONEY_FIELDS = new Set(['price', 'cost', 'value', 'total_amount', 'final_total', 'total', 'discount', 'tax', 'amount_paid', 'delivery_fee',
+  'rider_pay', 'wallet_applied', 'debt_balance', 'wallet_balance', 'website_was_price', 'supplier_price', 'approved_amount', 'fee', 'amount', 'refund_due']);
+/** Pictures, and links to another record: that they changed is all there is to say. */
+const JUST_CHANGED: Record<string, string> = { image: 'Photo', avatar: 'Photo', preferred_supplier_id: 'Preferred supplier', delivery_zone_id: 'Delivery zone' };
+/** Never worth a line: bookkeeping, and a PIN (older entries hold it). Links to other records go by their name. */
+const HIDDEN_FIELDS = new Set(['last_seen_at', 'active_shift_id', 'pin', 'purchases_count', 'received_at', 'image_url', 'search_text', 'approved_at',
+  'rejected_at', 'ordered_at', 'erased_at', 'original_method', 'storage_path', 'size_bytes', 'updated_by_name', 'ref_no', 'details_updated_by_supplier_at']);
 
-export function describeChanges(changes: AuditEntry['changes']): string[] {
-  return Object.entries(changes)
-    .filter(([k]) => !['received_at', 'image_url', 'search_text'].includes(k))
-    .map(([k, v]) => {
-      const label = FIELD_LABELS[k] || k.replace(/_/g, ' ');
-      const show = (x: unknown) => (x === null || x === undefined || x === '' ? '—' : typeof x === 'object' ? JSON.stringify(x) : String(x));
-      if (k === 'deleted_at') return v.to ? 'Removed' : 'Brought back';
-      if (k === 'image') return 'Photo changed';
-      return `${label}: ${show(v.from)} → ${show(v.to)}`;
-    });
+/** The fields of a change worth showing, in order. */
+function shownFields(changes: AuditEntry['changes'], table?: string): string[] {
+  const keys = Object.keys(changes);
+  const afterSale = keys.includes('purchases_count');
+  return keys.filter((k) => !HIDDEN_FIELDS.has(k) && (!/_id$/.test(k) || !!JUST_CHANGED[k])
+    // The full name says it; a role has its own entry; a sale moves its customer's points.
+    && !((k === 'first_name' || k === 'last_name') && keys.includes('name'))
+    && !(table === 'employees' && k === 'role')
+    && !(afterSale && (k === 'loyalty_points' || k === 'tier')));
+}
+
+const fieldLabel = (k: string) => JUST_CHANGED[k] || FIELD_LABELS[k] || k.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+
+function showValue(k: string, x: unknown): string {
+  if (x === null || x === undefined || x === '') return 'none';
+  if (typeof x === 'boolean') return x ? 'Yes' : 'No';
+  // A sale's lines are logged as "Bread price" and "Bread line total" (20261125001).
+  if ((MONEY_FIELDS.has(k) || / (price|line total)$/.test(k)) && Number.isFinite(Number(x))) return formatMoney(Number(x));
+  if (typeof x === 'string' && /^\d{4}-\d{2}-\d{2}([T ]|$)/.test(x)) {
+    const day = x.length === 10;
+    return new Date(day ? `${x}T00:00:00+03:00` : x).toLocaleString('en-KE', { dateStyle: 'medium', ...(day ? {} : { timeStyle: 'short' as const }), timeZone: 'Africa/Nairobi' });
+  }
+  return String(x);
+}
+
+export function describeChanges(changes: AuditEntry['changes'], table?: string): string[] {
+  return shownFields(changes, table).map((k) => {
+    const v = changes[k];
+    if (k === 'deleted_at') return v.to ? 'Removed' : 'Brought back';
+    if (JUST_CHANGED[k] || [v.from, v.to].some((x) => x !== null && typeof x === 'object')) return `${fieldLabel(k)} changed`;
+    return `${fieldLabel(k)}: ${showValue(k, v.from)} → ${showValue(k, v.to)}`;
+  });
+}
+
+const permissionWords = (codes: unknown) => (Array.isArray(codes) ? codes : [])
+  .map((c) => ALL_PERMISSIONS.find((p) => p.code === c)?.description || String(c));
+
+/** What an entry says under its title: the changes, or what was added or removed. */
+export function describeEntry(e: AuditEntry): string[] {
+  const d = e.details;
+  if (e.action === 'UPDATE_PERMISSIONS') {
+    return [...permissionWords(d.added).map((p) => `Can now: ${p}`), ...permissionWords(d.removed).map((p) => `No longer: ${p}`)];
+  }
+  if (e.action === 'UPDATE_ROLE') return d.old_role ? [`Role: ${String(d.old_role)} → ${String(d.new_role || '')}`] : [];
+  const facts = d.facts && typeof d.facts === 'object' ? Object.entries(d.facts as Record<string, unknown>) : [];
+  return [
+    ...facts.map(([k, v]) => `${k === 'total' ? 'Total' : fieldLabel(k)}: ${showValue(k, v)}`),
+    // The title says it was removed, or brought back.
+    ...describeChanges(e.changes, e.table).filter((c) => c !== 'Removed' && c !== 'Brought back'),
+  ];
+}
+
+/** False for an old entry that only logged bookkeeping (someone online, a sale's points). */
+export function saysSomething(e: AuditEntry): boolean {
+  return Object.keys(e.changes).length === 0 || shownFields(e.changes, e.table).length > 0;
 }
 
 export function describeAction(e: AuditEntry): string {
-  const what = AUDIT_TABLES[e.table] || (e.table ? e.table.replace(/_/g, ' ') : 'Record');
+  const what = AUDIT_WORDS[e.table]?.[0] || (e.table ? e.table.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase()) : 'Record');
   switch (e.action) {
     case 'CREATE': return `${what} added`;
     case 'DELETE': return `${what} removed`;
     case 'RESTORE': return `${what} brought back`;
     case 'STATUS': return `${what} marked ${String(e.details.status || '').toLowerCase()}`;
-    case 'UPDATE': return `${what} changed`;
+    case 'UPDATE': {
+      // "Product price changed", "Staff phone and email changed"; more than that is "details".
+      const fields = shownFields(e.changes, e.table);
+      const known = fields.length > 0 && fields.length <= 2 && fields.every((k) => FIELD_LABELS[k] || JUST_CHANGED[k]);
+      const words = fields.map((k) => fieldLabel(k)).map((w) => (/^[A-Z]{2}/.test(w) ? w : w.charAt(0).toLowerCase() + w.slice(1)));
+      return known ? `${what} ${words.join(' and ')} changed` : `${what} details changed`;
+    }
     case 'UPDATE_PIN': return 'PIN changed';
     case 'UPDATE_ROLE': return `Role changed to ${String(e.details.new_role || '')}`;
+    case 'UPDATE_PAY': return 'Pay changed';
+    case 'UPDATE_PERMISSIONS': return Array.isArray(e.details.added) ? 'Permissions changed' : 'Permissions saved';
     default: return e.action.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
   }
 }

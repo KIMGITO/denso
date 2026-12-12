@@ -1,6 +1,6 @@
 # Denso Technical Documentation (TD)
 
-Release v1.26.0 · Updated 2026-12-12 from the source code · For: developers and technical staff
+Release v1.26.0 · Updated 2026-12-13 from the source code · For: developers and technical staff
 
 > **Note:** The exact lists (every permission, every screen, every server function and every
 > scheduled job) are generated from the code into [generated/](generated/). This document explains
@@ -400,8 +400,12 @@ in [generated/edge-functions.md](generated/edge-functions.md). The main ones:
   The app never holds one.
 - Callbacks from outside services are authorised by a secret in the URL or by a signature, because they
   cannot send a Supabase JWT. Functions that skip the JWT check are listed in the generated reference.
-- Audit trail: a trigger writes every change to a protected record to `audit` tables. Entries cannot be
-  edited or deleted.
+- Audit trail: triggers write changes to protected records to `audit_logs` (`fn_audit_row_change`, `fn_audit_sale_change`,
+  `fn_audit_sale_item_change`, `fn_employee_sensitive_audit`, and `fn_audit_role_permissions`, one entry per save of a
+  role). Entries cannot be edited or deleted. `20261231041` (not in a release yet): presence (`last_seen_at`), the open
+  shift and a sale's effect on its customer are ignored, PINs and workers' pay are never written, and added or removed
+  records keep `details.facts`. Adding an audited table: check which columns the app or a timer updates on its own and
+  ignore them, or the log fills with them.
 - Security checks run in CI: `security.yml` (secret scanning), `db-checks.yml` (database checks, grants),
   and `scripts/check-live-grants.sh` after every push.
 - The threat register is in [docs/security/threat-register.md](../../docs/security/threat-register.md).

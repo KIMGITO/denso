@@ -1,7 +1,7 @@
 // Audit Log: who changed what. Written by the database (20261116001) for products' details,
 // suppliers, purchases, assets, files, staff PIN and role changes, and any change to a sale
-// after it was made (20261125001); nobody can edit it.
-// Admins clear old entries from Settings → log cleanup.
+// after it was made (20261125001), and since 20261231041 expenses and role permissions; nobody can edit it.
+// Each entry says what happened, to what, the details, then when and by whom.
 // Undo (20261231028): an opened change to a product, customer, supplier, category and a few more can be
 // put back, and a removed one brought back, by someone who may edit it. Never sales, money or stock.
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -12,7 +12,7 @@ import { toUserMessage } from '../utils/userError';
 import { fieldClass } from '../components/shared/FormSheet';
 import { CopyRef } from '../components/shared/CopyRef';
 import { useUiStore } from '../stores/uiStore';
-import { listAudit, describeAction, describeChanges, canUndo, undoAuditChange, AUDIT_TABLES, type AuditEntry } from '../services/operations';
+import { listAudit, describeAction, describeChanges, describeEntry, canUndo, undoAuditChange, AUDIT_FILTERS, type AuditEntry } from '../services/operations';
 import { appDialog } from '../components/AppDialog';
 import { useAppStore } from '../stores/appStore';
 import { hasRolePermission, type PermissionCode } from '../utils/permissions';
@@ -48,7 +48,12 @@ const ACTION_TONE: Record<string, string> = {
   UPDATE: 'bg-amber-500',
   UPDATE_PIN: 'bg-red-500',
   UPDATE_ROLE: 'bg-red-500',
+  UPDATE_PAY: 'bg-red-500',
+  UPDATE_PERMISSIONS: 'bg-red-500',
 };
+
+/** Lines of detail shown before an entry is opened. */
+const FIRST_LINES = 2;
 
 export default function AuditLogView() {
   const businessId = useBusinessStore((s) => s.activeBusinessId);
@@ -101,7 +106,7 @@ export default function AuditLogView() {
 
   const q = query.trim().toLowerCase();
   const all = [...entries, ...extra.filter((x) => !entries.some((e) => e.id === x.id))];
-  const shown = all.filter((e) => !q || [e.label, e.by, e.refNo || '', describeAction(e), ...describeChanges(e.changes)].some((v) => v.toLowerCase().includes(q)));
+  const shown = all.filter((e) => !q || [e.label, e.by, e.refNo || '', describeAction(e), ...describeEntry(e)].some((v) => v.toLowerCase().includes(q)));
   const groups = useMemo(() => {
     const m = new Map<string, AuditEntry[]>();
     for (const e of shown) {
@@ -113,7 +118,7 @@ export default function AuditLogView() {
 
   const undo = async (e: AuditEntry) => {
     const bringBack = e.action === 'DELETE' && !!e.details.before;
-    const fields = describeChanges(e.changes);
+    const fields = describeChanges(e.changes, e.table);
     const ok = await appDialog.confirm({
       title: bringBack ? `Bring back ${e.label || 'this record'}?` : 'Undo this change?',
       message: bringBack
@@ -181,7 +186,7 @@ export default function AuditLogView() {
         {showFilter && (
           <FilterChips
             ariaLabel="Filter by type"
-            options={[{ id: '', label: 'Everything' }, ...Object.entries(AUDIT_TABLES).map(([k, v]) => ({ id: k, label: `${v}s` }))]}
+            options={[{ id: '', label: 'Everything' }, ...AUDIT_FILTERS]}
             value={table}
             onChange={setTable}
           />
@@ -207,19 +212,23 @@ export default function AuditLogView() {
               <h3 className="px-3 pb-1.5 text-xs font-semibold text-app-text-muted">{dayLabel(list[0].at)}</h3>
               <ul className="bg-app-card rounded-2xl ring-1 ring-app-border/70 overflow-hidden divide-y divide-app-border/60">
                 {list.map((e) => {
-                  const changes = describeChanges(e.changes);
+                  const changes = describeEntry(e);
+                  const more = changes.length - FIRST_LINES;
                   const isOpen = open.has(e.id);
+                  const undoable = canUndo(e, can);
+                  // Opening shows the rest of the details, and Undo.
+                  const opens = more > 0 || undoable;
                   return (
                     <li key={e.id} data-search-id={`audit-${e.id}`}>
                       <button
                         type="button"
-                        onClick={() => changes.length && toggle(e.id)}
+                        onClick={() => opens && toggle(e.id)}
                         className={`w-full text-left flex items-start gap-3 px-4 py-3 ${
-                          changes.length
+                          opens
                             ? 'cursor-pointer hover:bg-app-bg/50'
                             : 'cursor-default'
                         }`}
-                        aria-expanded={changes.length ? isOpen : undefined}
+                        aria-expanded={opens ? isOpen : undefined}
                       >
                         <span
                           className={`mt-1.5 size-2 shrink-0 rounded-full ${
@@ -239,31 +248,19 @@ export default function AuditLogView() {
                               </span>
                             )}
                           </p>
-                          <p className="text-[11px] text-app-text-muted mt-0.5">
-                            {clock(e.at)}
-                            {e.by ? `   by ${e.by}` : ''}
-                            {!isOpen && changes.length
-                              ? `   ${changes.slice(0, 2).join(', ')}${
-                                  changes.length > 2
-                                    ? ` and ${changes.length - 2} more`
-                                    : ''
-                                }`
-                              : ''}
-                          </p>
-                          {isOpen && (
-                            <ul className="mt-1.5 space-y-0.5">
-                              {changes.map((c, i) => (
-                                <li
-                                  key={i}
-                                  className="text-xs text-app-text break-words"
-                                >
-                                  {c}
-                                </li>
+                          {changes.length > 0 && (
+                            <ul className="mt-1 space-y-0.5">
+                              {(isOpen ? changes : changes.slice(0, FIRST_LINES)).map((c, i) => (
+                                <li key={i} className="text-xs text-app-text break-words">{c}</li>
                               ))}
+                              {!isOpen && more > 0 && <li className="text-xs text-app-text-muted">and {more} more</li>}
                             </ul>
                           )}
+                          <p className="text-xs text-app-text-muted mt-1">
+                            {clock(e.at)}{e.by ? ` by ${e.by}` : ''}
+                          </p>
                         </div>
-                        {changes.length > 0 &&
+                        {opens &&
                           (isOpen ? (
                             <ChevronUp
                               size={15}
@@ -276,7 +273,7 @@ export default function AuditLogView() {
                             />
                           ))}
                       </button>
-                      {(isOpen || (e.action === 'DELETE' && !!e.details.before)) && canUndo(e, can) && (
+                      {(isOpen || (e.action === 'DELETE' && !!e.details.before)) && undoable && (
                         <div className="pl-9 pr-4 -mt-1 pb-2.5">
                           <button type="button" disabled={undoing === e.id} onClick={() => void undo(e)}
                             className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400 underline disabled:opacity-50 cursor-pointer">

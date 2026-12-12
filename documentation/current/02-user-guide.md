@@ -1,6 +1,6 @@
 # Denso System User Guide (UG)
 
-Release v1.26.0 · Updated 2026-12-12 from the source code · For: owners, managers, cashiers, riders and suppliers
+Release v1.26.0 · Updated 2026-12-13 from the source code · For: owners, managers, cashiers, riders and suppliers
 
 > **Note:** You see only the screens your role allows. If a screen in this guide is missing from
 > your menu, your role does not include it, or your company's plan does not include it. Ask the
@@ -633,7 +633,24 @@ Your company's mailboxes and emails:
 
 *Figure 31: Audit Log (demo shop).*
 
-Who changed what, and when, for every record that matters. The log cannot be edited or cleared.
+Who changed what, and when. The log cannot be edited or cleared. Each entry names what happened, the record, the
+details (old value → new value), the time and the person. Press an entry to see all its details. Choose the period,
+or press the filter button to see one kind of record.
+
+**What is in it** (entries read this way from the version after v1.26.1, not in a release yet;
+`src/services/operations.ts`, migration `20261231041`):
+
+- products, categories, customers, suppliers, purchases, assets, files, delivery zones, recipes and expense
+  categories added, changed or removed, with facts such as price, cost and phone for what was added;
+- changes to a sale after it was made, and refunds by their credit note number;
+- expenses added, changed or removed, with the amount. A worker's pay is never shown;
+- staff details, roles, and that a PIN or pay changed (never the PIN or the pay);
+- what a role can do: which permissions were given and which were taken away. The first save of a role after the
+  update says only "Permissions saved".
+
+**What is not:** being online, clocking in, a normal sale, or the points and balances a sale moves. Those have their
+own records (Sales Log, Shift, the customer's page). Older entries that only said someone was online are left out of
+the list.
 
 **Undo this change** (not in a release yet; `src/features/AuditLogView.tsx`, migration `20261231028`). Open a
 change to a product, category, customer, supplier, staff member's details, asset, delivery zone, expense or petty
