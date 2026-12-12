@@ -61,7 +61,7 @@ export function TestAppDownloads() {
   return (
     <div className="divide-y divide-app-border">
       <p className="px-3 py-3 text-sm text-app-text-muted">
-        Version {links.version}. It installs next to Denso and uses the test database only. These links work for 6 hours.
+        Version {links.version}. Test database only. Links expire.
       </p>
       {links.files.map((f) => (
         <a

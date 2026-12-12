@@ -28,11 +28,11 @@ function priceLine(pct: number | null, base: string | undefined, monthly: number
 
 /** The verdict at the top of the screen. */
 function Verdict({ pairs, failing }: { pairs: number; failing: number }) {
-  if (pairs === 0) return <Note tone="info">Only one paid plan has a price, so there is nothing to compare yet.</Note>;
-  if (failing === 0) return <Note tone="success">Prices are fair: one add-on is always cheaper than upgrading, and buying them all costs more.</Note>;
+  if (pairs === 0) return <Note tone="info">Only one paid plan has a price.</Note>;
+  if (failing === 0) return <Note tone="success">Prices are fair: one add-on beats upgrading.</Note>;
   return (
     <Note tone="danger">
-      {failing} plan {failing === 1 ? 'pair breaks' : 'pairs break'} the rule. Change a percentage below until every step says Fair.
+      {failing} plan {failing === 1 ? 'pair breaks' : 'pairs break'} the rule. Adjust until Fair.
     </Note>
   );
 }
@@ -54,9 +54,9 @@ function StepCard({ row, names }: { row: PairCheck; names: Record<string, string
   const ok = row.singleOk && row.lotOk;
   const count = row.extras.length;
   const cheapest = row.extras.reduce((min, e) => Math.min(min, e.monthly), Infinity);
-  let verdict = `${to} adds nothing that is sold on its own.`;
-  if (count > 0 && row.breakEven === null) verdict = `Even all ${count} add-ons cost less than upgrading. Upgrading never pays.`;
-  else if (count > 0) verdict = `Upgrading is the better deal once a company would buy ${row.breakEven} ${row.breakEven === 1 ? 'add-on' : 'add-ons'}.`;
+  let verdict = `${to} adds nothing sold on its own.`;
+  if (count > 0 && row.breakEven === null) verdict = `All ${count} add-ons cost less than upgrading.`;
+  else if (count > 0) verdict = `Upgrading wins from ${row.breakEven} ${row.breakEven === 1 ? 'add-on' : 'add-ons'}.`;
   return (
     <div className={`rounded-xl p-3 ring-1 text-sm space-y-2 ${ok ? 'ring-app-border bg-app-bg' : 'ring-red-500/50 bg-red-500/5'}`}>
       <div className="flex items-center gap-2">
@@ -72,11 +72,11 @@ function StepCard({ row, names }: { row: PairCheck; names: Record<string, string
         <ul className="text-xs space-y-1">
           <Line ok={row.singleOk}>
             One add-on instead: {formatMoney(cheapest)}{row.maxExtra !== cheapest ? ` to ${formatMoney(row.maxExtra)}` : ''} a month.
-            {row.singleOk ? ' Cheaper, good.' : ' Too dear: one add-on should cost less than upgrading.'}
+            {row.singleOk ? ' Cheaper, good.' : 'Too dear: one add-on must cost less.'}
           </Line>
           <Line ok={row.lotOk}>
             All {count} instead: {formatMoney(row.extrasTotal)} a month.
-            {row.lotOk ? ' Dearer than upgrading, good.' : ' Too cheap: buying them all should cost more than upgrading.'}
+            {row.lotOk ? ' Dearer than upgrading, good.' : 'Too cheap: all add-ons must cost more.'}
           </Line>
         </ul>
       )}
@@ -150,7 +150,7 @@ export default function ConsolePricingMaths({ plans, modules, reload }: { plans:
 
       <section className={`${card} space-y-1`}>
         <h4 className="font-semibold text-sm">Add-on prices</h4>
-        <p className="text-xs text-app-text-muted pb-1">Each add-on costs a share of the first plan that includes it. Change a plan price and its add-ons follow.</p>
+        <p className="text-xs text-app-text-muted pb-1">Add-ons cost a share of their first plan.</p>
         <ul className="divide-y divide-app-border/60">
           {modules.map((m) => {
             const v = pctOf(m);
@@ -181,7 +181,7 @@ export default function ConsolePricingMaths({ plans, modules, reload }: { plans:
         {changed.length > 0 && (
           <div className="space-y-3 border-t border-app-border pt-3">
             {breach && (
-              <Field label="Reason to save although a pair fails (kept in the log)">
+              <Field label="Reason to save though a pair fails">
                 <TextInput value={reason} onChange={(e) => setReason(e.target.value)} />
               </Field>
             )}
@@ -195,7 +195,7 @@ export default function ConsolePricingMaths({ plans, modules, reload }: { plans:
                 label={`Save ${changed.length} ${changed.length === 1 ? 'price' : 'prices'}`}
                 disabled={busy || anyInvalid || (breach && !reason.trim())}
                 question={`Save ${changed.length} add-on ${changed.length === 1 ? 'price' : 'prices'}?`}
-                details="New add-on prices show on the plans page at once. Companies already paying keep their agreed price."
+                details="Shown at once. Paying companies keep their price."
                 onConfirm={saveAll}
               />
             </div>
@@ -207,7 +207,7 @@ export default function ConsolePricingMaths({ plans, modules, reload }: { plans:
         <section className={`${card} space-y-3`}>
           <div>
             <h4 className="font-semibold text-sm">Does upgrading pay off?</h4>
-            <p className="text-xs text-app-text-muted">For each step up: one add-on should cost less than upgrading, and all of them should cost more.</p>
+            <p className="text-xs text-app-text-muted">Each step: one add-on cheaper, all dearer.</p>
           </div>
           <div className="grid gap-2 lg:grid-cols-2">
             {shownRows.map((row) => <StepCard key={`${row.from}-${row.to}`} row={row} names={names} />)}
@@ -221,7 +221,7 @@ export default function ConsolePricingMaths({ plans, modules, reload }: { plans:
           <details className="text-xs">
             <summary className="cursor-pointer font-semibold text-app-text-muted">Safety margin: {margin}%</summary>
             <div className="mt-2 space-y-2">
-              <p className="text-app-text-muted">Buying every add-on must cost at least this much more than the higher plan, so upgrading is clearly the better deal.</p>
+              <p className="text-app-text-muted">All add-ons must cost clearly more than upgrading.</p>
               <div className="w-28">
                 <NumberInput suffix="%" value={marginPct} min={0} max={MAX_PCT} onChange={setMarginPct} aria-label="Safety margin" />
               </div>

@@ -99,7 +99,7 @@ export function checkWebsite(f: SiteFacts): Readiness {
   for (const s of slides) if (brokenLink(s.ctaHref)) broken.push(`banner "${s.title}"`);
   for (const c of cards) if (brokenLink(c.href)) broken.push(`advert "${c.title}"`);
   add('links', 'blocker', broken.length === 0, 'Links go to real pages',
-    broken.length ? `These point to a page the website does not have: ${broken.slice(0, 3).join(', ')}${broken.length > 3 ? ` and ${broken.length - 3} more` : ''}.` : 'Every menu, banner and advert link opens a page.',
+    broken.length ? `These point to a page the website does not have: ${broken.slice(0, 3).join(', ')}${broken.length > 3 ? ` and ${broken.length - 3} more` : ''}.` : 'Every menu, banner and advert link works.',
     broken[0]?.startsWith('menu') ? 'menu' : 'content');
 
   const texts: [string, string | null | undefined, FixPlace][] = [
@@ -117,39 +117,39 @@ export function checkWebsite(f: SiteFacts): Readiness {
 
   const { phone, email, whatsapp } = f.contact;
   add('contact', 'blocker', Boolean(phone || email || whatsapp), 'Customers can reach you',
-    phone || email || whatsapp ? 'A phone number, email or WhatsApp is on the website.' : 'Add a phone number, email or WhatsApp number so customers can ask about orders.',
+    phone || email || whatsapp ? 'A phone, email or WhatsApp is shown.' : 'Add a phone, email or WhatsApp for orders.',
     'brand');
 
   // ---- Warnings ----
   add('address', 'warning', Boolean(f.slug), 'Web address chosen',
-    f.slug ? `The website's name is ${f.slug}.` : 'Choose a name for the web address; until then nobody can open the website.', 'publishing');
+    f.slug ? `The website's name is ${f.slug}.` : 'Choose a web address name to open.', 'publishing');
   add('products', 'warning', f.products.shown > 0, 'Products on the website',
-    f.products.shown > 0 ? `${f.products.shown} showing.` : 'No products are shown yet. Choose them in Online orders, with a price above zero.', 'products');
+    f.products.shown > 0 ? `${f.products.shown} showing.` : 'No products shown. Choose them in Online orders.', 'products');
   if (f.products.shown > 0) {
     const share = f.products.withPicture / f.products.shown;
     add('pictures', 'warning', share >= 0.5, 'Most products have a picture',
-      `${f.products.withPicture} of ${f.products.shown} products have a picture.${share < 0.5 ? ' Products without one show a plain tile and sell less.' : ''}`, 'products');
+      `${f.products.withPicture} of ${f.products.shown} products have a picture.${share < 0.5 ? 'Without a picture, tiles sell less.' : ''}`, 'products');
   }
   add('logo', 'warning', Boolean(f.logoUrl), 'Logo',
-    f.logoUrl ? 'Uploaded.' : 'Without a logo the header shows your name in text.', 'brand');
+    f.logoUrl ? 'Uploaded.' : 'Without a logo, the header shows your name.', 'brand');
   add('description', 'warning', Boolean(f.description?.trim()), 'Short description',
-    f.description?.trim() ? 'Written.' : 'Search engines and shared links show it. Write one or two sentences.', 'brand');
+    f.description?.trim() ? 'Written.' : 'Search engines and links show it.', 'brand');
   const notes = buildTokens(f.primaryColor, f.brand).notes;
   add('colours', 'warning', notes.length === 0, 'Colours are easy to read',
     notes.length ? notes.map((n) => n.message).join(' ') : 'Text and buttons are readable on every background.', 'brand');
   if (f.seo?.title) add('seo_title', 'warning', f.seo.title.length <= SHOWN_TITLE, 'Search title fits',
-    f.seo.title.length <= SHOWN_TITLE ? 'Shown in full in search results.' : `${f.seo.title.length} letters; search results cut it off after about ${SHOWN_TITLE}.`, 'seo');
+    f.seo.title.length <= SHOWN_TITLE ? 'Shown in full in search results.' : `${f.seo.title.length} letters. Search results cut after about ${SHOWN_TITLE}.`, 'seo');
 
   // ---- Tips ----
-  add('tagline', 'tip', Boolean(f.brand.tagline), 'Tagline', f.brand.tagline ? 'Written.' : 'One line under your name on the home page.', 'brand');
+  add('tagline', 'tip', Boolean(f.brand.tagline), 'Tagline', f.brand.tagline ? 'Written.' : 'One line under your name.', 'brand');
   add('story', 'tip', Boolean(f.brand.story || f.brand.mission), 'Story or mission',
-    f.brand.story || f.brand.mission ? 'Written.' : 'Gives the home page and About us something real to say.', 'brand');
+    f.brand.story || f.brand.mission ? 'Written.' : 'Gives the home page and About us content.', 'brand');
   const hours = (f.brand.openingHours?.length ?? 0) > 0 || Boolean(f.contact.hoursText);
-  add('hours', 'tip', hours, 'Opening hours', hours ? 'Set.' : 'Shown on the home and contact pages, and to search engines.', 'brand');
+  add('hours', 'tip', hours, 'Opening hours', hours ? 'Set.' : 'Shown on home, contact and search engines.', 'brand');
   add('share_image', 'tip', Boolean(f.seo?.shareImage || f.logoUrl), 'Picture for shared links',
     f.seo?.shareImage ? 'Set.' : f.logoUrl ? 'Your logo is used.' : 'Links shared on WhatsApp show no picture.', 'seo');
   add('socials', 'tip', Object.keys(f.brand.socialLinks ?? {}).length > 0, 'Social media links',
-    Object.keys(f.brand.socialLinks ?? {}).length ? 'Linked.' : 'Link your Facebook, Instagram or TikTok in the footer.', 'brand');
+    Object.keys(f.brand.socialLinks ?? {}).length ? 'Linked.' : 'Link Facebook, Instagram or TikTok in the footer.', 'brand');
 
   const total = checks.reduce((n, c) => n + WEIGHT[c.level], 0);
   const earned = checks.reduce((n, c) => n + (c.passed ? WEIGHT[c.level] : 0), 0);

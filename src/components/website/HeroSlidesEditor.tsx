@@ -65,9 +65,9 @@ function slideProblem(slide: HeroSlide, index: number): string {
   const name = `Slide ${index + 1}`;
   if (!slide.title.trim()) return `${name} needs a headline.`;
   if (slide.images.length === 0) return `${name} needs at least one picture.`;
-  if (slide.images.some((src) => !isSafeHeroImage(src))) return `${name} has a picture that isn't stored securely (https). Upload it again.`;
+  if (slide.images.some((src) => !isSafeHeroImage(src))) return `${name} has an insecure (https) picture. Upload again.`;
   if (slide.ctaLabel?.trim() && safeHref(slide.ctaHref) !== (slide.ctaHref ?? '').trim()) {
-    return `${name}: the button link must be a page on the site (starting with /) or an address starting with https://.`;
+    return `${name}: link must start with / or https://.`;
   }
   return '';
 }
@@ -664,7 +664,7 @@ export function SlideCard({ slide, look, index, total, onChange, onMove, onRemov
 
       <div>
         <p className="text-sm font-medium text-app-text">Pictures <span className="font-normal text-app-text-muted">({slide.images.length} of {HERO_LIMITS.images})</span></p>
-        <p className="text-xs text-app-text-muted">Drag to move a picture. Pinch or use + / - to resize.</p>
+        <p className="text-xs text-app-text-muted">Drag to move. Pinch or +/- to resize.</p>
         <div className="mt-2 grid items-start gap-3 sm:grid-cols-[minmax(0,18rem)_1fr]">
         <div className="space-y-2 rounded-xl p-3" style={SAND_PANEL}>
           <ArrangeDisplay slide={slide} onPositions={(positions) => set({ positions })} />
@@ -791,7 +791,7 @@ export default function HeroSlidesEditor({ saved, industry, onSave, look, onLook
       return;
     }
     if (slides.length > 0 && slides.every((s) => s.hidden)) {
-      setProblem('Every slide is hidden. Show at least one, or delete them all to use the built-in slides.');
+      setProblem('Every slide is hidden. Show one, or delete all.');
       return;
     }
     await write(slides.map(cleanSlide));
@@ -813,8 +813,7 @@ export default function HeroSlidesEditor({ saved, industry, onSave, look, onLook
         <div className="max-w-2xl">
           <h3 className="font-bold text-app-text">Home banner</h3>
           <p className="text-sm text-app-text-muted">
-            Slides at the top of the website's home page.
-            {usingBuiltIn ? ' The website is showing the built-in slides for your kind of business. Change anything below and save to use your own.' : ''}
+            Slides at the top of home. {usingBuiltIn ? 'Showing built-in slides. Edit and save to replace.' : ''}
           </p>
         </div>
         {!usingBuiltIn && (
@@ -843,7 +842,7 @@ export default function HeroSlidesEditor({ saved, industry, onSave, look, onLook
       ))}
 
       {slides.length === 0 && (
-        <p className={`${cardClass} text-sm text-app-text-muted`}>No slides. Saving now brings back the built-in slides.</p>
+        <p className={`${cardClass} text-sm text-app-text-muted`}>No slides. Saving restores the built-in ones.</p>
       )}
 
       {problem && <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-sm font-medium text-red-600">{problem}</p>}

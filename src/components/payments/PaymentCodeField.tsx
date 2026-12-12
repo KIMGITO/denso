@@ -205,8 +205,7 @@ export default function PaymentCodeField({ method, amount, value, onChange, show
       )}
       {smaller > 0 && (
         <p className="text-[11px] text-app-text-muted">
-          {smaller} smaller payment{smaller === 1 ? '' : 's'} waiting can't pay
-          this sale alone. Split them in Payments &gt; Unclaimed.
+          {smaller} smaller payment{smaller === 1 ? '' : 's'} can't pay this alone.
         </p>
       )}
       {showError && problem && (

@@ -46,7 +46,7 @@ export default function TestTillPaymentSheet({ onClose, onSent }: { onClose: () 
         'Test payment sent',
         via === 'app'
           ? `${formatMoney(amount)}${r.transId ? ` (${r.transId})` : ''} is now under Payments.`
-          : `${formatMoney(amount)} should show under Payments in a few seconds.`,
+          : `${formatMoney(amount)} should show under Payments shortly.`,
         undefined,
         'success',
       );
@@ -85,13 +85,13 @@ export default function TestTillPaymentSheet({ onClose, onSent }: { onClose: () 
         />
         <p className="text-xs text-app-text-muted">
           {via === 'app'
-            ? 'Sends the same callback Safaricom sends, so it is recorded like a real till payment.'
-            : 'Also checks that Safaricom can reach the app. Safaricom sets the payer name and number.'}
+            ? 'Sends the same callback Safaricom sends.'
+            : 'Also checks Safaricom can reach the app.'}
         </p>
         <Field label="Amount (KSh)" hint={wholeOnly ? 'Whole shillings only through Safaricom.' : undefined}>
           <NumberInput value={amount} onChange={setAmount} min={0} max={MAX_AMOUNT} decimals={wholeOnly ? 0 : MONEY_DECIMALS} autoFocus />
         </Field>
-        <Field label="Account reference" hint="What the customer typed as the account, e.g. an invoice or phone number. Leave empty for none.">
+        <Field label="Account reference" hint="What the customer typed as the account. Optional.">
           <TextInput value={billRef} onChange={(e) => setBillRef(e.target.value)} maxLength={20} placeholder="e.g. INV-0012" />
         </Field>
         {via === 'app' && (

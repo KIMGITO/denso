@@ -390,7 +390,7 @@ export async function finishShift(reportText: string, notes: string): Promise<bo
     // The shift is closed either way; only the report didn't go out.
     useNotificationStore.getState().showToast(
       'Shift ended, report not sent',
-      toUserMessage(err, 'Copy the report and send it on WhatsApp instead.'),
+      toUserMessage(err, 'Copy the report and send it on WhatsApp.'),
       undefined,
       'info',
     );

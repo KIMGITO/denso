@@ -70,13 +70,13 @@ export function LoginScreen({
     const sent = await AuthOtpService.sendSignupCode(loginEmail.trim(), loginEmail.split('@')[0]);
     if (sent.success) {
       setVerifyCountdown(RESEND_WAIT_SECONDS);
-      setAuthSuccess(`Your email is not confirmed yet. We sent a code to ${loginEmail.trim()}.`);
+      setAuthSuccess(`Email not confirmed. We sent a code to ${loginEmail.trim()}.`);
     }
   };
 
   return (
     <form onSubmit={submit} className="flex flex-1 flex-col gap-5" noValidate>
-      <StepTitle title="Welcome back">Sign in with Google, or with the email you used for your account.</StepTitle>
+      <StepTitle title="Welcome back">Sign in with Google or your email.</StepTitle>
 
       <GoogleButton onSignedIn={afterSignIn} onError={setAuthError} busy={authLoading} setBusy={setAuthLoading} />
 

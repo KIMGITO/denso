@@ -326,7 +326,7 @@ function PointsTab({ businessId, canConfigure }: { businessId: string; canConfig
     return (
       <div className="space-y-3">
         {canConfigure ? <PointsSettings businessId={businessId} /> : (
-          <Card><Empty icon={<Coins />} text="Loyalty points are off. Ask a manager to switch them on." /></Card>
+          <Card><Empty icon={<Coins />} text="Points are off. Ask a manager." /></Card>
         )}
       </div>
     );
@@ -513,7 +513,7 @@ function OverviewTab({ businessId }: { businessId: string }) {
             </Card>
           </div>
           <p className="flex items-start gap-1.5 text-[11px] text-app-text-muted px-1">
-            <Info size={12} className="shrink-0 mt-px" /> Sales that used a code, not extra sales it caused. Refunds left out.
+            <Info size={12} className="shrink-0 mt-px" /> Sales that used a code. Refunds left out.
           </p>
         </>
       )}
@@ -579,7 +579,7 @@ function PromotionsTab({ businessId, canManage }: { businessId: string; canManag
       {list && (
         <Card>
           {shown.length === 0 ? (
-            <Empty icon={<Ticket />} text={list.length === 0 ? 'No promotions yet. Make a code and give it to customers.' : 'None here.'}>
+            <Empty icon={<Ticket />} text={list.length === 0 ? 'No promotions yet. Make a code.' : 'None here.'}>
               {list.length === 0 && canManage && <button onClick={() => setEditing('new')} className={primaryBtn}><Plus size={15} /> New promotion</button>}
             </Empty>
           ) : (
@@ -917,7 +917,7 @@ function PromotionEditor({ businessId, promotion, onClose, onSaved }: {
           )}
         </div>
         {freeItems && (
-          <Field label="Free product" group hint="Add it to the cart; the code takes its price off.">
+          <Field label="Free product" group hint="Add to cart; the code lowers its price.">
             <SearchableDropdown
               items={cat.products.map((p) => ({ id: p.id, label: p.name, sublabel: p.sub }))}
               selectedValue={d.rewardProductId ?? ''}
@@ -963,7 +963,7 @@ function PromotionEditor({ businessId, promotion, onClose, onSaved }: {
         <div className="rounded-xl bg-app-bg p-3 space-y-3">
           <Switch checked={d.usePos} onChange={(v) => set({ usePos: v })} label={<span className="inline-flex items-center gap-1.5"><Store size={13} /> At the till</span>} />
           <Switch checked={d.useOnline && onlineOk} disabled={!onlineOk} onChange={(v) => set({ useOnline: v })} label={<span className="inline-flex items-center gap-1.5"><Globe size={13} /> Online shop</span>}
-            description={onlineOk ? undefined : 'Only % or KSh off, for anyone, on all products.'} />
+            description={onlineOk ? undefined : '% or KSh off, for anyone, all products.'} />
           {d.useOnline && onlineOk && <Switch checked={d.showOnWebsite} onChange={(v) => set({ showOnWebsite: v })} label="Show on the website" />}
           <Switch checked={d.oncePerCustomer} onChange={(v) => set({ oncePerCustomer: v })} label="Once per customer" description="Cashier picks the customer." />
           <Switch checked={d.stackable} onChange={(v) => set({ stackable: v })} label="Combine with other discounts" />
@@ -1130,7 +1130,7 @@ function ProgrammeCard({ campaign: k, canManage, onEdit, onNew }: {
   if (!k) {
     return (
       <Card>
-        <Empty icon={<Gift />} text="No referral programme. Customers share a code; both sides get a reward after the first purchase.">
+        <Empty icon={<Gift />} text="No referrals. Both earn after first purchase.">
           {canManage && <button onClick={onNew} className={`${primaryBtn} mt-1`}><Plus size={15} /> Start a programme</button>}
         </Empty>
       </Card>
@@ -1248,7 +1248,7 @@ function DecideSheet({ row, approve, onClose, onDone }: { row: ReferralRow; appr
         <div className="flex flex-wrap gap-1.5">{row.flags.map((f) => <Fact key={f} icon={<AlertTriangle />} tone="warn">{REFERRAL_FLAG_LABEL[f] ?? f}</Fact>)}</div>
       )}
       <p className="text-sm text-app-text-muted">
-        {approve ? 'Both sides get their rewards now. Recorded with your name.' : 'Neither side gets a reward. A welcome discount already taken stays. Recorded with your name.'}
+        {approve ? 'Both sides get rewards now. Recorded.' : 'No rewards. Taken welcome discount stays. Recorded.'}
       </p>
       {!approve && <Field label="Why"><TextInput value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Same household" autoFocus /></Field>}
     </FormSheet>
@@ -1271,7 +1271,7 @@ function HoldCodeSheet({ codeId, name, status, onClose, onDone }: { codeId: stri
   return (
     <FormSheet
       title={status === 'suspended' ? `Hold ${name}'s code?` : `Revoke ${name}'s code?`}
-      subtitle={status === 'suspended' ? 'No referrals or rewards until it works again.' : 'For good. A new code can be given later.'}
+      subtitle={status === 'suspended' ? 'No referrals or rewards until it works again.' : 'Permanent. A new code can be given later.'}
       onClose={onClose}
       footer={
         <>

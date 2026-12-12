@@ -81,7 +81,7 @@ export default function RingingAlerts({ businessId, onOpen }: {
       }
       open(result.actionTarget || fallbackTarget);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not accept the alert. Check your connection and try again.');
+      setError(e instanceof Error ? e.message : "Couldn't accept the alert. Check your connection.");
       load();
     } finally {
       setBusy(false);

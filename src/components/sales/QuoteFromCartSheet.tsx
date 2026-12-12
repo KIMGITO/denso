@@ -116,7 +116,7 @@ export function QuoteFromCartSheet({ deliveryFee, onClose }: { deliveryFee: numb
         }
       >
         <p className="text-sm text-app-text-muted">
-          To sell later: Sales Log → Quotes → Sell in POS.
+          Sell later: Sales Log, Quotes, Sell in POS.
         </p>
         <div className="flex gap-2 flex-wrap">
           <button

@@ -136,7 +136,7 @@ export default function SupplierPortalView({ themeMode, onToggleTheme }: { theme
     return (
       <div className="min-h-full grid place-items-center bg-app-bg p-6 text-center" style={{ paddingTop: 'calc(1.5rem + var(--inset-top))' }}>
         <div className="space-y-3 max-w-sm">
-          <p className="text-sm text-app-text">Your supplier access was removed. Ask the business to invite you again.</p>
+          <p className="text-sm text-app-text">Supplier access removed. Ask to be invited again.</p>
           <button className={secondaryBtn} onClick={() => void logout()}><LogOut size={15} /> Sign out</button>
         </div>
       </div>
@@ -183,14 +183,14 @@ export default function SupplierPortalView({ themeMode, onToggleTheme }: { theme
               <div className="min-w-0 flex-1 text-sm space-y-1.5">
                 <p className="font-semibold">How this works</p>
                 <ul className="list-disc pl-4 space-y-1 text-[13px]">
-                  {can?.stockRequests && <li><b>Requests</b>: when {account.businessName} runs low, they ask you here and your phone rings. <b>Accept</b> with the day you will deliver, or <b>Decline</b> and say why.</li>}
-                  {can?.orders && <li><b>Orders</b>: what {account.businessName} ordered from you. Tap <b>Confirm</b> and pick the day you will deliver.</li>}
-                  {can?.priceRequests && <li><b>Prices</b>: requests for your prices. Type a price for each item (untick what you can't supply) and send.</li>}
-                  {can?.deliveries && <li><b>Received</b>: what arrived at their shop, and anything damaged.</li>}
-                  {can?.statement && <li><b>Statement</b>: your bills, what they paid and what they still owe you.</li>}
-                  <li><b>My details</b>: your phone, email, KRA PIN and how you want to be paid.</li>
+                  {can?.stockRequests && <li><b>Requests</b>: Accept with a day, or Decline.</li>}
+                  {can?.orders && <li><b>Orders</b>: Confirm with your delivery day.</li>}
+                  {can?.priceRequests && <li><b>Prices</b>: type a price per item.</li>}
+                  {can?.deliveries && <li><b>Received</b>: what arrived, and anything damaged.</li>}
+                  {can?.statement && <li><b>Statement</b>: bills, payments and what is owed.</li>}
+                  <li><b>My details</b>: phone, email, KRA PIN and payout.</li>
                 </ul>
-                <p className="text-[12px] text-app-text-muted">You only see your own business with them. Keys: <b>/</b> search, <b>[</b> <b>]</b> change part, <b>R</b> refresh, <b>?</b> this help.</p>
+                <p className="text-[12px] text-app-text-muted">Keys: <b>/</b> search, <b>[</b> <b>]</b> part, <b>R</b> refresh.</p>
               </div>
               <button onClick={() => { setShowGuide(false); try { localStorage.setItem(GUIDE_KEY, '1'); } catch { /* fine */ } }} aria-label="Close" className="p-1 rounded-lg text-app-text-muted hover:bg-app-bg cursor-pointer"><X size={16} /></button>
             </div>
@@ -317,7 +317,7 @@ function RequestCard({ request: r, businessName, onDone }: { request: PortalStoc
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const answer = async () => {
-    if (mode === 'decline' && !note.trim()) { setErr('Say why you can\'t, so they can find it elsewhere.'); return; }
+    if (mode === 'decline' && !note.trim()) { setErr("Say why you can't, so they can reorder elsewhere."); return; }
     setBusy(true); setErr(null);
     try { await answerStockRequest(r.id, mode === 'accept', mode === 'accept' ? date : null, note); setMode(null); onDone(); }
     catch (e) { setErr(toUserMessage(e, 'Could not send your answer. Try again.')); }
@@ -514,7 +514,7 @@ function Statement({ data, match }: { data: PortalData; match: (p: (string | nul
       </div>
       <Card>
         <p className="text-sm font-semibold mb-1">Bills</p>
-        {data.bills.length === 0 ? <p className="text-[13px] text-app-text-muted">No bills yet. Once they enter your invoice it shows here.</p> : (
+        {data.bills.length === 0 ? <p className="text-[13px] text-app-text-muted">No bills yet. They show once entered.</p> : (
           <ul className="divide-y divide-app-border/60">
             {data.bills.filter((b) => match([b.number, b.theirInvoice])).map((b) => (
               <li key={b.id} className="py-2 flex items-start justify-between gap-2">
@@ -584,7 +584,7 @@ function Details({ account, data, onDone }: { account: SupplierAccount; data: Po
     <Card className="space-y-3">
       <div>
         <p className="text-sm font-semibold">{s.company || s.name}</p>
-        <p className="text-[12px] text-app-text-muted">{ro ? `Only ${account.businessName} can change these.` : `Kept by you; ${account.businessName} uses them to reach and pay you.`}</p>
+        <p className="text-[12px] text-app-text-muted">{ro ? `Only ${account.businessName} can change these.` : `Kept by you. ${account.businessName} uses it.`}</p>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {input('phone', 'Phone', { type: 'tel', inputMode: 'tel' })}

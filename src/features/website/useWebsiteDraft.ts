@@ -74,7 +74,7 @@ export const useWebsiteDraft = create<WebsiteDraftStore>((set, get) => {
         if (get().businessId === businessId) set({ draft, loading: false });
       } catch (err) {
         if (get().businessId === businessId) {
-          set({ loading: false, loadError: toUserMessage(err, 'Could not open the website. Check your connection and try again.') });
+          set({ loading: false, loadError: toUserMessage(err, "Couldn't open the website. Check your connection.") });
         }
       }
     },

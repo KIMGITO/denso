@@ -169,8 +169,7 @@ export default function JoinCodePanel({ businessId }: { businessId: string }) {
           code
         </h3>
         <p className="text-[11px] text-app-text-muted mt-0.5">
-          One code lets one person ask to join. You let them in and choose their
-          role; then the code stops.
+          One code lets one person ask to join.
         </p>
       </div>
 
@@ -278,7 +277,7 @@ export default function JoinCodePanel({ businessId }: { businessId: string }) {
 
                 if (
                   !window.confirm(
-                    'Stop this join code? Anyone using it will no longer be able to join. This action cannot be undone.',
+                    "Stop this join code? This can't be undone.",
                   )
                 )
                   return;
@@ -297,7 +296,7 @@ export default function JoinCodePanel({ businessId }: { businessId: string }) {
             </button>
 
             <p className="text-[10px] text-app-text-muted text-center mt-2">
-              Revoking this code prevents anyone from using it again.
+              Revoking stops anyone using this code.
             </p>
           </div>
         </div>

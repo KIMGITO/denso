@@ -165,7 +165,7 @@ export function RegularOrderSheet({ businessId, customerId, customerName, defaul
           <button type="button" className={`${secondaryBtn} text-red-600`} onClick={remove} disabled={busy} aria-label="Remove"><Trash2 size={15} /><span className="hidden sm:inline"> Remove</span></button>
         </div>
       )}
-      {locked && <p className="rounded-xl bg-amber-500/10 p-3 text-sm">The customer asked for this. The owner or a manager confirms it.</p>}
+      {locked && <p className="rounded-xl bg-amber-500/10 p-3 text-sm">Customer request. Owner or manager confirms.</p>}
       {(!order || !fromCustomer) && (
         <Field label="Product">
           <SearchableDropdown
@@ -219,7 +219,7 @@ export function DeliverSheet({ businessId, day, today, entry, onClose, onDone }:
 
   const save = async () => {
     const lines = open.map((i) => ({ orderId: i.order.id, quantity: qty[i.order.id] || 0 })).filter((l) => l.quantity > 0);
-    if (lines.length === 0) return toast('Nothing to record', 'Enter what was delivered, or skip the day instead.', 'error');
+    if (lines.length === 0) return toast('Nothing to record', 'Enter what was delivered, or skip the day.', 'error');
     // Money first: an M-Pesa, Airtel or bank day needs the payment's code.
     const refProblem = paymentCodeProblem(payment, paymentRef);
     if (refProblem) {
@@ -236,7 +236,7 @@ export function DeliverSheet({ businessId, day, today, entry, onClose, onDone }:
       onDone();
       onClose();
     } catch (e) {
-      toast('Not recorded', toUserMessage(e, 'Could not record. Check your connection and try again.'), 'error');
+      toast('Not recorded', toUserMessage(e, "Couldn't record. Check your connection."), 'error');
     } finally {
       setBusy(false);
     }
@@ -274,7 +274,7 @@ export function DeliverSheet({ businessId, day, today, entry, onClose, onDone }:
       )}
       {payment === 'Credit_Debt' && (
         <p className="text-xs text-app-text-muted">
-          {wallet > 0 ? `Their wallet (${formatCurrency(wallet)}) pays first; the rest goes on their debt.` : 'Goes on their debt, to pay later.'}
+          {wallet > 0 ? `Their wallet (${formatCurrency(wallet)}) pays first; rest is debt.` : 'Goes on their debt, to pay later.'}
         </p>
       )}
       {delivering && (
@@ -331,7 +331,7 @@ export function DaySheet({ businessId, day, today, entry, onClose, onDone }: {
 
   if (sent) {
     return (
-      <FormSheet title={`Tell ${entry.name}`} subtitle="Saved. They have no app account, so send the message yourself." onClose={onClose}
+      <FormSheet title={`Tell ${entry.name}`} subtitle="Saved. No app account: send the message yourself." onClose={onClose}
         footer={<button className={primaryBtn} onClick={onClose}>Done</button>}>
         <div className="rounded-xl bg-app-bg p-3 text-[13px] whitespace-pre-wrap break-words">{sent.text}</div>
         <div className="flex flex-wrap gap-2">
@@ -345,7 +345,7 @@ export function DaySheet({ businessId, day, today, entry, onClose, onDone }: {
   return (
     <FormSheet
       title={`${entry.name}   ${dayLabel(day, today)}`}
-      subtitle="This day only. The usual week stays the same."
+      subtitle="This day only. The usual week stays."
       onClose={onClose}
       footer={<>
         {changed && <button className={`${secondaryBtn} mr-auto`} onClick={() => run('reset')} disabled={busy}>Back to usual</button>}
@@ -366,7 +366,7 @@ export function DaySheet({ businessId, day, today, entry, onClose, onDone }: {
           ))}
         </ul>
       )}
-      <Field label={mode === 'skip' ? 'Message to the customer' : 'Message to the customer (optional)'} hint="Goes to their account if they have one; otherwise you can send it by WhatsApp or SMS.">
+      <Field label={mode === 'skip' ? 'Message to the customer' : 'Message to the customer (optional)'} hint="Goes to their account, or send by WhatsApp.">
         <textarea className={`${fieldClass} min-h-[5rem]`} value={message} onChange={(e) => setMessage(e.target.value)} maxLength={1000} />
       </Field>
     </FormSheet>

@@ -72,13 +72,13 @@ export default function SubscriptionSection({ tenantId, onPay, reloadKey = 0 }: 
         <CalendarClock size={13} aria-hidden /> {describeNextBill(sub)}
       </p>
       {sub.total != null && sub.card_fee != null && sub.card_fee > 0 ? (
-        <p className="text-[11px] text-app-text-muted -mt-1.5">Includes the add-ons and the card fee. Paying by M-Pesa has its own fee.</p>
+        <p className="text-[11px] text-app-text-muted -mt-1.5">Includes add-ons and card fee. M-Pesa differs.</p>
       ) : null}
 
       {sub.renewal_failures > 0 && sub.auto_renew ? (
         <p role="alert" className="flex items-start gap-1.5 text-[11px] font-semibold text-red-600">
           <AlertTriangle size={13} className="shrink-0 mt-px" aria-hidden />
-          The last card charge failed ({sub.renewal_failures} of 4 tries). Pay now to keep full access.
+          Card charge failed ({sub.renewal_failures} of 4). Pay now.
         </p>
       ) : null}
 
@@ -87,7 +87,7 @@ export default function SubscriptionSection({ tenantId, onPay, reloadKey = 0 }: 
         disabled={busy || (!sub.card && !sub.auto_renew)}
         onChange={(on) => call('owner_set_auto_renew', { p_on: on }, 'Could not change auto-renew.')}
         label="Renew automatically"
-        description={sub.card ? 'Charges the saved card on the paid-up date, after an email.' : 'Add a card first: pay once by card and tick "Renew automatically with this card".'}
+        description={sub.card ? 'Charges the saved card on the paid-up date.' : 'Add a card first: pay by card.'}
       />
 
       {sub.card ? (
@@ -97,7 +97,7 @@ export default function SubscriptionSection({ tenantId, onPay, reloadKey = 0 }: 
         </div>
       ) : null}
       {sub.card_save_note === 'card_not_reusable' && !sub.card ? (
-        <p className="text-[11px] text-app-text-muted">That card can't be saved for automatic renewal. Try another card, or pay by M-Pesa when reminded.</p>
+        <p className="text-[11px] text-app-text-muted">Card can't auto-renew. Try another, or M-Pesa.</p>
       ) : null}
 
       {sub.scheduled ? (

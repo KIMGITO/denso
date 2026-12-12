@@ -755,7 +755,7 @@ export default function InventoryView() {
                 <button
                   onClick={() => setAdjustmentType('Restock')}
                   disabled={!canRestockBought}
-                  title={canRestockBought ? 'Stock that arrived from a supplier' : 'Restocking records a purchase; ask someone who can buy stock'}
+                  title={canRestockBought ? 'Stock that arrived from a supplier' : 'Restocking records a purchase. Ask a buyer.'}
                   className={`disabled:opacity-40 disabled:cursor-not-allowed py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
                     adjustmentType === 'Restock'
                       ? 'bg-amber-500 text-slate-950 shadow'
@@ -1486,10 +1486,7 @@ export default function InventoryView() {
                           </button>
                         )}
                       </div>
-                      <span className="text-[10px] text-app-text-muted">
-                        Changed only through Adjust stock, so every change is
-                        logged.
-                      </span>
+                      <span className="text-[10px] text-app-text-muted">Only changed through Adjust stock. All logged.</span>
                     </div>
                     <div className="flex flex-col gap-1">
                       <label className="text-[10px] font-bold text-app-text-muted">

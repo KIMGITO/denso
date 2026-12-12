@@ -42,7 +42,7 @@ const COPY: Record<AdvisorArea, { title: string; sub: string; ideas: string[] }>
   },
   money: {
     title: 'Payments & expenses advisor',
-    sub: 'Ask about money in, voids and where spending goes.',
+    sub: 'Ask about money in, voids and spending.',
     ideas: ['Where is our spending growing?', 'How are customers paying?', 'Any voids I should worry about?'],
   },
   finance: {
@@ -101,7 +101,7 @@ function AreaAdvisorInner({ area, floating = false, period }: { area: AdvisorAre
       if (q.trim()) setHistory((h) => [...h.slice(-2), { q: q.trim(), a: res.advice.answer || res.advice.headline }]);
       setQuestion('');
     } catch (e: any) {
-      setError(e?.message && !/edge function|fetch|non-2xx/i.test(e.message) ? e.message : 'The advisor is not available right now. Try again in a moment.');
+      setError(e?.message && !/edge function|fetch|non-2xx/i.test(e.message) ? e.message : "The advisor isn't available. Try again shortly.");
     } finally {
       setBusy(false);
     }

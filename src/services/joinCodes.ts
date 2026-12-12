@@ -102,7 +102,7 @@ type Answer<T> = { ok: true; data: T } | { ok: false; error: string };
 
 async function call<T>(fn: 'check_code' | 'use_code', code: string): Promise<Answer<T>> {
   const { data, error } = await getSupabase().rpc(fn, { p_code: cleanCode(code) });
-  if (error) return { ok: false, error: toUserMessage(error, 'Could not check the code. Check your connection and try again.') };
+  if (error) return { ok: false, error: toUserMessage(error, "Couldn't check the code. Check your connection.") };
   // A wrong code is an answer, not an error, so the guess stays counted on the server.
   if (data?.error) return { ok: false, error: String(data.error) };
   return { ok: true, data: data as T };
@@ -118,8 +118,8 @@ export const useCode = (code: string): Promise<Answer<CodeUse>> => call<CodeUse>
 export function codeUseMessage(u: CodeUse): string {
   if (u.status === 'joined') return `You joined ${u.business_name}.`;
   if (u.status === 'already_sent') return `Request already sent to ${u.business_name}. Wait for approval.`;
-  if (u.status === 'already_member') return `You're already in ${u.business_name}${u.role ? ` as ${u.role}` : ''}. Nothing was changed.`;
-  return `Request sent to ${u.business_name}. You can open it once a manager lets you in.`;
+  if (u.status === 'already_member') return `You're already in ${u.business_name}${u.role ? ` as ${u.role}` : ''}. Nothing changed.`;
+  return `Request sent to ${u.business_name}. Wait for a manager.`;
 }
 
 /**

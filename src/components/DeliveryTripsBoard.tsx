@@ -128,7 +128,7 @@ export default function DeliveryTripsBoard({ businessId, onChanged }: { business
         p_rider_pay: amount,
         p_label: label ?? null,
       }),
-      `${list.length} deliveries are one trip. The rider gets ${formatCurrency(amount)} for it.`,
+      `${list.length} deliveries are one trip. Rider gets ${formatCurrency(amount)}.`,
     );
   };
 
@@ -281,7 +281,7 @@ export default function DeliveryTripsBoard({ businessId, onChanged }: { business
                   <button
                     type="button"
                     disabled={busy === k}
-                    onClick={() => run(k, () => getSupabase().rpc('ungroup_delivery_trip', { p_trip_id: t.id }), 'Trip undone. Each delivery is paid on its own again.')}
+                    onClick={() => run(k, () => getSupabase().rpc('ungroup_delivery_trip', { p_trip_id: t.id }), 'Trip undone. Each delivery is paid separately.')}
                     className={`${secondaryClass} flex items-center gap-1.5`}
                   >
                     <Undo2 size={14} /> Undo trip

@@ -73,7 +73,7 @@ export default function AuditLogView() {
       const days = PERIODS.find((p) => p.id === period)!.days;
       setEntries(await listAudit(businessId, { since: kenyaStartOfDay(days), table: table || undefined, limit: 500 }));
     } catch (err) {
-      setLoadError(toUserMessage(err, 'Could not load the audit log. Check your connection.'));
+      setLoadError(toUserMessage(err, "Couldn't load the audit log. Check your connection."));
     } finally {
       setLoading(false);
     }
@@ -117,8 +117,8 @@ export default function AuditLogView() {
     const ok = await appDialog.confirm({
       title: bringBack ? `Bring back ${e.label || 'this record'}?` : 'Undo this change?',
       message: bringBack
-        ? 'It comes back as it was when it was removed.'
-        : `These go back to what they were before: ${fields.join(', ')}. Anything changed since on the same fields is replaced.`,
+        ? 'It returns as it was when removed.'
+        : `These return to their earlier values: ${fields.join(', ')}.`,
       confirmLabel: bringBack ? 'Bring back' : 'Undo',
       cancelLabel: 'Go back',
     });

@@ -49,7 +49,7 @@ export function ReasonSheet({
     try {
       await onConfirm(reason.trim());
     } catch (e) {
-      setErr(toUserMessage(e, 'Could not save. Check your connection and try again.'));
+      setErr(toUserMessage(e, "Couldn't save. Check your connection."));
       setBusy(false);
     }
   };
@@ -118,7 +118,7 @@ export function ReceiveSheet({
       );
       onDone(r);
     } catch (e) {
-      setErr(toUserMessage(e, 'Could not receive. Check your connection and try again.'));
+      setErr(toUserMessage(e, "Couldn't receive. Check your connection."));
       setBusy(false);
     }
   };
@@ -148,7 +148,7 @@ export function ReceiveSheet({
               Ordered {q3(l.quantity)} {l.unit}
               {(l.received || 0) > 0 ? `   ${q3(l.received || 0)} already in` : ''}
               {(l.damaged || 0) > 0 ? `   ${q3(l.damaged || 0)} came damaged` : ''}   {q3(left)} to come   {formatCurrency(l.price)} each
-              {!l.productId ? '   not linked to a product, so not added to stock' : ''}
+              {!l.productId ? 'Not linked to a product: no stock added' : ''}
               {l.forBranchName ? `   for ${l.forBranchName}` : ''}
             </p>
             <div className="grid grid-cols-2 gap-2 mt-2">
@@ -176,10 +176,7 @@ export function ReceiveSheet({
       </Field>
       <label className="flex items-start gap-2 text-sm cursor-pointer">
         <Checkbox checked={updateCost} onChange={(on) => setUpdateCost(on)} />
-        <span>
-          Set each product's cost to the price paid here
-          <span className="block text-[11px] text-app-text-muted">Profit on later sales uses the new cost.</span>
-        </span>
+        <span>Sets each product's cost to this price.</span>
       </label>
       {err && <p className="text-xs text-red-600 dark:text-red-400">{err}</p>}
     </FormSheet>
@@ -267,7 +264,7 @@ export function BillSheet({
         <Field label="Amount before VAT (KSh)" hint={`Goods received at the order price: ${formatCurrency(goods)}`}>
           <NumberInput min={0} value={subtotal} onChange={(v) => setSubtotal((v == null ? '' : String(v)))} />
         </Field>
-        <Field label="VAT on the bill (KSh)" hint="Claimed back from KRA; shown on the VAT page">
+        <Field label="VAT on the bill (KSh)" hint="Claimed back from KRA. Shown on VAT page.">
           <NumberInput min={0} value={vat} onChange={(v) => setVat((v == null ? '' : String(v)))} />
         </Field>
         <Field label="Pay by">
@@ -281,8 +278,8 @@ export function BillSheet({
         <p className={`text-xs rounded-xl p-3 ${flagged ? 'bg-amber-500/10 text-amber-800 dark:text-amber-300' : 'bg-app-bg text-app-text-muted'}`}>
           The bill is {formatCurrency(Math.abs(diff))} {diff > 0 ? 'more' : 'less'} than the goods received.
           {flagged
-            ? ` That is above the ${tolerancePct}% allowed, so someone who approves purchases has to check it before it counts or can be paid.`
-            : ' That is within what is allowed; stock value is adjusted by the difference.'}
+            ? `Above the ${tolerancePct}% allowed. Someone must check it.`
+            : 'Within what is allowed. Stock value adjusts.'}
         </p>
       )}
       {err && <p className="text-xs text-red-600 dark:text-red-400">{err}</p>}
@@ -339,7 +336,7 @@ export function PayBillSheet({ bill, onClose, onDone }: { bill: SupplierBill; on
           <input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="M-Pesa code, cheque no." maxLength={60} className={fieldClass} />
         </Field>
       </div>
-      <p className="text-[11px] text-app-text-muted">The {method} balance on the Payments screen goes down by this amount.</p>
+      <p className="text-[11px] text-app-text-muted">The {method} balance goes down by this amount.</p>
       {err && <p className="text-xs text-red-600 dark:text-red-400">{err}</p>}
     </FormSheet>
   );

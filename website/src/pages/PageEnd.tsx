@@ -18,7 +18,7 @@ export function OrderAnyWayBand({ gap = 'pt-12 sm:pt-16', title = 'Order the way
         <div className="max-w-xl">
           <h2 id="order-heading" className="display-lg font-semibold">{title}</h2>
           <p className="mt-2 text-sm text-muted sm:text-base">
-            Order here, or message us and we'll put it together.
+            Order here, or message us.
           </p>
         </div>
         <div className="pill-row pill-row-center max-w-full gap-2.5 max-lg:flex-wrap max-lg:justify-center max-lg:[&>*]:mx-0">

@@ -164,7 +164,7 @@ export function InvoicesSection({ invoices, setInvoices, state, error, canInvoic
               );
             })}
           </ul>
-          {canInvoice && <p className="mt-2 text-center text-xs text-app-text-muted md:hidden">Swipe an invoice left to archive or delete, or hold for more.</p>}
+          {canInvoice && <p className="mt-2 text-center text-xs text-app-text-muted md:hidden">Swipe left to archive or delete.</p>}
         </>
       )}
     </section>

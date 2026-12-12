@@ -443,7 +443,7 @@ export default function PageEditor({
   const runInline = (change: (el: HTMLElement) => void) => {
     const handle = lastField.current ? registry.get(lastField.current) : undefined;
     if (!handle) {
-      setNotice('Tap into the text first, select some words, then choose the formatting.');
+      setNotice('Select some text first, then choose formatting.');
       return;
     }
     handle.el.focus({ preventScroll: true });
@@ -462,7 +462,7 @@ export default function PageEditor({
   const applyLink = () => {
     const href = normaliseLink(linkDraft ?? '');
     if (!href) {
-      setNotice('Type a website page like /delivery, a full link like https://…, a phone number or an email address.');
+      setNotice('Type a page like /delivery, a link, phone or email.');
       return;
     }
     runInline(() => {
@@ -859,7 +859,7 @@ export default function PageEditor({
           {empty ? (
             <>
               <p className="mb-4 rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-900">
-                {fallback ? 'Customers see the standard text below. Write in the editor to replace it.' : 'Nothing written yet.'}
+                {fallback ? 'Customers see standard text. Write to replace.' : 'Nothing written yet.'}
               </p>
               {fallback && (
                 <div className="rich-text">{parseDocument(fallback).map((b, i) => renderBlock(b, i, { sectionHeadings }))}</div>
@@ -897,7 +897,7 @@ export default function PageEditor({
             className="absolute -top-7 rounded-full bg-[#23160e] px-2.5 py-1 text-[11px] font-semibold text-white"
             style={dropMarker.side === 'right' ? { right: 0 } : { left: dropMarker.side === 'center' ? '50%' : 0, transform: dropMarker.side === 'center' ? 'translateX(-50%)' : undefined }}
           >
-            {dropMarker.side === 'center' ? 'Place here, on its own line' : `Place here, on the ${dropMarker.side} with text beside it`}
+            {dropMarker.side === 'center' ? 'Place here, on its own line' : `Place on the ${dropMarker.side}, text beside it`}
           </span>
         </div>
       )}
@@ -913,7 +913,7 @@ export default function PageEditor({
           editKey={b.id}
           text={b.text}
           label={TYPE_OPTIONS.find((t) => t.value === b.type)!.label}
-          placeholder={i === 0 && blocks.length === 1 ? placeholder : b.type === 'p' ? 'Type, or press the + menu to add a photo' : TYPE_OPTIONS.find((t) => t.value === b.type)!.label}
+          placeholder={i === 0 && blocks.length === 1 ? placeholder : b.type === 'p' ? 'Type, or press + to add a photo' : TYPE_OPTIONS.find((t) => t.value === b.type)!.label}
           className={`py-1 ${editTextClass(b.type, b.style)}`}
           focusRequest={focusRequest}
           registry={registry}
@@ -1014,7 +1014,7 @@ export default function PageEditor({
         ))}
       </div>
       <p className="px-1 pt-2 text-[11px] leading-relaxed text-app-text-muted">
-        Tips: type <b>##</b> and a space for a heading, <b>-</b> for a list, <b>&gt;</b> for a quote. Ctrl+B bold, Ctrl+I italic. Paste a photo straight into the text to upload it.
+        Tips: ## heading, - list, &gt; quote, Ctrl+B bold.
       </p>
     </div>
   );

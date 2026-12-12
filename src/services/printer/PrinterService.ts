@@ -37,7 +37,7 @@ class PrinterService {
     return {
       bluetooth: false,
       network: false,
-      reason: "Receipt printers work in the Android and desktop apps. Download the PDF instead.",
+      reason: 'Printers work in the Android and desktop apps. Download the PDF.',
     };
   }
 
@@ -157,7 +157,7 @@ class PrinterService {
     const { granted } = await BluetoothSerial.ensureAccess();
     if (!granted) throw new Error("Allow Bluetooth access (Nearby devices) to find printers.");
     const { value: enabled } = await BluetoothSerial.isEnabled();
-    if (!enabled) throw new Error("Bluetooth is off. Turn it on to find Bluetooth printers.");
+    if (!enabled) throw new Error('Bluetooth is off. Turn it on to find printers.');
     const { list } = await BluetoothSerial.discover({ timeoutMs: 8000 });
     return list
       // Headphones, watches and cars cannot print; keep printers, unnamed devices and anything already paired.
@@ -204,7 +204,7 @@ class PrinterService {
   /** Adds a network printer by IP after checking that it answers. */
   public async addNetworkPrinter(host: string, port = RAW_PORT, name?: string): Promise<PrinterTarget> {
     const reachable = await this.probe(host, port);
-    if (!reachable) throw new Error(`Nothing answered at ${host.trim()}:${port}. Check the IP address and that the printer is on.`);
+    if (!reachable) throw new Error(`Nothing answered at ${host.trim()}:${port}. Check the IP and power.`);
     const printer: PrinterTarget = { id: networkId(host.trim(), port), kind: "network", name: name?.trim() || `Network printer ${host.trim()}`, address: host.trim(), port };
     this.remember(printer, this.getPrefs().printers.length === 0);
     return printer;

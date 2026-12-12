@@ -233,7 +233,7 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
         return;
       }
       const how = await InvoiceShareService.email(doc, email.trim());
-      if (how === 'text_only') showToast('Email', 'The PDF was saved. Attach it to the email that opened.', undefined, 'info');
+      if (how === 'text_only') showToast('Email', 'PDF saved. Attach it to the email.', undefined, 'info');
     });
   };
   const sendWhatsApp = () => doc && run('whatsapp', () => InvoiceShareService.whatsapp(doc, phone.trim()));
@@ -385,8 +385,7 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
 
                     {doc.totals.balance <= 0 && !isIssued && (
                       <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-sm">
-                        This customer owes nothing, so there is nothing to
-                        invoice.
+                        Nothing owed, so nothing to invoice.
                       </div>
                     )}
 
@@ -546,17 +545,13 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
                             Math.abs(doc.totals.owedNow - doc.totals.balance) >
                               0.009 && (
                               <p className="mt-2 text-xs text-app-text-muted">
-                                This invoice:{' '}
-                                {formatInvoiceMoney(
+                                This invoice: {formatInvoiceMoney(
                                   doc.totals.balance,
                                   doc.currency,
-                                )}
-                                . Owed on the whole account:{' '}
-                                {formatInvoiceMoney(
+                                )}. Whole account owed: {formatInvoiceMoney(
                                   doc.totals.owedNow,
                                   doc.currency,
-                                )}
-                                .
+                                )}.
                               </p>
                             )}
                         </section>
@@ -711,8 +706,7 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
                             </dd>
                           </dl>
                           <p className="mt-2 text-xs text-app-text-muted">
-                            Amounts come from the sales and cannot be changed
-                            here.
+                            Amounts come from sales. Not editable here.
                           </p>
                         </section>
 
@@ -784,7 +778,7 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
                             checked={doc.texts.showStamp}
                             onChange={(on) => setTexts({ showStamp: on })}
                             label="Business stamp"
-                            description="Your stamp with the invoice date, beside the totals."
+                            description="Stamp with date, beside the totals."
                           />
                           <div className="grid grid-cols-2 gap-3">
                             <Field
@@ -792,7 +786,7 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
                               hint={
                                 doc.texts.closingFromReceipt !== false &&
                                 doc.closing?.thankYou
-                                  ? 'The receipt\'s is used while "Close like the receipt" is on.'
+                                  ? `Receipt's used while "Close like receipt" is on.`
                                   : undefined
                               }
                             >
@@ -843,8 +837,7 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
                             Use these texts for new invoices
                           </button>
                           <p className="text-xs text-app-text-muted">
-                            Labels, stamp wording and other defaults are in
-                            Settings → Invoices.
+                            Defaults are in Settings, Invoices.
                           </p>
                         </section>
                       </>

@@ -36,7 +36,7 @@ export type HeroPlace = 'top' | 'middle' | 'bottom';
 
 /** Phone arrangements staff choose from, in the app's words. */
 export const HERO_PHONE_LAYOUTS: { value: HeroPhoneLayout; label: string; hint: string }[] = [
-  { value: 'beside', label: 'Beside the text', hint: 'Small pictures next to the words. Keeps the banner short.' },
+  { value: 'beside', label: 'Beside the text', hint: 'Small pictures beside the words. Shorter banner.' },
   { value: 'above', label: 'On top', hint: 'Bigger pictures above the words, centred.' },
   { value: 'below', label: 'Under the text', hint: 'Words first, then bigger pictures, centred.' },
   { value: 'none', label: 'Hide on phones', hint: 'Only the words and button on phones.' },
@@ -99,7 +99,7 @@ const slide = (id: string, title: string, body: string, ctaLabel: string, ctaHre
 
 const ORDER_ONLINE = slide('order-online', 'Shop Online, Delivered to Your Door', 'Order online and pay with M-Pesa.', 'Explore shop', '/shop');
 const REGULAR = slide('regular-orders', 'Never Run Out Again', 'Pick your days. We prepare each order.', 'Set up regular orders', '/account/schedules');
-const GUIDES = slide('guides', 'Tips and Guides From Our Team', 'Simple guides to get the most from what you buy.', 'Read our guides', '/articles');
+const GUIDES = slide('guides', 'Tips and Guides From Our Team', 'Simple guides to get the most from products.', 'Read our guides', '/articles');
 
 /** Built-in slides by kind of business: words only. Their pictures are the shop's own product photos (visibleHeroSlides). */
 const DEFAULT_SLIDES: Record<Group, HeroSlide[]> = {
@@ -121,7 +121,7 @@ const DEFAULT_SLIDES: Record<Group, HeroSlide[]> = {
   ],
   services: [
     slide('services', 'How We Can Help', 'See our services and what they include.', 'Our services', '/shop'),
-    slide('talk', 'Talk to Our Team', 'Tell us what you need and we will advise.', 'Contact us', '/contact'),
+    slide('talk', 'Talk to Our Team', "Tell us what you need. We'll advise.", 'Contact us', '/contact'),
     GUIDES,
   ],
   logistics: [

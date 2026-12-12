@@ -113,7 +113,7 @@ const today = () => {
 function buysText(p: Preview, amount: number): string {
   if (p.cycle === 'one_time') {
     const owed = num(p.still_owed);
-    return owed > 0 ? `Part of the licence. ${formatMoney(owed)} still owed after this.` : 'Pays the licence in full. No end date.';
+    return owed > 0 ? `Part of the licence. ${formatMoney(owed)} still owed.` : 'Pays the licence in full. No end date.';
   }
   const days = num(p.days);
   if (days < 1) return 'This amount buys less than a day.';
@@ -284,11 +284,11 @@ function VoidSheet({ row, onClose, onDone }: { row: PaymentRow; onClose: () => v
     >
       <div className="space-y-3 text-sm">
         <ul className="rounded-xl bg-app-bg p-3 text-xs space-y-1 list-disc pl-5">
-          <li>It stays on record, marked void, with your reason. It can't be undone; record it again if needed.</li>
+          <li>Stays on record as void. Can't be undone.</li>
           {row.cycle !== 'one_time' && row.days ? (
-            <li>The {row.days} days it bought are taken off; later payments move earlier, and the company's paid-up date is worked out again.</li>
+            <li>The {row.days} days are removed; dates recalculated.</li>
           ) : (
-            <li>The licence counts as paid only by the payments left.</li>
+            <li>Licence counts as paid only by remaining payments.</li>
           )}
           <li>It stops counting in money received.</li>
         </ul>
@@ -442,7 +442,7 @@ export default function ConsoleMoney({ onOpenCompany }: { onOpenCompany: (tenant
       {tab === 'owing' ? (
         <div className={card}>
           {!pickable.length ? (
-            <p className="text-xs text-app-text-muted">No company pays monthly, yearly or once yet. Set a company's plan and how it pays under Companies.</p>
+            <p className="text-xs text-app-text-muted">No company pays yet. Set plans under Companies.</p>
           ) : (
             <ul className="divide-y divide-app-border/60">
               {pickable.map((c) => {
@@ -489,7 +489,7 @@ export default function ConsoleMoney({ onOpenCompany }: { onOpenCompany: (tenant
                 <StatusPill status={c.status} />
               </button>
             ))}
-            {!pickable.length && <p className="text-xs text-app-text-muted">No paying company matches. A request's payment is recorded from Requests.</p>}
+            {!pickable.length && <p className="text-xs text-app-text-muted">No paying company matches. Record payments from Requests.</p>}
           </div>
         </FormSheet>
       )}
@@ -549,7 +549,7 @@ export function RunningCostsSection() {
   return (
     <div className="space-y-3">
       <p className="text-xs text-app-text-muted">
-        What running the platform costs us. The starting figures are estimates from the financial model; replace them with the real bills. Home uses them for break-even.
+        What running the platform costs. Estimates at first.
       </p>
       <StatGrid cols={3}>
         <StatTile label="Fixed, a month" value={formatMoney(totals.fixed)} tone="rose" />

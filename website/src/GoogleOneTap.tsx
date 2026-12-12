@@ -135,7 +135,7 @@ export const GOOGLE_POPUP = 'popup';
  * null when the box opened.
  */
 export async function signInWithGoogle(): Promise<string | null> {
-  const unavailable = "Google sign-in isn't available right now. Please use your email instead.";
+  const unavailable = "Google sign-in isn't available. Use your email.";
   try {
     if (!CLIENT_ID) return unavailable;
     await loadScript();
@@ -169,7 +169,7 @@ export async function signInWithGoogle(): Promise<string | null> {
  * Returns a sentence when the button can't be drawn.
  */
 export async function renderGoogleButton(parent: HTMLElement, onError: (message: string) => void): Promise<string | null> {
-  const unavailable = "Google sign-in isn't available right now. Please use your email instead.";
+  const unavailable = "Google sign-in isn't available. Use your email.";
   try {
     if (!CLIENT_ID) return unavailable;
     await loadScript();

@@ -286,11 +286,11 @@ export default function QuickSaleView() {
         }
         nativeUiService.hapticSuccess();
       } else {
-        setError(toUserMessage(result.error, 'The sale could not be saved. Please try again.'));
+        setError(toUserMessage(result.error, "Couldn't save the sale. Please try again."));
         nativeUiService.hapticError();
       }
     } catch (err) {
-      setError(toUserMessage(err, 'The sale could not be saved. Please try again.'));
+      setError(toUserMessage(err, "Couldn't save the sale. Please try again."));
       nativeUiService.hapticError();
     } finally {
       setIsPaying(false);
@@ -543,7 +543,7 @@ export default function QuickSaleView() {
                       // Not paid yet: put the cart aside (resume it in POS) and serve the next customer.
                       if (holdSale()) {
                         closeCode();
-                        showToast('Sale on hold', 'Resume it from the held list in POS when the money arrives.', undefined, 'success');
+                        showToast('Sale on hold', 'Resume it from held sales in POS later.', undefined, 'success');
                       }
                     }}
                     className="py-2.5 rounded-lg ring-1 ring-amber-500/50 text-sm text-app-text cursor-pointer disabled:opacity-60">

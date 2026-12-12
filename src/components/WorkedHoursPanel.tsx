@@ -172,7 +172,7 @@ export default function WorkedHoursPanel() {
         </button>
       </div>
 
-      {failed && <p className="text-sm text-red-600 dark:text-red-400">Could not load hours. Check the connection and try again.</p>}
+      {failed && <p className="text-sm text-red-600 dark:text-red-400">Could not load hours. Try again.</p>}
 
       {shifts === null ? (
         <Loader label="Loading hours…" />

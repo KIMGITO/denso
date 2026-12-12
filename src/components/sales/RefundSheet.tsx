@@ -83,15 +83,15 @@ export function RefundSheet({ transactionId, onClose, onDone, mode = 'refund' }:
 
   const submit = async () => {
     if (!info || !businessId || busy) return;
-    if (preview.total <= 0) return setError('Choose at least one item and how many came back.');
+    if (preview.total <= 0) return setError('Choose items and how many came back.');
     if (!reason.trim()) return setError('Say why.');
     if (settlement === 'debt' && preview.total > info.owedOnSale + 0.01) {
-      return setError(`Only ${formatCurrency(info.owedOnSale)} is still owed on this sale. Give the rest back as money or into the wallet.`);
+      return setError(`Only ${formatCurrency(info.owedOnSale)} is owed on this sale. Refund the rest elsewhere.`);
     }
     if ((settlement === 'refund' || settlement === 'wallet') && preview.total > info.moneyBackLeft + 0.05) {
       return setError(info.moneyBackLeft <= 0
-        ? 'Nothing was paid on this sale yet, so no money goes back. Take it off their debt instead.'
-        : `Only ${formatCurrency(info.moneyBackLeft)} of this sale was paid and not yet given back.`);
+        ? 'Nothing paid yet, so no money goes back.'
+        : `Only ${formatCurrency(info.moneyBackLeft)} of this sale is left to refund.`);
     }
     setError(null);
     setBusy(true);
@@ -103,13 +103,13 @@ export function RefundSheet({ transactionId, onClose, onDone, mode = 'refund' }:
       window.dispatchEvent(new Event(REFUND_EVENT));
       onDone?.(id);
       if (editing) openInTill(info);
-      else if (owedLater) showToast('Refund to pay', `${info.receipt}   ${formatCurrency(preview.total)} by ${method}. Not paid out yet: finish it in Payments > Reconcile with the code.`, undefined, 'info');
+      else if (owedLater) showToast('Refund to pay', `${info.receipt} ${formatCurrency(preview.total)} by ${method}. Finish in Reconcile.`, undefined, 'info');
       else showToast('Refund paid', `${info.receipt}   ${formatCurrency(preview.total)} by ${method}`, undefined, 'success');
       onClose();
     } catch (err) {
       // The same request key goes with a retry, so tapping again can't refund twice.
       setError(isNetworkError(err)
-        ? 'The connection dropped, so the refund may or may not be saved. Tap Refund again: it will not be recorded twice.'
+        ? 'Connection dropped. Tap Refund again; no double record.'
         : toUserMessage(err, 'Could not record the refund.'));
     } finally {
       setBusy(false);
@@ -134,7 +134,7 @@ export function RefundSheet({ transactionId, onClose, onDone, mode = 'refund' }:
     useUiStore.getState().setActiveTab('pos');
     showToast(
       'Sale taken back',
-      skipped.length ? `Fix it in the till and charge again. Not found: ${skipped.join(', ')}` : 'Fix it in the till and charge again.',
+      skipped.length ? `Fix it in the till. Not found: ${skipped.join(', ')}` : 'Fix it in the till and charge again.',
       undefined,
       skipped.length ? 'info' : 'success',
     );
@@ -171,11 +171,11 @@ export function RefundSheet({ transactionId, onClose, onDone, mode = 'refund' }:
         <Loader />
       ) : (
         <>
-          {blocked && <p className="text-xs rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 p-3">You can refund only today's sales. Ask a manager to refund this one.</p>}
+          {blocked && <p className="text-xs rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 p-3">Only today's sales can be refunded. Ask manager.</p>}
           {nothingLeft && <p className="text-xs rounded-xl bg-app-bg p-3 text-app-text-muted">Everything on this sale was already refunded.</p>}
           <p className="text-[11px] text-app-text-muted">
             {editing
-              ? 'The whole sale comes back (a credit note is made and stock returns), then its items open in the till so you fix them and charge again. Anything already in the till is replaced.'
+              ? 'Sale is undone and reopened in the till.'
               : 'A credit note is made.'}
           </p>
 
@@ -240,12 +240,12 @@ export function RefundSheet({ transactionId, onClose, onDone, mode = 'refund' }:
                   <Field label={`Code of the ${method} money sent back`}>
                     <TextInput value={payCode} onChange={(e) => setPayCode(e.target.value)} maxLength={40} placeholder="e.g. QK12AB34CD" autoCapitalize="characters" autoComplete="off" spellCheck={false} inputClassName="uppercase tracking-wide" />
                     <span className="block mt-1 text-[11px] text-app-text-muted">
-                      {owedLater ? 'Not sent yet? Leave it empty: the refund is saved as "To pay" and no money leaves the account until you add the code.' : 'The money leaves this account now.'}
+                      {owedLater ? 'No code? Leave empty; saved as To pay.' : 'The money leaves this account now.'}
                     </span>
                   </Field>
                 )}
                 {info.moneyBackLeft < info.finalTotal && (
-                  <p className="text-[11px] text-app-text-muted">Up to {formatCurrency(info.moneyBackLeft)} can go back as money: what this sale was paid, less refunds.</p>
+                  <p className="text-[11px] text-app-text-muted">Up to {formatCurrency(info.moneyBackLeft)} can go back as money.</p>
                 )}
               </>
             )}
@@ -253,10 +253,7 @@ export function RefundSheet({ transactionId, onClose, onDone, mode = 'refund' }:
 
           {!editing && <label className="flex items-start gap-2 text-sm cursor-pointer">
             <Checkbox checked={returnStock} onChange={(on) => setReturnStock(on)} />
-            <span>
-              Put the items back in stock
-              <span className="block text-[11px] text-app-text-muted">Leave it off for spoilt goods that are thrown away.</span>
-            </span>
+            <span>Put items back in stock. Off if spoilt.</span>
           </label>}
           {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
         </>

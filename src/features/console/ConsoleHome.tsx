@@ -146,7 +146,7 @@ export default function ConsoleHome({ onOpen }: { onOpen: (section: 'companies' 
 
   const be = useMemo(() => (s ? breakEven(s) : null), [s]);
 
-  if (failed) return <p className={`${card} text-sm text-app-text-muted`}>The figures could not be loaded. Has the latest database change been applied?</p>;
+  if (failed) return <p className={`${card} text-sm text-app-text-muted`}>Figures didn't load. Is the database updated?</p>;
   if (!s || !be) return <Loader />;
 
   const g = s.growth ?? [];
@@ -206,7 +206,7 @@ export default function ConsoleHome({ onOpen }: { onOpen: (section: 'companies' 
       </StatGrid>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Money by month" note="Bars: payments recorded. Line: what paying companies owe a month at their prices.">
+        <Panel title="Money by month" note="Bars: payments. Line: monthly amount owed.">
           <Legend items={[{ label: 'Received', color: 'var(--viz-1)' }, { label: 'Expected a month', color: 'var(--viz-3)', line: true }]} />
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -222,21 +222,21 @@ export default function ConsoleHome({ onOpen }: { onOpen: (section: 'companies' 
           </div>
         </Panel>
 
-        <Panel title="Where the money comes from" note="Each month, by plan and add-on, at the prices companies pay.">
+        <Panel title="Where the money comes from" note="Each month, by plan and add-on.">
           {sources.length ? <ShareBar parts={sources} /> : <EmptyChart text="No paying companies yet" />}
           {(s.agreed_companies > 0 || s.one_time.length > 0) && (
             <div className="mt-4 space-y-1 border-t border-app-border pt-3 text-xs text-app-text-muted">
               {s.agreed_companies > 0 && (
-                <p>{s.agreed_companies} on an agreed price: {formatMoney(num(s.given_off_month))} a month below the list prices.</p>
+                <p>{s.agreed_companies} on agreed prices: {formatMoney(num(s.given_off_month))} a month below.</p>
               )}
               {s.one_time.map((o) => (
-                <p key={o.plan}>{o.companies} on {o.plan} (paid once, not in the monthly figure).</p>
+                <p key={o.plan}>{o.companies} on {o.plan} (paid once, not monthly).</p>
               ))}
             </div>
           )}
         </Panel>
 
-        <Panel title="Growth" note="Companies and branches at the end of each month.">
+        <Panel title="Growth" note="Companies and branches at each month end.">
           <Legend items={[{ label: 'Companies', color: 'var(--viz-1)', line: true }, { label: 'Branches', color: 'var(--viz-2)', line: true }]} />
           <div className="h-52 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -253,7 +253,7 @@ export default function ConsoleHome({ onOpen }: { onOpen: (section: 'companies' 
           <p className="mt-2 text-xs text-app-text-muted">{last ? `${last.new_companies} new this month.` : ''}</p>
         </Panel>
 
-        <Panel title="Break-even" note="Our running costs against what paying companies bring in.">
+        <Panel title="Break-even" note="Our running costs against what companies bring in.">
           <dl className="space-y-2 text-[13px]">
             <Row label="Our fixed costs a month" value={formatMoney(num(s.costs.fixed_month))} />
             <Row label="Cost per paying company" value={formatMoney(num(s.costs.per_company_month))} />
@@ -268,8 +268,8 @@ export default function ConsoleHome({ onOpen }: { onOpen: (section: 'companies' 
               used={s.paying}
               allowed={be.needed ?? 0}
               note={be.needed == null
-                ? 'Each company costs more than it brings in at today\'s prices, so no number of companies breaks even.'
-                : be.profit >= 0 ? 'Past break-even.' : `${be.needed - s.paying} more paying companies to break even at today's average.`}
+                ? 'Each company costs more than it brings in.'
+                : be.profit >= 0 ? 'Past break-even.' : `${be.needed - s.paying} more paying companies to break even.`}
             />
           </ul>
           <button type="button" onClick={() => onOpen('running_costs')} className="mt-3 text-xs font-semibold text-amber-600 cursor-pointer">Check our running costs</button>
@@ -285,7 +285,7 @@ export default function ConsoleHome({ onOpen }: { onOpen: (section: 'companies' 
           </ul>
         </Panel>
 
-        <Panel title="Busiest companies" note="Nearest to a plan limit (branches, staff or today's AI).">
+        <Panel title="Busiest companies" note="Nearest to a plan limit.">
           {s.busiest.length ? (
             <RankedBars
               rows={s.busiest.map((b) => ({
@@ -304,7 +304,7 @@ export default function ConsoleHome({ onOpen }: { onOpen: (section: 'companies' 
           ) : <EmptyChart text="No companies yet" />}
         </Panel>
 
-        <Panel title="Activity" note="Sales recorded and AI questions asked across all companies, by month." className="lg:col-span-2">
+        <Panel title="Activity" note="Sales and AI questions by month." className="lg:col-span-2">
           <div className="grid gap-4 sm:grid-cols-2">
             {([['sales', 'Sales recorded', 'var(--viz-1)'], ['ai_calls', 'AI questions', 'var(--viz-5)']] as const).map(([k, label, color]) => (
               <div key={k}>

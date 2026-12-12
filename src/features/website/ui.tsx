@@ -123,7 +123,7 @@ export function useSaveToDraft() {
     const quiet = takeQuiet();
     const result = await savePart(parts);
     if (result.ok && quiet) return true;
-    if (result.ok) showToast('Website', `${what} saved to the draft. Publish to show it on the website.`, undefined, 'success');
+    if (result.ok) showToast('Website', `${what} saved to draft. Publish to show.`, undefined, 'success');
     else showToast('Website', result.message ?? 'Could not save.', undefined, 'error');
     return result.ok;
   };
@@ -235,7 +235,7 @@ export function BrandPreview({ doc, name }: { doc: WebsiteDocument; name: string
               </div>
             </div>
           ))}
-          {sample.length === 0 && <p className="col-span-3 text-xs" style={{ color: v['--color-muted'] }}>Your products appear here once they have a price.</p>}
+          {sample.length === 0 && <p className="col-span-3 text-xs" style={{ color: v['--color-muted'] }}>Your products appear once they have a price.</p>}
         </div>
         <div className="flex flex-wrap gap-2 px-3 pb-4">
           <span style={button}>Add to cart</span>

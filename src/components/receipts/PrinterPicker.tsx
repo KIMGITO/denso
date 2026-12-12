@@ -77,7 +77,7 @@ export function PrinterPicker({ open, actionLabel, onCancel, onConfirm }: Props)
       await onConfirm(chosen);
       printerService.remember(chosen, true);
     } catch (err: any) {
-      setError(err?.message || 'The printer did not print. Check that it is on and has paper.');
+      setError(err?.message || "Printer didn't print. Check power and paper.");
     } finally {
       setPrinting(false);
     }
@@ -225,7 +225,7 @@ export function PrinterPicker({ open, actionLabel, onCancel, onConfirm }: Props)
               {!searching && printers.length === 0 && (
                 <li className="px-3 py-6 text-center text-sm text-app-text-muted">
                   No printers found. Switch the printer on{support.bluetooth ? ', keep it close to this phone' : ''}
-                  {support.network ? ', and make sure it is on the same Wi-Fi' : ''}.
+                  {support.network ? ', and use the same Wi-Fi' : ''}.
                 </li>
               )}
             </ul>

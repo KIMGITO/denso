@@ -65,7 +65,7 @@ function BusinessValue({ title, value, fallback }: { title: string; value?: stri
       <div className="w-full bg-app-bg/60 text-app-text px-3 py-2 rounded-lg text-sm truncate" title={v || fallback || ''}>
         {v || fallback || <span className="text-app-text-muted">Not set</span>}
       </div>
-      {!v && fallback && <span className="block mt-1 text-xs text-app-text-muted">From the old receipt settings until it is set in Business settings.</span>}
+      {!v && fallback && <span className="block mt-1 text-xs text-app-text-muted">Used until Business settings is filled in.</span>}
     </div>
   );
 }
@@ -179,7 +179,7 @@ export default function ReceiptSettingsPanel() {
           {tab === 'layout' && (
             <>
               <div className="grid @md:grid-cols-2 gap-3">
-                <Field title="Paper roll width" hint="Used for the printer, the PDF and the preview.">
+                <Field title="Paper roll width" hint="Used on the printer, PDF and preview.">
                   <Pick
                     value={settings.paperWidth}
                     onChange={(v) => update({ paperWidth: v as BusinessReceiptSettings['paperWidth'] })}
@@ -189,7 +189,7 @@ export default function ReceiptSettingsPanel() {
                     ]}
                   />
                 </Field>
-                <Field title="Characters per line" hint="Change only if lines wrap or stop short on your printer.">
+                <Field title="Characters per line" hint="Change only if printed lines wrap.">
                   <Pick
                     value={String(settings.charsPerLine)}
                     onChange={(v) => update({ charsPerLine: Number(v) })}
@@ -206,7 +206,7 @@ export default function ReceiptSettingsPanel() {
                 </Field>
                 <Field title="Receipt number">
                   <p className="text-xs text-app-text-muted py-2">
-                    TXN- and the sale&apos;s code, for example TXN-D6EB287C. The same number shows in the Sales Log, search and the books.
+                    TXN- plus the sale's code.
                   </p>
                 </Field>
                 <Field title="Date format">
@@ -277,7 +277,7 @@ export default function ReceiptSettingsPanel() {
               <Field title="Returns policy" hint="Second-last on the receipt, in italics.">
                 <textarea rows={2} className={input} value={settings.returnPolicy} onChange={(e) => update({ returnPolicy: e.target.value })} />
               </Field>
-              <Field title="Thank-you line" hint="The last line, in green (black on thermal paper).">
+              <Field title="Thank-you line" hint="The last line, in green.">
                 <input className={input} value={settings.thankYouMessage} onChange={(e) => update({ thankYouMessage: e.target.value })} />
               </Field>
             </div>
@@ -289,9 +289,9 @@ export default function ReceiptSettingsPanel() {
                 checked={settings.showBarcode}
                 onChange={(v) => update({ showBarcode: v })}
                 label="Receipt barcode"
-                description="A Code 128 barcode of the receipt ID, for looking the sale up later."
+                description="A barcode of the receipt ID."
               />
-              <Field title="Extra QR code" hint="The KRA QR code is added automatically to sales KRA has signed.">
+              <Field title="Extra QR code" hint="KRA-signed sales get the KRA QR code.">
                 <Pick
                   value={settings.extraQr}
                   onChange={(v) => update({ extraQr: v as ExtraQrOption })}
@@ -340,7 +340,7 @@ function PrintersTab({ settings, update }: { settings: BusinessReceiptSettings; 
   const forgetPrinter = async (printer: PrinterTarget) => {
     const ok = await appDialog.confirm({
       title: `Forget ${printer.name}?`,
-      message: 'It is taken off this device. Search again to add it back.',
+      message: 'Removed from this device. Search to add it back.',
       confirmLabel: 'Forget',
       destructive: true,
     });
@@ -350,7 +350,7 @@ function PrintersTab({ settings, update }: { settings: BusinessReceiptSettings; 
   const runTest = async (printer: PrinterTarget) => {
     await ReceiptService.printTest(settings, printer);
     setTesting(false);
-    showToast('Printed', `Test page sent to ${printer.name}. Check that the number line fills the paper.`, undefined, 'success');
+    showToast('Printed', `Test page sent to ${printer.name}. Check the number line.`, undefined, 'success');
   };
 
   return (
@@ -371,8 +371,7 @@ function PrintersTab({ settings, update }: { settings: BusinessReceiptSettings; 
         {!printerService.canPrint() && <p className="text-xs text-app-text-muted">{support.reason}</p>}
         {printerService.canPrint() && prefs.printers.length === 0 && (
           <p className="text-xs text-app-text-muted">
-            None yet. Switch the printer on and search; {support.bluetooth ? 'Bluetooth printers nearby and ' : ''}Wi-Fi printers on this network are found
-            automatically. A printer is remembered after it prints.
+            None yet. Switch the printer on and search.
           </p>
         )}
         <ul className="space-y-1.5">
@@ -452,7 +451,7 @@ function PrintersTab({ settings, update }: { settings: BusinessReceiptSettings; 
             );
           })}
         </ul>
-        <p className="mt-2 text-xs text-app-text-muted">You still confirm the printer every time you print.</p>
+        <p className="mt-2 text-xs text-app-text-muted">You confirm the printer each time.</p>
       </div>
 
       <div className="grid sm:grid-cols-2 gap-3">
@@ -463,12 +462,12 @@ function PrintersTab({ settings, update }: { settings: BusinessReceiptSettings; 
       <Switch checked={prefs.autoCut} onChange={(v) => printerService.savePrefs({ autoCut: v })} label="Cut the paper after printing" description="Turn off if your printer has no cutter." />
 
       <div className="border-t border-app-border/60 pt-4 space-y-4">
-        <p className="text-xs text-app-text-muted">These two apply to every till in the business (save below):</p>
+        <p className="text-xs text-app-text-muted">These apply to every till (save below):</p>
         <Switch
           checked={settings.autoPrint}
           onChange={(v) => update({ autoPrint: v })}
           label="Print after every sale"
-          description="Opens the receipt and the printer choice as soon as a sale is saved."
+          description="Opens the receipt after each saved sale."
         />
         <Switch
           checked={settings.openCashDrawer}
@@ -516,7 +515,7 @@ export function KraTab({ businessId, canConnect }: { businessId: string; canConn
     setBusy('connect');
     try {
       await kraService.connect(businessId, { ...form, pin: form.pin.trim().toUpperCase(), deviceSerial: form.deviceSerial.trim(), itemClassCode: form.itemClassCode.trim() });
-      showToast('KRA eTIMS', 'Connected. New sales will be sent to KRA and their receipts will carry the KRA section.', undefined, 'success');
+      showToast('KRA eTIMS', 'Connected. New sales go to KRA.', undefined, 'success');
     } catch (err) {
       showToast('KRA eTIMS', toUserMessage(err, 'KRA did not accept these details.'), undefined, 'error');
       await refresh().catch(() => undefined);
@@ -578,7 +577,7 @@ export function KraTab({ businessId, canConnect }: { businessId: string; canConn
               <p className="font-medium">Not connected</p>
               <p className="text-xs mt-0.5">
                 {current?.lastError ||
-                  'Receipts do not show a KRA section or KRA QR code until this business is connected and KRA signs each sale.'}
+                  'No KRA section until KRA signs the sale.'}
               </p>
             </>
           )}
@@ -586,8 +585,7 @@ export function KraTab({ businessId, canConnect }: { businessId: string; canConn
       </div>
 
       <p className="text-xs text-app-text-muted">
-        Register for eTIMS (OSCU) on the KRA portal to get a device serial
-        number.
+        Register for eTIMS on the KRA portal first.
       </p>
 
       <fieldset
@@ -638,7 +636,7 @@ export function KraTab({ businessId, canConnect }: { businessId: string; canConn
         </Field>
         <Field
           title="Item classification code"
-          hint="KRA's code for what you sell (from the eTIMS item classification list)."
+          hint="KRA's code for what you sell."
         >
           <input
             className={`${input} font-mono`}
@@ -653,7 +651,7 @@ export function KraTab({ businessId, canConnect }: { businessId: string; canConn
         </Field>
         <Field
           title="Sales without VAT are"
-          hint="Used when the business tax setting is off, and for delivery fees."
+          hint="Used for delivery fees, or when tax off."
         >
           <Pick
             value={form.noVatTaxType}
@@ -669,7 +667,7 @@ export function KraTab({ businessId, canConnect }: { businessId: string; canConn
 
       {!canConnect && (
         <p className="text-xs text-app-text-muted">
-          Only staff who manage integrations can change the KRA connection.
+          Only integration managers can change KRA.
         </p>
       )}
 
@@ -795,12 +793,12 @@ function InvoicesTab({ businessId, receipt }: { businessId: string; receipt: Bus
           <Field title="Thank-you line"><input className={input} value={texts.thankYou} onChange={(e) => set({ thankYou: e.target.value })} /></Field>
         </div>
 
-        <Switch checked={texts.showPaymentDetails} onChange={(v) => set({ showPaymentDetails: v })} label="Show how to pay" description="Payment methods and details, such as your M-Pesa till or bank account." />
+        <Switch checked={texts.showPaymentDetails} onChange={(v) => set({ showPaymentDetails: v })} label="Show how to pay" description="Payment methods and details, like your till." />
         {texts.showPaymentDetails && (
           <Field title="How to pay"><textarea rows={1} className={input} value={texts.paymentInstructions} onChange={(e) => set({ paymentInstructions: e.target.value })} placeholder={'M-Pesa Till 123456\nBank: …'} /></Field>
         )}
 
-        <Switch checked={texts.showStamp} onChange={(v) => set({ showStamp: v })} label="Business stamp" description="A stamp with your business name and the invoice date." />
+        <Switch checked={texts.showStamp} onChange={(v) => set({ showStamp: v })} label="Business stamp" description="A stamp with your name and date." />
         {texts.showStamp && (
           <div className="grid sm:grid-cols-2 gap-3">
             <Field title="Stamp wording"><input className={input} maxLength={18} value={texts.stampLabel} onChange={(e) => set({ stampLabel: e.target.value })} placeholder="Authorised" /></Field>
@@ -844,7 +842,7 @@ function InvoicesTab({ businessId, receipt }: { businessId: string; receipt: Bus
         >
           {saving ? <Loader size="inline" px={15} /> : <Save size={15} />} {dirty ? 'Save now' : 'Saved'}
         </button>
-        <p className="text-xs text-app-text-muted">Make an invoice from a customer's page in Customers → Invoices.</p>
+        <p className="text-xs text-app-text-muted">Make invoices in Customers, then Invoices.</p>
       </div>
 
       <div className="min-w-0">

@@ -135,7 +135,7 @@ export default function CreativeForm({ businessId, campaignId, creative, media, 
 
         {!isText && spec.mobile.length > 0 && (
           <div className="space-y-2">
-            <span className={labelClass}>Phone version <span className={hintClass}>Optional. Without one, phones show the same {isVideo ? 'video' : 'picture'}, cropped around its focal point.</span></span>
+            <span className={labelClass}>Phone version. Optional. Else the same crop shows.</span>
             <div className="flex flex-wrap gap-2">
               <SearchableDropdown className="max-w-xs" placeholder="Shape of the phone version" selectedValue={mobileFormat} onChange={(x) => setMobileFormat(x as AdFormat | '')} items={spec.mobile.map((f) => ({ id: f, label: `${FORMATS[f].label} (${FORMATS[f].shape})` }))} />
             </div>
@@ -157,14 +157,14 @@ export default function CreativeForm({ businessId, campaignId, creative, media, 
               <ChosenMedia item={d.captions_media_id ? all[d.captions_media_id] : undefined} label="Add captions" onChange={() => setPicking('captions')} onRemove={() => set('captions_media_id', null)} />
             </div>
             <label className="flex items-center justify-between gap-3 rounded-lg border border-app-border p-3 sm:col-span-2">
-              <span className="text-sm text-app-text">Play by itself, muted, when on screen <span className={hintClass}>Never for visitors who ask for less motion or save data</span></span>
+              <span className="text-sm text-app-text">Autoplay, muted. Never for reduced motion.</span>
               <Switch checked={!!d.autoplay_muted} onChange={(v: boolean) => set('autoplay_muted', v)} />
             </label>
           </div>
         )}
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className={`${labelClass} sm:col-span-2`}>{isText ? 'Message' : 'Headline'} <span className={hintClass}>{isText ? 'Short: one line on a phone' : 'Optional; leave empty when the picture already has words'}</span>
+          <label className={`${labelClass} sm:col-span-2`}>{isText ? 'Message' : 'Headline'} <span className={hintClass}>{isText ? 'Short: one line on a phone' : 'Optional. Leave empty if the picture has words.'}</span>
             <input className={`${inputClass} mt-1`} maxLength={90} value={d.headline ?? ''} onChange={(e) => set('headline', e.target.value)} />
           </label>
           {!isText && d.placement !== 'announcement' && (
@@ -181,14 +181,14 @@ export default function CreativeForm({ businessId, campaignId, creative, media, 
             </label>
           )}
           {!isText && (
-            <label className={`${labelClass} sm:col-span-2`}>Picture description <span className={hintClass}>Read aloud to people who can't see it. Say what it shows and any words on it.</span>
+            <label className={`${labelClass} sm:col-span-2`}>Picture description <span className={hintClass}>Read aloud to blind visitors.</span>
               <input className={`${inputClass} mt-1`} maxLength={250} value={d.alt_text ?? ''} onChange={(e) => set('alt_text', e.target.value)} placeholder={main?.alt_text ?? 'Shoes and bags with 40% off labels'} />
             </label>
           )}
         </div>
 
         <label className="flex items-center justify-between gap-3 rounded-lg border border-app-border p-3">
-          <span className="text-sm text-app-text">Hide this creative <span className={hintClass}>Keeps it and its figures without showing it</span></span>
+          <span className="text-sm text-app-text">Hide this creative. Keeps its figures.</span>
           <Switch checked={!!d.hidden} onChange={(v: boolean) => set('hidden', v)} />
         </label>
       </div>

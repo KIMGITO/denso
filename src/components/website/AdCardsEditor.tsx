@@ -369,7 +369,7 @@ export default function AdCardsEditor({ saved, industry, onSave, look, onLook }:
     }
     // The website only receives cards that are showing, so all hidden would look like none saved.
     if (cards.length > 0 && cards.every((c) => c.hidden)) {
-      setProblem('Every card is hidden, so the website would show the built-in cards. Show at least one card.');
+      setProblem('Every card is hidden. Show at least one.');
       return;
     }
     if (cards.length > AD_LIMITS.cards) {
@@ -399,7 +399,7 @@ export default function AdCardsEditor({ saved, industry, onSave, look, onLook }:
         <h3 className="flex items-center gap-2 font-bold text-app-text"><Megaphone size={16} /> Adverts on the home page</h3>
         <p className="text-sm text-app-text-muted">
           Posters show three in a row under the categories (customers swipe them on phones). A strip is a thin offer bar across the page.
-          {usingBuiltIn && ' The website is showing the built-in cards for your kind of business. Change them and save to use your own.'}
+          {usingBuiltIn && 'Showing built-in cards. Edit and save to replace.'}
         </p>
         <div className="flex flex-wrap gap-2 pt-1">
           <button type="button" className={secondaryClass} onClick={() => add('poster')} disabled={full}><Plus size={15} /> Add poster</button>

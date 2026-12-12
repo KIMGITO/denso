@@ -60,9 +60,9 @@ export default function ConsoleSearch({ onPick, onClose }: { onPick: (hit: Searc
         <SearchInput autoFocus value={query} onChange={setQuery} placeholder="Company, payment code, email, screen..." />
       </form>
       {state === 'loading' && <Loader />}
-      {state === 'partial' && <Note tone="warn">Some records couldn't be loaded, so results may be missing. Check the connection and search again.</Note>}
+      {state === 'partial' && <Note tone="warn">Some records didn't load. Search again.</Note>}
       <div className="min-h-[40dvh] space-y-3">
-        {!query.trim() && <p className="text-xs text-app-text-muted">Searches screens, companies, requests, payments, problem reports and messages.</p>}
+        {!query.trim() && <p className="text-xs text-app-text-muted">Searches screens, companies, requests, payments, reports, messages.</p>}
         {query.trim() && state !== 'loading' && hits.length === 0 && <p className="text-sm text-app-text-muted">Nothing matches.</p>}
         {groups.map((group) => (
           <section key={group}>

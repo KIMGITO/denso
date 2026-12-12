@@ -41,7 +41,7 @@ export default function PaymentProblemSheet({ reference, onClose }: {
     });
     setBusy(false);
     if (e) {
-      setError(toUserMessage(e, 'Could not send it. Check your connection and try again.'));
+      setError(toUserMessage(e, "Couldn't send it. Check your connection."));
       return;
     }
     setSent(true);
@@ -54,7 +54,7 @@ export default function PaymentProblemSheet({ reference, onClose }: {
           <CheckCircle2 size={36} className="text-emerald-500" aria-hidden />
           <p className="text-sm font-semibold text-app-text">Sent. We have it.</p>
           <p className="text-xs text-app-text-muted max-w-xs">
-            We emailed you a copy and will answer by email. If money left your account and the payment does not show, we sort it out from the payment record.
+            We emailed a copy. We'll reply by email.
           </p>
           <button type="button" className={primaryBtn} onClick={onClose}>Done</button>
         </div>
@@ -76,7 +76,7 @@ export default function PaymentProblemSheet({ reference, onClose }: {
       <div className="flex flex-col gap-4 text-sm">
         {reference ? (
           <p className="rounded-xl bg-app-bg px-3 py-2 text-xs text-app-text-muted">
-            About payment <span className="font-mono font-semibold text-app-text">{reference}</span>. We see its amount and status ourselves.
+            About payment <span className="font-mono font-semibold text-app-text">{reference}</span>. We see its status.
           </p>
         ) : null}
         <Field label="What went wrong?" error={error || undefined}>
@@ -84,10 +84,10 @@ export default function PaymentProblemSheet({ reference, onClose }: {
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             maxLength={MESSAGE_MAX}
-            placeholder="e.g. I entered my PIN and money left my M-Pesa, but the app still says waiting."
+            placeholder="e.g. I entered my PIN, still waiting."
           />
         </Field>
-        <Field label="M-Pesa message (optional)" hint="Paste the SMS from M-Pesa if you have it. It helps us find the money.">
+        <Field label="M-Pesa message (optional)" hint="Paste the M-Pesa SMS to help us.">
           <TextArea value={sms} onChange={(e) => setSms(e.target.value)} maxLength={SMS_MAX} rows={2} />
         </Field>
       </div>

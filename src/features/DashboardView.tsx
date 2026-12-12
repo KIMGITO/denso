@@ -208,9 +208,7 @@ export default function DashboardView() {
     if (todaySchedules.length > 0) {
       showToast(
         '🔔 Reminders Today',
-        `${todaySchedules.length} reminder${
-          todaySchedules.length > 1 ? 's' : ''
-        } set for you today, first at ${formatClock(
+        `${todaySchedules.length} reminder${todaySchedules.length > 1 ? 's' : ''} set today, first at ${formatClock(
           [...todaySchedules].sort((a, b) => a.startTime.localeCompare(b.startTime))[0].startTime,
         )}.`,
         undefined,
@@ -328,11 +326,11 @@ export default function DashboardView() {
       setFormError(msg);
       showToast(heading, msg, undefined, 'error');
     };
-    if (!title.trim()) return fail('Give the reminder a name, for example "Open the shop".');
+    if (!title.trim()) return fail('Name the reminder, e.g. "Open the shop".');
     if (targetEmployeeIds.length === 0) return fail('Choose at least one person for this reminder.');
     if (!startTime) return fail('Pick the time it should ring.');
     if (repeat === 'None' && alarmTimeOf(formDate, startTime).getTime() <= Date.now()) {
-      return fail(`${formatClock(startTime)} ${relativeDay(formDate)} has already passed. Pick a later time or a repeat.`);
+      return fail(`${formatClock(startTime)} ${relativeDay(formDate)} has passed. Pick a later time.`);
     }
 
     // Role seniority / hierarchy check
@@ -350,9 +348,9 @@ export default function DashboardView() {
 
     if (invalidAssignees.length > 0 && !isReminder) {
       return fail(
-        `As a ${creatorRole}, you can't set this for ${invalidAssignees
+        `As ${creatorRole}, you can't set this for ${invalidAssignees
           .map((e) => `${e.name} (${e.role})`)
-          .join(', ')} unless the name contains the word "reminder".`,
+          .join(', ')} without "reminder" in the name.`,
         'Not allowed',
       );
     }
@@ -405,7 +403,7 @@ export default function DashboardView() {
           setTargetEmployeeIds(failed);
           setSaving(false);
           return fail(
-            `${saved.length ? `Saved for ${saved.length}, but not` : 'Not saved'} for ${names}. Check your connection and press Set reminder again.`,
+            `${saved.length ? `Saved for ${saved.length}, but not` : 'Not saved'} for ${names}. Check connection, press Set reminder.`,
             'Reminder Not Saved',
           );
         }
@@ -423,7 +421,7 @@ export default function DashboardView() {
       syncAlarms('reminder saved');
     } catch (err) {
       console.error(err);
-      fail('The reminder was not saved. Check your connection and try again.', 'Reminder Not Saved');
+      fail('Reminder not saved. Check your connection.', 'Reminder Not Saved');
     } finally {
       setSaving(false);
     }
@@ -443,7 +441,7 @@ export default function DashboardView() {
       if (editingScheduleId === id) resetForm();
     } catch (err) {
       console.error(err);
-      showToast('Error', 'The reminder was not removed. Check your connection and try again.', undefined, 'error');
+      showToast('Error', 'Reminder not removed. Check your connection.', undefined, 'error');
     } finally {
       setDeletingId(null);
       setConfirmDeleteId(null);
@@ -661,7 +659,7 @@ export default function DashboardView() {
     >
       {!isOnline && (
         <div className="bg-red-500 text-white p-2 text-center font-bold">
-          You are offline. Changes will be synced when connection is restored.
+          You are offline. Changes sync when online.
         </div>
       )}
 
@@ -1198,7 +1196,7 @@ export default function DashboardView() {
             ) : (
               <div className="text-center py-4 bg-app-bg border border-app-border/45 rounded-xl border-dashed">
                 <p className="text-[10px] text-app-text-muted font-medium">
-                  Press New (or N) to set a reminder for:
+                  Press New (or N) to set a reminder.
                 </p>
                 <span className="text-xs font-semibold text-amber-500 block mt-1">
                   {formatDay(selectedDate)}

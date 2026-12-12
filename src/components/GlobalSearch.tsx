@@ -223,7 +223,7 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
           return {
             id: `invoice-${r.id}`,
             title: `Invoice ${r.invoice_no}${customer ? `   ${customer.name}` : ""}`,
-            subtitle: `Issued ${String(r.issued_at || "").slice(0, 10).split("-").reverse().join("/")}   Balance due ${formatInvoiceMoney(Number(r.balance_due) || 0, "KSh")}   Opens on the customer's invoices`,
+            subtitle: `Issued ${String(r.issued_at || "").slice(0, 10).split("-").reverse().join("/")}. Balance due ${formatInvoiceMoney(Number(r.balance_due) || 0, "KSh")}. Opens customer invoices.`,
             category: "Invoices",
             relevance: String(r.invoice_no).toLowerCase() === exact ? 115 : 95,
             action: () => {
@@ -981,7 +981,7 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
       matched.push({
         id: "act-communication",
         title: "Message customers",
-        subtitle: "Send SMS, WhatsApp or email to groups of customers",
+        subtitle: 'Message customer groups by SMS, WhatsApp or email',
         category: "Communication Center",
         businessName: activeBizName,
         relevance: 60,

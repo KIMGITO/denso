@@ -160,19 +160,17 @@ export default function PlanUsageCard() {
           label="Team"
           used={plan.staff_used + plan.staff_pending}
           max={plan.max_staff}
-          extra={`${
-            plan.staff_pending > 0
+          extra={`${plan.staff_pending > 0
               ? `${plan.staff_pending} invited, not joined yet. `
-              : ''
-          }Everyone counts, the owner and riders included.`}
+              : ''}Everyone counts, including owner and riders.`}
         />
       </div>
 
       {plan.modules.includes('ai') && (
         <p className="text-[11px] text-app-text-muted">
           {plan.own_ai_key
-            ? 'AI assistant: your own AI key, no daily limit from us.'
-            : `AI assistant: up to ${plan.ai_daily_cap} questions a day for the whole business.`}
+            ? 'AI assistant: your own key, no daily limit.'
+            : `AI assistant: up to ${plan.ai_daily_cap} questions a day.`}
         </p>
       )}
 
@@ -318,12 +316,11 @@ export default function PlanUsageCard() {
         </button>
       ) : !plan.is_company_owner ? (
         <p className="text-[11px] text-app-text-muted">
-          Only the owner of the company can change its plan.
+          Only the company owner can change its plan.
         </p>
       ) : null}
       <p className="text-[11px] text-app-text-muted">
-        Nothing is deleted when a plan changes: locked screens come back as they
-        were when the module is added again.
+        Nothing is deleted when a plan changes.
       </p>
 
       {paying && plan.is_company_owner && (

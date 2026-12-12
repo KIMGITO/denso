@@ -103,7 +103,7 @@ export default function ShopPage({ route }: { route: Route }) {
       <PageHeader
         eyebrow={searching ? 'Search' : 'Our products'}
         title={title}
-        body={searching ? `${visible.length} ${visible.length === 1 ? 'product' : 'products'}` : 'Order online, pay with M-Pesa, and choose delivery or pickup.'}
+        body={searching ? `${visible.length} ${visible.length === 1 ? 'product' : 'products'}` : 'Order online, pay with M-Pesa, delivery or pickup.'}
       >
         <Breadcrumbs
           items={searching
@@ -221,8 +221,8 @@ export default function ShopPage({ route }: { route: Route }) {
               </p>
               <p className="mt-2 text-muted">
                 {products.length === 0
-                  ? 'Please contact us to ask what is available today.'
-                  : 'Check the spelling, try a shorter word, or ask our assistant.'}
+                  ? "Contact us to ask what's available today."
+                  : 'Check spelling, try a shorter word.'}
               </p>
               {filtersOn && <a href="/shop" className="btn btn-secondary mt-5">Show all products</a>}
             </div>

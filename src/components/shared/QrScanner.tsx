@@ -110,7 +110,7 @@ export default function QrScanner({
   return (
     <FormSheet
       title={title}
-      subtitle="Point the camera at the code, or choose a picture of it."
+      subtitle="Point the camera at the code."
       onClose={onClose}
       footer={
         <button type="button" className={secondaryBtn} onClick={() => file.current?.click()}>
@@ -141,7 +141,7 @@ export default function QrScanner({
           if (!f) return;
           const text = await readQrFromFile(f);
           if (text) finish(text);
-          else setProblem('No QR code found in that picture. Try a clearer one.');
+          else setProblem('No QR code found. Try a clearer picture.');
         }}
       />
     </FormSheet>

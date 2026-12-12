@@ -211,7 +211,7 @@ function Locked({ onClose }: { onClose: () => void }) {
   const canPlans = !!role && canOpenScreen(role, "business-management");
   return (
     <div className="flex flex-col gap-3">
-      <Title sub="Your business advisor: strengths, weak spots and what to do next." right={<CloseButton onClose={onClose} />} />
+      <Title sub="Strengths, weak spots and what to do next." right={<CloseButton onClose={onClose} />} />
       <div className="flex items-center gap-2 text-xs text-app-text-muted">
         <Lock size={13} /> Needs AI on your plan
         {canPlans && (
@@ -282,7 +282,7 @@ function AiAdvisoryInner({ businessId, metrics, period, fallback, ready, onClose
   return (
     <div>
       <Title
-        sub="Your business advisor. Reads sales, money, stock, staff and customers."
+        sub="Reads sales, money, stock, staff and customers."
         right={
           <div className="flex items-center gap-1">
             <button type="button" onClick={() => void analyse(null)} disabled={busy} aria-label="Read the figures again" title="Read the figures again" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-app-text-muted hover:bg-app-bg hover:text-app-text cursor-pointer disabled:opacity-50">
@@ -299,7 +299,7 @@ function AiAdvisoryInner({ businessId, metrics, period, fallback, ready, onClose
 
       {advice && (
         <div className={`mt-4 space-y-5 transition-opacity ${busy ? "opacity-50" : ""}`}>
-          {offline && <p className="text-xs text-app-text-muted">{AI_NAME} could not be reached. This summary is from the figures on this screen.</p>}
+          {offline && <p className="text-xs text-app-text-muted">{AI_NAME} couldn't be reached. Summary uses on-screen figures.</p>}
           {!offline && advice.fromBooks === false && <p className="text-xs text-app-text-muted">From sales and stock only.</p>}
 
           {/* The verdict */}

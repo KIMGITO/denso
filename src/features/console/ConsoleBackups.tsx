@@ -90,10 +90,10 @@ export default function ConsoleBackups() {
     <div className="space-y-3 max-w-3xl">
       {!ov.runner_connected && (
         <Note tone="warn">
-          The backup runner is not connected yet. Finish the setup in the runbook (section 10): until then no automatic backup is running.
+          Backup runner not connected. No automatic backup runs.
         </Note>
       )}
-      {ov.maintenance && <Note tone="warn">A restore window is open: every company is closed (see Maintenance). It ends when the restore finishes, or with the restore tool.</Note>}
+      {ov.maintenance && <Note tone="warn">Restore window open: every company is closed.</Note>}
 
       <section className={`${card} space-y-2`}>
         <div className="flex items-center gap-2">
@@ -117,8 +117,7 @@ export default function ConsoleBackups() {
       <section className={`${card} space-y-3`}>
         <h2 className="text-sm font-bold">Request restore</h2>
         <p className="text-xs text-app-text-muted">
-          Rolls every business back to a backup. Try the "look at an old copy" restore first (runbook, section 6): it does not touch live.
-          This only records the request; nothing changes until you run the restore tool on your computer.
+          Rolls every business back. Only records the request.
         </p>
         <Field label="Backup">
           <SearchableDropdown
@@ -131,7 +130,7 @@ export default function ConsoleBackups() {
         {preview && (
           <div className="rounded-xl bg-red-500/10 p-3 text-xs space-y-1">
             <div>Backup time: <b>{timeText} UTC</b>, {size(preview.size_bytes)}, checked.</div>
-            <div>About <b>{preview.hours_lost} hours</b> of work would be lost: <b>{preview.sales_lost}</b> sales in <b>{preview.businesses_affected}</b> businesses.</div>
+            <div>About <b>{preview.hours_lost} hours</b> lost: <b>{preview.sales_lost}</b> sales, <b>{preview.businesses_affected}</b> businesses.</div>
             <Field label={`Type ${timeText} to confirm`}>
               <TextInput value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={timeText} />
             </Field>
@@ -141,7 +140,7 @@ export default function ConsoleBackups() {
                 tone="danger"
                 disabled={typed.trim() !== timeText}
                 question="Request this restore?"
-                details="This records the request and sends a message to Telegram. Live data is not changed until the restore tool is run."
+                details="Records the request and messages Telegram."
                 onConfirm={request}
               />
             </div>

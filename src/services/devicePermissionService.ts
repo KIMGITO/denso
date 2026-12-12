@@ -29,28 +29,28 @@ export const PERMISSION_METADATA: Record<PermissionType, PermissionDetails> = {
     type: "camera",
     label: "Camera",
     description: "Scan barcodes and take photos.",
-    explanation: "Used to scan barcodes and take product and profile photos.",
+    explanation: 'Scans barcodes and takes photos.',
     iconName: "camera"
   },
   photos: {
     type: "photos",
     label: "Photos",
     description: "Choose logos and photos.",
-    explanation: "Used to pick logos and photos from your gallery.",
+    explanation: 'Picks logos and photos from your gallery.',
     iconName: "photos"
   },
   storage: {
     type: "storage",
     label: "Storage",
     description: "Keep sales when offline.",
-    explanation: "Used to keep products, customers and unsent sales on this device while offline.",
+    explanation: 'Keeps data on this device while offline.',
     iconName: "storage"
   },
   microphone: {
     type: "microphone",
     label: "Microphone",
     description: "Search and ask by voice.",
-    explanation: "Used to search and ask the assistant by voice.",
+    explanation: 'Lets you search and ask by voice.',
     iconName: "microphone"
   },
   location: {
@@ -64,14 +64,14 @@ export const PERMISSION_METADATA: Record<PermissionType, PermissionDetails> = {
     type: "notifications",
     label: "Notifications",
     description: "Alerts and reminders.",
-    explanation: "Used for low stock alerts, payments, reminders and shift reports.",
+    explanation: 'Sends alerts, reminders and reports.',
     iconName: "notifications"
   },
   bluetooth: {
     type: "bluetooth",
     label: "Bluetooth",
     description: "Receipt printers.",
-    explanation: "Used to find and print to Bluetooth receipt printers.",
+    explanation: 'Finds and prints to Bluetooth printers.',
     iconName: "bluetooth"
   },
   contacts: {
@@ -92,7 +92,7 @@ export const PERMISSION_METADATA: Record<PermissionType, PermissionDetails> = {
     type: "phone",
     label: "Phone calls",
     description: "Call riders and customers.",
-    explanation: "Used to call riders and customers from the app.",
+    explanation: 'Calls riders and customers.',
     iconName: "phone"
   }
 };

@@ -476,7 +476,7 @@ export default function UnifiedUploader({
       }
     } catch (err) {
       console.error("Camera capture failed:", err);
-      setCameraError("The photo couldn't be taken. Try again, or upload a photo from the device instead.");
+      setCameraError("Couldn't take the photo. Try again.");
     }
   };
 
@@ -518,7 +518,7 @@ export default function UnifiedUploader({
   const handleLoadedFile = (file: File) => {
     const sizeMb = file.size / (1024 * 1024);
     if (sizeMb > maxSizeMb) {
-      setErrorMessage(`File is too large (${sizeMb.toFixed(1)}MB). Max size is ${maxSizeMb}MB.`);
+      setErrorMessage(`File too large (${sizeMb.toFixed(1)}MB). Max ${maxSizeMb}MB.`);
       return;
     }
 
@@ -771,7 +771,7 @@ export default function UnifiedUploader({
     } catch (err) {
       if (controller.signal.aborted || isRemovalCancelled(err)) return;
       console.error("Background removal failed:", err);
-      setBgError(toUserMessage(err, "Could not remove the background on this device. Try again, or use a smaller photo."));
+      setBgError(toUserMessage(err, "Couldn't remove the background. Try a smaller photo."));
     } finally {
       if (bgAbortRef.current === controller) {
         bgAbortRef.current = null;
@@ -996,7 +996,7 @@ export default function UnifiedUploader({
                       {cropOn ? "Position and zoom" : "Check your picture"}
                     </h4>
                     <p className="text-[11px] text-app-text-muted text-center mt-0.5">
-                      {cropOn ? "Drag to move   Pinch or scroll wheel to zoom" : "The whole picture is kept. Switch on cropping below to cut part of it."}
+                      {cropOn ? "Drag to move   Pinch or scroll wheel to zoom" : 'Whole picture kept. Turn on cropping to cut.'}
                     </p>
                   </div>
                   
@@ -1076,7 +1076,7 @@ export default function UnifiedUploader({
                   {/* Cropping: a must only for profile pictures, otherwise staff choose */}
                   {cropRequired ? (
                     <p className="text-[11px] text-app-text-muted text-center px-2">
-                      Profile pictures are always shown as a {cropAspect === 1 ? "square" : "fixed shape"}, so this one is cropped.
+                      Profile pictures are cropped to a {cropAspect === 1 ? "square" : "fixed shape"}.
                     </p>
                   ) : (
                     <div className="flex flex-col gap-2 py-2 border-t border-app-border/40 px-2">
@@ -1084,7 +1084,7 @@ export default function UnifiedUploader({
                         <div>
                           <span className="font-semibold text-app-text text-[10px] block">Crop picture</span>
                           <span className="text-[11px] text-app-text-muted font-medium block mt-0.5">
-                            {cropOn ? "Only the part inside the frame is saved." : "Off: the whole picture is saved as it is."}
+                            {cropOn ? "Only the part inside the frame is saved." : 'Off: the whole picture is kept.'}
                           </span>
                         </div>
                         <Switch
@@ -1123,10 +1123,10 @@ export default function UnifiedUploader({
                           <span className="font-semibold text-app-text text-[10px] block">Remove background</span>
                           <span className="text-[11px] text-app-text-muted font-medium block mt-0.5">
                             {bgOriginalSrc
-                              ? "Done. The product now sits on a clear background."
+                              ? 'Done. The product is on a clear background.'
                               : bgModelReady
-                                ? "Cuts the product out of its photo. Free, on this device."
-                                : "Free, on this device. First use downloads it once (about 45 MB on a computer)."}
+                                ? 'Cuts the product out. Free, on this device.'
+                                : 'Free. First use downloads about 45 MB.'}
                           </span>
                         </div>
                         {bgOriginalSrc ? (
@@ -1238,7 +1238,7 @@ export default function UnifiedUploader({
                       <div>
                         <h4 className="text-[11px] font-semibold text-brand-500">Saved offline</h4>
                         <p className="text-[11px] text-app-text-muted mt-1.5 font-medium px-4">
-                          Saved on this device. It uploads when you are back online.
+                          Saved here. Uploads when you are online.
                         </p>
                       </div>
                       <button

@@ -174,7 +174,7 @@ function RequestsSection() {
         </div>
       ))}
       <p className="text-[11px] text-app-text-muted">
-        Check the money arrived, record it, then approve. The days they get come from the payment. Turning a request down voids its payment on record, for a refund.
+        Check the money arrived, then approve.
       </p>
       {paying && (
         <RecordPaymentSheet
@@ -502,8 +502,7 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
               <StorageUsage tenantId={row.tenant_id} />
               {row.purge_after ? (
                 <Note tone="danger">
-                  Deleted on {day(row.archived_at)}{row.archive_reason ? ` (${row.archive_reason})` : ''}. Suspended until {day(row.purge_after)}, then every branch,
-                  sale, customer and record is deleted for good. Restore it before then to keep it.
+                  Deleted {day(row.archived_at)}. Purged {day(row.purge_after)}. Restore to keep it.
                 </Note>
               ) : d.subscription.status === 'suspended' && <Note tone="danger">Suspended. Their staff can't sell or change anything.</Note>}
               {pending && <PendingNote pending={pending} name={row.name} onOpen={() => setTab('settings')} />}
@@ -518,7 +517,7 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
           )}
           {tab === 'plan' && (
           <section className={`${card} space-y-3`}>
-            <Note tone="warn">Changing the plan changes what this company can use. Pick, check the price, then save and confirm.</Note>
+            <Note tone="warn">Pick, check the price, save, confirm.</Note>
             <Field label="Plan" group>
               <div className="flex flex-wrap gap-1.5">
                 {sellable.map((p) => (
@@ -554,7 +553,7 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
                 </p>
                 {!needsAgreed && (
                   <Switch checked={useAgreed} onChange={setUseAgreed} label="Agreed a different price"
-                    description="Only when you negotiated it. Their days are worked out from this price." />
+                    description="Only if negotiated. Days follow this price." />
                 )}
                 {(useAgreed || needsAgreed) && (
                   <div className="grid gap-3 sm:grid-cols-2">
@@ -572,7 +571,7 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
                 )}
               </div>
             )}
-            {effCycle === 'manual' && <p className="text-xs text-app-text-muted">Free: no payments, no end date. Use it for your own test companies or partners.</p>}
+            {effCycle === 'manual' && <p className="text-xs text-app-text-muted">Free: no payments, no end date.</p>}
             <ActionBar left={plan === d.subscription.plan_code ? 'This is their current plan.' : `Now: ${plans.find((p) => p.code === d.subscription.plan_code)?.name ?? d.subscription.plan_code}`}>
               <button type="button" className={btnQuiet} onClick={() => setTab('overview')}>Cancel</button>
               <ConfirmButton
@@ -651,7 +650,7 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
               </div>
             </Field>
             <ActionBar>
-              <ConfirmButton tone="save" label="Save limits" disabled={busy} question={`Save own limits for ${row.name}?`} details="These replace the plan's limits for this company only." onConfirm={saveLimits} />
+              <ConfirmButton tone="save" label="Save limits" disabled={busy} question={`Save own limits for ${row.name}?`} details="Replaces the plan's limits for this company." onConfirm={saveLimits} />
             </ActionBar>
           </section>
           )}
@@ -672,7 +671,7 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
               </div>
             ))}
             <p className="text-xs text-app-text-muted">
-              AI: {d.ai_today?.calls ?? 0} questions today{d.ai_today?.refused ? ` (${d.ai_today.refused} over the cap)` : ''}, {d.ai_30_days} in 30 days.
+              AI: {d.ai_today?.calls ?? 0} questions today{d.ai_today?.refused ? ` (${d.ai_today.refused} over the cap)` : ''}, {d.ai_30_days} in 30 days
             </p>
           </section>
           )}
@@ -697,13 +696,13 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
           }
         >
           <div className="space-y-3 text-sm">
-            <Note tone="warn">It runs 3 minutes after you press Delete. You can cancel until then.</Note>
+            <Note tone="warn">Runs 3 minutes after Delete. You can cancel.</Note>
             <ul className="rounded-xl bg-app-bg p-3 text-xs space-y-1 list-disc pl-5">
-              <li>It is suspended: all {d.branches.length} {d.branches.length === 1 ? 'branch stops' : 'branches stop'} and {d.branches.reduce((n, b) => n + b.staff, 0)} staff can't sell or change anything.</li>
-              <li>The owner is emailed the reason and the delete date, with reminders 7, 3 and 1 days before, and again when it is deleted or restored.</li>
-              <li>It is kept for 14 days. You can restore it until then.</li>
-              <li>After 14 days every branch is deleted for good, with its sales ({d.branches.reduce((n, b) => n + b.sales_30_days, 0)} in the last 30 days), stock, customers, books and website. This can't be undone.</li>
-              <li>Kept after that: the company name, who owned it, and the payments they made to you.</li>
+              <li>Suspended: {d.branches.length} {d.branches.length === 1 ? 'branch stops' : 'branches stop'} and {d.branches.reduce((n, b) => n + b.staff, 0)} staff can't work.</li>
+              <li>The owner is emailed, with reminders before deletion.</li>
+              <li>Kept 14 days. Restore until then.</li>
+              <li>After 14 days everything is deleted for good.</li>
+              <li>Kept: company name, owner, and payments to you.</li>
             </ul>
             <Field label="Why (sent to the owner)"><TextInput value={deleteReason} onChange={(e) => setDeleteReason(e.target.value)} placeholder="e.g. owner asked to close the account" autoFocus /></Field>
             <Field label={`Type ${row.name} to confirm`}><TextInput value={deleteName} onChange={(e) => setDeleteName(e.target.value)} placeholder={row.name} /></Field>
@@ -722,12 +721,12 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
           }
         >
           <div className="space-y-3 text-sm">
-            <Note tone="warn">It runs 3 minutes after you press Suspend. You can cancel until then.</Note>
+            <Note tone="warn">Runs 3 minutes after Suspend. You can cancel.</Note>
             <ul className="rounded-xl bg-app-bg p-3 text-xs space-y-1 list-disc pl-5">
-              <li>All {d.branches.length} {d.branches.length === 1 ? 'branch stops' : 'branches stop'} at once: {d.branches.reduce((n, b) => n + b.staff, 0)} staff can't sell or change anything.</li>
-              <li>Their {d.branches.filter((b) => b.website_home).length ? 'online shop closes' : 'records stay as they are'}; nothing is deleted.</li>
-              <li>{d.branches.reduce((n, b) => n + b.sales_30_days, 0)} sales were made in the last 30 days.</li>
-              <li>Letting them back in later does not add paid days.</li>
+              <li>All {d.branches.length} {d.branches.length === 1 ? 'branch stops' : 'branches stop'} stop: {d.branches.reduce((n, b) => n + b.staff, 0)} staff can't work.</li>
+              <li>Their {d.branches.filter((b) => b.website_home).length ? 'online shop closes' : 'records stay as they are'}. Nothing is deleted.</li>
+              <li>{d.branches.reduce((n, b) => n + b.sales_30_days, 0)} sales in the last 30 days.</li>
+              <li>Letting them back adds no paid days.</li>
             </ul>
             <Field label="Why (sent to the owner)"><TextInput value={suspendReason} onChange={(e) => setSuspendReason(e.target.value)} placeholder="e.g. not paid after reminders" autoFocus /></Field>
           </div>
@@ -803,15 +802,15 @@ function CompanySettings({ row, status, busy, days, setDays, pending, onExtend, 
             <p className="font-semibold text-emerald-700 dark:text-emerald-400">{archived ? 'Take it back' : 'Let them back in'}</p>
             <p className="text-xs text-app-text-muted">
               {archived
-                ? `Set to be deleted on ${day(row.purge_after)}. Restore it to keep everything.`
-                : 'Their staff can work again. No paid days are added.'}
+                ? `Deletes on ${day(row.purge_after)}. Restore to keep everything.`
+                : 'Staff can work again. No paid days added.'}
             </p>
           </div>
           {archived ? (
             <ConfirmButton tone="save" label="Restore company" disabled={busy} question={`Restore ${row.name}?`}
-              details="It won't be deleted. If it was suspended before, it stays suspended; otherwise their staff can work again." onConfirm={onRestore} />
+              details="Won't be deleted. Staff can work again." onConfirm={onRestore} />
           ) : (
-            <ConfirmButton tone="save" label="Let them back in" disabled={busy} question={`Let ${row.name} back in?`} details="Their staff can work again. No paid days are added." onConfirm={onLetBackIn} />
+            <ConfirmButton tone="save" label="Let them back in" disabled={busy} question={`Let ${row.name} back in?`} details="Staff can work again. No paid days added." onConfirm={onLetBackIn} />
           )}
         </section>
       )}
@@ -820,7 +819,7 @@ function CompanySettings({ row, status, busy, days, setDays, pending, onExtend, 
         <section className="rounded-2xl ring-2 ring-red-500/50 bg-red-500/5 p-4 space-y-3">
           <div>
             <p className="font-semibold text-red-600 dark:text-red-400">Danger zone</p>
-            <p className="text-xs text-app-text-muted">These wait 3 minutes after you confirm. You can cancel until then.</p>
+            <p className="text-xs text-app-text-muted">Waits 3 minutes. You can cancel.</p>
           </div>
           {pending ? (
             <div className="rounded-xl bg-red-600 text-white p-4 flex flex-wrap items-center gap-3">
@@ -838,7 +837,7 @@ function CompanySettings({ row, status, busy, days, setDays, pending, onExtend, 
                 <div className={dangerRow}>
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">Suspend company</p>
-                    <p className="text-xs text-app-text-muted">Every branch stops at once and the online shop closes. Nothing is deleted.</p>
+                    <p className="text-xs text-app-text-muted">Every branch stops and the shop closes.</p>
                   </div>
                   <button type="button" disabled={busy} className={btnOutlineDanger} onClick={onSuspend}>Suspend</button>
                 </div>
@@ -846,7 +845,7 @@ function CompanySettings({ row, status, busy, days, setDays, pending, onExtend, 
               <div className={dangerRow}>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">Delete company</p>
-                  <p className="text-xs text-app-text-muted">Suspended and kept 14 days, then every branch and record is deleted for good.</p>
+                  <p className="text-xs text-app-text-muted">Suspended 14 days, then deleted for good.</p>
                 </div>
                 <button type="button" disabled={busy} className={btnOutlineDanger} onClick={onDelete}>Delete</button>
               </div>
@@ -960,7 +959,7 @@ function PlansSection({ view, plans, modules, reload }: { view: 'plans' | 'addon
   const ordered = [...priced.filter((p) => p.kind !== 'perpetual'), ...priced.filter((p) => p.kind === 'perpetual')];
   return (
     <div className="space-y-4">
-      <Note tone="info">The plans page and the in-app plan chooser read these. Empty = "ask us".</Note>
+      <Note tone="info">Plans page and chooser read these.</Note>
       {view === 'plans' && (
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       {ordered.map((p) => (
@@ -991,11 +990,11 @@ function PlansSection({ view, plans, modules, reload }: { view: 'plans' | 'addon
           </div>
           {p.kind === 'subscription' && (
             <Switch checked={!!p.suggested} disabled={busy} onChange={(on) => setSuggested(p, on)}
-              label="Suggested on the plans page" description="Marked on denso.co.ke with the main button. One plan at most." />
+              label="Suggested on the plans page" description="Marked on the plans page. One plan only." />
           )}
           <ActionBar>
             <ConfirmButton tone="save" label={`Save ${p.name}`} disabled={busy} question={`Change ${p.name} prices?`}
-              details="New prices show on the plans page at once. Companies already paying keep their agreed price." onConfirm={() => savePlan(p)} />
+              details="Shown at once. Paying companies keep their price." onConfirm={() => savePlan(p)} />
           </ActionBar>
         </div>
       ))}
@@ -1051,7 +1050,7 @@ function CostsSection({ modules }: { modules: PlanModule[] }) {
   return (
     <div className="space-y-3">
       <p className="text-xs text-app-text-muted">
-        What a business pays others (Safaricom, card company, SMS, domain). Shown as estimates on the plan page. Set "checked on" when you have checked a figure.
+        What businesses pay others. Plan page estimates.
       </p>
       {rows?.map((r, i) => (
         <div key={r.id ?? `new-${i}`} className={`${card} space-y-3`}>
@@ -1165,11 +1164,11 @@ function SettingsSection({ view }: { view: 'name' | 'trial' | 'pay' }) {
         <h4 className="font-semibold text-sm">Name and addresses</h4>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Platform name" hint='In "Powered by" and on the plans page'><TextInput {...text('platform_name')} /></Field>
-          <Field label="Platform domain" hint="Shops are at name.<domain>; the plans page is at the domain itself"><TextInput {...text('platform_domain')} placeholder="example.com" /></Field>
-          <Field label="App address" hint="Where the plans page sends people to sign up"><TextInput {...text('app_url')} placeholder="https://app.example.com" /></Field>
+          <Field label="Platform domain" hint="Shops are name.<domain>; plans are at the domain"><TextInput {...text('platform_domain')} placeholder="example.com" /></Field>
+          <Field label="App address" hint="Where the plans page sends sign-ups"><TextInput {...text('app_url')} placeholder="https://app.example.com" /></Field>
           <Field label="Own-domain target" hint="The CNAME shops point their own domain to"><TextInput {...text('custom_domain_target')} placeholder="customers.example.com" /></Field>
         </div>
-        <Field label="Old platform domains" hint="Comma list. Every address on them forwards (301) to the same one on the platform domain, e.g. kitchen.<old> to kitchen.<domain>. Keep them in Cloudflare until search engines have moved.">
+        <Field label="Old platform domains" hint="Comma list. Each forwards (301) to platform domain.">
           <TextInput
             value={(s.legacy_platform_domains ?? []).join(', ')}
             onChange={(e) => put({ legacy_platform_domains: e.target.value.split(',').map((d) => d.trim()).filter(Boolean) })}
@@ -1177,14 +1176,14 @@ function SettingsSection({ view }: { view: 'name' | 'trial' | 'pay' }) {
           />
         </Field>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Google verification code" hint="Search Console, HTML tag method: the content value only. On the platform's own pages."><TextInput {...text('google_site_verification')} /></Field>
+          <Field label="Google verification code" hint="Search Console HTML tag: content value only."><TextInput {...text('google_site_verification')} /></Field>
           <Field label="Bing verification code" hint="Bing Webmaster Tools, msvalidate.01 content value"><TextInput {...text('bing_site_verification')} /></Field>
         </div>
         <Switch
           checked={!!s.directory_enabled}
           onChange={(v) => put({ directory_enabled: v })}
           label="Shop directory at /shops"
-          description="Lists only shops that said yes in Website > Search engines, with a link to each one's own website."
+          description="Only shops that opted in."
         />
         {s.platform_domain && (
           <a href={`https://${s.platform_domain}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-amber-600">
@@ -1196,7 +1195,7 @@ function SettingsSection({ view }: { view: 'name' | 'trial' | 'pay' }) {
       {view === 'trial' && (
       <div className={`${card} space-y-3`}>
         <h4 className="font-semibold text-sm">Trial and unpaid companies</h4>
-        <Switch checked={s.trial_enabled} onChange={(v) => put({ trial_enabled: v })} label="Free trial open" description="Off: new companies must pay, or ask and wait for your approval." />
+        <Switch checked={s.trial_enabled} onChange={(v) => put({ trial_enabled: v })} label="Free trial open" description="Off: new companies must pay or ask approval." />
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Trial days"><NumberInput value={s.trial_days} onChange={(v) => put({ trial_days: v ?? 14 })} decimals={0} min={1} max={90} /></Field>
           <Field label="Grace days" hint="Unpaid, still working"><NumberInput value={s.grace_days} onChange={(v) => put({ grace_days: v ?? 0 })} decimals={0} min={0} max={60} /></Field>
@@ -1208,7 +1207,7 @@ function SettingsSection({ view }: { view: 'name' | 'trial' | 'pay' }) {
       <div className={`${card} space-y-3`}>
         <h4 className="font-semibold text-sm">Paying</h4>
         <Field label="VAT on our prices (%)" className="max-w-[10rem]"><NumberInput value={s.vat_percent} onChange={(v) => put({ vat_percent: v ?? 0 })} min={0} max={50} /></Field>
-        <Field label="How to pay us" hint="Shown when someone picks a plan, e.g. the till number">
+        <Field label="How to pay us" hint="Shown when picking a plan, e.g. till number">
           <textarea
             value={s.payment_instructions ?? ''}
             onChange={(e) => put({ payment_instructions: e.target.value })}
@@ -1224,7 +1223,7 @@ function SettingsSection({ view }: { view: 'name' | 'trial' | 'pay' }) {
       </div>
       )}
       <ActionBar>
-        <ConfirmButton tone="save" label="Save settings" disabled={busy} question="Save platform settings?" details="These apply to every company and the plans page at once." onConfirm={save} />
+        <ConfirmButton tone="save" label="Save settings" disabled={busy} question="Save platform settings?" details="Applies to every company and the plans page." onConfirm={save} />
       </ActionBar>
     </div>
   );
@@ -1266,9 +1265,7 @@ function SupportSection() {
   return (
     <div className="space-y-3">
       <p className="text-xs text-app-text-muted">
-        You can open a branch only while its owner allows it (Business and branches, Platform support). Inside, you can set up
-        products, stock, customers, suppliers and settings. You can't sell, take payments, or change the plan or staff, and
-        everything you change shows in their activity log as platform support.
+        Open a branch only if its owner allows. Set up only.
       </p>
       {!rows ? (
         <Loader />

@@ -69,7 +69,7 @@ export default function CompanyDetailsStep({ planCode, planName, cycle, addons, 
         <div className="min-w-0">
           <h3 className="text-sm font-semibold">Your business</h3>
           <p className="text-[11px] text-app-text-muted">
-            {planName}, paid {cycle === 'annual' ? 'yearly' : 'monthly'}. You pay on the next screen.
+            {planName}, paid {cycle === 'annual' ? 'yearly' : 'monthly'}. Pay on the next screen.
           </p>
         </div>
       </div>
@@ -100,9 +100,7 @@ export default function CompanyDetailsStep({ planCode, planName, cycle, addons, 
         {busy ? 'Creating…' : 'Create and go to checkout'}
       </button>
       <p className="text-[11px] text-app-text-muted leading-relaxed">
-        Your business is created now and opens as soon as you pay. Add-ons can still be added at checkout.
-        If it is not paid for within 30 days, the business and your sign-in are deleted (the sign-in stays
-        if you use it for another business). We email you reminders before that.
+        Opens on payment. Unpaid after 30 days: deleted.
       </p>
     </form>
   );

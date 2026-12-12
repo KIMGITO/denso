@@ -31,22 +31,22 @@ export default function CanvaSetup() {
     <section className={`${cardClass} space-y-3`} aria-label="Canva">
       <h3 className="flex items-center gap-2 font-semibold text-app-text"><Wand2 size={16} /> Canva</h3>
       {!s.configured && (
-        <p className="text-sm text-app-text-muted">Canva can't be connected on this system yet. You can still design in Canva and upload the file in Marketing → Studio.</p>
+        <p className="text-sm text-app-text-muted">Canva can't connect yet. Upload in Marketing.</p>
       )}
       {s.configured && s.connected && (
         <>
-          <p className="text-sm text-app-text-muted">Connected{s.name ? ` as ${s.name}` : ''}. Create and import designs in Marketing → Studio.</p>
+          <p className="text-sm text-app-text-muted">Connected{s.name ? ` as ${s.name}` : ''}. Design in Marketing, Studio.</p>
           <button type="button" className={secondaryClass} disabled={busy !== null} onClick={() => run('disconnect', async () => { await canvaDisconnect(businessId); status.reload(); })}><Link2Off size={15} /> Disconnect</button>
         </>
       )}
       {s.configured && !s.connected && (
         <>
-          <p className="text-sm text-app-text-muted">Connect to create designs at an advert's exact size and import them into your library.</p>
+          <p className="text-sm text-app-text-muted">Connect to design adverts at exact size.</p>
           <span className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
             <button type="button" className={primaryClass} disabled={busy !== null} onClick={() => run('connect', async () => {
               const { url } = await canvaConnect(businessId);
               window.open(url, '_blank', 'noopener');
-              showToast('Canva', 'Allow access in the Canva tab, then come back and press "I have connected".', undefined, 'info' as any);
+              showToast('Canva', 'Allow access in Canva, then press "I have connected".', undefined, 'info' as any);
             })}><Link2 size={15} /> Connect Canva</button>
             <button type="button" className={secondaryClass} onClick={status.reload}><RefreshCw size={15} /> I have connected</button>
           </span>

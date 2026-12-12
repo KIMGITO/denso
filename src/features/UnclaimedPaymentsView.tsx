@@ -298,8 +298,7 @@ export default function UnclaimedPaymentsView() {
               Unclaimed Payments
             </h1>
             <p className="text-xs text-app-text-muted">
-              Money paid to the till that is not yet tied to a sale or a
-              customer.
+              Till money not yet tied to anything.
             </p>
           </div>
           <div className="w-full  sm:w-auto">
@@ -364,7 +363,7 @@ export default function UnclaimedPaymentsView() {
             {rows.length === 0 ? (
               <p className="py-10 text-center text-sm text-app-text-muted">
                 {status === 'open' && !search && !customerQ
-                  ? 'Nothing to sort out. Every till payment is tied to a sale or customer.'
+                  ? 'Nothing to sort. Every payment is tied.'
                   : 'No payments match.'}
               </p>
             ) : (
@@ -763,8 +762,7 @@ function PaymentDetails({
                 size="sm"
               />
               <p className="text-[11px] text-app-text-muted">
-                {q ? 'Search results' : 'Suggested M-Pesa sales near this time'}
-                . Nothing is linked until you confirm.
+                {q ? 'Search results' : 'Suggested M-Pesa sales near this time'}. Nothing is linked until you confirm.
               </p>
               {loading ? (
                 <p className="text-xs text-app-text-muted py-3">
@@ -772,8 +770,7 @@ function PaymentDetails({
                 </p>
               ) : cands.length === 0 ? (
                 <p className="text-xs text-app-text-muted py-3">
-                  No M-Pesa sale with a balance found. Search by receipt number,
-                  or record it on a customer's account.
+                  No M-Pesa sale found. Search by receipt number.
                 </p>
               ) : (
                 <ul className="border border-app-border rounded-lg divide-y divide-app-border/60">
@@ -898,9 +895,7 @@ function PaymentDetails({
           {mode === 'customer' && canAllocate && (
             <div className="space-y-2">
               <p className="text-[11px] text-app-text-muted">
-                Records the {formatMoney(remainingHere)} left as the customer's
-                payment: pays their debt first, then their wallet. This moves
-                money and posts to the books.
+                Records {formatMoney(remainingHere)} as the customer's payment. Moves money.
               </p>
               <SearchableDropdown
                 items={custItems}
@@ -918,13 +913,11 @@ function PaymentDetails({
                   {debt > 0
                     ? `Pays ${formatMoney(
                         Math.min(debt, remainingHere),
-                      )} of their ${formatMoney(debt)} debt${
-                        remainingHere > debt
+                      )} of their ${formatMoney(debt)} debt${remainingHere > debt
                           ? `, ${formatMoney(
                               remainingHere - debt,
                             )} to their wallet`
-                          : ''
-                      }.`
+                          : ''}.`
                     : `All ${formatMoney(remainingHere)} to their wallet.`}
                 </p>
               )}
@@ -1079,8 +1072,7 @@ function PaymentDetails({
               )}
               {p.status === 'recorded' && (
                 <p className="text-[11px] text-app-text-muted">
-                  Recorded on a customer's account. To change it, void that
-                  payment on the Payments screen; this one then returns here.
+                  To change it, void the payment first.
                 </p>
               )}
               <div>
@@ -1177,7 +1169,7 @@ function ExceptionList({
   if (rows.length === 0) {
     return (
       <p className="py-10 text-center text-sm text-app-text-muted">
-        No prompt exceptions. Every paid prompt reached its sale.
+        No exceptions. Every paid prompt reached its sale.
       </p>
     );
   }
@@ -1185,9 +1177,7 @@ function ExceptionList({
     <div className="space-y-2">
       <p className="text-xs text-app-text-muted flex items-start gap-1.5">
         <AlertTriangle size={14} className="text-amber-600 shrink-0 mt-0.5" />
-        These prompts were paid, but their sale was removed or already covered.
-        The money was recorded as a walk-in or customer payment, so nothing is
-        lost. Check each one and say how it was sorted.
+        Paid, but the sale is gone. Recorded.
       </p>
       <ul className="border border-app-border rounded-lg divide-y divide-app-border/60">
         {rows.map((x) => (

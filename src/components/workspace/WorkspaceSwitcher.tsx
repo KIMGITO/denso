@@ -88,7 +88,7 @@ export function WorkspaceSwitcher({ onSwitched, renderExtra, showPlatformEntry =
   const leave = async (ws: Workspace) => {
     const ok = await appDialog.confirm({
       title: `Leave ${ws.name}?`,
-      message: 'You lose access to it at once. Your account and your other businesses stay as they are. Its records of your work are kept.',
+      message: 'You lose access at once. Your account and others stay.',
       confirmLabel: 'Leave',
       destructive: true,
     });
@@ -180,10 +180,10 @@ export function WorkspaceSwitcher({ onSwitched, renderExtra, showPlatformEntry =
       {otherBusinesses.length > 0 ? (
         otherBusinesses.map((ws, i) => row(ws, i, otherBusinesses))
       ) : branches.length > 0 ? (
-        <p className="text-[11px] text-app-text-muted">{loading ? 'Loading…' : 'None. Another business can invite you; it then shows here.'}</p>
+        <p className="text-[11px] text-app-text-muted">{loading ? 'Loading…' : 'None yet. Invitations appear here.'}</p>
       ) : (
         <p className="text-[11px] text-app-text-muted rounded-2xl border border-dashed border-app-border p-3">
-          {loading ? 'Loading…' : "You only work here for now. When another business invites you, it shows here and you can switch without signing out."}
+          {loading ? 'Loading…' : 'Invitations from other businesses appear here.'}
         </p>
       )}
       {showPlatformEntry && platformAdmin && (

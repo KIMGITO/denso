@@ -50,7 +50,7 @@ function LinkRow({ link, index, total, onChange, onMove, onRemove }: {
         <label className={labelClass}>
           Address
           <input value={link.href} placeholder="/articles/my-guide or https://" onChange={(e) => onChange({ ...link, href: e.target.value.trim() })} className={`${inputClass} mt-1 font-mono`} />
-          {bad && <span className="text-xs text-red-600">Use a page of this website (starting with /) or a full https:// address.</span>}
+          {bad && <span className="text-xs text-red-600">Use a page starting with / or https://.</span>}
         </label>
       )}
     </li>
@@ -90,8 +90,8 @@ export default function MenuScreen() {
         title="Menu"
       >
         {following
-          ? 'The links across the top of your website, as suggested for your industry. Offers shows only while a product has an offer price.'
-          : `Your own menu, up to ${MENU_LIMITS.links} links. On phones the same links show as buttons on the home page.`}
+          ? 'Top links suggested for your industry.'
+          : `Your own menu, up to ${MENU_LIMITS.links} links.`}
       </ScreenHeading>
       {part.dirty && <SaveActions auto onUndo={part.reset} disabled={busy !== null || problem} />}
 
@@ -108,7 +108,7 @@ export default function MenuScreen() {
           />
         ))}
       </ol>
-      {links.length === 0 && <p className={`${cardClass} text-sm text-app-text-muted`}>No links. Saving now brings back the suggested menu.</p>}
+      {links.length === 0 && <p className={`${cardClass} text-sm text-app-text-muted`}>No links. Saving restores the suggested menu.</p>}
       <div className="flex flex-wrap gap-2">
         <button type="button" className={secondaryClass} disabled={links.length >= MENU_LIMITS.links} onClick={() => update([...links, { label: 'Contact', href: '/contact' }])}>
           <Plus size={15} /> Add link

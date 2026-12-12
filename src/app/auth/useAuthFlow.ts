@@ -214,7 +214,7 @@ export function useAuthFlow() {
     }
     setVerifyCountdown(res.retryIn ?? RESEND_WAIT_SECONDS);
     if (res.skipped) {
-      setAuthSuccess('A code was sent a moment ago. Use that one, or wait for the timer.');
+      setAuthSuccess('A code was just sent. Use it, or wait.');
       return;
     }
     setVerifyCode('');

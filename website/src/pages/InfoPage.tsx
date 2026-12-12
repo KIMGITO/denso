@@ -73,7 +73,7 @@ function Faq({ text }: { text: string }) {
             <RichText body={q.body} className="pb-5" />
           </details>
         ))}
-        {shown.length === 0 && <p className="p-6 text-center text-muted">No questions match. Try another word, or message us below.</p>}
+        {shown.length === 0 && <p className="p-6 text-center text-muted">No match. Try another word, or message us.</p>}
       </div>
     </div>
   );

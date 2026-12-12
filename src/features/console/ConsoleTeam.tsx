@@ -80,14 +80,14 @@ export function ConsoleProfile({ onOpenAdmins }: { onOpenAdmins: () => void }) {
         </div>
         <PersonNameFields value={person} onChange={setPerson} />
         <Field label="Phone number" hint="Like 0712 345 678."><TextInput value={phone} onChange={(e) => setPhone(e.target.value)} icon={<Phone size={14} />} inputMode="tel" autoComplete="tel" /></Field>
-        <Field label="Email" hint="This is your sign-in and can't be changed here."><TextInput value={user?.email ?? ''} disabled icon={<Mail size={14} />} /></Field>
+        <Field label="Email" hint="Your sign-in. Can't be changed here."><TextInput value={user?.email ?? ''} disabled icon={<Mail size={14} />} /></Field>
         <ActionBar left={changed ? 'You have changes to save.' : undefined}>
           <button type="button" className={btnMain} disabled={busy || !changed || !!nameError(person)} onClick={save}>{busy ? 'Saving...' : 'Save'}</button>
         </ActionBar>
       </section>
       <section className={`${card} space-y-2`}>
         <p className="text-sm font-semibold">Your sign-in and your team</p>
-        <p className="text-xs text-app-text-muted">The platform owner decides who else may invite or remove admins. Business roles are set inside each business.</p>
+        <p className="text-xs text-app-text-muted">The owner decides who invites or removes admins.</p>
         <div className="flex flex-wrap gap-2">
           <button type="button" className={btnQuiet} onClick={onOpenAdmins}><UserPlus size={14} /> Platform admins</button>
           <button type="button" className={btnQuiet} onClick={() => void logout()}>Sign out</button>
@@ -127,24 +127,24 @@ export function AdminsSection() {
 
   return (
     <div className="space-y-3 max-w-2xl">
-      {data && !data.can_manage && <Note tone="info">Only the platform owner, or an admin they allowed, can invite or remove admins.</Note>}
+      {data && !data.can_manage && <Note tone="info">Only the owner or allowed admins.</Note>}
       {data?.can_manage && (
         <section className={`${card} space-y-3`}>
           <div>
             <p className="text-sm font-semibold">Invite a platform admin</p>
-            <p className="text-xs text-app-text-muted">They can see and change everything in this console. Inviting or removing admins is a separate right the owner gives.</p>
+            <p className="text-xs text-app-text-muted">Full console access. Inviting admins is separate.</p>
           </div>
           <Field label="Their email">
             <TextInput value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" icon={<Mail size={14} />} placeholder="name@example.com" />
           </Field>
-          <ActionBar left="We email them. They sign in with this address and accept or decline within 7 days.">
+          <ActionBar left="We email them. They have 7 days.">
             <ConfirmButton
               tone="save"
               label="Send invitation"
               icon={<UserPlus size={14} />}
               disabled={busy || !email.trim()}
               question={`Invite ${email.trim().toLowerCase() || 'this person'} to be a platform admin?`}
-              details="If they accept, they get full access to the platform console."
+              details="If they accept, they get full console access."
               confirmLabel="Yes, invite them"
               onConfirm={add}
             />
@@ -170,7 +170,7 @@ export function AdminsSection() {
                 label="Remove"
                 icon={<UserMinus size={14} />}
                 question={`Remove ${a.name || a.email} as a platform admin?`}
-                details="They keep their account and any business they own, but can no longer open this console."
+                details="They keep their account but lose console access."
                 confirmLabel="Yes, remove"
                 onConfirm={async () => { await call('platform_admin_remove', { p_auth_user_id: a.auth_user_id }, 'Admin removed.'); await load(); }}
               />
@@ -186,7 +186,7 @@ export function AdminsSection() {
             )}
           </div>
         ))}
-        {data && data.can_manage && data.admins.length === 1 && <Note tone="info">You are the only admin. Invite a second person so the platform is never locked if you lose your sign-in.</Note>}
+        {data && data.can_manage && data.admins.length === 1 && <Note tone="info">You are the only admin. Invite a second.</Note>}
       </section>
 
       {!!data?.invites.length && (

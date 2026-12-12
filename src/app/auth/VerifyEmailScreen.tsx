@@ -56,7 +56,7 @@ export function VerifyEmailScreen({ auth }: { readonly auth: AuthFlow }): React.
           setAuthSuccess(`Email changed. We sent a code to ${newEmail.trim()}.`);
         }}
       >
-        <StepTitle title="Change your email" onBack={() => setEditing(false)}>We send a new code to the new address.</StepTitle>
+        <StepTitle title="Change your email" onBack={() => setEditing(false)}>A new code goes to the new address.</StepTitle>
         <Field label="New email">
           <TextInput type="email" inputMode="email" autoComplete="email" autoCapitalize="off" icon={<Mail aria-hidden />} value={newEmail} onChange={(e) => setNewEmail(e.target.value)} />
         </Field>
@@ -76,7 +76,7 @@ export function VerifyEmailScreen({ auth }: { readonly auth: AuthFlow }): React.
       }}
     >
       <StepTitle title="Check your email" onBack={currentUser ? undefined : () => go('login')}>
-        Enter the 6-digit code we sent to <strong className="font-semibold text-app-text break-all">{verifyEmail}</strong>. It works for 10 minutes.
+        Enter the 6-digit code sent to <strong className="font-semibold text-app-text break-all">{verifyEmail}</strong>.
       </StepTitle>
       <OtpInput
         length={EMAIL_CODE_LENGTH}

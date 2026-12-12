@@ -778,9 +778,7 @@ function StorePicker() {
         stores.find((s) => s.slug === choice)?.name ?? 'the new store';
       show(
         missing > 0
-          ? `Now at ${name}. ${missing} ${
-              missing === 1 ? 'item isn\'t' : 'items aren\'t'
-            } sold here. They stay in your cart in case you switch back.`
+          ? `Now at ${name}. ${missing} ${missing === 1 ? 'item isn\'t' : 'items aren\'t'} sold here. They stay in your cart.`
           : `Now shopping at ${name}.`,
       );
     } catch (err) {
@@ -810,8 +808,7 @@ function StorePicker() {
               Choose your store
             </h2>
             <p className="mt-0.5 text-sm text-muted">
-              Each branch has its own prices and stock. Your order is prepared
-              there.
+              Each branch has its own prices and stock.
             </p>
           </div>
           <button
@@ -1232,7 +1229,7 @@ function CartDrawer() {
                       shortBy,
                     )} more to reach the minimum order.`
                   : pointsOn(site)
-                  ? 'Delivery, if any, and points are worked out at checkout.'
+                  ? 'Delivery and points are worked out at checkout.'
                   : 'Delivery, if any, is worked out at checkout.'}
               </p>
               <a href="/cart" onClick={close} className="btn btn-accent w-full">
@@ -1744,10 +1741,7 @@ function PreviewBar() {
       role="status"
       className="site-gutter flex flex-wrap items-center justify-between gap-2 bg-ink py-2 text-sm text-white"
     >
-      <span>
-        Preview of unpublished changes. Visitors do not see this yet, and orders
-        are off.
-      </span>
+      Unpublished preview. Visitors can't see it; orders off.
       <button
         type="button"
         onClick={leavePreview}

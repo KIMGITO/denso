@@ -122,7 +122,7 @@ interface AuthState {
 
 // Helpers to compute backward-compatible operator values
 /** A phone another account has: the sign-up stops and nothing is saved (owner, 2026-12-12). */
-export const PHONE_TAKEN = "This phone number is already used by another account. Use a different number, or sign in to that account.";
+export const PHONE_TAKEN = 'Phone already used. Use another, or sign in.';
 
 const computeCurrentEmployee = (
   user: User | null,
@@ -346,12 +346,12 @@ export const useAuthStore = create<AuthState>((set, get) => {
             }
             // Loaded nothing: no internet (use the saved view below) or a refusal.
             if (!networkService.isOnline()) break;
-            throw new Error("The connection timed out. Check your internet and try again.");
+            throw new Error('Connection timed out. Check your internet.');
           }
           localStorage.removeItem("kkm_current_user_id_v2");
           const ownerCall = supabase.rpc("check_owner_exists");
           const result = await withTimeout(Promise.resolve(ownerCall), LOAD_WAIT_MS);
-          if (!result) throw new Error("The connection timed out. Check your internet and try again.");
+          if (!result) throw new Error('Connection timed out. Check your internet.');
           if (result.error) throw result.error;
           set({ ownerExists: !!result.data, isInitializing: false, initializationError: null });
           return;
@@ -967,7 +967,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
           // Map known Supabase error messages to friendly text
           const msg = toUserMessage(error, "");
           if (msg.includes("User already registered") || msg.includes("already been registered")) {
-            return { success: false, error: "This email already has an account. Sign in or use another email." };
+            return { success: false, error: 'This email has an account. Sign in instead.' };
           }
           if (msg.includes("Password should be")) {
             return { success: false, error: "Password must be at least 6 characters long." };
@@ -982,7 +982,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         // An email that already has an account comes back as a stand-in user with no
         // sign-in methods (Supabase hides that it exists). Stop here: no code, no new account.
         if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-          return { success: false, error: "This email already has an account. Sign in, or use Forgot password." };
+          return { success: false, error: 'Email has an account. Sign in, or reset.' };
         }
 
         // 3. Send verification code
@@ -1001,7 +1001,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         return { success: true };
       } catch (err: any) {
         console.error("Owner registration failed:", err);
-        return { success: false, error: toUserMessage(err, "Could not create the account. Check your connection and try again.") };
+        return { success: false, error: toUserMessage(err, "Couldn't create the account. Check your connection.") };
       }
     },
 
@@ -1069,7 +1069,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         }
         return { success: true };
       } catch (err: any) {
-        return { success: false, error: toUserMessage(err, "Could not create the business. Check your connection and try again.") };
+        return { success: false, error: toUserMessage(err, "Couldn't create the business. Check your connection.") };
       }
     },
 
@@ -1106,7 +1106,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         // Website customers share Supabase Auth but have nothing to do in the staff app.
         if (data.user.user_metadata?.account_type === "customer") {
           await supabase.auth.signOut();
-          return { success: false, error: "This is a customer account. Sign in on the shop's website instead." };
+          return { success: false, error: "Customer account. Sign in on the shop's website." };
         }
 
         // Always load fresh: the email may have just been verified or an invitation finished.
@@ -1142,7 +1142,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         // staff-auth never signs a customer login in, but check here too (same rule as loginOnline).
         if (data.user.user_metadata?.account_type === "customer") {
           await supabase.auth.signOut();
-          return { success: false, error: "This is a customer account. Sign in on the shop's website instead." };
+          return { success: false, error: "Customer account. Sign in on the shop's website." };
         }
         await get().hydrateAuthSessionData(data.user, true);
         useNotificationStore.getState().showToast("Welcome", `Signed in as ${data.user.email}.`, undefined, "success");
@@ -1407,7 +1407,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         if (error && error.code !== MISSING_FUNCTION) throw error;
         await get().refreshSession();
         const after = get().employees.find((e) => e.id === userId);
-        if (!after) throw new Error("Saved, but the team couldn't be reloaded. Pull to refresh.");
+        if (!after) throw new Error("Saved, but team didn't reload. Pull to refresh.");
         return after;
       }
       // Business switched while saving: the save stands, but this screen shows another team now.
@@ -1604,7 +1604,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
     },
 
     setupNewWorkerPin: (emailOrPhone, pin) => {
-      return { success: false, error: "PINs are no longer used. Sign in with your email and password." };
+      return { success: false, error: 'PINs are gone. Use email and password.' };
     },
 
     // My Profile (and older callers): name, phone, picture and role through saveTeamMember.
@@ -1655,7 +1655,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         const supabase = getSupabase();
         const currentUser = get().currentUser;
         if (!currentUser) {
-          throw new Error("You must be logged in to update your email.");
+          throw new Error('Sign in to update your email.');
         }
 
         // 1. Update email in Supabase Auth

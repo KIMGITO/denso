@@ -9,8 +9,8 @@ import { toUuid } from '../utils/idUtils';
 export type LogName = 'points_earned' | 'backups' | 'crashes';
 
 export const LOG_LABELS: Record<LogName, { title: string; detail: string }> = {
-  points_earned: { title: 'Points earned', detail: 'Points customers earned. Their balances stay; the Earned totals drop.' },
-  backups: { title: 'Backup history', detail: 'The list of past backup runs (not the backups themselves).' },
+  points_earned: { title: 'Points earned', detail: 'Balances stay; the Earned totals drop.' },
+  backups: { title: 'Backup history', detail: 'The list of past backup runs only.' },
   crashes: { title: 'Crash reports', detail: 'Errors the app reported automatically.' },
 };
 

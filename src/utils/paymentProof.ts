@@ -33,9 +33,9 @@ export function paymentCodeProblem(method: PaymentMethod | string, raw: string |
   if (!needsPaymentCode(method)) return null;
   const code = tidyPaymentCode(raw);
   const label = paymentCodeLabel(method).toLowerCase();
-  if (!code) return `Record the money first: enter the ${label} from the payment message. Not paid yet? Hold the sale.`;
+  if (!code) return `Record the money first: enter the ${label}. Not paid? Hold the sale.`;
   if (code.length < CODE_MIN_LENGTH || code.length > CODE_MAX_LENGTH || !CODE_CHARS.test(code)) {
-    return `That ${label} doesn't look right. Check it against the message (letters and numbers, at least ${CODE_MIN_LENGTH}).`;
+    return `That ${label} looks wrong. Check it (at least ${CODE_MIN_LENGTH} characters).`;
   }
   return null;
 }

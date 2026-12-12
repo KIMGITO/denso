@@ -29,17 +29,17 @@ export interface SettingsSection {
 }
 
 export const SETTINGS_SECTIONS: SettingsSection[] = [
-  { id: 'methods', group: 'Payments & connections', label: 'Payment methods', description: 'Switch Cash, M-Pesa, Card, Bank or Airtel on or off', keywords: 'methods cash mpesa card bank airtel turn off disable enable switch', permissions: ['payments.configure'] },
+  { id: 'methods', group: 'Payments & connections', label: 'Payment methods', description: 'Turn payment methods on or off', keywords: 'methods cash mpesa card bank airtel turn off disable enable switch', permissions: ['payments.configure'] },
   { id: 'mpesa', group: 'Payments & connections', label: 'M-Pesa (Daraja)', description: 'Daraja keys, till number and registration', keywords: 'mpesa m-pesa daraja safaricom consumer key secret passkey shortcode till register stk', permissions: ['settings.integrations'] },
   { id: 'airtel', group: 'Payments & connections', label: 'Airtel Money', description: 'Airtel Africa developer keys', keywords: 'airtel airtel money client id secret callback merchant', permissions: ['settings.integrations'] },
-  { id: 'paystack', group: 'Payments & connections', label: 'Paystack (cards and mobile money)', description: 'Cards, M-Pesa and Airtel prompts without your own Daraja', keywords: 'paystack card cards mpesa m-pesa airtel prompt stk webhook payout secret key online card visa mastercard', permissions: ['settings.integrations'] },
+  { id: 'paystack', group: 'Payments & connections', label: 'Paystack (cards and mobile money)', description: 'Cards, M-Pesa and Airtel without your own Daraja', keywords: 'paystack card cards mpesa m-pesa airtel prompt stk webhook payout secret key online card visa mastercard', permissions: ['settings.integrations'] },
   { id: 'kra', group: 'Payments & connections', label: 'KRA eTIMS', description: 'Send sales to KRA and add VAT', keywords: 'kra etims tax vat oscu device serial pin', permissions: ['settings.integrations'] },
   { id: 'ai', group: 'Payments & connections', label: 'AI assistant', description: 'Where your business uses AI', keywords: 'assistant insights website messages on off ai', permissions: ['settings.integrations'], module: 'ai' },
   { id: 'canva', group: 'Payments & connections', label: 'Canva', description: 'Connect Canva for advert designs', keywords: 'canva design connect disconnect', permissions: ['marketing.manage'], module: 'online_store' },
   { id: 'receipts', group: 'Documents', label: 'Receipts & printing', description: 'Paper, shop details and printers', keywords: 'receipt printer bluetooth wifi thermal qr barcode paper', permissions: ['settings.tax'] },
   { id: 'invoices', group: 'Documents', label: 'Invoices', description: 'Layout, texts, payment details and stamp', keywords: 'invoice debt statement a5 stamp prefix number', permissions: ['settings.tax'] },
   { id: 'online', group: 'Online selling', label: 'Selling online', description: 'Delivery, fee, minimum order and website assistant', keywords: 'online delivery fee minimum order website assistant checkout', permissions: ['website.manage'], module: 'online_store' },
-  { id: 'export', group: 'Data', label: 'Export data', description: 'Download your records as a spreadsheet, or everything as a ZIP', keywords: 'export excel spreadsheet xlsx download backup report sheets zip everything all data', permissions: ['settings.storage', 'export.data'] },
+  { id: 'export', group: 'Data', label: 'Export data', description: 'Download records as a spreadsheet or ZIP', keywords: 'export excel spreadsheet xlsx download backup report sheets zip everything all data', permissions: ['settings.storage', 'export.data'] },
   { id: 'records', group: 'Data', label: 'Old records', description: 'Clear old crash and backup logs', keywords: 'logs history clear delete crash backup space', permissions: [], adminOnly: true },
 ];
 

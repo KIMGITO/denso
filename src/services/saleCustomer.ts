@@ -12,7 +12,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Why a sale can't take a customer, or null when it can. */
 export function cannotAttachReason(tx: Transaction): string | null {
   if (tx.customerId) return "This sale already has a customer.";
-  if (tx.paymentMethod === "Credit" || tx.paymentMethod === "Credit_Debt") return "Credit sales get their customer when they are made.";
+  if (tx.paymentMethod === "Credit" || tx.paymentMethod === "Credit_Debt") return 'Credit sales get their customer when made.';
   return null;
 }
 
@@ -31,7 +31,7 @@ export async function attachSaleToCustomer(tx: Transaction, customer: Customer):
   // Still waiting to sync: change the queued copy, and the server awards points on arrival.
   if (tx.status === "Offline_Pending" || !UUID.test(tx.id)) {
     const updated = tx.referenceId ? salesOutbox.setCustomer(tx.referenceId, customer) : null;
-    if (!updated) throw new Error("This sale is syncing or has just synced. Add the customer from Sales history in a moment.");
+    if (!updated) throw new Error('Sale is syncing. Add the customer shortly.');
     return { transaction: updated, points: pointsEarned(tx.finalTotal, tx.deliveryFee, tx.paymentMethod), offline: true };
   }
 

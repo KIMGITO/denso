@@ -158,11 +158,11 @@ export default function ProductPage({ path }: { path: string }) {
   };
 
   const deliveryText = !settings.deliveryEnabled
-    ? 'We are not delivering right now. Order online and pick up from us.'
+    ? 'Not delivering now. Order online and pick up.'
     : deliveryZones.length > 0
-      ? `We deliver to ${deliveryZones.length} ${deliveryZones.length === 1 ? 'area' : 'areas'}, from ${formatPrice(business.currency, Math.min(...deliveryZones.map((z) => Number(z.fee))))}. Choose yours at checkout.`
+      ? `We deliver to ${deliveryZones.length} ${deliveryZones.length === 1 ? 'area' : 'areas'}. Choose at checkout.`
       : Number(settings.deliveryFee) > 0
-        ? `Delivery is ${formatPrice(business.currency, settings.deliveryFee)} per order, or pick up for free.`
+        ? `Delivery is ${formatPrice(business.currency, settings.deliveryFee)} per order, or free pickup.`
         : 'Free delivery, or pick up from us.';
 
   return (
@@ -227,7 +227,7 @@ export default function ProductPage({ path }: { path: string }) {
               <div className="mt-7 rounded-xl bg-sand p-4">
                 <p className="font-semibold">Back soon</p>
                 <p className="mt-1 text-muted">
-                  Save it to find it quickly later, or <a href="/account/messages" className="font-medium text-ink underline">ask us</a> when it will be back.
+                  Save it, or <a href="/account/messages" className="font-medium text-ink underline">ask us</a> when it's back.
                 </p>
               </div>
             )}
@@ -255,15 +255,15 @@ export default function ProductPage({ path }: { path: string }) {
                 <a href="/delivery" className="mt-2 inline-block font-medium text-ink underline">Delivery details</a>
               </Accordion>
               <Accordion title="Payment">
-                <p>Pay with M-Pesa. After you order we send a prompt to your phone. Enter your PIN and you're done.{pointsOn(site) && ' Every paid order earns reward points.'}</p>
+                <p>Pay with M-Pesa. A prompt arrives.{pointsOn(site) && ' Every paid order earns reward points.'}</p>
                 <a href="/payments" className="mt-2 inline-block font-medium text-ink underline">How payment works</a>
               </Accordion>
               <Accordion title="Freshness & returns">
-                <p>Check your order when it arrives. If anything is wrong with your order, tell us within 24 hours and we'll replace or refund it.</p>
+                <p>Check on arrival. Tell us within 24 hours.</p>
                 <a href="/returns" className="mt-2 inline-block font-medium text-ink underline">Returns & refunds</a>
               </Accordion>
               <Accordion title="Order it regularly">
-                <p>Need this every week? Set up a regular order and we'll prepare it on your chosen days.</p>
+                <p>Need this weekly? Set up a regular order.</p>
                 <a href="/account/schedules" className="mt-2 inline-block font-medium text-ink underline">Set up a regular order</a>
               </Accordion>
             </div>

@@ -168,13 +168,13 @@ export function BulkMessageComposer({ recipients, ctx, onCustomChange, audience,
         const draft = reply.slice(draftAt + 7).replace(/^["'\s]+|["'\s]+$/g, '');
         if (draft) {
           setTemplate(draft);
-          notes.push('The message is in the box below. Change anything you like.');
+          notes.push('The message is below. Change anything.');
         }
       }
       const said = reply.replace(/\[GROUPS:[^\]]*\]/i, '').split(/\[DRAFT\]/i)[0].trim();
       setAiChat([...history, { role: 'assistant', content: [said, ...notes].filter(Boolean).join(' ') || 'Done.' }]);
     } catch (err) {
-      setAiChat([...history, { role: 'assistant', content: toUserMessage(err, `${aiName} could not be reached. Try again in a moment.`) }]);
+      setAiChat([...history, { role: 'assistant', content: toUserMessage(err, `${aiName} couldn't be reached. Try again shortly.`) }]);
     } finally {
       setAiBusy(false);
     }
@@ -205,7 +205,7 @@ export function BulkMessageComposer({ recipients, ctx, onCustomChange, audience,
     if (!v.id) return;
     const ok = await appDialog.confirm({
       title: `Delete {${v.key}}?`,
-      message: 'Messages that still use it will show it as written.',
+      message: 'Messages using it will show it as written.',
       confirmLabel: 'Delete',
       destructive: true,
     });
@@ -279,7 +279,7 @@ export function BulkMessageComposer({ recipients, ctx, onCustomChange, audience,
     if (unsent.length === 0) {
       showToast('Messages sent', `Sent to ${sent} ${sent === 1 ? 'customer' : 'customers'}.`, undefined, 'success');
     } else {
-      showToast('Some need sending by hand', `Sent ${sent}. ${unsent.length} could not be reached and are listed to send yourself.`, undefined, 'info');
+      showToast('Some need sending by hand', `Sent ${sent}. ${unsent.length} unreachable: send those yourself.`, undefined, 'info');
     }
   };
 
@@ -576,9 +576,7 @@ export function BulkMessageComposer({ recipients, ctx, onCustomChange, audience,
           {unknown.length > 0 && (
             <p className="flex gap-1.5">
               <AlertTriangle size={13} className="shrink-0 mt-0.5 text-amber-600" />
-              <span>
-                {unknown.map((u) => `{${u}}`).join(', ')} is not a known detail; it goes out as written.
-              </span>
+              <span>Unknown details go out as written.</span>
             </p>
           )}
           {blanks.map((b) => (

@@ -50,7 +50,7 @@ export default function OfflineSalesSheet({ onClose }: { readonly onClose: () =>
     if (!editing || busy) return;
     setError(null);
     if (editing.mode === 'code') {
-      if (!salesOutbox.fixPaymentCode(editing.ref, editing.text)) return setError('It is syncing right now. Try again in a moment.');
+      if (!salesOutbox.fixPaymentCode(editing.ref, editing.text)) return setError("It's syncing. Try again shortly.");
       setEditing(null);
       if (isOnline) await retry();
       return;
@@ -59,10 +59,10 @@ export default function OfflineSalesSheet({ onClose }: { readonly onClose: () =>
     setBusy(true);
     try {
       await salesOutbox.discard(editing.ref, editing.text.trim());
-      showToast('Sale dropped', 'It never counted: no money, books or stock moved. The reason is kept.', undefined, 'info');
+      showToast('Sale dropped', 'It never counted: no money or stock moved.', undefined, 'info');
       setEditing(null);
     } catch (e) {
-      setError(isNetworkError(e) ? 'Dropping a sale needs the connection, so the reason is kept on the server.' : toUserMessage(e, 'Could not drop the sale.'));
+      setError(isNetworkError(e) ? 'Needs connection. The reason is kept on the server.' : toUserMessage(e, 'Could not drop the sale.'));
     } finally {
       setBusy(false);
     }
@@ -84,7 +84,7 @@ export default function OfflineSalesSheet({ onClose }: { readonly onClose: () =>
       }
     >
       <p className="text-[11px] text-app-text-muted">
-        A sale here counts once the server saves it. Sending one again never records it twice.
+        Sending again never records a sale twice.
       </p>
       {queue.length === 0 && <p className="text-sm text-app-text-muted py-2">Nothing waiting.</p>}
       <ul className="divide-y divide-app-border/60 rounded-xl ring-1 ring-app-border">

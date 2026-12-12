@@ -84,7 +84,7 @@ export class ComplaintService {
       .eq('id', id);
     if (error) {
       if (/archived_at/.test(String(error.message))) {
-        throw new Error('Archiving feedback is not available right now. Try again later.');
+        throw new Error("Archiving feedback isn't available. Try later.");
       }
       throw error;
     }

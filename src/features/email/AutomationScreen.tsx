@@ -53,7 +53,7 @@ function Row({ info, businessId, canEdit, onSaved }: { info: EmailKindInfo; busi
         disabled={!canEdit || info.mandatory}
         onChange={(v) => set('enabled', v)}
         label={<span className="font-semibold">{info.label}</span>}
-        description={info.mandatory ? `${info.trigger} Always sent: people need it to sign in or keep their account safe.` : `${info.trigger} To: ${info.recipient}.`}
+        description={info.mandatory ? `${info.trigger} Always sent: needed to sign in.` : `${info.trigger} To: ${info.recipient}.`}
       />
       {!info.mandatory && (info.mandatory || d.enabled) && (
         <div className="grid gap-3 pl-0 sm:grid-cols-2 sm:pl-14">
@@ -61,7 +61,7 @@ function Row({ info, businessId, canEdit, onSaved }: { info: EmailKindInfo; busi
             <NumberInput value={d.delayMinutes} decimals={0} min={0} max={MAX_DELAY_MINUTES} disabled={!canEdit}
               onChange={(v) => set('delayMinutes', v ?? 0)} suffix="min" />
           </Field>
-          <Field label="At most once every" hint="Hours. The same email to the same person isn't repeated sooner. 0 = no limit.">
+          <Field label="At most once every" hint="Hours. Repeats are skipped. 0 = no limit.">
             <NumberInput value={d.cooldownHours} decimals={0} min={0} max={MAX_COOLDOWN_HOURS} disabled={!canEdit}
               onChange={(v) => set('cooldownHours', v ?? 0)} suffix="h" />
           </Field>
@@ -91,8 +91,7 @@ export default function AutomationScreen({ businessId, kinds, canEdit, onSaved }
   return (
     <div className="space-y-4">
       <ScreenHeading title="Automation">
-        Choose which emails go by themselves. Each one is sent only after the event is saved (a sale, a payment
-        confirmed by M-Pesa, an invitation), never from a button alone. A failed email is tried 5 times over about half an hour.
+        Choose automatic emails. Failures retry 5 times.
       </ScreenHeading>
       {groups.map((g) => (
         <section key={g.category} className={`${cardClass} !p-0`}>

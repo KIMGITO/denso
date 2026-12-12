@@ -32,8 +32,8 @@ export default function TemplatesScreen({ kinds, onOpen, platform }: { kinds: Em
     <div className="space-y-4">
       <ScreenHeading title="Templates">
         {platform
-          ? 'Emails people get from the platform itself: sign-in codes, security notices, invitations and subscription.'
-          : 'Every email your business sends. Change the words; the amounts, items and dates always come from the record.'}
+          ? 'Platform emails: sign-in codes, security, invitations, subscriptions.'
+          : 'Every email your business sends.'}
       </ScreenHeading>
       <div className="space-y-2">
         <SearchInput value={query} onChange={setQuery} placeholder="Search emails" />
@@ -47,7 +47,7 @@ export default function TemplatesScreen({ kinds, onOpen, platform }: { kinds: Em
       </div>
       {shown.length === 0 ? (
         <p className="rounded-xl border border-dashed border-app-border p-6 text-center text-sm text-app-text-muted">
-          No email matches "{query}". Try a word like invoice, receipt or invitation.
+          No email matches "{query}". Try invoice or receipt.
         </p>
       ) : (
         <ul className="divide-y divide-app-border overflow-hidden rounded-xl border border-app-border bg-app-card">

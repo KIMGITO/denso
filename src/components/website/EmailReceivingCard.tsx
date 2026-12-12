@@ -67,7 +67,7 @@ export default function EmailReceivingCard({ businessId, canManage }: { business
     <section className="rounded-xl border border-app-border bg-app-card p-4 space-y-3">
       <h3 className="flex items-center gap-2 font-bold text-app-text"><Inbox size={16} /> Receive mail on your own domain</h3>
       {!info.own_domain_name ? (
-        <p className="text-sm text-app-text-muted">Add your email domain in the box above first. Then you can turn on receiving here.</p>
+        <p className="text-sm text-app-text-muted">Add your email domain above first.</p>
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -76,13 +76,13 @@ export default function EmailReceivingCard({ businessId, canManage }: { business
           </div>
           <p className="text-sm text-app-text-muted">
             {status === 'receiving'
-              ? `Mail to support@${info.own_domain_name}, orders@${info.own_domain_name} and the other mailboxes arrives in your Email Inbox.`
-              : 'Press Check first. We tell you what your domain does with mail today, and the one record to add if it is safe to.'}
+              ? 'Mail to these mailboxes reaches your Inbox.'
+              : 'Press Check first. We show the record.'}
           </p>
           {warning && <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-app-text">{warning}</p>}
           {result && result.status === 'waiting' && (
             <p className="text-xs text-app-text-muted">
-              Record to add at your domain company: type <span className="font-mono">MX</span>, name <span className="font-mono">@</span>, value <span className="font-mono break-all">{result.mx.host}</span>, priority <span className="font-mono">{result.mx.priority}</span>.
+              At your domain company: MX, @, <span className="font-mono break-all">{result.mx.host}</span>, priority <span className="font-mono">{result.mx.priority}</span>.
             </p>
           )}
           {canManage && status !== 'receiving' && (

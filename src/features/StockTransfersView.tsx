@@ -542,17 +542,17 @@ function PickSheet({
         if (e) throw e;
         const ref = (data as any)?.reference || 'Transfer';
         if ((data as any)?.status === 'awaiting_approval') {
-          onDone('Waiting for approval', `${ref} is above your limit. Nothing has left yet; it goes once someone approves it.`);
+          onDone('Waiting for approval', `${ref} is above your limit. Waiting for approval.`);
         } else {
-          onDone('Stock sent', `${ref} is on the way to ${otherName}. It is off this branch's stock now.`);
+          onDone('Stock sent', `${ref} is on the way to ${otherName}. Off this stock now.`);
         }
       } else {
         const r = await requestStockTransfer(businessId, other, rows.map((x) => ({ productId: x.productId, quantity: x.n })), note.trim());
-        onDone('Stock asked for', `${r.reference}: ${otherName} is told. You'll see it here when they send it.`);
+        onDone('Stock asked for', `${r.reference}: ${otherName} is told. You'll see it when sent.`);
       }
     } catch (e) {
       setBusy(false);
-      setError(toUserMessage(e, sending ? 'Could not send. Check your connection and try again.' : 'Could not ask. Check your connection and try again.'));
+      setError(toUserMessage(e, sending ? "Couldn't send. Check your connection." : "Couldn't ask. Check your connection."));
     }
   };
 
@@ -578,7 +578,7 @@ function PickSheet({
                 <Loader label="Loading branches…" />
               ) : branches.length === 0 ? (
                 <p className="text-xs text-app-text-muted">
-                  There is no other branch. Branches must have the same owner; add one under Business Management.
+                  No other branch. Add one in Business Management.
                 </p>
               ) : (
                 <div className="flex flex-wrap gap-1.5">
@@ -787,25 +787,25 @@ function DetailSheet({
       onDone(
         r.status === 'awaiting_approval' ? 'Waiting for approval' : 'Stock sent',
         r.status === 'awaiting_approval'
-          ? `${t.reference} is above your limit. It goes once someone approves it.`
-          : `${t.reference} is on the way to ${t.toName}. It is off this branch's stock now.`,
+          ? `${t.reference} is above your limit. Waiting for approval.`
+          : `${t.reference} is on the way to ${t.toName}. Off this stock now.`,
       );
-    }, 'Not sent', 'Could not send. Check your connection and try again.');
+    }, 'Not sent', "Couldn't send. Check your connection.");
 
   const sendDraft = () =>
     run(async () => {
       const r = await sendDraftTransfer(t.id, qtyLines());
       onDone(
         r.status === 'awaiting_approval' ? 'Waiting for approval' : 'Stock sent',
-        r.status === 'awaiting_approval' ? `${t.reference} is above your limit. It goes once someone approves it.` : `${t.reference} is on the way to ${t.toName}.`,
+        r.status === 'awaiting_approval' ? `${t.reference} is above your limit. Waiting for approval.` : `${t.reference} is on the way to ${t.toName}.`,
       );
-    }, 'Not sent', 'Could not send. Check your connection and try again.');
+    }, 'Not sent', "Couldn't send. Check your connection.");
 
   const approve = () =>
     run(async () => {
       await approveStockTransfer(t.id);
       onDone('Approved and sent', `${t.reference} is on the way to ${t.toName}.`);
-    }, 'Not approved', 'Could not approve. Check your connection and try again.');
+    }, 'Not approved', "Couldn't approve. Check your connection.");
 
   const receive = () =>
     run(async () => {
@@ -822,7 +822,7 @@ function DetailSheet({
           (shortNow > 0 ? ` ${ksh(shortNow)} short was reported to ${t.fromName}.` : '') +
           (added > 0 ? ` ${added} new ${added === 1 ? 'product was' : 'products were'} added here; check the selling price.` : ''),
       );
-    }, 'Not received', 'Could not save. Check your connection and try again.');
+    }, 'Not received', "Couldn't save. Check your connection.");
 
   const settleChosen = Object.entries(settle).filter(([, v]) => v.action);
   const settleProblem = settleChosen.some(([id, v]) => {
@@ -837,8 +837,8 @@ function DetailSheet({
         settleChosen.map(([itemId, v]) => ({ itemId, action: v.action as ShortAction, quantity: Number(v.qty) })),
         note.trim(),
       );
-      onDone('Shortage settled', `${t.reference}: both branches' books now show where the stock went.`);
-    }, 'Not saved', 'Could not save. Check your connection and try again.');
+      onDone('Shortage settled', `${t.reference}: both branches' books show the stock moved.`);
+    }, 'Not saved', "Couldn't save. Check your connection.");
 
   const close = () =>
     run(async () => {
@@ -853,7 +853,7 @@ function DetailSheet({
         t.status === 'requested' ? 'Request withdrawn' : 'Transfer cancelled',
         t.status === 'in_transit' ? `${t.reference}: the stock is back in ${t.fromName}.` : `${t.reference} is cancelled. No stock moved.`,
       );
-    }, 'Not saved', 'Could not save. Check your connection and try again.');
+    }, 'Not saved', "Couldn't save. Check your connection.");
 
   const settleOptions = (): { id: ShortAction; label: string }[] =>
     out
@@ -937,30 +937,30 @@ function DetailSheet({
 
             {mode === 'receive' && (
               <p className="text-xs rounded-xl bg-amber-500/10 text-amber-800 dark:text-amber-300 p-3">
-                Count what actually arrived. Only that is added to {t.toName}'s stock; anything missing is reported back to {t.fromName}.
+                Count what arrived. Missing goes back to {t.fromName}.
               </p>
             )}
             {mode === 'answer' && (
               <p className="text-xs rounded-xl bg-sky-500/10 text-sky-800 dark:text-sky-300 p-3">
-                {t.toName} asked for this. Change an amount to send less.
+                {t.toName} asked for this. Lower to send less.
               </p>
             )}
             {mode === 'draft' && (
               <p className="text-xs rounded-xl bg-app-bg text-app-text-muted p-3">
-                {t.purchaseId ? `Drafted when a purchase for ${t.toName} arrived here. ` : ''}Check the amounts, then send. Nothing has left yet.
+                {t.purchaseId ? `Drafted when a purchase for ${t.toName} arrived here. ` : ''}Check the amounts, then send.
               </p>
             )}
             {t.status === 'awaiting_approval' && (
               <p className="text-xs rounded-xl bg-violet-500/10 text-violet-800 dark:text-violet-300 p-3">
                 Worth {ksh(t.items.reduce((s, i) => s + i.quantitySent * i.unitCost, 0))} at cost, above {t.sentBy || 'the sender'}'s limit. Nothing has left yet.
-                {mode !== 'approve' && ' Someone who can approve this amount has to send it.'}
+                {mode !== 'approve' && 'Someone who can approve must send it.'}
               </p>
             )}
             {mode === 'settle' && (
               <p className="text-xs rounded-xl bg-red-500/10 text-red-800 dark:text-red-300 p-3">
                 {out
-                  ? `Part of this didn't reach ${t.toName}. If it never left, say it was found here; if it was lost on the way, write it off as a stock loss.`
-                  : `Part of this didn't arrive. If it came later, record it here so it is added to stock.`}
+                  ? `Part didn't reach ${t.toName}. Mark found.`
+                  : "Part didn't arrive. If later, record it."}
               </p>
             )}
 
@@ -1000,10 +1000,10 @@ function DetailSheet({
                             {qty(i.stillShort)} {i.unit} still short   {ksh(i.stillShort * i.unitCost)}
                           </p>
                         )}
-                        {mode === 'receive' && !here && <p className="text-[11px] text-app-text-muted">New here: it will be added to this branch's products.</p>}
+                        {mode === 'receive' && !here && <p className="text-[11px] text-app-text-muted">New here: added to this branch's products.</p>}
                         {mode === 'receive' && here && newCost !== null && Math.abs(newCost - (here.cost || 0)) >= 0.01 && (
                           <p className="text-[11px] text-app-text-muted">
-                            Cost here goes from {ksh(here.cost || 0)} to {ksh(newCost)} (average of what you have and what came)
+                            Cost goes from {ksh(here.cost || 0)} to {ksh(newCost)} (average)
                           </p>
                         )}
                       </div>
@@ -1066,7 +1066,7 @@ function DetailSheet({
                   {closing === 'decline'
                     ? `${t.toName} is told why.`
                     : t.status === 'in_transit'
-                      ? `The stock goes back into ${t.fromName}. ${t.toName} is told.`
+                      ? `Stock returns to ${t.fromName}. ${t.toName} is told.`
                       : 'Nothing has moved, so no stock changes.'}
                 </p>
                 <input
@@ -1138,8 +1138,8 @@ function DetailSheet({
                     {t.status === 'requested' ? 'Withdraw request' : t.status === 'in_transit' ? 'Cancel this transfer' : t.status === 'awaiting_approval' && mode === 'approve' ? 'Reject' : 'Cancel'}
                   </button>
                 )}
-                {t.status === 'in_transit' && !out && !can.receive && <p className="text-xs text-app-text-muted">Ask a manager to confirm this when it arrives.</p>}
-                {t.status === 'requested' && out && !can.send && <p className="text-xs text-app-text-muted">Someone who can send stock has to answer this.</p>}
+                {t.status === 'in_transit' && !out && !can.receive && <p className="text-xs text-app-text-muted">Ask a manager to confirm on arrival.</p>}
+                {t.status === 'requested' && out && !can.send && <p className="text-xs text-app-text-muted">Someone who can send stock must answer.</p>}
               </>
             )}
           </div>

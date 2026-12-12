@@ -32,7 +32,7 @@ export default function CodeEntry({
   const found = (text: string | null): void => {
     const code = text ? codeFrom(text) : null;
     if (!code) {
-      onProblem(text ? 'That QR code is not a business code.' : 'No QR code found in that picture. Try a clearer one.');
+      onProblem(text ? 'That QR code is not a business code.' : 'No QR code found. Try a clearer picture.');
       return;
     }
     onChange(code);

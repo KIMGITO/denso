@@ -29,7 +29,7 @@ import { RESEND_WAIT_SECONDS, type AuthFlow } from './useAuthFlow';
 
 /** "As Cashier", or what happens with a join code. */
 export function joiningDetail(c: CodeCheck): string {
-  if (c.kind === 'join') return 'A manager lets you in and chooses your role.';
+  if (c.kind === 'join') return 'A manager lets you in.';
   if (c.supplier) return 'As their supplier';
   return `As ${c.role ?? 'team member'}`;
 }
@@ -65,7 +65,7 @@ export function JoinCodeScreen({ auth }: { readonly auth: AuthFlow }): React.JSX
         void check(joinCode);
       }}
     >
-      <StepTitle title="Join a business">Enter the 8-character code from your invitation email or the shop's QR picture.</StepTitle>
+      <StepTitle title="Join a business">Enter the 8-character code from your invitation.</StepTitle>
       <CodeEntry
         value={joinCode}
         onChange={(v) => {
@@ -135,7 +135,7 @@ export function JoinAccountScreen({ auth }: { readonly auth: AuthFlow }): React.
       return;
     }
     if (wrongEmail) {
-      setAuthError(`Sign in with the email the invitation was sent to (${hint}).`);
+      setAuthError(`Sign in with the invited email (${hint}).`);
       return;
     }
     setAuthLoading(true);
@@ -160,14 +160,14 @@ export function JoinAccountScreen({ auth }: { readonly auth: AuthFlow }): React.
     const sent = await AuthOtpService.sendSignupCode(loginEmail.trim(), loginEmail.split('@')[0]);
     if (sent.success) {
       setVerifyCountdown(RESEND_WAIT_SECONDS);
-      setAuthSuccess(`Confirm your email first. We sent a code to ${loginEmail.trim()}.`);
+      setAuthSuccess(`Confirm your email first. Code sent to ${loginEmail.trim()}.`);
     }
   };
 
   const top = (
     <div className="flex flex-col gap-5">
       <StepTitle title="Almost there" onBack={startAgain} backLabel={`Code ${showCode(joinCode)}`}>
-        {joinMode === 'new' ? 'Create your account to join.' : 'Sign in to add this business to your account.'}
+        {joinMode === 'new' ? 'Create your account to join.' : 'Sign in to add this business.'}
       </StepTitle>
       <JoiningCard business={joinCheck.business_name} detail={joiningDetail(joinCheck)} />
       <Segmented

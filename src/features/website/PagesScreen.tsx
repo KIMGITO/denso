@@ -49,7 +49,7 @@ export default function PagesScreen() {
       <ScreenHeading
         title="Pages"
       >
-        Every page starts with standard text that stays up to date by itself. Write your own where you want to.
+        Every page has standard text. Write your own.
       </ScreenHeading>
       {part.dirty && <SaveActions auto onUndo={part.reset} disabled={busy !== null} />}
 
@@ -74,7 +74,7 @@ export default function PagesScreen() {
             <div>
               <h3 className="font-bold text-app-text">{page.title}</h3>
               <p className="text-sm text-app-text-muted">
-                Address: {page.path}. {text.trim() ? 'Your text is shown. Clear it to go back to the standard text.' : 'The standard text is shown.'}
+                Address: {page.path}. {text.trim() ? 'Your text shows. Clear it for standard text.' : 'The standard text is shown.'}
               </p>
             </div>
             {standard && !text.trim() && (
@@ -94,11 +94,11 @@ export default function PagesScreen() {
             placeholder="Your own text"
             previewNote={
               selected === 'help'
-                ? 'On the website, each heading on this page becomes a question customers tap to open, with a search box above.'
-                : 'On the website, pages with more than three headings also get an "On this page" list of the headings.'
+                ? 'Each heading becomes a tap-to-open question, with search.'
+                : 'Over three headings add "On this page".'
             }
           />
-          {page.legal && <p className="text-xs text-app-text-muted">Legal pages: have a lawyer check them before launch.</p>}
+          {page.legal && <p className="text-xs text-app-text-muted">Legal pages: have a lawyer check them first.</p>}
           {text.trim() && (
             <button type="button" className={secondaryClass} onClick={() => part.setValue({ ...pages, [selected]: '' })}>
               <RefreshCw size={16} /> Use standard text

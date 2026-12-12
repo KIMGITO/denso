@@ -70,8 +70,8 @@ export default function HomeScreen() {
         title="Home page"
       >
         {following
-          ? 'Your home page follows the layout suggested for your industry and design. Change anything below to make it your own.'
-          : 'Your own layout. Sections with nothing to show (no reviews or guides yet) stay hidden on the website by themselves.'}
+          ? "Follows your industry's suggested layout. Change anything."
+          : 'Your own layout. Empty sections stay hidden.'}
       </ScreenHeading>
       {part.dirty && <SaveActions auto onUndo={part.reset} disabled={busy !== null} />}
 

@@ -79,11 +79,11 @@ export default function EmailDomainCard({ businessId }: { businessId: string }) 
       <h3 className="flex items-center gap-2 font-bold text-app-text"><Mail size={16} /> Email from your own domain</h3>
       <p className="text-sm text-app-text-muted">
         {verified
-          ? `Receipts, invoices and order emails come from your domain, for example orders@${mail?.domain}.`
-          : 'Until your domain is verified, emails come from the platform\'s address with your shop\'s name, and replies come to you.'}
+          ? `Emails come from your domain, e.g. orders@${mail?.domain}.`
+          : 'Until verified, emails use the platform address.'}
       </p>
 
-      {!info.own_domain_allowed && <p className="text-sm text-app-text-muted">Comes with your own web address (Pro Plus, or an add-on to Pro).</p>}
+      {!info.own_domain_allowed && <p className="text-sm text-app-text-muted">Comes with your own web address (Pro Plus).</p>}
 
       {info.own_domain_allowed && mail && (
         <div className="space-y-2">
@@ -95,7 +95,7 @@ export default function EmailDomainCard({ businessId }: { businessId: string }) 
           {!verified && mail.records.length > 0 && (
             <>
               <p className="text-xs text-app-text-muted">
-                Add these at the company you bought the domain from. They let mail servers trust email from your domain (SPF and DKIM). They don't change your website or your own mailboxes. If your domain has no DMARC record yet, also add TXT <span className="font-mono">_dmarc</span> with <span className="font-mono">v=DMARC1; p=none;</span>
+                Add these at your domain company.
               </p>
               <DnsTable records={mail.records} onCopy={copy} />
             </>

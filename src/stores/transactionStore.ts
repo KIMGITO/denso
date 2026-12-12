@@ -90,7 +90,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => {
         // Never silent: the money was taken, the server would not keep the sale.
         useNotificationStore.getState().showToast(
           refused === 1 ? "1 offline sale needs attention" : `${refused} offline sales need attention`,
-          "The server refused it. It is kept on this phone: open the red bar at the top to fix or drop it.",
+          'Server refused it. Open the red bar.',
           undefined,
           "error",
         );
@@ -111,7 +111,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => {
       const n = result.synced.length;
       const parts = [
         result.remaining > 0 ? `${result.remaining} still waiting.` : "Everything is up to date.",
-        unconfirmed > 0 ? `${unconfirmed} mobile money payment${unconfirmed === 1 ? " is" : "s are"} not confirmed by the provider yet: see Payments > Reconcile.` : "",
+        unconfirmed > 0 ? `${unconfirmed} mobile payment${unconfirmed === 1 ? " is" : "s are"} unconfirmed: see Reconcile.` : "",
       ];
       useNotificationStore.getState().showToast(
         n === 1 ? "Offline sale synced" : `${n} offline sales synced`,

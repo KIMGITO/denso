@@ -137,7 +137,7 @@ export function ImageCard({ block, onStart, onStyle, onField, onReplace }: CardP
             )}
           </div>
           <p className="mt-1 text-[11px] text-app-text-muted">
-            {cropped ? 'Drag the photo to choose what stays in view.' : 'Pick a shape or zoom in to crop the photo.'}
+            {cropped ? 'Drag the photo to choose what shows.' : 'Pick a shape or zoom to crop.'}
           </p>
         </div>
 
@@ -219,8 +219,7 @@ export function ImageCard({ block, onStart, onStyle, onField, onReplace }: CardP
 
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="block text-xs font-semibold text-app-text">
-          Describe the photo
-          <span className="block font-normal text-app-text-muted">Read aloud to blind customers and used by Google.</span>
+          Describe the photo <span className="block font-normal text-app-text-muted">Read aloud to blind customers.</span>
           <input
             value={block.alt}
             maxLength={160}

@@ -47,11 +47,11 @@ type Phase =
 /** What the cashier is told while a prompt is out. Offline is not a failure: the money still lands. */
 function waitingText(provider: PromptProvider, amount: number, late: boolean, isOnline: boolean, viaPaystack: boolean): string {
   // A prompt through Paystack has Paystack's own code: the SMS code would count the money twice.
-  if (viaPaystack && !isOnline) return 'Offline. Not a failure: hold the sale. If the customer pays, it shows here when you\'re back. Don\'t use their SMS code for this one.';
-  if (!isOnline) return `Offline. Not a failure: if the customer pays, the money is kept and shows here when you're back. Or type the code from their ${PROVIDER_NAMES[provider]} SMS.`;
-  if (late && viaPaystack) return 'No answer yet. If they say they paid, hold the sale: it shows here by itself. Don\'t use their SMS code for this one. If they didn\'t, send a link.';
-  if (late) return `No code yet. If they paid, type the code from their ${PROVIDER_NAMES[provider]} SMS above.`;
-  return `Prompt sent for ${formatCurrency(amount)}. Waiting for the customer to enter their PIN.`;
+  if (viaPaystack && !isOnline) return 'Offline. Hold the sale; payment shows here later.';
+  if (!isOnline) return 'Offline. Payment shows here later, or type code.';
+  if (late && viaPaystack) return 'No answer yet. If paid, hold the sale.';
+  if (late) return 'No code yet. If paid, type SMS code.';
+  return `Prompt sent for ${formatCurrency(amount)}. Waiting for their PIN.`;
 }
 
 const firstName = (c: Customer): string => (c.firstName || c.name).split(' ')[0] || c.name;
@@ -167,7 +167,7 @@ export default function TillPromptPanel({
         // Only when Paystack refused it: then no prompt is out that could also be paid.
         ...(viaPaystack && e instanceof AppError && REFUSED.includes(e.code ?? '') ? { link: { provider: target.provider } } : {}),
         message: dropped
-          ? 'The connection dropped, so we can\'t tell if the prompt reached the phone. Ask the customer before sending again. If they paid, the payment shows under the code box: tap it.'
+          ? 'Connection dropped; unsure the prompt arrived. Ask the customer first.'
           : toUserMessage(e, 'The prompt could not be sent. Try again.'),
       });
     } finally {
@@ -232,8 +232,8 @@ export default function TillPromptPanel({
       <div className="flex flex-col gap-2 rounded-xl bg-amber-500/10 px-3 py-2.5" role="group" aria-label="Link this sale to a customer">
         <p className="text-xs text-app-text">
           {owners.length === 1
-            ? <>This number is <b>{owners[0].name}</b>&apos;s. Link the sale to them?</>
-            : <>This number belongs to {owners.length} customers. Which one is paying?</>}
+            ? <>This number is <b>{owners[0].name}</b>'s. Link the sale?</>
+            : <>{owners.length} customers share this number. Who is paying?</>}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           {owners.slice(0, 3).map((c) => (
@@ -308,7 +308,7 @@ export default function TillPromptPanel({
       />
       {!whole && (
         <p className="text-xs text-amber-700 dark:text-amber-400">
-          Prompts take whole shillings and this sale has cents. Take the payment manually and type its code.
+          Whole shillings only. Pay manually, type the code.
         </p>
       )}
       {waiting ? (
@@ -318,10 +318,10 @@ export default function TillPromptPanel({
             {waitingText(phase.provider, phase.amount, late, isOnline, phase.viaPaystack)}
           </p>
           {phase.uncertain && !late && (
-            <p className="text-xs text-amber-700 dark:text-amber-400">Paystack is slow to answer. Check the customer's phone for the prompt.</p>
+            <p className="text-xs text-amber-700 dark:text-amber-400">Paystack is slow. Check the customer's phone.</p>
           )}
           {phase.amount !== amount && (
-            <p className="text-xs text-amber-700 dark:text-amber-400">The total changed after the prompt was sent. Send a new prompt for {formatCurrency(amount)}.</p>
+            <p className="text-xs text-amber-700 dark:text-amber-400">Total changed. Send a new prompt for {formatCurrency(amount)}.</p>
           )}
           {late && phase.viaPaystack && linkFor(phase.provider, phase.id)}
           <button type="button" onClick={stop} className="self-start text-xs font-semibold text-app-text-muted hover:text-app-text hover:underline cursor-pointer">
@@ -343,7 +343,7 @@ export default function TillPromptPanel({
       )}
       {phase.kind === 'failed' && (
         <p className="flex items-start gap-1.5 text-xs text-red-600 dark:text-red-400" role="alert">
-          <XCircle size={14} className="shrink-0 mt-0.5" aria-hidden="true" /> {phase.message} {phase.link ? 'Try again, use another number or send a link.' : 'Try again, use another number or pay manually.'}
+          <XCircle size={14} className="shrink-0 mt-0.5" aria-hidden="true" /> {phase.message} {phase.link ? 'Try again, another number, or send a link.' : 'Try again, another number, or pay manually.'}
         </p>
       )}
       {phase.kind === 'failed' && phase.link && linkFor(phase.link.provider, phase.link.promptId)}

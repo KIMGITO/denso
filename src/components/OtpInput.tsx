@@ -132,7 +132,7 @@ export function OtpInput({
         setNote({ tone: 'ok', text: 'Pasted' });
       }
     } catch {
-      setNote({ tone: 'err', text: 'Could not read what you copied. Long-press a box to paste.' });
+      setNote({ tone: 'err', text: "Couldn't read the clipboard. Long-press a box." });
     }
     window.setTimeout(() => setNote(null), NOTE_MS);
   };

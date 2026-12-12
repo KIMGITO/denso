@@ -57,7 +57,7 @@ export default function CampaignsScreen({ businessId, nav }: { businessId: strin
       {loading && !data && <Loader label="Loading campaigns…" />}
       {data && rows.length === 0 && (
         <div className={`${cardClass} text-sm text-app-text-muted`}>
-          {data.length === 0 ? 'No campaigns yet. Start one for your next offer, launch or season.' : 'No campaign matches.'}
+          {data.length === 0 ? 'No campaigns yet. Start your first offer.' : 'No campaign matches.'}
         </div>
       )}
       <ul className="space-y-2">

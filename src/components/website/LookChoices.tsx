@@ -69,7 +69,7 @@ export function BannerStyleCard({ value, onChange, dirty, saving, onSave }: {
     <section className={`${cardClass} space-y-4`} aria-labelledby={id}>
       <div>
         <h3 id={id} className="font-bold text-app-text">Banner style</h3>
-        <p className="text-sm text-app-text-muted">How the banner looks on your whole site. Each slide still has its own layout below.</p>
+        <p className="text-sm text-app-text-muted">The banner look for your whole site.</p>
       </div>
       <div className="grid items-start gap-3 sm:grid-cols-2">
         <LookChoice label="Arrows" value={value.arrows} options={o.arrows} onChange={(arrows) => set({ arrows })} draw={arrowDraw} hint="Swiping always works on phones." />
@@ -105,7 +105,7 @@ export function CardStyleCard({ value, onChange, dirty, saving, onSave }: {
     <section className={`${cardClass} space-y-4`} aria-labelledby={id}>
       <div>
         <h3 id={id} className="font-bold text-app-text">Card style</h3>
-        <p className="text-sm text-app-text-muted">The same for every card, so a row of cards always lines up.</p>
+        <p className="text-sm text-app-text-muted">Same for every card, so rows line up.</p>
       </div>
       <div className="grid items-start gap-3 sm:grid-cols-2">
         <LookChoice label="Card height" value={value.height} options={o.height} onChange={(height) => set({ height })} draw={heightDraw} />

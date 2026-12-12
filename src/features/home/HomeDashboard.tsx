@@ -271,7 +271,7 @@ export default function HomeDashboard() {
             <GrowthBars rows={branches.map((b) => ({ key: b.id, label: b.name, growth: b.growth, sales: b.sales, color: b.color }))} />
             {!manyBranches && (
               <p className="mt-4 text-xs text-app-text-muted">
-                Open another branch in Business Management to compare them here.
+                Open another branch to compare them here.
               </p>
             )}
           </div>
@@ -382,7 +382,7 @@ export default function HomeDashboard() {
       meaning: total.orders ? `${total.orders.toLocaleString()} orders   ${formatKsh(aov, true)} each` : "No orders yet",
     },
     {
-      label: "Profit", hint: "Estimate: sales minus product cost, expenses and debt paid with points", value: formatKsh(total.profit, true), full: formatKsh(total.profit), change: growth(total.profit, previous.profit), polarity: "up",
+      label: "Profit", hint: 'Sales minus costs, expenses and points debt', value: formatKsh(total.profit, true), full: formatKsh(total.profit), change: growth(total.profit, previous.profit), polarity: "up",
       spark: series.map((p) => p.profit), color: "var(--viz-3)",
       meaning: margin === null ? "No sales yet" : total.profit < 0 ? "Spending is above sales" : `Kept ${Math.round(margin)}% of sales`,
     },
@@ -453,7 +453,7 @@ export default function HomeDashboard() {
       ...(stock.outOfStock.length ? [{ title: "Restock what has run out", why: stock.outOfStock.slice(0, 3).map((p) => p.name).join(", "), screen: "inventory", amount: 0 }] : []),
       ...(stock.lowStock.length ? [{ title: "Order what is running low", why: `${stock.lowStock.length} product${stock.lowStock.length === 1 ? "" : "s"} below their minimum`, screen: "buying", amount: 0 }] : []),
       ...(owing.length ? [{ title: "Collect money owed", why: `${owing[0].name} owes ${formatKsh(owing[0].debtBalance || 0)}`, screen: "customers", amount: owingTotal }] : []),
-      { title: "Record today's expenses", why: "Profit is only right when every cost is in.", screen: "money", amount: 0 },
+      { title: "Record today's expenses", why: 'Profit is right only with every cost in.', screen: "money", amount: 0 },
     ],
     watchOuts: [],
     scorecard: [
@@ -572,7 +572,7 @@ export default function HomeDashboard() {
         {attention.length === 0 ? (
           <div className="flex items-center gap-3 rounded-2xl p-4 text-sm text-app-text" style={tint("var(--good)")}>
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white" style={{ background: "var(--good)" }}><CheckCircle2 size={18} /></span>
-            All clear: stock is above minimum and nobody owes money.
+            All clear: stock is fine, nobody owes.
           </div>
         ) : (
           <Rail label="Needs attention" className="lg:grid-cols-3" narrow>

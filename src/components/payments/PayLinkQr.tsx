@@ -42,7 +42,7 @@ export default function PayLinkQr({ url, alt }: { readonly url: string; readonly
   return (
     <>
       {qr && <img src={qr} alt={alt} className="mx-auto w-48 h-48 rounded-xl bg-white p-2" />}
-      <p className="text-xs text-center text-app-text-muted">Scan with the phone camera to pay on that phone</p>
+      <p className="text-xs text-center text-app-text-muted">Scan with the phone camera to pay</p>
       <div className="grid grid-cols-2 gap-2">
         <button type="button" onClick={() => void ReceiptShareService.openExternalUrl(url)} className={button}>
           <ExternalLink size={15} /> Open here

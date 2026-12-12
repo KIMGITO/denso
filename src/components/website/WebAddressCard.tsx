@@ -105,10 +105,10 @@ const words = (map: Record<string, string>, value: string | null) => (value ? ma
 /** What the owner has to do next for one address, in one sentence. */
 function nextStep(d: OwnAddress): string | null {
   if (d.status === 'active') return null;
-  if (d.hostname_status === 'moved') return 'The CNAME record now points somewhere else. Point it back, then check again.';
+  if (d.hostname_status === 'moved') return 'CNAME points elsewhere. Point it back, then check.';
   if (d.hostname_status === 'blocked') return 'This address was blocked. Contact us.';
-  if (d.ssl_status && d.ssl_status !== 'active' && d.hostname_status === 'active') return 'The address is found; the certificate (https) is being made. This takes a few minutes.';
-  return 'Add the records below at the company you bought the domain from, then press Check now.';
+  if (d.ssl_status && d.ssl_status !== 'active' && d.hostname_status === 'active') return 'Address found. The https certificate takes minutes.';
+  return 'Add the records at your domain company.';
 }
 
 const buttonClass = 'inline-flex min-h-9 items-center gap-1 rounded-lg border border-app-border px-3 py-1.5 text-sm font-semibold text-app-text hover:bg-app-bg disabled:opacity-60';
@@ -177,7 +177,7 @@ function AddressRow({ d, target, busy, onCheck, onPrimary, onRemove, onCopy }: {
       {step && <p className="text-sm text-app-text">{step}</p>}
       {d.last_error && <p className="text-xs text-red-500">{d.last_error}</p>}
       {d.is_primary && d.status !== 'active' && (
-        <p className="text-xs text-app-text-muted">It becomes the home once it works. Until then visitors stay on your current address.</p>
+        <p className="text-xs text-app-text-muted">It becomes home once it works.</p>
       )}
       {d.dns_records.length > 0 && (
         <div>
@@ -186,10 +186,10 @@ function AddressRow({ d, target, busy, onCheck, onPrimary, onRemove, onCopy }: {
           </button>
           {open && (
             <div className="mt-2 space-y-2">
-              <p className="text-xs text-app-text-muted">Add these at the company you bought the domain from. It can take up to a day to start working.</p>
+              <p className="text-xs text-app-text-muted">Add these at your domain company.</p>
               {apex && target && (
                 <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-app-text">
-                  {d.hostname} is a bare domain. Many domain companies can't add a CNAME record for it. Use one that offers "CNAME flattening", ALIAS or ANAME (many DNS providers do), or use www.{d.hostname} as your home and forward {d.hostname} to it at your domain company.
+                  {d.hostname} is a bare domain. Use CNAME flattening.
                 </p>
               )}
               <DnsTable records={d.dns_records} onCopy={onCopy} />
@@ -249,7 +249,7 @@ export default function WebAddressCard({ businessId, reloadKey }: { businessId: 
     run(async () => {
       const { error: err } = await getSupabase().rpc('website_domain_set_primary', { p_business_id: businessId, p_hostname: host });
       if (err) throw err;
-    }, 'Home address changed. Other addresses now forward there, and search engines are given the new one.');
+    }, 'Home address changed. Other addresses now forward there.');
 
   if (!info) return null;
 
@@ -273,7 +273,7 @@ export default function WebAddressCard({ businessId, reloadKey }: { businessId: 
       <section className="rounded-xl border border-app-border bg-app-card p-4 space-y-3">
         <h3 className="flex items-center gap-2 font-bold text-app-text"><Globe size={16} /> Web address</h3>
         <p className="text-sm text-app-text">
-          This branch is part of your company's website{info.company_home ? <> at <span className="font-semibold break-all">{info.company_home}</span></> : null}. Shoppers pick it in the branch picker. Your own domains are set on the main branch.
+          Part of your company's website{info.company_home ? <> at <span className="font-semibold break-all">{info.company_home}</span></> : null}.
         </p>
         {link && (
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-app-border p-3 text-sm">
@@ -291,11 +291,11 @@ export default function WebAddressCard({ businessId, reloadKey }: { businessId: 
 
       {!info.open && (
         <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-app-text">
-          Your plan doesn't include the online store, so the website is closed. It opens again on Pro Plus, or Pro with the Online store add-on.
+          Your plan has no online store. Website closed.
         </p>
       )}
       {info.open && !info.orders_open && (
-        <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-app-text">The website shows, but takes no orders until the plan is paid.</p>
+        <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-app-text">Website shows, but takes no orders until paid.</p>
       )}
 
       {!info.platform_domain && <p className="text-sm text-app-text-muted">Shop addresses aren't switched on yet.</p>}
@@ -305,12 +305,12 @@ export default function WebAddressCard({ businessId, reloadKey }: { businessId: 
           <a href={`https://${info.home}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-amber-600 break-all">
             {info.home} <ExternalLink size={12} aria-hidden />
           </a>
-          <span className="block text-xs text-app-text-muted">Search engines, shared links and emails use it. Every other address sends visitors there.</span>
+          <span className="block text-xs text-app-text-muted">Used by search engines and links. Others redirect.</span>
         </div>
       )}
       {info.platform_domain && !info.home && (
         <p className="text-sm text-app-text-muted">
-          Set a website name above. The shop will be at <span className="font-mono">name.{info.platform_domain}</span>
+          Set a website name above: <span className="font-mono">name.{info.platform_domain}</span>
         </p>
       )}
 
@@ -328,8 +328,8 @@ export default function WebAddressCard({ businessId, reloadKey }: { businessId: 
       {info.slug && (
         <p className="text-xs text-app-text-muted">
           {info.changes_left
-            ? `The website name can be changed ${info.changes_left === 1 ? 'once more' : 'twice'} this year. The old address forwards visitors for 90 days.`
-            : `The website name can't be changed again until ${info.next_change_at ? day(info.next_change_at) : 'next year'}.`}
+            ? `Name changes left: ${info.changes_left === 1 ? 'once more' : 'twice'}. Old address forwards.`
+            : `The name can't change again until ${info.next_change_at ? day(info.next_change_at) : 'next year'}.`}
         </p>
       )}
       {info.old_names.length > 0 && (
@@ -339,7 +339,7 @@ export default function WebAddressCard({ businessId, reloadKey }: { businessId: 
       <div className="border-t border-app-border pt-3 space-y-2">
         <h4 className="text-sm font-semibold text-app-text">Your own domains</h4>
         {!info.own_domain_allowed ? (
-          <p className="text-sm text-app-text-muted">Comes with Pro Plus, or as an add-on to Pro.</p>
+          <p className="text-sm text-app-text-muted">Comes with Pro Plus, or Pro add-on.</p>
         ) : (
           <>
             {domains.length > 0 && (
@@ -382,19 +382,19 @@ export default function WebAddressCard({ businessId, reloadKey }: { businessId: 
                 </div>
                 {typed && isApexHost(typed) && (
                   <p className="text-xs text-app-text-muted">
-                    Tip: a bare domain like {typed} needs a domain company with CNAME flattening, ALIAS or ANAME. www.{typed} works with any company.
+                    Bare domains need CNAME flattening. www works anywhere.
                   </p>
                 )}
                 {suggestion && typed && !isApexHost(typed) && (
-                  <p className="text-xs text-app-text-muted">After this, add {suggestion} too, so both reach your shop.</p>
+                  <p className="text-xs text-app-text-muted">Also add {suggestion}, so both reach your shop.</p>
                 )}
               </form>
             ) : (
-              <p className="text-xs text-app-text-muted">You have {max} own addresses, the most a shop can have. Remove one to add another.</p>
+              <p className="text-xs text-app-text-muted">You have {max} own addresses, the maximum.</p>
             )}
             {info.domain_target && domains.length === 0 && (
               <p className="text-xs text-app-text-muted">
-                You'll point it to <span className="font-mono">{info.domain_target}</span> with a CNAME record. A subdomain such as www.yourshop.co.ke is the easiest.
+                Point <span className="font-mono">{info.domain_target}</span> with a CNAME record.
               </p>
             )}
           </>

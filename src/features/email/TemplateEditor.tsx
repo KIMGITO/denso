@@ -101,7 +101,7 @@ export default function TemplateEditor({ businessId, info, canEdit, onClose, onS
       await discardEmailTemplateDraft(businessId, info.kind);
       setTexts(savedOver(defaults));
       setDraftAt(null);
-      showToast('Email', 'Draft discarded. The words are back to what new emails use now.', undefined, 'success');
+      showToast('Email', 'Draft discarded. Back to the live words.', undefined, 'success');
     } catch (e) {
       showToast('Email', toUserMessage(e, 'Could not discard the draft.'), undefined, 'error');
     }
@@ -143,7 +143,7 @@ export default function TemplateEditor({ businessId, info, canEdit, onClose, onS
       if (what === 'save') {
         await saveEmailTemplate(businessId, info.kind, changedFrom(texts, defaults));
         setDraftAt(null);
-        showToast('Email', `"${info.label}" is live. New emails use these words now.`, undefined, 'success');
+        showToast('Email', `"${info.label}" is live. New emails use these words.`, undefined, 'success');
         onSaved();
       } else if (what === 'reset') {
         await resetEmailTemplate(businessId, info.kind);
@@ -155,7 +155,7 @@ export default function TemplateEditor({ businessId, info, canEdit, onClose, onS
       } else {
         const r = await previewEmail(businessId, info.kind, changedFrom(texts, defaults), true);
         if (r.error) throw new Error(r.error);
-        showToast('Email', `Test sent to ${r.to}. It can take a minute to arrive.`, undefined, 'success');
+        showToast('Email', `Test sent to ${r.to}. It can take a minute.`, undefined, 'success');
       }
     } catch (e) {
       showToast('Email', toUserMessage(e, 'That did not work. Try again.'), undefined, 'error');
@@ -181,7 +181,7 @@ export default function TemplateEditor({ businessId, info, canEdit, onClose, onS
               <DraftStatus state={draft} />
               {draftAt && draft.status === 'idle' && (
                 <>
-                  <span className="text-xs text-app-text-muted">Continuing your draft from {when(draftAt)}. New emails still use the earlier words.</span>
+                  <span className="text-xs text-app-text-muted">Continuing your draft. New emails use earlier words.</span>
                   <button type="button" className="text-xs font-medium text-brand-600 underline" onClick={discardDraft}>Discard draft</button>
                 </>
               )}
@@ -240,9 +240,9 @@ export default function TemplateEditor({ businessId, info, canEdit, onClose, onS
             </div>
           )}
           {unknown.length > 0 && (
-            <ErrorBox message={`This email doesn't know ${unknown.map((u) => `{{${u}}}`).join(', ')}. Pick a value from the list instead.`} />
+            <ErrorBox message={`This email doesn't know ${unknown.map((u) => `{{${u}}}`).join(', ')}. Pick one.`} />
           )}
-          {preview?.error && !unknown.length && <ErrorBox message={`${preview.error} With your real records this email would not be sent; change the words.`} />}
+          {preview?.error && !unknown.length && <ErrorBox message={`${preview.error} With real records this email wouldn't send.`} />}
         </div>
         )}
         preview={(

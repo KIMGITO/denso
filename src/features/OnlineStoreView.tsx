@@ -643,7 +643,7 @@ export function GuidesTab({ businessId }: { businessId: string }) {
         </button>
       </div>
       {guides.length === 0 && (
-        <p className="py-8 text-center text-sm text-app-text-muted">No guides yet. Add the starter guides, check them, then publish.</p>
+        <p className="py-8 text-center text-sm text-app-text-muted">No guides yet. Add starter guides, then publish.</p>
       )}
       <ul className="grid gap-3 lg:grid-cols-2">
         {guides.map((guide) => (
@@ -750,7 +750,7 @@ export function SettingsTab({ businessId }: { businessId: string }) {
     const value = Number(text);
     const next = text.trim() && Number.isFinite(value) && value > 0 ? Math.round(value * 100) / 100 : null;
     if (next !== null && next <= Number(product.price)) {
-      showToast('Online Store', `The "was" price for ${product.name} must be higher than its price (${product.price}). It was cleared.`, undefined, 'error');
+      showToast('Online Store', `"Was" price for ${product.name} must exceed its price (${product.price}). Cleared.`, undefined, 'error');
     }
     const saved = next !== null && next > Number(product.price) ? next : null;
     if (saved === (product.website_was_price ?? null)) return;
@@ -769,7 +769,7 @@ export function SettingsTab({ businessId }: { businessId: string }) {
       <DeliveryZonesEditor businessId={businessId} />
       <form onSubmit={save} className={`${cardClass} space-y-3`}>
         <h3 className="flex items-center gap-2 font-bold text-app-text"><Settings size={16} /> Orders from the website</h3>
-        <p className="text-sm text-app-text-muted">These change straight away. The web address is in Website, under Address & publishing.</p>
+        <p className="text-sm text-app-text-muted">Changes are immediate. Address is in Website, Publishing.</p>
         {readiness.mpesa.state === 'blocked' && readiness.mpesa.notConnected && (
           <p className="text-sm text-app-text-muted">
             Customers can't pay by M-Pesa on the website yet. No Daraja?{' '}
@@ -803,7 +803,7 @@ export function SettingsTab({ businessId }: { businessId: string }) {
         <h3 className="flex items-center gap-2 font-bold text-app-text"><ExternalLink size={16} /> Products on the website</h3>
         <p className="mt-1 text-sm text-app-text-muted">
           Products priced at 0 are never shown.
-          {hasWasPrice && ' For an offer, type the old price under "Was". The website shows it crossed out with a "% Off" ribbon, and lists the product under Offers.'}
+          {hasWasPrice && 'For offers, type the old price under "Was".'}
         </p>
         <ul className="mt-3 divide-y divide-app-border">
           {products.map((product) => {
@@ -911,7 +911,7 @@ function ReviewsTab({ businessId }: { businessId: string }) {
         <Loader label="Loading reviews…" />
       ) : items.length === 0 ? (
         <p className="py-8 text-center text-sm text-app-text-muted">
-          {filter === 'pending' ? 'No reviews waiting. New reviews from the website appear here.' : 'No reviews here.'}
+          {filter === 'pending' ? 'No reviews waiting. New ones appear here.' : 'No reviews here.'}
         </p>
       ) : (
         <ul className="grid gap-3 lg:grid-cols-2">
@@ -938,7 +938,7 @@ function ReviewsTab({ businessId }: { businessId: string }) {
                   maxLength={1000}
                   value={replies[item.id] ?? item.staff_reply ?? ''}
                   onChange={(e) => setReplies({ ...replies, [item.id]: e.target.value })}
-                  placeholder="Thank the customer, or explain what you will do"
+                  placeholder="Thank the customer, or say what you'll do"
                   className={`${inputClass} mt-1`}
                 />
               </label>
@@ -990,7 +990,7 @@ export default function OnlineStoreView() {
         <Package className="text-brand-500" />
         <div className="flex-1 min-w-0">
           <h1 className="font-display text-xl font-bold text-app-text">Online orders</h1>
-          <p className="text-sm text-app-text-muted">Website orders, customer messages, reviews and product ideas. The website itself is built in Website.</p>
+          <p className="text-sm text-app-text-muted">Website orders, messages, reviews and product ideas.</p>
         </div>
         {canManageWebsite && (
           <button type="button" onClick={() => openSettings('online')} className="shrink-0 inline-flex items-center gap-1.5 text-sm font-semibold text-amber-600 hover:underline cursor-pointer">

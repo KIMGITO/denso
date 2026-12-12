@@ -66,13 +66,13 @@ export const BUILT_IN_VARIABLES: VariableDef[] = [
   { key: "account_no", label: "Account no.", group: "Customer", describe: "customer's account number, quoted when paying by M-Pesa", value: (c) => c.accountNumber || "", empty: (c) => !c.accountNumber },
   { key: "customer_type", label: "Customer type", group: "Customer", describe: "Individual, Business, Institution or Other", value: (c) => CUSTOMER_TYPE_LABELS[c.customerType ?? "individual"] },
   { key: "debt", label: "Amount owed", group: "Money", describe: "how much the customer owes, with currency", value: (c, ctx) => money(c.debtBalance, ctx.currency), empty: (c) => !((c.debtBalance || 0) > 0) },
-  { key: "wallet", label: "Wallet balance", group: "Money", describe: "money in the customer's wallet with the shop, with currency", value: (c, ctx) => money(c.walletBalance, ctx.currency), empty: (c) => !((c.walletBalance || 0) > 0) },
+  { key: "wallet", label: "Wallet balance", group: "Money", describe: 'Wallet money the customer holds, with currency', value: (c, ctx) => money(c.walletBalance, ctx.currency), empty: (c) => !((c.walletBalance || 0) > 0) },
   { key: "points", label: "Points", group: "Points", describe: "the customer's loyalty points", value: (c, ctx) => (pointsOn(ctx) ? (c.loyaltyPoints || 0) : 0).toLocaleString("en-KE"), empty: (c, ctx) => !pointsOn(ctx) || !(c.loyaltyPoints > 0) },
   {
     key: "points_value",
     label: "Points worth",
     group: "Points",
-    describe: "what the customer's points take off a purchase, with currency (not cash)",
+    describe: 'What points take off a purchase (not cash)',
     value: (c, ctx) => money(pointsOn(ctx) ? Math.floor((c.loyaltyPoints || 0) * pointValueFor(ctx.points!, c.tier)) : 0, ctx.currency),
     empty: (c, ctx) => !pointsOn(ctx) || !(c.loyaltyPoints > 0),
   },
@@ -159,7 +159,7 @@ export function emptyFor(template: string, customers: Customer[], ctx: MessageCo
 }
 
 export function validCustomKey(key: string): string | null {
-  if (!/^[a-z][a-z0-9_]{1,29}$/.test(key)) return "Use 2 to 30 small letters, numbers or _, starting with a letter.";
+  if (!/^[a-z][a-z0-9_]{1,29}$/.test(key)) return '2 to 30 letters, digits or _.';
   if (BUILT_IN_KEYS.has(key)) return `{${key}} is already a built-in variable.`;
   return null;
 }

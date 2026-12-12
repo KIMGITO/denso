@@ -81,7 +81,7 @@ export default function DataExportPanel({ businessId }: { businessId: string }) 
         </div>
         <div className="min-w-0">
           <h3 className="text-sm font-bold text-app-text">Export data</h3>
-          <p className="text-xs text-app-text-muted">One Excel workbook with a summary, charts and a sheet for each kind of record.</p>
+          <p className="text-xs text-app-text-muted">One Excel file: summary, charts, each record kind.</p>
         </div>
       </div>
 

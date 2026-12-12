@@ -203,7 +203,7 @@ export default function AboutView() {
   );
 
   const developerGroup = (
-    <Group title="Developer" footer="For licences and legal questions. For help using the app, contact your manager.">
+    <Group title="Developer" footer="For licence and legal questions.">
       <Row label="Made by">{DEVELOPER.name}, {DEVELOPER.company}</Row>
       <Row label="Email">{DEVELOPER.email}</Row>
       <Row label="Phone">{DEVELOPER.phone}</Row>

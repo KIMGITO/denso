@@ -60,7 +60,7 @@ function OrderForm({ initial, unitOf, onDone }: { initial: Draft; unitOf: (id: s
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (isNew && !draft.productId) return setError('Please choose a product.');
-    if (isNew && amounts.every((a) => a === 0)) return setError('Please enter an amount for at least one day.');
+    if (isNew && amounts.every((a) => a === 0)) return setError('Enter an amount for at least one day.');
     setBusy(true);
     setError('');
     try {
@@ -93,7 +93,7 @@ function OrderForm({ initial, unitOf, onDone }: { initial: Draft; unitOf: (id: s
 
       <fieldset>
         <legend className="font-semibold">How much on each day?</legend>
-        <p className="text-sm text-muted">Leave a day at 0 if you don't need it then.</p>
+        <p className="text-sm text-muted">Leave a day at 0 if not needed.</p>
         <div className="mt-2 grid grid-cols-7 gap-1.5">
           {WEEK.map((d) => (
             <label key={d} className="flex flex-col items-center gap-1 text-sm font-medium">
@@ -134,7 +134,7 @@ function OrderForm({ initial, unitOf, onDone }: { initial: Draft; unitOf: (id: s
       </label>
 
       <p className="text-sm text-muted">
-        {isNew ? 'The shop confirms your order before the first delivery.' : 'The shop confirms the change. Until then your current amounts keep coming.'}
+        {isNew ? 'The shop confirms before the first delivery.' : 'The shop confirms the change. Current amounts continue.'}
         {' '}Deliveries go on your account; you pay from your wallet or your balance.
       </p>
       <ErrorText>{error}</ErrorText>
@@ -205,8 +205,7 @@ export default function SchedulesTab() {
   return (
     <div className="max-w-2xl space-y-4">
       <p className="text-muted">
-        Get the same products on fixed days, with a different amount each day if
-        you like. The shop confirms each order and change.
+        Same products on fixed days. Shop confirms changes.
       </p>
       <ErrorText>{error}</ErrorText>
       <button

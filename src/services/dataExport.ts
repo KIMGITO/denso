@@ -281,7 +281,7 @@ function buildWorkbook(data: Map<string, Row[]>, from: Date, to: Date, businessN
   ws.addRow(['Money balances now']).font = { bold: true };
   for (const m of money) ws.addRow([m.method, n(m.balance)]).getCell(2).numFmt = MONEY_FMT;
   ws.addRow([]);
-  ws.addRow(['Each sheet is one kind of record. Income, spending and profit come from the books.']).font = { italic: true };
+  ws.addRow(['Each sheet is one kind of record.']).font = { italic: true };
 
   // Charts
   const charts = wb.addWorksheet('Charts');

@@ -135,7 +135,7 @@ export default function InboxScreen({ businessId, onOpenMailboxes }: { businessI
       {loading && rows.length === 0 && <Loader />}
       {!loading && !error && rows.length === 0 && (
         <p className="rounded-xl border border-dashed border-app-border p-6 text-center text-sm text-app-text-muted">
-          {filter === 'open' ? 'Nothing waiting. New emails show here as they arrive.' : 'No conversations here.'}
+          {filter === 'open' ? 'Nothing waiting. New emails show here.' : 'No conversations here.'}
         </p>
       )}
       {rows.length > 0 && (
@@ -156,8 +156,7 @@ export default function InboxScreen({ businessId, onOpenMailboxes }: { businessI
           title="Inbox"
           actions={unreadIn('') > 0 ? <CountBadge count={unreadIn('')} label={`${unreadIn('')} unread`} /> : undefined}
         >
-          Emails sent to {businessId ? 'your business' : 'the platform'} and answers to its emails. Reply here and it goes
-          from the same address.
+          Replies and mail sent to {businessId ? 'your business' : 'the platform'}. Reply here.
         </ScreenHeading>
       </div>
       {!domain && (

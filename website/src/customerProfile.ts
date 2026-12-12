@@ -24,7 +24,7 @@ export const LIMITS = { address: 200, building: 120, landmark: 120, notes: 300 }
 export const MESSAGES = {
   name: 'Please enter your full name.',
   firstName: 'Please enter your first name.',
-  phone: 'Please enter a valid phone number, like 0712 345 678.',
+  phone: 'Enter a valid phone number, like 0712 345 678.',
 } as const;
 
 /** One space between words, trimmed, at most 100 characters. */

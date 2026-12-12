@@ -106,9 +106,9 @@ export const DEFAULT_AD_CARDS: AdCard[] = DEFAULT_CARDS.shop;
 export function adCardProblem(card: AdCard, index: number): string {
   const name = `Card ${index + 1}`;
   if (!card.title.trim()) return `${name} needs a headline.`;
-  if (card.image && !isSafeHeroImage(card.image)) return `${name} has a picture that isn't stored securely (https). Upload it again.`;
+  if (card.image && !isSafeHeroImage(card.image)) return `${name} has an insecure (https) picture. Upload again.`;
   if (card.href?.trim() && safeHref(card.href) !== card.href.trim()) {
-    return `${name}: the link must be a page on the site (starting with /) or an address starting with https://.`;
+    return `${name}: link must start with / or https://.`;
   }
   return '';
 }

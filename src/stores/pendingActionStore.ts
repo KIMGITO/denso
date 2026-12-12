@@ -154,9 +154,9 @@ export const evaluateValidation = (
 
   const hasPermission = !!spec && (spec.permission === null || hasRolePermission(currentRole, spec.permission));
   if (!spec) {
-    errors.push("The assistant can't do this yet. Please do it from its own screen.");
+    errors.push("The assistant can't do this yet. Use its screen.");
   } else if (!hasPermission) {
-    errors.push(`Your role (${currentRole}) isn't allowed to ${spec.label}. Ask the admin if you need this.`);
+    errors.push(`Your role (${currentRole}) can't ${spec.label}. Ask the admin.`);
   }
 
   if (type === 'create_checkout') {
@@ -169,7 +169,7 @@ export const evaluateValidation = (
         errors.push(`"${item.productName || item.productId}" isn't in your products.`);
       } else if (prod.stock < qty) {
         hasStock = false;
-        warnings.push(`Only ${prod.stock} ${prod.name} in stock (sale asks for ${qty}).`);
+        warnings.push(`Only ${prod.stock} ${prod.name} in stock (sale asks ${qty}).`);
       }
     }
   }
@@ -207,7 +207,7 @@ export const evaluateValidation = (
   if (type === 'settle_debt' || type === 'adjust_wallet' || type === 'update_customer') {
     const cust = findCustomer(params.customerId, params.customerName || params.name);
     if (!cust) {
-      errors.push(`Couldn't find the customer "${params.customerName || params.name || params.customerId || ''}". Use their full name.`);
+      errors.push(`Couldn't find customer "${params.customerName || params.name || params.customerId || ''}". Use their full name.`);
     } else if (type === 'settle_debt') {
       const amt = amountOf(params.amount);
       if (amt <= 0) errors.push('Enter the amount paid.');
@@ -330,7 +330,7 @@ export const usePendingActionStore = create<PendingActionState>((set, get) => {
               if (qty !== 1) cart.updateCartQty(prod.id, qty);
             }
             useUiStore.getState().setActiveTab('pos');
-            doneMessage = 'The items are in the cart. Take the payment to finish the sale.';
+            doneMessage = 'Items are in the cart. Take payment to finish.';
             break;
           }
 
@@ -360,7 +360,7 @@ export const usePendingActionStore = create<PendingActionState>((set, get) => {
             }
             if (params.phone) updates.phone = params.phone;
             if (params.email) updates.email = params.email;
-            if (Object.keys(updates).length === 0) throw new Error('Nothing to change. Say the new name, phone or email.');
+            if (Object.keys(updates).length === 0) throw new Error('Nothing to change. Say the new name or phone.');
             await useCustomerStore.getState().updateCustomer({ ...cust, ...updates });
             doneMessage = `${cust.name}'s details were updated.`;
             break;
@@ -414,7 +414,7 @@ export const usePendingActionStore = create<PendingActionState>((set, get) => {
             if (params.category) updates.category = params.category;
             if (params.unit) updates.unit = params.unit;
             if (params.newName) updates.name = params.newName;
-            if (Object.keys(updates).length === 0) throw new Error('Nothing to change. Say the new price, cost or other detail.');
+            if (Object.keys(updates).length === 0) throw new Error('Nothing to change. Say the new price or detail.');
             await ProductRepository.update(prod.id, updates);
             doneMessage = `${prod.name} was updated.`;
             break;
@@ -461,7 +461,7 @@ export const usePendingActionStore = create<PendingActionState>((set, get) => {
             const { data: list, error: branchErr } = await sb.rpc('list_transfer_branches', { p_business_id: toUuid(activeBizId) });
             if (branchErr) throw branchErr;
             const branch = findByName(((list as any[]) || []).map((b) => ({ id: String(b.id), name: String(b.name) })), params.toBranchId, params.toBranch);
-            if (!branch) throw new Error(`Couldn't find the branch "${params.toBranch || ''}". Pick it from the list.`);
+            if (!branch) throw new Error(`Couldn't find branch "${params.toBranch || ''}". Pick from the list.`);
             const items = (params.items || []).map((item: any) => ({
               product_id: toUuid(findProduct(item.productId, item.productName)!.id),
               quantity: parseFloat(item.quantity) || 0,
@@ -476,8 +476,8 @@ export const usePendingActionStore = create<PendingActionState>((set, get) => {
             if (error) throw error;
             const ref = (data as any)?.reference || 'Transfer';
             doneMessage = (data as any)?.status === 'awaiting_approval'
-              ? `${ref} is above your limit, so it waits for approval. Nothing has left yet.`
-              : `${ref} is on the way to ${branch.name}. It is off this branch's stock now.`;
+              ? `${ref} is above your limit. Waiting for approval.`
+              : `${ref} is on the way to ${branch.name}. Off this stock now.`;
             break;
           }
 
@@ -553,7 +553,7 @@ export const usePendingActionStore = create<PendingActionState>((set, get) => {
 
           default:
             // evaluateValidation already refuses types not in ASSISTANT_ACTIONS.
-            return { success: false, error: "The assistant can't do this yet. Please do it from its own screen." };
+            return { success: false, error: "The assistant can't do this yet. Use its screen." };
         }
 
         // Write Audit Log

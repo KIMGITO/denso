@@ -42,12 +42,12 @@ export const CHECK_NAMES: Record<Check['id'], string> = {
 
 /** The words Search Console and Bing use, in the order a page moves through them. */
 export const STATUSES: { id: SearchStatus; label: string; sublabel: string }[] = [
-  { id: 'not_submitted', label: 'Not sent yet', sublabel: 'The sitemap has not been given to this search engine' },
+  { id: 'not_submitted', label: 'Not sent yet', sublabel: 'Sitemap not given to this search engine' },
   { id: 'submitted', label: 'Sitemap sent', sublabel: 'Given to the search engine; nothing read yet' },
   { id: 'discovered', label: 'Discovered', sublabel: 'Found, not read yet ("Discovered - currently not indexed")' },
   { id: 'crawled', label: 'Read, not listed', sublabel: '"Crawled - currently not indexed"' },
   { id: 'indexed', label: 'Listed', sublabel: 'Pages show as indexed' },
-  { id: 'excluded', label: 'Left out', sublabel: 'The search engine chose not to list some pages' },
+  { id: 'excluded', label: 'Left out', sublabel: 'The search engine skipped some pages' },
   { id: 'error', label: 'Problem', sublabel: 'The search engine reports an error' },
 ];
 const statusLabel = (s: SearchStatus | undefined) => STATUSES.find((x) => x.id === s)?.label ?? 'Not sent yet';
@@ -109,7 +109,7 @@ export default function SearchDiscovery({ businessId, hidden }: { businessId: st
     return (
       <section className={cardClass}>
         <h3 className="font-semibold text-app-text">Get found</h3>
-        <p className="mt-1 text-sm text-app-text-muted">Set a website name in Address and publishing first. Then this shows how search engines see the website.</p>
+        <p className="mt-1 text-sm text-app-text-muted">Set a website name first in Publishing.</p>
       </section>
     );
   }
@@ -124,14 +124,14 @@ export default function SearchDiscovery({ businessId, hidden }: { businessId: st
       <div>
         <h3 className="font-semibold text-app-text">Get found</h3>
         <p className="mt-0.5 text-sm text-app-text-muted">
-          For the live website at <span className="font-mono text-app-text">{home}</span>. Search engines decide when, and whether, to list pages; sending the sitemap only tells them where to look.
+          For the live site at <span className="font-mono text-app-text">{home}</span>.
         </p>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-app-text-muted">
-          <li><b className="text-app-text">Days to weeks.</b> A new website is usually read within days and listed within a few weeks. Pressing the buttons again does not make it faster.</li>
-          <li><b className="text-app-text">Check what is listed</b> by searching <span className="font-mono">site:{home}</span> on Google. No results means nothing is listed yet.</li>
-          <li><b className="text-app-text">Sent is not listed.</b> This page only says "Listed" after you choose it from what Search Console shows.</li>
+          <li><b className="text-app-text">Days to weeks.</b> Listing takes time.</li>
+          <li><b className="text-app-text">Check what is listed</b> with <span className="font-mono">site:{home}</span> on Google.</li>
+          <li><b className="text-app-text">Sent is not listed.</b> Choose it once listed.</li>
         </ul>
-        {hidden && <p className="mt-2 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-app-text">Search engines are asked not to list this website (Who can find it, above). Turn that off and publish first.</p>}
+        {hidden && <p className="mt-2 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-app-text">Search engines are told not to list this.</p>}
       </div>
 
       <Step n={1} title="Launch checks" action={(
@@ -139,7 +139,7 @@ export default function SearchDiscovery({ businessId, hidden }: { businessId: st
           <RefreshCw size={14} className={busy === 'check' ? 'animate-spin' : ''} /> {busy === 'check' ? 'Checking…' : 'Check live site'}
         </button>
       )}>
-        {!checks && <p className="text-sm text-app-text-muted">Reads the live home page, robots.txt, sitemap and the http address.</p>}
+        {!checks && <p className="text-sm text-app-text-muted">Reads the live home page, robots.txt and sitemap.</p>}
         {checks && (
           <ul className="divide-y divide-app-border rounded-lg border border-app-border">
             {checks.map((c) => (
@@ -150,7 +150,7 @@ export default function SearchDiscovery({ businessId, hidden }: { businessId: st
             ))}
           </ul>
         )}
-        {checks && !allOk && <p className="text-xs text-app-text-muted">Fix the red ones before sending the sitemap. A new own address can take a few minutes to get its certificate.</p>}
+        {checks && !allOk && <p className="text-xs text-app-text-muted">Fix the red ones before sending the sitemap.</p>}
       </Step>
 
       <Step n={2} title="Google Search Console" action={(
@@ -158,13 +158,13 @@ export default function SearchDiscovery({ businessId, hidden }: { businessId: st
           Open <ExternalLink size={14} aria-hidden />
         </a>
       )}>
-        <p className="text-sm text-app-text-muted">Search Console is Google's free tool. It shows whether Google has read your pages, and lets you send the sitemap and ask Google to read a page.</p>
+        <p className="text-sm text-app-text-muted">Search Console is Google's free tool.</p>
         <ol className="list-decimal space-y-1 pl-5 text-sm text-app-text-muted">
           <li>Add a property.</li>
-          <li>Own domain: choose "Domain" and add the TXT record Google shows at your domain company. Free address: choose "URL prefix" with <span className="font-mono">{base}/</span> and the "HTML tag" method; paste the code above under Verification codes, save and publish, then press Verify.</li>
+          <li>Own domain: add the TXT record. Free address: "URL prefix" <span className="font-mono">{base}/</span>.</li>
           <li>In Sitemaps, add the sitemap address below.</li>
-          <li>Use "URL inspection" on your home page and one product, and press "Request indexing" for each.</li>
-          <li>Come back in a few days and note what the Pages report says.</li>
+          <li>Use URL inspection on home. Request indexing.</li>
+          <li>Return in days. Check the Pages report.</li>
         </ol>
         <div className="flex items-center gap-2 rounded-lg border border-app-border bg-app-bg px-3 py-2">
           <span className="min-w-0 flex-1 truncate font-mono text-sm text-app-text">{sitemap}</span>
@@ -181,7 +181,7 @@ export default function SearchDiscovery({ businessId, hidden }: { businessId: st
         </button>
       )}>
         <p className="text-sm text-app-text-muted">
-          IndexNow tells Bing, Yandex and other search engines about every page in your sitemap at once. In <a className="font-semibold text-amber-600" href="https://www.bing.com/webmasters" target="_blank" rel="noopener noreferrer">Bing Webmaster Tools <ExternalLink size={11} className="inline" aria-hidden /></a> you can also import your site from Google Search Console.
+          IndexNow tells Bing and others about every page. <a className="font-semibold text-amber-600" href="https://www.bing.com/webmasters" target="_blank" rel="noopener noreferrer">Bing Webmaster Tools <ExternalLink size={11} className="inline" aria-hidden /></a> import your site from Google Search Console.
         </p>
         {indexnow && (
           <p className="text-xs text-app-text-muted">

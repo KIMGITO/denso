@@ -39,10 +39,10 @@ export function ForgotPasswordScreen({ auth }: { readonly auth: AuthFlow }): Rea
         setResetOtpCode('');
         setResetCountdown(RESEND_WAIT_SECONDS);
         go('verify-reset-code');
-        setAuthSuccess(`If ${forgotEmail.trim()} has an account, a 6-digit code is on its way.`);
+        setAuthSuccess(`If ${forgotEmail.trim()} has an account, a code is on its way.`);
       }}
     >
-      <StepTitle title="Reset your password" onBack={() => go('login')}>We email you a 6-digit code to choose a new password.</StepTitle>
+      <StepTitle title="Reset your password" onBack={() => go('login')}>We email you a 6-digit code.</StepTitle>
       <Field label="Email">
         <TextInput
           type="email"
@@ -90,7 +90,7 @@ export function VerifyResetCodeScreen({ auth }: { readonly auth: AuthFlow }): Re
       }}
     >
       <StepTitle title="Enter the code" onBack={() => go('forgot-password')}>
-        We sent it to <strong className="font-semibold text-app-text break-all">{forgotEmail}</strong>. It works for 10 minutes.
+        We sent it to <strong className="font-semibold text-app-text break-all">{forgotEmail}</strong>. Works 10 minutes.
       </StepTitle>
       <OtpInput length={EMAIL_CODE_LENGTH} label="Reset code" value={resetOtpCode} onChange={setResetOtpCode} onComplete={(c) => void check(c)} disabled={authLoading} />
       <div className="flex justify-center text-sm text-app-text-muted">
@@ -104,7 +104,7 @@ export function VerifyResetCodeScreen({ auth }: { readonly auth: AuthFlow }): Re
               if (res.success) {
                 setResetCountdown(res.retryIn ?? RESEND_WAIT_SECONDS);
                 if (res.skipped) {
-                  setAuthSuccess('A code was sent a moment ago. Use that one, or wait for the timer.');
+                  setAuthSuccess('A code was just sent. Use it, or wait.');
                   return;
                 }
                 setResetOtpCode('');
@@ -170,7 +170,7 @@ export function ResetPasswordScreen({ auth }: { readonly auth: AuthFlow }): Reac
         }
       }}
     >
-      <StepTitle title="Choose a new password">Other devices signed in to this account are signed out.</StepTitle>
+      <StepTitle title="Choose a new password">Other devices are signed out.</StepTitle>
       <div className="flex flex-col gap-4">
         <PasswordInput label="New password" hint={PASSWORD_HINT} value={newPassword} onChange={setNewPassword} />
         <PasswordInput

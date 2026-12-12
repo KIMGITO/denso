@@ -236,19 +236,10 @@ export default function DevicePermissionsPanel() {
 
               <div className="flex flex-col gap-2.5 text-left bg-app-bg/60 p-4 border border-app-border rounded-2xl text-[10px] font-medium text-app-text-muted">
                 <div className="flex gap-2">
-                  <span className="font-semibold text-amber-500">1.</span>
-                  <span>
-                    Click the <strong>lock</strong> or{' '}
-                    <strong>Tune</strong> settings icon in your browser's
-                    address bar (top left of the screen, next to the web URL).
-                  </span>
+                  <span className="font-semibold text-amber-500">1.</span> Click the lock icon by the address.
                 </div>
                 <div className="flex gap-2">
-                  <span className="font-semibold text-amber-500">2.</span>
-                  <span>
-                    Locate the blocked permission and change its dropdown status
-                    toggle to <strong>Allow</strong>.
-                  </span>
+                  <span className="font-semibold text-amber-500">2.</span> Change the blocked permission to Allow.
                 </div>
                 <div className="flex gap-2">
                   <span className="font-semibold text-amber-500">3.</span>

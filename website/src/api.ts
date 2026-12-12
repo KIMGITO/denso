@@ -375,32 +375,32 @@ export interface AssistantReply {
  * speak to the customer; everything else is matched by code or message, and the fallback still
  * says what to try next instead of a bare "something went wrong".
  */
-export function friendlyError(err: unknown, fallback = 'That didn\'t work. Please try again, or contact us if it keeps happening.'): string {
+export function friendlyError(err: unknown, fallback = "That didn't work. Try again, or contact us."): string {
   const e = err as { code?: string; message?: string; status?: number; customerMessage?: string; name?: string };
   if (e?.customerMessage) return e.customerMessage;
   // Refused during a maintenance window (20261231026): "MAINTENANCE|<until>|<reason>".
   if ((e?.message ?? '').includes('MAINTENANCE|')) {
-    return 'Online ordering is paused for a short maintenance. Please try again a little later. Your cart is kept.';
+    return 'Online ordering is paused briefly. Your cart is kept.';
   }
   if (e?.code === 'P0001' && e.message) return e.message;
   const message = (e?.message ?? '').toLowerCase();
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    return 'You seem to be offline. Please check your internet connection and try again.';
+    return 'You seem offline. Check your connection.';
   }
   if (e?.name === 'TypeError' && message.includes('fetch')) {
-    return 'We couldn\'t reach our server. Please check your internet connection and try again.';
+    return "Couldn't reach our server. Check your connection.";
   }
   if (e?.code === '57014' || e?.status === 504 || message.includes('timed out') || message.includes('timeout')) {
-    return 'Our server took too long to answer. Please wait a moment and try again.';
+    return 'Our server was slow. Wait a moment and retry.';
   }
   if (e?.code === '42501' || e?.status === 401 || message.includes('jwt')) {
-    return 'Your sign-in has expired. Please sign out, sign in again and retry.';
+    return 'Your sign-in expired. Sign in again and retry.';
   }
   if (e?.code === 'PGRST202' || e?.code === '42883') {
-    return 'This part of the website is being updated. Please try again later.';
+    return 'This part is being updated. Try again later.';
   }
   if (e?.status === 429 || message.includes('rate limit') || message.includes('too many')) {
-    return 'Too many tries in a short time. Please wait a few minutes and try again.';
+    return 'Too many tries. Wait a few minutes.';
   }
   return fallback;
 }
@@ -412,46 +412,46 @@ export function authErrorMessage(err: unknown, action: 'signin' | 'signup' | 're
   const message = (e?.message ?? '').toLowerCase();
   const has = (...words: string[]) => words.some((w) => code.includes(w) || message.includes(w));
   if (has('user_already_exists', 'email_exists', 'already registered', 'already been registered')) {
-    return 'An account with this email already exists. Please sign in instead, or use "Forgot your password?".';
+    return 'This email has an account. Sign in, or reset your password.';
   }
   if (has('email_not_confirmed', 'not confirmed')) {
-    return 'Please confirm your email first. Open the link we emailed you (check the spam folder too), then sign in.';
+    return 'Confirm your email first. Use the link we emailed.';
   }
   if (has('invalid_credentials', 'invalid login')) {
-    return 'That email or password is not right. Check for typing mistakes, or use "Forgot your password?".';
+    return 'Wrong email or password. Check, or reset your password.';
   }
   if (has('email_address_invalid', 'invalid format', 'unable to validate email', 'email address') && !has('rate')) {
-    return 'That email address doesn\'t look right. Please check it, for example jane@gmail.com.';
+    return "That email doesn't look right, e.g. jane@gmail.com.";
   }
   if (has('weak_password', 'password should', 'password is')) {
-    return 'That password is too weak. Use at least 8 characters with letters and numbers.';
+    return 'Password too weak. Use 8+ characters, letters and numbers.';
   }
-  if (has('same_password')) return 'Your new password must be different from your old one.';
+  if (has('same_password')) return 'Your new password must differ from the old one.';
   if (has('over_email_send_rate_limit', 'email rate limit')) {
-    return 'We\'ve sent too many emails in the last hour. Please wait a little while and try again.';
+    return 'Too many emails sent this hour. Please wait.';
   }
   if (has('over_sms_send_rate_limit', 'sms rate limit')) {
-    return 'We\'ve sent too many codes to this number. Please wait a few minutes and try again.';
+    return 'Too many codes sent to this number. Wait a few minutes.';
   }
   if (has('signup_disabled', 'signups not allowed')) {
-    return 'New accounts are switched off at the moment. Please call or message us to order.';
+    return 'New accounts are off. Please call or message us.';
   }
   if (has('otp_expired', 'token has expired', 'invalid otp')) {
-    return action === 'code' ? 'That code is not right, or it has expired. Request a new one.' : 'That link has expired. Please ask for a new one.';
+    return action === 'code' ? 'Wrong or expired code. Request a new one.' : 'That link expired. Ask for a new one.';
   }
-  if (has('email_provider_disabled')) return 'Email sign-in is switched off at the moment. Please contact us.';
-  if (has('phone_provider_disabled', 'sms_send_failed')) return 'We couldn\'t send a text message right now. Please use your email instead.';
+  if (has('email_provider_disabled')) return 'Email sign-in is off. Please contact us.';
+  if (has('phone_provider_disabled', 'sms_send_failed')) return "Couldn't send a text. Use your email instead.";
   if (has('error sending', 'smtp')) {
-    return 'We couldn\'t send the confirmation email. Please check the address, or try again in a few minutes.';
+    return "Couldn't send the email. Check the address, or retry.";
   }
   const general = friendlyError(err, '');
   if (general) return general;
   const fallback: Record<typeof action, string> = {
     signin: 'We couldn\'t sign you in. Please try again.',
     signup: 'We couldn\'t create your account. Please try again.',
-    reset: 'We couldn\'t send the reset link. Please try again.',
-    password: 'We couldn\'t save your new password. Please try again.',
-    phone: 'We couldn\'t send the code. Please try again shortly.',
+    reset: "Couldn't send the reset link. Try again.",
+    password: "Couldn't save your new password. Try again.",
+    phone: "Couldn't send the code. Try again shortly.",
     code: 'That code didn\'t work. Please try again.',
   };
   return e?.message ? `${fallback[action]} (${e.message})` : fallback[action];
@@ -518,11 +518,11 @@ export async function startGuest(f: { firstName: string; lastName: string; email
   const { error } = await supabase.auth.signInAnonymously({
     options: { data: { ...names, name: joinName(f.firstName, f.lastName), account_type: 'customer', shop_slug: storeSlug(), offers: f.offers, customer_phone: '', guest: true } },
   });
-  if (error) return /anonymous/i.test(error.message) ? 'Guest checkout is not available right now. Please sign in or create an account.' : error.message;
+  if (error) return /anonymous/i.test(error.message) ? "Guest checkout isn't available. Sign in or create an account." : error.message;
   if (f.email.trim() && f.password) {
     const { error: upgradeError } = await supabase.auth.updateUser({ email: f.email.trim(), password: f.password, data: { real_email: f.email.trim() } });
     // The order still works as a guest; only the saved account is missing.
-    if (upgradeError) return `Your details are saved for this order, but we couldn't create the account: ${upgradeError.message}`;
+    if (upgradeError) return `Details saved for this order, but the account failed: ${upgradeError.message}`;
   }
   return null;
 }

@@ -149,8 +149,7 @@ function MergeReview({ first, second, accountIds, onBack, onDone }: {
           ))}
         </div>
         <p className="text-[11px] text-app-text-muted mt-2">
-          The kept record's customer type, payment terms, delivery schedule and
-          notes stay.
+          Customer type, terms, schedule and notes stay.
         </p>
       </div>
 
@@ -192,7 +191,7 @@ function MergeReview({ first, second, accountIds, onBack, onDone }: {
           </p>
         )}
         <p className="text-app-text-muted">
-          All sales, payments and online logins move to the kept record.
+          Sales, payments and logins move to it.
         </p>
       </div>
 
@@ -203,7 +202,7 @@ function MergeReview({ first, second, accountIds, onBack, onDone }: {
               size={14}
               className="text-amber-500 shrink-0 mt-0.5"
             />
-            {merge.name}'s record will close. This can't be undone.
+            {merge.name}'s record closes. This can't be undone.
           </p>
           <div className="flex gap-2">
             <button
@@ -299,7 +298,7 @@ export default function DuplicateCustomers({ businessId, customers, onClose, onM
         <div className="shrink-0 px-5 py-4 border-b border-app-border flex items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-semibold text-app-text">Duplicate customers</h3>
-            <p className="text-[11px] text-app-text-muted">Check that they are the same person before merging.</p>
+            <p className="text-[11px] text-app-text-muted">Check they are the same person.</p>
           </div>
           <button onClick={onClose} aria-label="Close" className="p-2 rounded-full hover:bg-app-bg text-app-text cursor-pointer">
             <X size={16} />
@@ -388,7 +387,7 @@ export default function DuplicateCustomers({ businessId, customers, onClose, onM
 
               <div className="rounded-2xl bg-app-bg p-3 flex flex-col gap-2">
                 <p className="text-xs font-bold text-app-text">Merge two customers yourself</p>
-                <p className="text-[11px] text-app-text-muted">For someone who signed up with a different number or email.</p>
+                <p className="text-[11px] text-app-text-muted">For a different number or email.</p>
                 <SearchableDropdown items={customerItems} selectedValue={manualFirst} onChange={setManualFirst} placeholder="First customer" searchPlaceholder="Search customers" />
                 <SearchableDropdown items={customerItems} selectedValue={manualSecond} onChange={setManualSecond} placeholder="Second customer" searchPlaceholder="Search customers" />
                 <button

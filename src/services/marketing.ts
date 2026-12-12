@@ -278,9 +278,9 @@ export function acceptedKind(file: { type: string; name: string }): MediaKind | 
 /** Plain-words problem with a file before it is sent, or '' when fine. */
 export function fileProblem(file: { type: string; name: string; size: number }): string {
   const kind = acceptedKind(file);
-  if (!kind) return 'Use a JPG, PNG, WebP, AVIF or GIF picture, an MP4 or WebM video, or a .vtt captions file.';
-  if (kind === 'image' && file.size > MEDIA_LIMITS.imageBytes * 3) return 'That picture is over 30 MB. Export it smaller.';
-  if (kind === 'video' && file.size > MEDIA_LIMITS.videoBytes) return 'Videos can be up to 50 MB. Export it at 1080p or lower.';
+  if (!kind) return 'Use JPG, PNG, WebP, AVIF, GIF, MP4, WebM or .vtt.';
+  if (kind === 'image' && file.size > MEDIA_LIMITS.imageBytes * 3) return 'Picture over 30 MB. Export it smaller.';
+  if (kind === 'video' && file.size > MEDIA_LIMITS.videoBytes) return 'Videos up to 50 MB. Export at 1080p or lower.';
   if (kind === 'captions' && file.size > MEDIA_LIMITS.captionBytes) return 'Captions files can be up to 200 KB.';
   return '';
 }
@@ -302,7 +302,7 @@ function videoInfo(file: Blob): Promise<{ width: number; height: number; duratio
     v.muted = true;
     v.playsInline = true;
     v.onloadedmetadata = () => resolve({ width: v.videoWidth, height: v.videoHeight, durationMs: Math.round(v.duration * 1000), video: v, url });
-    v.onerror = () => { URL.revokeObjectURL(url); reject(new Error('This video cannot be read. Export it as MP4 (H.264) and try again.')); };
+    v.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Video unreadable. Export as MP4 (H.264).')); };
     v.src = url;
   });
 }
@@ -337,7 +337,7 @@ async function prepareImage(file: File): Promise<{ blob: Blob; width: number; he
   canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
   const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/webp', 0.88));
-  if (!blob) throw new Error('This picture could not be prepared. Try a JPG or PNG.');
+  if (!blob) throw new Error("Couldn't prepare this picture. Try JPG or PNG.");
   return { blob, width: canvas.width, height: canvas.height, type: 'image/webp' };
 }
 
@@ -378,12 +378,12 @@ export async function uploadMedia(businessId: string, file: File, opts: UploadOp
   const base = { title: opts.title ?? file.name.replace(/\.[^.]+$/, '').slice(0, 120), alt_text: opts.alt_text, folder: opts.folder, source: opts.source, canva_design_id: opts.canva_design_id };
   if (kind === 'captions') {
     const text = await file.text();
-    if (!text.trimStart().startsWith('WEBVTT')) throw new Error('This is not a WebVTT captions file (it must start with WEBVTT).');
+    if (!text.trimStart().startsWith('WEBVTT')) throw new Error('Not a WebVTT file (must start with WEBVTT).');
     return { id: await sendAndRegister(businessId, new Blob([text], { type: 'text/vtt' }), 'text/vtt', 'vtt', { ...base, kind }, opts.onProgress) };
   }
   if (kind === 'image') {
     const img = await prepareImage(file);
-    if (img.blob.size > MEDIA_LIMITS.imageBytes) throw new Error('That picture is still over 10 MB after shrinking. Export it smaller.');
+    if (img.blob.size > MEDIA_LIMITS.imageBytes) throw new Error('Still over 10 MB after shrinking. Export smaller.');
     return { id: await sendAndRegister(businessId, img.blob, img.type, IMAGE_TYPES[img.type], { ...base, kind, width: img.width, height: img.height }, opts.onProgress) };
   }
   const info = await videoInfo(file);

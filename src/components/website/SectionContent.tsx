@@ -35,11 +35,11 @@ export default function SectionContent({ section, onChange }: { section: HomeSec
   if (section.kind === 'countdown') {
     return (
       <div className="space-y-2">
-        <Field label="Deal ends" hint="The clock counts down to this time. When it passes, the section disappears by itself.">
+        <Field label="Deal ends" hint="Counts down to this time, then disappears.">
           <DateTimeInput value={section.endsAt ? new Date(section.endsAt).toISOString() : null} onChange={(iso) => onChange({ endsAt: iso ?? undefined })} withTime />
         </Field>
         <SpotPicks label="Countdown deal" spots={['Deal product']} picks={section.picks} onChange={(picks) => onChange({ picks: picks.some((p) => p !== null) ? picks : undefined })} />
-        <p className="text-xs text-app-text-muted">With no product chosen the website uses your first product on offer.</p>
+        <p className="text-xs text-app-text-muted">None chosen: your first offer is used.</p>
       </div>
     );
   }
@@ -47,7 +47,7 @@ export default function SectionContent({ section, onChange }: { section: HomeSec
   if (section.kind === 'video') {
     return (
       <div className="space-y-2">
-        <Field label="Video address" hint="An https address. A video file (.mp4 or .webm) plays on the page; a YouTube or Facebook address opens in its own tab.">
+        <Field label="Video address" hint="An https address. .mp4 or .webm plays inline.">
           <TextInput value={section.video ?? ''} maxLength={MAX_VIDEO} placeholder="https://" onChange={(e) => onChange({ video: e.target.value.trim() || undefined })} />
         </Field>
         <Field label="A line about the video (optional)">
@@ -84,7 +84,7 @@ export default function SectionContent({ section, onChange }: { section: HomeSec
           <Plus size={15} /> {words.add}
         </button>
       )}
-      {section.kind === 'occasions' && <p className="text-xs text-app-text-muted">A tile opens its product's page. Two or more tiles are needed for the section to show.</p>}
+      {section.kind === 'occasions' && <p className="text-xs text-app-text-muted">A tile opens its product. Two tiles minimum.</p>}
     </div>
   );
 }

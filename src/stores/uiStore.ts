@@ -76,7 +76,7 @@ const getSavedChatHistory = (): ChatMessage[] => {
   const aiName = typeof window !== "undefined" ? (import.meta.env?.VITE_AI_NAME || "Kim") : "Kim";
   const defaultMsg: ChatMessage = {
     role: "assistant",
-    content: `Hi, I'm ${aiName}. Ask me about your sales, stock or customers.`,
+    content: `Hi, I'm ${aiName}. Ask about sales or stock.`,
     timestamp: new Date().toISOString()
   };
 

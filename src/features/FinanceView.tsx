@@ -368,11 +368,11 @@ export default function FinanceView({ embedded, period, reloadKey = 0 }: {
                 {r.costOfGoods.estimatedLines > 0 && (
                   <p className="mt-3 flex gap-1.5 text-[11px] text-app-text-muted">
                     <AlertTriangle size={13} className="shrink-0 text-amber-500" />
-                    {r.costOfGoods.estimatedLines} of {r.costOfGoods.lines} items sold before costs were recorded on sales; their cost uses today's product cost.
+                    {r.costOfGoods.estimatedLines} of {r.costOfGoods.lines} items use today's product cost.
                   </p>
                 )}
               </section>
-              <Card title="Profit by day" subtitle="Bars below the line are days that lost money">
+              <Card title="Profit by day" subtitle="Bars below the line are losing days">
                 <DailyProfit daily={r.daily} />
               </Card>
             </div>
@@ -418,12 +418,12 @@ export default function FinanceView({ embedded, period, reloadKey = 0 }: {
                 <ShareBar parts={paidParts} />
                 {r.moneyIn.otherPayments > 0 && (
                   <p className="mt-3 text-[11px] text-app-text-muted">
-                    Also {formatKsh(r.moneyIn.otherPayments)} in payments not linked to a customer.
+                    Also {formatKsh(r.moneyIn.otherPayments)} in payments not linked to customers.
                   </p>
                 )}
               </Card>
 
-              <Card title="Credit sales" subtitle="Wallet money pays first; only the rest is owed">
+              <Card title="Credit sales" subtitle="Wallet money pays first; the rest is owed">
                 <Line label="Credit sales" value={r.sales.credit} note={`${r.sales.creditCount} sales`} />
                 <Line label="Paid from customers' wallets" value={r.sales.walletUsed} minus />
                 <Line label="Left owing" value={r.sales.creditOwed} strong />
@@ -480,14 +480,14 @@ export default function FinanceView({ embedded, period, reloadKey = 0 }: {
                 )}
               </Card>
 
-              <Card title="What points cost" subtitle="Points are never cash; they come off a price or a debt">
+              <Card title="What points cost" subtitle="Points are never cash">
                 <Line label="Points used, in shillings" value={r.points.usedValue} />
                 {r.points.used.map((u) => (
                   <Line key={u.kind} label={POINT_KIND[u.kind] || u.kind} value={num(u.value)} note={`${Math.round(num(u.points)).toLocaleString()} points, ${u.count} times`} />
                 ))}
                 <p className="text-[11px] text-app-text-muted mt-2">
-                  {pointsUsedAtSale > 0 ? `${formatKsh(pointsUsedAtSale)} came off sale prices, so sales above are already lower by that. ` : ''}
-                  {r.profit.pointsToDebt > 0 ? `${formatKsh(r.profit.pointsToDebt)} paid off debt and is taken off profit.` : ''}
+                  {pointsUsedAtSale > 0 ? `${formatKsh(pointsUsedAtSale)} came off sale prices.` : ''}
+                  {r.profit.pointsToDebt > 0 ? `${formatKsh(r.profit.pointsToDebt)} paid off debt, taken off profit.` : ''}
                 </p>
                 <div className="mt-3 border-t border-app-border pt-2 flex items-baseline justify-between gap-3">
                   <span className="text-[13px] text-app-text min-w-0">

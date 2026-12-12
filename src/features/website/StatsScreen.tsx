@@ -68,7 +68,7 @@ export default function StatsScreen(): ReactElement {
         <Segmented<Period> size="sm" ariaLabel="Period" value={period} onChange={setPeriod}
           options={[{ id: '7', label: '7 days' }, { id: '30', label: '30 days' }, { id: '90', label: '90 days' }]} />
       }>
-        From the first visit to a paid order. Money counts paid orders only.
+        From first visit to a paid order.
       </ScreenHeading>
 
       {error && (
@@ -90,7 +90,7 @@ export default function StatsScreen(): ReactElement {
             {stats.visitsCounted ? <WhereFrom stats={stats} /> : (
               <section className={`${cardClass} space-y-1`}>
                 <h3 className="font-bold text-app-text">Visits</h3>
-                <p className="text-sm text-app-text-muted">Visits are not counted on this system yet. They start once the next database update is in.</p>
+                <p className="text-sm text-app-text-muted">Visits aren't counted yet. Starts after update.</p>
               </section>
             )}
             <TopProducts stats={stats} />
@@ -172,7 +172,7 @@ function Money({ stats, className = '' }: { readonly stats: WebsiteStats; readon
         </dl>
       </div>
       <div className="flex h-20 items-end gap-px" role="img"
-        aria-label={best ? `Money per day; the best day was ${formatDate(best.day)} with ${formatMoney(top)}` : 'No paid orders in this period'}>
+        aria-label={best ? `Best day ${formatDate(best.day)} with ${formatMoney(top)}` : 'No paid orders in this period'}>
         {days.map((d) => (
           <div key={d.day} title={`${formatDate(d.day)}: ${formatMoney(d.revenue)}`}
             className={`flex-1 rounded-t-sm ${barColour(d.revenue, d === best)}`}
@@ -203,11 +203,11 @@ function Visitors({ visitors, className = '' }: { readonly visitors: VisitorStat
     <section className={`${cardClass} space-y-3 ${className}`}>
       <div>
         <h3 className="font-bold text-app-text">Recent visitors</h3>
-        <p className="text-xs text-app-text-muted">Only visitors who allowed statistics cookies. Shown by a random number, never a name.</p>
+        <p className="text-xs text-app-text-muted">Only visitors who allowed cookies. Never by name.</p>
       </div>
-      {visitors === null && <p className="text-sm text-app-text-muted">Visit history starts once the next database update is in.</p>}
+      {visitors === null && <p className="text-sm text-app-text-muted">Visit history starts after the next update.</p>}
       {visitors !== null && recent.length === 0 && (
-        <p className="text-sm text-app-text-muted">No visitor has allowed statistics cookies in this period yet.</p>
+        <p className="text-sm text-app-text-muted">No visitor allowed statistics cookies yet.</p>
       )}
       {recent.length > 0 && (
         <ul className="divide-y divide-app-border">
@@ -248,7 +248,7 @@ function WhereFrom({ stats }: { readonly stats: WebsiteStats }): ReactElement {
       <div>
         <h3 className="font-bold text-app-text">Where visits came from</h3>
         <p className="text-xs text-app-text-muted">
-          Every visit, with or without cookies. Robots are left out.
+          Every visit. Robots are left out.
         </p>
       </div>
       {total === 0 ? (

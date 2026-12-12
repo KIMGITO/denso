@@ -40,7 +40,7 @@ function ChargeCard({ charge, onChanged }: { charge: ChargeView; onChanged: () =
     return (
       <div className="rounded-2xl border border-amber-500/40 bg-amber-500/5 p-3 text-xs space-y-1">
         <p className="font-semibold flex items-center gap-1.5"><Clock size={13} aria-hidden /> {label}</p>
-        <p className="text-app-text-muted">{formatMoney(charge.price)} paid. We are checking it and will email you when it is approved. Nothing changes on your account until then.</p>
+        <p className="text-app-text-muted">{formatMoney(charge.price)} paid. We're checking; we'll email you.</p>
       </div>
     );
   }
@@ -60,8 +60,8 @@ function ChargeCard({ charge, onChanged }: { charge: ChargeView; onChanged: () =
         onPaid={onChanged}
         offerSaveCard={charge.kind === 'subscription' || charge.kind === 'upgrade'}
         paidText={charge.kind === 'upgrade' || charge.kind === 'subscription'
-          ? 'Paid and switched on. A receipt is on its way to your email.'
-          : 'We check it and email you a receipt once it is approved.'}
+          ? 'Paid and on. Receipt is on its way.'
+          : "We'll email a receipt once approved."}
       />
     </div>
   );
@@ -108,11 +108,11 @@ export default function PayPlatformSheet({ tenantId, cycle, onClose }: {
     <FormSheet title="Pay us" subtitle="Plan, add-ons and maintenance" onClose={onClose}>
       <div className="space-y-4 text-sm">
         <p className="text-xs text-app-text-muted">
-          Pay by M-Pesa, card, Google Pay or Apple Pay. The amount is set by us, and Paystack's processing fee is shown before you pay. Plan time switches on as soon as it is paid, and you get a receipt by email. Pay by card and tick "Renew automatically" to have the next bill charged for you.
+          Pay by M-Pesa, card, Google Pay or Apple Pay.
         </p>
         {charges === null ? <Loader /> : null}
         {charges?.map((c) => <ChargeCard key={c.id} charge={c} onChanged={load} />)}
-        {charges && charges.length === 0 ? <p className="text-xs text-app-text-muted">Nothing is due. Start a payment for your plan below.</p> : null}
+        {charges && charges.length === 0 ? <p className="text-xs text-app-text-muted">Nothing due. Start a payment below.</p> : null}
         {payCycle && !hasOpenPlan ? (
           <div className="space-y-2 rounded-2xl border border-app-border p-3">
             <Field label="Pay for" group><Segmented size="sm" value={units} onChange={setUnits} options={PERIODS[payCycle]} /></Field>
@@ -126,7 +126,7 @@ export default function PayPlatformSheet({ tenantId, cycle, onClose }: {
             </button>
           </div>
         ) : null}
-        {!payCycle ? <p className="text-xs text-app-text-muted">Your plan is paid another way. Ask us if you want to pay online.</p> : null}
+        {!payCycle ? <p className="text-xs text-app-text-muted">Paid another way. Ask us to pay online.</p> : null}
       </div>
     </FormSheet>
   );

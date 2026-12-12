@@ -134,7 +134,7 @@ export default function EndShiftModal({ isOpen, onClose, onDone }: EndShiftModal
       onClose();
     } else {
       // Stays open with everything typed, so it can be tried again
-      setError('Your shift could not be closed. Check your connection and try again.');
+      setError("Couldn't close your shift. Check your connection.");
     }
   };
 
@@ -315,7 +315,7 @@ export default function EndShiftModal({ isOpen, onClose, onDone }: EndShiftModal
                     ))}
                   </Section>
                 ) : (
-                  <p className="text-xs text-app-text-muted text-center py-2">No sales, payments or expenses were recorded this shift.</p>
+                  <p className="text-xs text-app-text-muted text-center py-2">Nothing was recorded this shift.</p>
                 )}
 
                 <label className="block space-y-1.5">

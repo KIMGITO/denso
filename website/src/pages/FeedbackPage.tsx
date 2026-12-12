@@ -56,7 +56,7 @@ export default function FeedbackPage() {
       setProductId('');
       setState('sent');
     } catch (err) {
-      setError(friendlyError(err, "We couldn't send your message. Please try again, or call us instead."));
+      setError(friendlyError(err, "Couldn't send your message. Try again or call."));
       setState('idle');
     }
   };
@@ -137,7 +137,7 @@ export default function FeedbackPage() {
             <input required maxLength={100} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={fieldClass} />
           </label>
           <label className="block font-medium">
-            Phone or email <span className="font-normal text-muted">(optional, if you'd like a reply)</span>
+            Phone or email <span className="font-normal text-muted">(optional, for a reply)</span>
             <input maxLength={120} value={contact} onChange={(e) => setContact(e.target.value)} className={fieldClass} />
           </label>
           <label className="absolute -left-[9999px]" aria-hidden>

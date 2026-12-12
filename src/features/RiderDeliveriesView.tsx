@@ -167,7 +167,7 @@ export default function RiderDeliveriesView() {
   };
 
   const accept = (d: Delivery) =>
-    act(d, 'rider_accept_delivery', {}, `${d.customer_name}'s delivery is yours. You'll find it under Mine.`).then((ok) => {
+    act(d, 'rider_accept_delivery', {}, `${d.customer_name}'s delivery is yours. Find it under Mine.`).then((ok) => {
       if (ok) setTab('mine');
     });
   const giveBack = (d: Delivery) => act(d, 'rider_release_delivery', {}, 'Delivery put back in the requests.');
@@ -409,7 +409,7 @@ export default function RiderDeliveriesView() {
           <>
             {requestsMissing && (
               <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-                Delivery requests are not available right now. Try again later.
+                Delivery requests aren't available now.
               </p>
             )}
             {renderList(requests, 'No delivery requests right now.', (d) => (

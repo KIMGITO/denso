@@ -58,7 +58,7 @@ export async function sendProblemReport(report: ProblemReport): Promise<SentRepo
   if (error) {
     throw new Error(
       (await serverMessage(error))
-        || (networkService.isOnline() ? "The report couldn't be sent. Please try again in a minute." : "You're offline. Connect and try again."),
+        || (networkService.isOnline() ? "Couldn't send the report. Try again shortly." : "You're offline. Connect and try again."),
     );
   }
   if (!data?.success || !data?.reference) {

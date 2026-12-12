@@ -50,19 +50,18 @@ export function InvoiceLookControls({ texts, set, receipt, hasLogo }: Props) {
         description={
           closingParts.length
             ? `The receipt's ${closingParts.join(', ')}, styled as on the receipt.`
-            : 'The receipt has no closing texts yet (Settings → Receipts → Messages).'
+            : 'No closing texts yet (Settings, Receipts).'
         }
       />
       <Switch
         checked={texts.showQr !== false}
         onChange={(on) => set({ showQr: on })}
         label="QR code"
-        description={receipt.qr ? `The receipt's QR code: ${receipt.qr.caption}.` : 'No QR code is chosen for receipts (Settings → Receipts → Codes).'}
+        description={receipt.qr ? `The receipt's QR code: ${receipt.qr.caption}.` : 'No QR code chosen (Settings, Receipts).'}
       />
       {texts.showStamp && (
         <div className="flex items-center justify-between gap-2 text-xs text-app-text-muted">
-          <span>Drag the stamp on the preview to move it.</span>
-          {moved && (
+          <span>Drag the stamp to move it.</span> {moved && (
             <button type="button" onClick={() => set({ stampOffset: { x: 0, y: 0 } })} className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-app-bg hover:bg-app-border/50 text-app-text cursor-pointer">
               <RotateCcw size={12} /> Put back
             </button>

@@ -43,7 +43,7 @@ export default function SupportBanner() {
   };
 
   const text = me
-    ? `You are in this branch as platform support until ${untilText(status.until)}. You can set up, not sell or take payments.`
+    ? `You are here as platform support until ${untilText(status.until)}.`
     : status.in_use
       ? `Platform support is in this branch until ${untilText(status.until)}.`
       : `Platform support may open this branch until ${untilText(status.until)}.`;

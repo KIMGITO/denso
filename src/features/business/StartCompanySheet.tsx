@@ -80,7 +80,7 @@ export default function StartCompanySheet({ onClose }: { onClose: () => void }) 
   return (
     <FormSheet
       title="Start another company"
-      subtitle="A separate business with its own name, plan, branches and website."
+      subtitle="Own name, plan, branches and website."
       onClose={onClose}
       wide={step.kind === 'plans'}
       footer={step.kind === 'form' ? (
@@ -93,7 +93,7 @@ export default function StartCompanySheet({ onClose }: { onClose: () => void }) 
       {!state && !error && <Loader />}
       {state && pending && (
         <p className="text-sm text-app-text-muted">
-          Your request for {state.request?.business_name} is being checked. Come back here once it is approved.
+          Request for {state.request?.business_name} is being checked.
         </p>
       )}
       {state && !pending && step.kind === 'plans' && (
@@ -106,21 +106,21 @@ export default function StartCompanySheet({ onClose }: { onClose: () => void }) 
             onStartTrial={() => setStep({ kind: 'form' })}
             onAdminCreate={(planCode) => setStep({ kind: 'form', planCode })}
             onSent={() => {
-              toast('Request sent', 'We will let you know when it is approved. Then start the company here.', undefined, 'success');
+              toast('Request sent', "We'll tell you when approved. Then start it here.", undefined, 'success');
               onClose();
             }}
             onBack={onClose}
           />
           {!state.can_start_trial && !state.is_platform_admin && (
             <p className="text-sm text-app-text-muted text-center">
-              {state.trial_enabled ? 'You have already used your free trial, so choose a plan.' : 'Choose a plan.'}
+              {state.trial_enabled ? 'Free trial already used. Choose a plan.' : 'Choose a plan.'}
             </p>
           )}
         </div>
       )}
       {state && step.kind === 'form' && (
         <div className="space-y-3">
-          <Field label="Company name" hint="Its first branch is the main branch and carries this name.">
+          <Field label="Company name" hint="Name of the main branch.">
             <TextInput value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoFocus />
           </Field>
           <Field label="Type of business">

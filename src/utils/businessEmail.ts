@@ -33,6 +33,6 @@ export function receivingWarning(existingMx: string[]): string | null {
   if (!existingMx.length) return null;
   const known = KNOWN_HOSTS.find(([re]) => existingMx.some((h) => re.test(h)))?.[1];
   const where = known ?? existingMx.join(', ');
-  return `This domain already receives mail through ${where}. Adding our record would stop that mail. `
-    + 'Use a sub-domain instead (for example mail.yourdomain.co.ke), or keep using your current mail and forward what you want here.';
+  return `This domain already receives mail via ${where}. Adding ours stops it.`
+    + 'Use a sub-domain, e.g. mail.yourdomain.co.ke, or forward mail here.';
 }

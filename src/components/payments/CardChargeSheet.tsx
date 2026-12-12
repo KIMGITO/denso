@@ -130,7 +130,7 @@ export default function CardChargeSheet({ open, amount, purpose, customer, payer
     const timer = setInterval(async () => {
       if (Date.now() - startedAt.current > GIVE_UP_MS) {
         clearInterval(timer);
-        setError("No answer from Paystack for 15 minutes. Check the card payments list before charging again.");
+        setError('No answer from Paystack for 15 minutes. Check before charging again.');
         return;
       }
       try {
@@ -174,11 +174,11 @@ export default function CardChargeSheet({ open, amount, purpose, customer, payer
   const machineDone = () => {
     const code = approval.trim().toUpperCase();
     if (!/^[A-Z0-9]{4,12}$/.test(code)) {
-      setError('Type the approval code printed on the card machine slip (4 to 12 letters or digits).');
+      setError('Type the approval code from the slip (4 to 12 characters).');
       return;
     }
     if (last4 && !/^\d{4}$/.test(last4)) {
-      setError('The last 4 digits are four numbers, or leave them empty.');
+      setError('Last 4 digits: four numbers, or leave empty.');
       return;
     }
     finished.current = true;
@@ -256,7 +256,7 @@ export default function CardChargeSheet({ open, amount, purpose, customer, payer
               {via === 'machine' && (
                 <div className="space-y-3">
                   <p className="text-sm text-app-text-muted">
-                    Charge {formatCurrency(amountRounded)} on your card machine. Then type the approval code.
+                    Charge {formatCurrency(amountRounded)} on the card machine. Type code.
                   </p>
                   <label className="block text-xs font-semibold text-app-text-muted">
                     Approval code
@@ -282,7 +282,7 @@ export default function CardChargeSheet({ open, amount, purpose, customer, payer
               {via === 'online' && !payment && online && (
                 <div className="space-y-3">
                   <p className="text-sm text-app-text-muted">
-                    Open the card page here, or let them scan the code.
+                    Open the card page, or scan the code.
                   </p>
                   <label className="block text-xs font-semibold text-app-text-muted">
                     Email for the receipt {customer?.email ? '' : '(optional, the shop email is used if empty)'}
@@ -297,7 +297,7 @@ export default function CardChargeSheet({ open, amount, purpose, customer, payer
               {via === 'terminal' && !payment && online && (
                 <div className="space-y-3">
                   <p className="text-sm text-app-text-muted">
-                    Sends {formatCurrency(amountRounded)} to {status?.terminalName || 'the card reader'}. The customer then taps or inserts their card.
+                    Sends {formatCurrency(amountRounded)} to {status?.terminalName || 'the card reader'}. Customer taps card.
                   </p>
                   <button type="button" disabled={busy} onClick={() => void start('terminal')} className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-slate-950 font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer">
                     {busy && <Loader size="inline" px={16} />} Send to card reader
@@ -310,7 +310,7 @@ export default function CardChargeSheet({ open, amount, purpose, customer, payer
                   {payment.status === 'pending' && (
                     <div role="status" className="flex items-center gap-2 rounded-xl bg-amber-500/10 px-3 py-2.5 text-sm">
                       <Loader size="inline" px={16} />
-                      {payment.channel === 'terminal' ? 'Waiting for the customer to tap or insert their card…' : 'Waiting for the customer to pay…'}
+                      {payment.channel === 'terminal' ? 'Waiting for the customer to tap their card…' : 'Waiting for the customer to pay…'}
                     </div>
                   )}
                   {payment.channel === 'online' && payment.authorizationUrl && payment.status === 'pending' && (

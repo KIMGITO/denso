@@ -140,13 +140,13 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
       if (autoSave) {
         await auto.flush();
         setDirty(false);
-        showToast('Campaign', 'Draft saved. It is not on your website until you publish.', undefined, 'success');
+        showToast('Campaign', 'Draft saved. Not on your website until published.', undefined, 'success');
         return;
       }
       const clean: CampaignDraft = { ...draft, landing_slug: draft.landing_slug ? slugify(draft.landing_slug) : '' };
       const id = await saveCampaign(businessId, clean, campaign?.revision);
       setDirty(false);
-      showToast('Campaign', isNew ? 'Campaign created as a draft. Now add its creatives.' : 'Saved.', undefined, 'success');
+      showToast('Campaign', isNew ? 'Created as a draft. Now add creatives.' : 'Saved.', undefined, 'success');
       if (isNew) onOpen(id); else reloadAll();
     } catch (e) {
       showToast('Campaign', toUserMessage(e, 'Could not save the campaign.'), undefined, 'error');
@@ -161,7 +161,7 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
       const status = await campaignAction(campaign.id, action);
       setConfirm(null);
       const words: Record<string, string> = {
-        active: 'It is on your website now (visitors may need up to a minute to see it).', scheduled: 'It will start by itself at its start time.',
+        active: 'Live on your website (may take a minute).', scheduled: 'It starts by itself at its start time.',
         paused: 'Paused: it is off the website.', completed: 'Ended: it is off the website.', archived: 'Archived.', draft: 'Back to draft: off the website.',
       };
       showToast('Campaign', words[status] ?? 'Done.', undefined, 'success');
@@ -213,7 +213,7 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
     { action: 'pause', label: 'Pause', icon: <Pause size={15} />, show: status === 'active' || status === 'scheduled' },
     { action: 'resume', label: 'Resume', icon: <Play size={15} />, show: status === 'paused' },
     { action: 'unpublish', label: 'Back to draft', icon: <Undo2 size={15} />, show: status === 'scheduled' || status === 'paused' || status === 'active', ask: 'Take it off the website and back to draft?' },
-    { action: 'end', label: 'End now', icon: <Square size={15} />, show: ['active', 'scheduled', 'paused'].includes(status), danger: true, ask: 'End the campaign now? It leaves the website and cannot run again (you can copy it).' },
+    { action: 'end', label: 'End now', icon: <Square size={15} />, show: ['active', 'scheduled', 'paused'].includes(status), danger: true, ask: "End the campaign now? It can't run again." },
     { action: 'archive', label: 'Archive', icon: <Archive size={15} />, show: status === 'completed' || status === 'draft', ask: 'Archive it? Its figures are kept.' },
     { action: 'restore', label: 'Restore', icon: <RotateCcw size={15} />, show: status === 'archived' },
   ];
@@ -256,7 +256,7 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
         </BarPanelRow>
       )}
       <p role="status">
-        {isNew ? 'Not saved yet. Nothing shows on your website until you publish.' : `${STATUS_LABELS[status]}.`}
+        {isNew ? 'Not saved yet. Publish to show it.' : `${STATUS_LABELS[status]}.`}
         {campaign?.published_at && ` Published ${formatInZone(campaign.published_at, tz)}.`}
         {dirty && <span className="text-amber-600 dark:text-amber-400"> You have unsaved changes.</span>}
       </p>
@@ -298,7 +298,7 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
       <ScreenHeading
         title={isNew ? 'New campaign' : campaign!.name}
       >
-        {isNew ? 'Name it, set its dates, then add its creatives. Nothing shows on your website until you publish.' : `Times are in ${tz}.`}
+        {isNew ? 'Name it, set dates, add creatives.' : `Times are in ${tz}.`}
       </ScreenHeading>
 
       {campaign && status === 'draft' && problems.length > 0 && (
@@ -323,7 +323,7 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
             <label className={labelClass}>Name
               <input className={`${inputClass} mt-1`} maxLength={80} value={draft.name} onChange={(e) => set('name', e.target.value)} placeholder="Black Friday 2026" />
             </label>
-            <label className={labelClass}>Description <span className={hintClass}>For your team, and the campaign page if it has no other words.</span>
+            <label className={labelClass}>Description <span className={hintClass}>For your team, and the campaign page.</span>
               <textarea className={`${inputClass} mt-1`} rows={2} maxLength={500} value={draft.description ?? ''} onChange={(e) => set('description', e.target.value)} />
             </label>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -344,12 +344,12 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
               <label className={labelClass}>Starts <span className={hintClass}>{tz}</span>
                 <input type="datetime-local" className={`${inputClass} mt-1`} value={draft.starts_local} onChange={(e) => set('starts_local', e.target.value)} />
               </label>
-              <label className={labelClass}>Ends <span className={hintClass}>Leave empty to run until you end it</span>
+              <label className={labelClass}>Ends <span className={hintClass}>Empty runs until you end it</span>
                 <input type="datetime-local" className={`${inputClass} mt-1`} value={draft.ends_local ?? ''} min={draft.starts_local} onChange={(e) => set('ends_local', e.target.value)} />
               </label>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className={labelClass}>Priority <span className={hintClass}>1 to 100. Higher shows first when campaigns share a space.</span>
+              <label className={labelClass}>Priority <span className={hintClass}>1 to 100. Higher shows first.</span>
                 <NumberInput className="mt-1" value={draft.priority} decimals={0} min={1} max={100} onChange={(v) => set('priority', Math.min(100, Math.max(1, v ?? 50)))} />
               </label>
               <label className={labelClass}>Colour of bars and boxes
@@ -373,7 +373,7 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
               )}
             </div>
             {draft.cta_kind === 'link' && (
-              <label className={labelClass}>Page or address <span className={hintClass}>A page of your website such as /shop, or an address starting https://</span>
+              <label className={labelClass}>Page or address <span className={hintClass}>Like /shop or https://</span>
                 <input className={`${inputClass} mt-1`} maxLength={300} value={draft.cta_target ?? ''} onChange={(e) => set('cta_target', e.target.value.trim())} placeholder="/shop?offers=1" />
               </label>
             )}
@@ -388,16 +388,16 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
               </label>
             )}
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className={labelClass}>Offer label <span className={hintClass}>Shown as a badge, e.g. "Up to 40% off"</span>
+              <label className={labelClass}>Offer label <span className={hintClass}>Shown as a badge</span>
                 <input className={`${inputClass} mt-1`} maxLength={40} value={draft.discount_label ?? ''} onChange={(e) => set('discount_label', e.target.value)} />
               </label>
-              <label className={labelClass}>Promotion code <span className={hintClass}>From Promotions & Points; the discount itself is set there</span>
+              <label className={labelClass}>Promotion code <span className={hintClass}>From Promotions & Points</span>
                 <SearchableDropdown className="mt-1" placeholder="None" selectedValue={draft.promotion_id ?? ''} onChange={(x) => set('promotion_id', x || null)} items={[{ id: '', label: 'None' }, ...(promos.data ?? []).filter((p) => p.code).map((p) => ({ id: p.id, label: `${p.code}   ${p.name}` }))]} />
               </label>
             </div>
             <label className={labelClass}>Campaign page address <span className={hintClass}>{campaign?.published_at && campaign.landing_slug
-                ? 'Fixed: it has been public, and shared links must keep working. Copy the campaign for a new address.'
-                : 'Optional. Gives the campaign its own page. Fixed once published.'}</span>
+                ? 'Fixed once public, so shared links keep working.'
+                : 'Optional. Gives it its own page.'}</span>
               <TextInput className="mt-1" prefix="/promotions/" maxLength={50} readOnly={!!(campaign?.published_at && campaign.landing_slug)} value={draft.landing_slug ?? ''} onChange={(e) => set('landing_slug', e.target.value.toLowerCase())} onBlur={(e) => set('landing_slug', slugify(e.target.value))} placeholder={slugify(draft.name) || 'black-friday'} />
             </label>
           </fieldset>
@@ -406,7 +406,7 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
           <fieldset disabled={readOnly} className={`${cardClass} space-y-3`}>
             <legend className="sr-only">Products in the offer</legend>
             <h3 className="font-semibold text-app-text">Products in the offer</h3>
-            <p className="text-sm text-app-text-muted">Used by product promotions, category banners and the campaign page.</p>
+            <p className="text-sm text-app-text-muted">Used by promotions, banners and the campaign page.</p>
             <label className={labelClass}>Category
               <SearchableDropdown className="mt-1" placeholder="Any (whole shop page)" selectedValue={draft.target_category ?? ''} onChange={(x) => set('target_category', x)} items={[{ id: '', label: 'Any (whole shop page)' }, ...categories.map((c: any) => { const n = typeof c === 'string' ? c : c.name; return { id: n, label: n }; })]} />
             </label>
@@ -420,7 +420,7 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
                 <h3 className="font-semibold text-app-text">Creatives <span className="font-normal text-app-text-muted">({creatives.filter((c) => !c.hidden).length})</span></h3>
                 {!readOnly && <button type="button" className={primaryClass} onClick={() => setCreative('new')}><Plus size={15} /> Add creative</button>}
               </div>
-              {creatives.length === 0 && <p className="text-sm text-app-text-muted">No creatives yet. Add a banner, cards, a video or a message bar.</p>}
+              {creatives.length === 0 && <p className="text-sm text-app-text-muted">No creatives yet. Add a banner or video.</p>}
               <ul className="divide-y divide-app-border">
                 {creatives.map((c) => {
                   const m = c.media_id ? media[c.media_id] : c.poster_media_id ? media[c.poster_media_id] : undefined;
@@ -461,7 +461,7 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
           {campaign && report.data && (
             <section className={cardClass} aria-label="Performance">
               <h3 className="font-semibold text-app-text">Performance</h3>
-              {t && t.loads === 0 ? <p className="mt-1 text-sm text-app-text-muted">No figures yet. They start when the campaign shows on your website.</p> : t && (
+              {t && t.loads === 0 ? <p className="mt-1 text-sm text-app-text-muted">No figures yet. They start once it shows.</p> : t && (
                 <>
                   <StatGrid cols={2} className="mt-2">
                     <StatTile label="Seen" value={count(t.views)} note={`${count(t.loads)} loaded`} />

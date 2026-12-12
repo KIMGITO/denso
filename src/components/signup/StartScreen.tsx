@@ -84,7 +84,7 @@ export default function StartScreen({ onCreateBusiness, onSignOut, onOpenConsole
   const load = useCallback(async () => {
     const { data, error } = await getSupabase().rpc('my_signup_state');
     if (error) {
-      setLoadError(toUserMessage(error, 'Could not load your account. Check your connection and try again.'));
+      setLoadError(toUserMessage(error, "Couldn't load your account. Check your connection."));
       return;
     }
     setLoadError('');
@@ -155,7 +155,7 @@ export default function StartScreen({ onCreateBusiness, onSignOut, onOpenConsole
   const waitingJoins = state.join_requests.filter((j) => j.status === 'pending');
   const refusedJoins = state.join_requests.filter((j) => j.status === 'rejected');
 
-  const header = <StepTitle title="Welcome">Start your own business, or join one you work for.</StepTitle>;
+  const header = <StepTitle title="Welcome">Start a business, or join one.</StepTitle>;
 
   const note = message && (
     <p role="status" className={`rounded-xl px-3 py-2.5 text-sm font-medium ${message.tone === 'err' ? 'bg-red-50' : 'bg-emerald-50'} ${message.tone === 'err' ? 'text-red-600' : 'text-emerald-700'}`}>{message.text}</p>
@@ -198,7 +198,7 @@ export default function StartScreen({ onCreateBusiness, onSignOut, onOpenConsole
           onAdminCreate={(planCode) => goCreate(planCode)}
           onSent={() => {
             setView('home');
-            setMessage({ tone: 'ok', text: 'Request sent. We will let you know when it is approved.' });
+            setMessage({ tone: 'ok', text: "Request sent. We'll tell you when approved." });
             load();
           }}
           onBack={() => setView('home')}
@@ -308,7 +308,7 @@ export default function StartScreen({ onCreateBusiness, onSignOut, onOpenConsole
         <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/5 p-4 flex flex-col gap-2">
           <span className="font-semibold">Approved: {planName(req.plan_code)}</span>
           <span className="text-sm text-app-text-muted">
-            {req.business_name ? `Set up ${req.business_name} now.` : 'Your payment is in. Now tell us about your business.'}
+            {req.business_name ? `Set up ${req.business_name} now.` : 'Payment received. Now tell us about your business.'}
           </span>
           <button type="button" className={btnMain} disabled={busy} onClick={() => goCreate()}>
             <span className="inline-flex items-center gap-1.5"><Building size={14} aria-hidden /> Set up my business</span>

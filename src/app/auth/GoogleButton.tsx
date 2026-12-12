@@ -79,7 +79,7 @@ export function GoogleButton({
     if (hint && !fitsEmailHint(email, hint)) {
       await logout();
       setBusy(false);
-      fail(`This Google account is ${email}. The invitation was sent to ${hint}: choose that Google account, or use email.`);
+      fail(`This Google account is ${email}. Use ${hint}, or email.`);
       return;
     }
     await done();

@@ -80,7 +80,7 @@ export function BranchesModal({ open, onClose }: { open: boolean; onClose: () =>
                     Your businesses
                   </h3>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 font-bold mt-0.5">
-                    Switch without signing out. Your role is shown for each.
+                    Switch without signing out.
                   </p>
                 </div>
                 <button
@@ -196,7 +196,7 @@ export function BranchesModal({ open, onClose }: { open: boolean; onClose: () =>
                     ) {
                       showToast(
                         'Check the form',
-                        'Enter the phone number with the country code, e.g. +254712345678.',
+                        'Enter the phone with country code, e.g. +254712345678.',
                         undefined,
                         'error',
                       );

@@ -19,7 +19,7 @@ import { useAppStore } from '../../stores/appStore';
 import { hasRolePermission } from '../../utils/permissions';
 
 const ALL: readonly PromptProvider[] = ['mpesa', 'airtel'];
-const MANUAL_HINT = 'Take the payment manually (the customer pays to the till and you type the code) or use another phone number.';
+const MANUAL_HINT = 'Take payment manually, or use another number.';
 
 /** Where a prompt can go, or null with nothing sendable. */
 export interface PromptTarget {
@@ -44,7 +44,7 @@ function networkName(d: Detection): string {
 /** Why this number can't be prompted, before the "pay manually" hint. */
 function blockedReason(d: Detection, ready: ProviderReadiness | null): string {
   if (d.kind === 'no-provider') {
-    return `This is ${d.network ? `a ${NETWORK_NAMES[d.network]}` : 'an unknown'} number, and there is no mobile money prompt for it here. `;
+    return `This is ${d.network ? `a ${NETWORK_NAMES[d.network]}` : 'an unknown'} number. No prompt is available.`;
   }
   return ready?.state === 'blocked' ? `${ready.reason} ` : '';
 }
@@ -125,8 +125,7 @@ export default function MobileMoneyPhoneField({
       >
         {d.kind === 'invalid' && (
           <p className="text-xs text-red-600 dark:text-red-400">
-            That isn't a Kenyan mobile number. Type it as 07…, 01…, 254… or
-            +254….
+            Not a Kenyan number. Use 07… or +254….
           </p>
         )}
 

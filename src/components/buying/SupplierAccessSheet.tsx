@@ -35,7 +35,7 @@ export function SupplierAccessSheet({ supplier, businessName, canManage, onClose
   const remove = async (ids: { accountId?: string; invitationId?: string }, who: string) => {
     const ok = await appDialog.confirm({
       title: ids.accountId ? `Remove ${who}'s access?` : 'Take back this invitation?',
-      message: ids.accountId ? 'They can no longer sign in to see your orders, prices or payments. Their past orders stay.' : 'The code stops working.',
+      message: ids.accountId ? 'They can no longer sign in. Past orders stay.' : 'The code stops working.',
       confirmLabel: ids.accountId ? 'Remove access' : 'Take back',
       destructive: true,
     });
@@ -111,7 +111,7 @@ export function SupplierAccessSheet({ supplier, businessName, canManage, onClose
             <div className="flex justify-end">
               <button className={primaryBtn} onClick={onInvite}><Send size={15} /> Invite someone at {supplier.company || supplier.name}</button>
             </div>
-          ) : <p className="text-xs text-app-text-muted">Only the owner or an admin can give suppliers app access.</p>}
+          ) : <p className="text-xs text-app-text-muted">Only owner or admin can give supplier access.</p>}
         </>
       )}
     </FormSheet>

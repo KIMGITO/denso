@@ -29,7 +29,7 @@ export function DbConnectScreen({ onConnected }: { onConnected: () => void }) {
         showToast('Connected', 'The app is connected.', undefined, 'success');
       }
     } catch (e) {
-      setSetupDbError('Could not connect. Check the project URL and key.');
+      setSetupDbError('Could not connect. Check the URL and key.');
     } finally {
       setDbConnecting(false);
     }
@@ -57,8 +57,7 @@ export function DbConnectScreen({ onConnected }: { onConnected: () => void }) {
         </div>
 
         <p className="text-[10.5px] text-slate-400 font-medium leading-relaxed text-center">
-          Configure your cloud Supabase database URL and anonymous API
-          keys to synchronize local offline transactions.
+          Enter your Supabase URL and keys.
         </p>
 
         <div className="space-y-3.5">

@@ -75,18 +75,18 @@ export function usePromptReadiness(): PromptReadiness {
   const one = (p: PromptProvider): ProviderReadiness => {
     const name = METHOD[p];
     if (!methods.includes(name)) {
-      return { state: 'blocked', reason: `${name} is switched off for this business, so this number can't be prompted.` };
+      return { state: 'blocked', reason: `${name} is off for this business. Can't prompt this number.` };
     }
     if (!hasRolePermission(role, PERMISSION[p])) {
-      return { state: 'blocked', reason: `Your role can't send ${name} prompts, so this number can't be prompted.` };
+      return { state: 'blocked', reason: `Your role can't send ${name} prompts.` };
     }
     if (connected === 'checking') return { state: 'checking' };
     const sender = connected[p];
     if (sender === 'unknown') {
-      return { state: 'blocked', reason: `Couldn't check whether ${name} is connected. Check the internet connection.` };
+      return { state: 'blocked', reason: `Couldn't check ${name}. Check your internet.` };
     }
     if (!sender) {
-      return { state: 'blocked', notConnected: true, reason: `${name} isn't connected for this business yet, so this number can't be prompted.` };
+      return { state: 'blocked', notConnected: true, reason: `${name} isn't connected yet. Can't prompt this number.` };
     }
     return { state: 'ready', viaPaystack: sender === 'paystack' };
   };

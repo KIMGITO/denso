@@ -52,7 +52,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <AlertTriangle className="w-8 h-8 mx-auto text-amber-500" aria-hidden="true" />
           <h2 className="text-sm font-bold text-app-text">This screen couldn't be loaded</h2>
           <p className="text-xs text-app-text-muted">
-            Your data is safe. Please try again, and contact support if this keeps happening.
+            Your data is safe. Please try again.
           </p>
           <button
             type="button"

@@ -67,7 +67,7 @@ export default function AirtelSetup() {
       setClientId('');
       setClientSecret('');
       await load();
-      showToast('Airtel Money connected', 'Airtel accepted the keys. Paste the callback URL into your Airtel app.', undefined, 'success');
+      showToast('Airtel Money connected', 'Airtel accepted the keys. Paste the callback URL.', undefined, 'success');
     } catch (err) {
       showToast('Airtel Money', toUserMessage(err, "Couldn't save. Please try again."), undefined, 'error');
     } finally {
@@ -81,7 +81,7 @@ export default function AirtelSetup() {
       await AirtelRepository.remove();
       setConfirmRemove(false);
       await load();
-      showToast('Airtel Money disconnected', 'Prompts are off until it is set up again.', undefined, 'success');
+      showToast('Airtel Money disconnected', 'Prompts are off until set up again.', undefined, 'success');
     } catch (err) {
       showToast('Airtel Money', toUserMessage(err, "Couldn't remove it. Please try again."), undefined, 'error');
     } finally {
@@ -165,10 +165,7 @@ export default function AirtelSetup() {
 
             {status.callbackUrl && (
               <div>
-                <span className={label}>
-                  Callback URL (paste it into your app on the Airtel developer
-                  portal)
-                </span>
+                <span className={label}>Callback URL (paste into the Airtel developer portal)</span>
                 <div className="flex gap-2">
                   <input
                     readOnly
@@ -186,7 +183,7 @@ export default function AirtelSetup() {
                   </button>
                 </div>
                 <p className="text-xs text-app-text-muted mt-1">
-                  Keep this private: it identifies your business to the app.
+                  Keep this private. It identifies your business.
                 </p>
               </div>
             )}
@@ -343,10 +340,7 @@ export default function AirtelSetup() {
         <ul className="text-sm text-app-text-muted flex flex-col gap-2">
           <li className="flex gap-2">
             <Send size={14} className="shrink-0 mt-0.5 text-app-text" />
-            <span>
-              <strong className="text-app-text">Send a prompt:</strong> the
-              customer enters their PIN on their phone.
-            </span>
+            <span>Send a prompt: the customer enters their PIN.</span>
           </li>
           <li className="flex gap-2">
             <CheckCircle2 size={14} className="shrink-0 mt-0.5 text-app-text" />

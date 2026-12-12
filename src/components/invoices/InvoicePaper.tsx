@@ -252,7 +252,7 @@ function Stamp({ doc, onMove }: { doc: InvoiceDocument; onMove?: (offset: { x: n
       className={`shrink-0 relative z-10 ${onMove ? 'cursor-move touch-none select-none outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded-full' : ''}`}
       style={{ width: mm(26), height: mm(26), opacity: 0.85, transform: `translate(${mm(pos.x)}, ${mm(pos.y)})` }}
       role="img"
-      aria-label={onMove ? `Stamp: ${doc.from.name}. Drag, or use the arrow keys, to move it.` : `Stamp: ${doc.from.name}`}
+      aria-label={onMove ? `Stamp: ${doc.from.name}. Drag or use arrow keys.` : `Stamp: ${doc.from.name}`}
       tabIndex={onMove ? 0 : undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

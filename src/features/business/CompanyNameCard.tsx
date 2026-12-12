@@ -70,7 +70,7 @@ export default function CompanyNameCard({ businessId, naming, onChanged }: {
       {renaming && (
         <FormSheet
           title="Rename the company"
-          subtitle="Every branch takes the new name, e.g. New name Westlands."
+          subtitle="Every branch takes the new name."
           onClose={() => setRenaming(false)}
           footer={
             <button type="button" className={btnMain} disabled={busy || !name.trim() || naming.renames_left === 0} onClick={rename}>
@@ -81,7 +81,7 @@ export default function CompanyNameCard({ businessId, naming, onChanged }: {
           <Field
             label="Company name"
             hint={naming.renames_left > 0
-              ? `You can rename the company ${naming.renames_left === 1 ? 'once more' : 'twice'} this year.`
+              ? `You can rename ${naming.renames_left === 1 ? 'once more' : 'twice'} more this year.`
               : `You can rename it again on ${naming.next_rename_at ? day(naming.next_rename_at) : 'a later date'}. Support can help sooner.`}
           >
             <TextInput value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoFocus />

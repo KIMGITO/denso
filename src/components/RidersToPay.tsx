@@ -251,7 +251,7 @@ export function RidersToPayList({
       {removing && (
         <ReasonSheet
           title={`Remove ${formatCurrency(removing.amount)} paid to ${removing.rider}?`}
-          message="The money goes back to where it came from and these deliveries are owed again."
+          message="Money returns to its source. Deliveries are owed again."
           placeholder="e.g. Paid twice by mistake"
           confirmLabel="Remove payment"
           destructive
@@ -372,8 +372,8 @@ function PayRiderSheet({ businessId, rider, items, canPettyCash, canAccount, def
       </Field>
       <p className="text-[11px] text-app-text-muted">
         {from === 'petty_cash'
-          ? 'Taken from the till. It shows in the petty cashbook and comes off the cash you count at the end of the shift.'
-          : `The ${method} balance on the Payments screen goes down by this amount.`}
+          ? 'Deducted from your end-of-shift cash count.'
+          : `The ${method} balance goes down by this amount.`}
         {' '}Profit doesn't change: rider pay was counted on the day of each delivery.
       </p>
       {err && <p className="text-xs text-red-600 dark:text-red-400">{err}</p>}

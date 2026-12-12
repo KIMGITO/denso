@@ -35,7 +35,7 @@ const AUTH_LIMIT_MESSAGES: Record<string, string> = {
   over_email_send_rate_limit:
     "Sign-ups are busy right now: too many sign-up emails went out in the last hour. Please try again in a few minutes.",
   over_request_rate_limit:
-    "Too many sign-ins or sign-ups from this network in the last few minutes. Please wait 5 minutes and try again.",
+    'Too many attempts from here. Wait 5 minutes.',
 };
 
 /** A clear message for a Supabase Auth limit, or null when the error is something else. */

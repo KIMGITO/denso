@@ -76,8 +76,8 @@ const ASK_EVERY_MS: Readonly<Record<'mpesa' | 'card', number>> = { mpesa: 5_000,
 
 const IDLE: PayRun = { phase: 'idle', reference: null, choice: null, amount: null, url: null, expiresAt: null, message: null, checking: false };
 
-const FAILED_TEXT = 'The payment was not completed. Nothing was taken. You can try again.';
-const CANCELLED_TEXT = 'Payment cancelled. Nothing was taken. Choose how to pay to try again.';
+const FAILED_TEXT = 'Payment not completed. Nothing taken. Try again.';
+const CANCELLED_TEXT = 'Payment cancelled. Nothing taken. Choose how to pay.';
 // Paystack's words for a prompt the payer cancelled. Matches "Request cancelled by user" and "Transaction was canceled"; rejects "Insufficient funds".
 // https://regex101.com/?regex=cancell%3Fed&flags=i&testString=Request%20cancelled%20by%20user
 const CANCELLED_WORDS = /cancell?ed/i;
@@ -86,10 +86,10 @@ const CANCELLED_WORDS = /cancell?ed/i;
 export function failedText(reason: string | null | undefined): string {
   const why = reason?.trim();
   if (!why) return FAILED_TEXT;
-  if (CANCELLED_WORDS.test(why)) return `Cancelled (${why}). Nothing was taken. You can try again.`;
-  return `Not paid: ${why}. Nothing was taken. You can try again.`;
+  if (CANCELLED_WORDS.test(why)) return `Cancelled (${why}). Nothing taken. Try again.`;
+  return `Not paid: ${why}. Nothing taken. Try again.`;
 }
-const OVERDUE_TEXT = 'The time for this payment is up and we have not seen the money. If you paid, tap "I have paid"; if not, try again.';
+const OVERDUE_TEXT = 'Time is up, no money seen. If paid, tap "I have paid".';
 
 /** The message the server sent with a failed edge function call. */
 export async function functionError(error: unknown): Promise<string> {
@@ -242,7 +242,7 @@ export function usePlatformCheckout(onPaid: () => void) {
     if (!watching.current) watching.current = reference;
     if (await askAndApply(reference)) return;
     if (!live.current) return;
-    setRun((r) => ({ ...r, checking: false, message: r.phase === 'overdue' ? OVERDUE_TEXT : 'Not in yet. It shows here the moment it arrives.' }));
+    setRun((r) => ({ ...r, checking: false, message: r.phase === 'overdue' ? OVERDUE_TEXT : 'Not in yet. It shows here on arrival.' }));
   }, [run.reference, askAndApply]);
 
   /** Stop waiting and go back to the ways to pay. Paystack is asked first: money that already arrived still counts. */

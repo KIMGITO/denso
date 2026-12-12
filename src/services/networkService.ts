@@ -145,7 +145,7 @@ export const networkService = new NetworkService();
 
 /** What to tell someone who tries something that needs our server while the app is offline. */
 export function needsInternetMessage(what: string): string {
-  return `You're offline, so you can't ${what} right now. Connect to the internet and try again.`;
+  return `You're offline, so you can't ${what} now.`;
 }
 
 /**

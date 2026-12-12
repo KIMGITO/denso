@@ -229,7 +229,7 @@ export function AnnouncementBar() {
     <>
       {preview && (
         <div role="status" className="flex flex-wrap items-center justify-center gap-3 bg-amber-300 px-4 py-2 text-center text-sm font-medium text-ink">
-          Campaign preview: visitors don't see this campaign until it is published and running. Nothing is counted.
+          Preview only. Hidden until published. Nothing counted.
           <button type="button" onClick={leaveAdPreview} className="rounded-full bg-ink px-3 py-1 text-xs font-semibold text-white">Leave preview</button>
         </div>
       )}

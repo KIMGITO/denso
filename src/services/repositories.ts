@@ -1652,10 +1652,10 @@ export class AirtelRepository {
 const MPESA_RESULTS: Record<string, string> = {
   "1": "Not enough money in their M-Pesa",
   "1032": "The customer cancelled the prompt",
-  "1037": "Their phone couldn't be reached or the prompt timed out",
+  "1037": 'Phone unreachable, or the prompt timed out',
   "1019": "The prompt expired before they paid",
   "2001": "Wrong M-Pesa PIN",
-  "1001": "Another M-Pesa payment was in progress on that phone",
+  "1001": 'Another M-Pesa payment was running on that phone',
   "1025": "M-Pesa couldn't send the prompt",
   "9999": "M-Pesa couldn't send the prompt",
 };

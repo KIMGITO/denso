@@ -41,10 +41,10 @@ export function pauseText(p: ShopPause | null, now = new Date()): string | null 
   if (!p) return null;
   if (p.mode !== 'open') {
     const until = pauseTime(p.until, now);
-    return `Online ordering is paused${until ? ` until ${until}` : ''} while we do maintenance. You can still browse.`;
+    return `Online ordering paused${until ? ` until ${until}` : ''} for maintenance. Browsing works.`;
   }
   if (p.upcoming && new Date(p.upcoming.starts_at).getTime() - now.getTime() < DAY_MS) {
-    return `Online ordering will pause ${pauseTime(p.upcoming.starts_at, now)} to ${pauseTime(p.upcoming.ends_at, now)} for maintenance.`;
+    return `Ordering pauses ${pauseTime(p.upcoming.starts_at, now)} to ${pauseTime(p.upcoming.ends_at, now)} for maintenance.`;
   }
   return null;
 }

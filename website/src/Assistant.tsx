@@ -30,7 +30,7 @@ export default function Assistant() {
     {
       id: 0,
       from: 'assistant',
-      text: "Hi! Ask me about our products, prices, delivery or your order.",
+      text: 'Hi! Ask about products, prices, delivery or orders.',
     },
   ]);
   const listRef = useRef<HTMLDivElement>(null);
@@ -62,8 +62,8 @@ export default function Assistant() {
       // Still point somewhere useful: the shop works without the assistant, and the team can answer.
       const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
       const text = offline
-        ? "You seem to be offline. Check your connection and try again."
-        : friendlyError(err, "Sorry, I can't answer right now. Please try again, or contact us.");
+        ? 'You seem offline. Check your connection.'
+        : friendlyError(err, "Sorry, I can't answer now. Try again, or contact us.");
       const reply: AssistantReply = {
         reply: text,
         link: offline ? { label: 'Go to the shop', href: '/shop' } : { label: 'Contact us', href: '/contact' },

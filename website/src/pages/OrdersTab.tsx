@@ -94,7 +94,7 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
           setWaiting(false);
           if (status === 'payment_failed') {
             setLinkOffered(promptCanLink.current);
-            setError(`The ${METHOD_NAMES[method]} payment wasn't completed (cancelled, wrong PIN, not enough money or no answer). You can try again.`);
+            setError(`The ${METHOD_NAMES[method]} payment didn't complete. You can try again.`);
           }
           if (status === 'paid' || status === 'preparing') {
             navigate(`/order-confirmed/${order.id}`);
@@ -130,7 +130,7 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
           return;
         }
         if (status === 'payment_failed') {
-          finish(`The payment didn't go through. You can try again${mobileRef.current ? `, or pay with ${mobileRef.current}` : ''}.`);
+          finish(`Payment didn't go through. Try again${mobileRef.current ? `, or pay with ${mobileRef.current}` : ''}.`);
           await onChange();
           return;
         }
@@ -138,7 +138,7 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
         // Keep asking.
       }
       if (Date.now() - began > 60_000) {
-        finish("We haven't had confirmation from Paystack yet. If you paid, please refresh this page in a few minutes before paying again.");
+        finish('No Paystack confirmation yet. If paid, refresh in minutes.');
         return;
       }
       setTimeout(tick, 3000);
@@ -160,7 +160,7 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
         return;
       }
       if (detection.kind !== 'provider' || !canPayMobile) {
-        setError('Enter a phone number that can get a payment prompt.');
+        setError('Enter a phone number that can get a prompt.');
         return;
       }
       promptCanLink.current = false;
@@ -170,7 +170,7 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
       setWaiting(true);
     } catch (err) {
       if ((err as { code?: string }).code === 'PAYSTACK_REJECTED') setLinkOffered(true);
-      setError(friendlyError(err, `We couldn't start the ${METHOD_NAMES[method]} payment. Please try again.`));
+      setError(friendlyError(err, `Couldn't start the ${METHOD_NAMES[method]} payment. Try again.`));
     } finally {
       setBusy(false);
     }
@@ -184,7 +184,7 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
       const { authorizationUrl } = await startCardPayment(order.id, `${window.location.origin}/account/orders/${order.id}`, true);
       window.location.assign(authorizationUrl);
     } catch (err) {
-      setError(friendlyError(err, "We couldn't open the payment page. Please try again."));
+      setError(friendlyError(err, "Couldn't open the payment page. Try again."));
       setBusy(false);
       // The prompt may have been paid after all.
       await onChange().catch(() => undefined);
@@ -208,7 +208,7 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
       <div role="status" className="rounded-xl bg-amber-50 p-6 text-center">
         <CreditCard size={36} className="mx-auto animate-pulse text-brand-deep" aria-hidden />
         <p className="mt-3 text-xl font-semibold">Confirming your payment</p>
-        <p className="mt-1 text-muted">This takes a few seconds. Please don't pay again.</p>
+        <p className="mt-1 text-muted">This takes seconds. Please don't pay again.</p>
       </div>
     );
   }
@@ -219,7 +219,7 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
         <Smartphone size={36} className="mx-auto animate-pulse text-brand-deep" aria-hidden />
         <p className="mt-3 text-xl font-semibold">Check your phone</p>
         <p className="mt-1 text-muted">
-          Enter your {method === 'airtel' ? 'Airtel Money' : 'M-Pesa'} PIN on {phone} to pay {formatPrice(currency, order.total)}. This page will update by itself.
+          Enter your {method === 'airtel' ? 'Airtel Money' : 'M-Pesa'} PIN on {phone} to pay.
         </p>
       </div>
     );
@@ -228,7 +228,7 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
   if (waysKnown && !anyMobile && !cardsOn) {
     return (
       <div className="space-y-4 rounded-xl bg-amber-50 p-5">
-        <p role="status">This shop isn't taking payments online right now. Please contact the shop.</p>
+        <p role="status">This shop isn't taking online payments now.</p>
         <ErrorText>{error}</ErrorText>
         <button type="button" disabled={busy} onClick={handleCancel} className={secondaryButton}>Cancel order</button>
       </div>
@@ -250,11 +250,11 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
   const networkName = (detection.kind === 'provider' || detection.kind === 'no-provider') && detection.network ? NETWORK_NAMES[detection.network] : '';
   let networkNote: React.ReactNode = null;
   if (detection.kind === 'invalid') {
-    networkNote = <span className="mt-1.5 block text-sm font-normal text-red-700">That isn't a Kenyan mobile number. Type it as 07…, 01…, 254… or +254….</span>;
+    networkNote = <span className="mt-1.5 block text-sm font-normal text-red-700">Not a Kenyan number. Use 07… or 254….</span>;
   } else if (detection.kind === 'no-provider' || (detection.kind === 'provider' && !mobileOn[detection.provider])) {
     const why = detection.kind === 'no-provider'
-      ? `This is ${networkName ? `a ${networkName}` : 'an unknown'} number, and this shop can't send it a payment prompt.`
-      : `This shop isn't taking ${PROVIDER_NAMES[detection.provider]} online right now, so this number can't get a payment prompt.`;
+      ? `This is ${networkName ? `a ${networkName}` : 'an unknown'} number. This shop can't prompt it.`
+      : `This shop isn't taking ${PROVIDER_NAMES[detection.provider]} online now. Try another number.`;
     networkNote = (
       <span role="alert" className="mt-1.5 flex items-start gap-2 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm font-normal text-red-800">
         {detection.kind === 'provider' && <ProviderLogo provider={detection.provider} muted />}
@@ -277,12 +277,12 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
       <CheckoutSteps step={3} />
       {timedOut && (
         <p role="status" className="rounded-lg bg-white px-3.5 py-2.5">
-          Not confirmed yet. If you paid, wait a few minutes before paying again.
+          Not confirmed. If paid, wait before paying again.
         </p>
       )}
       {linkOffered && (
         <div className="rounded-lg bg-white px-3.5 py-3">
-          <p>No prompt on your phone? Pay on Paystack's secure page instead. If you already paid, wait a few minutes.</p>
+          <p>No prompt? Pay on Paystack's secure page instead.</p>
           <button type="button" disabled={busy} onClick={() => void handleLink()} className={`${secondaryButton} mt-2 w-full sm:w-auto`}>Pay with a link</button>
         </div>
       )}
@@ -322,7 +322,7 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
         </div>
       ) : (
         <p className="rounded-lg bg-white px-3.5 py-2.5 text-sm">
-          You enter your card on Paystack's secure page, then come back here.
+          Enter your card on Paystack's page, then return.
         </p>
       )}
       <ErrorText>{error}</ErrorText>
@@ -333,7 +333,7 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
         <button type="button" disabled={busy} onClick={handleCancel} className={secondaryButton}>Cancel order</button>
       </div>
       <p className="text-sm text-muted">
-        {method === 'mpesa' ? 'A Safaricom prompt will appear on this phone. ' : method === 'airtel' ? 'An Airtel Money prompt will appear on this phone. ' : ''}<a href="/payments" className="underline hover:text-ink">How payment works</a>
+        {method === 'mpesa' ? 'A Safaricom prompt will appear on this phone. ' : method === 'airtel' ? 'An Airtel Money prompt will appear.' : ''}<a href="/payments" className="underline hover:text-ink">How payment works</a>
       </p>
     </form>
   );
@@ -394,7 +394,7 @@ function OrderDetail({ orderId }: { orderId: string }) {
       )}
       {order.status === 'completed' && (
         <p className="mt-4 rounded-lg bg-sand px-3.5 py-3">
-          Enjoyed your order? <a href="/reviews" className="font-medium underline">Leave a review</a> to help other customers.
+          Enjoyed your order? <a href="/reviews" className="font-medium underline">Leave a review</a>.
         </p>
       )}
 

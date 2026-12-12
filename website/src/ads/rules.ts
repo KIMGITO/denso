@@ -54,13 +54,13 @@ export interface PlacementSpec {
 }
 
 export const PLACEMENTS: Record<AdPlacement, PlacementSpec> = {
-  hero: { label: 'Home banner', where: 'Top of the home page, before your own banner', formats: ['hero_16x9', 'video_16x9'], mobile: ['hero_16x9', 'card_4x5', 'square_1x1', 'story_9x16'], maxItems: 3, rotation: 'rotate' },
+  hero: { label: 'Home banner', where: 'Top of home page, before your banner', formats: ['hero_16x9', 'video_16x9'], mobile: ['hero_16x9', 'card_4x5', 'square_1x1', 'story_9x16'], maxItems: 3, rotation: 'rotate' },
   announcement: { label: 'Announcement bar', where: 'Thin bar above the menu on every page', formats: ['text'], mobile: [], maxItems: 1, rotation: 'rotate' },
   card: { label: 'Promotional cards', where: 'Home page, under the categories', formats: ['card_4x5', 'square_1x1'], mobile: [], maxItems: 3, rotation: 'priority' },
-  product: { label: 'Product promotion', where: 'On the pages of the chosen products or category', formats: ['text', 'square_1x1', 'card_4x5'], mobile: [], maxItems: 1, rotation: 'priority' },
+  product: { label: 'Product promotion', where: 'On pages of chosen products or category', formats: ['text', 'square_1x1', 'card_4x5'], mobile: [], maxItems: 1, rotation: 'priority' },
   video: { label: 'Video', where: 'Home page, after the first products', formats: ['video_16x9', 'video_9x16'], mobile: ['video_9x16'], maxItems: 1, rotation: 'priority' },
-  popup: { label: 'Pop-up', where: 'Once per visitor, after a delay; never on cart, checkout or account', formats: ['square_1x1', 'card_4x5', 'text'], mobile: [], maxItems: 1, rotation: 'priority' },
-  category: { label: 'Category banner', where: 'Top of the shop page (all products or one category)', formats: ['wide_3x1'], mobile: ['wide_3x1', 'square_1x1', 'card_4x5'], maxItems: 1, rotation: 'rotate' },
+  popup: { label: 'Pop-up', where: 'Once per visitor, after a delay', formats: ['square_1x1', 'card_4x5', 'text'], mobile: [], maxItems: 1, rotation: 'priority' },
+  category: { label: 'Category banner', where: 'Top of the shop page', formats: ['wide_3x1'], mobile: ['wide_3x1', 'square_1x1', 'card_4x5'], maxItems: 1, rotation: 'rotate' },
   landing: { label: 'Campaign page', where: 'Its own page at /promotions/<address>', formats: ['hero_16x9', 'wide_3x1', 'square_1x1', 'card_4x5', 'video_16x9', 'video_9x16', 'text'], mobile: ['card_4x5', 'square_1x1', 'story_9x16', 'video_9x16'], maxItems: 6, rotation: 'priority' },
 };
 

@@ -87,13 +87,13 @@ function PublishBar({ go, setSlot, leaving, stay, leave }: {
     if (result.ok) {
       setMode('idle');
       setNote('');
-      showToast('Website', `Published as version ${result.number}. Visitors see it within about 5 minutes.`, undefined, 'success');
+      showToast('Website', `Published as version ${result.number}. Visible within about 5 minutes.`, undefined, 'success');
     } else showToast('Website', result.message ?? 'Could not publish.', undefined, 'error');
   };
   const doDiscard = async () => {
     const result = await discard();
     setMode('idle');
-    if (result.ok) showToast('Website', 'Draft thrown away. The editor shows the live website again.', undefined, 'success');
+    if (result.ok) showToast('Website', 'Draft discarded. Showing the live website.', undefined, 'success');
     else showToast('Website', result.message ?? 'Could not throw the draft away.', undefined, 'error');
   };
 
@@ -113,7 +113,7 @@ function PublishBar({ go, setSlot, leaving, stay, leave }: {
           <button type="button" className={panelButtonClass} onClick={stay}>Stay</button>
           <button type="button" className={panelPrimaryClass} onClick={leave}>Leave without saving</button>
         </>}>
-          This screen has edits that are not saved to the draft. Leave without saving them?
+          Unsaved edits on this screen. Leave without saving?
         </BarPanelRow>
       )}
       {mode === 'publish' && (
@@ -132,7 +132,7 @@ function PublishBar({ go, setSlot, leaving, stay, leave }: {
           <button type="button" className={panelButtonClass} onClick={() => setMode('idle')}>Keep</button>
           <button type="button" className={panelDangerClass} disabled={busy !== null} onClick={doDiscard}>Throw away</button>
         </>}>
-          Throw away every unpublished change? The live website stays as it is.
+          Throw away every unpublished change? Live site stays.
         </BarPanelRow>
       )}
       <p role="status">
@@ -146,7 +146,7 @@ function PublishBar({ go, setSlot, leaving, stay, leave }: {
       )}
       {conflict && (
         <BarPanelRow tone="warn" actions={<button type="button" className={panelButtonClass} onClick={() => businessId && load(businessId)}><RefreshCw /> Reload</button>}>
-          Someone else saved the website after you opened it. Reload to see their changes.
+          Someone else saved after you opened it. Reload.
         </BarPanelRow>
       )}
       {draft.changed && mode === 'idle' && (

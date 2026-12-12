@@ -899,7 +899,7 @@ function ConfirmDelete({ title, count, reducedMotion, onCancel, onConfirm }: { t
         </div>
         <h3 className="text-base font-semibold">{count === 1 ? "Delete this notification?" : `Delete ${count} notifications?`}</h3>
         <p className="text-[13px] text-app-text-muted mt-1 leading-relaxed">
-          {count === 1 ? `"${title}" will be removed for good.` : "They will be removed for good."} Archive instead if you may need {count === 1 ? "it" : "them"} later.
+          {count === 1 ? `"${title}" will be removed for good.` : "They will be removed for good."} Archive instead if you may need {count === 1 ? "it" : "them"}.
         </p>
         <div className="grid grid-cols-2 gap-2 mt-5">
           <button autoFocus onClick={onCancel} className="py-2.5 rounded-xl bg-app-bg hover:bg-app-border/50 text-sm font-medium cursor-pointer">
@@ -1288,7 +1288,7 @@ function EmptyState({ view, tab, hasQuery, onReset }: { view: ViewMode; tab: Tab
   } else if (view === "archived") {
     icon = <Archive size={26} />;
     title = "Nothing archived";
-    sub = "Swipe a notification and tap Archive to keep it here.";
+    sub = 'Swipe and tap Archive to keep it here.';
   } else if (tab === "unread") {
     icon = <CheckCheck size={26} />;
     title = "No unread notifications";

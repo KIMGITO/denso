@@ -23,8 +23,8 @@ const REPRICE_AFTER_MS = 300;
 
 const PAID_TEXT: Readonly<Record<'new' | 'change' | 'company', string>> = {
   new: 'Next, tell us about your business.',
-  change: 'Your plan and add-ons are switched on. A receipt is on its way to your email.',
-  company: 'Your business is open. A receipt is on its way to your email.',
+  change: 'Plan and add-ons are on. Receipt emailed.',
+  company: 'Your business is open. Receipt emailed.',
 };
 
 const per = (cycle: Cycle) => (cycle === 'annual' ? 'a year' : 'a month');
@@ -77,7 +77,7 @@ export default function CheckoutStep({
           onPaid();
           return;
         }
-        setPricingError(toUserMessage(error, 'Could not work out the price. Check your connection and try again.'));
+        setPricingError(toUserMessage(error, "Couldn't work out the price. Check your connection."));
         return;
       }
       setPricingError(null);
@@ -144,7 +144,7 @@ export default function CheckoutStep({
         <section className="rounded-2xl ring-1 ring-app-border bg-app-card p-4 flex flex-col gap-2 text-xs">
           <p className="font-semibold text-sm">Nothing to pay now</p>
           <p className="text-app-text-muted">
-            This costs less than what you pay now, so there is nothing to pay today. It starts on your paid-up date, and the next bill is the new price. Nothing is refunded for time already paid; you can undo it on Plan until then.
+            Nothing to pay today. New price starts later.
           </p>
           {sendError ? <p className="font-semibold text-red-600">{sendError}</p> : null}
           <button

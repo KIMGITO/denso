@@ -153,7 +153,7 @@ async function loadAccountWithRetry() {
       return;
     } catch (err) {
       if (attempt >= 2 || !useAuth.getState().session) {
-        useAuth.setState({ account: null, accountError: friendlyError(err, 'We couldn\'t open your account. Please refresh the page and try again.') });
+        useAuth.setState({ account: null, accountError: friendlyError(err, "Couldn't open your account. Refresh and retry.") });
         throw err;
       }
       await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
@@ -174,7 +174,7 @@ async function loadAccountOnce() {
       const access = await fetchShopAccess(storeSlug());
       if (access?.state === 'other') {
         // A login that belongs to another company never opens an account here, and no company is named.
-        set({ account: null, accountError: 'This login can\'t be used on this website. Please sign in with your email, or create an account.' });
+        set({ account: null, accountError: "This login doesn't work here. Sign in with email." });
         return;
       }
       // Already a customer here too (a branch, or a shop joined before): move the account here.

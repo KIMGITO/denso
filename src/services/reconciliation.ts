@@ -73,20 +73,20 @@ export async function loadReconciliation(businessId: string): Promise<Reconcilia
 
 /** What each kind of difference is, and how it is resolved. Plain words for the owner. */
 export const RECON_KIND: Record<ReconKind, { title: string; fix: string }> = {
-  code_not_linked: { title: 'Money received, its code is on a sale but not linked', fix: 'Link it to that sale. No money moves: the sale already counted it.' },
-  unassigned: { title: 'Money received, not given to a sale or customer', fix: 'Open it and give it to the sale or customer it is for.' },
-  not_confirmed: { title: 'M-Pesa sale not confirmed by Safaricom', fix: 'Check the M-Pesa statement for the code. It links by itself when Safaricom\'s record arrives. Not there: the sale was not paid.' },
-  amount_short: { title: 'M-Pesa sale confirmed for less than its total', fix: 'Find the rest on the statement and give it to the sale, or collect it from the customer.' },
-  wrong_sale: { title: 'Money given to a different sale than the one its code was typed on', fix: 'Move it to the sale that carries the code.' },
-  prompt_unmatched: { title: 'Paid prompt could not be matched to its sale', fix: 'Resolve it under Prompt exceptions.' },
-  refund_owed: { title: 'Refund agreed, not paid out yet', fix: 'Pay it, then record the account and the code of the money sent back.' },
-  refund_failed: { title: 'Refund payout failed', fix: 'Pay it again (any account) and record the code. It stays owed until then.' },
-  sync_refused: { title: 'Offline sale refused by the server', fix: 'On the device that made it, open the red bar: fix the payment code or drop the sale with a reason.' },
+  code_not_linked: { title: 'Code is on a sale but not linked', fix: 'Link it to that sale. No money moves.' },
+  unassigned: { title: 'Not given to a sale or customer', fix: 'Open it and give it to someone.' },
+  not_confirmed: { title: 'M-Pesa sale not confirmed by Safaricom', fix: 'Check the statement. It links on arrival.' },
+  amount_short: { title: 'M-Pesa sale confirmed for less than its total', fix: 'Find the rest on the statement.' },
+  wrong_sale: { title: 'Given to a different sale than its code', fix: 'Move it to the sale with the code.' },
+  prompt_unmatched: { title: 'Paid prompt not matched to a sale', fix: 'Resolve it under Prompt exceptions.' },
+  refund_owed: { title: 'Refund agreed, not paid out yet', fix: 'Pay it, then record the refund code.' },
+  refund_failed: { title: 'Refund payout failed', fix: 'Pay it again and record the code.' },
+  sync_refused: { title: 'Offline sale refused by the server', fix: 'On that device, fix the code.' },
   callback_failed: { title: 'Safaricom message failed to process', fix: 'Retried automatically for 3 days.' },
   callback_unmatched: { title: 'Safaricom message for a prompt not found yet', fix: 'Retried automatically for 3 days.' },
-  callback_rejected: { title: 'Safaricom message rejected', fix: 'Compare with the M-Pesa statement; record the money by hand if it is real.' },
-  books_error: { title: 'A record could not be posted to the books', fix: 'Retry the books. If it fails again, report the problem.' },
-  balance_differs: { title: 'Payments balance differs from the books', fix: 'Count the money and record the count in Finance > Books > Checks.' },
+  callback_rejected: { title: 'Safaricom message rejected', fix: 'Compare with the statement. Record by hand.' },
+  books_error: { title: 'A record could not be posted', fix: 'Retry the books. If it fails, report it.' },
+  balance_differs: { title: 'Payments balance differs from the books', fix: 'Count the money, record it in Finance.' },
 };
 
 export const RECON_CATEGORY: Record<ReconCategory, { label: string; cls: string }> = {

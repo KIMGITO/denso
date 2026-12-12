@@ -104,7 +104,7 @@ function FormattedBody({ html }: { html: string }) {
           {hasQuotes && <FoldButton open={showQuotes} onClick={() => setShowQuotes((v) => !v)} />}
           {!pictures && (
             <button type="button" className="text-xs font-medium text-brand-500 hover:underline cursor-pointer" onClick={() => setPictures(true)}>
-              Show pictures (the sender may see that you opened it)
+              Show pictures (the sender may see it opened)
             </button>
           )}
         </div>
@@ -292,7 +292,7 @@ function ReplyBox({ thread, onSent }: { thread: Thread; onSent: () => void }) {
         className={inputClass}
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-app-text-muted">Goes from the {thread.mailbox} address; their answer comes back here.</p>
+        <p className="text-xs text-app-text-muted">Sent from {thread.mailbox}. Their answer comes back here.</p>
         <button type="button" className={primaryClass} disabled={sending || !body.trim()} onClick={send}>
           <Send size={14} /> {sending ? 'Sending...' : 'Send reply'}
         </button>
@@ -414,7 +414,7 @@ export default function ThreadView({ id, onBack, onChanged }: { id: string; onBa
       )}
       {!thread.canReply && (
         <p className="text-xs text-app-text-muted">
-          You can read this mailbox but not answer from it.
+          You can read this mailbox but not answer.
         </p>
       )}
     </div>

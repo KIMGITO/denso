@@ -185,7 +185,7 @@ export default function RegularOrdersView() {
               {board && list.length === 0 && (
                 <p className="rounded-2xl bg-app-card ring-1 ring-app-border p-4 text-sm text-app-text-muted">
                   No regular orders {dayLabel(day, today).toLowerCase() === 'today' ? 'today' : `on ${dayLabel(day, today)}`}.
-                  {canEdit ? ' Add one with the Add button, or from the customer’s page in Customers.' : ''}
+                  {canEdit ? 'Add one with Add, or from Customers.' : ''}
                 </p>
               )}
               <ul className="space-y-2">
@@ -282,7 +282,7 @@ function RingTime({ businessId, ringAt, canChange, onSaved }: { businessId: stri
     setBusy(true);
     try {
       await saveRingTime(businessId, value);
-      useNotificationStore.getState().showToast('Saved', `Rings at ${value} if today's orders are not done.`, undefined, 'success');
+      useNotificationStore.getState().showToast('Saved', `Rings at ${value} if today's orders aren't done.`, undefined, 'success');
       onSaved();
     } catch (e) {
       useNotificationStore.getState().showToast('Not saved', toUserMessage(e, 'Could not save.'), undefined, 'error');
@@ -294,7 +294,7 @@ function RingTime({ businessId, ringAt, canChange, onSaved }: { businessId: stri
     <section className="rounded-2xl ring-1 ring-app-border bg-app-card p-3 flex flex-wrap items-center gap-3">
       <BellRing size={16} className="text-app-text-muted" />
       <p className="text-xs text-app-text-muted flex-1 min-w-[12rem]">
-        From {ringAt}, everyone's phone rings while today's orders are not all delivered or skipped, then every 2 hours.
+        From {ringAt}, phones ring until orders are done.
       </p>
       {canChange && (
         <div className="flex w-full items-center gap-2">

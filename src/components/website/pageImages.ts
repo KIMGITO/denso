@@ -29,7 +29,7 @@ export async function uploadPageImage(businessId: string, file: File, onProgress
     throw new Error('Choose a photo (JPG, PNG or WebP).');
   }
   const blob = await shrink(file);
-  if (blob.size > 8 * 1024 * 1024) throw new Error('That photo is too large. Choose one under 8 MB.');
+  if (blob.size > 8 * 1024 * 1024) throw new Error('Photo too large. Choose one under 8 MB.');
   const extension = blob.type === 'image/webp' ? 'webp' : (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
   const path = `${businessId}/website/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
   const storage = getSupabase().storage.from('business-logos');
@@ -38,6 +38,6 @@ export async function uploadPageImage(businessId: string, file: File, onProgress
     onProgress?.(5 + Math.round(p * 0.95)),
   );
   const url = storage.getPublicUrl(path).data.publicUrl;
-  if (!url.startsWith('https://')) throw new Error('The photo was saved but its address is not secure (https), so the website cannot show it.');
+  if (!url.startsWith('https://')) throw new Error("Photo saved, but its address isn't secure (https).");
   return url;
 }

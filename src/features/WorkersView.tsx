@@ -203,7 +203,7 @@ export default function WorkersView() {
                                   if (
                                     await appDialog.confirm({
                                       title: `Cancel ${titleCase(inv.name)}'s invitation?`,
-                                      message: 'The invitation and any sign-up made with it are deleted.',
+                                      message: 'The invitation and its sign-up are deleted.',
                                       confirmLabel: 'Cancel invitation',
                                       cancelLabel: 'Keep',
                                       destructive: true,
@@ -331,7 +331,7 @@ export default function WorkersView() {
       setIsSubmitting(false);
     };
     if (Object.keys(missing).length > 0) {
-      stop(isSupplier ? "Fill in the first name and phone number." : "Fill in the first name, email and phone number.", missing);
+      stop(isSupplier ? "Fill in the first name and phone number." : 'Fill in first name, email and phone.', missing);
       return;
     }
     if (isSupplier && supplierId === 'new' && !supplierSupplies.trim()) {
@@ -363,9 +363,9 @@ export default function WorkersView() {
         }
         if (email.trim() && canInviteSuppliers) {
           const code = await inviteSupplierUser(id, { firstName: person.firstName.trim(), lastName: person.lastName.trim() }, email.trim());
-          notify("success", `Invitation sent to ${email.trim()} (code ${showCode(code)}, works once). They will see only ${company}'s orders and payments.`);
+          notify("success", `Invitation sent to ${email.trim()} (code ${showCode(code)}, works once).`);
         } else {
-          notify('success', `${company} added to your suppliers. Add an email later to let them sign in.`);
+          notify('success', `${company} added to your suppliers. Add an email to let them sign in.`);
         }
         setPerson({ firstName: "", lastName: "" }); setEmail(""); setPhone(""); setSelectedCountryCode("+254");
         setSupplierId('new'); setSupplierCompany(''); setSupplierSupplies('');
@@ -453,7 +453,7 @@ export default function WorkersView() {
             <Shield size={16} className="text-amber-500" /> Workers
           </h2>
           <p className="text-[11px] text-app-text-muted mt-0.5">
-            Invite people to work with you and choose what each person can do.
+            Invite people and choose what each can do.
           </p>
         </div>
        
@@ -495,14 +495,14 @@ export default function WorkersView() {
 
                 {editingEmployeeId ? (
                   // The sign-in email belongs to their account (and their other businesses); only they change it.
-                  <Field label="Sign-in email" hint="Only they can change it, from their own account.">
+                  <Field label="Sign-in email" hint="Only they can change it.">
                     <TextInput id="worker-email" icon={<Mail />} value={email} readOnly disabled />
                   </Field>
                 ) : (
                   <Field
-                    label={isSupplier ? 'Email (to sign in; leave empty to only add them)' : 'Email *'}
+                    label={isSupplier ? 'Email (to sign in; empty to only add)' : 'Email *'}
                     error={fieldErrors.email}
-                    hint={isSupplier ? undefined : 'Someone who already uses the app joins with the same account.'}
+                    hint={isSupplier ? undefined : 'Existing app users join with the same account.'}
                   >
                     <TextInput
                       id="worker-email"
@@ -558,7 +558,7 @@ export default function WorkersView() {
                 {canEditEmployment && !isSupplier && (
                   <div className="space-y-3 pt-3 border-t border-app-border/40">
                     <p className="text-[11px] text-app-text-muted">
-                      Work details for {activeBusinessName} only. Other businesses they work for keep their own.
+                      Work details for {activeBusinessName} only.
                     </p>
                     <div className="grid grid-cols-2 gap-2">
                       <Field label="Employee number" error={fieldErrors.employee_number}>
@@ -680,8 +680,7 @@ export default function WorkersView() {
                       </>
                     )}
                     <p className="text-[11px] text-app-text-muted leading-snug">
-                      With an email they get a code to sign in and see only their own orders, price requests, deliveries and payments.
-                      {!canInviteSuppliers && ' Only the owner or an admin can send the invitation; you can add the supplier.'}
+                      With an email they get a sign-in code. {!canInviteSuppliers && 'Only owner or admin can send invitations.'}
                     </p>
                   </div>
                 )}
@@ -764,8 +763,7 @@ export default function WorkersView() {
                 You can't invite people
               </h4>
               <p className="text-[11px] text-app-text-muted leading-relaxed">
-                As <strong>{currentEmployee?.role}</strong> you can see the team. Ask the admin to
-                invite people or change roles.
+                As <strong>{currentEmployee?.role}</strong> you can see the team.
               </p>
             </div>
           )}
@@ -979,7 +977,7 @@ export default function WorkersView() {
             <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
               {filteredInvitations.length === 0 ? (
                 <div className="p-6 text-center text-[10px] text-app-text-muted font-bold italic">
-                  No invitations yet. Use "Send invitation" to invite someone.
+                  No invitations yet. Use Send invitation.
                 </div>
               ) : (
                 filteredInvitations.map((inv) => {
@@ -1072,7 +1070,7 @@ export default function WorkersView() {
                           <span>Phone: {inv.phone}</span>
                           {pending && (
                             <span>
-                              The code was emailed to them and works once.
+                              The code was emailed. It works once.
                             </span>
                           )}
                         </div>

@@ -146,7 +146,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
     if (plan && !plan.legacy && plan.branches_used >= plan.max_branches) {
       showToast(
         "Plan limit",
-        `Your plan (${plan.plan_name}) allows ${plan.max_branches} branch${plan.max_branches === 1 ? "" : "es"}. Upgrade to add more.`,
+        `Your plan (${plan.plan_name}) allows ${plan.max_branches} branch${plan.max_branches === 1 ? "" : "es"}. Upgrade for more.`,
         undefined,
         "error",
       );
@@ -235,14 +235,14 @@ export default function BusinessManagementView({ section = "business" }: { secti
     const amountNum = Number(payAmount);
     if (!Number.isFinite(amountNum) || amountNum <= 0) return "Enter the amount received.";
     if (Math.round(amountNum * 100) !== Math.round(amountNum * 100 * 1000) / 1000) return "Use at most 2 decimal places.";
-    if (payType === "customer" && !payCustomerId) return "Choose the customer from the list, or switch to Walk-in.";
+    if (payType === "customer" && !payCustomerId) return 'Choose a customer, or switch to Walk-in.';
     if (!paySenderName.trim()) return "Enter who paid.";
     if (needsReference && !payRef.trim()) return `Enter the ${referenceHint(payMethod)?.label.toLowerCase() || "reference"}.`;
     if (payRef.trim()) {
       const ref = normalizeReference(payMethod, payRef).toLowerCase();
       const dup = localPayments.find((p) => p.status !== "Voided" && String(p.referenceCode || "").toLowerCase() === ref);
       if (dup) {
-        return `${payRef.trim()} was already recorded on ${new Date(dup.date).toLocaleDateString()} for ${formatCurrency(Number(dup.amount))}${dup.senderName ? ` from ${dup.senderName}` : ""}. Void that one first if it was wrong.`;
+        return `Already recorded on ${new Date(dup.date).toLocaleDateString()}. Void that one first.`;
       }
     }
     return null;
@@ -281,7 +281,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
 
       // Same reference already recorded (e.g. on another device just now): the server returns that one.
       if (knownIds.has(saved.id) || Math.abs(Number(saved.amount) - amountNum) > 0.001) {
-        showToast("Already recorded", `This reference was already recorded for ${formatCurrency(Number(saved.amount))}. Nothing was added.`, undefined, "error");
+        showToast("Already recorded", `Already recorded for ${formatCurrency(Number(saved.amount))}. Nothing was added.`, undefined, "error");
         return;
       }
 
@@ -291,7 +291,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
         ? ` Saved as ${payStatus.toLowerCase()}, so no balances changed.`
         : selectedCustomer && debt > 0
           ? amountNum > debt
-            ? ` ${formatCurrency(debt)} cleared their debt and ${formatCurrency(amountNum - debt)} went to their wallet.`
+            ? `${formatCurrency(debt)} cleared their debt; ${formatCurrency(amountNum - debt)} went to their wallet.`
             : " It paid down their debt."
           : selectedCustomer
             ? " It went to their wallet."
@@ -446,7 +446,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
     try {
       const { PaymentRepository } = await import("../services/repositories");
       await PaymentRepository.void(id, reason, currentEmployee?.name || "Staff");
-      showToast("Payment voided", "The money balance and the customer's account have been put back.", undefined, "success");
+      showToast("Payment voided", "The money balance and customer's account are restored.", undefined, "success");
     } catch (err: any) {
       showToast("Could not void", toUserMessage(err, "Could not cancel the payment."), undefined, "error");
       throw err;
@@ -526,7 +526,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
           </h2>
           <p className="text-[11px] text-app-text-muted mt-0.5 font-medium leading-normal">
             {isMoney
-              ? 'Record money coming in and going out, and handle M-Pesa payments.'
+              ? 'Money in, money out, and M-Pesa.'
               : 'Branches, contact details, logo and colours.'}
           </p>
         </div>
@@ -934,7 +934,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
                             label={naming.is_main ? "Place (optional for the main branch)" : "Place *"}
                             error={errors.name}
                             hint={naming.addon_allowed && !naming.is_main
-                              ? "A different name for this branch needs the Own branch name add-on (Add modules below)."
+                              ? 'Own branch name needs the add-on.'
                               : `Shown as ${branchNamePreview(naming.company_name, place)}.`}
                           >
                             <TextInput
@@ -951,7 +951,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
                             label="Branch name *"
                             error={errors.name}
                             hint={naming?.own_name_until
-                              ? `Own branch name add-on, paid until ${new Date(naming.own_name_until).toLocaleDateString()}. Type ${branchNamePreview(naming.company_name, naming.place_label)} to use the plain name.`
+                              ? `Own name until ${new Date(naming.own_name_until).toLocaleDateString()}. Type ${branchNamePreview(naming.company_name, naming.place_label)} for plain.`
                               : undefined}
                           >
                             <TextInput
@@ -1360,8 +1360,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
                               Record a payment
                             </h3>
                             <p className="text-xs text-app-text-muted">
-                              Cash, M-Pesa till, card or bank, from a customer
-                              or walk-in
+                              Cash, till, card or bank payment
                             </p>
                           </div>
                           <ChevronDown
@@ -1541,8 +1540,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
                               {payMethod === 'Card' && (
                                 <div className="rounded-xl border border-blue-500/30 bg-blue-500/5 p-2.5 space-y-2">
                                   <p className="text-[10px] text-app-text-muted">
-                                    Card machine: type the approval code. Or
-                                    charge the card now.
+                                    Type the card machine approval code.
                                   </p>
                                   {hasRolePermission(role, 'payments.card') && (
                                     <button
@@ -1788,7 +1786,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
                 No Business Selected
               </h3>
               <p className="text-[10.5px] mt-1 max-w-xs leading-normal">
-                Pick a branch from the list or add a new one.
+                Pick a branch or add one.
               </p>
             </div>
           )}

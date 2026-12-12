@@ -45,7 +45,7 @@ export default function RewardsTab() {
       setMessage(
         res && typeof res.value === 'number'
           ? `${res.pointsUsed.toLocaleString('en-KE')} points took ${formatPrice('Ksh', res.value)} off what you owe.`
-          : 'Your points were used to pay off what you owe.',
+          : 'Your points were used to pay off your debt.',
       );
       await load();
     } catch (err) {
@@ -74,13 +74,13 @@ export default function RewardsTab() {
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-sm text-muted">Points can be used at the branch where you earned them.</p>
+          <p className="mt-2 text-sm text-muted">Points work where you earned them.</p>
         </div>
       )}
 
       {rewards.enabled === false ? (
         <p className="rounded-xl bg-sand p-4 text-muted">
-          Points are paused for now. Your points stay in your account.
+          Points are paused. Yours stay in your account.
         </p>
       ) : (
       <div>

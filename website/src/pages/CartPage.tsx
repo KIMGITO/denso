@@ -178,7 +178,7 @@ export default function CartPage() {
 
   if (rows.length === 0 && missing.length === 0) {
     return (
-      <Notice title="Your cart is empty" body="Add something from our shop, or ask our assistant what we have today.">
+      <Notice title="Your cart is empty" body="Add from our shop, or ask our assistant.">
         <a href="/shop" className={`${primaryButton} mt-6`}>Go to the shop</a>
       </Notice>
     );
@@ -244,7 +244,7 @@ export default function CartPage() {
           {missing.length > 0 && (
             <li className={`${cardClass} p-4`}>
               <h2 className="text-lg font-medium">Not at {business.name}</h2>
-              <p className="text-sm text-muted">These stay in your cart if you switch back, but they are left out of this order.</p>
+              <p className="text-sm text-muted">These stay in your cart, not this order.</p>
               <ul className="mt-2 divide-y divide-line">
                 {missing.map((line) => (
                   <li key={line.productId} className="flex items-center justify-between gap-2 py-1">
@@ -269,7 +269,7 @@ export default function CartPage() {
             <div className="flex justify-between gap-3 pt-1 text-xl font-semibold"><dt>Estimated total</dt><dd>{formatPrice(business.currency, Math.floor(subtotal - saving))}</dd></div>
           </dl>
           <DeliveryEstimate />
-          {shortBy > 0 && <p className="rounded-lg bg-amber-50 p-3 text-sm">Add {formatPrice(business.currency, shortBy)} more to reach the minimum order of {formatPrice(business.currency, settings.minOrder)}.</p>}
+          {shortBy > 0 && <p className="rounded-lg bg-amber-50 p-3 text-sm">Add {formatPrice(business.currency, shortBy)} more for the {formatPrice(business.currency, settings.minOrder)} minimum order.</p>}
           <button onClick={() => navigate('/checkout')} disabled={rows.length === 0 || shortBy > 0 || rows.some((r) => !r.product.inStock)} className="btn btn-accent min-h-12 w-full">
             <Lock size={17} aria-hidden /> {rows.length === 0 ? `Remove items not at ${business.name}` : 'Checkout'}
           </button>
@@ -339,7 +339,7 @@ export function CheckoutPage() {
 
   if (rows.length === 0) {
     return (
-      <Notice title="Nothing to check out" body="Your cart is empty. Add something from our shop first.">
+      <Notice title="Nothing to check out" body="Your cart is empty. Add from our shop.">
         <a href="/shop" className={`${primaryButton} mt-6`}>Go to the shop</a>
       </Notice>
     );
@@ -382,7 +382,7 @@ export function CheckoutPage() {
     setError('');
     const needsPhone = !account.phone;
     if (needsPhone && contactPhone.trim() && !isValidPhone(contactPhone)) return setError(MESSAGES.phone);
-    if (needsPhone && fulfilment === 'delivery' && !contactPhone.trim()) return setError('Please add a phone number so the rider can reach you.');
+    if (needsPhone && fulfilment === 'delivery' && !contactPhone.trim()) return setError('Add a phone number so the rider can reach you.');
     setBusy(true);
     try {
       if (needsPhone && contactPhone.trim()) {
@@ -532,7 +532,7 @@ export function CheckoutPage() {
           </dl>
           {belowMinimum && <p className="text-muted">The minimum order is {formatPrice(business.currency, settings.minOrder)}.</p>}
           {promoCode && !promo && promoError && <p className="text-sm text-red-800">The promo code won't be used: {promoError}</p>}
-          {ordersClosed && <p className="text-sm text-red-800">This shop isn't taking online orders right now. Please call or visit the shop.</p>}
+          {ordersClosed && <p className="text-sm text-red-800">Not taking online orders now. Please call.</p>}
           {paused && !ordersClosed && <p className="text-sm text-amber-900">{pauseText(pause)}</p>}
           <ErrorText>{error}</ErrorText>
           <button type="submit" disabled={busy || belowMinimum || ordersClosed || paused} className="btn btn-accent min-h-12 w-full">
@@ -581,7 +581,7 @@ function PointsPanel({ rewards, currency, enabled, canUse, maxPoints, value, use
           You have <strong className="font-medium text-ink">{balance} points</strong>.{' '}
           {rewards.points < rewards.minRedeem
             ? `You can use them once you have ${rewards.minRedeem.toLocaleString('en-KE')}.`
-            : 'This order is too small to use them; add a little more to your cart.'}
+            : 'Order too small for points. Add a little.'}
         </p>
       </div>
     );
@@ -621,8 +621,8 @@ function PointsPanel({ rewards, currency, enabled, canUse, maxPoints, value, use
           </div>
           <p className={`text-xs ${outOfRange ? 'text-red-800' : 'text-muted'}`}>
             {outOfRange
-              ? `Choose between ${rewards.minRedeem.toLocaleString('en-KE')} and ${maxPoints.toLocaleString('en-KE')} points. We'll use ${used.toLocaleString('en-KE')}.`
-              : `${used.toLocaleString('en-KE')} points take ${formatPrice(currency, usedValue)} off. At least ${formatPrice(currency, 1)} is left to pay.`}
+              ? `Choose ${rewards.minRedeem.toLocaleString('en-KE')} to ${maxPoints.toLocaleString('en-KE')} points. We'll use ${used.toLocaleString('en-KE')}.`
+              : `${used.toLocaleString('en-KE')} points take ${formatPrice(currency, usedValue)} off.`}
           </p>
         </div>
       )}

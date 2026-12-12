@@ -48,8 +48,7 @@ export default function SupportAccessCard({ businessId }: { businessId: string }
         <div className="min-w-0">
           <h3 className="text-xs font-bold text-app-text font-display">Platform support</h3>
           <p className="text-[11px] text-app-text-muted mt-0.5">
-            Let our support team into this branch to help you set up products, stock, customers and settings. They can't
-            sell, take payments, or change your plan or staff. Everything they change is in the activity log.
+            Support can set up products, stock and customers.
           </p>
         </div>
       </div>
@@ -57,8 +56,7 @@ export default function SupportAccessCard({ businessId }: { businessId: string }
       {status.open ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-amber-500/10 border border-amber-500/25 px-3 py-2">
           <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-400">
-            Allowed until {untilText(status.until)}
-            {status.in_use ? ". Support is in this branch now." : ". Support hasn't opened it yet."}
+            Allowed until {untilText(status.until)}{status.in_use ? ". Support is in this branch now." : ". Support hasn't opened it yet."}
           </p>
           <button
             type="button"

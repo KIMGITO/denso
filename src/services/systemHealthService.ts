@@ -149,7 +149,7 @@ export class SystemHealthService {
       if (dep === "internet" && health.internetStatus === "Offline") {
         showToast(
           "No internet",
-          "No internet connection. Check your Wi-Fi or mobile data.",
+          'No internet connection. Check Wi-Fi or mobile data.',
           undefined,
           "error"
         );

@@ -39,7 +39,7 @@ export default function SpotPicks({ label, spots, picks, onChange }: {
     onChange(next);
   };
 
-  if (products.length === 0) return <p className="text-xs text-app-text-muted">Add products in Stock to choose which one goes in each picture spot.</p>;
+  if (products.length === 0) return <p className="text-xs text-app-text-muted">Add products in Stock to place them.</p>;
 
   return (
     <fieldset className="space-y-2 rounded-lg border border-app-border p-2.5">

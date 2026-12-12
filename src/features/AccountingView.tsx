@@ -342,7 +342,7 @@ export default function AccountingView() {
         )}
 
         {report && tab === 'pnl' && (
-          <Card title={`Profit & loss   ${periodWord}`} subtitle={`${day(start)} to ${day(end)}. Tap a line to see what is in it.`}>
+          <Card title={`Profit & loss   ${periodWord}`} subtitle={`${day(start)} to ${day(end)}. Tap a line for details.`}>
             <h3 className="text-xs font-semibold text-app-text-muted mt-1">Income</h3>
             <Statement rows={pnl.income} onOpen={setLedgerFor} />
             <Row label="Total income" value={pnl.totalIncome} strong />
@@ -382,7 +382,7 @@ export default function AccountingView() {
                 </div>
               </div>
             </div>
-            {bs.difference !== 0 && <div className="mt-3"><Note>Off by {exact(bs.difference)}. Rebuild the books from Lock & rebuild.</Note></div>}
+            {bs.difference !== 0 && <div className="mt-3"><Note>Off by {exact(bs.difference)}. Rebuild from Lock & rebuild.</Note></div>}
           </Card>
         )}
 
@@ -413,7 +413,7 @@ export default function AccountingView() {
                 </tbody>
               </table>
             </div>
-            {!tb.balanced && <div className="mt-3"><Note>Debits and credits differ. Rebuild the books from Lock & rebuild.</Note></div>}
+            {!tb.balanced && <div className="mt-3"><Note>Debits and credits differ. Rebuild the books.</Note></div>}
           </Card>
         )}
 
@@ -522,12 +522,12 @@ export default function AccountingView() {
 
       {paying && businessId && (
         <PaySupplierForm businessId={businessId} {...paying} lockDate={report?.lockDate ?? null} onClose={() => setPaying(null)}
-          onSaved={() => { setPaying(null); changed(); showToast('Paid', 'The payment is recorded and the money balance is lower.', undefined, 'success'); }} />
+          onSaved={() => { setPaying(null); changed(); showToast('Paid', 'Payment recorded. Money balance is lower.', undefined, 'success'); }} />
       )}
 
       {counting && businessId && (
         <CountMoneyForm businessId={businessId} check={counting} onClose={() => setCounting(null)}
-          onSaved={(diff) => { setCounting(null); changed(); showToast('Counted', diff === 0 ? 'It matches the books.' : `The books were off by ${exact(diff)}; that is now booked as cash short or over.`, undefined, 'success'); }} />
+          onSaved={(diff) => { setCounting(null); changed(); showToast('Counted', diff === 0 ? 'It matches the books.' : `Books were off by ${exact(diff)}; booked as cash short/over.`, undefined, 'success'); }} />
       )}
     </div>
   );
@@ -570,7 +570,7 @@ function JournalTab({ businessId, start, end, version, canManage, onOpen, onNew 
   return (
     <Card
       title="Journal"
-      subtitle={`${total.toLocaleString()} entr${total === 1 ? 'y' : 'ies'}. Search by JE number, what it was for, or a customer or supplier.`}
+      subtitle={`${total.toLocaleString()} entries. Search by number, purpose or name.`}
       action={canManage ? <button data-shortcut="new" onClick={onNew} className={primaryBtn}><Plus size={15} /> Entry</button> : undefined}
     >
       <div className="flex flex-wrap gap-2 mb-3">
@@ -629,8 +629,8 @@ function EntrySheet({ entry, canManage, locked, onClose, onEdit, onChanged }: {
 
   const run = async (what: 'reverse' | 'delete') => {
     const ok = await appDialog.confirm(what === 'reverse'
-      ? { title: `Reverse JE-${entry.no}?`, message: 'A new entry dated today undoes it. Both stay in the journal.', confirmLabel: 'Reverse' }
-      : { title: `Delete JE-${entry.no}?`, message: 'The entry is removed from the books. Money balances it moved go back.', confirmLabel: 'Delete', destructive: true });
+      ? { title: `Reverse JE-${entry.no}?`, message: 'A new entry dated today undoes it. Both stay.', confirmLabel: 'Reverse' }
+      : { title: `Delete JE-${entry.no}?`, message: 'Entry removed from the books. Balances go back.', confirmLabel: 'Delete', destructive: true });
     if (!ok) return;
     setBusy(true);
     try {
@@ -660,7 +660,7 @@ function EntrySheet({ entry, canManage, locked, onClose, onEdit, onChanged }: {
       <p className="text-sm text-app-text">{entry.memo}</p>
       <p><CopyRef value={`JE-${entry.no}`} label="journal entry" /></p>
       {entry.reversed && <Note tone="info">This entry was reversed by a later entry.</Note>}
-      {!manual && <Note tone="info">The app made this entry. To change it, change the {SOURCE_LABELS[entry.source!].toLowerCase()} itself; the books follow.</Note>}
+      {!manual && <Note tone="info">The app made this entry. Edit the {SOURCE_LABELS[entry.source!].toLowerCase()}.</Note>}
       <div className="overflow-x-auto">
         <table className="w-full text-[13px] tabular-nums">
           <thead className="text-xs text-app-text-muted">
@@ -863,7 +863,7 @@ function EntryForm({ businessId, accounts, template, editing, lockDate, onClose,
         </Field>
       )}
       {t.id === 'opening' && (
-        <Field label="Account" hint="For stock, use Count money & stock → Match stock instead.">
+        <Field label="Account" hint="For stock, use Match stock instead.">
           <AccountSelect accounts={accounts} value={picks.account || ''} onChange={(v) => setPicks((p) => ({ ...p, account: v }))} filter={(a) => a.type === 'asset'} />
         </Field>
       )}
@@ -895,7 +895,7 @@ function EntryForm({ businessId, accounts, template, editing, lockDate, onClose,
             </span>
           </div>
           <p className="text-[11px] text-app-text-muted">
-            Debit: money in or an expense. Credit: where it came from.
+            Debit: money in or expense. Credit: its source.
           </p>
         </div>
       )}
@@ -935,7 +935,7 @@ function AccountForm({ businessId, initial, onClose, onSaved }: { businessId: st
   };
   const remove = async () => {
     if (!initial.id) return;
-    const ok = await appDialog.confirm({ title: `Remove ${initial.name}?`, message: 'Only an account with no entries can be removed.', confirmLabel: 'Remove', destructive: true });
+    const ok = await appDialog.confirm({ title: `Remove ${initial.name}?`, message: 'Only an account with no entries can go.', confirmLabel: 'Remove', destructive: true });
     if (!ok) return;
     try {
       await deleteAccount(initial.id);
@@ -948,7 +948,7 @@ function AccountForm({ businessId, initial, onClose, onSaved }: { businessId: st
   return (
     <FormSheet
       title={initial.id ? 'Edit account' : 'New account'}
-      subtitle={system ? 'The app posts to this account: you can rename it, but not change its kind.' : undefined}
+      subtitle={system ? 'App-posted account: rename only, kind is fixed.' : undefined}
       onClose={onClose}
       footer={
         <>
@@ -961,7 +961,7 @@ function AccountForm({ businessId, initial, onClose, onSaved }: { businessId: st
         <Field label="Code"><input value={code} onChange={(e) => setCode(e.target.value)} className={fieldClass} placeholder="6500" maxLength={12} /></Field>
         <Field label="Name"><input value={name} onChange={(e) => setName(e.target.value)} className={fieldClass} placeholder="Motorbike fuel" maxLength={80} /></Field>
       </div>
-      <Field label="Kind" hint="Codes usually start 1 (own), 2 (owe), 3 (owner), 4 (income), 5–6 (expenses).">
+      <Field label="Kind" hint="Codes: 1 own, 2 owe, 3 owner.">
         <SearchableDropdown
           items={TYPES.map((t) => ({ id: t, label: TYPE_LABELS[t] }))}
           selectedValue={type}
@@ -1005,7 +1005,7 @@ function ReceivablesTab({ businessId, version }: { businessId: string; version: 
             <Tile label="Customers owe" value={money(owed)} />
             <Tile label="Wallet money we hold" value={money(held)} />
           </div>
-          {mismatched > 0 && <div className="mb-3"><Note>{mismatched} customer{mismatched === 1 ? '\'s' : 's\''} balance differs from the customer screen. Check Lock & rebuild.</Note></div>}
+          {mismatched > 0 && <div className="mb-3"><Note>{mismatched} customer{mismatched === 1 ? '\'s' : 's\''} balance differs. Check Lock & rebuild.</Note></div>}
           <div className="relative mb-2">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-app-text-muted" />
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search customers" className={`${fieldClass} pl-9`} />
@@ -1052,7 +1052,7 @@ function PayablesTab({ businessId, version, onPay, onChanged }: {
   }, [businessId, version]);
 
   const voidPayment = async (p: SupplierPayment) => {
-    const ok = await appDialog.confirm({ title: `Void ${money(p.amount)} to ${p.supplier}?`, message: 'The money goes back to its account and the supplier is owed it again.', confirmLabel: 'Void', destructive: true });
+    const ok = await appDialog.confirm({ title: `Void ${money(p.amount)} to ${p.supplier}?`, message: 'Money returns; the supplier is owed again.', confirmLabel: 'Void', destructive: true });
     if (!ok) return;
     try {
       await voidSupplierPayment(p.id, 'Voided from Accounting');
@@ -1106,7 +1106,7 @@ function PayablesTab({ businessId, version, onPay, onChanged }: {
                           )}
                         </div>
                       ))}
-                      {s.unlinkedPaid > 0 && <p className="text-[11px] text-app-text-muted">{money(s.unlinkedPaid)} was paid on account, not against one purchase.</p>}
+                      {s.unlinkedPaid > 0 && <p className="text-[11px] text-app-text-muted">{money(s.unlinkedPaid)} was paid on account.</p>}
                     </div>
                   )}
                 </div>
@@ -1188,7 +1188,7 @@ function PaySupplierForm({ businessId, supplier, purchaseId, amount, billId, loc
         <Field label="Reference (optional)"><input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="M-Pesa code, cheque no." className={fieldClass} maxLength={60} /></Field>
       </div>
       <Field label="Note (optional)"><input value={note} onChange={(e) => setNote(e.target.value)} className={fieldClass} maxLength={200} /></Field>
-      <p className="text-[11px] text-app-text-muted">The {method} balance on the Payments screen goes down by this amount.</p>
+      <p className="text-[11px] text-app-text-muted">The {method} balance goes down by this amount.</p>
       {err && <p className="text-sm text-red-600 dark:text-red-400">{err}</p>}
     </FormSheet>
   );
@@ -1214,7 +1214,7 @@ function ChecksTab({ businessId, version, canManage, onCount, onChanged }: {
     if (!data) return;
     const ok = await appDialog.confirm({
       title: 'Match the books to stock on hand?',
-      message: `On hand ${money(data.stock.actual)}, books ${money(data.stock.books)}. The difference is booked today.`,
+      message: `On hand ${money(data.stock.actual)}, books ${money(data.stock.books)}. Difference booked today.`,
       confirmLabel: 'Match',
     });
     if (!ok) return;
@@ -1266,7 +1266,7 @@ function ChecksTab({ businessId, version, canManage, onCount, onChanged }: {
       </Card>
 
       {data && (
-        <Card title="Stock value" subtitle="The stock account against stock on hand × each product's cost">
+        <Card title="Stock value" subtitle="Stock account against stock on hand × cost">
           <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
             <Tile label="Books" value={money(data.stock.books)} />
             <Tile label="On hand" value={money(data.stock.actual)} />
@@ -1340,7 +1340,7 @@ function CountMoneyForm({ businessId, check, onClose, onSaved }: { businessId: s
       </Field>
       {diff !== null && !isNaN(diff) && (
         <Note tone={diff === 0 ? 'ok' : 'warn'}>
-          {diff === 0 ? 'It matches the books.' : `${diff > 0 ? 'More' : 'Less'} than the books by ${exact(Math.abs(diff))}. This is booked as cash short or over, and the Payments screen balance becomes ${exact(actual)}.`}
+          {diff === 0 ? 'It matches the books.' : `${diff > 0 ? 'More' : 'Less'} the books by ${exact(Math.abs(diff))}. Booked as cash difference.`}
         </Note>
       )}
       <Field label="Note (optional)"><input value={note} onChange={(e) => setNote(e.target.value)} className={fieldClass} placeholder="End of month count" maxLength={200} /></Field>
@@ -1370,7 +1370,7 @@ function VatTab({ businessId, start, end, version, canManage, onPayVat }: {
   return (
     <Card
       title="VAT"
-      subtitle="VAT charged on sales each month, VAT on supplier bills (claimed back), and what was paid to KRA. File the return on iTax; this gives you the figures."
+      subtitle="VAT by month, bills claimed, paid to KRA."
       action={canManage ? <button onClick={onPayVat} className={secondaryBtn}>Record VAT paid</button> : undefined}
     >
       {err && <p className="text-sm text-red-600 dark:text-red-400">{err}</p>}
@@ -1410,7 +1410,7 @@ function VatTab({ businessId, start, end, version, canManage, onPayVat }: {
               </tbody>
             </table>
           </div>
-          <p className="text-[11px] text-app-text-muted mt-2">"With VAT" is sales that charged VAT; the rest were zero-rated or VAT was off. "Owed to KRA now" is VAT charged less VAT on purchases.</p>
+          <p className="text-[11px] text-app-text-muted mt-2">"With VAT": VAT charged. "Owed to KRA": net VAT.</p>
         </>
       )}
     </Card>
@@ -1447,7 +1447,7 @@ function SettingsTab({ businessId, report, onChanged }: { businessId: string; re
   const rebuild = async () => {
     const ok = await appDialog.confirm({
       title: 'Rebuild the books?',
-      message: `Every entry the app made${report.lockDate ? ` after ${day(report.lockDate)}` : ''} is worked out again from the sales, expenses, payments and purchases. Entries you typed stay. This can take a minute on a big business.`,
+      message: `Entries the app made${report.lockDate ? ` after ${day(report.lockDate)}` : ''} are recalculated. Typed entries stay.`,
       confirmLabel: 'Rebuild',
     });
     if (!ok) return;
@@ -1478,7 +1478,7 @@ function SettingsTab({ businessId, report, onChanged }: { businessId: string; re
 
   return (
     <div className="space-y-4">
-      <Card title="Lock the books" subtitle="After you close a month (or file VAT), lock it. Nothing dated on or before the lock date can change; later corrections are booked after it.">
+      <Card title="Lock the books" subtitle="After closing a month, lock it.">
         <div className="flex flex-wrap items-end gap-2">
           <Field label="Locked up to and including">
             <input type="date" value={lock} max={kenyaToday()} onChange={(e) => setLock(e.target.value)} className={fieldClass} />
@@ -1488,7 +1488,7 @@ function SettingsTab({ businessId, report, onChanged }: { businessId: string; re
         </div>
       </Card>
 
-      <Card title="Records that did not post" subtitle="A sale or payment is never held up by the books; if posting fails it is listed here.">
+      <Card title="Records that did not post" subtitle="Posting failures are listed here. Sales never wait.">
         {errors === null && <Loader />}
         {errors && errors.length === 0 && <Note tone="ok">Everything is posted.</Note>}
         {errors && errors.length > 0 && (
@@ -1506,7 +1506,7 @@ function SettingsTab({ businessId, report, onChanged }: { businessId: string; re
         )}
       </Card>
 
-      <Card title="Rebuild the books" subtitle="Redo all automatic entries. Use if the books look wrong.">
+      <Card title="Rebuild the books" subtitle="Redo all automatic entries if books look wrong.">
         <button onClick={() => void rebuild()} disabled={!!busy} className={secondaryBtn}>
           <BookOpen size={15} /> {busy && busy !== 'lock' && busy !== 'retry' ? busy : 'Rebuild'}
         </button>

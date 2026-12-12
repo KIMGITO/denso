@@ -36,13 +36,13 @@ function SuggestForm({ onDone }: { onDone: () => Promise<void> }) {
     setError('');
     setSent('');
     if (title.trim().length < 3) {
-      setError('Please name the product you would like, in at least 3 letters.');
+      setError("Name the product you'd like (3+ letters).");
       return;
     }
     setBusy(true);
     try {
       await suggestProductIdea(title, description);
-      setSent(`Thanks! We'll check "${title.trim()}", then others can vote for it.`);
+      setSent(`Thanks! We'll check "${title.trim()}", then others can vote.`);
       setTitle('');
       setDescription('');
       await onDone();
@@ -115,7 +115,7 @@ function IdeaCard({ idea, onVoted }: { idea: ProductIdea; onVoted: (idea: Produc
     setError('');
     if (!account) {
       setNeedSignIn(true);
-      askToSignIn('Sign in to vote. Each customer gets one vote per idea.');
+      askToSignIn('Sign in to vote. One vote per idea.');
       return;
     }
     setBusy(true);
@@ -174,7 +174,7 @@ function IdeaCard({ idea, onVoted }: { idea: ProductIdea; onVoted: (idea: Produc
           <p className="mt-2 text-xs text-muted">Only you see this until we approve it.</p>
         )}
         {error && <div className="mt-3"><ErrorText>{error}</ErrorText></div>}
-        {needSignIn && !account && <SignInPrompt className="mt-3 max-w-sm" message="Sign in to vote. Each customer gets one vote per idea." />}
+        {needSignIn && !account && <SignInPrompt className="mt-3 max-w-sm" message="Sign in to vote. One vote per idea." />}
       </div>
       {idea.imageUrl && (
         <img src={idea.imageUrl} alt="" loading="lazy" className="hidden size-20 shrink-0 rounded-md object-cover sm:block" />
@@ -196,7 +196,7 @@ export default function IdeasPage() {
       setIdeas(await fetchProductIdeas());
       setError('');
     } catch (err) {
-      setError(friendlyError(err, "We couldn't load the ideas. Please refresh the page."));
+      setError(friendlyError(err, "Couldn't load the ideas. Refresh the page."));
       setIdeas([]);
     }
   }, []);
@@ -232,7 +232,7 @@ export default function IdeasPage() {
             <p role="status" className="mt-5 text-muted">Loading ideas…</p>
           ) : ideas === null ? (
             <p className="mt-5 rounded-xl border border-dashed border-line p-10 text-center text-muted">
-              Voting opens soon. Please check back in a few days.
+              Voting opens soon. Check back in days.
             </p>
           ) : visible.length > 0 ? (
             <ul className="mt-5 grid gap-3 md:grid-cols-2">
@@ -246,7 +246,7 @@ export default function IdeasPage() {
             <p className="mt-5 rounded-xl border border-dashed border-line p-10 text-center text-muted">
               {filter === 'available'
                 ? 'Nothing here yet.'
-                : 'No ideas here yet. Be the first to suggest a product.'}
+                : 'No ideas yet. Be the first to suggest.'}
             </p>
           )}
         </div>

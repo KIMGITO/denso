@@ -184,7 +184,7 @@ export function ReceiptSheet({ transaction: given, onClose, startPrinting, onRef
         return r.message;
       }
       const how = await ReceiptShareService.email(receipt!.content, receipt!.settings, to);
-      return how === 'text_only' ? 'PDF saved. Attach it to the email that just opened.' : undefined;
+      return how === 'text_only' ? 'PDF saved. Attach it to the email.' : undefined;
     });
 
   const sharePdf = () =>
@@ -332,15 +332,15 @@ export function ReceiptSheet({ transaction: given, onClose, startPrinting, onRef
                       <div className="min-w-0">
                         {kraState === 'signed' &&
                           (receipt?.content.kra?.environment === 'sandbox'
-                            ? 'Signed by the KRA test system (not a valid tax invoice).'
+                            ? 'Signed by the KRA test system. Not valid.'
                             : 'Signed by KRA eTIMS.')}
                         {kraPending && 'Getting the KRA signature…'}
                         {kraState === 'unsaved' &&
-                          'This sale is not saved online yet, so KRA cannot sign it.'}
+                          "Not online yet, so KRA can't sign."}
                         {kraState === 'failed' && (
                           <>
                             <p>
-                              Not signed by KRA. The receipt has no KRA section.
+                              Not signed by KRA. No KRA section.
                             </p>
                             {kraError && (
                               <p className="mt-0.5 opacity-80">{kraError}</p>
@@ -410,7 +410,7 @@ export function ReceiptSheet({ transaction: given, onClose, startPrinting, onRef
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       inputMode="tel"
-                      placeholder="0712 345 678 (or leave empty to pick a chat)"
+                      placeholder="0712 345 678 (or leave empty)"
                       className="w-full bg-app-bg px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
                     />
                     <button

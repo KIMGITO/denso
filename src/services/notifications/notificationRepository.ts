@@ -198,7 +198,7 @@ export class NotificationRepository {
       .then(({ error }) => {
         if (error) {
           console.error("[NotificationRepository] Error updating notification on Supabase:", error);
-          undo([before], "That change didn't save. Check your connection and try again.");
+          undo([before], "Change didn't save. Check your connection.");
         }
       });
 

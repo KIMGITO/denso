@@ -62,7 +62,7 @@ export default function DashboardScreen({ businessId, nav }: { businessId: strin
           </>
         }
       >
-        Your campaigns and how they do. Times in {tz}.
+        Your campaigns and results. Times in {tz}.
       </ScreenHeading>
 
       {(o.error || c.error) && <ErrorBox message={o.error || c.error || ''} onRetry={reload} />}
@@ -80,7 +80,7 @@ export default function DashboardScreen({ businessId, nav }: { businessId: strin
           <button type="button" className="text-sm font-medium text-brand-600 hover:underline dark:text-brand-400" onClick={() => nav.go('performance')}>All figures</button>
         </div>
         {t && t.loads === 0 ? (
-          <p className="mt-2 text-sm text-app-text-muted">No adverts have been shown yet. Figures appear here once a published campaign is on your website.</p>
+          <p className="mt-2 text-sm text-app-text-muted">No adverts shown yet. Figures appear once published.</p>
         ) : (
           <>
             <StatGrid cols={4} className="mt-3">

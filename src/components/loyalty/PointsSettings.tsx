@@ -74,7 +74,7 @@ export function PointsSettings({ businessId, onSaved }: { businessId: string; on
       setPointsEnabled(businessId, next);
       showToast(
         next ? 'Points On' : 'Points Off',
-        next ? 'Customers earn and use points again.' : "Customers keep their points but can't earn or use them until you switch this back on.",
+        next ? 'Customers earn and use points again.' : 'Points are kept but unusable until switched on.',
         undefined,
         'success',
       );
@@ -106,8 +106,8 @@ export function PointsSettings({ businessId, onSaved }: { businessId: string; on
         <>
           {/* Fixed in the database (fn_sale_points, fn_debt_payment_points, calculate_customer_tier); the website says the same. */}
           <ul className="grid gap-1.5 sm:grid-cols-3 text-xs">
-            <li className="flex items-start gap-2 rounded-xl bg-app-bg p-2.5"><Coins size={14} className="shrink-0 mt-px text-violet-600 dark:text-violet-400" /><span className="text-app-text-muted"><b className="text-app-text">2 pts</b> per KSh 1 paid, <b className="text-app-text">1 pt</b> per KSh 1 of debt paid off</span></li>
-            <li className="flex items-start gap-2 rounded-xl bg-app-bg p-2.5"><Medal size={14} className="shrink-0 mt-px text-yellow-600 dark:text-yellow-400" /><span className="text-app-text-muted">Silver from <b className="text-app-text">20,000</b>, Gold from <b className="text-app-text">60,000</b>. Never goes down.</span></li>
+            <li className="flex items-start gap-2 rounded-xl bg-app-bg p-2.5"><Coins size={14} className="shrink-0 mt-px text-violet-600 dark:text-violet-400" /><span className="text-app-text-muted">2 pts per KSh; 1 per KSh debt</span></li>
+            <li className="flex items-start gap-2 rounded-xl bg-app-bg p-2.5"><Medal size={14} className="shrink-0 mt-px text-yellow-600 dark:text-yellow-400" /><span className="text-app-text-muted">Silver 20,000, Gold 60,000. Never goes down.</span></li>
             <li className="flex items-start gap-2 rounded-xl bg-app-bg p-2.5"><Ban size={14} className="shrink-0 mt-px text-red-600 dark:text-red-400" /><span className="text-app-text-muted">Off a purchase or debt only. Never cash.</span></li>
           </ul>
           <Field label="Points worth KSh 1" group>

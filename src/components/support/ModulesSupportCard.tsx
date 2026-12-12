@@ -61,8 +61,7 @@ export default function ModulesSupportCard({ businessId }: { businessId: string 
       {tab === 'modules' && (
         <div className="space-y-2">
           <Note tone="info">
-            Pay first, then request. Platform support turns the module on once
-            your payment is recorded.
+            Pay first, then request it.
           </Note>
           <Field label="Payment reference (e.g. M-Pesa code)">
             <TextInput value={ref} onChange={(e) => setRef(e.target.value)} />
@@ -80,7 +79,7 @@ export default function ModulesSupportCard({ businessId }: { businessId: string 
                     <p className="text-sm font-semibold">{m.name}</p>
                     {m.key === 'own_branch_name' && (
                       <p className="text-xs text-app-text-muted">
-                        For this branch only: it can carry a name other than the company name. Any paid plan.
+                        Gives this branch its own name.
                       </p>
                     )}
                     <p className="text-xs text-app-text-muted">
@@ -109,7 +108,7 @@ export default function ModulesSupportCard({ businessId }: { businessId: string 
                         tone="info"
                         label="Request"
                         question={`Request ${m.name}?`}
-                        details="Platform support checks your payment, then turns it on."
+                        details="Support turns it on after checking payment."
                         onConfirm={() =>
                           rpc(
                             'request_module',

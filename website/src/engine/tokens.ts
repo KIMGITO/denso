@@ -122,11 +122,11 @@ export function buildTokens(primaryColor: string | null | undefined, brand: Publ
   const wantedAction = original ? '#c2571a' : d.primary;
   const action = ensureContrast(wantedAction, page, AA_TEXT);
   if (!original && action !== wantedAction && d.primaryChosen) {
-    notes.push({ token: 'primary', message: `Your main colour ${d.primary} is too light to read on the page, so buttons and links use a deeper shade (${action}).` });
+    notes.push({ token: 'primary', message: `Main colour ${d.primary} too light; buttons use ${action}.` });
   }
   const brandText = original ? ensureContrast(d.primary, page, AA_TEXT) : action;
   if (original && d.primaryChosen && brandText !== d.primary) {
-    notes.push({ token: 'primary', message: `Your main colour ${d.primary} is too light to read on the page, so a deeper shade (${brandText}) is used for text.` });
+    notes.push({ token: 'primary', message: `Main colour ${d.primary} too light; text uses ${brandText}.` });
   }
   const actionHover = mix(action, '#000000', 0.18);
 
@@ -134,14 +134,14 @@ export function buildTokens(primaryColor: string | null | undefined, brand: Publ
   const wantedBand = d.secondary ?? (original ? '#2b1409' : mix(d.primary, ink, 0.78));
   const band = ensureContrast(wantedBand, '#ffffff', 7);
   if (d.secondary && band !== d.secondary) {
-    notes.push({ token: 'secondary', message: `White text is hard to read on your second colour ${d.secondary}, so banners use a deeper shade (${band}).` });
+    notes.push({ token: 'secondary', message: `White text is hard on ${d.secondary}; banners use ${band}.` });
   }
 
   // Offer ribbons and highlights: the accent colour, else the action colour.
   const accent = d.accent ?? action;
   const onAccent = readableOn(accent, ink, '#ffffff');
   if (d.accent && contrast(accent, onAccent) < AA_TEXT) {
-    notes.push({ token: 'accent', message: `Text on your accent colour ${d.accent} may be hard to read; choose a deeper or lighter shade.` });
+    notes.push({ token: 'accent', message: `Accent ${d.accent} may be hard to read.` });
   }
 
   const tintBase = original ? '#c2571a' : d.primary;
@@ -198,7 +198,7 @@ export function buildTokens(primaryColor: string | null | undefined, brand: Publ
       '--color-tint-blush': mix(page, '#d9576b', 0.1),
     });
   }
-  if (contrast(muted, page) < AA_TEXT) notes.push({ token: 'muted', message: 'Small grey text is close to the readability limit on this background.' });
+  if (contrast(muted, page) < AA_TEXT) notes.push({ token: 'muted', message: 'Small grey text is near the readability limit.' });
   return { design: d, vars, fontHref: fontHref(d), notes };
 }
 

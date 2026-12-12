@@ -55,7 +55,7 @@ export default function ArticlesPage({ slug }: { slug?: string }) {
       <PageHeader
         eyebrow="Guides"
         title="Guides"
-        body="Tips to get the most from what you buy."
+        body="Tips to get the most from products."
       >
         <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Guides' }]} />
       </PageHeader>

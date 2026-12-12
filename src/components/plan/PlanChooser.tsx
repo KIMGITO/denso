@@ -98,9 +98,9 @@ function addonPrice(m: PlanModule, cycle: Cycle): number | null {
 
 /** What happens after the plan page. */
 const NEXT_TEXT: Readonly<Record<'ask' | 'new' | 'change', string>> = {
-  ask: 'We send you a price, then you set up your business here.',
-  new: 'Next you tell us about your business, then pay by M-Pesa, card, Google Pay or Apple Pay. It opens the moment you pay.',
-  change: 'Pay for the change and it switches on straight away. Nothing is deleted when a plan changes.',
+  ask: 'We send a price, then you set up here.',
+  new: 'Tell us about your business, then pay. It opens on payment.',
+  change: 'Pay and it switches on. Nothing is deleted.',
 };
 
 const per = (cycle: Cycle) => (cycle === 'annual' ? 'a year' : 'a month');
@@ -173,7 +173,7 @@ export default function PlanChooser(props: PlanChooserProps) {
             <Sparkles size={14} className="text-amber-600" aria-hidden /> Free trial, {props.trialDays ?? settings?.trial_days ?? 14} days
           </div>
           <p className="text-[11px] text-app-text-muted leading-relaxed">
-            Everything, for one branch and two staff. No payment. When it ends you choose a plan; until then nothing is lost.
+            Everything, one branch, two staff. No payment.
           </p>
           <button
             type="button"
@@ -258,7 +258,7 @@ export default function PlanChooser(props: PlanChooserProps) {
             <InfinityIcon size={14} aria-hidden /> {perpetual.name}
           </div>
           <p className="text-[11px] text-app-text-muted leading-relaxed">
-            Pay once instead of every month. Still runs on our servers, with a fixed storage allowance and paid top-ups. You bring your own AI key. Ask us for a price.
+            Pay once. Bring your own AI key.
           </p>
           <div className="flex flex-wrap gap-2">
             <button
@@ -398,7 +398,7 @@ function PlanSummary({
         : await changePlan();
     setBusy(false);
     if (res.error) {
-      setError(toUserMessage(res.error, 'Could not send the request. Check your connection and try again.'));
+      setError(toUserMessage(res.error, "Couldn't send the request. Check your connection."));
       return;
     }
     onSent();
@@ -502,7 +502,7 @@ function PlanSummary({
         <div>
           <h4 className="text-xs font-bold">Paid to others (estimates)</h4>
           <p className="text-[11px] text-app-text-muted leading-relaxed mt-0.5">
-            These companies bill you directly, not through us, and set their own prices. Check with them before you rely on these figures.
+            They bill you directly. Check their prices first.
           </p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">

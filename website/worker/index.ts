@@ -135,7 +135,7 @@ async function platformPage(url: URL, env: Env, ctx: Ctx): Promise<Response> {
   if (url.pathname === '/shops') {
     const plans = await cachedRpc<PublicPlans>(env, ctx, 'get_public_plans', {}, 300).catch(() => null);
     const shops = site?.directory ? await cachedRpc<DirectoryShop[]>(env, ctx, 'get_public_directory', {}, 300).catch(() => null) : [];
-    if (!site || !shops) return plainPage('Please try again', 'The list of shops could not be loaded just now.', 503);
+    if (!site || !shops) return plainPage('Please try again', 'The shop list could not be loaded.', 503);
     return withHeaders(new Response(directoryPageHtml(site, shops, siteUrl, plans), {
       headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' },
     }));
@@ -154,7 +154,7 @@ async function platformPage(url: URL, env: Env, ctx: Ctx): Promise<Response> {
   try {
     data = await cachedRpc<PublicPlans>(env, ctx, 'get_public_plans', {}, 300);
   } catch {
-    return plainPage('Please try again', 'The plans could not be loaded just now. Please try again in a moment.', 503);
+    return plainPage('Please try again', 'The plans could not be loaded. Try again shortly.', 503);
   }
   if (!data) return plainPage('Coming soon', 'This page is being set up.', 200);
   const cycle = url.searchParams.get('cycle') === 'annual' ? 'annual' : 'monthly';
@@ -222,7 +222,7 @@ async function serve(request: Request, env: Env, ctx: Ctx): Promise<Response> {
     try {
       answer = await cachedRpc<HostAnswer>(env, ctx, 'resolve_website_host', { p_host: host }, 60);
     } catch {
-      return plainPage('Please try again', 'The shop could not be reached just now. Please try again in a moment.', 503);
+      return plainPage('Please try again', 'The shop could not be reached. Try again shortly.', 503);
     }
 
     switch (answer?.kind) {
@@ -253,7 +253,7 @@ async function serve(request: Request, env: Env, ctx: Ctx): Promise<Response> {
     try {
       site = await cachedRpc<Storefront>(env, ctx, 'get_public_storefront', { p_slug: answer.slug }, 300);
     } catch {
-      return plainPage('Please try again', 'The shop could not be reached just now. Please try again in a moment.', 503);
+      return plainPage('Please try again', 'The shop could not be reached. Try again shortly.', 503);
     }
     if (!site) return plainPage('Nothing here', 'There is no shop at this address.', 404);
 

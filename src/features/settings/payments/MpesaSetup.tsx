@@ -105,8 +105,8 @@ export default function MpesaSetup() {
         {status && !status.configured && (
           <p className="text-sm text-app-text-muted mb-3">
             {status.promptProvider === 'paystack'
-              ? 'M-Pesa prompts go through Paystack now. Connect your own Daraja app to send them to your own till instead.'
-              : <>Connect this business's own Daraja app so payments go to its own till. No Daraja?{' '}
+              ? 'M-Pesa prompts use Paystack. Connect Daraja instead.'
+              : <>Connect this business's Daraja app. No Daraja?{' '}
                 <button type="button" onClick={() => openSettings('paystack')} className="font-semibold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer">Connect Paystack</button></>}
           </p>
         )}
@@ -114,7 +114,7 @@ export default function MpesaSetup() {
         {canConfigure && status && (!status.configured || keysOpen) && (
           <div className="flex flex-col gap-3 mb-4">
             <p className="text-xs text-app-text-muted">
-              From developer.safaricom.co.ke: Consumer Key and Secret are on your app; the Passkey comes by email after Go Live. For a till, Safaricom needs two numbers: the Store Number (Business Short Code) and the Till Number customers pay (PartyB). Empty secret boxes keep the saved ones.
+              Keys from developer.safaricom.co.ke. Empty boxes keep saved.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {testSystem && (
@@ -242,8 +242,8 @@ export default function MpesaSetup() {
                   showToast(
                     'Registration accepted',
                     r.reachable
-                      ? 'Safaricom accepted it and the app\'s address answered. A payment to the till confirms delivery.'
-                      : 'Safaricom accepted it, but the app\'s address didn\'t answer the check. Payments may not arrive.',
+                      ? 'Safaricom accepted it. Answered. A till payment confirms delivery.'
+                      : "Safaricom accepted it, but the address didn't answer.",
                     undefined,
                     r.reachable ? 'success' : 'error',
                   );
@@ -253,7 +253,7 @@ export default function MpesaSetup() {
                 {busy === 'register' ? 'Registering…' : status.registeredAt ? 'Register again' : 'Register till with Safaricom'}
               </button>
               <span className="text-xs text-app-text-muted">
-                {status.registeredAt ? `Accepted by Safaricom ${when(status.registeredAt)}` : 'Not registered: payments sent straight to the till won’t appear yet.'}
+                {status.registeredAt ? `Accepted by Safaricom ${when(status.registeredAt)}` : "Not registered: till payments won't appear yet."}
               </span>
             </div>
             <p className="text-xs text-app-text-muted">

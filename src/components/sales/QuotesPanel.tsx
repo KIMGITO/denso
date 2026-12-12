@@ -77,7 +77,7 @@ export function QuotesPanel() {
       items.push({ product: { ...product, price: line.unitPrice }, quantity, discountPercentage: line.discountPct || 0 });
     }
     if (items.length === 0) {
-      showToast('Nothing to sell', 'None of the quoted items are in stock here.', undefined, 'error');
+      showToast('Nothing to sell', 'None of the quoted items are in stock.', undefined, 'error');
       return;
     }
     const customer = q.customerId ? customers.find((c) => c.id === q.customerId) ?? null : null;

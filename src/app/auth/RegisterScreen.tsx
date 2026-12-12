@@ -53,11 +53,11 @@ export function NewAccountForm({
   const submit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
     if (!regName.firstName.trim() || !regEmail.trim() || !regPhone.trim() || !regPassword) {
-      setAuthError('Fill in your first name, email, phone and password.');
+      setAuthError('Fill in your name, email, phone and password.');
       return;
     }
     if (wrongEmail) {
-      setAuthError(`Use the email the invitation was sent to (${emailHint}).`);
+      setAuthError(`Use the invited email (${emailHint}).`);
       return;
     }
     const problem = passwordProblem(regPassword) ?? confirmProblem(regPassword, regPasswordAgain);
@@ -144,7 +144,7 @@ export function RegisterScreen({ auth }: { readonly auth: AuthFlow }): React.JSX
     <NewAccountForm
       auth={auth}
       submitLabel="Create account"
-      beforeFields={<StepTitle title="Create your account">Next you set up your business, or join one with a code.</StepTitle>}
+      beforeFields={<StepTitle title="Create your account">Next, set up or join a business.</StepTitle>}
     />
   );
 }

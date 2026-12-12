@@ -69,7 +69,7 @@ export function SuppliersTeamCard({ canManage, onInvite, refreshKey = 0 }: {
           <Loader />
         ) : shown.length === 0 ? (
           <p className="p-6 text-center text-[11px] text-app-text-muted">
-            {suppliers.length === 0 ? 'No suppliers yet. Choose the Supplier role in the form to add one.' : 'No supplier matches.'}
+            {suppliers.length === 0 ? 'No suppliers yet. Add with the Supplier role.' : 'No supplier matches.'}
           </p>
         ) : (
           shown.map((s) => {

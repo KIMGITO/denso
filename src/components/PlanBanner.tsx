@@ -21,16 +21,16 @@ export function planNotice(plan: ReturnType<typeof usePlan>): { tone: "warn" | "
       return {
         tone: "warn",
         text: days <= 1
-          ? "Your free trial ends today. Choose a plan to keep making changes."
-          : `Your free trial ends in ${days} days. Choose a plan to keep making changes.`,
+          ? 'Free trial ends today. Choose a plan.'
+          : `Free trial ends in ${days} days. Choose a plan.`,
       };
     }
     case "grace":
-      return { tone: "warn", text: "Payment for your plan is overdue. Pay soon to keep making changes." };
+      return { tone: "warn", text: 'Plan payment overdue. Pay soon to keep editing.' };
     case "read_only":
-      return { tone: "stop", text: "Your plan has ended. You can see everything, but nothing can be changed until it is renewed." };
+      return { tone: "stop", text: 'Plan ended. View only until renewed.' };
     case "suspended":
-      return { tone: "stop", text: "This business is suspended. Contact us to open it again." };
+      return { tone: "stop", text: 'Business suspended. Contact us to reopen.' };
     default:
       return null;
   }

@@ -55,12 +55,12 @@ export default function WorkspaceAssistantView() {
           'Which products are running low?',
           'How were sales today?',
           'Who is clocked in right now?',
-          'How do I change what a role can do?',
+          'How do I change role permissions?',
         ];
       case 'Cashier':
         return [
           'How do I sell on credit?',
-          'How do I add a customer to a sale?',
+          'How do I add a sale customer?',
           'How do I take an M-Pesa payment?',
           'How do loyalty points work?',
         ];
@@ -270,7 +270,7 @@ export default function WorkspaceAssistantView() {
             createdBy: `${aiName} (assistant)`,
           }).id,
         );
-        replyText = parsed.text || (actionIds.length ? 'Here it is. Check the details and tap Confirm.' : parsed.questions.length ? '' : replyText);
+        replyText = parsed.text || (actionIds.length ? 'Here it is. Check and tap Confirm.' : parsed.questions.length ? '' : replyText);
 
         // 4. Update history with assistant reply
         setAiChatHistory((prev) => [
@@ -294,8 +294,8 @@ export default function WorkspaceAssistantView() {
         {
           role: 'assistant',
           content: networkService.isOnline()
-            ? `Sorry, I couldn't answer that just now. Please try again in a minute.`
-            : `You're offline, so I can't answer right now. I'll be here when you're back online.`,
+            ? "Sorry, I couldn't answer. Please try again shortly."
+            : "You're offline. I'll answer when you're back.",
           timestamp: new Date().toISOString(),
         },
       ]);

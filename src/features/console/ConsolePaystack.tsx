@@ -101,7 +101,7 @@ function RejectSheet({ row, onClose, onDone }: { row: WaitingPayment; onClose: (
     >
       <div className="space-y-3 text-sm">
         <p className="text-xs text-app-text-muted">
-          It stays on record, marked void, with your reason, and its entry in the books is reversed. If the money was taken on Paystack, return it from the Paystack dashboard.
+          Stays as void; books reversed. Refund on Paystack.
         </p>
         <Field label="Why"><TextInput value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. paid by mistake, wrong company" autoFocus /></Field>
       </div>
@@ -136,7 +136,7 @@ function LinkSheet({ row, onClose, onDone }: { row: WaitingPayment; onClose: () 
         <Field label="It was for" group>
           <Segmented<Kind> size="sm" value={kind} onChange={setKind} options={KIND_OPTIONS} />
         </Field>
-        <p className="text-xs text-app-text-muted">After linking you still approve it. A subscription payment must fit the company's current monthly or yearly price.</p>
+        <p className="text-xs text-app-text-muted">You still approve it after linking.</p>
       </div>
     </FormSheet>
   );
@@ -252,13 +252,13 @@ export function ApprovalsSection({ focusId, onChanged }: { focusId?: string | nu
   return (
     <div className="space-y-3">
       <p className="text-xs text-app-text-muted">
-        Money that arrived through Paystack for renewals and maintenance. It is already in the books, but nothing is switched on for the company until you approve it here. We email every admin about each one, and again every 12 hours until it is approved or rejected. Sign-ups and plan changes paid online switch on by themselves and do not wait here; you get a "Paid online" email for each, and can void one from the books if the money is not on Paystack.
+        Renewal and maintenance money. Approve to switch on.
       </p>
       <div className="grid grid-cols-2 gap-2 sm:flex">
-        <button type="button" className={btnSave} onClick={() => setRecording(true)} title="Record an add-on or maintenance payment taken in cash, bank or mobile money">
+        <button type="button" className={btnSave} onClick={() => setRecording(true)} title="Record a cash, bank or mobile payment">
           <Plus size={15} /> Record payment
         </button>
-        <button type="button" className={btnWarn} onClick={() => setDue(true)} title="Set an amount a company owes for maintenance or development">
+        <button type="button" className={btnWarn} onClick={() => setDue(true)} title="Set an amount a company owes">
           <Receipt size={15} /> Amount due
         </button>
       </div>
@@ -282,7 +282,7 @@ export function ApprovalsSection({ focusId, onChanged }: { focusId?: string | nu
           </p>
           {r.charge_id && num(r.charge_remaining) > 0 ? (
             <p className="text-[11px] font-semibold text-amber-600">
-              Not enough yet: {formatMoney(num(r.charge_remaining))} of {formatMoney(num(r.charge_price))} is still to pay. You can approve once it adds up.
+              Not enough: {formatMoney(num(r.charge_remaining))} of {formatMoney(num(r.charge_price))} still to pay.
             </p>
           ) : null}
           {r.note ? <p className="text-[11px] text-app-text-muted">{r.note}</p> : null}
@@ -297,7 +297,7 @@ export function ApprovalsSection({ focusId, onChanged }: { focusId?: string | nu
                 icon={<CheckCircle2 size={15} />}
                 label="Approve"
                 question={`Approve ${formatMoney(num(r.amount))} from ${r.company}?`}
-                details="This switches on what they paid for: the paid-up date moves, or the add-on turns on. They get their receipt by email."
+                details="Switches on what they paid for. Receipt emailed."
                 confirmLabel="Yes, approve"
                 disabled={num(r.charge_remaining) > 0}
                 onConfirm={() => approve(r)}
@@ -340,7 +340,7 @@ function PaymentProblems() {
   return (
     <section className="space-y-2 pt-2">
       <h4 className="text-sm font-semibold">Payment problems sent to us</h4>
-      <p className="text-xs text-app-text-muted">Answer them by email. Check the payment on Paystack before you promise anything.</p>
+      <p className="text-xs text-app-text-muted">Reply by email. Check Paystack first.</p>
       {rows.map((r) => (
         <div key={r.id} className={`${card} space-y-1 text-sm`}>
           <div className="flex flex-wrap items-center gap-2">
@@ -419,7 +419,7 @@ function PayWaysCard() {
   };
   return (
     <div className="space-y-3">
-      <p className="text-xs text-app-text-muted">What companies can choose when they pay us. At least one stays on.</p>
+      <p className="text-xs text-app-text-muted">What companies can pay with. Keep one on.</p>
       <div className={`${card} space-y-4`}>
         {WAY_TEXT.map((w) => (
           <Switch
@@ -500,7 +500,7 @@ export function LedgerSection() {
       ) : (
         <div className="space-y-3">
           <p className="text-xs text-app-text-muted">
-            The customer pays Paystack's fee on top of the price. Set each channel to what Paystack really takes: percent, plus any flat amount. Every payment is checked against Paystack's actual fee, and we email the admins when they differ by more than KSh 1.00.
+            Customers pay Paystack's fee on top.
           </p>
           {rates.map((r) => <FeeRateRow key={r.channel} rate={r} onSaved={load} />)}
         </div>

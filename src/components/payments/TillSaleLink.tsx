@@ -73,9 +73,7 @@ export default function TillSaleLink({ payment, onDone }: { payment: TillPayment
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-xs font-semibold text-app-text-muted">
-        Paid for a sale already rung up as M-Pesa
-      </span>
+      <span className="text-xs font-semibold text-app-text-muted">A sale already rung up as M-Pesa</span>
       <TextInput
         value={search}
         onChange={(e) => {
@@ -102,8 +100,7 @@ export default function TillSaleLink({ payment, onDone }: { payment: TillPayment
       />
       {sameAmountCount > 1 && !saleId && (
         <p className="text-xs text-amber-600">
-          {sameAmountCount} sales need exactly this amount. Check the receipt
-          number with the customer.
+          {sameAmountCount} sales need this amount. Check receipt number.
         </p>
       )}
       {chosen && (

@@ -61,7 +61,7 @@ function ContactForm() {
       else await submitFeedback({ name, contact, rating: null, comment: `[Contact form] ${text}`, type: 'suggestion', productId: null });
       setSent(true);
     } catch (err) {
-      setError(friendlyError(err, "We couldn't send your message. Please try again or call us."));
+      setError(friendlyError(err, "Couldn't send your message. Try again or call."));
     } finally {
       setBusy(false);
     }
@@ -74,7 +74,7 @@ function ContactForm() {
         <p className="mt-1 text-muted">
           {account
             ? <>We'll reply in <a href="/account/messages" className="font-medium text-ink underline">your messages</a>.</>
-            : 'We will get back to you on the phone number or email you gave.'}
+            : "We'll reply by the phone or email given."}
         </p>
       </div>
     );
@@ -84,7 +84,7 @@ function ContactForm() {
     <form onSubmit={handleSubmit} className="card space-y-4 p-5 sm:p-6">
       <h2 className="display-md">Send us a message</h2>
       {account ? (
-        <p className="text-muted">Signed in as {account.name}. We reply in your account messages.</p>
+        <p className="text-muted">Signed in as {account.name}. Replies go to messages.</p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block font-medium">Your name<input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} className="field" /></label>
@@ -99,7 +99,7 @@ function ContactForm() {
       </label>
       <label className="block font-medium">
         Message
-        <textarea required minLength={3} maxLength={1800} rows={5} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Include your order number if it's about an order." className="field" />
+        <textarea required minLength={3} maxLength={1800} rows={5} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Include your order number if relevant." className="field" />
       </label>
       <ErrorText>{error}</ErrorText>
       <button type="submit" disabled={busy} className="btn btn-primary w-full sm:w-auto">{busy ? 'Sending…' : 'Send message'}</button>
@@ -141,7 +141,7 @@ export default function ContactPage() {
         <ContactTile icon={HelpCircle} title="Help centre" body="Answers to common questions" href="/help" />
       </ul>
       {settings.assistantEnabled && (
-        <p className="mt-4 text-sm text-muted">For a quick answer about stock or prices, use the <strong>Ask us</strong> assistant at the bottom of any page.</p>
+        <p className="mt-4 text-sm text-muted">For quick answers, use the <strong>Ask us</strong> assistant.</p>
       )}
       <div className="mt-10 max-w-3xl sm:mt-12"><ContactForm /></div>
       </div>

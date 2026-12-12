@@ -141,7 +141,7 @@ function Tracker({ prompt, customerName, onAgain, onNew }: {
       const r = await PromptRepository.check(prompt);
       if (r.paid) setPaidSeen(true);
       if (!quiet && r.status === 'Pending') {
-        showToast('Still waiting', r.paid ? 'Safaricom says it is paid. The receipt will show in a moment.' : `No result from ${prompt.viaPaystack ? PROVIDERS[prompt.provider].name : 'Safaricom'} yet.`, undefined, 'info');
+        showToast('Still waiting', r.paid ? "Safaricom says it's paid. Receipt shows shortly." : `No result from ${prompt.viaPaystack ? PROVIDERS[prompt.provider].name : 'Safaricom'} yet.`, undefined, 'info');
       }
     } catch (err) {
       if (!quiet) showToast('Check', toUserMessage(err, "Couldn't check. Please try again."), undefined, 'error');
@@ -195,16 +195,16 @@ function Tracker({ prompt, customerName, onAgain, onNew }: {
       )}
       {outcome === 'paid' && (
         <p className="text-xs text-app-text-muted mt-2">
-          {prompt.forTill ? 'Paid at the till: the sale saved with this code takes it.'
-            : prompt.customerId ? `Recorded on ${customerName}'s account (debt first, then wallet).` : 'Recorded as a walk-in payment.'}
+          {prompt.forTill ? 'Paid at till. The matching sale takes it.'
+            : prompt.customerId ? `Recorded on ${customerName}'s account.` : 'Recorded as a walk-in payment.'}
         </p>
       )}
       {pending && (
         <p className="text-sm text-app-text-muted mt-3">
           <span className="font-mono font-semibold text-amber-600 tabular-nums">{clock(elapsed)}</span>
           {'   '}
-          {elapsed < 90 ? `They should see the request on their phone. Waiting for ${from} to confirm.`
-            : `Still no result from ${from}. It can take a few minutes; the result updates here by itself.`}
+          {elapsed < 90 ? `Waiting for ${from} to confirm on their phone.`
+            : `No result from ${from} yet. It updates here.`}
         </p>
       )}
       {!pending && outcome !== 'paid' && prompt.resultMessage && (
@@ -333,7 +333,7 @@ export default function PaymentPromptView() {
     setSending(true);
     try {
       const { id, uncertain } = await PromptRepository.send(req.provider, req);
-      if (uncertain) showToast('Slow answer', 'Check their phone for the prompt before sending another.', undefined, 'info');
+      if (uncertain) showToast('Slow answer', 'Check their phone before sending another prompt.', undefined, 'info');
       setFollowId(id);
       setAmount('');
       setNote('');
@@ -375,8 +375,8 @@ export default function PaymentPromptView() {
             <h2 className="text-base font-bold text-app-text mb-1">No payment prompts available</h2>
             <p className="text-sm text-app-text-muted mb-4">
               {mayMpesa || mayAirtel
-                ? 'M-Pesa and Airtel Money are switched off for this business, or not set up yet.'
-                : "Your role can't send payment prompts. Ask the admin to allow M-Pesa or Airtel Money prompts under Roles."}
+                ? 'M-Pesa and Airtel are off or unset.'
+                : "Your role can't send prompts. Ask the admin."}
             </p>
             {canSetUp && (
               <button type="button" onClick={() => openSettings(hasRolePermission(role, 'settings.integrations') ? 'mpesa' : 'methods')} className="min-h-10 px-4 bg-amber-500 text-slate-950 font-bold rounded-xl text-sm inline-flex items-center gap-2 cursor-pointer">
@@ -472,8 +472,7 @@ export default function PaymentPromptView() {
                 {sending ? 'Sending…' : `Send ${target ? `${PROVIDERS[target.provider].name} ` : ''}prompt${amountNum > 0 ? `   ${formatCurrency(amountNum)}` : ''}`}
               </button>
               <p className="text-[11px] text-app-text-muted">
-                Recorded as a payment once they approve: a customer's pays their debt first, then tops up their wallet.
-                It isn't a sale; ring sales up at the till.
+                Recorded as a payment, not a sale.
               </p>
             </form>
           )}

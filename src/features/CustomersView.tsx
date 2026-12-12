@@ -151,7 +151,7 @@ export default function CustomersView() {
     const ok = await appDialog.confirm({
       title: `Erase ${cust.name}'s details?`,
       message:
-        'Their name, phone, email, delivery details and website account are removed for good. Their sales stay, as tax law requires, under "Erased customer". Settle debt and wallet first.',
+        'Name, phone, email, delivery details and login are erased. Sales stay as "Erased customer". Settle debt first.',
       confirmLabel: 'Erase',
       destructive: true,
     });

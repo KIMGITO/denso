@@ -116,7 +116,7 @@ export default function PettyCashView() {
     });
     setCatBusy(false);
     if (error) {
-      showToast('Not saved', toUserMessage(error, 'Could not save. Check your connection.'), undefined, 'error');
+      showToast('Not saved', toUserMessage(error, "Couldn't save. Check your connection."), undefined, 'error');
       return false;
     }
     await loadCategories();
@@ -128,7 +128,7 @@ export default function PettyCashView() {
     if (!businessId || !c.id || catBusy) return;
     const ok = await appDialog.confirm({
       title: `Remove "${c.name}"?`,
-      message: 'It stops showing as a choice. Past entries keep it.',
+      message: 'It stops showing. Past entries keep it.',
       confirmLabel: 'Remove',
       destructive: true,
     });
@@ -213,7 +213,7 @@ export default function PettyCashView() {
     });
     setSaving(false);
     if (error) {
-      const msg = toUserMessage(error, 'Could not save. Check your connection and try again.');
+      const msg = toUserMessage(error, "Couldn't save. Check your connection.");
       setFormError(msg);
       showToast('Petty cash not saved', msg, undefined, 'error');
       return;
@@ -255,7 +255,7 @@ export default function PettyCashView() {
             </span>
             <div>
               <h2 className="text-sm font-semibold text-app-text">Money taken from the till</h2>
-              <p className="text-xs text-app-text-muted">It's deducted from the cash you count at the end of the shift.</p>
+              <p className="text-xs text-app-text-muted">Deducted from your end-of-shift cash count.</p>
             </div>
           </div>
 

@@ -242,8 +242,7 @@ export default function AdPreview({ campaign, creatives, media, shopName }: {
           ))}
         {of('landing').length > 0 && placement === 'landing' && (
           <p className="text-sm text-black/60">
-            The campaign page shows its banner, words, products, video and other
-            pictures in that order.
+            Campaign page order: banner, words, products, video, pictures.
           </p>
         )}
         <div className="grid grid-cols-2 gap-3 opacity-40" aria-hidden>

@@ -18,7 +18,7 @@ export async function changeStore(slug: string): Promise<{ missing: number }> {
   const current = useSite.getState().site;
   const next = await fetchStorefront(slug);
   if (!next) {
-    throw Object.assign(new Error('Store unavailable'), { customerMessage: 'That branch isn\'t taking online orders right now. Please pick another.' });
+    throw Object.assign(new Error('Store unavailable'), { customerMessage: "That branch isn't taking online orders. Pick another." });
   }
   // The account moves first: if that fails, the customer stays where they were.
   if (useAuth.getState().account) await switchMyStore(slug);

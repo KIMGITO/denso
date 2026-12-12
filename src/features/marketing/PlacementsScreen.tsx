@@ -47,14 +47,13 @@ export default function PlacementsScreen({ businessId }: { businessId: string })
       {error && <ErrorBox message={error} onRetry={reload} />}
 
       <section className={`${cardClass} flex flex-wrap items-end gap-3`} aria-label="Time zone">
-        <label className={`${labelClass} min-w-64 flex-1`}>Time zone for campaign dates <span className={hintClass}>Campaigns start and end by this clock.</span>
-          {ZONES.length > 0 ? (
+        <label className={`${labelClass} min-w-64 flex-1`}>Campaign time zone <span className={hintClass}>Campaigns follow this clock.</span> {ZONES.length > 0 ? (
             <SearchableDropdown className="mt-1" disabled={!canManage} placeholder="Choose a time zone" selectedValue={zone} onChange={setZone} items={ZONES.map((z) => ({ id: z, label: z }))} />
           ) : <input className={`${inputClass} mt-1`} disabled={!canManage} value={zone} onChange={(e) => setZone(e.target.value)} />}
         </label>
         {canManage && zone !== tz && (
           <button type="button" className={primaryClass} onClick={async () => {
-            try { await setBusinessTimezone(businessId, zone); showToast('Time zone', `Now ${zone}. Dates already set keep their moment in time.`, undefined, 'success'); }
+            try { await setBusinessTimezone(businessId, zone); showToast('Time zone', `Now ${zone}. Existing dates keep their moment.`, undefined, 'success'); }
             catch (e) { showToast('Time zone', toUserMessage(e, 'Could not change it.'), undefined, 'error'); }
           }}><Save size={15} /> Save time zone</button>
         )}
@@ -84,7 +83,7 @@ export default function PlacementsScreen({ businessId }: { businessId: string })
                     <SearchableDropdown className="mt-1" disabled={!canManage} placeholder="Choose" selectedValue={v.rotation} onChange={(x) => change(p, { rotation: x as PlacementSettings['rotation'] })} items={[{ id: 'priority', label: 'Highest priority wins' }, { id: 'rotate', label: 'Equal priorities take turns' }]} />
                   </label>
                   {(p === 'hero' || p === 'announcement') && (
-                    <label className={labelClass}>Seconds per advert <span className={hintClass}>Moves on only when there are several, never for visitors who ask for less motion</span>
+                    <label className={labelClass}>Seconds per advert <span className={hintClass}>Only when there are several.</span>
                       <NumberInput className="mt-1" decimals={0} min={4} max={30} disabled={!canManage} value={v.intervalS} onChange={(n) => change(p, { intervalS: Math.min(30, Math.max(4, n ?? 7)) })} />
                     </label>
                   )}
@@ -98,7 +97,7 @@ export default function PlacementsScreen({ businessId }: { businessId: string })
                   <label className={labelClass}>Show the same visitor again after (hours)
                     <NumberInput className="mt-1" decimals={0} min={6} max={720} disabled={!canManage} value={v.popupEveryH} onChange={(n) => change(p, { popupEveryH: Math.min(720, Math.max(6, n ?? 24)) })} />
                   </label>
-                  <p className="text-xs text-app-text-muted sm:col-span-2">One pop-up per visit at most. Never on the cart, checkout or account pages. Closes with Esc or a tap outside.</p>
+                  <p className="text-xs text-app-text-muted sm:col-span-2">One pop-up per visit. Never at checkout.</p>
                 </div>
               )}
               {canManage && changed && (

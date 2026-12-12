@@ -40,14 +40,14 @@ export function ModuleRequests() {
   if (!rows.length) return <p className={`${card} text-sm text-app-text-muted`}>No module requests waiting.</p>;
   return (
     <div className="space-y-3">
-      <Note tone="warn">Approve only once their payment is recorded (Companies → company → Payments). Pick that payment below.</Note>
+      <Note tone="warn">Approve only once payment is recorded.</Note>
       {rows.map((r) => {
         const theirs = pays.filter((p) => p.tenant_id === r.tenant_id);
         const price = prices[r.module_key] ?? null;
         return (
           <div key={r.id} className={`${card} space-y-2`}>
             <p className="text-sm font-semibold">{names[r.tenant_id] ?? 'Company'} wants <span className="text-amber-600">{r.module_key.replace(/_/g, ' ')}</span></p>
-            <p className="text-xs text-app-text-muted">Price: {price == null ? 'not set (set it in Plans & pricing → Add-ons first)' : `${formatMoney(price)} a month`}</p>
+            <p className="text-xs text-app-text-muted">Price: {price == null ? 'Not set. Set it in Plans & pricing first.' : `${formatMoney(price)} a month`}</p>
             <p className="text-xs text-app-text-muted">Asked {when(r.created_at)}{r.payment_reference ? `   their payment ref: ${r.payment_reference}` : '   no payment ref given'}</p>
             {theirs.length ? (
               <SearchableDropdown

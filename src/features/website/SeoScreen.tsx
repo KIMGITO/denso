@@ -141,7 +141,7 @@ export default function SeoScreen() {
         <ScreenHeading
           title="Search engines"
         >
-          How your website appears on Google and when its link is shared. Every page gets a title and description from its name; change any of them here.
+          How your site appears on Google.
         </ScreenHeading>
         {part.dirty && <SaveActions auto onUndo={part.reset} disabled={busy !== null || !codesOk} />}
 
@@ -161,20 +161,20 @@ export default function SeoScreen() {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-app-text">Sharing picture</p>
-                <p className="text-xs text-app-text-muted">Shown when the link is shared on WhatsApp or social media.</p>
+                <p className="text-xs text-app-text-muted">Shown when the link is shared on WhatsApp.</p>
                 <div className="mt-1.5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                   <UnifiedUploader allowedTypes={['image']} bucketName="business-logos" cropAspect={SHARE_ASPECT} outputWidth={SHARE_WIDTH} title="Sharing picture" className="min-h-10 min-w-0 justify-center whitespace-nowrap" buttonText={seo.shareImage ? 'Change' : 'Upload'} onUploadSuccess={(url) => set({ shareImage: url })} />
                   {seo.shareImage && <button type="button" className={`${secondaryClass} min-w-0 whitespace-nowrap`} onClick={() => set({ shareImage: undefined })}>Remove</button>}
                 </div>
               </div>
             </div>
-            <Field label="Sharing title" hint="Used when the link is shared, if different from the search title.">
+            <Field label="Sharing title" hint="Used when shared, if different from search title.">
               <TextInput maxLength={LIMITS.title} value={seo.socialTitle ?? ''} placeholder={title} onChange={(e) => set({ socialTitle: e.target.value })} />
             </Field>
             <Field label="Sharing words" hint="One line shown under the shared link.">
               <TextInput maxLength={LIMITS.socialDescription} value={seo.socialDescription ?? ''} placeholder={description} onChange={(e) => set({ socialDescription: e.target.value })} />
             </Field>
-            <Field label="Words customers search for (a note)" hint="For whoever writes your page text: use these words in titles, descriptions and product text. Search engines don't read a keyword list.">
+            <Field label="Words customers search for (a note)" hint="For writers: use these words in text.">
               <TextInput maxLength={LIMITS.keywords} value={seo.keywords ?? ''} placeholder="e.g. fresh milk Thika, farm eggs delivery" onChange={(e) => set({ keywords: e.target.value })} />
             </Field>
           </section>
@@ -192,23 +192,23 @@ export default function SeoScreen() {
                 checked={!seo.hideFromSearch}
                 onChange={(on) => set({ hideFromSearch: !on })}
                 label="Show on Google and other search engines"
-                description="Off: every page asks search engines not to list it, and the sitemap is empty. Customers with the link can still order."
+                description="Off: search engines won't list. Orders still work."
               />
               <Checkbox
                 checked={!!seo.listInDirectory}
                 onChange={(v) => set({ listInDirectory: v })}
                 label="List my shop in the platform's shop directory"
-                description="Your name, what you sell and your town, with a link to your website. Your website is found on its own either way."
+                description="Your name, products and town, with a link."
               />
             </section>
 
             <section className={`${cardClass} space-y-3`}>
               <h3 className="font-semibold text-app-text">Verification codes</h3>
-              <p className="text-xs text-app-text-muted">From Google Search Console or Bing Webmaster Tools, choose the "HTML tag" method and paste the tag or just its code. Publish, then press Verify there.</p>
+              <p className="text-xs text-app-text-muted">Choose "HTML tag", paste the code, Publish, Verify.</p>
               <Field label="Google" error={google && !GOOGLE_CODE.test(google) ? 'That is not a Google code.' : undefined}>
                 <TextInput value={seo.googleVerification ?? ''} placeholder='<meta name="google-site-verification" content="...">' onChange={(e) => set({ googleVerification: e.target.value })} />
               </Field>
-              <Field label="Bing" error={bing && !BING_CODE.test(bing) ? 'A Bing code is 32 letters and numbers (0-9, A-F).' : undefined}>
+              <Field label="Bing" error={bing && !BING_CODE.test(bing) ? 'A Bing code is 32 letters and numbers.' : undefined}>
                 <TextInput value={seo.bingVerification ?? ''} placeholder='<meta name="msvalidate.01" content="...">' onChange={(e) => set({ bingVerification: e.target.value })} />
               </Field>
             </section>

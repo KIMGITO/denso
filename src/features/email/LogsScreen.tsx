@@ -157,7 +157,7 @@ export default function LogsScreen({ businessId, kinds, canEdit }: { businessId:
           </button>
         )}
       >
-        Every email, newest first. Tap one to see what happened to it.
+        Every email, newest first. Tap for details.
       </ScreenHeading>
       <div className="grid gap-2 sm:grid-cols-[1fr_16rem]">
         <SearchInput value={search} onChange={setSearch} placeholder="Search by address, name, subject or document number" />
@@ -174,7 +174,7 @@ export default function LogsScreen({ businessId, kinds, canEdit }: { businessId:
       {loading && rows.length === 0 && <Loader />}
       {!loading && !error && rows.length === 0 && (
         <p className="rounded-xl border border-dashed border-app-border p-6 text-center text-sm text-app-text-muted">
-          No emails here yet. They appear as soon as one is queued.
+          No emails yet. They appear once queued.
         </p>
       )}
       {rows.length > 0 && (

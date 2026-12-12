@@ -545,8 +545,7 @@ function PaymentDetail({
       {mode === 'assign' ? (
         <div className="flex flex-col gap-3">
           <p className="text-sm text-app-text-muted">
-            This walk-in payment becomes the customer's payment. It pays their
-            debt first, then the rest goes to their wallet.
+            Becomes the customer's payment: debt first, then wallet.
           </p>
           <SearchableDropdown
             items={customers.map((c) => ({
@@ -570,12 +569,9 @@ function PaymentDetail({
             <div className="rounded-xl bg-app-bg border border-app-border p-3 text-sm">
               {debt > 0 ? (
                 <>
-                  Pays {formatCurrency(Math.min(debt, amount))} of their{' '}
-                  {formatCurrency(debt)} debt
-                  {amount > debt
+                  Pays {formatCurrency(Math.min(debt, amount))} of their {formatCurrency(debt)} debt{amount > debt
                     ? `, ${formatCurrency(amount - debt)} to their wallet`
-                    : ''}
-                  .
+                    : ''}.
                 </>
               ) : (
                 <>All {formatCurrency(amount)} goes to their wallet.</>
@@ -586,17 +582,13 @@ function PaymentDetail({
       ) : mode === 'void' ? (
         <div className="flex flex-col gap-3">
           <p className="text-sm text-app-text-muted">
-            Voiding takes {formatCurrency(amount)} back out of the{' '}
-            {methodLabel(p.method as MoneyMethod)} balance
-            {Number(p.debtApplied || 0) > 0 &&
+            Voiding takes {formatCurrency(amount)} out of {methodLabel(p.method as MoneyMethod)} balance{Number(p.debtApplied || 0) > 0 &&
               ` and puts ${formatCurrency(
                 Number(p.debtApplied),
-              )} back on the customer's debt`}
-            {Number(p.walletApplied || 0) > 0 &&
+              )} back on the customer's debt`}{Number(p.walletApplied || 0) > 0 &&
               ` and removes ${formatCurrency(
                 Number(p.walletApplied),
-              )} from their wallet`}
-            . The record stays, marked Voided.
+              )} from their wallet`}.
           </p>
           <TextInput
             autoFocus
@@ -633,9 +625,7 @@ function PaymentDetail({
           )}
           {mayAssign && (
             <p className="text-xs text-app-text-muted pt-3">
-              Is this someone's payment? Use{' '}
-              <span className="font-semibold">Give to a customer</span> to put
-              it on their account.
+              Someone's payment? Use{' '}<span className="font-semibold">Give to a customer</span>.
             </p>
           )}
         </div>

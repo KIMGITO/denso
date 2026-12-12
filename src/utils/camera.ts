@@ -23,11 +23,11 @@ export class CameraError extends Error {
 }
 
 const CAMERA_WORDS: Record<CameraProblem, string> = {
-  unsupported: "This device or browser can't use a camera here. Upload a photo from the device instead.",
-  denied: 'Camera access is blocked. Allow the camera for this app in the browser or phone settings, or upload a photo instead.',
-  none: 'No camera was found on this device. Upload a photo from the device instead.',
-  busy: 'The camera is being used by another app (for example a video call). Close it and try again, or upload a photo instead.',
-  failed: "The camera couldn't start. Try again, or upload a photo from the device instead.",
+  unsupported: 'No camera here. Upload a photo.',
+  denied: 'Camera blocked. Allow it in settings, or upload.',
+  none: 'No camera found. Upload a photo instead.',
+  busy: 'Camera is in use. Close the other app.',
+  failed: "Camera couldn't start. Try again, or upload.",
 };
 
 // Camera labels that mean the back camera. Matches "camera2 0, facing back", "Rear Camera";

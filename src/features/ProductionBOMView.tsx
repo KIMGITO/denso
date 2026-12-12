@@ -233,7 +233,7 @@ export default function ProductionBOMView() {
       const result = await extra.cancelProductionBatch(cancellingBatch.id, staffName, returnPayload);
 
       if (result.success) {
-        showToast?.('Batch cancelled', 'Batch cancelled. Stock is back and any waste is logged.', undefined, 'info');
+        showToast?.('Batch cancelled', 'Batch cancelled. Stock is back; waste is logged.', undefined, 'info');
         setCancellingBatch(null);
       } else {
         showToast?.('Error', result.error || 'Failed to cancel batch.', undefined, 'error');
@@ -820,7 +820,7 @@ export default function ProductionBOMView() {
               <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl flex items-start gap-2.5">
                 <AlertTriangle size={15} className="text-amber-500 shrink-0 mt-0.5" />
                 <p className="text-[10.5px] text-amber-400 font-medium leading-relaxed">
-                  <strong className="font-bold text-amber-300">Immediate Stock Deduction:</strong> Ingredients come off stock when the batch starts.
+                  <strong className="font-bold text-amber-300">Immediate deduction:</strong> Ingredients leave stock at batch start.
                 </p>
               </div>
 

@@ -143,7 +143,7 @@ export default function CustomerFeedbackView() {
   };
 
   const aiUnavailable = () =>
-    showToast(aiName, `${aiName} could not answer right now. Try again in a moment.`, undefined, 'error');
+    showToast(aiName, `${aiName} couldn't answer. Try again shortly.`, undefined, 'error');
 
   const handleAiAnalyze = async (comment: CustomerComment) => {
     if (!hasAiPermission || !activeBusinessId || busy[comment.id]) return;
@@ -673,7 +673,7 @@ Feedback: "${comment.comment}"`,
                 <p className="text-xs text-app-text-muted max-w-xs">
                   {filtersActive
                     ? 'Try a different search, or clear the filters.'
-                    : 'Reviews customers leave on the website show up here.'}
+                    : 'Website reviews show up here.'}
                 </p>
                 {filtersActive && (
                   <button
@@ -688,7 +688,7 @@ Feedback: "${comment.comment}"`,
             ) : (
               <div className="space-y-3">
                 <p className="md:hidden px-1 text-[11px] text-app-text-muted">
-                  Swipe a review left to archive or delete it. Hold it for more.
+                  Swipe left to archive or delete.
                 </p>
                 {filteredComments.map((comment) => {
                   const state = busy[comment.id];

@@ -188,7 +188,7 @@ export function ReviewForm({ productId, productName }: { productId: string | nul
   if (sent) {
     return (
       <p role="status" className="rounded-xl bg-emerald-50 p-5 font-medium text-emerald-900">
-        Thank you! It shows once we have checked it.
+        Thank you! It shows once we've checked it.
       </p>
     );
   }
@@ -199,7 +199,7 @@ export function ReviewForm({ productId, productName }: { productId: string | nul
           <PenLine size={17} aria-hidden /> {mine ? 'Edit your review' : 'Write a review'}
         </button>
         {mine?.status === 'pending' && <span className="text-sm text-muted">Your review is waiting to be checked.</span>}
-        {mine?.status === 'hidden' && <span className="text-sm text-muted">Your review isn't shown. You can edit and resend it.</span>}
+        {mine?.status === 'hidden' && <span className="text-sm text-muted">Your review isn't shown. Edit and resend it.</span>}
       </div>
     );
   }
@@ -267,7 +267,7 @@ export function ProductReviews({ productId, productName }: { productId: string; 
             )}
           </div>
         ) : (
-          <p className="rounded-xl border border-dashed border-line p-8 text-center text-muted">No reviews yet. Be the first to share what you think.</p>
+          <p className="rounded-xl border border-dashed border-line p-8 text-center text-muted">No reviews yet. Be the first to share.</p>
         )}
       </div>
     </section>

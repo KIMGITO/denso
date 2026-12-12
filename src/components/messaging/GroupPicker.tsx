@@ -111,7 +111,7 @@ export function GroupPicker({ customers, value, onChange, ctx, defaultOpen = fal
             </div>
           ))}
           <p className="text-[11px] text-app-text-muted">
-            Same heading: any of them. Different headings: all of them.
+            Same heading: any. Different headings: all.
           </p>
         </div>
       )}

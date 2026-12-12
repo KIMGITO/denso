@@ -7,19 +7,19 @@ import { hasRolePermission } from '../utils/permissions';
 const tourSteps: TourStep[] = [
   {
     title: "Welcome to Denso",
-    content: "A quick tour of the screens you can use.",
+    content: 'A quick tour of your screens.',
     placement: 'bottom',
   },
   {
     targetSelector: '#sidebar-brand-header',
     title: 'Your business',
-    content: 'The branch you are working in. Switch here if you work at more than one; screens, cart and figures change to that branch.',
+    content: 'Your branch. Switch here if you have several.',
     placement: 'right',
   },
   {
     targetSelector: '#clock-bar',
     title: 'Clock in and out',
-    content: 'Clock in when you start and out when you finish. Clocking out sends the shift report.',
+    content: 'Clock in and out. Out sends the report.',
     placement: 'bottom',
   },
   {
@@ -32,7 +32,7 @@ const tourSteps: TourStep[] = [
   {
     targetSelector: '#sidebar-tab-dashboard',
     title: 'Shift',
-    content: 'Your shift so far: time on shift, sales and deliveries.',
+    content: 'Your shift so far: time, sales, deliveries.',
     placement: 'right',
     tab: 'dashboard',
   },
@@ -46,42 +46,42 @@ const tourSteps: TourStep[] = [
   {
     targetSelector: '#sidebar-tab-pos',
     title: 'POS',
-    content: 'The full checkout, with a cart, discounts, customers and credit.',
+    content: 'Full checkout: cart, discounts, customers, credit.',
     placement: 'right',
     tab: 'pos',
   },
   {
     targetSelector: '#sidebar-tab-inventory',
     title: 'Inventory',
-    content: 'Products, stock levels and categories. Record restocks, wastage and counts here.',
+    content: 'Products, stock levels and categories.',
     placement: 'right',
     tab: 'inventory',
   },
   {
     targetSelector: '#sidebar-tab-stock-history',
     title: 'Stock History',
-    content: 'Every restock, wastage, count, transfer and production change to stock, with who did it.',
+    content: 'Every stock change, and who made it.',
     placement: 'right',
     tab: 'stock-history',
   },
   {
     targetSelector: '#sidebar-tab-stock-transfers',
     title: 'Stock Transfers',
-    content: 'Send stock to another branch, ask one for stock, and confirm what arrived. A transfer is not a sale, so profit does not change.',
+    content: 'Send, request and receive stock between branches.',
     placement: 'right',
     tab: 'stock-transfers',
   },
   {
     targetSelector: '#sidebar-tab-buying',
     title: 'Buying',
-    content: 'Suppliers, orders, deliveries and bills. See what is running low and how much to order.',
+    content: 'Suppliers, orders, deliveries and bills.',
     placement: 'right',
     tab: 'buying',
   },
   {
     targetSelector: '#sidebar-tab-sales',
     title: 'Sales Log',
-    content: 'Every sale and its receipt. Reprint or share a receipt from here, or refund it: the sale stays and a credit note is made.',
+    content: 'Every sale and receipt. Reprint or refund.',
     placement: 'right',
     tab: 'sales',
   },
@@ -95,7 +95,7 @@ const tourSteps: TourStep[] = [
   {
     targetSelector: '#sidebar-tab-promotions',
     title: 'Promotions & Points',
-    content: 'Switch points on or off, set what a point is worth, and see the points report. Promo codes and referrals are here too.',
+    content: 'Points settings, promo codes and referrals.',
     placement: 'right',
     tab: 'promotions',
     permissions: ['loyalty.configure'],
@@ -103,14 +103,14 @@ const tourSteps: TourStep[] = [
   {
     targetSelector: '#sidebar-tab-money',
     title: 'Payments & Expenses',
-    content: 'Record payments and expenses, and match M-Pesa till payments to customers.',
+    content: 'Record payments and expenses. Match till payments.',
     placement: 'right',
     tab: 'money',
   },
   {
     targetSelector: '#sidebar-tab-prompt',
     title: 'Payment Prompts',
-    content: 'Send an M-Pesa or Airtel Money prompt to a customer\'s phone and see when it is paid.',
+    content: "Send a payment prompt to a customer's phone.",
     placement: 'right',
     tab: 'prompt',
     permissions: ['payments.mpesa', 'payments.airtel'],
@@ -119,21 +119,21 @@ const tourSteps: TourStep[] = [
   {
     targetSelector: '#sidebar-tab-petty-cash',
     title: 'Petty Cash',
-    content: 'Record money taken from the till to spend, and what it was spent on.',
+    content: 'Money taken from the till, and why.',
     placement: 'right',
     tab: 'petty-cash',
   },
   {
     targetSelector: '#sidebar-tab-audit',
     title: 'Audit Log',
-    content: 'Who changed what: product prices, suppliers, purchases, assets, files, and staff PINs and roles.',
+    content: 'Who changed what, and when.',
     placement: 'right',
     tab: 'audit',
   },
   {
     targetSelector: '#sidebar-tab-finance',
     title: 'Finance & Accounting',
-    content: 'Profit, money in and out, debts and VAT. The books update from every sale, expense and payment.',
+    content: 'Profit, money in and out, debts and VAT.',
     placement: 'right',
     tab: 'finance',
   },
@@ -154,7 +154,7 @@ const tourSteps: TourStep[] = [
   {
     targetSelector: '#sidebar-tab-website',
     title: 'Your website',
-    content: 'Brand, design, home page, pages and menu. Changes stay in a draft until you publish.',
+    content: 'Brand, design, pages and menu. Publish when ready.',
     placement: 'right',
     tab: 'website',
     permissions: ['business.update'],
@@ -162,7 +162,7 @@ const tourSteps: TourStep[] = [
   {
     targetSelector: '#sidebar-tab-marketing',
     title: 'Marketing',
-    content: 'Campaigns with banners, cards, videos and pop-ups on your website, on a schedule, with real figures.',
+    content: 'Banners, cards and pop-ups on your website.',
     placement: 'right',
     tab: 'marketing',
     permissions: ['marketing.view', 'marketing.manage'],
@@ -233,7 +233,7 @@ const tourSteps: TourStep[] = [
   {
     targetSelector: '#mobile-tab-more',
     title: 'More',
-    content: 'Screens that don\'t fit on the bar, including Settings and About.',
+    content: 'More screens, including Settings and About.',
     placement: 'top',
   },
   {
@@ -244,14 +244,14 @@ const tourSteps: TourStep[] = [
   },
   {
     title: 'Keyboard shortcuts',
-    content: 'Ctrl+K searches, ? shows the shortcuts for this screen, and G then a letter opens a screen (G then P for POS). The full list is in About this app.',
+    content: 'Ctrl+K searches, ? shows shortcuts, G jumps.',
     placement: 'bottom',
     desktopOnly: true,
   },
   {
     targetSelector: '#header-notification-bell',
     title: 'Notifications',
-    content: 'Low stock, M-Pesa payments, shift reports and other alerts.',
+    content: 'Low stock, payments, shift reports and alerts.',
     placement: 'left',
   },
   {

@@ -56,9 +56,7 @@ export default function CancelSubscriptionSheet({ tenantId, paidUpTo, onClose, o
     >
       <div className="space-y-3 text-sm">
         <p className="text-xs text-app-text-muted">
-          Nothing more will be charged and nothing is refunded.
-          {paidUpTo ? ` You can keep using everything until ${billDay(paidUpTo)}.` : ''} After that the company
-          becomes read-only; your records stay safe. You can turn auto-renew back on, or pay, at any time.
+          No more charges, no refunds.{paidUpTo ? ` You can keep using everything until ${billDay(paidUpTo)}.` : ''} Then read-only.
         </p>
         <Field label="Why are you cancelling?">
           <SearchableDropdown items={REASONS} selectedValue={reason} onChange={setReason} placeholder="Choose a reason" />

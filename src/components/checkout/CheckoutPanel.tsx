@@ -27,9 +27,9 @@ interface Method {
 }
 
 const METHODS: ReadonlyArray<Method> = [
-  { id: 'mpesa', title: 'M-Pesa', hint: 'A prompt comes to your phone. Enter your PIN.', logos: <MpesaMark /> },
+  { id: 'mpesa', title: 'M-Pesa', hint: 'A prompt arrives on your phone. Enter PIN.', logos: <MpesaMark /> },
   { id: 'card', title: 'Card', hint: 'Visa or Mastercard, on Paystack\'s secure page.', logos: <><VisaMark /><MastercardMark /></> },
-  { id: 'wallet', title: 'Google Pay or Apple Pay', hint: 'Use a card saved on your phone or browser.', logos: <><GooglePayMark /><ApplePayMark /></> },
+  { id: 'wallet', title: 'Google Pay or Apple Pay', hint: 'Use a card saved on your phone.', logos: <><GooglePayMark /><ApplePayMark /></> },
 ];
 
 // A Safaricom-style number: 07xx, 01xx, 2547xx or +2547xx and 8 more digits. The server checks again.
@@ -160,7 +160,7 @@ export default function CheckoutPanel({ charge, pricing = false, pricingError, o
       <div className="rounded-2xl ring-1 ring-emerald-500/40 bg-emerald-500/5 p-5 flex flex-col items-center text-center gap-2">
         <CheckCircle2 size={40} className="text-emerald-500" aria-hidden />
         <p className="text-base font-semibold text-app-text">Payment received</p>
-        <p className="text-xs text-app-text-muted max-w-sm">{paidText ?? 'Thank you. A receipt is on its way to your email.'}</p>
+        <p className="text-xs text-app-text-muted max-w-sm">{paidText ?? 'Thank you. A receipt is on its way.'}</p>
       </div>
     );
   }
@@ -232,7 +232,7 @@ export default function CheckoutPanel({ charge, pricing = false, pricingError, o
               checked={saveCard}
               onChange={setSaveCard}
               label="Renew automatically with this card"
-              description="We charge this card for the next period on your paid-up date, after an email reminder. Turn it off any time on Plan."
+              description="Charged on your paid-up date, after an email."
             />
           ) : null}
 
@@ -257,7 +257,7 @@ export default function CheckoutPanel({ charge, pricing = false, pricingError, o
             {payLabel(pricing, quote)}
           </button>
           <p className="text-center text-[11px] text-app-text-muted">
-            Secured by Paystack. The amount is set by us and can't be changed on the way.
+            Secured by Paystack. The amount can't be changed.
           </p>
         </>
       )}
@@ -372,7 +372,7 @@ function WaitingCard({ choice, phone, amount, url, starting, overdue, expiresAt,
         <>
           <p className="text-sm font-semibold">Check your phone</p>
           <p className="text-xs text-app-text-muted max-w-xs">
-            Enter your M-Pesa PIN on {phone || 'your phone'} to pay <Amount value={amount} />. This screen moves on by itself the moment the money arrives.
+            Enter your M-Pesa PIN on {phone || 'your phone'} to pay <Amount value={amount} />. This screen updates when the money arrives.
           </p>
         </>
       ) : null}
@@ -380,7 +380,7 @@ function WaitingCard({ choice, phone, amount, url, starting, overdue, expiresAt,
         <>
           <p className="text-sm font-semibold">Finish on Paystack's page</p>
           <p className="text-xs text-app-text-muted max-w-xs">
-            Pay <Amount value={amount} /> on the page that opened. This screen moves on by itself the moment the money arrives.
+            Pay <Amount value={amount} /> on the page that opened. It updates itself.
           </p>
           {url ? (
             <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-400 underline">
@@ -396,7 +396,7 @@ function WaitingCard({ choice, phone, amount, url, starting, overdue, expiresAt,
         <>
           <PaidOrCancel checking={checking} cancelling={cancelling} onCheck={onCheck} onCancel={onCancel} />
           <p className="text-[11px] text-app-text-muted max-w-xs">
-            {mpesa ? 'No prompt, or want to pay another way? Tap Cancel.' : 'Want to pay another way? Tap Cancel.'}
+            {mpesa ? 'No prompt, or pay another way? Tap Cancel.' : 'Pay another way? Tap Cancel.'}
           </p>
         </>
       ) : null}

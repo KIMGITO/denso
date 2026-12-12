@@ -389,9 +389,9 @@ export async function listFiles(businessId: string): Promise<StoredFile[]> {
 }
 
 export async function uploadFile(businessId: string, file: File, staffName: string, notes = '') {
-  if (file.size > MAX_FILE_BYTES) throw new Error(`${file.name} is ${formatBytes(file.size)}. Files can be up to 20 MB.`);
+  if (file.size > MAX_FILE_BYTES) throw new Error(`${file.name} is ${formatBytes(file.size)}. Maximum is 20 MB.`);
   if (file.type && !FILE_TYPES.includes(file.type)) {
-    throw new Error(`${file.name} can't be stored. Use a photo, PDF, Word, Excel, PowerPoint, text, CSV or zip file.`);
+    throw new Error(`${file.name} can't be stored. Use a photo, PDF or office file.`);
   }
   const db = getSupabase();
   const safe = file.name.replace(/[^\w.\- ]+/g, '_').replace(/\s+/g, ' ').slice(-120);
@@ -421,7 +421,7 @@ export async function uploadFile(businessId: string, file: File, staffName: stri
 
 /** A link that works for a few minutes; the bucket is private. */
 export async function fileLink(file: StoredFile, download = false): Promise<string> {
-  if (!file.path) throw new Error('This file was listed before files were stored online, so there is nothing to open.');
+  if (!file.path) throw new Error('Listed before online storage. Nothing to open.');
   const { data, error } = await getSupabase()
     .storage.from(FILES_BUCKET)
     .createSignedUrl(file.path, 300, download ? { download: file.name } : undefined);

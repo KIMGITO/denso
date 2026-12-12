@@ -208,7 +208,7 @@ function CopyFromShop({ onCopy }: { onCopy: (brand: Partial<BrandRecord>) => voi
   return (
     <section className={`${cardClass} space-y-2`}>
       <h3 className="font-bold text-app-text">Copy brand from another shop</h3>
-      <p className="text-sm text-app-text-muted">For branches of one company. Copies the published brand: everything except the shop description and opening hours. Nothing is saved until you press Save.</p>
+      <p className="text-sm text-app-text-muted">For branches of one company. Copies published brand.</p>
       <div className="flex flex-wrap gap-2">
         <SearchableDropdown
           className="min-w-56 flex-1"
@@ -247,7 +247,7 @@ export default function BrandScreen() {
       <ScreenHeading
         title="Brand"
       >
-        What your business is and how it speaks. The industry and personality choose the starting design, layout and words.
+        What your business is and how it speaks.
       </ScreenHeading>
       {dirty && <SaveActions auto onUndo={() => { brandPart.reset(); contactPart.reset(); }} disabled={busy !== null || Boolean(badSocial)} />}
 
@@ -261,8 +261,7 @@ export default function BrandScreen() {
             <h3 className="font-bold text-app-text">Identity</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className={labelClass}>
-                Industry
-                <span className={hintClass}>Sets the home page layout, menu and built-in words.</span>
+                Industry <span className={hintClass}>Sets the home layout, menu and words.</span>
                 <SearchableDropdown
                   className="mt-1"
                   selectedValue={b.industry}
@@ -291,30 +290,30 @@ export default function BrandScreen() {
               <span className={hintClass}>For your own writing and the assistant's drafts. {TONES.find((t) => t.id === b.tone)?.hint}</span>
               <Segmented<Tone> className="mt-1" ariaLabel="Tone of voice" options={TONES.map((t) => ({ id: t.id, label: t.label }))} value={b.tone as Tone} onChange={(v) => set('tone', v)} />
             </div>
-            <TextField label="Tagline" hint="One line under your name, e.g. on the home page opening." value={b.tagline} onChange={(v) => set('tagline', v)} max={120} />
-            <TextField label="Short description" hint="Used by search engines and link previews. Two sentences." value={b.description} onChange={(v) => set('description', v)} max={1000} rows={2} />
+            <TextField label="Tagline" hint="One line under your name." value={b.tagline} onChange={(v) => set('tagline', v)} max={120} />
+            <TextField label="Short description" hint="Used by search engines and link previews." value={b.description} onChange={(v) => set('description', v)} max={1000} rows={2} />
           </section>
 
           <section className={`${cardClass} space-y-3`}>
             <h3 className="font-bold text-app-text">Story</h3>
-            <TextField label="Mission" hint="Why the business exists, in one or two sentences." value={b.mission} onChange={(v) => set('mission', v)} max={500} rows={2} />
-            <TextField label="Your story" hint="How you started and what you care about. Shown on the home page and About us." value={b.story} onChange={(v) => set('story', v)} max={4000} rows={5} />
+            <TextField label="Mission" hint="Why the business exists, in a sentence." value={b.mission} onChange={(v) => set('mission', v)} max={500} rows={2} />
+            <TextField label="Your story" hint="How you started. Shown on About us." value={b.story} onChange={(v) => set('story', v)} max={4000} rows={5} />
           </section>
 
           <section className={`${cardClass} space-y-3`}>
             <h3 className="font-bold text-app-text">Notes for writing</h3>
-            <p className="text-sm text-app-text-muted">Private: never shown on the website. They guide your team and the assistant.</p>
+            <p className="text-sm text-app-text-muted">Private. Guides your team and the assistant.</p>
             <TextField label="Who you serve" value={b.audience} onChange={(v) => set('audience', v)} max={500} rows={2} />
             <TextField label="What makes you different" value={b.positioning} onChange={(v) => set('positioning', v)} max={500} rows={2} />
-            <TextField label="Brand rules" hint="Words to use or avoid, how to write prices, and so on." value={b.guidelines} onChange={(v) => set('guidelines', v)} max={2000} rows={3} />
+            <TextField label="Brand rules" hint="Words to use or avoid, price style." value={b.guidelines} onChange={(v) => set('guidelines', v)} max={2000} rows={3} />
           </section>
 
           <section className={`${cardClass} space-y-4`}>
             <h3 className="font-bold text-app-text">Logo and colours</h3>
             <PictureField label="Logo" hint="Also on receipts and invoices." value={b.logo_url} onChange={(v) => set('logo_url', v)} aspect="original" />
             <PictureField label="Logo for dark backgrounds" hint="A white or light version, for banners." value={b.logo_light_url} onChange={(v) => set('logo_light_url', v)} aspect="original" />
-            <PictureField label="Small mark" hint="A square symbol, used where the full logo is too wide." value={b.logo_mark_url} onChange={(v) => set('logo_mark_url', v)} aspect={1} />
-            <PictureField label="Browser tab icon" hint="Square, simple. Without one, the small mark or logo is used." value={b.favicon_url} onChange={(v) => set('favicon_url', v)} aspect={1} />
+            <PictureField label="Small mark" hint="A square symbol for wide-logo spots." value={b.logo_mark_url} onChange={(v) => set('logo_mark_url', v)} aspect={1} />
+            <PictureField label="Browser tab icon" hint="Square and simple. Else the logo is used." value={b.favicon_url} onChange={(v) => set('favicon_url', v)} aspect={1} />
             <ColourSets brand={b} onPick={(p) => brandPart.setValue({ ...b, primary_color: p.primary, secondary_color: p.secondary, accent_color: p.accent, background_color: p.background })} />
             <div className="grid gap-3 sm:grid-cols-2">
               <ColourField label="Main colour" hint="Buttons, links and prices. Also on receipts." value={b.primary_color} onChange={(v) => set('primary_color', v)} />
@@ -353,11 +352,10 @@ export default function BrandScreen() {
 
           <section className={`${cardClass} space-y-3`}>
             <h3 className="font-bold text-app-text">Opening hours and contact</h3>
-            <p className="text-sm text-app-text-muted">Shown on the home page, contact page and to search engines.</p>
+            <p className="text-sm text-app-text-muted">Shown on home, contact and Google.</p>
             <HoursField value={b.opening_hours} onChange={(v) => set('opening_hours', v)} />
             <label className={labelClass}>
-              Extra note on opening hours
-              <span className={hintClass}>Optional, e.g. "Closed on public holidays". Without set hours above, this is shown instead.</span>
+              Extra opening hours note <span className={hintClass}>Optional, e.g. Closed holidays.</span>
               <input maxLength={500} value={contactPart.value.openingHours ?? ''} onChange={(e) => contactPart.setValue({ ...contactPart.value, openingHours: e.target.value || null })} className={`${inputClass} mt-1`} />
             </label>
             <label className={labelClass}>

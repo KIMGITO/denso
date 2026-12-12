@@ -19,7 +19,7 @@ export default function CampaignEmailCard({ campaignId, live, tz }: { campaignId
     setBusy(true);
     try {
       const added = await emailCampaign(campaignId);
-      showToast('Campaign email', added > 0 ? `${plural(added, 'email')} on the way. They go out over the next few minutes.` : 'Everyone who agreed to offers already has it.', undefined, 'success');
+      showToast('Campaign email', added > 0 ? `${plural(added, 'email')} on the way. Sending over a few minutes.` : 'Everyone who agreed to offers already has it.', undefined, 'success');
       setAsking(false);
       info.reload();
     } catch (e) {
@@ -48,7 +48,7 @@ export default function CampaignEmailCard({ campaignId, live, tz }: { campaignId
           )}
           {asking && (
             <div role="alertdialog" className="mt-3 space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-app-text">
-              <p>Send this campaign to {plural(fresh, 'customer')}? Each email has an unsubscribe link.</p>
+              <p>Send to {plural(fresh, 'customer')}? Each has an unsubscribe link.</p>
               <span className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
                 <button type="button" className={secondaryClass} onClick={() => setAsking(false)}>Not now</button>
                 <button type="button" className={primaryClass} disabled={busy} onClick={send}>Send</button>

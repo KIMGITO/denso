@@ -26,8 +26,8 @@ export default function ContentScreen() {
     <div className="space-y-4">
       <ScreenHeading title="Content">
         {part === 'guides'
-          ? 'Guides go live on their own: switch Published on a guide to show it.'
-          : 'The banner, adverts and footer are saved to the draft. Publish to show them on the website.'}
+          ? 'Guides go live when Published is switched on.'
+          : 'Banner, adverts and footer save to draft.'}
       </ScreenHeading>
       <Segmented<Part>
         className="max-w-lg"

@@ -101,15 +101,15 @@ export default function ConsoleMaintenance() {
           </div>
           <p className="text-xs">{w.reason}. Started {when(w.started_at)}, expected to end {when(w.expected_end_at)}.</p>
           {new Date(w.expected_end_at).getTime() < Date.now() && (
-            <Note tone="warn">Past its end time. Users see "taking longer than planned". End it, or add time.</Note>
+            <Note tone="warn">Past end time. End it or add time.</Note>
           )}
-          <p className="text-xs text-app-text-muted">You can still work everywhere. Everyone else can look but not save{w.kind === 'restore' ? ' (closed: not even look)' : ''}.</p>
+          <p className="text-xs text-app-text-muted">You can still work. Others look only{w.kind === 'restore' ? ' (closed: not even look)' : ''}.</p>
           <div className="flex flex-wrap items-end gap-2">
             <Field label="Add minutes"><NumberInput value={extra} onChange={setExtra} min={5} max={720} decimals={0} /></Field>
             <button type="button" className={btnQuiet} disabled={busy || !extra}
               onClick={() => void act('platform_maintenance_extend', { p_id: w.id, p_minutes: extra }, 'More time added. Users see the new time.')}>Add time</button>
             <ConfirmButton label="End maintenance" tone="save" question="End this maintenance window?"
-              details="Everything works again at once, and everyone affected is emailed that it is over."
+              details="Everything works at once; affected people are emailed."
               onConfirm={() => act('platform_maintenance_end', { p_id: w.id }, 'Maintenance ended. Everyone was emailed.')} />
           </div>
         </section>
@@ -143,7 +143,7 @@ export default function ConsoleMaintenance() {
           <TextInput value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Database upgrade" maxLength={140} />
         </Field>
         {isEmergency && (
-          <Field label="Why it can't wait 24 hours" hint="Less than 24 hours' notice is an emergency. Kept in the record, not shown to users.">
+          <Field label="Why it can't wait 24 hours" hint="Under 24 hours' notice is an emergency.">
             <TextInput value={emergency} onChange={(e) => setEmergency(e.target.value)} placeholder="Payments are failing" maxLength={200} />
           </Field>
         )}
@@ -165,7 +165,7 @@ export default function ConsoleMaintenance() {
               </span>
               <ConfirmButton label="Start now" tone="warn" question="Start this window now?" details="It starts at once, before the announced time."
                 onConfirm={() => act('platform_maintenance_start', { p_id: w.id }, 'Maintenance started.')} />
-              <ConfirmButton label="Cancel" tone="danger" question="Cancel this maintenance?" details="Everyone who was told is emailed that it won't happen."
+              <ConfirmButton label="Cancel" tone="danger" question="Cancel this maintenance?" details="Everyone told is emailed that it won't happen."
                 onConfirm={() => act('platform_maintenance_cancel', { p_id: w.id }, 'Cancelled. Everyone was emailed.')} />
             </div>
           ))}
@@ -175,7 +175,7 @@ export default function ConsoleMaintenance() {
       <section className={`${card} space-y-2`}>
         <h2 className="text-sm font-bold">Problem message</h2>
         <p className="text-xs text-app-text-muted">
-          For an unplanned problem: one line every user sees at the top of the app. It changes nothing else. Clear it when fixed.
+          Unplanned problem: one line shown to users.
         </p>
         <Field label="Message">
           <TextInput value={incident} onChange={(e) => setIncident(e.target.value)} placeholder="M-Pesa payments are slow. We are on it." maxLength={200} />
@@ -189,7 +189,7 @@ export default function ConsoleMaintenance() {
             onClick={() => void act('platform_status_incident_set', { p_message: incident }, 'Message shown to everyone.')}>Show it</button>
         </div>
         <p className="text-[11px] text-app-text-muted">
-          Copy for when the database is down: {data.pushed_at ? `last sent ${when(data.pushed_at)}` : 'not sent yet (set up the status store, see docs/TO_FINISH.md)'}.
+          Copy for when the database is down: {data.pushed_at ? `last sent ${when(data.pushed_at)}` : 'Not sent yet (set up the status store)'}.
         </p>
       </section>
 

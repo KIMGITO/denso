@@ -159,7 +159,7 @@ export default function DesignScreen() {
       <ScreenHeading
         title="Design"
       >
-        Pick a design and the whole website follows it: fonts, buttons, header, footer and home page. Then change single details if you want. Colour sets are on the Brand screen.
+        Pick a design. Colours are in Brand.
       </ScreenHeading>
       {(part.dirty || pending) && <SaveActions auto onUndo={() => { part.reset(); setPending(null); }} disabled={busy !== null} />}
 

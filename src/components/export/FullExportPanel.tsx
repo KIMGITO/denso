@@ -53,7 +53,7 @@ export default function FullExportPanel({ businessId }: { businessId: string }) 
     const { error } = await getSupabase().rpc('request_company_export', { p_business_id: businessId });
     setBusy(false);
     if (error) { showToast("Couldn't start", toUserMessage(error, 'Please try again.'), undefined, 'error'); return; }
-    showToast('Export started', 'We will email you the link when it is ready.', undefined, 'success');
+    showToast('Export started', "We'll email you the link when ready.", undefined, 'success');
     void load();
   };
 
@@ -73,8 +73,7 @@ export default function FullExportPanel({ businessId }: { businessId: string }) 
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-bold text-app-text">Everything</h3>
           <p className="text-xs text-app-text-muted">
-            One ZIP file with every record of every branch from the first day (a spreadsheet file for each kind),
-            a summary, and your uploaded pictures and files. Passwords and payment keys are left out. We email you the link.
+            Every record, picture and file as ZIP, emailed.
           </p>
         </div>
         <button type="button" onClick={() => void load()} aria-label="Refresh" className="shrink-0 p-1.5 rounded-lg text-app-text-muted hover:bg-app-bg">

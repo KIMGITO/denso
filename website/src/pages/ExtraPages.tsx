@@ -36,7 +36,7 @@ export function SavedPage() {
           <div className="mx-auto max-w-md py-10 text-center">
             <span className="mx-auto grid size-16 place-items-center rounded-full bg-sand"><Heart size={28} strokeWidth={1.5} aria-hidden /></span>
             <h2 className="display-md mt-4">Nothing saved yet</h2>
-            <p className="mt-2 text-muted">Tap the heart on any product to keep it here.</p>
+            <p className="mt-2 text-muted">Tap the heart to keep a product.</p>
             <a href="/shop" className={`${primaryButton} mt-6`}>Browse the shop</a>
           </div>
         )}
@@ -71,7 +71,7 @@ export function TrackPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Customer care" title="Track Your Order" body="See where your order is, from payment to your door." width="w-prose">
+      <PageHeader eyebrow="Customer care" title="Track Your Order" body="See where your order is." width="w-prose">
         <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Track an order' }]} />
       </PageHeader>
       <div className={`${pageClass} w-prose`}>
@@ -81,7 +81,7 @@ export function TrackPage() {
           <div className="card p-6 text-center sm:p-10">
             <PackageSearch size={40} strokeWidth={1.5} className="mx-auto text-ember" aria-hidden />
             <h2 className="display-md mt-4">Sign in to track your orders</h2>
-            <p className="mx-auto mt-2 max-w-md text-muted">Your orders are kept safely in your account. Sign in with the email you ordered with to see every order and its status.</p>
+            <p className="mx-auto mt-2 max-w-md text-muted">Sign in with your order email.</p>
             <SignInPrompt className="mx-auto mt-6 max-w-sm" />
             <a href="/help#how-do-i-track-my-order" className="mt-4 inline-block text-sm underline">How tracking works</a>
           </div>
@@ -101,7 +101,7 @@ export function TrackPage() {
               </label>
               <button type="submit" className={`${primaryButton} sm:mb-0`}><Search size={17} aria-hidden /> Find order</button>
             </form>
-            {notFound && <p role="alert" className="-mt-5 font-medium text-red-800">We couldn't find that order number in your account.</p>}
+            {notFound && <p role="alert" className="-mt-5 font-medium text-red-800">We couldn't find that order number.</p>}
 
             <section>
               <h2 className="display-md">Orders in progress</h2>
@@ -192,7 +192,7 @@ export function NotFoundPage() {
       <div className="mx-auto max-w-xl py-8 text-center">
         <p className="eyebrow">Error 404</p>
         <h1 className="display-lg mt-2">We can't find that page</h1>
-        <p className="mt-3 text-lg text-muted">It may have moved. Try searching, or start from one of these.</p>
+        <p className="mt-3 text-lg text-muted">It may have moved. Try searching.</p>
         <div className="mt-6 pill-row pill-row-center max-w-full gap-3">
           <a href="/shop" className={primaryButton}>Go to the shop</a>
           <a href="/help" className={secondaryButton}>Help centre</a>
@@ -240,8 +240,8 @@ export function OrderConfirmedPage({ orderId }: { orderId: string }) {
 
   const paid = !['pending_payment', 'payment_failed', 'cancelled'].includes(order.status);
   const steps = order.fulfilment === 'delivery'
-    ? ['We prepare your order now', 'A rider brings it to you; we message you when it is on the way', 'Check your order when it arrives and tell us if anything is wrong']
-    : ['We prepare your order now', 'We message you when it is ready to collect', settings.openingHours ? `Collect it during opening hours: ${settings.openingHours.replace(/\s*\n\s*/g, '; ')}` : 'Collect it from our shop'];
+    ? ['We prepare your order now', 'A rider brings it; we message you', 'Check your order on arrival and tell us']
+    : ['We prepare your order now', 'We message you when it is ready', settings.openingHours ? `Collect it during opening hours: ${settings.openingHours.replace(/\s*\n\s*/g, '; ')}` : 'Collect it from our shop'];
 
   return (
     <div className={`${pageClass} w-prose`}>
@@ -295,7 +295,7 @@ export function OrderConfirmedPage({ orderId }: { orderId: string }) {
           <OrderDiscounts order={order} currency={business.currency} />
           <div className="flex justify-between text-xl font-semibold"><dt>{paid ? 'Paid' : 'To pay'}</dt><dd>{formatPrice(business.currency, order.total)}</dd></div>
         </dl>
-        {paid && pointsOn(site) && <p className="mt-3 text-sm text-muted">This order earns you reward points. See them under <a href="/account/rewards" className="underline">Rewards</a>.</p>}
+        {paid && pointsOn(site) && <p className="mt-3 text-sm text-muted">This order earns points. See <a href="/account/rewards" className="underline">Rewards</a>.</p>}
       </section>
 
       <div className="mt-8 grid gap-3 sm:grid-cols-3">

@@ -83,11 +83,11 @@ export default function BusinessEmailAddressCard({ businessId, canManage }: { bu
     <section className="rounded-xl border border-app-border bg-app-card p-4 space-y-3">
       <h3 className="flex items-center gap-2 font-bold text-app-text"><AtSign size={16} /> Your business email address</h3>
       {!info.has_module ? (
-        <p className="text-sm text-app-text-muted">A short address such as kaykays@{info.domain ?? 'denso.co.ke'} that you can print on your website and cards. Add the Business email add-on to your plan to use it.</p>
+        <p className="text-sm text-app-text-muted">A short address for your site.</p>
       ) : (
         <>
           <p className="text-sm text-app-text-muted">
-            Put this address on your website. Mail sent to it arrives in your Email Inbox, and you answer from there.
+            Mail to it arrives in your Email Inbox.
           </p>
           {address && (
             <div className="flex flex-wrap items-center gap-2">
@@ -97,7 +97,7 @@ export default function BusinessEmailAddressCard({ businessId, canManage }: { bu
           )}
           {info.handle && info.domain && (
             <div className="space-y-1.5">
-              <p className="text-xs text-app-text-muted">For one kind of mail, use its own address. Each goes to the people given that mailbox. Tap one to copy it.</p>
+              <p className="text-xs text-app-text-muted">Each mail kind has its own address.</p>
               <div className="flex flex-wrap gap-2">
                 {MAILBOXES.map((m) => `${m}.${info.handle}@${info.domain}`).map((a) => (
                   <button key={a} type="button" onClick={() => copy(a)} className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-app-border px-2.5 py-1.5 text-xs font-semibold text-app-text hover:bg-app-bg cursor-pointer">

@@ -116,10 +116,10 @@ export default function FooterEditor({ look, onSave }: { look: SiteLook; onSave:
       <section className={`${cardClass} space-y-4`}>
         <div>
           <h3 className="font-bold text-app-text">Footer</h3>
-          <p className="text-sm text-app-text-muted">The block at the bottom of every page of your website.</p>
+          <p className="text-sm text-app-text-muted">The block at the bottom of every page.</p>
         </div>
         <FooterPreview f={footer} />
-        <p className="text-xs text-app-text-muted">The bottom line (copyright, Terms, Privacy, Powered by) is the same on every site.</p>
+        <p className="text-xs text-app-text-muted">The bottom line is the same everywhere.</p>
         <div className="grid items-start gap-3 sm:grid-cols-2">
           <LookChoice label="Layout" value={footer.layout} options={o.layout} onChange={(layout) => set({ layout })} />
           <LookChoice label="Background" value={footer.background} options={o.background} onChange={(background) => set({ background })} />
@@ -128,7 +128,7 @@ export default function FooterEditor({ look, onSave }: { look: SiteLook; onSave:
 
       <section className={`${cardClass} space-y-3`}>
         <h3 className="font-bold text-app-text">Link columns</h3>
-        {footer.columns.length === 0 && <p className="text-sm text-app-text-muted">No columns. The footer shows your contact lines and the bottom line only.</p>}
+        {footer.columns.length === 0 && <p className="text-sm text-app-text-muted">No columns. Only contact and bottom lines.</p>}
         {footer.columns.map((col, i) => (
           <div key={i} className="space-y-3 rounded-lg border border-app-border p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">

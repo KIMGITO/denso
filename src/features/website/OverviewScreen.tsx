@@ -62,11 +62,11 @@ export default function OverviewScreen({ go }: { go: (screen: WebsiteScreenId) =
   return (
     <div className="space-y-4">
       <ScreenHeading title="Overview">
-        {changed ? 'Checks of the draft: what the website will look like after Publish.' : 'Checks of the live website.'}
+        {changed ? 'Draft checks: how the website looks after Publish.' : 'Checks of the live website.'}
       </ScreenHeading>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <div className="space-y-3">
-          {error && <p className={`${cardClass} text-sm text-app-text-muted`}>Could not read the shop's details, so the checks are not shown. Check the connection and open Overview again.</p>}
+          {error && <p className={`${cardClass} text-sm text-app-text-muted`}>Couldn't read shop details. Check connection and reopen.</p>}
           {!readiness && !error && <p className="text-sm text-app-text-muted">Checking…</p>}
           {readiness && (
             <>

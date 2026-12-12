@@ -48,11 +48,10 @@ function WebsiteName({ businessId, onSaved }: { businessId: string; onSaved: () 
     <form onSubmit={save} className={`${cardClass} space-y-3`}>
       <h3 className="font-bold text-app-text">Website name</h3>
       <label className={labelClass}>
-        Name in the address
-        <span className={hintClass}>The website stays hidden until this is set. Letters, numbers and dashes. Saved straight away.</span>
+        Name in the address <span className={hintClass}>Site hidden until set.</span>
         <input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="myshop" className={`${inputClass} mt-1`} />
         {saved && clean && clean !== saved && (
-          <span className="mt-1 block text-xs font-normal text-amber-600">Saving uses one of the two name changes allowed a year. The old address forwards visitors for 90 days.</span>
+          <span className="mt-1 block text-xs font-normal text-amber-600">Uses a yearly name change. Old address forwards.</span>
         )}
       </label>
       <button type="submit" className={primaryClass} disabled={busy || clean === saved}><Save size={16} /> {busy ? 'Saving…' : 'Save name'}</button>
@@ -86,16 +85,14 @@ function VersionHistory({ businessId }: { businessId: string }) {
         <History size={16} /> History
       </h3>
       <p className="text-sm text-app-text-muted">
-        Every publish is kept. Putting an older one back publishes it again as a
-        new version; nothing is deleted.
+        Every publish is kept. Restoring publishes anew.
       </p>
       {versions === null && (
         <Loader />
       )}
       {versions?.length === 0 && (
         <p className="text-sm text-app-text-muted">
-          Nothing published from here yet. The first publish also keeps how the
-          website looked before it.
+          Nothing published yet.
         </p>
       )}
       <ul className="divide-y divide-app-border">
@@ -169,7 +166,7 @@ export function usePreview() {
     setOpening(true);
     try {
       const link = await makePreviewLink(businessId);
-      if (!link.host) throw new Error('Set the website name first, so the preview has an address.');
+      if (!link.host) throw new Error('Set the website name first.');
       await ReceiptShareService.openExternalUrl(`https://${link.host}/?preview=${link.secret}`);
     } catch (err) {
       showToast('Website', toUserMessage(err, 'Could not open the preview.'), undefined, 'error');
@@ -190,7 +187,7 @@ export default function PublishingScreen() {
         title="Address and publishing"
         actions={<button type="button" className={secondaryClass} disabled={preview.opening} onClick={preview.open}><ExternalLink size={15} /> {preview.opening ? 'Opening…' : 'Preview the draft'}</button>}
       >
-        Where your website lives, and every version you have published. The preview link works for two hours, only on your own address.
+        Your website's address and every published version.
       </ScreenHeading>
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
         <div className="space-y-4">

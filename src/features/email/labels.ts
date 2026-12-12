@@ -16,16 +16,16 @@ export const CATEGORY_LABELS: Record<EmailCategory, string> = {
 
 /** What each status means, in the order an email moves through them. */
 export const STATUS_INFO: Record<EmailStatus, { label: string; tone: string; help: string }> = {
-  queued: { label: 'Waiting', tone: 'bg-slate-500/15 text-slate-600 dark:text-slate-300', help: 'In the queue; it goes within a minute or at its set time.' },
+  queued: { label: 'Waiting', tone: 'bg-slate-500/15 text-slate-600 dark:text-slate-300', help: 'Queued. Goes within a minute.' },
   sending: { label: 'Sending', tone: 'bg-sky-500/15 text-sky-700 dark:text-sky-300', help: 'Being sent now.' },
-  sent: { label: 'Accepted', tone: 'bg-sky-500/15 text-sky-700 dark:text-sky-300', help: 'The email service accepted it. Not yet reported as delivered.' },
-  delayed: { label: 'Delayed', tone: 'bg-amber-500/15 text-amber-700 dark:text-amber-300', help: "The receiving mail server hasn't taken it yet; the service keeps trying." },
+  sent: { label: 'Accepted', tone: 'bg-sky-500/15 text-sky-700 dark:text-sky-300', help: 'Accepted by the email service. Not yet delivered.' },
+  delayed: { label: 'Delayed', tone: 'bg-amber-500/15 text-amber-700 dark:text-amber-300', help: "Receiving server hasn't taken it. We keep trying." },
   delivered: { label: 'Delivered', tone: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300', help: "Reached the recipient's mail server." },
-  opened: { label: 'Opened', tone: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300', help: 'Opened, as far as the mail app reported it (many apps block this).' },
-  bounced: { label: 'Bounced', tone: 'bg-red-500/15 text-red-700 dark:text-red-300', help: "The address doesn't accept mail. Nothing more is sent to it." },
-  complained: { label: 'Marked as spam', tone: 'bg-red-500/15 text-red-700 dark:text-red-300', help: 'The recipient marked it as spam. Nothing more is sent to them.' },
-  failed: { label: 'Failed', tone: 'bg-red-500/15 text-red-700 dark:text-red-300', help: 'Not sent after its tries. The reason is below.' },
-  skipped: { label: 'Not sent', tone: 'bg-slate-500/10 text-app-text-muted', help: 'Not sent on purpose (turned off, no address, or a bounced address).' },
+  opened: { label: 'Opened', tone: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300', help: 'Opened, as far as the mail app reported.' },
+  bounced: { label: 'Bounced', tone: 'bg-red-500/15 text-red-700 dark:text-red-300', help: 'The address rejects mail. Nothing more sent.' },
+  complained: { label: 'Marked as spam', tone: 'bg-red-500/15 text-red-700 dark:text-red-300', help: 'Marked as spam. Nothing more is sent.' },
+  failed: { label: 'Failed', tone: 'bg-red-500/15 text-red-700 dark:text-red-300', help: 'Not sent after retries. Reason is below.' },
+  skipped: { label: 'Not sent', tone: 'bg-slate-500/10 text-app-text-muted', help: 'Not sent on purpose: off, no address, bounced.' },
 };
 
 export const EVENT_LABELS: Record<string, string> = {
@@ -49,8 +49,8 @@ export const TEXT_FIELDS = [
   { key: 'subject', label: 'Subject', max: SUBJECT_MAX, rows: ONE_LINE },
   { key: 'preheader', label: 'Preview text', max: SUBJECT_MAX, rows: ONE_LINE, hint: 'Shown next to the subject in the inbox.' },
   { key: 'heading', label: 'Heading', max: HEADING_MAX, rows: ONE_LINE },
-  { key: 'intro', label: 'Opening', max: INTRO_MAX, rows: INTRO_ROWS, hint: 'Leave a blank line between paragraphs. **Two stars** make text bold.' },
-  { key: 'buttonLabel', label: 'Button', max: BUTTON_MAX, rows: ONE_LINE, hint: 'Shown only when the email has somewhere to link to.' },
+  { key: 'intro', label: 'Opening', max: INTRO_MAX, rows: INTRO_ROWS, hint: 'Blank line between paragraphs. **Two stars** make bold.' },
+  { key: 'buttonLabel', label: 'Button', max: BUTTON_MAX, rows: ONE_LINE, hint: "Shown only when there's somewhere to link." },
   { key: 'note', label: 'Note at the end', max: NOTE_MAX, rows: NOTE_ROWS },
 ] as const;
 

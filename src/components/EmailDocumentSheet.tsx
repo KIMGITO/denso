@@ -49,7 +49,7 @@ export function EmailDocumentSheet({ type, id, title, defaultTo, onClose, onSent
   return (
     <FormSheet
       title={`Email ${title}`}
-      subtitle="The PDF is attached, made from the saved record."
+      subtitle="The saved record is attached as a PDF."
       onClose={onClose}
       footer={
         <>

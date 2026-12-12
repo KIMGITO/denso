@@ -132,7 +132,7 @@ export default function DeliveryZonesEditor({ businessId }: { businessId: string
     run(async () => {
       const { data, error } = await getSupabase().from('delivery_zones').delete().eq('id', id).select('id');
       if (error) throw error;
-      if (!data?.length) throw new Error('Only the person who added this area, or an owner, can delete it.');
+      if (!data?.length) throw new Error('Only its creator or an owner can delete this.');
       setConfirmDelete(null);
     }, 'Could not delete this delivery area.');
 

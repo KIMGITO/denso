@@ -13,8 +13,8 @@ import { primaryClass, secondaryClass, useLoad } from './shared';
 
 export const FIT_TEXT: Record<MediaFit, string> = {
   ok: 'Fits this format',
-  cropped: 'A different shape: it will be cropped around its focal point, never stretched',
-  small: 'Smaller than recommended: may look soft on large screens',
+  cropped: 'Different shape: cropped around its focal point.',
+  small: 'Smaller than recommended: may look soft.',
   too_small: 'Too small for this format',
   wrong_kind: 'Wrong kind for this format',
 };
@@ -105,7 +105,7 @@ export function MediaPicker({ businessId, kind, format, title, onPick, onClose }
           />
         </div>
         {error && <p className="text-sm text-red-600">{error}</p>}
-        {data && items.length === 0 && <p className="text-sm text-app-text-muted">Nothing here yet. Upload a file, or make one in Canva from the Creative studio.</p>}
+        {data && items.length === 0 && <p className="text-sm text-app-text-muted">Nothing here. Upload a file, or use Canva.</p>}
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {items.map((m) => {
             const fit = format ? mediaFit(m, format) : 'ok';
@@ -173,7 +173,7 @@ export function FocalPointPicker({ url, x, y, onChange }: { url: string; x: numb
         <img src={url} alt="" className="block w-full select-none" draggable={false} />
         <span className="pointer-events-none absolute size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_2px_rgba(0,0,0,0.5)]" style={{ left: `${x}%`, top: `${y}%` }} />
       </div>
-      <p className="mt-1 text-xs text-app-text-muted">Click the part that must stay in view when the picture is cropped (arrow keys move it).</p>
+      <p className="mt-1 text-xs text-app-text-muted">Click the part to keep when cropped.</p>
     </div>
   );
 }

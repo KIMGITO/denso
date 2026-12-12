@@ -30,7 +30,7 @@ export function AddPhoneScreen({ auth }: { readonly auth: AuthFlow }): React.JSX
   return (
     <form onSubmit={submit} className="flex flex-1 flex-col gap-5" noValidate>
       <StepTitle title="Add your phone">
-        {currentUser?.email ? `Signed in as ${currentUser.email}. ` : ''}Your team and the business use this number to reach you.
+        {currentUser?.email ? `Signed in as ${currentUser.email}. ` : ''}Your team uses this number.
       </StepTitle>
       <Field label="Phone">
         <TextInput

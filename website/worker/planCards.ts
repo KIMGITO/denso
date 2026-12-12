@@ -62,7 +62,7 @@ function cardLines(p: PublicPlan, data: PublicPlans, below: PublicPlan | null): 
   const extras = p.modules.filter((k) => k !== 'own_domain' && !below?.modules.includes(k)).map((k) => names.get(k) ?? k);
   return [
     `${p.max_branches} ${p.max_branches === 1 ? 'branch' : 'branches'}, ${p.max_staff} staff`,
-    ...(below ? [`Everything in ${below.name}, plus:`] : ['Till, stock, customers and debts, payments and expenses, staff and shifts', 'KRA eTIMS receipts once you connect eTIMS']),
+    ...(below ? [`Everything in ${below.name}, plus:`] : ['Till, stock, customers, payments, expenses, staff', 'KRA eTIMS receipts once you connect eTIMS']),
     ...extras,
     p.modules.includes('own_domain') && !below?.modules.includes('own_domain') ? 'The shop website on your own domain' : '',
     p.ai_daily_cap > 0 && p.ai_daily_cap !== below?.ai_daily_cap ? `${p.ai_daily_cap} AI questions a day` : '',

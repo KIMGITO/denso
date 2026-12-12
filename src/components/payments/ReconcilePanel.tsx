@@ -201,7 +201,7 @@ export default function ReconcilePanel({ onOpenPayment }: {
         ))}
         <span className="text-app-text-muted">
           {data.duplicateCallbacks > 0 ? `${data.duplicateCallbacks} repeat Safaricom messages ignored (each counted once). ` : ''}
-          {data.tillFeed ? '' : 'Safaricom is not sending this till\'s confirmations, so M-Pesa codes can\'t be checked here. '}
+          {data.tillFeed ? '' : "Safaricom isn't confirming. Codes can't be checked."}
           Checked {new Date(data.checkedAt).toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' })}.
         </span>
         <button type="button" className={`${btn} ring-1 ring-app-border ml-auto`} disabled={busy} onClick={() => void load()}>
@@ -211,7 +211,7 @@ export default function ReconcilePanel({ onOpenPayment }: {
 
       {groups.length === 0 && (
         <p className="rounded-lg border border-app-border p-4 text-sm text-app-text-muted">
-          Everything agrees: every payment is linked, no refund is owed, and the Payments balances match the books.
+          Everything agrees. Payments match the books.
         </p>
       )}
 

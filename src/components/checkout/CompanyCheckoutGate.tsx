@@ -24,13 +24,13 @@ const MS_PER_DAY = 86_400_000;
 
 /** The deletion warning, with the last day to pay when the server sends it. */
 function deleteNote(lastDay: string | null | undefined): string {
-  const tail = 'Your sign-in is deleted too, unless you use it for another business. Pay to keep it.';
-  if (!lastDay) return `A business not paid for within 7 days of being created is deleted. ${tail}`;
+  const tail = 'Your sign-in is deleted too unless used elsewhere.';
+  if (!lastDay) return `Unpaid for 7 days, it is deleted. ${tail}`;
   const end = new Date(`${lastDay}T23:59:59+03:00`);
   const left = Math.max(Math.ceil((end.getTime() - Date.now()) / MS_PER_DAY), 0);
   const when = new Intl.DateTimeFormat('en-KE', { timeZone: 'Africa/Nairobi', day: 'numeric', month: 'short', year: 'numeric' }).format(end);
   const days = left === 1 ? 'today is the last day' : `${left} days left`;
-  return `Not paid yet: this business is deleted after ${when} (${days}). ${tail}`;
+  return `Unpaid: deleted after ${when} (${days}). ${tail}`;
 }
 
 export default function CompanyCheckoutGate({ plan }: { plan: PlanUsage }) {
@@ -74,13 +74,13 @@ export default function CompanyCheckoutGate({ plan }: { plan: PlanUsage }) {
           <img src="/denso.svg" alt="" className="h-9 w-9 rounded-xl border border-amber-500/30 object-cover" />
           <div className="min-w-0">
             <h2 className="text-base font-semibold truncate">Pay to open {plan.company_name}</h2>
-            <p className="text-xs text-app-text-muted">Your business is created. It opens the moment the payment arrives.</p>
+            <p className="text-xs text-app-text-muted">Business created. It opens when payment arrives.</p>
           </div>
         </header>
 
         {!plan.is_company_owner ? (
           <p className="rounded-2xl ring-1 ring-app-border bg-app-card p-4 text-sm">
-            This business opens when its owner pays for the plan.
+            It opens when the owner pays.
           </p>
         ) : !chosen ? (
           <Loader label="Loading the plan…" />

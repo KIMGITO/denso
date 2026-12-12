@@ -85,7 +85,7 @@ export function AuthPortal({
       'unauthorized': () => (
           <div className="flex flex-1 flex-col gap-5">
             <ShieldCheck size={28} className="text-red-600" aria-hidden />
-            <StepTitle title="No access">Your account is not allowed to open this business.</StepTitle>
+            <StepTitle title="No access">You can't open this business.</StepTitle>
             <Actions>
               <PrimaryButton
                 type="button"

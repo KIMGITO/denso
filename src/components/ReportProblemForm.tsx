@@ -74,8 +74,8 @@ export function ReportProblemForm({ businessId }: { businessId: string }) {
           <p className="text-app-text-muted">
             Reference <span className="font-mono text-app-text">{state.sent.reference}</span>.{' '}
             {state.sent.notified
-              ? 'The developer has been told. Problems that stop work are looked at the same day.'
-              : "It is saved, but the alert to the developer didn't go through yet. Use Send again under Your reports."}
+              ? 'The developer has been told.'
+              : 'Saved, but the alert failed. Use Send again.'}
           </p>
           <button type="button" onClick={() => setState({ kind: 'idle' })} className="self-start text-sm font-semibold text-emerald-600 cursor-pointer">
             Report another problem

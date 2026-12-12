@@ -80,7 +80,7 @@ export default function AskSupplierSheet({ target, onClose, onSent }: {
       setSent(r);
       onSent?.(r);
     } catch (e) {
-      setErr(toUserMessage(e, 'Could not send the request. Check your connection and try again.'));
+      setErr(toUserMessage(e, "Couldn't send the request. Check your connection."));
     } finally {
       setBusy(false);
     }
@@ -107,13 +107,12 @@ export default function AskSupplierSheet({ target, onClose, onSent }: {
           <div className="flex items-start gap-3 rounded-2xl bg-emerald-500/10 p-3">
             <BellRing size={20} className="text-emerald-600 shrink-0 mt-0.5" />
             <p className="text-sm">
-              It is ringing on {sent.people === 1 ? 'their phone' : `${sent.people} phones`} until they accept it.
-              You will get a notification when they see it, and again when they accept or decline.
+              Ringing {sent.people === 1 ? 'their phone' : `${sent.people} phones`} until accepted. You'll be notified.
             </p>
           </div>
         ) : (
           <p className="text-sm text-app-text-muted">
-            Nobody at {sent.supplierName} has the app yet, so it can't ring for them. The request is saved; send them the words below.
+            {sent.supplierName} lacks the app. Send the words below.
           </p>
         )}
         <div className="rounded-xl bg-app-bg p-3 text-[13px] whitespace-pre-wrap break-words">{sent.message}</div>
@@ -146,7 +145,7 @@ export default function AskSupplierSheet({ target, onClose, onSent }: {
   return (
     <FormSheet
       title={`Ask ${supplier}`}
-      subtitle={`${displayName(target.productName)}${!supplierId ? '' : inApp === false ? '   they don\'t have the app, so you\'ll send it by WhatsApp or SMS' : '   rings on their phone only'}`}
+      subtitle={`${displayName(target.productName)}${!supplierId ? '' : inApp === false ? 'no app, so send by WhatsApp or SMS' : '   rings on their phone only'}`}
       onClose={onClose}
       footer={
         <>
@@ -157,7 +156,7 @@ export default function AskSupplierSheet({ target, onClose, onSent }: {
         </>
       }
     >
-      <Field label="Supplier to ask" hint="Only this supplier gets the request, even if others sell it too.">
+      <Field label="Supplier to ask" hint="Only this supplier gets the request.">
         {suppliers && suppliers.length === 0 ? (
           <p className="text-sm text-app-text">No suppliers yet. Add one in Buying → Suppliers.</p>
         ) : (
@@ -200,7 +199,7 @@ export default function AskSupplierSheet({ target, onClose, onSent }: {
       <Field label="Note (optional)">
         <textarea
           value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={3}
-          placeholder="e.g. We need 200 pieces tomorrow, before 8 am"
+          placeholder="e.g. We need 200 pieces tomorrow"
           className={`${fieldClass} resize-none`}
         />
       </Field>

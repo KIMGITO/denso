@@ -15,7 +15,7 @@ export default function OwnProductPictures({ onPick }: { onPick: (src: string) =
   if (pictures.length === 0) {
     return (
       <p className="mt-2 rounded-lg border border-dashed border-app-border p-3 text-sm text-app-text-muted">
-        None of your products has a photo yet. Add photos to products in Stock, or upload a picture here.
+        No product has a photo yet.
       </p>
     );
   }

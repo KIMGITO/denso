@@ -59,7 +59,7 @@ export default function ProfileView({ onRestartTour, onOpenConsole }: ProfileVie
   if (!currentEmployee) {
     return (
       <div className="p-8 text-center text-app-text-muted font-sans">
-        You are not signed in. Please sign in first.
+        You are not signed in.
       </div>
     );
   }
@@ -78,7 +78,7 @@ export default function ProfileView({ onRestartTour, onOpenConsole }: ProfileVie
 
     const normalizedPhone = normalizePhone(phone);
     if (!validatePhone(normalizedPhone)) {
-      setError("Please enter a valid phone number (e.g. +254712345678 or 0712345678).");
+      setError('Enter a valid phone number, e.g. 0712345678.');
       return;
     }
 

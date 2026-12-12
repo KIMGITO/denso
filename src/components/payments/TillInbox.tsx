@@ -67,7 +67,7 @@ export default function TillInbox({ customers, canAssign }: { customers: Custome
         </h3>
       </div>
       <p className="text-xs text-app-text-muted mb-3">
-        {waiting.length > 0 ? 'Money sent straight to the till. Say what each one was.' : 'Nothing waiting.'}
+        {waiting.length > 0 ? 'Till money. Say what each was.' : 'Nothing waiting.'}
       </p>
 
       {waiting.length > 0 && (
@@ -117,7 +117,7 @@ export default function TillInbox({ customers, canAssign }: { customers: Custome
       {open && (
         <FormSheet title={`${formatCurrency(open.amount)} from ${open.payerName || open.msisdn || 'unknown'}`} subtitle={`${open.transId}   ${when(open.transTime)}`} onClose={() => setOpenId(null)}>
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-semibold text-app-text-muted">A customer's payment (pays their debt first, then their wallet)</span>
+            <span className="text-xs font-semibold text-app-text-muted">A customer's payment (debt first, then wallet)</span>
             <SearchableDropdown items={items} selectedValue={customerId} onChange={setCustomerId} placeholder="Choose the customer" searchPlaceholder="Name, phone or account number" />
             <button type="button" disabled={!customerId || busy} onClick={() => void act(open, 'customer')}
               className="min-h-11 px-4 bg-emerald-600 text-white font-semibold rounded-xl text-sm disabled:opacity-40 inline-flex items-center justify-center gap-1.5 cursor-pointer">

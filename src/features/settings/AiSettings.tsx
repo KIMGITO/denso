@@ -54,7 +54,7 @@ export default function AiSettings() {
                     <h3 className="text-xs font-bold text-app-text font-display truncate">AI</h3>
                   </div>
                   <p className="text-[11px] text-app-text-muted leading-relaxed">
-                    The AI is set up and kept running for you. Choose where your business uses it.
+                    The AI is managed for you. Choose uses.
                   </p>
 
                   <Switch
@@ -86,13 +86,13 @@ export default function AiSettings() {
 
                   <div className="flex flex-col gap-1.5">
                     <label className="text-[11px] font-semibold text-app-text-muted block">Assistant instructions</label>
-                    <span className="text-[11px] text-app-text-muted leading-tight">Facts and tone for your business, e.g. opening hours.</span>
+                    <span className="text-[11px] text-app-text-muted leading-tight">Facts and tone, e.g. opening hours.</span>
                     <textarea
                       rows={2}
                       maxLength={4000}
                       value={aiConfig.system_prompt || ''}
                       onChange={(e) => setAiConfig({ ...aiConfig, system_prompt: e.target.value })}
-                      placeholder="e.g. Answer briefly and in simple English. Our shop opens at 7 am."
+                      placeholder="e.g. Answer briefly. We open at 7 am."
                       className="w-full bg-app-bg text-app-text px-3 py-2 rounded-xl border border-app-border focus:border-amber-500 focus:outline-none text-[11px] font-sans leading-relaxed"
                     />
                   </div>

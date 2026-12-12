@@ -60,7 +60,7 @@ export default function CustomerRegularOrders({ customer }: { customer: Customer
         )}
       </div>
       {orders.length === 0 ? (
-        <p className="mt-1 text-xs text-app-text-muted">None. Add one if we supply them on fixed days.</p>
+        <p className="mt-1 text-xs text-app-text-muted">None. Add one for fixed-day supply.</p>
       ) : (
         <>
           <ul className="mt-1.5 divide-y divide-app-border/50">

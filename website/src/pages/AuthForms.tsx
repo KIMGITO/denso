@@ -157,7 +157,7 @@ function AuthLayout({ title, subtitle, children }: { title: string; subtitle?: s
         <div className="rise-in flex h-full flex-col justify-end p-12 xl:p-16">
           <p className="display-lg max-w-md font-display leading-[1.08]">Your shopping, a few taps away.</p>
           <p className="mt-4 max-w-sm text-lg leading-relaxed text-cream/85">
-            Order from {business.name}, follow your deliveries, and set up regular orders.
+            Order from {business.name}, track deliveries, set regular orders.
           </p>
         </div>
       </div>
@@ -243,7 +243,7 @@ export function CheckoutSignIn() {
     <div className="site-gutter w-standard py-8">
       <div className="mx-auto w-full max-w-md">
         <h1 className="display-lg">How would you like to check out?</h1>
-        <p className="mt-3 text-muted">Your cart is saved. No account is needed, and no phone number yet.</p>
+        <p className="mt-3 text-muted">Your cart is saved. No account needed yet.</p>
         <GoogleButton onError={setError} className="mt-6 w-full" />
         <ErrorText>{error}</ErrorText>
         <div className="mt-4"><OrDivider /></div>
@@ -251,7 +251,7 @@ export function CheckoutSignIn() {
         <div className="mt-3"><GuestCheckoutForm /></div>
         <p className="mt-6 text-center text-sm text-muted">
           Already have an account?{' '}
-          <button type="button" className="font-medium text-ink underline" onClick={() => askToSignIn('Sign in to finish your order. Your cart is saved.')}>Sign in</button>
+          <button type="button" className="font-medium text-ink underline" onClick={() => askToSignIn('Sign in to finish your order. Cart is saved.')}>Sign in</button>
         </p>
       </div>
     </div>
@@ -279,7 +279,7 @@ export function AuthForms() {
     // https://regex101.com/?regex=%5E%23&testString=%23error%3Dx
     const params = new URLSearchParams(`${window.location.search}&${window.location.hash.replace(/^#/, '')}`);
     if (params.get('error')) {
-      setError("That sign-in didn't finish. Please try again, or use your email.");
+      setError("Sign-in didn't finish. Try again, or use email.");
       window.history.replaceState({}, '', window.location.pathname);
     }
   }, []);
@@ -351,9 +351,9 @@ export function AuthForms() {
   const actions = { signin: 'Sign in', signup: signupStep === 1 ? 'Continue' : 'Create account', forgot: resetCodeSent ? 'Save new password' : 'Send me a code', confirm: 'Confirm and sign in' };
   const subtitles = {
     signin: 'Sign in to order and follow your deliveries.',
-    signup: signupStep === 1 ? 'Step 1 of 2: your email and a password.' : 'Step 2 of 2: your name.',
-    forgot: resetCodeSent ? `We emailed a 6-digit code to ${email}. Enter it with your new password.` : "Enter your email and we'll send you a code.",
-    confirm: `We emailed a 6-digit code to ${email}. Enter it here and your account is ready.`,
+    signup: signupStep === 1 ? 'Step 1 of 2: email and password.' : 'Step 2 of 2: your name.',
+    forgot: resetCodeSent ? `Code sent to ${email}. Enter it below.` : "Enter your email and we'll send a code.",
+    confirm: `Code sent to ${email}. Enter it here.`,
   };
 
   return (
@@ -376,7 +376,7 @@ export function AuthForms() {
             <label className="block font-medium">
               6-digit code
               <input required inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={signupCode} onChange={(e) => setSignupCode(e.target.value)} className={fieldClass} />
-              <span className="mt-1 block text-sm font-normal text-muted">Check your spam folder too. The code works for a few minutes.</span>
+              <span className="mt-1 block text-sm font-normal text-muted">Check spam too. Code lasts minutes.</span>
             </label>
           )}
           {mode === 'signup' && signupStep === 2 && (
@@ -394,7 +394,7 @@ export function AuthForms() {
             <label className="block font-medium">
               6-digit code
               <input required inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={resetCode} onChange={(e) => setResetCode(e.target.value)} className={fieldClass} />
-              <span className="mt-1 block text-sm font-normal text-muted">Check your spam folder too. The code works for a few minutes.</span>
+              <span className="mt-1 block text-sm font-normal text-muted">Check spam too. Code lasts minutes.</span>
             </label>
           )}
           {mode !== 'confirm' && (mode !== 'forgot' || resetCodeSent) && !(mode === 'signup' && signupStep === 2) && (
@@ -510,7 +510,7 @@ export function FinishAccountForm() {
       if (offers) await saveOffersChoice(true);
       await useAuth.getState().refreshAccount();
       if (!useAuth.getState().account) {
-        setError(useAuth.getState().accountError || 'Your account was created, but we couldn\'t open it. Please refresh the page.');
+        setError(useAuth.getState().accountError || "Account created, but couldn't open. Refresh the page.");
       }
     } catch (err) {
       setError(friendlyError(err));
@@ -523,7 +523,7 @@ export function FinishAccountForm() {
     <AuthLayout title="One last step" subtitle="Your name. Your phone number can wait.">
       {!isCustomerSignup && (
         <p className="mt-6 rounded-lg bg-amber-50 px-3.5 py-2.5 text-sm text-amber-900">
-          {session?.user.email ?? 'This account'} is also a staff login. To shop with it, enter your own name.
+          {session?.user.email ?? 'This account'} is also staff. Use your own name.
         </p>
       )}
       {accountError && !error && <div className="mt-6"><ErrorText>{accountError}</ErrorText></div>}

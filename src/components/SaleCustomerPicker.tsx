@@ -88,7 +88,7 @@ export function SaleCustomerPicker({ transaction, onAttached, compact, className
   return (
     // Keeps the host screen's shortcuts (arrows, Enter, Esc, letters) out of the picker.
     <div className={`space-y-2 ${className}`} onKeyDown={(e) => e.stopPropagation()}>
-      <p className="text-xs text-app-text-muted">Who bought this? They get the points for it.</p>
+      <p className="text-xs text-app-text-muted">Who bought this? They earn the points.</p>
       <SearchableDropdown
         items={items}
         selectedValue={customerId}

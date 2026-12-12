@@ -60,7 +60,7 @@ export default function MessagesTab({ onRead }: { onRead: () => void }) {
     <div className="max-w-2xl">
       <div aria-live="polite" className="chat-scroll max-h-[60dvh] overflow-y-auto rounded-2xl border border-line px-3 py-4 sm:px-5">
         {messages.length === 0 && (
-          <p className="py-10 text-center text-muted">Send us a message and our team will reply here.</p>
+          <p className="py-10 text-center text-muted">Send a message. Our team replies here.</p>
         )}
         {messages.map((message, i) => {
           const mine = message.sender === 'customer';

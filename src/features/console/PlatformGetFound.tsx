@@ -77,7 +77,7 @@ export default function PlatformGetFound() {
     return (
       <section className={cardClass}>
         <h3 className="font-semibold text-app-text">Get found</h3>
-        <p className="mt-1 text-sm text-app-text-muted">Set the platform domain first (Name &amp; addresses). Then this shows how search engines see it.</p>
+        <p className="mt-1 text-sm text-app-text-muted">Set the platform domain first.</p>
       </section>
     );
   }
@@ -92,12 +92,12 @@ export default function PlatformGetFound() {
       <div>
         <h3 className="font-semibold text-app-text">Get {s.platform_domain} found on Google and Bing</h3>
         <p className="mt-0.5 text-sm text-app-text-muted">
-          This is the page people reach when they search for the platform: the home page, the plans, the shop list and the terms. Search engines decide when, and whether, to list a page. Sending the sitemap only tells them where to look; the steps below make sure they can read everything.
+          The page people reach when searching the platform.
         </p>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-app-text-muted">
-          <li><b className="text-app-text">Days to weeks.</b> A new site is usually read within days and listed within a few weeks. Pressing the buttons again does not make it faster.</li>
-          <li><b className="text-app-text">Check what Google lists</b> by searching <span className="font-mono">site:{s.platform_domain}</span> on Google. No results means nothing is listed yet.</li>
-          <li><b className="text-app-text">Each shop is separate.</b> Shops have their own Get found under Website &gt; Search engines. This one is only for {s.platform_domain}.</li>
+          <li><b className="text-app-text">Days to weeks.</b> Listing takes time.</li>
+          <li><b className="text-app-text">Check what Google lists</b> with <span className="font-mono">site:{s.platform_domain}</span> on Google.</li>
+          <li><b className="text-app-text">Each shop is separate.</b></li>
         </ul>
       </div>
 
@@ -106,7 +106,7 @@ export default function PlatformGetFound() {
           <RefreshCw size={14} className={busy === 'check' ? 'animate-spin' : ''} /> {busy === 'check' ? 'Checking…' : 'Check live site'}
         </button>
       )}>
-        <p className="text-sm text-app-text-muted">Reads the live home page, robots.txt, the sitemap and the http address, the way a search engine does. Fix anything red before the next steps.</p>
+        <p className="text-sm text-app-text-muted">Reads the live pages like a search engine.</p>
         {checks && (
           <ul className="divide-y divide-app-border rounded-lg border border-app-border">
             {checks.map((c) => (
@@ -117,19 +117,19 @@ export default function PlatformGetFound() {
             ))}
           </ul>
         )}
-        {checks && !allOk && <p className="text-xs text-app-text-muted">Common causes: the platform domain's DNS is not on Cloudflare yet, or the Worker route for the domain is missing.</p>}
+        {checks && !allOk && <p className="text-xs text-app-text-muted">Common causes: DNS not on Cloudflare.</p>}
       </Step>
 
       <Step n={2} title="Google Search Console" action={(
         <a className={secondaryClass} href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Open <ExternalLink size={14} aria-hidden /></a>
       )}>
-        <p className="text-sm text-app-text-muted">Search Console is Google's free tool that shows whether your pages are read and listed. You need it to send the sitemap and to ask Google to read a page.</p>
+        <p className="text-sm text-app-text-muted">Search Console shows whether Google lists your pages.</p>
         <ol className="list-decimal space-y-1 pl-5 text-sm text-app-text-muted">
           <li>Add a property and choose <b className="text-app-text">Domain</b>. Type <span className="font-mono">{s.platform_domain}</span>.</li>
-          <li>Google shows a TXT record. Add it in Cloudflare under DNS for <span className="font-mono">{s.platform_domain}</span> (name <span className="font-mono">@</span>), then press Verify. If Search Console already lists {s.platform_domain} as verified, skip this.</li>
-          <li>Open <b className="text-app-text">Sitemaps</b>, paste the address below and press Submit.</li>
-          <li>Open <b className="text-app-text">URL inspection</b>, paste each page below one at a time, and press <b className="text-app-text">Request indexing</b>. Start with the home page.</li>
-          <li>Come back in a few days. Under <b className="text-app-text">Pages</b>, Search Console shows what is listed and why anything is not. Pick what it says below.</li>
+          <li>Add the TXT record in Cloudflare for <span className="font-mono">{s.platform_domain}</span>.</li>
+          <li>Open <b className="text-app-text">Sitemaps</b>, paste the address, press Submit.</li>
+          <li>Open <b className="text-app-text">URL inspection</b>, paste a page, <b className="text-app-text">Request indexing</b>.</li>
+          <li>Return in days. Under <b className="text-app-text">Pages</b>, see what's listed.</li>
         </ol>
         <CopyLine text={sitemap} onCopy={copy} />
         <div className="space-y-1">
@@ -145,7 +145,7 @@ export default function PlatformGetFound() {
         </button>
       )}>
         <p className="text-sm text-app-text-muted">
-          IndexNow tells Bing, Yandex and other search engines about every page in the sitemap at once. Google does not use it. In <a className="font-semibold text-amber-600" href="https://www.bing.com/webmasters" target="_blank" rel="noopener noreferrer">Bing Webmaster Tools <ExternalLink size={11} className="inline" aria-hidden /></a> choose <b className="text-app-text">Import from Google Search Console</b> to add the site without a second verification.
+          IndexNow tells Bing and others about every page. <a className="font-semibold text-amber-600" href="https://www.bing.com/webmasters" target="_blank" rel="noopener noreferrer">Bing Webmaster Tools <ExternalLink size={11} className="inline" aria-hidden /></a> choose <b className="text-app-text">Import from Search Console</b>, no second verification.
         </p>
         {indexnow && <p className="text-xs text-app-text-muted">IndexNow: {indexnow.status === 'error' ? 'Problem' : 'Sent'}, {when(indexnow.updated_at)}{indexnow.detail ? `: ${indexnow.detail}` : ''}</p>}
         <StatusPicker label="What Bing shows" row={rowFor('bing')} onChange={(v) => record('bing', v)} />
@@ -153,10 +153,10 @@ export default function PlatformGetFound() {
 
       <Step n={4} title="If a page is not listed">
         <ul className="list-disc space-y-1 pl-5 text-sm text-app-text-muted">
-          <li><b className="text-app-text">Discovered, not read yet:</b> Google knows the page and has not visited. Wait; ask for indexing once.</li>
-          <li><b className="text-app-text">Read, not listed:</b> Google visited and chose not to list it yet. Pages with little text, or that repeat another page, wait the longest. Add useful words, then ask again after a week.</li>
-          <li><b className="text-app-text">Noindex:</b> the page tells Google not to list it. The launch check shows this in red.</li>
-          <li><b className="text-app-text">Shop list (/shops):</b> only appears while the shop directory is switched on in Name &amp; addresses.</li>
+          <li><b className="text-app-text">Discovered, not read:</b> Google hasn't visited yet. Wait.</li>
+          <li><b className="text-app-text">Read, not listed:</b> Google chose not to list it.</li>
+          <li><b className="text-app-text">Noindex:</b> the page tells Google not to list.</li>
+          <li><b className="text-app-text">Shop list (/shops):</b> shows with the directory on.</li>
         </ul>
       </Step>
       {error && <p className="text-sm font-semibold text-red-500">{error}</p>}

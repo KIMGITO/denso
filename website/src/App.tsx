@@ -153,7 +153,7 @@ export default function App() {
 
   if (status === 'loading') return <Loading />;
   if (status === 'unpublished') {
-    return <Notice title="We'll be online soon" body="Our website isn't open yet. Please check back shortly." />;
+    return <Notice title="We'll be online soon" body="Our website isn't open yet. Check back soon." />;
   }
   if (status === 'error' || !site) {
     return (

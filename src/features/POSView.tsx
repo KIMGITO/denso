@@ -66,18 +66,18 @@ const DELIVERY_MODES: { value: DeliveryMode; label: string; help: (onCredit: boo
     label: 'On our bill',
     help: (onCredit) =>
       onCredit
-        ? 'The fee goes on their account with the goods; they pay it later. We pay the rider, who collects nothing.'
-        : 'The fee is added to the bill and paid to us. We pay the rider, who collects nothing.',
+        ? 'Fee goes on their account. We pay rider.'
+        : 'Fee added to the bill. We pay rider.',
   },
   {
     value: 'rider_collects',
     label: 'Pay the rider',
-    help: () => "Not on our bill. The customer pays the rider the fee in cash and the rider keeps it.",
+    help: () => 'The customer pays the rider in cash.',
   },
   {
     value: 'free',
     label: 'Free',
-    help: () => "The customer isn't charged. We pay the rider from our own money.",
+    help: () => "The customer isn't charged. We pay the rider.",
   },
 ];
 
@@ -418,7 +418,7 @@ export default function POSView() {
 
   // The card is already paid, so the cashier must know not to charge it again.
   const cardFailNote = (card: CardChargeResult | null, message: string) =>
-    card ? `${message} The card is already paid (${card.reference}); press Complete sale again and it won't be charged twice.` : message;
+    card ? `${message} Card paid (${card.reference}). Press Complete; no double charge.` : message;
 
   // A failed sale shows in the cart and pops up like everywhere else, so it can't go unseen
   const failCheckout = (message: string) => {
@@ -459,7 +459,7 @@ export default function POSView() {
   const holdCurrentSale = () => {
     if (cart.length === 0 || isCheckingOut) return;
     if (paidCard) {
-      showToast("Can't hold this sale", 'A card has already been paid for it. Complete the sale first.', undefined, 'error');
+      showToast("Can't hold this sale", 'A card is already paid. Complete the sale.', undefined, 'error');
       return;
     }
     const entry = holdSale(saleExtras());
@@ -467,20 +467,20 @@ export default function POSView() {
     const hadCode = !!promoCode;
     resetSaleForm();
     showToast('Sale on hold',
-      `${entry.label} is waiting. Resume it from the held list in the cart.${hadCode ? ' Enter the promotion code again when you resume.' : ''}`,
+      `${entry.label} is waiting. Resume it from held sales.${hadCode ? ' Enter the promotion code again when you resume.' : ''}`,
       undefined, 'success');
   };
   const resumeHeldSale = (id: string) => {
     if (isCheckingOut) return;
     if (paidCard) {
-      showToast("Can't switch sales", 'A card has already been paid for this cart. Complete the sale first.', undefined, 'error');
+      showToast("Can't switch sales", 'A card is already paid. Complete the sale.', undefined, 'error');
       return;
     }
     const hadCart = cart.length > 0;
     const res = resumeHeld(id, saleExtras());
     if (!res) return;
     if (res.changed < 0) {
-      showToast('Still on hold', 'None of its items are in stock now. Restock, or remove the held sale.', undefined, 'error');
+      showToast('Still on hold', 'No items in stock. Restock or remove.', undefined, 'error');
       return;
     }
     resetSaleForm();
@@ -506,11 +506,11 @@ export default function POSView() {
     if (isCheckingOut) return;
     // A code must be good before any card is charged.
     if (promoCode && !promo?.ok) {
-      failCheckout(`The code ${promoCode} can't be used: ${promo?.reason ?? 'it is still being checked'} Remove it, or change the cart.`);
+      failCheckout(`Code ${promoCode} can't be used: ${promo?.reason ?? 'it is still being checked'} Remove it.`);
       return;
     }
     if (promoCode && !isOnline) {
-      failCheckout('Codes need an internet connection. Remove the code, or try again when you are back online.');
+      failCheckout('Codes need internet. Remove it, or go online.');
       return;
     }
     // Money first: an M-Pesa, Airtel or bank sale is saved only with the payment's code.
@@ -532,7 +532,7 @@ export default function POSView() {
         return;
       }
       if (Math.abs(card.amountPaid - Math.round(finalTotal * 100) / 100) > 0.009) {
-        failCheckout(`The card paid ${formatCurrency(card.amountPaid)} (ref ${card.reference}) but the sale is now ${formatCurrency(finalTotal)}. Put the cart back to that amount, or refund the card in Paystack and start again.`);
+        failCheckout(`Card paid ${formatCurrency(card.amountPaid)} (${card.reference}) but sale is ${formatCurrency(finalTotal)}. Fix or refund.`);
         return;
       }
     }
@@ -567,7 +567,7 @@ export default function POSView() {
           setPromo(held);
           await promoRelease(promoHold.redemptionId);
           await refundPoints(redemptionId);
-          failCheckout(cardFailNote(card, `The code now takes off ${formatCurrency(promoHold.discount)}, not ${formatCurrency(promoDiscount)}. Check the total and press again.`));
+          failCheckout(cardFailNote(card, `Code now takes off ${formatCurrency(promoHold.discount)}, not ${formatCurrency(promoDiscount)}. Check total.`));
           return;
         }
         discountType = 'amount';
@@ -790,7 +790,7 @@ export default function POSView() {
                   disabled={cart.length === 0 || isCheckingOut}
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 disabled:opacity-30 text-app-text hover:bg-app-bg rounded-xl ring-1 ring-app-border text-[11px] font-medium transition cursor-pointer"
                   data-shortcut="pos-hold"
-                  title="Hold this sale and serve the next customer (Alt+H)"
+                  title="Hold this sale and serve the next (Alt+H)"
                   aria-label="Hold this sale"
                 >
                   <PauseCircle size={14} /> Hold
@@ -1412,7 +1412,7 @@ export default function POSView() {
                         <div className="min-w-0 flex-1">
                           <p className="font-bold font-mono">{promoCode}{promo?.ok && promo.summary ? <span className="font-sans font-semibold">   {promo.summary}</span> : null}</p>
                           {promo?.ok && promo.referral && (
-                            <p className="text-[11px] opacity-90">Referred by {promo.referrer}. They get {promo.referrerReward} after this sale.</p>
+                            <p className="text-[11px] opacity-90">Referred by {promo.referrer}. They get {promo.referrerReward} later.</p>
                           )}
                           {promo?.ok && promo.note && <p className="text-[11px] opacity-90">{promo.note}</p>}
                           {promo && !promo.ok && <p className="text-[11px]">{promo.reason}{promo.hint ? ` ${promo.hint}` : ''}</p>}
@@ -1712,7 +1712,7 @@ export default function POSView() {
               </h3>
               <p className="text-[11px] text-app-text-muted mt-1 max-w-xs leading-relaxed font-medium">
                 <span className="text-emerald-500 font-bold">
-                  {isOnline ? 'Saved online.' : 'Saved on this device. It goes online when the internet is back.'}
+                  {isOnline ? 'Saved online.' : 'Saved here. Goes online when internet returns.'}
                 </span>
               </p>
 

@@ -24,22 +24,22 @@ export type UpdateErrorCode =
   | "UNKNOWN";
 
 export const UPDATE_MESSAGES: Record<UpdateErrorCode, string> = {
-  OFFLINE: "You're offline. Connect to the internet and try again.",
-  SERVER_UNAVAILABLE: "The update server isn't responding right now. The app will try again on its own.",
-  NETWORK: "Couldn't reach the update server. Check the connection and try again.",
-  BAD_MANIFEST: "The update details couldn't be read. The app will try again on its own.",
-  DOWNLOAD_FAILED: "The download stopped before it finished. Tap Try again.",
+  OFFLINE: "You're offline. Connect and try again.",
+  SERVER_UNAVAILABLE: "Update server isn't responding. It will retry.",
+  NETWORK: "Couldn't reach the update server. Check connection.",
+  BAD_MANIFEST: 'Update details unreadable. The app will retry.',
+  DOWNLOAD_FAILED: 'Download stopped early. Tap Try again.',
   CORRUPT_DOWNLOAD: "The download was damaged. Tap Try again.",
-  BAD_SIGNATURE: "This update couldn't be verified, so it wasn't installed.",
+  BAD_SIGNATURE: "Update couldn't be verified, so not installed.",
   SIGNATURE_MISMATCH:
-    "This update was signed with a different key than the installed app, so it can't install over it. Uninstall Denso and install the latest version from the releases page once.",
+    'Signed with a different key. Uninstall Denso, then install the latest.',
   NOT_NEWER: "The downloaded update isn't newer than this app.",
   BAD_APK: "The downloaded file isn't a valid Denso app.",
-  NEEDS_PERMISSION: "Allow Denso to install updates, then tap Install again.",
+  NEEDS_PERMISSION: 'Allow Denso to install updates, then tap Install.',
   NOT_DOWNLOADED: "The update hasn't been downloaded yet.",
   INSTALL_FAILED: "The update couldn't be installed. Tap Try again.",
   // Denso Test only: its builds are private (workers/test-downloads).
-  SIGN_IN_NEEDED: "Sign in with an account on the test system to get Denso Test updates.",
+  SIGN_IN_NEEDED: 'Sign in to the test system for Denso Test updates.',
   UNKNOWN: "Something went wrong while updating. Tap Try again.",
 };
 

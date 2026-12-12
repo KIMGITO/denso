@@ -80,17 +80,17 @@ export const PERSONALITIES: Option<Personality>[] = [
   { id: 'natural', label: 'Natural', hint: 'Soft serif, earthy tones, relaxed spacing' },
   { id: 'technical', label: 'Technical', hint: 'Precise type, square shapes, dense details' },
   { id: 'playful', label: 'Playful', hint: 'Round, bright and lively' },
-  { id: 'fresh', label: 'Fresh market', hint: 'Bright greens, round cards, made for quick daily shopping' },
+  { id: 'fresh', label: 'Fresh market', hint: 'Bright greens, round cards, quick daily shopping' },
   { id: 'editorial', label: 'Editorial', hint: 'Magazine headings, big pictures, sharp edges' },
-  { id: 'care', label: 'Care', hint: 'Clear, calm and easy to read, for health and wellbeing' },
+  { id: 'care', label: 'Care', hint: 'Clear, calm and easy to read' },
   { id: 'workshop', label: 'Workshop', hint: 'Tall heavy headings, strong contrast, no-nonsense' },
   { id: 'bistro', label: 'Bistro', hint: 'Warm serif menu headings and appetising colours' },
   { id: 'boutique', label: 'Boutique', hint: 'Fashion-house headings, tall pictures, wine and ivory' },
-  { id: 'streetwear', label: 'Streetwear', hint: 'Tall condensed headings, black and red, sharp and loud' },
+  { id: 'streetwear', label: 'Streetwear', hint: 'Tall condensed headings, black and red, loud' },
   { id: 'luxe', label: 'Luxe', hint: 'Engraved capitals, gold on cream, plenty of space' },
   { id: 'wellness', label: 'Wellness', hint: 'Soft round type, calm greens, gentle spacing' },
-  { id: 'heritage', label: 'Heritage', hint: 'Old-style serif, burgundy, for firms that earn trust over years' },
-  { id: 'marketplace', label: 'Marketplace', hint: 'Dense, orange deals, built for browsing a lot of products' },
+  { id: 'heritage', label: 'Heritage', hint: 'Old-style serif, burgundy, for trusted firms' },
+  { id: 'marketplace', label: 'Marketplace', hint: 'Dense orange deals for browsing many products' },
 ];
 
 /** The designs that suit each kind of business, best first. The Design screen puts them first. */

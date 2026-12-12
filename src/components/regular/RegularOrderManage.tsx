@@ -75,7 +75,7 @@ export function PauseSheet({ businessId, orders, today, onClose, onDone }: {
 
   if (result) {
     return (
-      <FormSheet title="Tell the customers" subtitle="Paused. These customers have no app account, so send the message yourself." onClose={onClose}
+      <FormSheet title="Tell the customers" subtitle="Paused. No app account: send the message yourself." onClose={onClose}
         footer={<button className={primaryBtn} onClick={onClose}>Done</button>}>
         {result.tell.filter((t) => !t.inApp).map((t) => (
           <div key={t.customerId} className="flex flex-wrap items-center gap-2">
@@ -89,7 +89,7 @@ export function PauseSheet({ businessId, orders, today, onClose, onDone }: {
   }
 
   return (
-    <FormSheet title={`Pause ${whoText(orders)}`} subtitle="The order stays. Deliveries in the pause are skipped: no sale, debt or rider job."
+    <FormSheet title={`Pause ${whoText(orders)}`} subtitle="The order stays. Paused deliveries are skipped."
       onClose={onClose}
       footer={<>
         <button className={secondaryBtn} onClick={onClose}>Cancel</button>
@@ -123,10 +123,10 @@ export function PauseSheet({ businessId, orders, today, onClose, onDone }: {
       )}
       <p className="text-sm font-medium">{summary}{mode === 'indefinite' ? '' : '. Deliveries come back by themselves after.'}</p>
       <Field label="Reason (kept in the history)"><TextInput value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="e.g. School holiday" /></Field>
-      <Field label="Message to the customer (optional)" hint="Goes to their account if they have one; otherwise you can send it by WhatsApp or SMS.">
-        <TextInput value={message} onChange={(e) => setMessage(e.target.value)} maxLength={1000} placeholder="e.g. Milk paused for the holiday, back on 6 Jan" />
+      <Field label="Message to the customer (optional)" hint="Goes to their account, or send by WhatsApp.">
+        <TextInput value={message} onChange={(e) => setMessage(e.target.value)} maxLength={1000} placeholder="e.g. Paused for holiday, back 6 Jan" />
       </Field>
-      {confirming && <p className="rounded-xl bg-amber-500/10 p-3 text-sm">This pauses {orders.length} orders: {orders.map((o) => o.customerName).filter((n, i, a) => a.indexOf(n) === i).join(', ')}. Tap again to confirm.</p>}
+      {confirming && <p className="rounded-xl bg-amber-500/10 p-3 text-sm">Pauses {orders.length} orders: {orders.map((o) => o.customerName).filter((n, i, a) => a.indexOf(n) === i).join(', ')}. Tap again to confirm.</p>}
     </FormSheet>
   );
 }
@@ -158,7 +158,7 @@ export function ResumeSheet({ businessId, orders, today, onClose, onDone }: {
   };
 
   return (
-    <FormSheet title={`Resume ${whoText(orders)}`} subtitle="The usual week carries on from this day. Nothing already recorded is made again."
+    <FormSheet title={`Resume ${whoText(orders)}`} subtitle="The usual week resumes. Nothing recorded repeats."
       onClose={onClose}
       footer={<>
         <button className={secondaryBtn} onClick={onClose}>Cancel</button>

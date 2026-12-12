@@ -91,7 +91,7 @@ function getWorker(): Worker {
   // A crashed worker (usually out of memory) or one that could not start.
   w.addEventListener('error', (event) => {
     event.preventDefault?.();
-    killWorker(new Error(event.message || 'The background remover stopped unexpectedly. The photo may be too large for this device.'));
+    killWorker(new Error(event.message || 'Background remover stopped. Photo may be too large.'));
   });
   w.addEventListener('messageerror', () => killWorker(new Error('The background remover could not read the photo.')));
   worker = w;
@@ -242,7 +242,7 @@ async function downloadModel(onPercent: (p: number) => void, signal?: AbortSigna
   const cached = await cachedModel();
   if (cached) return new Uint8Array(cached);
   const response = await fetch(MODEL_URL, { signal });
-  if (!response.ok || !response.body) throw new Error('Could not download the background remover. Check your internet and try again.');
+  if (!response.ok || !response.body) throw new Error("Couldn't download the background remover. Check internet.");
   const total = Number(response.headers.get('content-length')) || 44_229_662;
   const reader = response.body.getReader();
   const out = new Uint8Array(total);
@@ -322,7 +322,7 @@ function webPixels(
       onProgress: (stage, percent) => {
         if (stage === 'working' && !limit) {
           limit = setTimeout(() => {
-            killWorker(new Error('Removing the background took too long on this device, so it was stopped. Try again, or use a smaller photo.'));
+            killWorker(new Error('Removing the background took too long. Use a smaller photo.'));
           }, timeLimitMs());
         }
         onStage(stage, percent);
@@ -429,7 +429,7 @@ export async function removeBackground(
     out.getContext('2d')?.putImageData(new ImageData(result!.pixels, result!.width, result!.height), 0, 0);
     const trimmed = trimToSubject(out, options.aspect);
     if (trimmed === out && !hasVisiblePixels(out)) {
-      throw new Error('No product was found in this photo, so nothing was cut out. Try a photo where the product stands out from the background.');
+      throw new Error('No product found. Try a clearer photo.');
     }
     return trimmed.toDataURL('image/png');
   } finally {

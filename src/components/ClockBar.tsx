@@ -304,8 +304,8 @@ export default function ClockBar() {
           >
             <p className="text-sm">
               {overdue
-                ? 'Time is up. You are being clocked out automatically.'
-                : <>If you don't answer in <span className="font-bold tabular-nums">{formatCountdown(left)}</span>, you'll be clocked out automatically and the owners will be told.</>}
+                ? 'Time is up. Clocking you out.'
+                : <>If you don't answer in <span className="font-bold tabular-nums">{formatCountdown(left)}</span>, you're clocked out.</>}
             </p>
           </FormSheet>
         )}
@@ -331,7 +331,7 @@ export default function ClockBar() {
             <Clock size={16} className="shrink-0 text-emerald-600" aria-hidden="true" />
           )}
           <span className="truncate">
-            {isLong ? `Still clocked in after ${formatElapsed(elapsed)}. Forgot to clock out?` : `On shift ${formatElapsed(elapsed)}`}
+            {isLong ? `Still clocked in after ${formatElapsed(elapsed)}. Forgot?` : `On shift ${formatElapsed(elapsed)}`}
             {!isLong && `   ${activeShift.salesCount} sales   ${formatCurrency(activeShift.salesTotal)}`}
           </span>
         </span>

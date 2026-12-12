@@ -279,7 +279,7 @@ export default function SalesView() {
                 type="button"
                 onClick={(e) => { e.stopPropagation(); setEditsOf(tx); }}
                 className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 flex items-center gap-1 cursor-pointer"
-                title="This sale was changed after it was made. See what changed."
+                title="Changed after it was made. See what changed."
               >
                 <History size={10} /> Edited {edits.get(tx.id)!.length}×
               </button>
@@ -444,7 +444,7 @@ function SaleEditsSheet({ sale, entries, onClose }: { sale: Transaction; entries
           <div className="px-5 py-4 border-b border-app-border flex items-center justify-between gap-3">
             <div>
               <h2 className="text-sm font-semibold text-app-text">Changes to sale {formatReceiptNumber(sale.id)}</h2>
-              <p className="text-xs text-app-text-muted mt-0.5">Logged by the system; nobody can change or remove them.</p>
+              <p className="text-xs text-app-text-muted mt-0.5">Logged by the system. Nobody can change them.</p>
             </div>
             <button type="button" onClick={onClose} aria-label="Close" className="p-2 rounded-xl hover:bg-app-bg text-app-text-muted cursor-pointer">
               <X size={16} />

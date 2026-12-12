@@ -68,7 +68,7 @@ export function TermsGate({ onAccepted }: { onAccepted: () => void }) {
             Terms & Agreement
           </h1>
           <p className="text-[10px] text-slate-500 font-bold">
-            {isUpdate ? 'We updated the terms. Please read and accept them again.' : 'Please read and accept to continue'}
+            {isUpdate ? 'Terms updated. Please accept them again.' : 'Please read and accept to continue'}
           </p>
         </div>
 
@@ -78,7 +78,7 @@ export function TermsGate({ onAccepted }: { onAccepted: () => void }) {
               1. Who can use the app
             </p>
             <p>
-              Only invited staff may use the app. Keep your password and sign-in codes to yourself. Every change is recorded with your name.
+              Invited staff only. Keep your password private.
             </p>
           </div>
 
@@ -87,7 +87,7 @@ export function TermsGate({ onAccepted }: { onAccepted: () => void }) {
               2. Customer information
             </p>
             <p>
-              Customer details are used for sales, receipts and points. They are never sold or shared.
+              Customer details are never sold or shared.
             </p>
           </div>
 
@@ -96,7 +96,7 @@ export function TermsGate({ onAccepted }: { onAccepted: () => void }) {
               3. Checking sales
             </p>
             <p>
-              Check items and the total before finishing a sale.
+              Check items and total before finishing.
             </p>
           </div>
 
@@ -105,7 +105,7 @@ export function TermsGate({ onAccepted }: { onAccepted: () => void }) {
               4. Working without internet
             </p>
             <p>
-              Offline sales send when the internet is back. Check before ending your shift.
+              Offline sales sync when internet returns.
             </p>
           </div>
 
@@ -114,7 +114,7 @@ export function TermsGate({ onAccepted }: { onAccepted: () => void }) {
               5. The AI assistant
             </p>
             <p>
-              The assistant can make mistakes. Check figures before relying on them.
+              The assistant can be wrong. Check figures.
             </p>
           </div>
         </div>

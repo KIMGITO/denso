@@ -28,8 +28,8 @@ interface Idea {
 }
 
 const FILTERS: { id: Status; label: string; empty: string }[] = [
-  { id: 'pending', label: 'Waiting for approval', empty: 'No suggestions waiting. New ones from the website appear here.' },
-  { id: 'open', label: 'Voting open', empty: 'Nothing open for voting. Add a product that is coming, or approve a suggestion.' },
+  { id: 'pending', label: 'Waiting for approval', empty: 'No suggestions waiting. New ones appear here.' },
+  { id: 'open', label: 'Voting open', empty: 'Nothing open for voting. Add or approve one.' },
   { id: 'planned', label: 'Planned', empty: 'Nothing planned yet.' },
   { id: 'available', label: 'In the shop', empty: 'No ideas marked as in the shop yet.' },
   { id: 'hidden', label: 'Hidden', empty: 'Nothing hidden.' },
@@ -86,8 +86,8 @@ export default function ProductIdeasTab({ businessId }: { businessId: string }) 
       setIdeas([]);
       setLoadError(
         (err as { code?: string }).code === '42P01'
-          ? 'Product ideas are not available right now. Try again later.'
-          : toUserMessage(err, 'Could not load product ideas. Check your connection and try again.'),
+          ? "Product ideas aren't available. Try later."
+          : toUserMessage(err, "Couldn't load product ideas. Check your connection."),
       );
     });
   }, [load]);
@@ -108,7 +108,7 @@ export default function ProductIdeasTab({ businessId }: { businessId: string }) 
     const { error } = await getSupabase().from('website_product_ideas').update(fields).eq('id', idea.id);
     setBusyId(null);
     if (error) {
-      report(error, `Could not update "${idea.title}". Only owners and admins can change product ideas.`);
+      report(error, `Couldn't update "${idea.title}". Only owners and admins can.`);
       return;
     }
     showToast('Product ideas', done, undefined, 'success');
@@ -132,7 +132,7 @@ export default function ProductIdeasTab({ businessId }: { businessId: string }) 
     e.preventDefault();
     const title = draft.title.trim();
     if (title.length < 3 || title.length > 80) {
-      showToast('Product ideas', 'Give the product a name of 3 to 80 characters.', undefined, 'error');
+      showToast('Product ideas', 'Name the product (3 to 80 characters).', undefined, 'error');
       return;
     }
     setAdding(true);
@@ -147,11 +147,11 @@ export default function ProductIdeasTab({ businessId }: { businessId: string }) 
     });
     setAdding(false);
     if (error) {
-      report(error, 'Could not add the product. Only owners and admins can add product ideas.');
+      report(error, "Couldn't add it. Only owners and admins can.");
       return;
     }
     setDraft({ title: '', description: '', note: '' });
-    showToast('Product ideas', `"${title}" is on the website for customers to vote on.`, undefined, 'success');
+    showToast('Product ideas', `"${title}" is on the website for voting.`, undefined, 'success');
     if (filter === 'open') load().catch(() => undefined);
     else setFilter('open');
   };
@@ -160,7 +160,7 @@ export default function ProductIdeasTab({ businessId }: { businessId: string }) 
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
       <div className="space-y-4">
         <p className="text-sm text-app-text-muted">
-          Customers vote and suggest products on the website's <strong>Vote &amp; suggest</strong> page. Suggestions wait here until you approve them.
+          Customers vote on Vote & suggest. You approve.
         </p>
         <div className="mt-4 overflow-x-auto">
           <Tabs<Status> tabs={FILTERS} activeTab={filter} onChange={setFilter} className="w-max" tabClassName="rounded-full" />
@@ -289,7 +289,7 @@ export default function ProductIdeasTab({ businessId }: { businessId: string }) 
                                 product_id: linking[idea.id],
                                 staff_note: note.trim() || null,
                               },
-                              `"${idea.title}" now links to the product in the shop.`,
+                              `"${idea.title}" now links to the shop product.`,
                             )
                           }
                         >
@@ -380,7 +380,7 @@ export default function ProductIdeasTab({ businessId }: { businessId: string }) 
 
       <form onSubmit={addUpcoming} className={`${cardClass} space-y-3 xl:sticky xl:top-4`}>
         <h2 className="flex items-center gap-2 font-semibold text-app-text"><Lightbulb size={18} className="text-brand-500" /> Add a product that is coming</h2>
-        <p className="text-xs text-app-text-muted">It goes straight onto the website so customers can vote for it.</p>
+        <p className="text-xs text-app-text-muted">Goes straight onto the website for voting.</p>
         <label className="block text-xs font-medium text-app-text-muted">
           Product name
           <input required maxLength={80} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="e.g. Brown bread 1L" className={`${inputClass} mt-1`} />

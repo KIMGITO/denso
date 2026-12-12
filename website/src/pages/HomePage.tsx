@@ -462,7 +462,7 @@ export default function HomePage() {
         if (variant !== 'cards') return <GuideLooks key={kind} look={variant as GuideLook} title={title} gap={gap} articles={articles} />;
         return articles.length > 0 && (
           <section key={kind} className={`site-gutter ${gap}`} aria-labelledby="guides-heading">
-            <Reveal><SectionHeader center id="guides-heading" title={title} subtitle="Tips to get the most from what you buy." /></Reveal>
+            <Reveal><SectionHeader center id="guides-heading" title={title} subtitle="Tips to get the most from products." /></Reveal>
             <RevealList className="no-scrollbar -mx-4 mt-6 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:mt-8 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-3 max-sm:[&>li]:w-[78vw] max-sm:[&>li]:max-w-xs max-sm:[&>li]:shrink-0 max-sm:[&>li]:snap-start">
               {articles.slice(0, 3).map((article) => <ArticleCard key={article.id} article={article} />)}
             </RevealList>

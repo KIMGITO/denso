@@ -34,9 +34,7 @@ export default function AiUsagePanel({ businessId }: { businessId: string | null
   if (usage.own_key) {
     return (
       <div className="rounded-2xl border border-app-border bg-app-bg p-3 text-[11px] text-app-text-muted leading-relaxed">
-        <span className="font-semibold text-app-text block">Your own AI key</span>
-        Your plan uses your own AI provider, so there is no daily limit from us. Your provider bills you for what you use.
-        {usage.used > 0 && <span className="block mt-1">Questions today: {usage.used}</span>}
+        <span className="font-semibold text-app-text block">Your own AI key</span> No daily limit from us. {usage.used > 0 && <span className="block mt-1">Questions today: {usage.used}</span>}
       </div>
     );
   }

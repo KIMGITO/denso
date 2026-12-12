@@ -42,8 +42,7 @@ export default function ClaimPlatformAdminPrompt({ userId, name }: { userId: str
       <div className="w-full max-w-sm rounded-2xl bg-app-card border border-app-border p-5 space-y-3 text-app-text">
         <h2 className="text-base font-semibold">Become the platform admin?</h2>
         <p className="text-sm text-app-text-muted">
-          You are the first person here. The platform admin runs the console: businesses, plans and payments.
-          You become its owner: nobody can remove you, and only you decide who else manages admins.
+          You are first here: you become platform owner.
         </p>
         {error && <p className="text-sm text-red-600">{error}</p>}
         <div className="flex gap-2 justify-end">

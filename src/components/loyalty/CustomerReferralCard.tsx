@@ -54,10 +54,7 @@ export default function CustomerReferralCard({ customer }: { customer: Customer 
       )}
       {r.campaign && !onHold && (
         <p className="text-xs text-app-text-muted">
-          A new customer who gives this code gets {r.campaign.friendGets}; You,{' '}
-          {customer.name.split(' ')[0]} gets {r.campaign.youGet} after their
-          first purchase of at least {r.campaign.minPurchase} Ksh by the end of{' '}
-          {r.campaign.endsAt}.
+          New customers get {r.campaign.friendGets}; you get {r.campaign.youGet} after.
         </p>
       )}
       <div className="grid grid-cols-4 gap-1.5 text-center">

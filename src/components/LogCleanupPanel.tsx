@@ -37,7 +37,7 @@ export default function LogCleanupPanel() {
     try {
       setSizes(await fetchLogSizes(businessId));
     } catch (err) {
-      setError(toUserMessage(err, 'Could not load the record sizes. Check your connection.'));
+      setError(toUserMessage(err, "Couldn't load record sizes. Check your connection."));
     } finally {
       setLoading(false);
     }
@@ -79,7 +79,7 @@ export default function LogCleanupPanel() {
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-semibold text-app-text">Old records</h3>
           <p className="text-xs text-app-text-muted">
-            Deleting these logs frees space. Sales, stock history, points used and the audit trail are always kept.
+            Sales, stock history and audit trail are kept.
           </p>
         </div>
         <button onClick={() => void load()} title="Refresh" aria-label="Refresh" className="p-2 rounded-xl text-app-text-muted hover:bg-app-bg cursor-pointer shrink-0">

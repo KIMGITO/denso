@@ -269,8 +269,8 @@ export function checkLines(lines: DraftLine[]): string | null {
     const name = l.name.trim() || 'An item';
     if (!(n(l.quantity) > 0)) return `${name} needs a quantity above zero.`;
     if (n(l.unitPrice) < 0) return `${name} can't have a price below zero.`;
-    if (n(l.discountPct) < 0 || n(l.discountPct) > 100) return `The discount on ${name} must be between 0 and 100%.`;
-    if (!(VAT_RATES as readonly number[]).includes(n(l.vatRate))) return `VAT on ${name} must be 0%, 8% or 16%.`;
+    if (n(l.discountPct) < 0 || n(l.discountPct) > 100) return `Discount on ${name} must be 0 to 100%.`;
+    if (!(VAT_RATES as readonly number[]).includes(n(l.vatRate))) return `VAT on ${name} must be 0, 8 or 16%.`;
   }
   return null;
 }

@@ -246,7 +246,7 @@ export default function ExpensesPanel() {
       {days.length === 0 ? (
         <div className="p-10 bg-app-card rounded-2xl border border-dashed border-app-border text-center text-xs text-app-text-muted flex flex-col items-center gap-2">
           <Receipt size={22} />
-          {expenses.length === 0 ? 'No expenses yet. Record rent, wages, transport and other costs here so profit is right.' : 'No expenses match.'}
+          {expenses.length === 0 ? 'No expenses yet. Record rent, wages and transport.' : 'No expenses match.'}
         </div>
       ) : (
         <div className="space-y-4">

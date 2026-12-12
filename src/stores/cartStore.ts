@@ -240,7 +240,7 @@ export const useCartStore = create<CartState>((set, get) => ({
     if (isOffline && isCredit) {
       return {
         success: false,
-        error: "Credit sales need an internet connection. Take cash, card or M-Pesa, or try again when you're back online.",
+        error: 'Credit needs internet. Take cash, card or M-Pesa.',
       };
     }
 
@@ -248,7 +248,7 @@ export const useCartStore = create<CartState>((set, get) => ({
     if (isOffline && promotion) {
       return {
         success: false,
-        error: "Promotion and referral codes need an internet connection. Remove the code, or try again when you're back online.",
+        error: 'Codes need internet. Remove it, or go online.',
       };
     }
 
@@ -259,7 +259,7 @@ export const useCartStore = create<CartState>((set, get) => ({
     if (paymentMethod === 'Credit_Debt' && !selectedCustomer) {
       return {
         success: false,
-        error: "Choose a customer to pay a debt. Walk-in customers have no debt."
+        error: 'Choose a customer to pay a debt.'
       };
     }
 
@@ -370,7 +370,7 @@ export const useCartStore = create<CartState>((set, get) => ({
         set({ cart: [], selectedCustomer: null, quote: null });
         useNotificationStore.getState().showToast(
           "Sale saved offline",
-          `${formatCurrency(finalTotal)} by ${paymentMethod.replace("_", " ")}. It syncs when you're back online.`,
+          `${formatCurrency(finalTotal)} by ${paymentMethod.replace("_", " ")}. Syncs when you're online.`,
           undefined,
           "offline",
         );
@@ -501,7 +501,7 @@ export const useCartStore = create<CartState>((set, get) => ({
         if (s && (s.status === "awaiting_confirmation" || s.status === "partly_confirmed")) {
           useNotificationStore.getState().showToast(
             "Sale saved, M-Pesa not confirmed yet",
-            `${newTransaction.paymentRef ?? "The code"} hasn't arrived from Safaricom yet. It links itself when it does; until then it shows in Payments > Reconcile.`,
+            `${newTransaction.paymentRef ?? "The code"} hasn't arrived from Safaricom. It links later.`,
             undefined,
             "info",
           );
@@ -547,10 +547,10 @@ export const useCartStore = create<CartState>((set, get) => ({
       if (isNetworkError(err)) {
         return {
           success: false,
-          error: "The connection dropped while saving, so this sale may already be saved. Keep the cart as it is and charge again when you're back online: it will not be recorded twice.",
+          error: 'Connection dropped; sale may be saved. Charge again: no double record.',
         };
       }
-      return { success: false, error: toUserMessage(err, "The sale could not be saved. Check your connection and try again.") };
+      return { success: false, error: toUserMessage(err, "Couldn't save the sale. Check your connection.") };
     }
   },
 }));

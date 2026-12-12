@@ -24,7 +24,7 @@ export function BranchChooser({
           Choose where to work
         </h2>
         <p className="text-[10px] text-slate-500">
-          You work in more than one place. Your role is shown for each; you can switch later without signing out.
+          Your role is shown for each place.
         </p>
       </div>
 

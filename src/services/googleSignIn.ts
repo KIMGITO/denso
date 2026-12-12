@@ -24,7 +24,7 @@ const BUTTON_MAX_PX = 400;
 const BUTTON_DEFAULT_PX = 320;
 const HEX = 16;
 const HEX_DIGITS = 2;
-export const GOOGLE_FAILED = "Google sign-in failed. Please try again, or use your email and password.";
+export const GOOGLE_FAILED = 'Google sign-in failed. Try again, or use email.';
 
 export type GooglePlatform = "web" | "android" | "desktop";
 export interface GoogleSession { access_token: string; refresh_token: string }
@@ -140,7 +140,7 @@ export async function renderGoogleWebButton(
     });
     return null;
   } catch {
-    return "Google sign-in isn't available right now. Please use your email instead.";
+    return "Google sign-in isn't available. Use your email.";
   }
 }
 

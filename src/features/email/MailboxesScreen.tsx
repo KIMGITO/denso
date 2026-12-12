@@ -109,7 +109,7 @@ function DomainCard({ onSaved }: { onSaved: () => void }) {
   };
   return (
     <section className={`${cardClass} space-y-3`}>
-      <Field group label="Domains that receive mail" hint="Each domain's MX record must point to Resend (Resend > Domains > Receiving). The first is the main one: addresses we give out use it. Mail to the others is filed the same way. Leave empty to stop receiving.">
+      <Field group label="Domains that receive mail" hint="Each domain's MX must point to Resend.">
         <div className="space-y-2">
           {list.map((d, i) => (
             <div key={i} className="flex items-center gap-2">
@@ -140,7 +140,7 @@ function UnfiledCard() {
         <button type="button" className={secondaryClass} onClick={loaded.reload}><RotateCw size={14} /> Refresh</button>
       </div>
       {loaded.data.length === 0 ? (
-        <p className="border-t border-app-border px-4 py-3 text-sm text-app-text-muted">Nothing is being dropped. Mail that can't be filed shows here with the reason.</p>
+        <p className="border-t border-app-border px-4 py-3 text-sm text-app-text-muted">Nothing is dropped. Unfiled mail shows here.</p>
       ) : (
         <ul className="divide-y divide-app-border border-t border-app-border">
           {loaded.data.map((r) => (
@@ -190,7 +190,7 @@ export default function MailboxesScreen({ businessId }: { businessId: string | n
       {!businessId && canManage && <DomainCard onSaved={overview.reload} />}
       {businessId && !domain && (
         <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-app-text">
-          Receiving email isn't switched on for the platform yet. Until it is, replies go to your own reply-to address (Settings).
+          Platform receiving is off. Replies use reply-to.
         </p>
       )}
       {businessId && domain && (
@@ -200,7 +200,7 @@ export default function MailboxesScreen({ businessId }: { businessId: string | n
             disabled={!canManage || savingReplies}
             onChange={(v) => void setReplies(v)}
             label={<span className="font-semibold">Answers to our emails come here</span>}
-            description="When a customer replies to a receipt, invoice or order email, it arrives in this inbox. Off: replies go to the reply-to address in Settings."
+            description="Customer replies arrive here. Off: reply-to."
           />
         </section>
       )}

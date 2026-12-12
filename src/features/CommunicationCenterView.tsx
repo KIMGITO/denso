@@ -72,7 +72,7 @@ export default function CommunicationCenterView() {
       <div className={`${card} p-8 flex flex-col items-center gap-2 text-center`}>
         <ShieldAlert size={28} className="text-red-500" />
         <p className="text-sm font-semibold">No access</p>
-        <p className="text-xs text-app-text-muted max-w-xs">Your role can't message customers. Ask an admin to allow it.</p>
+        <p className="text-xs text-app-text-muted max-w-xs">Your role can't message customers.</p>
       </div>
     );
   }
@@ -249,7 +249,7 @@ export function ShiftRemindersPanel() {
         <div className="p-10 text-center flex flex-col items-center gap-2">
           <BellRing size={22} className="text-app-text-muted/50" />
           <p className="text-sm font-medium">No reminders yet</p>
-          <p className="text-xs text-app-text-muted max-w-xs">When you're given a shift, a reminder shows up here.</p>
+          <p className="text-xs text-app-text-muted max-w-xs">Shift reminders show up here.</p>
         </div>
       ) : (
         <ul className="divide-y divide-app-border">

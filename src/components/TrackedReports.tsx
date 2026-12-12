@@ -160,7 +160,7 @@ export default function TrackedReports({ businessId, transactions, customers, pr
       </div>
 
       {items.length === 0 ? (
-        <p className="text-xs text-app-text-muted">Pick a customer, product or group to see its sales for the selected dates.</p>
+        <p className="text-xs text-app-text-muted">Pick a customer, product or group.</p>
       ) : (
         <ul className="flex flex-col divide-y divide-app-border">
           {items.map((item) => {

@@ -124,7 +124,7 @@ export const kraService = {
     const request = (async () => {
       const res = await SupabaseService.callEdgeFunction("kra-etims", { action: "sign_sale", businessId, transactionId });
       const signature = toSignature(res?.receipt);
-      if (!signature) throw new Error("KRA did not return a signature for this sale.");
+      if (!signature) throw new Error('KRA returned no signature for this sale.');
       return signature;
     })().finally(() => inFlight.delete(transactionId));
     inFlight.set(transactionId, request);

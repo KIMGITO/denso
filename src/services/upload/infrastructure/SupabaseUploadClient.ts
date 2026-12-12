@@ -92,7 +92,7 @@ export class SupabaseUploadClient implements UploadClient {
       const pathPrefix = businessId || userId;
       if (!pathPrefix) throw new Error('Please sign in again before uploading.');
       if (fileToUpload.type === 'image/svg+xml') {
-        throw new Error('SVG images are not accepted. Please choose a JPG, PNG or WebP photo.');
+        throw new Error('SVG not accepted. Choose JPG, PNG or WebP.');
       }
       const filePath = `${pathPrefix}/${Date.now()}_${sanitizedName}`;
 
@@ -116,7 +116,7 @@ export class SupabaseUploadClient implements UploadClient {
       onProgress?.(100);
 
       if (!urlData || !urlData.publicUrl) {
-        throw new Error("The file uploaded but can't be opened. Try again.");
+        throw new Error("Uploaded but can't be opened. Try again.");
       }
 
       return urlData.publicUrl;
@@ -128,16 +128,16 @@ export class SupabaseUploadClient implements UploadClient {
 
       // The bucket refuses file types and sizes it doesn't take (see 20261111001).
       if (/mime type|not supported|415/i.test(friendlyError)) {
-        friendlyError = 'That kind of file is not accepted here. Please choose a JPG, PNG or WebP photo (or a PDF for receipts).';
+        friendlyError = 'File type not accepted. Choose JPG or PNG.';
       } else if (/exceeded the maximum|too large|413/i.test(friendlyError)) {
-        friendlyError = 'That file is too large. Photos can be up to 10 MB and receipts up to 20 MB.';
+        friendlyError = 'Too large. Photos 10 MB, receipts 20 MB.';
       } else if (
         friendlyError.toLowerCase().includes('networkerror') ||
         friendlyError.toLowerCase().includes('fetch') ||
         friendlyError.toLowerCase().includes('network request failed') ||
         err.name === 'TypeError'
       ) {
-        friendlyError = 'Could not upload the file. Check your connection and try again.';
+        friendlyError = "Couldn't upload the file. Check your connection.";
       }
 
       // Dispatch a prominent system alert toast

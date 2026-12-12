@@ -558,9 +558,9 @@ export const QUICK_ENTRIES: QuickTemplate[] = [
   { id: 'loan_repay', title: 'Loan repaid', hint: 'Paying back money that was borrowed', debit: 'loans', credit: 'money' },
   { id: 'vat_paid', title: 'VAT paid to KRA', hint: 'Lowers the VAT you owe', debit: 'vat', credit: 'money' },
   { id: 'asset_bought', title: 'Equipment bought', hint: 'A fridge, cooler, motorbike or furniture (not stock)', debit: 'fixed_assets', credit: 'money' },
-  { id: 'depreciation', title: 'Depreciation', hint: 'Value used up on equipment this period (no money moves)', debit: 'depreciation', credit: 'acc_depreciation' },
-  { id: 'other_income', title: 'Other income', hint: 'Money in that is not a sale: rent received, commission', debit: 'money', credit: 'other_income' },
-  { id: 'opening', title: 'Opening balance', hint: 'What an account held when you started these books', debit: 'account', credit: 'opening' },
+  { id: 'depreciation', title: 'Depreciation', hint: 'Equipment value used up (no money moves)', debit: 'depreciation', credit: 'acc_depreciation' },
+  { id: 'other_income', title: 'Other income', hint: "Money in that isn't a sale", debit: 'money', credit: 'other_income' },
+  { id: 'opening', title: 'Opening balance', hint: 'What an account held at the start', debit: 'account', credit: 'opening' },
   { id: 'custom', title: 'Write your own entry', hint: 'Any accounts, any number of lines' },
 ];
 
@@ -591,7 +591,7 @@ export function checkDraft(lines: DraftLine[]): { debit: number; credit: number;
   const credit = round2(used.reduce((s, l) => s + (l.credit || 0), 0));
   let error: string | null = null;
   if (used.some((l) => !l.accountId)) error = 'Choose an account for every line with an amount.';
-  else if (used.some((l) => (l.debit || 0) > 0 && (l.credit || 0) > 0)) error = 'A line is a debit or a credit, not both.';
+  else if (used.some((l) => (l.debit || 0) > 0 && (l.credit || 0) > 0)) error = 'A line is a debit or credit, not both.';
   else if (used.length < 2) error = 'An entry needs at least two lines.';
   else if (debit !== credit) error = `Debits and credits differ by ${moneyNumber(Math.abs(debit - credit))}.`;
   return { debit, credit, error };

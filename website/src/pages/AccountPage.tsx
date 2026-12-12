@@ -151,7 +151,7 @@ function MyShops() {
   return (
     <section className="mt-8 border-t border-line pt-6">
       <h2 className="text-xl font-semibold">Your other shops</h2>
-      <p className="mt-1 text-sm text-muted">Same login. Each shop keeps its own orders, points and balance.</p>
+      <p className="mt-1 text-sm text-muted">Same login. Each shop keeps its own points.</p>
       <ul className="mt-3 divide-y divide-line">
         {others.map((s) => (
           <li key={s.slug}>

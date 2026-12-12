@@ -45,7 +45,7 @@ export default function PerformanceScreen({ businessId, nav }: { businessId: str
   return (
     <div className="space-y-5">
       <ScreenHeading title="Performance" actions={<button type="button" className={secondaryClass} onClick={() => { o.reload(); c.reload(); }}><RefreshCw size={15} /> Refresh</button>}>
-        How often your adverts were seen, clicked and led to orders.
+        How often adverts were seen, clicked, and ordered.
       </ScreenHeading>
       <Segmented<Days> ariaLabel="Period" value={days} onChange={setDays} options={[{ id: '7', label: '7 days' }, { id: '30', label: '30 days' }, { id: '90', label: '90 days' }]} className="max-w-sm" />
       {(o.error || c.error || p.error) && <ErrorBox message={o.error || c.error || p.error || ''} onRetry={() => { o.reload(); c.reload(); }} />}

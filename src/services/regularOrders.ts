@@ -490,7 +490,7 @@ export function stockAdvice(p: StockPlan, today: string): string {
   if (p.level === 'short' && p.shortOn) {
     return `Runs out ${dayLabel(p.shortOn, today).toLowerCase()}. Order about ${qtyText(p.orderMore)}${p.unit ? ` ${p.unit}` : ''} more.`;
   }
-  if (p.level === 'tight') return 'Enough, but little left for walk-in sales. Consider ordering.';
+  if (p.level === 'tight') return 'Enough, but little left for walk-ins. Consider ordering.';
   return 'Enough stock.';
 }
 

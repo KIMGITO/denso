@@ -49,8 +49,7 @@ export default function PlatformAdminInvitePrompt({ userId }: { userId: string |
       <div role="dialog" aria-modal="true" aria-labelledby="admin-invite-title" className="w-full max-w-sm rounded-2xl bg-app-card border border-app-border p-5 space-y-3 text-app-text">
         <h2 id="admin-invite-title" className="text-base font-semibold">Be a platform admin?</h2>
         <p className="text-sm text-app-text-muted">
-          {invite.invited_by_name} invited you to help run the platform: businesses, plans and payments.
-          Accept only if you expected this.
+          {invite.invited_by_name} invited you as platform admin. Expected?
         </p>
         <p className="text-xs text-app-text-muted">
           The invitation ends on {new Date(invite.expires_at).toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' })}.

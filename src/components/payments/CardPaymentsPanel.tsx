@@ -114,9 +114,7 @@ export default function CardPaymentsPanel() {
             sale was saved
           </h3>
           <p className="text-xs text-app-text-muted mt-1">
-            Paid by M-Pesa or Airtel Money: make the sale again with that method
-            and this reference as its code. Otherwise it is recorded as a walk-in
-            payment by itself, 30 minutes after it was paid.
+            Paid by mobile money? Sell again with this.
           </p>
           <ul className="mt-2 space-y-1 text-sm">
             {unattached.map((r) => (
@@ -205,7 +203,7 @@ export default function CardPaymentsPanel() {
         <section className={card}>
           <h3 className="text-sm font-semibold">Paid out by Paystack</h3>
           <p className="text-xs text-app-text-muted mt-0.5 mb-2">
-            Moves from the Paystack balance by itself, after Paystack's fees.
+            Moves from Paystack automatically, after fees.
           </p>
           <ul className="divide-y divide-app-border/60 text-sm">
             {payouts.map((o) => (

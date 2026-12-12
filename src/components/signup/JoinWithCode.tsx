@@ -55,11 +55,11 @@ export default function JoinWithCode({
     >
       {showTitle ? (
         <StepTitle title="Join a business" onBack={onBack}>
-          Enter the 8-character code from your invitation email or the shop's QR picture. Your name, email and phone go with the request.
+          Enter the 8-character code from your invitation.
         </StepTitle>
       ) : (
         <p className="text-sm leading-relaxed text-app-text-muted">
-          Enter the 8-character code from your invitation email or the shop's QR picture. Your name, email and phone go with the request.
+          Enter the 8-character code from your invitation.
         </p>
       )}
       {result && <Notice tone="success">{codeUseMessage(result)}</Notice>}

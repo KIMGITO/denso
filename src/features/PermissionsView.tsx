@@ -28,11 +28,11 @@ export default function PermissionsView() {
   const isOwnRole = !callerIsTop && selectedRole === myRole;
   const blocked = () => {
     if (isRootRole) {
-      showToast("Can't change this role", "The Owner and Admin roles always have every permission. They can't be changed.", undefined, "error" as any);
+      showToast("Can't change this role", 'Owner and Admin always have every permission.', undefined, "error" as any);
       return true;
     }
     if (isOwnRole) {
-      showToast("Can't change your own role", "Ask the admin to change what your role can do.", undefined, "error" as any);
+      showToast("Can't change your own role", 'Ask the admin to change your role.', undefined, "error" as any);
       return true;
     }
     return false;
@@ -106,20 +106,20 @@ export default function PermissionsView() {
     if (blocked()) return;
     const allCodes = pool.map(p => p.code);
     setEditedPermissions(allCodes);
-    showToast("All allowed", `${selectedRole} can now do everything. Tap Save to keep it.`, undefined, "info" as any);
+    showToast("All allowed", `${selectedRole} can now do everything. Tap Save.`, undefined, "info" as any);
   };
 
   const handleRevokeAll = () => {
     if (blocked()) return;
     setEditedPermissions([]);
-    showToast("All removed", `${selectedRole} can no longer do anything. Tap Save to keep it.`, undefined, "warning" as any);
+    showToast("All removed", `${selectedRole} can no longer do anything. Tap Save.`, undefined, "warning" as any);
   };
 
   const handleGrantViewOnly = () => {
     if (blocked()) return;
     const viewCodes = pool.filter(p => p.code.endsWith(".view") || p.code.includes("view_all") || p.code === "ai.use").map(p => p.code);
     setEditedPermissions(viewCodes);
-    showToast("View only", `${selectedRole} can now only look, not change. Tap Save to keep it.`, undefined, "info" as any);
+    showToast("View only", `${selectedRole} can now only look. Tap Save.`, undefined, "info" as any);
   };
 
   const handleToggleModule = (category: string) => {
@@ -175,7 +175,7 @@ export default function PermissionsView() {
     setEditedPermissions(defaultPerms);
     showToast(
       "Standard permissions",
-      `${selectedRole} is back to the standard permissions. Tap Save to keep it.`,
+      `${selectedRole} is back to standard. Tap Save.`,
       undefined,
       "success"
     );
@@ -223,12 +223,12 @@ export default function PermissionsView() {
             {SYSTEM_ROLES[selectedRole]?.description}
             {isRootRole && (
               <span className="text-amber-500 block font-semibold mt-1 ">
-                This role always has every permission, so it can't be changed here.
+                This role has every permission. Can't change.
               </span>
             )}
             {isOwnRole && (
               <span className="text-amber-500 block font-semibold mt-1 ">
-                This is your own role. Only the Owner or an Admin can change it.
+                Your own role. Only Owner or Admin.
               </span>
             )}
           </div>

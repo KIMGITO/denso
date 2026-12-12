@@ -279,7 +279,7 @@ function ReorderTab({ businessId, rows, suppliers, canCreate, canAsk, canSetLeve
         const r = await requestStockTransfer(businessId, branch, items, 'Below the reorder level');
         refs.push(r.reference);
       }
-      onToast('Stock asked for', `${refs.join(', ')}: the other ${byBranch.size === 1 ? 'branch is' : 'branches are'} told. Follow it on Stock Transfers.`, undefined, 'success');
+      onToast('Stock asked for', `${refs.join(', ')}: ${byBranch.size === 1 ? 'branch is' : 'branches are'} told. Follow it on Stock Transfers.`, undefined, 'success');
       onChanged();
     } catch (e) {
       onToast('Not asked', toUserMessage(e, 'Could not ask the branch.'), undefined, 'error');
@@ -320,7 +320,7 @@ function ReorderTab({ businessId, rows, suppliers, canCreate, canAsk, canSetLeve
       </div>
       <Card
         title={low.length ? `${low.length} low on stock` : 'All stocked up'}
-        subtitle={noLevels > 0 && !showAll ? `${noLevels} without a reorder level. Tick All to set them.` : undefined}
+        subtitle={noLevels > 0 && !showAll ? `${noLevels} without a reorder level. Tick All.` : undefined}
         action={canSetLevels && withSuggestion.length > 0 ? (
           <button className={`${secondaryBtn} !px-3 !py-1.5 text-xs`} onClick={() => void useSuggested()}>Levels from sales</button>
         ) : undefined}
@@ -516,7 +516,7 @@ function ApprovalsTab({ overview, canApprove, canBill, onChanged, onToast }: {
   return (
     <div className="space-y-3">
       <p className="text-xs text-app-text-muted px-1">{canApprove ? limitText : 'Only people who approve purchases can approve these.'}</p>
-      <Card title="Purchases waiting" subtitle="Above the limit of the person who placed them.">
+      <Card title="Purchases waiting" subtitle="Above the placer's limit.">
         {purchases.length === 0 ? <p className="text-sm text-app-text-muted">None.</p> : (
           <ul className="divide-y divide-app-border/60">
             {purchases.map((p) => (
@@ -545,7 +545,7 @@ function ApprovalsTab({ overview, canApprove, canBill, onChanged, onToast }: {
         )}
       </Card>
 
-      <Card title="Transfers waiting" subtitle="Stock to other branches above the sender's limit. Nothing has left yet.">
+      <Card title="Transfers waiting" subtitle="Above the sender's limit. Nothing has left yet.">
         {transfers.length === 0 ? <p className="text-sm text-app-text-muted">None.</p> : (
           <ul className="divide-y divide-app-border/60">
             {transfers.map((t) => (
@@ -601,8 +601,8 @@ function ApprovalsTab({ overview, canApprove, canBill, onChanged, onToast }: {
           title={reason.title}
           message={
             reason.kind === 'bill'
-              ? 'Say why the difference is right. The price difference goes to stock value.'
-              : reason.kind === 'purchase' ? 'It goes back to a draft and the person who placed it is told why.' : 'It is cancelled; nothing has left.'
+              ? 'Say why. The difference goes to stock value.'
+              : reason.kind === 'purchase' ? 'Goes back to draft. The placer is told.' : 'It is cancelled; nothing has left.'
           }
           placeholder={reason.kind === 'bill' ? 'e.g. Price went up from this month' : 'e.g. Buy half this week'}
           confirmLabel={reason.kind === 'bill' ? 'Accept bill' : 'Not approved'}
@@ -655,7 +655,7 @@ function BillsTab({ businessId, overview, canBill, canPay, canPettyCash, canExpe
         </div>
       </div>
 
-      <Card title="Waiting for the supplier's bill" subtitle="Goods that arrived. Enter the bill when it comes; until then they sit in Goods received, not billed.">
+      <Card title="Waiting for the supplier's bill" subtitle="Goods arrived. Enter the bill when it comes.">
         {overview.toBill.length === 0 ? <p className="text-sm text-app-text-muted">Nothing waiting.</p> : (
           <ul className="divide-y divide-app-border/60">
             {overview.toBill.map((t, i) => (
@@ -713,7 +713,7 @@ function BillsTab({ businessId, overview, canBill, canPay, canPettyCash, canExpe
         )}
       </Card>
 
-      <Card title="Riders to pay" subtitle="Deliveries the shop pays the rider for. Riders without an account show by the name typed at the sale.">
+      <Card title="Riders to pay" subtitle="Deliveries the shop pays riders for.">
         <RidersToPayList
           businessId={businessId}
           canPettyCash={canPettyCash}
@@ -752,7 +752,7 @@ function BillsTab({ businessId, overview, canBill, canPay, canPettyCash, canExpe
       {voiding && (
         <ReasonSheet
           title={`Void ${voiding.number}?`}
-          message="Its deliveries go back to waiting for a bill. The books undo it."
+          message="Deliveries return to waiting for a bill."
           placeholder="e.g. Entered twice"
           confirmLabel="Void bill"
           destructive
@@ -775,7 +775,7 @@ function ReturnsTab({ businessId, overview, suppliers, purchases, products, canR
     <div className="space-y-3">
       <Card
         title="Goods sent back to suppliers"
-        subtitle="Stock goes down and you owe the supplier less, at what you paid."
+        subtitle="Stock goes down and you owe less."
         action={canReturn ? <button data-shortcut="new" className={primaryBtn} onClick={() => setOpen(true)}><Undo2 size={15} /> Return goods</button> : undefined}
       >
         {overview.returns.length === 0 ? <p className="text-sm text-app-text-muted">No returns yet.</p> : (
@@ -862,7 +862,7 @@ function SettingsTab({ businessId, overview, onChanged, onToast }: {
 
   return (
     <div className="space-y-3">
-      <Card title="Approval limits (KSh)" subtitle="Orders and stock transfers above a role's limit wait for approval. Empty: no limit. Owners and admins have none.">
+      <Card title="Approval limits (KSh)" subtitle="Orders and transfers above limit wait for approval.">
         <div className="divide-y divide-app-border/60 -my-1">
           {LIMIT_ROLES.map((role) => row(role, (
             <NumberInput decimals={0} min={0} size="sm" disabled={ro} placeholder="No limit" aria-label={`${role} limit`}
@@ -873,7 +873,7 @@ function SettingsTab({ businessId, overview, onChanged, onToast }: {
         </div>
       </Card>
       {info && (
-        <Card title="Who approves" subtitle="They are told when an order waits, if its amount is within their limit. The person who placed it can't approve it.">
+        <Card title="Who approves" subtitle="Told when an order waits within their limit.">
           {info.approvers.length === 0 ? <p className="text-sm text-app-text-muted">Nobody yet.</p> : (
             <ul className="divide-y divide-app-border/60 -my-1">
               {info.approvers.map((a, i) => (
@@ -901,7 +901,7 @@ function SettingsTab({ businessId, overview, onChanged, onToast }: {
       </Card>
       <div className="flex items-center gap-2 flex-wrap">
         {ro ? (
-          <p className="text-xs text-app-text-muted">Only the owner or an admin can change these.</p>
+          <p className="text-xs text-app-text-muted">Only owner or admin can change these.</p>
         ) : (
           <button className={primaryBtn} disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : 'Save'}</button>
         )}

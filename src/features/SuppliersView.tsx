@@ -133,7 +133,7 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
       setSuppliers(s);
       setPurchases(p);
     } catch (err) {
-      setLoadError(toUserMessage(err, 'Could not load suppliers and purchases. Check your connection.'));
+      setLoadError(toUserMessage(err, "Couldn't load suppliers and purchases. Check connection."));
     } finally {
       setLoading(false);
     }
@@ -300,7 +300,7 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
     try {
       const saved = await savePurchase(businessId, d, staffName, editingPurchase.id);
       if (saved.status === 'Awaiting approval') {
-        showToast('Waiting for approval', `${d.supplierName}   ${formatCurrency(lineTotal(lines))} is above your limit. It is ordered once someone approves it.`, undefined, 'info');
+        showToast('Waiting for approval', `${d.supplierName} ${formatCurrency(lineTotal(lines))} is above your limit. Waiting for approval.`, undefined, 'info');
       } else {
         showToast(editingPurchase.id ? 'Purchase saved' : 'Purchase recorded', `${d.supplierName}   ${formatCurrency(lineTotal(lines))}`, undefined, 'success');
       }
@@ -318,7 +318,7 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
     if (status === 'Cancelled') {
       const ok = await appDialog.confirm({
         title: `Cancel ${purchaseRef(p)}?`,
-        message: 'Nothing is added to stock. It stays in the list as cancelled.',
+        message: 'Nothing is added to stock. Stays as cancelled.',
         confirmLabel: 'Cancel purchase',
         cancelLabel: 'Keep it',
         destructive: true,
@@ -331,7 +331,7 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
         const result = await placePurchaseOrder(p.id);
         showToast(
           result === 'Ordered' ? 'Order placed' : 'Waiting for approval',
-          result === 'Ordered' ? `${purchaseRef(p)} to ${p.supplierName}.` : `${purchaseRef(p)} is above your limit. Someone who can approve ${formatCurrency(p.total)} has been told.`,
+          result === 'Ordered' ? `${purchaseRef(p)} to ${p.supplierName}.` : `${purchaseRef(p)} is above your limit. Approver has been told.`,
           undefined,
           result === 'Ordered' ? 'success' : 'info',
         );
@@ -387,7 +387,7 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
       const result = await chooseSupplierQuote(q.id);
       showToast(
         result === 'Ordered' ? 'Order placed' : 'Waiting for approval',
-        result === 'Ordered' ? `${purchaseRef(p)} to ${q.supplier}.` : `${formatCurrency(q.total)} is above your limit; it is ordered once approved.`,
+        result === 'Ordered' ? `${purchaseRef(p)} to ${q.supplier}.` : `${formatCurrency(q.total)} is above your limit; ordered once approved.`,
         undefined,
         result === 'Ordered' ? 'success' : 'info',
       );
@@ -657,7 +657,7 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
         <FormSheet
           wide
           title={editingPurchase.id ? `Edit ${purchaseRef({ id: editingPurchase.id, reference: editingPurchase.draft.reference })}` : 'New purchase'}
-          subtitle="Link each item to a product so receiving it adds to stock."
+          subtitle="Link each item so receiving adds stock."
           onClose={() => setEditingPurchase(null)}
           footer={
             <>
@@ -818,13 +818,12 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
         >
           {viewing.status === 'Awaiting approval' && (
             <p className="text-xs rounded-xl bg-violet-500/10 text-violet-800 dark:text-violet-300 p-3">
-              {formatCurrency(viewing.total)} is above the limit of the person who placed it. It is ordered once someone allowed that amount approves it.
-              {!canApprove && ' You can still edit or cancel it.'}
+              {formatCurrency(viewing.total)} is above the placer's limit. {!canApprove && ' You can still edit or cancel it.'}
             </p>
           )}
           {viewing.status === 'Pending' && viewing.rejectReason && (
             <p className="text-xs rounded-xl bg-red-500/10 text-red-800 dark:text-red-300 p-3">
-              Not approved by {viewing.rejectedBy || 'a manager'}: {viewing.rejectReason}. Change it and place it again, or cancel it.
+              Not approved by {viewing.rejectedBy || 'a manager'}: {viewing.rejectReason}. Change or cancel.
             </p>
           )}
           {viewing.closedNote && <p className="text-xs rounded-xl bg-app-bg text-app-text-muted p-3">Closed with the rest not coming: {viewing.closedNote}</p>}
@@ -848,7 +847,7 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
               </thead>
               <tbody className="divide-y divide-app-border/60">
                 {viewing.lines.length === 0 && (
-                  <tr><td colSpan={4} className="px-3 py-3 text-xs text-app-text-muted">No items listed. {canEditPurchase && isOpenLike(viewing.status) ? 'Edit it to add what was ordered; receiving adds only listed items to stock.' : ''}</td></tr>
+                  <tr><td colSpan={4} className="px-3 py-3 text-xs text-app-text-muted">No items listed. {canEditPurchase && isOpenLike(viewing.status) ? 'Edit to add items. Only listed add stock.' : ''}</td></tr>
                 )}
                 {viewing.lines.map((l, i) => (
                   <tr key={l.id || i}>
@@ -856,7 +855,7 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
                       {displayName(l.name)}
                       {l.forBusinessId && <span className="block text-[10px] text-app-text-muted">For {branchName(l.forBusinessId)}</span>}
                       {!l.productId && isOpenLike(viewing.status) && (
-                        <span className="block text-[10px] text-amber-600 dark:text-amber-400">Not linked to a product: not added to stock</span>
+                        <span className="block text-[10px] text-amber-600 dark:text-amber-400">Not linked to a product: no stock added</span>
                       )}
                       {((l.received || 0) > 0 || (l.damaged || 0) > 0) && (
                         <span className="block text-[10px] text-app-text-muted">
@@ -955,7 +954,7 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
             setReceiving(null);
             showToast(
               r.complete ? 'Everything received' : 'Goods received',
-              `${r.number}: ${formatCurrency(r.value)} into stock${r.damagedValue > 0 ? `, ${formatCurrency(r.damagedValue)} damaged` : ''}.${r.complete ? '' : ' The rest stays open.'}${r.transfersDrafted ? ` ${r.transfersDrafted} transfer${r.transfersDrafted === 1 ? '' : 's'} to other branches drafted on Stock Transfers.` : ''}`,
+              `${r.number}: ${formatCurrency(r.value)} into stock${r.damagedValue > 0 ? `, ${formatCurrency(r.damagedValue)} damaged` : ''}.${r.complete ? '' : ' The rest stays open.'}${r.transfersDrafted ? `${r.transfersDrafted} transfer${r.transfersDrafted === 1 ? '' : 's'} drafted on Stock Transfers.` : ''}`,
               undefined,
               'success',
             );
@@ -978,7 +977,7 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
             setBilling(null);
             showToast(
               r.status === 'needs_check' ? 'Bill saved, needs a check' : 'Bill saved',
-              r.status === 'needs_check' ? `${r.number} differs from the goods received; someone who approves purchases checks it on Buying.` : `${r.number} is now owed to ${billing.supplierName}.`,
+              r.status === 'needs_check' ? `${r.number} differs from goods received. Check it on Buying.` : `${r.number} is now owed to ${billing.supplierName}.`,
               undefined,
               r.status === 'needs_check' ? 'info' : 'success',
             );
@@ -1037,7 +1036,7 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
           onClose={() => setAsking(null)}
           onDone={(n) => {
             setAsking(null);
-            showToast('Suppliers added', `Send each of the ${n} the request below, then enter their prices when they reply.`, undefined, 'success');
+            showToast('Suppliers added', `Send each of the ${n} the request, then enter prices.`, undefined, 'success');
             void load();
             if (viewingId) void reloadDetails(viewingId);
           }}

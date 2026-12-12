@@ -151,9 +151,7 @@ function ProviderFields({ value, onChange, apiKey, onKey, saved, tenantId }: {
           label="API key"
           hint={
             saved?.has_key && sameProvider
-              ? `A key ending ${
-                  saved.key_end ?? '...'
-                } is saved; leave empty to keep it`
+              ? `A key ending ${saved.key_end ?? '...'} is saved.`
               : 'No key saved for this provider yet'
           }
         >
@@ -188,8 +186,7 @@ function ProviderFields({ value, onChange, apiKey, onKey, saved, tenantId }: {
       <div className="rounded-xl bg-app-bg p-3 space-y-2">
         <p className="text-xs font-semibold">Test the AI</p>
         <p className="text-[11px] text-app-text-muted">
-          Sends one real question with what is on screen (saved or not). Not
-          counted against any company.
+          Sends one real question. Not counted.
         </p>
         <div className="flex flex-col sm:flex-row gap-1.5">
           <TextInput
@@ -308,7 +305,7 @@ export function AiSection() {
   return (
     <div className="space-y-4">
       <div className={`${card} space-y-3`}>
-        <Switch checked={s.enabled} onChange={(v) => put({ enabled: v })} label="AI on for every company" description="Off stops the assistant and insights everywhere (own-key plans too)." />
+        <Switch checked={s.enabled} onChange={(v) => put({ enabled: v })} label="AI on for every company" description="Off stops the assistant everywhere." />
         <ProviderFields value={s} onChange={put} apiKey={key} onKey={setKey} saved={s} />
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <Field label="Temperature"><NumberInput value={s.temperature} onChange={(v) => put({ temperature: v ?? DEFAULTS.temperature })} min={0} max={2} /></Field>
@@ -316,15 +313,15 @@ export function AiSection() {
           <Field label="Top p"><NumberInput value={s.top_p} onChange={(v) => put({ top_p: v ?? DEFAULTS.top_p })} min={0.01} max={1} /></Field>
           <Field label="Top k"><NumberInput value={s.top_k} onChange={(v) => put({ top_k: v ?? DEFAULTS.top_k })} decimals={0} min={0} /></Field>
         </div>
-        <p className="text-[11px] text-app-text-muted">One provider, one key, one model: nothing else is tried behind it. The key is kept on the server and never shown again.</p>
+        <p className="text-[11px] text-app-text-muted">One provider, key and model. Key never shown.</p>
         <ActionBar left={s.has_key ? <button type="button" className={btnQuiet} disabled={busy} onClick={removeKey}>Remove saved key</button> : undefined}>
-          <ConfirmButton tone={s.enabled ? 'save' : 'danger'} label="Save AI settings" disabled={busy || !s.model.trim()} question="Save AI settings?" details={s.enabled ? 'Applies to every company not on its own key.' : 'AI will be OFF for every company.'} onConfirm={save} />
+          <ConfirmButton tone={s.enabled ? 'save' : 'danger'} label="Save AI settings" disabled={busy || !s.model.trim()} question="Save AI settings?" details={s.enabled ? 'Applies to every company without its own key.' : 'AI will be OFF for every company.'} onConfirm={save} />
         </ActionBar>
       </div>
 
       <div className={`${card} space-y-2`}>
         <p className="text-sm font-semibold">Use today and limits</p>
-        <p className="text-[11px] text-app-text-muted">A company is cut off automatically when it reaches its daily cap (set per plan, or per company under Companies, Limits). It starts again at midnight, Nairobi time.</p>
+        <p className="text-[11px] text-app-text-muted">Companies stop at their daily cap.</p>
         {!usage && <Loader />}
         {usage && !usage.length && <p className="text-sm text-app-text-muted">No companies yet.</p>}
         {usage && usage.length > 0 && (
@@ -399,7 +396,7 @@ export function CompanyAi({ tenantId }: { tenantId: string }) {
   return (
     <section className="space-y-3 border-t border-app-border pt-4">
       <h4 className="font-semibold">Their own AI account</h4>
-      <p className="text-xs text-app-text-muted">This plan uses the company's own AI account. You set it up here; the company only switches uses on or off. A daily cap set under Limits still cuts them off.</p>
+      <p className="text-xs text-app-text-muted">Company's own AI account. Set up here.</p>
       <ProviderFields value={v} onChange={(p) => setV({ ...v, ...p })} apiKey={key} onKey={setKey} saved={saved} tenantId={tenantId} />
       <button type="button" disabled={busy || !v.model.trim()} className={btnQuiet} onClick={save}>Save AI set-up</button>
     </section>

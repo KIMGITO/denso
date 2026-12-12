@@ -44,14 +44,11 @@ export default function ReferralPanel({ shopName }: { shopName: string }) {
         <h2 className="text-xl font-semibold">Invite friends</h2>
         {active ? (
           <p className="mt-1 text-muted">
-            Your friend gets {c!.friendGets}
-            {min}. You get {c!.youGet} once they've bought. Share as often as
-            you like.
+            Your friend gets {c!.friendGets} {min}. You get {c!.youGet}.
           </p>
         ) : (
           <p className="mt-1 text-muted">
-            Referrals are paused at the moment. Rewards you've earned stay
-            yours.
+            Referrals are paused. Earned rewards stay yours.
           </p>
         )}
       </div>

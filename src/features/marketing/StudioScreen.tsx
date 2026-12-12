@@ -50,7 +50,7 @@ export default function StudioScreen({ businessId }: { businessId: string }) {
           <UploadButton businessId={businessId} accept={`${ACCEPT.image},${ACCEPT.video},${ACCEPT.captions}`} folder={folder || undefined} onUploaded={reload} label="Upload files" />
         ) : undefined}
       >
-        Pictures up to 10 MB, videos up to 50 MB and 3 minutes.
+        Pictures up to 10 MB, videos 50 MB.
       </ScreenHeading>
 
       {canManage && <CanvaPanel businessId={businessId} onImported={reload} />}
@@ -67,7 +67,7 @@ export default function StudioScreen({ businessId }: { businessId: string }) {
           <span className="text-xs text-app-text-muted">{(data ?? []).length} files   {mb(used)}</span>
         </div>
         {error && <ErrorBox message={error} onRetry={reload} />}
-        {data && items.length === 0 && <div className={`${cardClass} text-sm text-app-text-muted`}>{data.length ? 'Nothing matches.' : 'The library is empty. Upload pictures or videos, or make them in Canva.'}</div>}
+        {data && items.length === 0 && <div className={`${cardClass} text-sm text-app-text-muted`}>{data.length ? 'Nothing matches.' : 'Library is empty. Upload, or use Canva.'}</div>}
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {items.map((m) => (
             <li key={m.id}>
@@ -136,7 +136,7 @@ function MediaDetails({ item, canManage, folders, onClose, onChanged }: { item: 
         <fieldset disabled={!canManage} className="space-y-3">
           <label className={labelClass}>Name<input className={`${inputClass} mt-1`} maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
           {item.kind !== 'captions' && (
-            <label className={labelClass}>Description <span className={hintClass}>What it shows, for people who can't see it. Used when a creative has none of its own.</span>
+            <label className={labelClass}>Description <span className={hintClass}>For people who can't see it.</span>
               <textarea className={`${inputClass} mt-1`} rows={3} maxLength={250} value={alt} onChange={(e) => setAlt(e.target.value)} />
             </label>
           )}
@@ -145,7 +145,7 @@ function MediaDetails({ item, canManage, folders, onClose, onChanged }: { item: 
             <datalist id="media-folders">{folders.map((f) => <option key={f} value={f} />)}</datalist>
           </label>
           <button type="button" className={secondaryClass} onClick={() => navigator.clipboard?.writeText(item.url)}><Copy size={15} /> Copy file address</button>
-          {item.source === 'canva' && <p className="text-xs text-app-text-muted">Made in Canva. To change it, edit the design in Canva and import it again.</p>}
+          {item.source === 'canva' && <p className="text-xs text-app-text-muted">Made in Canva. Edit there and import again.</p>}
         </fieldset>
       </div>
     </FormSheet>
@@ -184,7 +184,7 @@ function CanvaPanel({ businessId, onImported }: { businessId: string; onImported
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h3 className="flex items-center gap-2 font-semibold text-app-text"><Wand2 size={16} /> Design in Canva</h3>
-            <p className="text-sm text-app-text-muted">Optional. Any design tool works; upload the finished file here.</p>
+            <p className="text-sm text-app-text-muted">Optional. Any design tool works; upload the file.</p>
           </div>
           {/* Connecting Canva is in Settings → Canva (2026-12-12). */}
           {status.data.configured && (
@@ -194,10 +194,10 @@ function CanvaPanel({ businessId, onImported }: { businessId: string; onImported
         <div className="grid gap-3 md:grid-cols-[minmax(0,18rem)_1fr]">
           {formatSelect}
           <ol className="list-decimal space-y-1 pl-5 text-sm text-app-text">
-            <li>In Canva, choose <strong>Create a design</strong>, then <strong>Custom size</strong>: <strong>{size.width} × {size.height} px</strong>.</li>
-            <li>Design the advert. Keep important words away from the edges: phones may crop a little.</li>
+            <li>In Canva: <strong>Create a design</strong>, <strong>Custom size</strong>: <strong>{size.width} × {size.height} px</strong>.</li>
+            <li>Keep important words away from the edges.</li>
             <li>Choose <strong>Share</strong>, <strong>Download</strong>, file type <strong>{FORMATS[format].media === 'video' ? 'MP4 Video' : 'JPG or PNG'}</strong>.</li>
-            <li>Upload the downloaded file here, then add it to a campaign.</li>
+            <li>Upload the file here, then add it.</li>
           </ol>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -215,7 +215,7 @@ function CanvaPanel({ businessId, onImported }: { businessId: string; onImported
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="flex items-center gap-2 font-semibold text-app-text"><Wand2 size={16} /> Canva</h3>
-          <p className="text-sm text-app-text-muted">Connected{status.data.name ? ` as ${status.data.name}` : ''}. Designs stay in your Canva account; imports are copied into this library.</p>
+          <p className="text-sm text-app-text-muted">Connected{status.data.name ? ` as ${status.data.name}` : ''}. Designs stay in your Canva account.</p>
         </div>
         <button type="button" className={secondaryClass} onClick={() => openSettings('canva')}><Link2Off size={15} /> Canva settings</button>
       </div>
@@ -249,19 +249,19 @@ function CanvaPanel({ businessId, onImported }: { businessId: string; onImported
         )
       )}
       {importing && (
-        <FormSheet title={`Import "${importing.title}"`} subtitle="Canva exports it and it is copied into your library." onClose={() => setImporting(null)}
+        <FormSheet title={`Import "${importing.title}"`} subtitle="Canva exports it, copied into your library." onClose={() => setImporting(null)}
           footer={<div className="flex justify-end gap-2">
             <button type="button" className={secondaryClass} onClick={() => setImporting(null)}>Cancel</button>
             <button type="button" className={primaryClass} disabled={busy !== null} onClick={() => run('import', async () => {
               await canvaImport(businessId, importing.id, format, importing.title);
-              showToast('Canva', 'Imported into the library. Add a description before using it.', undefined, 'success');
+              showToast('Canva', 'Imported. Add a description before using.', undefined, 'success');
               setImporting(null);
               onImported();
             })}>{busy === 'import' ? 'Exporting from Canva…' : 'Import'}</button>
           </div>}>
           <div className="space-y-2">
             {formatSelect}
-            <p className="text-sm text-app-text-muted">Pictures come in as JPG at {size.width} px wide; videos as MP4 at 1080p with a cover picture. Paid Canva elements you haven't bought can stop the export.</p>
+            <p className="text-sm text-app-text-muted">Imports are JPG or MP4.</p>
           </div>
         </FormSheet>
       )}

@@ -110,7 +110,7 @@ export default function PaystackSetup() {
   };
   const stopNew = () => {
     setConfirmRemove(false);
-    void save('stop', { onlineEnabled: false, promptsEnabled: false }, ['Stopped', 'No new payments go through Paystack. Payouts are still recorded.']);
+    void save('stop', { onlineEnabled: false, promptsEnabled: false }, ['Stopped', 'No new Paystack payments. Payouts still recorded.']);
   };
 
   const remove = async () => {
@@ -186,7 +186,7 @@ export default function PaystackSetup() {
             <div className="min-w-0">
               <h3 className="text-sm font-semibold text-app-text">Cards, M-Pesa and Airtel prompts</h3>
               <p className="text-xs text-app-text-muted mt-0.5">
-                Paystack's fees are taken from what you receive. Customers pay your normal price.
+                Paystack fees come out of what you receive.
               </p>
             </div>
           </div>
@@ -212,26 +212,26 @@ export default function PaystackSetup() {
         {status && !connected && canConfigure && (
           <ol className="mt-5 space-y-5">
             <Step n={1}>
-              <p>Open a Paystack account for the business. Choose Kenya. Have your ID, KRA PIN and bank or M-Pesa details ready.</p>
+              <p>Open a Kenyan Paystack account. Have ID.</p>
               <OpenLink url={PAYSTACK_SIGN_UP}>Open Paystack</OpenLink>
             </Step>
             <Step n={2}>
-              <p>Wait for Paystack to approve the business. Until then it only takes test payments.</p>
+              <p>Wait for approval. Until then, test payments only.</p>
             </Step>
             <Step n={3}>
-              <p>In Paystack, go to <b>Settings</b>, then <b>API Keys &amp; Webhooks</b>.</p>
+              <p>In Paystack: <b>Settings</b>, then <b>API Keys &amp; Webhooks</b>.</p>
               <OpenLink url={PAYSTACK_KEYS_PAGE}>Open that page</OpenLink>
             </Step>
             <Step n={4}>
-              <p>Copy this address into <b>{mode} Webhook URL</b>, then save in Paystack. Leave the Callback URL empty.</p>
+              <p>Copy into <b>{mode} Webhook URL</b>, save. Leave Callback URL empty.</p>
               {address}
             </Step>
             <Step n={5}>
-              <p>On the same page, copy the <b>{mode} Secret Key</b> and paste it here.</p>
+              <p>Copy the <b>{mode} Secret Key</b> and paste it here.</p>
               {keyBox}
             </Step>
             <Step n={6}>
-              <p>Check the key with Paystack and switch it on.</p>
+              <p>Check the key, then switch it on.</p>
               {connect}
             </Step>
           </ol>
@@ -287,13 +287,13 @@ export default function PaystackSetup() {
           <Switch
             label="M-Pesa and Airtel prompts"
             description={status.darajaConnected
-              ? 'Your own Daraja is connected, so M-Pesa prompts use it.'
-              : 'At the till, on Payment Prompts and on the website.'}
+              ? 'Your own Daraja is connected and used.'
+              : 'At the till, on prompts, and online.'}
             checked={status.promptsEnabled}
             disabled={!canConfigure || busy !== null}
             onChange={(on) => void save('prompts', { promptsEnabled: on }, ['Saved', on ? 'Prompts through Paystack are on.' : 'Prompts through Paystack are off.'])}
           />
-          <Field group label="Paystack pays us into" hint="Choose the same as in your Paystack account. Money counts as Paystack until it is paid out.">
+          <Field group label="Paystack pays us into" hint="Match your Paystack account. Counts as Paystack.">
             <Segmented
               ariaLabel="Paystack pays us into"
               className="max-w-xs"
@@ -320,7 +320,7 @@ export default function PaystackSetup() {
           {changingKey ? (
             <>
               <h3 className="text-sm font-semibold text-app-text">New secret key</h3>
-              <p className="text-xs text-app-text-muted">A new key of the same Paystack account is fine at any time. For another account, wait until the Paystack balance on Payments is paid out, or those payouts won't be recorded.</p>
+              <p className="text-xs text-app-text-muted">A new key of the same account works.</p>
               {keyBox}
               <div className="flex flex-wrap gap-2 justify-end">
                 <button type="button" onClick={() => { setChangingKey(false); setSecretKey(''); }} className={quiet}>Cancel</button>
@@ -329,10 +329,10 @@ export default function PaystackSetup() {
             </>
           ) : confirmRemove ? (
             <>
-              <p className="text-sm text-app-text">Disconnect Paystack? Cards online stop{status.darajaConnected ? '' : ', and M-Pesa prompts too'}. Past payments stay recorded.</p>
+              <p className="text-sm text-app-text">Disconnect Paystack? Online cards stop{status.darajaConnected ? '' : ', and M-Pesa prompts too'}.</p>
               {held > 0 && (
                 <p role="alert" className="text-sm text-amber-700 dark:text-amber-400">
-                  Paystack still holds {formatMoney(held)}. If you disconnect now, its payout won't be recorded here. Stop new payments instead, and disconnect once it is paid out.
+                  Paystack holds {formatMoney(held)}. Stop payments first, then disconnect.
                 </p>
               )}
               <div className="flex flex-wrap gap-2 justify-end">

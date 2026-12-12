@@ -65,9 +65,9 @@ export const SECTION_INFO: Record<SectionKind, { label: string; hint: string }> 
   guides: { label: 'Guides', hint: 'Your latest three articles.' },
   visit: { label: 'Visit us', hint: 'Address, map link and opening hours.' },
   contact: { label: 'Contact band', hint: 'WhatsApp, call and order tracking.' },
-  occasions: { label: 'Shop by need or occasion', hint: 'Tiles such as "Braai night" or "Back to school", each with a picture and a link.' },
-  countdown: { label: 'Countdown deal', hint: 'One product with a running clock to the end of the deal.' },
-  brands: { label: 'Brands and suppliers', hint: 'A row of the brands or suppliers you stock.' },
+  occasions: { label: 'Shop by need or occasion', hint: 'Tiles like Braai night, with picture and link.' },
+  countdown: { label: 'Countdown deal', hint: 'One product with a countdown to deal end.' },
+  brands: { label: 'Brands and suppliers', hint: 'A row of brands you stock.' },
   faq: { label: 'Questions and answers', hint: 'Your answers to what customers ask most.' },
   video: { label: 'Video', hint: 'A video of your shop or products.' },
 };
