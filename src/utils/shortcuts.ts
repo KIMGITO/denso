@@ -6,6 +6,7 @@
 import { hasRolePermission } from "./permissions";
 import { hasModule } from "../stores/planStore";
 import { SCREENS, SCREEN_BY_ID, canOpenScreen, type ScreenId } from "./screens";
+import { SETTINGS_PERMISSIONS } from "../features/settings/sections";
 
 export type ShortcutScope = ScreenId | "everywhere";
 
@@ -84,7 +85,7 @@ const everywhere: Shortcut[] = [
   { id: "page-search", keys: "/ Ctrl+F", action: "Jump to this screen's search box", scope: "everywhere", permissions: [], keywords: ["find", "filter"] },
   { id: "reload", keys: "F5 Ctrl+R", action: "Reload: fetch the latest data (Ctrl+Shift+R restarts the app)", scope: "everywhere", permissions: [], keywords: ["refresh", "reload", "sync", "update"] },
   { id: "back", keys: "Alt+←", action: "Back to the previous screen", scope: "everywhere", permissions: [], keywords: ["back", "previous"] },
-  { id: "settings-key", keys: "Ctrl+,", action: "Open Settings", scope: "everywhere", permissions: ["settings.view"], keywords: ["preferences", "options"] },
+  { id: "settings-key", keys: "Ctrl+,", action: "Open Settings", scope: "everywhere", permissions: SETTINGS_PERMISSIONS, keywords: ["preferences", "options"] },
   { id: "tab-prev", keys: "[", action: "Previous tab on this screen", scope: "everywhere", permissions: [] },
   { id: "tab-next", keys: "]", action: "Next tab on this screen", scope: "everywhere", permissions: [] },
   { id: "close", keys: "Esc", action: "Close a window or clear a search", scope: "everywhere", permissions: [] },
