@@ -1,7 +1,7 @@
 // src/components/plan/PlanChooser.tsx
 // Choosing a plan, then the plan page: what is paid to us, what other companies charge
 // (estimates), the terms, and the request. Used by the start screen (a new company) and by
-// Business & branches (changing the plan of this company).
+// Business > Plan (changing the plan of this company).
 //
 // Prices, set-up fees, add-on prices, VAT, payment details and the other companies' charges all
 // come from the database (plans, plan_modules, platform_settings, provider_cost_estimates;
@@ -20,15 +20,17 @@ import CheckoutStep from '../checkout/CheckoutStep';
 import CompanyDetailsStep from '../signup/CompanyDetailsStep';
 import { estimateMonthly, type CostEstimate } from '../../utils/planCosts';
 import { useOverlay } from '../../hooks/useOverlay';
+import { InfoFold } from '../shared/InfoFold';
 import { addableModules } from '../../utils/addonPricing';
 import { Loader } from '@/src/components/shared/Loader';
 
 type Cycle = 'monthly' | 'annual';
 
-/** The button on a plan card: the plan you are on lets you change add-ons (paid plans) or just shows it. */
-function planButtonLabel(current: boolean, plan: Pick<PlanRow, 'kind' | 'name'>): string {
+/** The button on a plan card: the plan you are on can only change between monthly and yearly. */
+function planButtonLabel(current: boolean, sameCycle: boolean, cycle: Cycle, plan: Pick<PlanRow, 'name'>): string {
   if (!current) return `Choose ${plan.name}`;
-  return plan.kind === 'subscription' ? 'Change add-ons' : 'Current plan';
+  if (sameCycle) return 'Your plan';
+  return cycle === 'annual' ? 'Pay yearly' : 'Pay monthly';
 }
 
 interface PageSettings {
@@ -156,6 +158,24 @@ export default function PlanChooser(props: PlanChooserProps) {
   const moduleNames = (keys: string[]) =>
     modules.filter((m) => keys.includes(m.key) && m.key !== 'own_domain').map((m) => m.name);
 
+  const planList = (p: PlanRow) => (
+    <ul className="flex flex-col gap-1 text-[11px]">
+      <li className="flex gap-1.5"><Check size={12} className="text-emerald-500 mt-0.5 shrink-0" aria-hidden />{p.max_branches === 1 ? '1 branch' : `Up to ${p.max_branches} branches`}, {p.max_staff} staff</li>
+      {p.ai_daily_cap > 0 && (
+        <li className="flex gap-1.5"><Check size={12} className="text-emerald-500 mt-0.5 shrink-0" aria-hidden />AI assistant, {p.ai_daily_cap} questions a day</li>
+      )}
+      {moduleNames(p.modules).map((n) => (
+        <li key={n} className="flex gap-1.5"><Check size={12} className="text-emerald-500 mt-0.5 shrink-0" aria-hidden />{n}</li>
+      ))}
+      {p.modules.length === 0 && (
+        <li className="flex gap-1.5"><Check size={12} className="text-emerald-500 mt-0.5 shrink-0" aria-hidden />Selling, stock, customers, money, staff and KRA eTIMS</li>
+      )}
+      {p.kind === 'subscription' && (
+        <li className="text-app-text-muted">You can add single modules on top.</li>
+      )}
+    </ul>
+  );
+
   return (
     <div className="flex flex-col gap-4 text-app-text">
       <div className="flex items-center gap-2">
@@ -164,7 +184,7 @@ export default function PlanChooser(props: PlanChooserProps) {
             <ArrowLeft size={16} />
           </button>
         )}
-        <h3 className="text-sm font-semibold">{mode === 'new' ? 'Choose a plan' : 'Change plan'}</h3>
+        {mode === 'new' ? <h3 className="text-sm font-semibold">Choose a plan</h3> : null}
       </div>
 
       {mode === 'new' && props.canStartTrial && (
@@ -209,33 +229,19 @@ export default function PlanChooser(props: PlanChooserProps) {
                 {price == null ? 'Ask us' : formatMoney(price)}
                 {price != null && <span className="text-[11px] font-medium text-app-text-muted"> {per(cycle)}</span>}
               </div>
-              {num(p.setup_fee) > 0 && (
+              {mode === 'new' && num(p.setup_fee) > 0 && (
                 <span className="text-[11px] text-app-text-muted">+ {formatMoney(p.setup_fee)} set-up, once</span>
               )}
               {p.description && <p className="text-[11px] text-app-text-muted leading-relaxed">{p.description}</p>}
-              <ul className="flex flex-col gap-1 text-[11px]">
-                <li className="flex gap-1.5"><Check size={12} className="text-emerald-500 mt-0.5 shrink-0" aria-hidden />{p.max_branches === 1 ? '1 branch' : `Up to ${p.max_branches} branches`}, {p.max_staff} staff</li>
-                {p.ai_daily_cap > 0 && (
-                  <li className="flex gap-1.5"><Check size={12} className="text-emerald-500 mt-0.5 shrink-0" aria-hidden />AI assistant, {p.ai_daily_cap} questions a day</li>
-                )}
-                {moduleNames(p.modules).map((n) => (
-                  <li key={n} className="flex gap-1.5"><Check size={12} className="text-emerald-500 mt-0.5 shrink-0" aria-hidden />{n}</li>
-                ))}
-                {p.modules.length === 0 && (
-                  <li className="flex gap-1.5"><Check size={12} className="text-emerald-500 mt-0.5 shrink-0" aria-hidden />Selling, stock, customers, money, staff and KRA eTIMS</li>
-                )}
-                {p.kind === 'subscription' && (
-                  <li className="text-app-text-muted">You can add single modules on top.</li>
-                )}
-              </ul>
+              {mode === 'change' ? <InfoFold title="What it includes">{planList(p)}</InfoFold> : planList(p)}
               <div className="mt-auto pt-2 flex flex-col gap-1.5">
                 <button
                   type="button"
-                  disabled={current && p.kind !== 'subscription'}
+                  disabled={current && (p.kind !== 'subscription' || cycle === props.initialCycle)}
                   onClick={() => setChosen(p.code)}
                   className="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:bg-app-bg disabled:text-app-text-muted text-slate-950 text-xs font-semibold"
                 >
-                  {planButtonLabel(current, p)}
+                  {planButtonLabel(current, cycle === props.initialCycle, cycle, p)}
                 </button>
                 {mode === 'new' && props.isPlatformAdmin && props.onAdminCreate && (
                   <button
@@ -314,7 +320,10 @@ function PlanSummary({
 }) {
   const perpetual = plan.kind === 'perpetual';
   const billing = perpetual ? 'one_time' : cycle;
+  const changing = mode === 'change' && !perpetual;
   const [addons, setAddons] = useState<string[]>(() => {
+    // Another plan: the add-ons it doesn't already include come along, and can be unticked.
+    if (changing && plan.code !== currentPlanCode) return (currentAddons ?? []).filter((a) => !plan.modules.includes(a));
     if (plan.code === currentPlanCode && plan.kind === 'subscription') return [...(currentAddons ?? [])];
     return plan.code === initialPlan ? [...(initialAddons ?? [])] : [];
   });
@@ -324,11 +333,12 @@ function PlanSummary({
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [message, setMessage] = useState('');
-  const [agreed, setAgreed] = useState(false);
+  const [agreed, setAgreed] = useState(changing);
   // Paid plans: the plan page, then (new company) its details, then checkout. "Ask us" plans
   // send a request instead.
-  const [step, setStep] = useState<'plan' | 'company' | 'checkout'>('plan');
-  useOverlay(step !== 'plan', () => setStep('plan'), 'dialog');
+  // Changing plan goes straight to the checkout: the server's lines are the only price shown.
+  const [step, setStep] = useState<'plan' | 'company' | 'checkout'>(changing ? 'checkout' : 'plan');
+  useOverlay(step !== 'plan' && !changing, () => setStep('plan'), 'dialog');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -425,7 +435,7 @@ function PlanSummary({
         addable={addable}
         addons={addons}
         onAddonsChange={setAddons}
-        onBack={() => setStep('plan')}
+        onBack={changing ? onBack : () => setStep('plan')}
         onPaid={() => onPaid?.()}
         onSendChange={send}
         sending={busy}

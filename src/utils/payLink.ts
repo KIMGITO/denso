@@ -1,7 +1,7 @@
 // src/utils/payLink.ts
 // A renewal email's "Pay now" button opens the app at ?pay=renewal (20261231037). Remember it
 // (the sign-in screen may come first), drop it from the address, then once a business is open
-// the app goes to Business & branches and the plan card opens its Pay sheet. Only the company
+// the app goes to Business > Plan with the renewal sheet open. Only the company
 // owner gets the sheet; the database refuses anyone else's payment anyway.
 
 const PAY_KEY = 'kkm_pay_renewal';

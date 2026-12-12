@@ -19,6 +19,7 @@ import ProfileView from '../features/ProfileView';
 import SettingsView from '../features/SettingsView';
 import NotificationsView from '../features/NotificationsView';
 import BusinessManagementView from '../features/BusinessManagementView';
+import BusinessScreen from '../features/business/BusinessScreen';
 import CustomerFeedbackView from '../features/CustomerFeedbackView';
 import HomeView from '../features/HomeView';
 import ProductionBOMView from '../features/ProductionBOMView';
@@ -315,7 +316,7 @@ export function ScreenRouter({
               className="absolute inset-0"
             >
               <SecurityGuard permission="business.update">
-                <BusinessManagementView />
+                <BusinessScreen />
               </SecurityGuard>
             </motion.div>
           )}

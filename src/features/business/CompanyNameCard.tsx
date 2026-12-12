@@ -1,4 +1,4 @@
-// Business & branches: the company this branch belongs to. Every branch is named
+// Business > Settings: the company this branch belongs to. Every branch is named
 // "company + place"; the Owner can rename the company twice a year (support any time), and
 // can start another company. The database enforces all of it (20261230001).
 import { useState } from 'react';

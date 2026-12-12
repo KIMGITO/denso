@@ -204,8 +204,8 @@ const tourSteps: TourStep[] = [
   },
   {
     targetSelector: '#sidebar-tab-business-management',
-    title: 'Business Management',
-    content: 'Branches, business details, logo, colours and tax.',
+    title: 'Business',
+    content: 'Your plan, payments, branches and support.',
     placement: 'right',
     tab: 'business-management',
   },

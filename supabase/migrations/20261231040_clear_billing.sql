@@ -146,6 +146,7 @@ DECLARE
     v_names text;
     v_plan text;
     v_old_plan text;
+    v_old_names text;
     v_mode text;
     v_today date := public.fn_platform_today();
     v_left integer;
@@ -219,6 +220,8 @@ BEGIN
     ELSE
         SELECT string_agg(pm.name, ', ' ORDER BY pm.name) INTO v_names FROM public.plan_modules pm WHERE pm.key = ANY (v_addons);
         v_names := v_plan || ' plan' || COALESCE(' with ' || v_names, '');
+        SELECT string_agg(pm.name, ', ' ORDER BY pm.name) INTO v_old_names FROM public.plan_modules pm WHERE pm.key = ANY (COALESCE(s.addons, '{}'));
+        v_old_names := v_old_plan || ' plan' || COALESCE(' with ' || v_old_names, '');
         v_unused := v_old_day * v_now_days + v_next_day * v_next_days;
         IF p_cycle = s.billing_cycle THEN
             v_mode := 'upgrade';
@@ -235,7 +238,7 @@ BEGIN
         v_sub := round(v_gross - v_unused);
         v_lines := jsonb_build_array(
             jsonb_build_object('label', v_names || ', ' || v_span, 'amount', round(v_gross)),
-            jsonb_build_object('label', 'Less ' || v_old_plan || ' plan not used, ' || v_left || CASE WHEN v_left = 1 THEN ' day' ELSE ' days' END,
+            jsonb_build_object('label', 'Less ' || v_old_names || ' not used, ' || v_left || CASE WHEN v_left = 1 THEN ' day' ELSE ' days' END,
                                'amount', v_sub - round(v_gross)));
         IF v_mode = 'switch' AND v_days < 1 THEN
             v_sub := 0;

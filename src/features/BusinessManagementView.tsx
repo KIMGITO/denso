@@ -1,7 +1,4 @@
 import { toUserMessage } from "../utils/userError";
-import PlanUsageCard from '../components/plan/PlanUsageCard';
-import SupportAccessCard from '../components/support/SupportAccessCard';
-import ModulesSupportCard from '../components/support/ModulesSupportCard';
 import { usePlan } from '../stores/planStore';
 import { markBranchChosen } from '../utils/branchChoice';
 import React, { useState, useEffect } from "react";
@@ -142,6 +139,9 @@ export default function BusinessManagementView({ section = "business" }: { secti
 
   // A new branch only when the plan has room (the database refuses it anyway; this says why first).
   const plan = usePlan();
+  const OLD_SERVER_BRANCHES = 5;
+  const maxBranches = plan && !plan.legacy ? plan.max_branches : OLD_SERVER_BRANCHES;
+  const branchesUsed = plan && !plan.legacy ? plan.branches_used : businesses.length;
   const startCreatingBranch = () => {
     if (plan && !plan.legacy && plan.branches_used >= plan.max_branches) {
       showToast(
@@ -508,44 +508,22 @@ export default function BusinessManagementView({ section = "business" }: { secti
 
   return (
     <div className="h-full overflow-y-auto p-4 pb-nav  space-y-5 bg-app-bg text-app-text font-sans">
-      {/* Title Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 border-b border-app-border/40 pb-3">
-        <div>
+      {/* The Business screen (features/business/BusinessScreen) has its own header and tabs. */}
+      {isMoney ? (
+        <div className="border-b border-app-border/40 pb-3">
           <h2 className="text-sm font-semibold font-display text-app-text flex items-center gap-1.5">
-            {isMoney ? (
-              <>
-                <Wallet size={16} className="text-amber-500" /> Payments &amp;
-                Expenses
-              </>
-            ) : (
-              <>
-                <Building size={16} className="text-amber-500" /> Business &
-                branches
-              </>
-            )}
+            <Wallet size={16} className="text-amber-500" /> Payments &amp; Expenses
           </h2>
           <p className="text-[11px] text-app-text-muted mt-0.5 font-medium leading-normal">
-            {isMoney
-              ? 'Record money coming in and going out, and handle M-Pesa payments.'
-              : 'Branches, contact details, logo and colours.'}
+            Record money coming in and going out, and handle M-Pesa payments.
           </p>
         </div>
-      </div>
+      ) : null}
 
-      {/* The company's plan: limits, use and what is locked */}
-      {!isMoney && <PlanUsageCard />}
-
-      {/* The Owner lets platform support into this branch for a while */}
       {!isMoney && activeBusinessId && naming && (
         <CompanyNameCard businessId={activeBusinessId} naming={naming} onChanged={() => void reloadNaming()} />
       )}
 
-      {!isMoney && isOwner && activeBusinessId && (
-        <SupportAccessCard businessId={activeBusinessId} />
-      )}
-      {!isMoney && isOwner && activeBusinessId && (
-        <ModulesSupportCard businessId={activeBusinessId} />
-      )}
 
       {/* Branch Badge Tabs - Visible only on large screens (xl and above) */}
       {!isMoney && (
@@ -613,7 +591,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
             );
           })}
           {/* Add New Branch Quick Button */}
-          {businesses.length < 5 &&
+          {branchesUsed < maxBranches &&
             hasRolePermission(
               currentEmployee?.role || 'Guest',
               'settings.view',
@@ -646,7 +624,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
                 Branches
               </span>
               <span className="text-[11px] font-mono text-amber-500 font-bold bg-amber-500/10 px-2 py-0.5 rounded-full">
-                {businesses.length}/5
+                {branchesUsed}/{maxBranches}
               </span>
             </div>
 
@@ -700,7 +678,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
               })}
             </div>
 
-            {businesses.length < 5 &&
+            {branchesUsed < maxBranches &&
               hasRolePermission(
                 currentEmployee?.role || 'Guest',
                 'settings.view',

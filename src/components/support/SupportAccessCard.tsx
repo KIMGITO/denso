@@ -1,5 +1,5 @@
 // src/components/support/SupportAccessCard.tsx
-// Business & branches -> Platform support. Only the Owner sees it. The Owner lets platform
+// Business > Support. Only the Owner sees it. The Owner lets platform
 // support into this branch for a set time, or ends it. Support can set up products, stock,
 // customers, suppliers and settings, never sell, take payments, or change the plan or staff.
 
