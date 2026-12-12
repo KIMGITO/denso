@@ -93,7 +93,7 @@ U=$(as owner "select start_upgrade_checkout('$T','pro','monthly',array['accounti
 UCH=$(sql "select ('$U'::jsonb)->>'id'")
 A=$(sql "select platform_start_attempt('$UCH','card',null,'UPG001','${UID_OF[owner]}')")
 sql "select platform_settle_paystack('UPG001', ('$A'::jsonb->>'amount')::numeric, 10, 'card', 'KES', 'p1')" >/dev/null
-eq "a paid upgrade replaces the booked change" "$(sql "select (next_plan_code is null)::text || '|' || array_to_string(addons, ',') from tenant_subscriptions where tenant_id='$T'")" "true|accounting,ai"
+eq "a new add-on joins the booked change (20261231040)" "$(sql "select next_plan_code || '|' || array_to_string(next_addons, ',') || '|' || array_to_string(addons, ',') from tenant_subscriptions where tenant_id='$T'")" "pro|ai|accounting,ai"
 
 echo "=== Task 3: the daily renewal job"
 # The paid-up date was N days ago (an open renewal charge keeps belonging to that period).
@@ -168,8 +168,8 @@ sql "select platform_settle_paystack('HAND01', ('$A'::jsonb->>'amount')::numeric
 eq "an M-Pesa renewal switches on at once" "$(sql "select approved_at is not null from platform_payments where reference='HAND01'")" "t"
 sql "select run_subscription_renewals()" >/dev/null
 eq "paid by hand in the grace days: no card charge" "$(sent)" "0"
-# Saving a card.
-reset_sub
+# Saving a card (5 days before the due date: renewing is open in the last 7).
+reset_sub; sql "update tenant_subscriptions set current_period_end = now() + interval '5 days' where tenant_id='$T'" >/dev/null
 UC=$(as owner "select owner_start_charge('$T','subscription',1)" | tail -1)
 A=$(sql "select platform_start_attempt('$UC','card',null,'SAVE01','${UID_OF[owner]}',false,true)")
 sql "select platform_settle_paystack('SAVE01', ('$A'::jsonb->>'amount')::numeric, 20, 'card', 'KES', 's1')" >/dev/null

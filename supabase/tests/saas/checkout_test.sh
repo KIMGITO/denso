@@ -95,7 +95,7 @@ DAYS=$(sql "select ceil(extract(epoch from current_period_end - now())/86400)::i
 WANT=$(sql "select round(4200*12/365.0*$DAYS)::numeric(14,2)")  # whole shillings (20261231022)
 eq "the new add-on for the days left" "$(j "$U" price)" "$WANT"
 eq "it buys no extra days" "$(j "$U" days)" "0"
-has "the line says how many days" "$U" "$DAYS days to your paid-up date"
+has "the line says how many days" "$U" "add-on, $DAYS days"
 END_BEFORE=$(sql "select current_period_end from tenant_subscriptions where tenant_id='$T'")
 UA=$(j "$(sql "select platform_start_attempt('$(j "$U" id)','card',null,'UPGRADE01','${UID_OF[neo]}')")" amount)
 has "settled" "$(sql "select platform_settle_paystack('UPGRADE01', $UA, 1, 'card', 'KES')")" '"switched_on": true'
@@ -106,10 +106,11 @@ eq "books balance" "$(balanced)" "t"
 eq "nothing is charged for a cheaper choice" "$(as neo "select start_upgrade_checkout('$T','starter','monthly','{}')->>'no_charge'")" "true"
 eq "Pro Plus costs less than Pro with two add-ons: not charged" "$(as neo "select start_upgrade_checkout('$T','pro_plus','monthly','{}')->>'no_charge'")" "true"
 M=$(as neo "select start_upgrade_checkout('$T','pro','monthly','{online_store,accounting,ai}')" | tail -1)
-has "a third add-on is charged for the days left" "$M" "New add-ons"
+has "a third add-on is charged for the days left" "$M" "AI assistant and insights add-on"
 Y=$(as neo "select start_upgrade_checkout('$T','pro','annual','{online_store,accounting}')" | tail -1)
-eq "switching to yearly is a full year" "$(j "$Y" price)" "144000.00"
-eq "which buys 365 days" "$(j "$Y" days)" "365"
+# Another cycle starts a new count today, less what is left of the old one (20261231040).
+eq "switching to yearly is a full year less the unused days" "$(j "$Y" price)" "$(sql "select (144000 - round(14400*12/365.0*$DAYS))::numeric(14,2)")"
+eq "and ends a year from today" "$(sql "select ('$(j "$Y" covers_to)'::date - fn_platform_today() + 1) || ':' || ($(j "$Y" days) + $DAYS)")" "365:365"
 eq "the earlier upgrade charge was replaced" "$(sql "select status from platform_charges where id='$(j "$M" id)'")" "cancelled"
 
 echo "--- Problem with a payment?"
