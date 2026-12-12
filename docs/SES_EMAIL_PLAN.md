@@ -62,3 +62,11 @@ Estimate: 4 to 6 working days of build; 3 to 7 calendar days of waiting for AWS 
 6. Real check: send a receipt, see "delivered"; reply to it, see it in the inbox; add a business domain, see it go "verified".
 7. Run `bash ~/denso-secrets/save-locked-copy.sh` and keep the new archive off the computer.
 8. Cutover on live, then discard Resend only when step 6 passes on live too.
+
+## Test AWS resources (eu-west-1, account created 2026-12-12)
+
+- S3 bucket `denso-ses-mail-279477181230` (private, raw inbound mail deleted after 30 days; SES may write)
+- SNS topic `denso-ses-events` (SES may publish)
+- SES configuration set `denso-default` -> SNS (send, delivery, bounce, complaint, reject, delay)
+- Identity `interlockingblockbuilders.co.ke` uses that set by default
+- Not yet done: SNS subscription to the webhook function, inbound receipt rule, production access request
