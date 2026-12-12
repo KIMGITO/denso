@@ -1,11 +1,11 @@
 // Side menu for tablets and big screens: branch header, profile badge, the grouped
-// screens with their G-key shortcuts, and the tour and theme buttons.
+// screens with their G-key shortcuts, and the tour button.
 import { useAppStore } from '../stores/appStore';
-import type { ActiveBusiness, ThemeMode } from './types';
+import type { ActiveBusiness } from './types';
 import React from 'react';
 import { useNavPendingCounts } from '../hooks/useNavPendingCounts';
 import CountBadge from '../components/shared/CountBadge';
-import { Zap, Boxes, Receipt, Users, Bot, Sun, Moon, HelpCircle, ChevronLeft, ChevronRight, Key, User, Clock, ShoppingCart, Heart, Settings, MessageSquare, Home, Building, Globe, Megaphone, ShoppingBag, BadgePercent, Coins, FlaskConical, Truck, Activity, Mail, Info, Wallet, History, ArrowRightLeft, PieChart, ClipboardList, Send, FileBarChart, CalendarClock } from 'lucide-react';
+import { Zap, Boxes, Receipt, Users, Bot, HelpCircle, ChevronLeft, ChevronRight, Key, User, Clock, ShoppingCart, Heart, Settings, MessageSquare, Home, Building, Globe, Megaphone, ShoppingBag, BadgePercent, Coins, FlaskConical, Truck, Activity, Mail, Info, Wallet, History, ArrowRightLeft, PieChart, ClipboardList, Send, FileBarChart, CalendarClock } from 'lucide-react';
 import { canOpenScreen, SCREEN_BY_ID, screenOrder, type ScreenId } from '../utils/screens';
 import { GO_TO_KEYS, goToLabel } from '../utils/shortcuts';
 import { parseStored, pushRecent } from '../utils/navGroups';
@@ -203,8 +203,6 @@ export function Sidebar({
   onToggleCollapsed: toggleSidebar,
   showBusinessDropdown,
   setShowBusinessDropdown,
-  themeMode,
-  setThemeMode,
   onStartTour,
   unreadNotificationsCount,
 }: {
@@ -214,8 +212,6 @@ export function Sidebar({
   onToggleCollapsed: () => void;
   showBusinessDropdown: boolean;
   setShowBusinessDropdown: (open: boolean) => void;
-  themeMode: ThemeMode;
-  setThemeMode: (mode: ThemeMode) => void;
   onStartTour: () => void;
   unreadNotificationsCount: number;
 }) {
@@ -569,25 +565,6 @@ export function Sidebar({
           >
             <HelpCircle size={13} className="text-amber-500" />
             {!isSidebarCollapsed && <span>Interactive Tour</span>}
-          </button>
-
-          {/* Dark Mode Theme toggle */}
-          <button
-            onClick={() =>
-              setThemeMode(themeMode === 'light' ? 'dark' : 'light')
-            }
-            className="w-full flex items-center justify-center gap-2.5 p-2 bg-app-bg hover:bg-app-card border border-app-border text-app-text rounded-xl transition text-[11px] font-bold cursor-pointer"
-          >
-            {themeMode === 'light' ? (
-              <Moon size={13} />
-            ) : (
-              <Sun size={13} />
-            )}
-            {!isSidebarCollapsed && (
-              <span>
-                {themeMode === 'light' ? 'Dark Theme' : 'Light Theme'}
-              </span>
-            )}
           </button>
         </div>
       </aside>

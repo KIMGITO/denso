@@ -1,13 +1,13 @@
 // Top bar of the workspace (it carries the status-bar inset): branch, search, reload,
-// payment prompts, unclaimed payments and the bell. Below it, the offline strip.
+// theme (big screens; phones have it on the More page), payment prompts, unclaimed payments and the bell. Below it, the offline strip.
 import CountBadge from '../components/shared/CountBadge';
 import { useAppStore } from '../stores/appStore';
-import type { ActiveBusiness } from './types';
+import type { ActiveBusiness, ThemeMode } from './types';
 import GlobalSearch from '../components/GlobalSearch';
 import { usePromptProviders } from '../features/PaymentPromptView';
 import UnclaimedPaymentsIndicator from '../components/payments/UnclaimedPaymentsIndicator';
 import { useTransactionStore } from '../stores/transactionStore';
-import { Search, X, WifiOff, Bell, CloudOff, RefreshCw, Send } from 'lucide-react';
+import { Search, X, WifiOff, Bell, CloudOff, RefreshCw, Send, Sun, Moon } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useEffect, useState } from 'react';
 import OfflineSalesSheet from '../components/payments/OfflineSalesSheet';
@@ -37,6 +37,8 @@ export function TopBar({
   setShowMobileSearch,
   isReloading,
   onReload,
+  themeMode,
+  setThemeMode,
   unreadNotificationsCount,
 }: {
   activeBusiness: ActiveBusiness;
@@ -47,6 +49,8 @@ export function TopBar({
   setShowMobileSearch: (open: boolean) => void;
   isReloading: boolean;
   onReload: () => Promise<void>;
+  themeMode: ThemeMode;
+  setThemeMode: (mode: ThemeMode) => void;
   unreadNotificationsCount: number;
 }) {
   const { isOnline, activeTab, setActiveTab, currentEmployee } = useAppStore();
@@ -200,6 +204,17 @@ export function TopBar({
                   size={16}
                   className={isReloading ? 'animate-spin' : ''}
                 />
+              </button>
+
+              {/* Theme on big screens; phones have it on the More page */}
+              <button
+                id="header-theme"
+                onClick={() => setThemeMode(themeMode === 'light' ? 'dark' : 'light')}
+                className="hidden md:flex p-2 bg-app-bg border border-app-border text-app-text hover:bg-app-card rounded-xl transition cursor-pointer"
+                title={themeMode === 'light' ? 'Dark theme' : 'Light theme'}
+                aria-label={themeMode === 'light' ? 'Dark theme' : 'Light theme'}
+              >
+                {themeMode === 'light' ? <Moon size={16} /> : <Sun size={16} />}
               </button>
 
               {/* Payment prompts, one tap from any screen */}

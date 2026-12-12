@@ -413,8 +413,6 @@ export default function App() {
                 onToggleCollapsed={toggleSidebar}
                 showBusinessDropdown={showBusinessDropdown}
                 setShowBusinessDropdown={setShowBusinessDropdown}
-                themeMode={themeMode}
-                setThemeMode={setThemeMode}
                 onStartTour={() => setIsTourOpen(true)}
                 unreadNotificationsCount={unreadNotificationsCount}
               />
@@ -430,6 +428,8 @@ export default function App() {
                   setShowMobileSearch={setShowMobileSearch}
                   isReloading={isReloading}
                   onReload={reloadNow}
+                  themeMode={themeMode}
+                  setThemeMode={setThemeMode}
                   unreadNotificationsCount={unreadNotificationsCount}
                 />
                 <ClockBar />
