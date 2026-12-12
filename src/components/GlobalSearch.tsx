@@ -900,34 +900,6 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
       }
     });
 
-    // 25. Search Settings Configurations
-    const settingTerms = [
-      { term: "connections sms whatsapp ai keys", name: "Connections", desc: `SMS, WhatsApp and ${aiName} settings` },
-      { term: "tax kra etims vat", name: "KRA eTIMS and VAT", desc: "Connect eTIMS and set tax on receipts" },
-      { term: "dark mode theme", name: "Light or dark look", desc: "Switch the app colours" },
-      { term: "ai assistant", name: `${aiName} settings`, desc: "Turn the assistant on and give it instructions" }
-    ];
-    settingTerms.forEach(st => {
-      const scoreTerm = getRelevance(st.term, lower);
-      const scoreName = getRelevance(st.name, lower);
-      const score = Math.max(scoreTerm, scoreName);
-      if (score > 0) {
-        matched.push({
-          id: `setting-${st.term}`,
-          title: st.name,
-          subtitle: st.desc,
-          category: "Settings",
-          businessName: activeBizName,
-          relevance: score,
-          action: () => {
-            onNavigateTab("settings");
-            setIsOpen(false);
-            setQuery("");
-          }
-        });
-      }
-    });
-
     // 28. Shifts
     shifts.forEach(s => {
       const emp = employees.find(e => e.id === s.employeeId);

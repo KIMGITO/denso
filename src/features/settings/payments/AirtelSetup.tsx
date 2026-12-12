@@ -14,6 +14,7 @@ import { useUiStore } from '../../../stores/uiStore';
 import { hasRolePermission } from '../../../utils/permissions';
 import { toUserMessage } from '../../../utils/userError';
 import { canOpenScreen } from '../../../utils/screens';
+import { openSettings } from '../openSettings';
 import { isTestSystem } from '../../../config/system';
 
 const card = 'bg-app-card border border-app-border rounded-2xl p-4 sm:p-5 shadow-sm';
@@ -130,7 +131,8 @@ export default function AirtelSetup() {
         {status && !status.enabled && (
           <p className="text-xs rounded-xl bg-amber-500/10 text-amber-800 dark:text-amber-300 p-2.5 mb-3 flex items-start gap-1.5">
             <AlertTriangle size={14} className="shrink-0 mt-px" />
-            Airtel Money is off. Turn it on in Payments → Methods.
+            Airtel Money is off. Turn it on in{' '}
+            <button type="button" onClick={() => openSettings('methods')} className="font-semibold underline cursor-pointer">Settings → Payment methods</button>.
           </p>
         )}
 

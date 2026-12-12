@@ -3,6 +3,9 @@
 import { pickSection, settingsSectionsFor, SETTINGS_SECTIONS } from "../features/settings/sections";
 import { FEATURES, featuresFor } from "../utils/shortcuts";
 import { canOpenScreen } from "../utils/screens";
+import { readFileSync } from "node:fs";
+
+const source = (path: string) => readFileSync(path, "utf8");
 
 type Run = (name: string, fn: () => void) => void;
 const eq = (got: unknown, want: unknown, what: string) => {
@@ -56,5 +59,27 @@ export function runSettingsSectionsTests(runTest: Run) {
       eq(settings.some((f) => f.id === id), true, `${id} opens Settings`);
     }
     eq(featuresFor("Manager").some((f) => f.id === "kra-etims"), false, "a manager does not find KRA setup");
+  });
+
+  runTest("Settings: the screen guard and both menus use the sections' permissions, not settings.view", () => {
+    const router = source("src/app/ScreenRouter.tsx");
+    const guard = router.slice(router.indexOf('key="settings-view"'), router.indexOf("<SettingsView"));
+    eq(guard.includes("permission={SETTINGS_PERMISSIONS}"), true, "ScreenRouter guards Settings with SETTINGS_PERMISSIONS");
+    eq(/id: 'settings', label: 'Settings', icon: Settings, permission: SETTINGS_PERMISSIONS/.test(source("src/app/navConfig.ts")), true, "navConfig settings tab");
+    const sidebar = source("src/app/Sidebar.tsx");
+    const entry = sidebar.slice(sidebar.indexOf("id: 'settings'"), sidebar.indexOf("id: 'about'"));
+    eq(entry.includes("SETTINGS_PERMISSIONS"), true, "Sidebar settings entry");
+  });
+
+  runTest("Settings: search has no old Settings shortcuts that ignore sections", () => {
+    const search = source("src/components/GlobalSearch.tsx");
+    eq(search.includes('onNavigateTab("settings")'), false, "no plain jump to Settings from search");
+    eq(FEATURES.some((f) => f.id === "ai-settings" && f.target === "ai"), true, "AI settings is a Settings search result");
+  });
+
+  runTest("Settings: Payments links to M-Pesa and Airtel setup, and no text points at the old places", () => {
+    const money = source("src/features/BusinessManagementView.tsx");
+    eq(money.includes("openSettings('mpesa')") && money.includes("openSettings('airtel')"), true, "Payments links to both setups");
+    eq(source("src/features/settings/payments/AirtelSetup.tsx").includes("Payments → Methods"), false, "Airtel setup names the old Methods place");
   });
 }

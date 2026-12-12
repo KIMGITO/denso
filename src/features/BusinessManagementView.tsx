@@ -11,7 +11,7 @@ import {
   Building, Save, Phone, Image as ImageIcon,  MapPin, Info, Plus, X, Briefcase, Receipt, CreditCard, RefreshCw,
   Edit, Wallet, Smartphone, Banknote, Landmark, User as UserIcon, Store, 
   CircleDollarSign, ShieldCheck, CheckCircle2, 
-  ChevronDown,
+  ChevronDown, Settings2,
 } from "lucide-react";
 import PaymentsList from "../components/payments/PaymentsList";
 import TillInbox from "../components/payments/TillInbox";
@@ -36,6 +36,7 @@ import CompanyNameCard from './business/CompanyNameCard';
 import { useBranchNaming, branchNamePreview } from './business/useBranchNaming';
 import { formatCurrency } from '../utils/helpers';
 import { Loader } from '@/src/components/shared/Loader';
+import { openSettings } from './settings/openSettings';
 
 // Shown only until the business's own list has loaded.
 
@@ -1256,6 +1257,17 @@ export default function BusinessManagementView({ section = "business" }: { secti
 
               {isMoney && activeSubTab === 'payments' && (
                 <div className="space-y-4 animate-in fade-in duration-200">
+                  {/* M-Pesa and Airtel setup moved to Settings (2026-12-12): a way there from where it was. */}
+                  {hasRolePermission(role, 'settings.integrations') && (
+                    <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-xs">
+                      <button type="button" onClick={() => openSettings('mpesa')} className="font-semibold text-amber-600 dark:text-amber-400 hover:underline inline-flex items-center gap-1 cursor-pointer">
+                        <Settings2 size={13} /> M-Pesa setup
+                      </button>
+                      <button type="button" onClick={() => openSettings('airtel')} className="font-semibold text-amber-600 dark:text-amber-400 hover:underline inline-flex items-center gap-1 cursor-pointer">
+                        <Settings2 size={13} /> Airtel Money setup
+                      </button>
+                    </div>
+                  )}
                   {(hasRolePermission(role, 'payments.mpesa') ||
                     hasRolePermission(role, 'payments.verify')) && (
                     <TillInbox customers={localCustomers} canAssign />

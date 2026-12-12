@@ -15,7 +15,7 @@ Built on branch `settings-one-place`, not merged or shipped. Settings is four gr
 3. Ship to test: `npm run ship`. The CI run should be green.
 4. **You:** on Denso Test as Owner: Settings shows the four groups; Settings → M-Pesa (Daraja) shows the keys and till; switching branch reloads it. Payments shows Payments, Card payments and Expenses only. Payment Prompts' "Open payment settings" opens Settings → M-Pesa.
 5. **You:** on a phone (or a narrow window), search "receipts": Settings → Receipts & printing opens directly, not the list. Receipts' "Connect in Settings", Studio's "Connect Canva in Settings" and Online orders' "Settings" each open their section.
-6. **You:** sign in as a Manager: Settings shows Documents (and Canva with the online store plan). As a Cashier: no Settings tab, and Profile shows Notifications and Device permissions.
+6. **You:** sign in as a Manager: Settings shows Receipts & printing and Invoices (and Canva under Payments & connections with the online store plan). As a Cashier: no Settings tab, and Profile shows Notifications and Device permissions. Payments → Payments shows "M-Pesa setup" and "Airtel Money setup" links for the owner.
 7. Older open steps in this file that say "Business > Payments > M-Pesa", "Payments → Airtel Money" or "Receipts & printing > KRA" mean Settings → M-Pesa (Daraja), Settings → Airtel Money and Settings → KRA eTIMS once this is shipped.
 8. Promote: `npm run promote`.
 9. Docs updated in this change (Markdown + PDFs): `documentation/current/01`, `02`, `03`, generated screens (the generator now reads Settings' permissions from `sections.ts`); `documentation/public/02`, reference screens.
