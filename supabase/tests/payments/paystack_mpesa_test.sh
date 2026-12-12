@@ -162,6 +162,13 @@ eq "website order by link" "$(cpaid KKN$R 100 1.5 "'Airtel Money'")" "paid"
 eq "the sale and order say Airtel Money" "$(sql "select t.payment_method||':'||o.payment_method from online_orders o join transactions t on t.id=o.transaction_id where o.id='$O3'")" "Airtel Money:Airtel Money"
 moved "link website order" 98.5
 
+mark; cp KKW$R 100 sale >/dev/null; cpaid KKW$R 100 1.5 "'M-Pesa'" >/dev/null
+has "a sale of another amount can't use it" "$(sale 150 TXN-PG$R M-Pesa KKW$R)" "is KSh 100.00"
+S=$(id_of "$(sale 100 TXN-PH$R M-Pesa KKW$R)"); ok "till sale paid by link" "$S"
+eq "linked by its code" "$(sql "select transaction_id='$S' from card_payments where reference='KKW$R'")" "t"
+moved "till sale by link" 98.5
+eq "shown as confirmed" "$(as cash "select sale_payment_status('$B1', array['$S']::uuid[])->'$S'->>'status'")" "confirmed"
+
 echo "--- Paystack pays out"
 payout(){ sql "select record_paystack_payout('$B1','$1', current_date, array[$2])" | grep -v WARNING; }
 mark; mp KKQ$R 1000 >/dev/null; paid KKQ$R 1000 15 >/dev/null; cp KKR$R 2000 payment >/dev/null; cpaid KKR$R 2000 58 "'Card'" >/dev/null

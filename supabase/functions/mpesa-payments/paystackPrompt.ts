@@ -84,6 +84,31 @@ export async function sendPaystackPrompt(admin: any, secret: string, p: Paystack
   return { sent: false, uncertain: false, detail };
 }
 
+/** What a payment link's page offers. */
+export function linkChannels(phones: boolean, cards: boolean): string[] {
+  return [...(phones ? ["mobile_money"] : []), ...(cards ? ["card"] : [])];
+}
+
+/** Paystack and the networks end a prompt after this long. */
+const PROMPT_ENDS_MS = 180_000;
+
+/**
+ * Before a payment link is made for something a prompt was sent for: the prompt is asked about once
+ * more, so one thing isn't paid twice. Returns why not, or null when the link may be made.
+ */
+export async function promptBlocksLink(admin: any, row: any): Promise<string | null> {
+  let status = row.status as string;
+  if (status === "Pending" && row.provider === "paystack") {
+    const secret = await paystackKeyFor(admin, row.business_id);
+    if (secret) {
+      status = (await settlePaystackPrompt(admin, secret, { reference: row.checkout_request_id ?? row.reference, amount: Number(row.amount) })).status;
+    }
+  }
+  if (status === "Completed") return "This prompt was just paid.";
+  if (status === "Pending" && Date.now() - new Date(row.created_at).getTime() < PROMPT_ENDS_MS) return "Wait for the prompt to finish.";
+  return null;
+}
+
 /** Asks Paystack about a prompt and records a final answer. */
 export async function settlePaystackPrompt(
   admin: any, secret: string, row: { reference: string; amount: number },

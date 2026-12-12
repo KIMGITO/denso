@@ -611,6 +611,30 @@ CREATE TRIGGER trg_sale_paystack_money AFTER UPDATE OF paystack_amount, deleted_
     FOR EACH ROW WHEN (OLD.paystack_amount IS DISTINCT FROM NEW.paystack_amount OR OLD.deleted_at IS DISTINCT FROM NEW.deleted_at)
     EXECUTE FUNCTION public.fn_sale_paystack_money();
 
+-- A till sale paid by a payment link carries the link's reference as its code: that links them.
+CREATE OR REPLACE FUNCTION public.fn_sale_claim_paystack_link() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE c public.card_payments;
+BEGIN
+    IF NEW.payment_ref IS NULL OR NEW.payment_method NOT IN ('M-Pesa', 'Airtel Money') THEN RETURN NULL; END IF;
+    SELECT * INTO c FROM public.card_payments
+    WHERE business_id = NEW.business_id AND reference = NEW.payment_ref AND purpose = 'sale' AND status = 'success' AND in_paystack FOR UPDATE;
+    IF NOT FOUND THEN RETURN NULL; END IF;
+    IF c.transaction_id IS NOT NULL THEN
+        RAISE EXCEPTION 'The payment % was already used. Check the code again.', c.reference;
+    END IF;
+    IF abs(c.amount_paid - round(NEW.final_total, 2)) > 0.004 THEN
+        RAISE EXCEPTION 'The payment % is KSh %, but this sale is KSh %.', c.reference,
+            to_char(c.amount_paid, 'FM999,999,990.00'), to_char(NEW.final_total, 'FM999,999,990.00');
+    END IF;
+    UPDATE public.card_payments SET transaction_id = NEW.id, updated_at = now() WHERE id = c.id;
+    RETURN NULL;
+END;
+$$;
+DROP TRIGGER IF EXISTS trg_sale_claim_paystack_link ON public.transactions;
+CREATE TRIGGER trg_sale_claim_paystack_link AFTER INSERT ON public.transactions
+    FOR EACH ROW EXECUTE FUNCTION public.fn_sale_claim_paystack_link();
+
 -- Whatever links or unlinks a payment and a sale, the sale is counted again.
 CREATE OR REPLACE FUNCTION public.fn_paystack_link_changed() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
@@ -1279,5 +1303,46 @@ BEGIN
     ELSIF p_type = 'transfer_in' THEN
         RETURN QUERY SELECT id FROM public.stock_transfers WHERE to_business_id = p_business_id ORDER BY created_at, id OFFSET p_offset LIMIT p_limit;
     END IF;
+END;
+$function$;
+
+-- ── 8. "Confirmed" on a sale also means proven through Paystack ──────────────────────────────
+CREATE OR REPLACE FUNCTION public.fn_sale_mpesa_proven(p_sale_id uuid) RETURNS numeric
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+    SELECT GREATEST(
+            (SELECT paystack_amount FROM public.transactions WHERE id = p_sale_id AND payment_method = 'M-Pesa'),
+            public.fn_sale_till_linked(p_sale_id)
+          + COALESCE((SELECT SUM(amount) FROM public.mpesa_transactions
+                      WHERE transaction_id = p_sale_id AND online_order_id IS NOT NULL AND status = 'Completed'), 0))::numeric(14,2);
+$$;
+CREATE OR REPLACE FUNCTION public.sale_payment_status(p_business_id uuid, p_sale_ids uuid[])
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+    -- Without Safaricom's till confirmations an unproven M-Pesa code can't be checked here.
+    v_feed boolean := EXISTS (SELECT 1 FROM public.mpesa_till_payments
+                              WHERE business_id = p_business_id AND COALESCE(trans_type, '') <> 'Till prompt'
+                                AND created_at > now() - interval '60 days');
+BEGIN
+    PERFORM public.assert_business_member(p_business_id);
+    RETURN COALESCE((
+        SELECT jsonb_object_agg(t.id, jsonb_build_object(
+            'status', CASE
+                WHEN t.payment_method = 'M-Pesa' AND l.proven >= t.final_total - 0.004 THEN 'confirmed'
+                WHEN t.payment_method = 'M-Pesa' AND l.proven > 0 THEN 'partly_confirmed'
+                WHEN t.payment_method = 'M-Pesa' AND NOT v_feed THEN 'not_checked'
+                WHEN t.payment_method = 'M-Pesa' THEN 'awaiting_confirmation'
+                WHEN t.payment_method = 'Airtel Money' AND t.paystack_amount >= t.final_total THEN 'confirmed'
+                WHEN t.payment_method = 'Airtel Money' AND EXISTS (SELECT 1 FROM public.airtel_transactions a WHERE a.sale_id = t.id AND a.status = 'Completed') THEN 'confirmed'
+                WHEN t.payment_method = 'Airtel Money' THEN 'awaiting_confirmation'
+                ELSE 'recorded' END,
+            'proven', l.proven, 'total', t.final_total, 'code', t.payment_ref))
+        FROM public.transactions t
+        CROSS JOIN LATERAL (SELECT CASE WHEN t.payment_method = 'M-Pesa' THEN public.fn_sale_mpesa_proven(t.id) ELSE 0 END AS proven) l
+        WHERE t.business_id = p_business_id AND t.id = ANY(p_sale_ids[1:500])
+    ), '{}'::jsonb);
 END;
 $function$;

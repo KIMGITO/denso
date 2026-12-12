@@ -6,7 +6,8 @@ import { findPayment } from "../../functions/card-webhook/findPayment.ts";
 import { paidMethod } from "../../functions/card-payments/paystack.ts";
 import { settleOverduePrompt } from "../../functions/mpesa-payments/settle.ts";
 import { recordPayouts } from "../../functions/payment-sweep/payouts.ts";
-import { sendPaystackPrompt, settlePaystackPrompt } from "../../functions/mpesa-payments/paystackPrompt.ts";
+import { refreshCardPayment } from "../../functions/card-payments/settle.ts";
+import { linkChannels, promptBlocksLink, sendPaystackPrompt, settlePaystackPrompt } from "../../functions/mpesa-payments/paystackPrompt.ts";
 
 // deno-lint-ignore no-explicit-any
 type Any = any;
@@ -202,4 +203,37 @@ Deno.test("payouts: a settlement that can't be read whole records nothing", asyn
     "/settlement/2/transactions?perPage=100&page=1": [{ reference: "R9" }],
   }, () => recordPayouts(admin, "b1", "sk_live_x"));
   assertEquals(rpcs.map((r) => r.args.p_settlement_id), ["2"]);
+});
+
+Deno.test("a payment link takes phones, and cards only when they are on", () => {
+  assertEquals(linkChannels(true, true), ["mobile_money", "card"]);
+  assertEquals(linkChannels(true, false), ["mobile_money"]);
+  assertEquals(linkChannels(false, true), ["card"]);
+});
+
+const PROMPT = { business_id: "b1", provider: "paystack", checkout_request_id: "M1", amount: 1000, status: "Pending" };
+const KEY = { card_payment_secrets: [{ business_id: "b1", secret_key: "sk_live_x" }] };
+const ago = (seconds: number) => new Date(Date.now() - seconds * 1000).toISOString();
+for (const [name, row, paystackSays, expected] of [
+  ["failed already", { ...PROMPT, status: "Failed", created_at: ago(5) }, "pending", null],
+  ["paid already", { ...PROMPT, status: "Completed", created_at: ago(5) }, "pending", "This prompt was just paid."],
+  ["paid a moment ago", { ...PROMPT, created_at: ago(200) }, "success", "This prompt was just paid."],
+  ["still on the phone", { ...PROMPT, created_at: ago(60) }, "pending", "Wait for the prompt to finish."],
+  ["over 180 seconds", { ...PROMPT, created_at: ago(200) }, "pending", null],
+  ["cancelled just now", { ...PROMPT, created_at: ago(20) }, "failed", null],
+] as const) {
+  Deno.test(`link after a prompt, ${name}`, async () => {
+    const { admin } = fakeTables(KEY);
+    const { out } = await withPaystack(verified({ status: paystackSays, amount: 100000, fees: 0, currency: "KES" }), () => promptBlocksLink(admin, row));
+    assertEquals(out, expected);
+  });
+}
+
+Deno.test("a link page the customer is still on is not a failed payment", async () => {
+  const { admin, rpcs } = fakeTables(KEY);
+  const row = { business_id: "b1", status: "pending", channel: "online", reference: "C1", currency: "KES", created_at: ago(60) };
+  const { out } = await withPaystack(verified({ status: "abandoned", currency: "KES" }), () => refreshCardPayment(admin, row));
+  assertEquals([out.status, rpcs.length], ["pending", 0]);
+  const later = await withPaystack(verified({ status: "abandoned", currency: "KES" }), () => refreshCardPayment(admin, { ...row, created_at: ago(2000) }));
+  assertEquals([later.out.status, rpcs], ["failed", ["settle_paystack_card"]]);
 });

@@ -11,6 +11,9 @@ export function feeOf(data: any): number | null {
   return data?.fees == null ? null : fromSubunits(data.fees);
 }
 
+/** Paystack calls a page "abandoned" while the customer is still on it, so it counts as waiting this long. */
+const PAGE_OPEN_MS = 30 * 60_000;
+
 /** Returns the row's status, and what settling did. */
 export async function refreshCardPayment(admin: any, row: any): Promise<{ status: string; result?: string }> {
   if (row.status !== "pending") return { status: row.status };
@@ -31,6 +34,7 @@ export async function refreshCardPayment(admin: any, row: any): Promise<{ status
     // Until the customer opens the page Paystack doesn't know the reference: still waiting.
     if (!res.ok || !res.data) return { status: "pending" };
     outcome = transactionOutcome(res.data.status);
+    if (res.data.status === "abandoned" && Date.now() - new Date(row.created_at).getTime() < PAGE_OPEN_MS) outcome = "pending";
     if (outcome === "success" && String(res.data.currency || "KES").toUpperCase() !== row.currency) outcome = "pending";
     amount = fromSubunits(res.data.amount);
     fee = feeOf(res.data);

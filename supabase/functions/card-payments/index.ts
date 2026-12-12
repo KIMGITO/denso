@@ -22,7 +22,7 @@ import {
 import {
   MAX_CARD_AMOUNT, cardDetails, keyEnvironment, newReference, paystack, toSubunits,
 } from "./paystack.ts";
-import { paystackKeyFor } from "../mpesa-payments/paystackPrompt.ts";
+import { linkChannels, paystackKeyFor, promptBlocksLink, promptProvider } from "../mpesa-payments/paystackPrompt.ts";
 import { refreshCardPayment } from "./settle.ts";
 import { paystackKeyAllowed, TEST_ONLY_MESSAGE } from "../shared/system.ts";
 
@@ -56,7 +56,14 @@ function publicRow(row: any) {
     cardLast4: row.card_last4,
     failureReason: row.failure_reason,
     paymentId: row.payment_id,
+    paidMethod: row.paid_method ?? "Card",
   };
+}
+
+/** Whether phone payments of this business go through Paystack. Its own Daraja or Airtel comes first. */
+async function phonesViaPaystack(admin: Admin, businessId: string): Promise<boolean> {
+  return (await promptProvider(admin, businessId, "M-Pesa")) === "paystack" ||
+    (await promptProvider(admin, businessId, "Airtel Money")) === "paystack";
 }
 
 async function handleCustomer(req: Request, body: any, admin: Admin): Promise<Response> {
@@ -81,7 +88,11 @@ async function handleCustomer(req: Request, body: any, admin: Admin): Promise<Re
     const { data: settings } = await admin
       .from("card_payment_settings").select("online_enabled").eq("business_id", businessId).maybeSingle();
     const secret = await paystackKeyFor(admin, businessId);
-    if (!settings?.online_enabled || !secret) {
+    // "Pay with a link" after a phone prompt: the page also takes M-Pesa and Airtel Money.
+    const phones = body.allowPhone === true && !!secret && (await phonesViaPaystack(admin, businessId));
+    const { data: cardOn } = await admin.rpc("fn_method_enabled", { p_business_id: businessId, p_method: "Card" });
+    const cards = !!settings?.online_enabled && cardOn === true;
+    if (!secret || !(phones || cards)) {
       return errorResponse("This shop doesn't take card payments online yet. Please pay with M-Pesa.", 409, "CARDS_OFF");
     }
 
@@ -99,6 +110,13 @@ async function handleCustomer(req: Request, body: any, admin: Admin): Promise<Re
       } catch { /* ignored: Paystack shows its own page instead */ }
     }
 
+    for (const table of ["mpesa_transactions", "airtel_transactions"]) {
+      const { data: prompt } = await admin.from(table).select("*").eq("online_order_id", orderId).eq("status", "Pending")
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      const blocked = prompt?.provider === "paystack" ? await promptBlocksLink(admin, prompt) : null;
+      if (blocked) return errorResponse(blocked, 409, "PROMPT_OPEN");
+    }
+
     const reference = newReference();
     const amount = Number(order.total);
     const init = await paystack(secret, "POST", "/transaction/initialize", {
@@ -106,7 +124,7 @@ async function handleCustomer(req: Request, body: any, admin: Admin): Promise<Re
       amount: toSubunits(amount),
       currency: "KES",
       reference,
-      channels: ["card"],
+      channels: linkChannels(phones, cards),
       ...(callbackUrl ? { callback_url: callbackUrl } : {}),
       metadata: { order_number: order.orderNumber, purpose: "online_order" },
     });
@@ -253,12 +271,24 @@ Deno.serve(async (req) => {
       const purpose = body.purpose === "payment" ? "payment" : "sale";
       const denied = purpose === "sale"
         ? await requirePermission(req, businessId, "payments.card", "pos.create_sale")
+        : body.allowPhone === true
+        ? await requirePermission(req, businessId, "payments.card", "payments.mpesa", "payments.airtel")
         : await requirePermission(req, businessId, "payments.card");
       if (denied) return denied;
       const limited = await enforceRateLimit(`card-charge:user:${userId}`, 120, 3600);
       if (limited) return limited;
       const { data: cardOn } = await admin.rpc("fn_method_enabled", { p_business_id: businessId, p_method: "Card" });
-      if (cardOn !== true) return errorResponse("Card payments are switched off for this business.", 409, "METHOD_OFF");
+      // After a phone prompt that didn't arrive: the page takes M-Pesa and Airtel Money, and cards
+      // too unless it is for a till sale (cards have their own button there).
+      const phones = body.allowPhone === true && body.channel !== "terminal" && (await phonesViaPaystack(admin, businessId));
+      if (cardOn !== true && !phones) return errorResponse("Card payments are switched off for this business.", 409, "METHOD_OFF");
+      if (phones && typeof body.afterPrompt === "string" && UUID_PATTERN.test(body.afterPrompt)) {
+        for (const table of ["mpesa_transactions", "airtel_transactions"]) {
+          const { data: prompt } = await admin.from(table).select("*").eq("business_id", businessId).eq("id", body.afterPrompt).maybeSingle();
+          const blocked = prompt ? await promptBlocksLink(admin, prompt) : null;
+          if (blocked) return errorResponse(blocked, 409, "PROMPT_OPEN");
+        }
+      }
 
       const channel = body.channel === "terminal" ? "terminal" : "online";
       const amount = Math.round(Number(body.amount) * 100) / 100;
@@ -268,8 +298,8 @@ Deno.serve(async (req) => {
 
       const secret = await paystackKeyFor(admin, businessId);
       const { data: settings } = await admin.from("card_payment_settings").select("*").eq("business_id", businessId).maybeSingle();
-      if (!secret || !settings) return errorResponse("Card payments aren't set up. Add your Paystack key under Money → Cards.", 400, "NOT_CONFIGURED");
-      if (channel === "online" && !settings.online_enabled) return errorResponse("Online card payments are switched off.", 400);
+      if (!secret || !settings) return errorResponse("Card payments aren't set up. Add your Paystack key under Settings → Paystack.", 400, "NOT_CONFIGURED");
+      if (channel === "online" && !settings.online_enabled && !phones) return errorResponse("Online card payments are switched off.", 400);
       if (channel === "terminal" && !settings.terminal_id) return errorResponse("No card reader is set up.", 400, "NO_TERMINAL");
 
       let customer: any = null;
@@ -300,7 +330,7 @@ Deno.serve(async (req) => {
           amount: toSubunits(amount),
           currency: "KES",
           reference,
-          channels: ["card"],
+          channels: linkChannels(phones, !phones || (purpose === "payment" && cardOn === true && settings.online_enabled)),
           metadata: { purpose, description, business: business?.name },
         });
         if (!init.ok) {
