@@ -1,5 +1,5 @@
 // Subscription renewals (docs/superpowers/specs/2026-12-12-subscription-renewals-design.md):
-// the saved card, the last paid day and the dates a payment covers (20261231040).
+// the saved card, the last paid day and the dates a payment covers (20261231042).
 import { cardLabel, coversText, daysText, paidToDay } from "../utils/subscription";
 
 type Run = (name: string, fn: () => void) => void;

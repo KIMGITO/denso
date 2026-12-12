@@ -8,10 +8,10 @@ All the owner's account settings (Supabase passwords and MFA, backups, GitHub sa
 
 ## Business screen in tabs and clear billing (2026-12-13)
 
-Built on branch `business-tabs` (folder `/home/dennis/Projects/ISMS-business`), not on test, not live. Migration `20261231040_clear_billing.sql`, edge functions `platform-pay` (new action `receipt`), `email-drain`, `email-admin` (email templates), app. Design `docs/superpowers/specs/2026-12-13-business-screen-billing-design.md`.
+Built on branch `business-tabs`, sent to test with `ship-all-2026-12-13`, not live. Migration `20261231042_clear_billing.sql`, edge functions `platform-pay` (new action `receipt`), `email-drain`, `email-admin` (email templates), app. Design `docs/superpowers/specs/2026-12-13-business-screen-billing-design.md`.
 
-1. When the text-shortening work in the main folder is committed, merge: `git merge business-tabs`. Four deleted files (`PlanUsageCard`, `SubscriptionSection`, `PayPlatformSheet`, `ModulesSupportCard`) stay deleted. Then `npx tsc --noEmit` and `npm test` pass.
-2. Ship to test: `npm run ship`, then `bash scripts/check-live-grants.sh` for test. CI green, no grants missing.
+1. [x] Merged with the shortened texts and the Audit Log fix on branch `ship-all-2026-12-13`; the migration was renumbered from 040 to 042 because test already had 041. (2026-12-13)
+2. Ship to test: `git push origin ship-all-2026-12-13:test`, green in Actions, then the grants check for test says no problems.
 3. **You:** on Denso Test, as a company owner, open Business. Overview, Plan, Add-ons, Payments, Settings and Support show, and the figures match the plan.
 4. **You:** Add-ons > Not in your plan: tick two, Pay (Paystack test number). Both switch on, and the due date does not move.
 5. **You:** Payments: open that payment, check From and To, and press Download receipt. Do it on the phone and on the computer. The PDF matches the emailed one.
@@ -29,6 +29,16 @@ Built on branch `business-tabs` (folder `/home/dennis/Projects/ISMS-business`), 
 3. **You:** approve the exception. Then add `20261231038_paystack_mpesa.sql` to `APPROVED` in `scripts/ship-db-guard.mjs`; the check above prints APPROVED.
 4. `npm run ship`, wait for green, then `npm run promote` and type `live`. The run is green and Denso 1.27.0 is published.
 5. `bash scripts/check-live-grants.sh` says no problems.
+
+## Audit Log that says something (2026-12-13)
+
+The log was almost only "Staff changed": migration `20261231028` started logging the `employees` table, so every open app's "I'm online" beat (every 2 minutes) became an entry and pushed real changes out of the 500 the screen loads. Fixed in `20261231041_audit_log_clear.sql` and `src/services/operations.ts`: beats and side effects are not logged (old ones are left out of the list), entries show the details in words, expenses and role permissions are logged, PINs are never written. Branch `audit-log-clear`, on test, not live.
+
+1. [x] On test: run 49036186056 green, migration applied, "access rules: no problems". (2026-12-13)
+2. [x] The billing migration was renumbered to `20261231042_clear_billing.sql`. (2026-12-13)
+3. **You:** on Denso Test, change a product's price, add an expense, change what a Cashier can do on Roles, then open Audit Log. Each is there with its details, and no "Staff changed" lines from being online.
+4. **You:** after this is live, ask staff who changed their PIN since version 1.24 to change it again. The old entries hold those PINs (the app doesn't show them; the log can't be edited).
+5. Live: goes with the next `npm run promote`.
 
 ## Paystack for businesses: M-Pesa and Airtel prompts, link and QR, fees, payouts, setup guide (2026-12-12)
 

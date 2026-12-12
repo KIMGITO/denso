@@ -80,7 +80,7 @@ export interface Payload {
   due_on?: string;
   price?: Amount;
   card_fee?: Amount;
-  /** What the bill is made of (fn_next_bill, 20261231040). */
+  /** What the bill is made of (fn_next_bill, 20261231042). */
   lines?: BillLine[];
   /** The next bill, on reminders and "ended" emails. */
   bill?: Bill;

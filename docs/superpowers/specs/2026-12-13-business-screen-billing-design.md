@@ -55,7 +55,7 @@ which dates, and there was no payment history. The Business screen was one long 
 - Receipts are downloaded through `platform-pay` (action `receipt`), drawn by the same code as the email.
 
 ## Plan
-1. Migration `20261231040_clear_billing.sql` + `supabase/tests/saas/clear_billing_test.sh`.
+1. Migration `20261231042_clear_billing.sql` + `supabase/tests/saas/clear_billing_test.sh`.
 2. `platform-pay` `receipt`; email wording with aligned rows.
 3. App: `src/features/business/` tabs; remove PlanUsageCard, SubscriptionSection, ModulesSupportCard,
    PayPlatformSheet. Console payments show the same breakdown.

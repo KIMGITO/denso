@@ -36,7 +36,7 @@ export interface OwnedAddon {
   until: string | null;
 }
 
-/** One payment as owner_payments lists it (20261231040). */
+/** One payment as owner_payments lists it (20261231042). */
 export interface PaymentRecord {
   id: string;
   number: string;

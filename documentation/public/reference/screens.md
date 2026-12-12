@@ -22,7 +22,7 @@ A permission listed as a constant (for example `MONEY_PERMISSIONS`) is shown by 
 | Stock | Production & BOM | `production` | Recipes and production batches | `bom.view` | production |
 | Buying & deliveries | Buying | `buying` | Suppliers, purchases and bills | `suppliers.view` or `purchases.view` or `purchases.create` or `purchases.approve` or `supplier_bills.manage` | buying |
 | Buying & deliveries | Deliveries | `deliveries` | Riders, trips and areas | `deliveries.view` | deliveries |
-| Money | Unclaimed Payments | `unclaimed-payments` | Till payments waiting to be linked to a sale or a customer's account | `payments.verify` or `payments.mpesa` | - |
+| Money | Unclaimed Payments | `unclaimed-payments` | Payments waiting for a sale or customer | `payments.verify` or `payments.mpesa` | - |
 | Money | Payments & Expenses | `money` | Payments, expenses and methods | `payments.view` or `payments.cash` or `payments.mpesa` or `payments.airtel` or `payments.verify` or `payments.configure` or `expenses.view` or `expenses.create` | - |
 | Money | Petty Cash | `petty-cash` | Money taken from the till | `pettycash.record` | - |
 | Money | Finance & Accounting | `finance` | Profit, books and VAT | `finance.view` or `accounting.view` | - |

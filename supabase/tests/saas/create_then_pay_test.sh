@@ -101,7 +101,7 @@ age(){ sql "update tenants set created_at = now() - interval '$2 days' where id=
 mails(){ sql "select count(*) from email_outbox where kind='$1' and ref_id='$2'"; }
 age "$TL" 1
 eq "day 1: kept, no email" "$(sql "select run_unpaid_company_cleanup()")|$(mails unpaid_company_reminder "$TL")" "0|0"
-eq "the plan says the last day to pay" "$(as lee "select (get_plan_usage('$(j "$RL" business_id)')->>'unpaid_delete_on') = (current_date + 6)::text")" "t"
+eq "the plan says the last day to pay" "$(as lee "select (get_plan_usage('$(j "$RL" business_id)')->>'unpaid_delete_on') = ((now() at time zone 'Africa/Nairobi')::date + 6)::text")" "t"
 age "$TL" 2
 sql "select run_unpaid_company_cleanup()" >/dev/null; sql "select run_unpaid_company_cleanup()" >/dev/null
 eq "day 2: one reminder, even run twice" "$(mails unpaid_company_reminder "$TL")" "1"

@@ -93,7 +93,7 @@ U=$(as owner "select start_upgrade_checkout('$T','pro','monthly',array['accounti
 UCH=$(sql "select ('$U'::jsonb)->>'id'")
 A=$(sql "select platform_start_attempt('$UCH','card',null,'UPG001','${UID_OF[owner]}')")
 sql "select platform_settle_paystack('UPG001', ('$A'::jsonb->>'amount')::numeric, 10, 'card', 'KES', 'p1')" >/dev/null
-eq "a new add-on joins the booked change (20261231040)" "$(sql "select next_plan_code || '|' || array_to_string(next_addons, ',') || '|' || array_to_string(addons, ',') from tenant_subscriptions where tenant_id='$T'")" "pro|ai|accounting,ai"
+eq "a new add-on joins the booked change (20261231042)" "$(sql "select next_plan_code || '|' || array_to_string(next_addons, ',') || '|' || array_to_string(addons, ',') from tenant_subscriptions where tenant_id='$T'")" "pro|ai|accounting,ai"
 
 echo "=== Task 3: the daily renewal job"
 # The paid-up date was N days ago (an open renewal charge keeps belonging to that period).

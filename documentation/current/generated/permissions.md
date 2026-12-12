@@ -12,7 +12,7 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 | Manager | Runs the shop day to day | 111 of 191 |
 | Cashier | Sells at the till | 33 of 191 |
 | Rider | Delivers orders | 10 of 191 |
-| Supplier | A supplier. Sees only their own orders and payments | 6 of 191 |
+| Supplier | A supplier. Sees only their orders and payments. | 6 of 191 |
 
 ## Every permission
 
@@ -22,7 +22,7 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 | `dashboard.view` | Screens | Open the shifts calendar and own schedule | Owner, Admin, Manager, Cashier, Rider |
 | `complaints.view` | Screens | Open customer reviews and complaints | Owner, Admin, Manager, Cashier |
 | `online_store.view` | Screens | Open website orders and customer messages | Owner, Admin, Manager, Cashier |
-| `website.manage` | Website | Change the website (look, pages, pictures, reviews, guides, shop settings), publish it and see its visitors | Owner, Admin |
+| `website.manage` | Website | Edit, publish and track your website | Owner, Admin |
 | `complaints.reply` | Screens | Reply to customer reviews and complaints | Owner, Admin, Manager |
 | `staff.schedule` | Screens | Create and edit staff schedules | Owner, Admin, Manager |
 | `business.view` | Business & Settings | View company details | Owner, Admin, Manager, Cashier, Rider |
@@ -53,8 +53,8 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 | `inventory.view` | Products & Inventory | View current stock levels | Owner, Admin, Manager, Cashier |
 | `inventory.receive_stock` | Products & Inventory | Accept stock arrivals | Owner, Admin, Manager |
 | `inventory.adjust_stock` | Products & Inventory | Log manual adjustments | Owner, Admin, Manager |
-| `inventory.transfer_stock` | Products & Inventory | Send stock to other branches, answer their requests, settle shortages | Owner, Admin, Manager |
-| `inventory.request_transfer` | Products & Inventory | Ask another branch for stock (without being able to send any) | Owner, Admin, Manager |
+| `inventory.transfer_stock` | Products & Inventory | Send stock, answer requests, settle shortages | Owner, Admin, Manager |
+| `inventory.request_transfer` | Products & Inventory | Ask another branch for stock | Owner, Admin, Manager |
 | `inventory.stock_count` | Products & Inventory | Perform shelf stock audits | Owner, Admin, Manager |
 | `inventory.stock_history` | Products & Inventory | View stock logs timeline | Owner, Admin, Manager |
 | `inventory.wastage` | Products & Inventory | Record spoiled, damaged or lost stock | Owner, Admin, Manager |
@@ -71,18 +71,18 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 | `quotes.view` | Quotes & Invoices | See quotes | Owner, Admin, Manager |
 | `quotes.manage` | Quotes & Invoices | Make, send, accept and decline quotes | Owner, Admin, Manager |
 | `sales_orders.view` | Quotes & Invoices | See sales orders and deliveries | Owner, Admin, Manager |
-| `sales_orders.manage` | Quotes & Invoices | Make and cancel sales orders, deliver them (stock goes out) | Owner, Admin, Manager |
-| `invoices.view` | Quotes & Invoices | See invoices, credit notes and who owes on them | Owner, Admin, Manager |
-| `invoices.manage` | Quotes & Invoices | Invoice orders, record payments, make credit notes, void invoices | Owner, Admin, Manager |
+| `sales_orders.manage` | Quotes & Invoices | Make, cancel and deliver sales orders | Owner, Admin, Manager |
+| `invoices.view` | Quotes & Invoices | See invoices, credit notes and who owes | Owner, Admin, Manager |
+| `invoices.manage` | Quotes & Invoices | Invoice orders, record payments, void invoices | Owner, Admin, Manager |
 | `pos.discount` | POS & Checkout | Apply cart waivers | Owner, Admin, Cashier |
 | `pos.override_price` | POS & Checkout | Override default price rules | Owner, Admin |
 | `pos.walkin_customer` | POS & Checkout | Bypass loyalty on quick checkouts | Owner, Admin, Manager, Cashier |
 | `pos.manage` | POS & Checkout | Edit checkout register profiles | Owner, Admin |
-| `pos.apply_promotion` | POS & Checkout | Type a promotion or referral code at the till | Owner, Admin, Manager, Cashier |
+| `pos.apply_promotion` | POS & Checkout | Type a promotion or referral code | Owner, Admin, Manager, Cashier |
 | `promotions.view` | Promotions & Referrals | See promotions, their uses and what they cost | Owner, Admin, Manager |
 | `promotions.manage` | Promotions & Referrals | Create, change, switch off and archive promotion codes | Owner, Admin, Manager |
 | `marketing.view` | Marketing | See campaigns, adverts and their figures | Owner, Admin, Manager |
-| `marketing.manage` | Marketing | Create, schedule, publish and end campaigns; upload pictures and videos; use Canva | Owner, Admin, Manager |
+| `marketing.manage` | Marketing | Run campaigns; upload pictures and videos; use Canva | Owner, Admin, Manager |
 | `referrals.view` | Promotions & Referrals | See referrals, top referrers and what rewards cost | Owner, Admin, Manager |
 | `referrals.manage` | Promotions & Referrals | Run the referral programme | Owner, Admin, Manager |
 | `customers.view` | Customers & Loyalty | Access profiles registry | Owner, Admin, Manager, Cashier |
@@ -97,7 +97,7 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 | `customers.schedules` | Customers & Loyalty | Manage regular (fixed-day) orders | Owner, Admin, Manager, Cashier |
 | `customers.manage` | Customers & Loyalty | Configure customer settings | Owner, Admin, Manager |
 | `loyalty.view` | Customers & Loyalty | View loyalty setups | Owner, Admin |
-| `loyalty.configure` | Customers & Loyalty | Switch points on or off and set what a point is worth | Owner, Admin |
+| `loyalty.configure` | Customers & Loyalty | Switch points on or off, set value | Owner, Admin |
 | `loyalty.adjust` | Customers & Loyalty | Manually override points | Owner, Admin, Manager |
 | `orders.view` | Orders & Deliveries | Browse pending/synced order logs | Owner, Admin, Manager, Cashier |
 | `orders.create` | Orders & Deliveries | Create draft orders | Owner, Admin, Manager, Cashier |
@@ -130,9 +130,9 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 | `purchases.import` | Suppliers & Purchases | Load incoming supplier invoices | Owner, Admin |
 | `purchases.print` | Suppliers & Purchases | Print purchase dossiers | Owner, Admin, Manager |
 | `purchases.manage` | Suppliers & Purchases | Close purchase bills | Owner, Admin |
-| `purchases.request_quote` | Suppliers & Purchases | Ask suppliers for prices on a draft and choose the best | Owner, Admin, Manager |
+| `purchases.request_quote` | Suppliers & Purchases | Ask suppliers for prices and choose | Owner, Admin, Manager |
 | `supplier_bills.manage` | Suppliers & Purchases | Enter, check and void supplier bills | Owner, Admin, Manager |
-| `suppliers.portal` | Suppliers & Purchases | Give people at a supplier their own sign-in, or take it away | Owner, Admin |
+| `suppliers.portal` | Suppliers & Purchases | Give a supplier's people their own sign-in | Owner, Admin |
 | `production.view` | Production & Recipes | See production batches | Owner, Admin, Manager |
 | `production.create` | Production & Recipes | Log pasteurization run | Owner, Admin, Manager |
 | `production.update` | Production & Recipes | Edit processing values | Owner, Admin, Manager |
@@ -181,10 +181,10 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 | `notifications.manage` | Notifications & Alerts | Modify automated alert thresholds | Owner, Admin |
 | `communication.view` | Notifications & Alerts | View the Customer Communication Center | Owner, Admin, Manager |
 | `communication.send` | Notifications & Alerts | Send bulk messages to customers | Owner, Admin, Manager |
-| `email.inbox` | Notifications & Alerts | Read the email inbox (only the mailboxes their role is given) | Owner, Admin, Manager, Cashier |
+| `email.inbox` | Notifications & Alerts | Read the email inbox | Owner, Admin, Manager, Cashier |
 | `email.reply` | Notifications & Alerts | Answer emails from those mailboxes | Owner, Admin, Manager, Cashier |
-| `email.manage_address` | Notifications & Alerts | Choose the business email address on the platform domain (Business email add-on) | Owner, Admin |
-| `email.manage_domain` | Notifications & Alerts | Turn on receiving email on the business's own domain (own-domain email add-on) | Owner, Admin |
+| `email.manage_address` | Notifications & Alerts | Choose the business email address (add-on) | Owner, Admin |
+| `email.manage_domain` | Notifications & Alerts | Receive email on your own domain (add-on) | Owner, Admin |
 | `reports.view` | Reports & AI | Access dashboard audit ledger | Owner, Admin, Manager |
 | `reports.sales` | Reports & AI | View sales trends charts | Owner, Admin, Manager |
 | `reports.inventory` | Reports & AI | Analyze weekly velocity counts | Owner, Admin, Manager |

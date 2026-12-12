@@ -37,10 +37,10 @@ def parse_permissions():
     block = re.search(r"ALL_PERMISSIONS: PermissionDetails\[\] = \[(.*?)\n\];", src, re.S).group(1)
     perms = []
     for m in re.finditer(
-        r"\{\s*code:\s*'([^']+)',\s*category:\s*'([^']+)',\s*description:\s*'((?:[^'\\]|\\.)*)'\s*\}",
+        r"\{\s*code:\s*'([^']+)',\s*category:\s*'([^']+)',\s*description:\s*(?:'((?:[^'\\]|\\.)*)'|\"([^\"]*)\")\s*\}",
         block,
     ):
-        perms.append((m.group(1), m.group(2), m.group(3).replace("\\'", "'")))
+        perms.append((m.group(1), m.group(2), (m.group(3) or m.group(4) or "").replace("\\'", "'")))
     return perms
 
 
@@ -107,7 +107,7 @@ def parse_screens():
     body = re.search(r"export const SCREENS: AppScreen\[\] = \[(.*?)\n\];", src, re.S).group(1)
     screens = []
     for line in body.splitlines():
-        m = re.search(r'\{ id: "([^"]+)", group: "([^"]+)", title: "([^"]+)", description: "([^"]*)"', line)
+        m = re.search(r'\{ id: "([^"]+)", group: "([^"]+)", title: "([^"]+)", description: (?:"([^"]*)"|\'([^\']*)\')', line)
         if not m:
             continue
         perms = re.search(r"permissions: \[([^\]]*)\]", line)
@@ -117,7 +117,7 @@ def parse_screens():
         if "permissions: SETTINGS_PERMISSIONS" in line:
             codes = settings_permissions()
         screens.append({
-            "id": m.group(1), "group": m.group(2), "title": m.group(3), "description": m.group(4),
+            "id": m.group(1), "group": m.group(2), "title": m.group(3), "description": m.group(4) or m.group(5) or "",
             "permissions": codes,
             "module": mod.group(1) if mod else "",
         })

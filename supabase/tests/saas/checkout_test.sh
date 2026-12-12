@@ -108,7 +108,7 @@ eq "Pro Plus costs less than Pro with two add-ons: not charged" "$(as neo "selec
 M=$(as neo "select start_upgrade_checkout('$T','pro','monthly','{online_store,accounting,ai}')" | tail -1)
 has "a third add-on is charged for the days left" "$M" "AI assistant and insights add-on"
 Y=$(as neo "select start_upgrade_checkout('$T','pro','annual','{online_store,accounting}')" | tail -1)
-# Another cycle starts a new count today, less what is left of the old one (20261231040).
+# Another cycle starts a new count today, less what is left of the old one (20261231042).
 eq "switching to yearly is a full year less the unused days" "$(j "$Y" price)" "$(sql "select (144000 - round(14400*12/365.0*$DAYS))::numeric(14,2)")"
 eq "and ends a year from today" "$(sql "select ('$(j "$Y" covers_to)'::date - fn_platform_today() + 1) || ':' || ($(j "$Y" days) + $DAYS)")" "365:365"
 eq "the earlier upgrade charge was replaced" "$(sql "select status from platform_charges where id='$(j "$M" id)'")" "cancelled"

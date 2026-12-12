@@ -41,7 +41,7 @@ export interface PaymentRow {
   voided_at: string | null;
   void_reason: string | null;
   created_at: string;
-  /** What was paid for (20261231040); missing on older payments. */
+  /** What was paid for (20261231042); missing on older payments. */
   lines?: BillLine[] | null;
   fee_charged?: number;
 }

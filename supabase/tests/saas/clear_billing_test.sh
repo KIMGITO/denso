@@ -1,5 +1,5 @@
 #!/bin/bash
-# Clear billing (20261231040): renewing opens near the due date only, add-ons cost the days left,
+# Clear billing (20261231042): renewing opens near the due date only, add-ons cost the days left,
 # upgrades the difference, every payment keeps what it was for and its dates, one receipt.
 #   C=supabase_db_isms-seedtest bash supabase/tests/promotions/rebuild.sh
 #   C=supabase_db_isms-seedtest bash supabase/tests/saas/clear_billing_test.sh
@@ -149,7 +149,7 @@ ok "approved" "$(as admin "select platform_decide_module_request('$RQ', true, '$
 eq "it is a billed add-on" "$(sub "addons::text")" "{accounting}"
 
 echo "--- modules approved before this change start being billed"
-MIG="$HERE/../../migrations/20261231040_clear_billing.sql"
+MIG="$HERE/../../migrations/20261231042_clear_billing.sql"
 company pro monthly '{}' 10
 sql "update tenant_subscriptions set custom_limits='{\"max_staff\": 12, \"modules\": [\"accounting\", \"ai\"]}' where tenant_id='$T'" >/dev/null
 BILLS=$(sql "$(sed -n '/^-- begin: bill requested/,/^-- end: bill requested/p' "$MIG")")

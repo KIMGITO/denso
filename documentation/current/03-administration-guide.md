@@ -165,7 +165,7 @@ A locked module's screens are hidden and its actions are refused by the database
   be booked by the owner; it still comes to Approvals as a plan-change request. **Companies** has a
   filter (All, Auto-renew, Due today, Card failed, Cancelled) and shows each company's next charge
   or failed tries (`platform_renewals_overview`).
-- Clear billing (migration `20261231040`, not yet released):
+- Clear billing (migration `20261231042`, not yet released):
   - Owners can renew from 30 days before the due date (7 when a month or less was paid last);
     `fn_renewal_opens_on`, enforced in `owner_start_renewal`. A payment recorded in the Console is not limited.
   - Every payment keeps what it was for (`platform_payments.lines`, `addons`) and the days it covers;
@@ -364,6 +364,11 @@ Transfers move stock at cost and are not sales. Each transfer has a sender, a re
 
 Every change to a record that matters is logged with the person, the time and what changed. The log
 is append-only: no one can edit or clear it.
+
+Not in a release yet (migration `20261231041`): expenses and the permissions of each role are logged; staff being
+online and the side effects of a sale are not; a PIN is never written to the log, only that it changed. Entries
+written before this update keep what they hold: between migrations `20261231028` and `20261231041` a changed PIN was
+written into the entry. The app never shows it. Change any PIN that was set in that time to be safe.
 
 Not in a release yet (migration `20261231028`): customers, staff, product categories, delivery zones, expense and
 petty cash categories and recipes are logged too, and a record removed for good keeps its last version. Someone
