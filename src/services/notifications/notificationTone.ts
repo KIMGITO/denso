@@ -1,27 +1,13 @@
 // src/services/notifications/notificationTone.ts
-// Per-device notification tone settings backed by 12 user-uploaded MP3 files.
+// Per-device notification tone, backed by the MP3s in `public/sounds/`.
 //
-// The user drops files into `public/sounds/`:
-//   notification1.mp3 ... notification12.mp3
-// Each maps to a friendly display name shown in the tone picker UI.
-//
-// Web: plays /sounds/notificationN.mp3 with an HTMLAudioElement.
-// Native (Capacitor): a sync script copies public/sounds/*.mp3 into
-// android/app/src/main/res/raw/ so FCM `sound` + LocalNotifications work.
+// Web and desktop: plays /sounds/notificationN.mp3 with an HTMLAudioElement.
+// Android 8+: the sound belongs to the notification channel, not to the message, so each tone has
+// its own channel ("tone_notification2"), made by NotificationService before it is used.
+// `npm run sounds:sync` copies public/sounds/*.mp3 into android/app/src/main/res/raw/.
+// send-fcm keeps the same list of sound names (supabase/functions/send-fcm/index.ts).
 
-export type NotificationToneId =
-  | "default"
-  | "chime"
-  | "ding"
-  | "soft"
-  | "bell"
-  | "alert"
-  | "priority"
-  | "focus"
-  | "marimba"
-  | "pulse"
-  | "reveille"
-  | "echo";
+export type NotificationToneId = "default" | "chime" | "ding" | "bell" | "alert" | "marimba";
 
 export interface NotificationTone {
   id: NotificationToneId;
@@ -30,25 +16,21 @@ export interface NotificationTone {
   description: string;
   /** Source filename inside public/sounds/ (e.g. notification1.mp3) */
   file: string;
-  /** Native raw asset name WITHOUT extension (used for FCM `sound` + Capacitor) */
+  /** Native raw asset name WITHOUT extension (used for channels, FCM `sound` + Capacitor) */
   soundName: string;
 }
 
-// Friendly display mapping — 12 custom slots uploaded by the user.
 export const NOTIFICATION_TONES: NotificationTone[] = [
-  { id: "default", label: "Default", description: "Sound 1, standard tone", file: "notification1.mp3", soundName: "notification1" },
-  { id: "chime", label: "Chime", description: "Sound 2, bright chime", file: "notification2.mp3", soundName: "notification2" },
-  { id: "ding", label: "Ding", description: "Sound 3, clear ding", file: "notification3.mp3", soundName: "notification3" },
-  { id: "soft", label: "Soft", description: "Sound 4, gentle tone", file: "notification4.mp3", soundName: "notification4" },
-  { id: "bell", label: "Bell", description: "Sound 5, bell ring", file: "notification5.mp3", soundName: "notification5" },
-  { id: "alert", label: "Alert", description: "Sound 6, attention alert", file: "notification6.mp3", soundName: "notification6" },
-  { id: "priority", label: "Priority", description: "Sound 7, high-priority tone", file: "notification7.mp3", soundName: "notification7" },
-  { id: "focus", label: "Focus", description: "Sound 8, focus-friendly tone", file: "notification8.mp3", soundName: "notification8" },
-  { id: "marimba", label: "Marimba", description: "Sound 9, warm marimba", file: "notification9.mp3", soundName: "notification9" },
-  { id: "pulse", label: "Pulse", description: "Sound 10, rhythmic pulse", file: "notification10.mp3", soundName: "notification10" },
-  { id: "reveille", label: "Reveille", description: "Sound 11, bright wake-up call", file: "notification11.mp3", soundName: "notification11" },
-  { id: "echo", label: "Echo", description: "Sound 12, soft echo tone", file: "notification12.mp3", soundName: "notification12" },
+  { id: "default", label: "Default", description: "Standard tone", file: "notification1.mp3", soundName: "notification1" },
+  { id: "chime", label: "Chime", description: "Bright chime", file: "notification2.mp3", soundName: "notification2" },
+  { id: "ding", label: "Ding", description: "Clear ding", file: "notification3.mp3", soundName: "notification3" },
+  { id: "bell", label: "Bell", description: "Bell ring", file: "notification5.mp3", soundName: "notification5" },
+  { id: "alert", label: "Alert", description: "Attention alert", file: "notification6.mp3", soundName: "notification6" },
+  { id: "marimba", label: "Marimba", description: "Warm marimba", file: "notification9.mp3", soundName: "notification9" },
 ];
+
+/** The Android channel that plays a tone. */
+export const toneChannelId = (tone: Pick<NotificationTone, "soundName">) => `tone_${tone.soundName}`;
 
 const STORAGE_KEY = "kkm_notification_tone_v1";
 
@@ -120,12 +102,12 @@ export class NotificationToneService {
 // ---------------------------------------------------------------------------
 // Ringing alert tone: alarms and urgent alerts, which loop until Accept.
 // Separate from the notification tone. "alarm" is the phone's own alarm sound on Android;
-// in the browser and desktop app, where there is no system alarm sound, it plays Reveille.
+// in the browser and desktop app, where there is no system alarm sound, it plays Alert.
 // ---------------------------------------------------------------------------
 export type RingToneId = "alarm" | NotificationToneId;
 
 const RING_STORAGE_KEY = "kkm_ring_tone_v1";
-const RING_FALLBACK: NotificationToneId = "reveille";
+const RING_FALLBACK: NotificationToneId = "alert";
 
 export const RingToneService = {
   getId(): RingToneId {

@@ -2,6 +2,9 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { getFcmAccess, ringMessage, sendFcm } from '../shared/fcm.ts';
 import { matchesAnySecret } from '../shared/guard.ts';
 
+// The tones the app ships (src/services/notifications/notificationTone.ts).
+const TONES = ['notification1', 'notification2', 'notification3', 'notification5', 'notification6', 'notification9'];
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -93,13 +96,10 @@ Deno.serve(async (req) => {
 
     // 4. Send to each device, tracking failures for token cleanup
     const sendPromises = tokens.map(async ({ device_token: token, user_id: tokenUserId, id: tokenRowId, sound: tokenSound }) => {
-      // Per-device tone: stored as e.g. "notification1.mp3" or "notification1".
-      // Normalise:
-      //   - Android raw resource name (no extension, lowercase).
-      //   - iOS / APNs sound filename (with .mp3 extension).
-      const rawSound = (tokenSound && tokenSound !== '' && tokenSound !== 'none') ? tokenSound : 'notification1.mp3';
-      const androidSound = rawSound.replace(/\.mp3$/i, '');
-      const apnsSound = rawSound.endsWith('.mp3') ? rawSound : `${rawSound}.mp3`;
+      // Per-device tone, stored as "notification2.mp3". A phone may still hold one that was removed.
+      const saved = String(tokenSound || '').replace(/\.mp3$/i, '');
+      const androidSound = TONES.includes(saved) ? saved : 'notification1';
+      const apnsSound = `${androidSound}.mp3`;
 
       const message = ring
         ? ringMessage(token, {
@@ -119,12 +119,14 @@ Deno.serve(async (req) => {
               title: title || "New Notification",
               body: messageText || "You have a new message.",
             },
-            // Android uses the bundled raw resource name (no extension).
+            // `sound` is what Android 7 and older use: the bundled raw resource name.
             // iOS uses the sound filename in the app bundle.
             android: {
               notification: {
                 sound: androidSound,
-                channel_id: 'default',
+                // Android 8+ takes the sound from the channel. A build without this channel
+                // falls back to the manifest's "default" one.
+                channel_id: `tone_${androidSound}`,
                 // The milk-glass status-bar icon and the app's amber.
                 icon: 'ic_stat_denso',
                 color: '#F59E0B',

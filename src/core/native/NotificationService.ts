@@ -4,7 +4,7 @@ import { PushNotifications } from "@capacitor/push-notifications";
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { nativePlatformService } from "./NativePlatformService";
 import { SupabaseService } from "../../services/supabaseService";
-import { NotificationToneService } from "../../services/notifications/notificationTone";
+import { NotificationToneService, toneChannelId } from "../../services/notifications/notificationTone";
 
 export interface ScheduledReminder {
   id: number;
@@ -47,6 +47,40 @@ class NotificationService {
 
   constructor() {
     this.initPushListeners();
+  }
+
+  // ==========================================
+  // TONE
+  // ==========================================
+
+  /**
+   * The channel that plays the chosen tone, made if it isn't there yet. Android 8+ takes the sound
+   * from the channel and ignores the one sent with a message. Returns its id (Android only).
+   */
+  private async ensureToneChannel(): Promise<string | undefined> {
+    if (Capacitor.getPlatform() !== "android") return undefined;
+    const tone = NotificationToneService.getTone();
+    const id = toneChannelId(tone);
+    try {
+      await LocalNotifications.createChannel({
+        id,
+        name: `Notifications (${tone.label})`,
+        description: "Stock, sales, payments and other updates",
+        sound: tone.file,
+        importance: 3,
+      });
+      return id;
+    } catch (e) {
+      console.warn("[Notification] Could not make the tone channel:", e);
+      return undefined;
+    }
+  }
+
+  /** After the tone is changed: make its channel and tell the server, so pushes use it too. */
+  public async applyTone(): Promise<void> {
+    if (!nativePlatformService.isNative()) return;
+    await this.ensureToneChannel();
+    if (this.currentPushToken) await this.saveToken(this.currentPushToken);
   }
 
   // ==========================================
@@ -97,6 +131,7 @@ class NotificationService {
    * requests yet ("permission denied"), and the phone may still be connecting.
    */
   private async saveToken(token: string): Promise<void> {
+    await this.ensureToneChannel();
     const delays = [0, 3000, 10000, 30000, 120000];
     for (const delay of delays) {
       if (delay) await new Promise((r) => setTimeout(r, delay));
@@ -185,6 +220,7 @@ class NotificationService {
       }
 
       const selectedSound = NotificationToneService.getNativeSoundName();
+      const channelId = await this.ensureToneChannel();
 
       await LocalNotifications.schedule({
         notifications: [
@@ -194,6 +230,7 @@ class NotificationService {
             body,
             schedule: { at: new Date(Date.now() + 50) },
             sound: selectedSound,
+            channelId,
             actionTypeId: "OPEN_ACTION"
           }
         ]
@@ -220,6 +257,7 @@ class NotificationService {
       }
 
       const selectedSound = NotificationToneService.getNativeSoundName();
+      const channelId = await this.ensureToneChannel();
 
       await LocalNotifications.schedule({
         notifications: [
@@ -229,6 +267,7 @@ class NotificationService {
             body: reminder.body,
             schedule: { at: reminder.scheduleAt },
             sound: selectedSound,
+            channelId,
             extra: reminder.extra
           }
         ]
