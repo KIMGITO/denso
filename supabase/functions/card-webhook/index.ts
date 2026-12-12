@@ -10,6 +10,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { BodyTooLarge, ipAllowed, MAX_CALLBACK_BYTES, readText, securityEvent, tooLarge } from "../shared/guard.ts";
 import { cardDetails, fromSubunits, paystack, signatureMatches, transactionOutcome } from "../card-payments/paystack.ts";
+import { paystackKeyAllowed } from "../shared/system.ts";
 
 const ok = () => new Response("ok", { status: 200 });
 
@@ -67,7 +68,7 @@ Deno.serve(async (req) => {
     if (!row) return ok();
 
     const { data: secretRow } = await admin.from("card_payment_secrets").select("secret_key").eq("business_id", row.business_id).maybeSingle();
-    if (!secretRow?.secret_key) return ok();
+    if (!secretRow?.secret_key || !paystackKeyAllowed(secretRow.secret_key)) return ok();
     if (!(await signatureMatches(secretRow.secret_key, raw, req.headers.get("x-paystack-signature")))) {
       console.warn("[card-webhook] signature mismatch for", row.reference);
       await securityEvent("bad_signature", "card-webhook", req);

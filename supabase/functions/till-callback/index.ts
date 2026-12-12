@@ -10,6 +10,7 @@
 
 import { handleDarajaCallback } from "../shared/darajaInbox.ts";
 import { untagBillRef } from "../shared/sandboxTag.ts";
+import { isTestSystem } from "../shared/system.ts";
 import { darajaKeys } from "../customer-checkout/daraja.ts";
 
 // Daraja C2B acknowledgement: ResultCode "0" accepts (validation and confirmation).
@@ -27,7 +28,14 @@ Deno.serve((req) => handleDarajaCallback(req, {
   nack: (status, desc) => reply(status, "1", desc),
   key: (p) => p?.TransID,
   // Sandbox: only payments this app started (see shared/sandboxTag.ts); others are dropped.
+  // Live: an in-app test payment (`_test`) is never money, so it is dropped.
   screen: async (admin, businessId, _kind, p) => {
+    if (!isTestSystem()) {
+      if (p?._test) return null;
+      // Sandbox keys still saved on live: every payment on that shared sandbox code is pretend.
+      const { data: saved } = await admin.from("mpesa_payment_secrets").select("environment").eq("business_id", businessId).maybeSingle();
+      if (saved && saved.environment !== "production") return null;
+    }
     const keys = await darajaKeys(admin, businessId);
     if (!keys || keys.environment === "production") return p;
     if (p?._test) return p;

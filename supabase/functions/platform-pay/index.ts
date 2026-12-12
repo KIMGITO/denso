@@ -26,6 +26,7 @@ import { enforceRateLimit, errorResponse, handleCors, jsonResponse } from "../sh
 import { normalizeKenyanPhone, promptRefusal, providerByPrefix } from "../shared/kenyaPhone.ts";
 import { keyEnvironment, newReference, paystack, toSubunits } from "../card-payments/paystack.ts";
 import { settlePlatformReference } from "./settle.ts";
+import { paystackKeyAllowed } from "../shared/system.ts";
 
 const BAD_REQUEST = 400;
 const UNAUTHORIZED = 401;
@@ -80,7 +81,8 @@ Deno.serve(async (req) => {
   if (corsResp) return corsResp;
   try {
     const secret = Deno.env.get("PLATFORM_PAYSTACK_SECRET_KEY") ?? "";
-    if (!keyEnvironment(secret)) {
+    // Live never takes an sk_test_ key: a pretend payment must not unlock a real company.
+    if (!keyEnvironment(secret) || !paystackKeyAllowed(secret)) {
       return errorResponse("Online payment isn't set up yet. Please pay us another way for now.", UNAVAILABLE, "NOT_CONFIGURED");
     }
     const body = await req.json().catch(() => ({}));

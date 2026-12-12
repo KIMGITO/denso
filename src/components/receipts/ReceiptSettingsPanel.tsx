@@ -27,6 +27,7 @@ import { addDays, PERIOD_LABELS, periodFor, todayIso } from '../../services/invo
 import type { Product, Transaction } from '../../types';
 import { NumberInput } from '../shared/Input';
 import { Loader } from '@/src/components/shared/Loader';
+import { isTestSystem } from '@/src/config/system';
 
 type Tab = 'layout' | 'shop' | 'messages' | 'codes' | 'printers' | 'kra';
 
@@ -484,8 +485,10 @@ function KraTab({ businessId, canConnect }: { businessId: string; canConnect: bo
   const { showToast } = useAppStore();
   const { status, refresh } = useKraStatus(businessId);
   const current = status?.settings;
+  // KRA's test system exists on Denso Test only; live always connects to KRA's live system.
+  const testSystem = isTestSystem();
   const [form, setForm] = useState<Pick<KraSettings, 'environment' | 'pin' | 'branchId' | 'deviceSerial' | 'itemClassCode' | 'noVatTaxType'>>({
-    environment: 'sandbox',
+    environment: testSystem ? 'sandbox' : 'production',
     pin: '',
     branchId: '00',
     deviceSerial: '',
@@ -497,7 +500,7 @@ function KraTab({ businessId, canConnect }: { businessId: string; canConnect: bo
   useEffect(() => {
     if (current) {
       setForm({
-        environment: current.environment,
+        environment: testSystem ? current.environment : 'production',
         pin: current.pin,
         branchId: current.branchId,
         deviceSerial: current.deviceSerial,
@@ -589,18 +592,20 @@ function KraTab({ businessId, canConnect }: { businessId: string; canConnect: bo
         disabled={!canConnect || busy !== null}
         className="grid sm:grid-cols-2 gap-3 disabled:opacity-70"
       >
-        <Field title="System">
-          <Pick
-            value={form.environment}
-            onChange={(v) =>
-              set({ environment: v as 'sandbox' | 'production' })
-            }
-            options={[
-              { id: 'sandbox', label: 'KRA test system (sandbox)' },
-              { id: 'production', label: 'KRA live system' },
-            ]}
-          />
-        </Field>
+        {testSystem && (
+          <Field title="System">
+            <Pick
+              value={form.environment}
+              onChange={(v) =>
+                set({ environment: v as 'sandbox' | 'production' })
+              }
+              options={[
+                { id: 'sandbox', label: 'KRA test system (sandbox)' },
+                { id: 'production', label: 'KRA live system' },
+              ]}
+            />
+          </Field>
+        )}
         <Field title="KRA PIN">
           <input
             className={`${input} uppercase font-mono`}

@@ -14,6 +14,7 @@ import { useUiStore } from '../../stores/uiStore';
 import { hasRolePermission } from '../../utils/permissions';
 import { toUserMessage } from '../../utils/userError';
 import { canOpenScreen } from '../../utils/screens';
+import { isTestSystem } from '../../config/system';
 
 const card = 'bg-app-card border border-app-border rounded-2xl p-4 sm:p-5 shadow-sm';
 const input = 'w-full bg-app-bg text-app-text border border-app-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-500';
@@ -30,7 +31,9 @@ export default function AirtelPaymentsPanel() {
   const [editing, setEditing] = useState(false);
   const [clientId, setClientId] = useState('');
   const [clientSecret, setClientSecret] = useState('');
-  const [environment, setEnvironment] = useState<'staging' | 'production'>('staging');
+  // Staging (test) keys exist on Denso Test only; live always uses real keys.
+  const testSystem = isTestSystem();
+  const [environment, setEnvironment] = useState<'staging' | 'production'>(testSystem ? 'staging' : 'production');
   const [merchantCode, setMerchantCode] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
@@ -39,7 +42,7 @@ export default function AirtelPaymentsPanel() {
     try {
       const s = await AirtelRepository.status();
       setStatus(s);
-      setEnvironment(s.environment);
+      setEnvironment(testSystem ? s.environment : 'production');
       setMerchantCode(s.merchantCode || '');
       setEditing(!s.configured);
       setLoadError('');
@@ -271,20 +274,22 @@ export default function AirtelPaymentsPanel() {
                   autoComplete="new-password"
                 />
               </label>
-              <label>
-                <span className={label}>Mode</span>
-                <SearchableDropdown
-                  items={[
-                    { id: 'staging', label: 'Test (staging)' },
-                    { id: 'production', label: 'Live' },
-                  ]}
-                  selectedValue={environment}
-                  onChange={(v) =>
-                    setEnvironment(v as 'staging' | 'production')
-                  }
-                  placeholder="Choose"
-                />
-              </label>
+              {testSystem && (
+                <label>
+                  <span className={label}>Mode</span>
+                  <SearchableDropdown
+                    items={[
+                      { id: 'staging', label: 'Test (staging)' },
+                      { id: 'production', label: 'Live' },
+                    ]}
+                    selectedValue={environment}
+                    onChange={(v) =>
+                      setEnvironment(v as 'staging' | 'production')
+                    }
+                    placeholder="Choose"
+                  />
+                </label>
+              )}
               <label>
                 <span className={label}>Airtel merchant code (optional)</span>
                 <input

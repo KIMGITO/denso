@@ -12,6 +12,7 @@ import { formatCurrency } from '../../utils/helpers';
 import { toUserMessage } from '../../utils/userError';
 import { describeCard, forgetCardStatus, loadCardStatus } from './CardChargeSheet';
 import { Loader } from '@/src/components/shared/Loader';
+import { isTestSystem } from '@/src/config/system';
 
 const card = 'bg-app-card border border-app-border rounded-2xl p-4 sm:p-5 shadow-sm';
 const input = 'w-full bg-app-bg text-app-text border border-app-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-500';
@@ -196,7 +197,7 @@ export default function CardPaymentsPanel() {
                 autoComplete="off"
                 value={secretKey}
                 onChange={(e) => setSecretKey(e.target.value)}
-                placeholder="sk_live_… or sk_test_…"
+                placeholder={isTestSystem() ? 'sk_live_… or sk_test_…' : 'sk_live_…'}
                 className={`${input} mt-1 font-mono`}
               />
             </label>

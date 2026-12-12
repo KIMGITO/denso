@@ -3,6 +3,7 @@
 // that business's keys (mpesa_payment_secrets, readable by edge functions only).
 
 // deno-lint-ignore-file no-explicit-any
+import { isTestSystem } from "../shared/system.ts";
 
 export interface DarajaKeys {
   businessId: string;
@@ -16,10 +17,16 @@ export interface DarajaKeys {
   callbackToken: string;
 }
 
-/** This business's Daraja keys, or null when it hasn't connected M-Pesa. */
+/**
+ * This business's Daraja keys, or null when it hasn't connected M-Pesa. On live, sandbox keys
+ * count as not connected: no prompt, registration or test payment ever runs on them there.
+ */
 export async function darajaKeys(admin: any, businessId: string): Promise<DarajaKeys | null> {
   const { data } = await admin.from("mpesa_payment_secrets").select("*").eq("business_id", businessId).maybeSingle();
-  return data ? fromRow(data) : null;
+  if (!data) return null;
+  const keys = fromRow(data);
+  if (keys.environment !== "production" && !isTestSystem()) return null;
+  return keys;
 }
 
 /**

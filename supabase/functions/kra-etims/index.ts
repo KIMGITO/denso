@@ -17,6 +17,7 @@ import {
   requirePermission,
   enforceRateLimit,
 } from "../shared/cors.ts";
+import { isTestSystem, TEST_ONLY_MESSAGE } from "../shared/system.ts";
 
 type Env = "sandbox" | "production";
 
@@ -174,6 +175,8 @@ Deno.serve(async (req) => {
       if (limited) return limited;
 
       const environment: Env = body.environment === "production" ? "production" : "sandbox";
+      // Live: KRA's test system would print "TEST - NOT VALID" receipts on real sales.
+      if (environment === "sandbox" && !isTestSystem()) return errorResponse(TEST_ONLY_MESSAGE.replace("Test payments and test keys", "KRA's test system"), 400, "TEST_ONLY");
       const pin = String(body.pin ?? "").trim().toUpperCase();
       const branchId = String(body.branchId ?? "00").trim().padStart(2, "0");
       const deviceSerial = String(body.deviceSerial ?? "").trim();
@@ -259,7 +262,7 @@ Deno.serve(async (req) => {
 
       const settings = await loadSettings();
       const { data: secret } = await admin.from("kra_etims_secrets").select("cmc_key").eq("business_id", businessId).maybeSingle();
-      if (!settings || settings.status !== "connected" || !secret?.cmc_key) {
+      if (!settings || settings.status !== "connected" || !secret?.cmc_key || (settings.environment !== "production" && !isTestSystem())) {
         return errorResponse("KRA eTIMS is not connected for this business.", 409, "KRA_NOT_CONNECTED");
       }
       const env: Env = settings.environment;

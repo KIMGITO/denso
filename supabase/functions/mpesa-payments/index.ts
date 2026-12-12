@@ -7,7 +7,7 @@
 //   register  tell Safaricom where to send till payments   (settings.integrations)
 //   request   send a payment prompt to a customer's phone  (payments.mpesa)
 //   check     ask Safaricom about a prompt with no answer  (payments.mpesa)
-//   test_till sandbox: a test till payment with the amount, name and account typed in, either
+//   test_till sandbox, Denso Test only: a test till payment with the amount, name and account typed in, either
 //             straight into the app or through Safaricom's simulator (settings.integrations)
 // The prompt's result arrives at mpesa-webhook and is recorded by the database.
 
@@ -22,6 +22,7 @@ import {
   enforceRateLimit,
 } from "../shared/cors.ts";
 import { tagBillRef } from "../shared/sandboxTag.ts";
+import { isTestSystem, TEST_ONLY_MESSAGE } from "../shared/system.ts";
 import { accessToken, c2bSimulate, DarajaError, darajaKeys, darajaLog, isStkAmount, STK_MAX_AMOUNT, stkCallbackUrl, stkPush } from "../customer-checkout/daraja.ts";
 import { toMsisdn } from "./phone.ts";
 import { networkOf, promptRefusal } from "../shared/kenyaPhone.ts";
@@ -82,7 +83,8 @@ Deno.serve(async (req) => {
         lastStkCallbackAt,
         lastTillPaymentAt,
         configured: !!keys,
-        environment: keys?.environment ?? "sandbox",
+        environment: keys?.environment ?? (isTestSystem() ? "sandbox" : "production"),
+        testSystem: isTestSystem(),
         transactionType: keys?.transactionType ?? "CustomerBuyGoodsOnline",
         shortcode: keys?.shortcode ?? null,
         partyB: keys?.partyB ?? null,
@@ -100,6 +102,7 @@ Deno.serve(async (req) => {
       const text = (v: unknown) => String(v ?? "").trim();
       const digits = (v: unknown) => String(v ?? "").replace(/\s/g, "");
       const environment = body.environment === "production" ? "production" : "sandbox";
+      if (environment === "sandbox" && !isTestSystem()) return errorResponse(TEST_ONLY_MESSAGE, 400, "TEST_ONLY");
       const transactionType = body.transactionType === "CustomerPayBillOnline" ? "CustomerPayBillOnline" : "CustomerBuyGoodsOnline";
       // Empty secret boxes keep the saved ones, so the owner can change one thing at a time.
       const consumerKey = text(body.consumerKey) || existing?.consumerKey || "";
@@ -182,6 +185,7 @@ Deno.serve(async (req) => {
     }
 
     if (action === "test_till") {
+      if (!isTestSystem()) return errorResponse(TEST_ONLY_MESSAGE, 400, "TEST_ONLY");
       const denied = await requirePermission(req, businessId, "settings.integrations");
       if (denied) return denied;
       const limited = await enforceRateLimit(`mpesa-test:biz:${businessId}`, 60, 3600);

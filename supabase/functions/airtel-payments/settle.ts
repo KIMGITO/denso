@@ -4,6 +4,7 @@
 
 // deno-lint-ignore-file no-explicit-any
 import { enquire, type AirtelKeys } from "./airtel.ts";
+import { isTestSystem } from "../shared/system.ts";
 
 type Admin = any;
 
@@ -14,6 +15,8 @@ export async function keysFor(admin: Admin, businessId: string): Promise<AirtelK
     admin.from("airtel_payment_settings").select("environment, country, currency").eq("business_id", businessId).maybeSingle(),
   ]);
   if (!secret || !settings) return null;
+  // Live: staging (test) keys count as not connected, so no test prompt is sent or confirmed.
+  if (settings.environment !== "production" && !isTestSystem()) return null;
   return {
     clientId: secret.client_id,
     clientSecret: secret.client_secret,

@@ -21,6 +21,7 @@ import {
 import {
   MAX_CARD_AMOUNT, cardDetails, fromSubunits, keyEnvironment, newReference, paystack, toSubunits, transactionOutcome,
 } from "./paystack.ts";
+import { paystackKeyAllowed, TEST_ONLY_MESSAGE } from "../shared/system.ts";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -39,7 +40,8 @@ type Admin = ReturnType<typeof adminClient>;
 
 async function secretFor(admin: Admin, businessId: string): Promise<string | null> {
   const { data } = await admin.from("card_payment_secrets").select("secret_key").eq("business_id", businessId).maybeSingle();
-  return data?.secret_key ?? null;
+  // Live: a saved sk_test_ key counts as no key, so no pretend card payment becomes money.
+  return data?.secret_key && paystackKeyAllowed(data.secret_key) ? data.secret_key : null;
 }
 
 /** Asks Paystack about one card payment and applies the answer. Returns the row's status. */
@@ -255,6 +257,7 @@ Deno.serve(async (req) => {
       if (!secret) return errorResponse("Paste your Paystack secret key.", 400);
       const environment = keyEnvironment(secret);
       if (!environment) return errorResponse("That isn't a Paystack secret key. It starts with sk_test_ or sk_live_.", 400);
+      if (!paystackKeyAllowed(secret)) return errorResponse(TEST_ONLY_MESSAGE, 400, "TEST_ONLY");
 
       // A wrong key is caught now, not at the till.
       const check = await paystack(secret, "GET", "/transaction?perPage=1");

@@ -22,6 +22,7 @@ import { darajaKeys, DarajaKeys } from "../customer-checkout/daraja.ts";
 import { PAID_GRACE_SECONDS, registerTill, settlePrompt } from "../mpesa-payments/settle.ts";
 import { keyEnvironment } from "../card-payments/paystack.ts";
 import { attemptWindowMs, settlePlatformReference } from "../platform-pay/settle.ts";
+import { paystackKeyAllowed } from "../shared/system.ts";
 
 const MAX_PROMPTS = 50;
 const RENEW_SANDBOX_MINUTES = 4;
@@ -115,7 +116,7 @@ Deno.serve(async (req) => {
 
   // 4. Payments to the platform still waiting.
   const platformKey = Deno.env.get("PLATFORM_PAYSTACK_SECRET_KEY") ?? "";
-  if (keyEnvironment(platformKey)) {
+  if (keyEnvironment(platformKey) && paystackKeyAllowed(platformKey)) {
     const { data: attempts, error: attemptError } = await admin.from("platform_checkouts")
       .select("reference, channel, created_at")
       .eq("status", "pending")

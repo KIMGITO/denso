@@ -14,6 +14,7 @@ import { toUserMessage } from '../utils/userError';
 import SearchableDropdown from './SearchableDropdown';
 import { TextInput } from './shared/Input';
 import TestTillPaymentSheet from './payments/TestTillPaymentSheet';
+import { isTestSystem } from '../config/system';
 
 const card = 'bg-app-card border border-app-border rounded-2xl p-4 sm:p-5 shadow-sm';
 const label = 'text-xs font-semibold text-app-text-muted';
@@ -32,7 +33,9 @@ export default function MpesaPaymentsPanel() {
   const [statusError, setStatusError] = useState('');
   const [tillInput, setTillInput] = useState('');
   const [keysOpen, setKeysOpen] = useState(false);
-  const [env, setEnv] = useState<'sandbox' | 'production'>('sandbox');
+  // Sandbox and test payments exist on Denso Test only; live always uses real (production) keys.
+  const testSystem = isTestSystem();
+  const [env, setEnv] = useState<'sandbox' | 'production'>(testSystem ? 'sandbox' : 'production');
   const [txType, setTxType] = useState<'CustomerBuyGoodsOnline' | 'CustomerPayBillOnline'>('CustomerBuyGoodsOnline');
   const [shortcode, setShortcode] = useState('');
   const [partyB, setPartyB] = useState('');
@@ -48,7 +51,7 @@ export default function MpesaPaymentsPanel() {
       .then((s) => {
         setStatus(s);
         setTillInput(s.tillNumber || '');
-        setEnv(s.environment);
+        setEnv(testSystem ? s.environment : 'production');
         setTxType(s.transactionType);
         setShortcode(s.shortcode || '');
         setPartyB(s.partyB || '');
@@ -82,7 +85,7 @@ export default function MpesaPaymentsPanel() {
 
   return (
     <div className="flex flex-col gap-5 animate-in fade-in duration-200">
-      {testOpen && <TestTillPaymentSheet onClose={() => setTestOpen(false)} onSent={loadStatus} />}
+      {testSystem && testOpen && <TestTillPaymentSheet onClose={() => setTestOpen(false)} onSent={loadStatus} />}
       {/* Connection */}
       <section className={card}>
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -110,15 +113,17 @@ export default function MpesaPaymentsPanel() {
               From developer.safaricom.co.ke: Consumer Key and Secret are on your app; the Passkey comes by email after Go Live. For a till, Safaricom needs two numbers: the Store Number (Business Short Code) and the Till Number customers pay (PartyB). Empty secret boxes keep the saved ones.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <label className="flex flex-col gap-1">
-                <span className={label}>Environment</span>
-                <SearchableDropdown
-                  items={[{ id: 'sandbox', label: 'Sandbox (testing)' }, { id: 'production', label: 'Production (real money)' }]}
-                  selectedValue={env}
-                  onChange={(v) => setEnv(v as 'sandbox' | 'production')}
-                  placeholder="Choose environment"
-                />
-              </label>
+              {testSystem && (
+                <label className="flex flex-col gap-1">
+                  <span className={label}>Environment</span>
+                  <SearchableDropdown
+                    items={[{ id: 'sandbox', label: 'Sandbox (testing)' }, { id: 'production', label: 'Production (real money)' }]}
+                    selectedValue={env}
+                    onChange={(v) => setEnv(v as 'sandbox' | 'production')}
+                    placeholder="Choose environment"
+                  />
+                </label>
+              )}
               <label className="flex flex-col gap-1">
                 <span className={label}>Account type</span>
                 <SearchableDropdown
@@ -251,7 +256,7 @@ export default function MpesaPaymentsPanel() {
               Last till payment received: {status.lastTillPaymentAt ? when(status.lastTillPaymentAt) : 'none yet'}.
               {' '}Last prompt result received: {status.lastStkCallbackAt ? when(status.lastStkCallbackAt) : 'none yet'}.
             </p>
-            {status.environment === 'sandbox' && (
+            {testSystem && status.environment === 'sandbox' && (
               <div className="flex flex-wrap items-center gap-3">
                 <button
                   type="button"

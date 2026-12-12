@@ -19,6 +19,7 @@ import { MAX_AIRTEL_AMOUNT, accessToken, newReference, pushPayment, type AirtelK
 import { keysFor, refreshPrompt } from "./settle.ts";
 import { toAirtelMsisdn } from "./phone.ts";
 import { networkOf, promptRefusal } from "../shared/kenyaPhone.ts";
+import { isTestSystem, TEST_ONLY_MESSAGE } from "../shared/system.ts";
 
 function adminClient() {
   return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
@@ -66,7 +67,8 @@ Deno.serve(async (req) => {
         success: true,
         configured: Boolean(settings && secret),
         enabled: enabled === true,
-        environment: settings?.environment ?? "staging",
+        environment: settings?.environment ?? (isTestSystem() ? "staging" : "production"),
+        testSystem: isTestSystem(),
         country: settings?.country ?? "KE",
         currency: settings?.currency ?? "KES",
         merchantCode: settings?.merchant_code ?? null,
@@ -89,6 +91,7 @@ Deno.serve(async (req) => {
       if (!clientId || !clientSecret) return errorResponse("Paste the client ID and client secret from your Airtel app.", 400);
 
       const environment = body.environment === "production" ? "production" : "staging";
+      if (environment === "staging" && !isTestSystem()) return errorResponse(TEST_ONLY_MESSAGE, 400, "TEST_ONLY");
       const country = String(body.country ?? "KE").trim().toUpperCase();
       const currency = String(body.currency ?? "KES").trim().toUpperCase();
       if (!/^[A-Z]{2}$/.test(country) || !/^[A-Z]{3}$/.test(currency)) return errorResponse("Country is 2 letters (KE) and currency 3 (KES).", 400);
