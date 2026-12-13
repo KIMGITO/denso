@@ -202,3 +202,21 @@ Deno.test("replies to business emails come back to the business's mailbox", asyn
     assertEquals(rows.filter((r) => r[1] === scope).map((r) => r[2]), [...INBOX_MAILBOXES[scope]]);
   }
 });
+
+const ORDER_EMAILS = ["order_placed", "payment_received", "payment_failed", "order_preparing", "out_for_delivery", "ready_for_pickup", "order_completed", "order_cancelled"];
+
+Deno.test("every order and delivery email carries the order's status link", () => {
+  for (const kind of ORDER_EMAILS) {
+    const e = renderEmail(input(kind, { payload: { ...samples[kind].payload, trackingPath: "/track/abc123" } }));
+    assertStringIncludes(e.html, "https://shop.example/track/abc123", kind);
+    assertStringIncludes(e.text, "https://shop.example/track/abc123", kind);
+    assert(!e.text.includes("ordered as a guest"), `${kind}: an account holder is not warned`);
+  }
+});
+
+Deno.test("a guest's order emails say they have no account and how to follow the order", () => {
+  for (const kind of ORDER_EMAILS) {
+    const e = renderEmail(input(kind, { payload: { ...samples[kind].payload, trackingPath: "/track/abc123", guest: true } }));
+    assertStringIncludes(e.text, "You ordered as a guest, so you have no account.", kind);
+  }
+});

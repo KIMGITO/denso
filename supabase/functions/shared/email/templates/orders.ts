@@ -8,7 +8,9 @@ import type { Ctx, Template } from "../types.ts";
 
 const n = (c: Ctx): string => (c.p.orderNumber ? `#${c.p.orderNumber}` : "");
 const pickup = (c: Ctx): boolean => c.p.fulfilment === "pickup";
-const ordersPage = (c: Ctx): string | undefined => (c.links.site ? `${c.links.site}/account/orders` : undefined);
+const statusPage = (c: Ctx): string | undefined => (c.links.site && c.p.trackingPath ? `${c.links.site}${c.p.trackingPath}` : undefined);
+/** The order's own status link, which needs no sign-in; the account's list for an older order without one. */
+const ordersPage = (c: Ctx): string | undefined => statusPage(c) ?? (c.links.site ? `${c.links.site}/account/orders` : undefined);
 const deliverTo = (c: Ctx): string => [c.p.address, c.p.zone].filter(Boolean).join(", ");
 
 function orderItems(c: Ctx): Block {
@@ -41,7 +43,7 @@ const CANCEL_OTHER = "The shop cancelled this order. If you have questions, repl
 
 const WHY_ORDER = "You're getting this because you ordered from {{business_name}}.";
 
-export const ORDERS: Readonly<Record<string, Template>> = {
+const ORDER_TEMPLATES: Readonly<Record<string, Template>> = {
   order_placed: {
     text: {
       subject: "We got your order {{order_number}}",
@@ -189,3 +191,27 @@ export const ORDERS: Readonly<Record<string, Template>> = {
     why: "You're getting this because you made an account at {{business_name}}.",
   },
 };
+
+const GUEST_NOTE = "You ordered as a guest, so you have no account. Keep this link, or use your order number and phone number on our Track page or with our support.";
+/** The order and delivery emails. A review request is not one. */
+const TRACKED = new Set(["order_placed", "payment_received", "payment_failed", "order_preparing", "out_for_delivery", "ready_for_pickup", "order_completed", "order_cancelled"]);
+
+function tracked(t: Template): Template {
+  return {
+    ...t,
+    body: (c) => {
+      const url = statusPage(c);
+      // Some emails' own button goes elsewhere (shop again, order again) or they have none.
+      const ownButton = !!t.text.button && t.link?.(c) === url;
+      return [
+        ...(t.body?.(c) ?? []),
+        ...(url && !ownButton ? [{ t: "button", label: "View order status", href: url } as Block] : []),
+        ...(c.p.guest ? [{ t: "notice", tone: "info", text: GUEST_NOTE } as Block] : []),
+      ];
+    },
+  };
+}
+
+export const ORDERS: Readonly<Record<string, Template>> = Object.fromEntries(
+  Object.entries(ORDER_TEMPLATES).map(([kind, t]) => [kind, TRACKED.has(kind) ? tracked(t) : t]),
+);
