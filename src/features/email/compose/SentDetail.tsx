@@ -53,7 +53,7 @@ export default function SentDetail({ id, onClose, onAgain, onChanged }: {
       <div>
         <h2 className="font-display text-lg font-bold text-app-text [overflow-wrap:anywhere]">{b.subject}</h2>
         <p className="text-sm text-app-text-muted">
-          {scheduled ? `Goes ${when(b.sendAt)}` : b.status === 'cancelled' ? 'Not sent: the company was suspended when it was due.' : `Sent ${when(b.sentAt)}`}
+          {scheduled ? `Goes ${when(b.sendAt)}` : b.status === 'cancelled' ? 'Not sent: the company was suspended or the branch closed when it was due.' : `Sent ${when(b.sentAt)}`}
           {b.createdBy ? ` by ${b.createdBy}` : ''}.
         </p>
       </div>

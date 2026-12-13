@@ -78,6 +78,9 @@ export interface SendCheck {
   off: string[];
   missing: { name: string; value: string }[];
   days: number;
+  /** When the first and the last of them go; null when nobody would get it. */
+  first: string | null;
+  last: string | null;
   problem?: string | null;
 }
 
@@ -120,12 +123,27 @@ export const OWNER_VALUES = [
 export const forPeople = (n: number): string =>
   n === 0 ? 'Nobody' : n === 1 ? '1 person' : `${n.toLocaleString('en-KE')} people`;
 
+const day = (iso: string): string => new Date(iso).toLocaleDateString('en-KE', { day: 'numeric', month: 'short', timeZone: 'Africa/Nairobi' });
+
+/** Said before sending when some of them can't go on the day asked for (`from`); null when all can. */
+export function waits(c: Pick<SendCheck, 'willGet' | 'first' | 'last'>, from: Date): string | null {
+  if (!c.willGet || !c.first || !c.last) return null;
+  const [asked, first, last] = [day(from.toISOString()), day(c.first), day(c.last)];
+  if (last === asked) return null;
+  if (first === asked) return `Only so many emails can go out in a day. The last ones go on ${last}.`;
+  return `No more emails can go out that day. These go ${first === last ? `on ${first}` : `from ${first} to ${last}`}.`;
+}
+
 // A finished {{value}}: matches "{{role}}" in "Our {{role}}", nothing in "{{role" or "{role}".
 // https://regex101.com/?regex=%5C%7B%5C%7B(%5B%5E%7B%7D%5D*)%5C%7D%5C%7D&testString=Our%20%7B%7Brole%7D%7D
 const VALUE = /\{\{([^{}]*)\}\}/g;
 // Matches "https://x.test/a", not "https://", "http://x.test" or "javascript:alert(1)".
 // https://regex101.com/?regex=%5Ehttps%3A%5C%2F%5C%2F%5B%5E%5Cs%2F%5D%2B&testString=https%3A%2F%2Fx.test%2Fa
 const HTTPS = /^https:\/\/[^\s/]+/;
+
+// A brace: matches the "{" in "{name", nothing in "name".
+// https://regex101.com/?regex=%5B%7B%7D%5D&testString=%7Bname
+const BRACE = /[{}]/;
 
 const EMPTY_PIECE = {
   heading: 'A heading is empty. Write in it or remove it.',
@@ -138,7 +156,8 @@ function problemIn(b: BroadcastBlock): string | null {
     case 'image': return HTTPS.test(b.url) ? null : 'Choose a picture or remove it.';
     case 'button':
       if (!b.label.trim()) return 'A button needs words.';
-      return HTTPS.test(b.url) ? null : "A button's link must start with https://.";
+      if (!HTTPS.test(b.url)) return "A button's link must start with https://.";
+      return BRACE.test(b.url) ? "A link can't hold a {{value}}." : null;
     default: return b.text.trim() ? null : EMPTY_PIECE[b.t];
   }
 }
@@ -153,7 +172,7 @@ export function problemsIn(subject: string, blocks: BroadcastBlock[], known: str
     blocks.length ? null : 'Write something first.',
     ...blocks.map(problemIn),
     ...unknown.map((v) => `We don't know {{${v}}}. Pick a value from the list.`),
-    rest.includes('{{') || rest.includes('}}') ? 'A {{value}} is unfinished. Remove it and pick it again.' : null,
+    BRACE.test(rest) ? 'A {{value}} is unfinished. Remove it and pick it again.' : null,
   ].filter((x): x is string => !!x);
   return [...new Set(found)];
 }
@@ -186,7 +205,9 @@ export const loadPeople = (businessId: string | null, audience: Audience) =>
 export const saveBroadcast = (businessId: string | null, id: string | null, fields: BroadcastFields, status: 'draft' | 'template') =>
   rpc<string>('email_broadcast_save', { p_id: id, p_business_id: scope(businessId), p_fields: fields, p_status: status });
 
-export const checkBroadcast = (id: string) => rpc<SendCheck>('email_broadcast_check', { p_id: id });
+/** sendAt: the time it would go, when it isn't now. */
+export const checkBroadcast = (id: string, sendAt: string | null) =>
+  rpc<SendCheck>('email_broadcast_check', { p_id: id, p_send_at: sendAt });
 
 /** Now, or at sendAt (an ISO time). */
 export const sendBroadcast = (id: string, sendAt: string | null) =>

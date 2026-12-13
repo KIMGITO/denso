@@ -79,6 +79,8 @@ echo "--- what is refused"
 refused "an unknown value" "$(fields 'Hi' 'Dear {{first_nmae}}')" "{{first_nmae}}"
 refused "an unknown value in the subject" "$(fields 'Hi {{plan}}' 'x')" "{{plan}}"
 refused "an unfinished value" "$(fields 'Hi' 'Dear {{first_name')" "unfinished"
+refused "three braces (the sender's app would refuse every copy)" "$(fields 'Hi' 'Dear {{{first_name}}')" "unfinished"
+refused "a value in a link" '{"subject":"Hi","blocks":[{"t":"button","label":"Go","url":"https://x.test/?n={{first_name}}"}],"audience":{"mode":"all"}}' "link"
 refused "no subject" "$(fields '  ' 'x')" "subject"
 refused "no words" "$(fields 'Hi' '  ')" "empty"
 refused "nothing at all" '{"subject":"Hi","blocks":[],"audience":{"mode":"all"}}' "Write something"
@@ -114,12 +116,34 @@ eq "four people at two a day: two days" "$(as owner "select email_broadcast_chec
 as owner "select email_broadcast_send('$D')" >/dev/null
 eq "two now, two tomorrow" "$(rows $D "send_after <= now()") $(rows $D "send_after > now()")" "2 2"
 D2=$(save owner "'$B1'" "$(fields 'Next' 'x' '{"mode":"roles","roles":["Rider"]}')")
+day_of(){ sql "select ('$1'::timestamptz at time zone 'Africa/Nairobi')::date - (now() at time zone 'Africa/Nairobi')::date"; }
+R=$(as owner "select email_broadcast_check('$D2')")
+eq "the sender is told before sending that it goes in two days" "$(jq -r .days <<<"$R") $(day_of "$(jq -r .first <<<"$R")") $(day_of "$(jq -r .last <<<"$R")")" "1 2 2"
+R=$(as owner "select email_broadcast_check('$D2', now() + interval '5 days')")
+eq "asked for a later day with room, it goes then" "$(day_of "$(jq -r .first <<<"$R")")" "5"
 as owner "select email_broadcast_send('$D2')" >/dev/null
 eq "another email waits for a free day" "$(sql "select (send_after at time zone 'Africa/Nairobi')::date - (now() at time zone 'Africa/Nairobi')::date from email_outbox where ref_id='$D2'")" "2"
 as owner "select email_broadcast_cancel('$D')" >/dev/null
 eq "cancelling stops the rest" "$(rows $D "status='skipped'")" "4"
 sql "update platform_settings set email_broadcast_daily_cap = null; delete from email_outbox where ref_type='broadcast'" >/dev/null
 eq "no limit: one day" "$(as owner "select email_broadcast_check('$(save owner "'$B1'" "$(fields 'Big' 'x')")')->>'days'")" "1"
+
+echo "--- looked at again just before each one goes"
+sql "delete from email_outbox where ref_type='broadcast'" >/dev/null
+K=$(save owner "'$B1'" "$(fields 'Held' 'Hi {{first_name}}')"); as owner "select email_broadcast_send('$K')" >/dev/null
+one(){ sql "select fn_email_broadcast_recheck((select id from email_outbox where ref_id='$1' and to_email='$2'))"; }
+eq "still works there: goes" "$(one $K cash@t.test | jq -r '.skip, .values.first_name' | paste -sd' ')" "null Carl"
+sql "update users set first_name='Carlos', name='Carlos Cashier' where id='${U}2'" >/dev/null
+eq "with today's values, kept on the email" "$(one $K cash@t.test | jq -r .values.first_name) $(sql "select payload->'values'->>'first_name' from email_outbox where ref_id='$K' and to_email='cash@t.test'")" "Carlos Carlos"
+sql "set session_replication_role=replica; update business_memberships set status='Suspended' where business_id='$B1' and user_id='${U}2'" >/dev/null
+has "a worker who left meanwhile: not sent" "$(one $K cash@t.test)" "no longer"
+sql "set session_replication_role=replica; update business_memberships set status='Active' where business_id='$B1' and user_id='${U}2'; update businesses set deleted_at=now() where id='$B1'" >/dev/null
+has "a closed branch: not sent" "$(one $K cash@t.test)" "branch was closed"
+eq "and nobody is found there" "$(sql "select count(*) from fn_email_broadcast_people('$B1', '$ALL', null)")" "0"
+sql "set session_replication_role=replica; update businesses set deleted_at=null where id='$B1'; insert into email_suppressions (email, reason) values ('cash@t.test','bounced') on conflict do nothing" >/dev/null
+has "an address that bounced meanwhile: not sent" "$(one $K cash@t.test)" "bounced"
+sql "delete from email_suppressions where email='cash@t.test'" >/dev/null
+has "the app can't call it" "$(as owner "select fn_email_broadcast_recheck('$K')")" "permission denied"
 
 echo "--- the platform writes to company owners"
 sql "set session_replication_role=replica; insert into platform_admins (auth_user_id) values ('${UID_OF[mgr]}') on conflict do nothing;

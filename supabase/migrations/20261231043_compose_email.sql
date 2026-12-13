@@ -35,7 +35,8 @@ CREATE TABLE IF NOT EXISTS public.email_broadcasts (
     subject text NOT NULL DEFAULT '',
     blocks jsonb NOT NULL DEFAULT '[]'::jsonb,
     audience jsonb NOT NULL DEFAULT '{"mode":"all"}'::jsonb,
-    -- draft -> sent, or draft -> scheduled -> sent. cancelled: it was due while the company was suspended.
+    -- draft -> sent, or draft -> scheduled -> sent. cancelled: it was due while the company was suspended
+    -- or the branch closed.
     status text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'template', 'scheduled', 'sent', 'cancelled')),
     send_at timestamptz,
     sent_at timestamptz,
@@ -126,7 +127,7 @@ BEGIN
         JOIN public.businesses b ON b.id = m.business_id
         LEFT JOIN public.tenants t ON t.id = b.tenant_id
         LEFT JOIN LATERAL public.fn_email_user(u.id) e ON true
-        WHERE m.business_id = p_business_id AND m.status = 'Active' AND m.role::text NOT IN ('Support', 'Supplier')
+        WHERE m.business_id = p_business_id AND b.deleted_at IS NULL AND m.status = 'Active' AND m.role::text NOT IN ('Support', 'Supplier')
           AND (v_mode = 'all' OR (v_mode = 'roles' AND m.role::text = ANY (v_pick)) OR (v_mode = 'people' AND u.id::text = ANY (v_pick)));
         RETURN;
     END IF;
@@ -234,10 +235,14 @@ BEGIN
                WHERE x->>'t' IN ('image', 'button') AND COALESCE(x->>'url', '') !~ '^https://[^\s/]+') THEN
         RETURN 'Links and pictures must start with https://.';
     END IF;
+    IF EXISTS (SELECT 1 FROM jsonb_array_elements(b.blocks) x WHERE x->>'url' ~ '[{}]') THEN
+        RETURN 'A link can''t hold a {{value}}.';
+    END IF;
     SELECT u INTO v_bad FROM unnest(public.fn_email_broadcast_uses(b.subject, b.blocks)) u WHERE u <> ALL (v_known) LIMIT 1;
     IF v_bad IS NOT NULL THEN RETURN format('We don''t know the value {{%s}}.', v_bad); END IF;
     v_words := regexp_replace(v_words, '\{\{[^{}]*\}\}', '', 'g');
-    IF v_words LIKE '%{{%' OR v_words LIKE '%}}%' THEN RETURN 'There is an unfinished {{value}}.'; END IF;
+    -- Any brace left over, even one: "{{{name}}" would pass here and stop every copy in the sender.
+    IF v_words ~ '[{}]' THEN RETURN 'There is an unfinished {{value}}.'; END IF;
     RETURN NULL;
 END;
 $$;
@@ -272,12 +277,13 @@ BEGIN
 END;
 $$;
 
--- Who would get it and who not, and over how many days.
+-- Who would get it and who not, and when the first and last of them go (a full day moves them on).
 CREATE OR REPLACE FUNCTION public.fn_email_broadcast_plan(b public.email_broadcasts, p_from timestamptz) RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
 DECLARE
     v_uses text[] := public.fn_email_broadcast_uses(b.subject, b.blocks);
     v_kind text := CASE WHEN b.business_id IS NULL THEN 'platform_owner_message' ELSE 'staff_message' END;
+    v_slots timestamptz[];
     r jsonb;
 BEGIN
     WITH people AS (
@@ -300,9 +306,17 @@ BEGIN
         'missing', COALESCE(jsonb_agg(jsonb_build_object('name', label, 'value', missing) ORDER BY label)
                             FILTER (WHERE bucket = 'missing'), '[]'::jsonb))
     INTO r FROM sorted;
-    RETURN r || jsonb_build_object('days', (SELECT count(DISTINCT (s AT TIME ZONE 'Africa/Nairobi')::date)
-        FROM unnest(public.fn_email_broadcast_slots((r->>'willGet')::integer, p_from)) s));
+    v_slots := public.fn_email_broadcast_slots((r->>'willGet')::integer, p_from);
+    RETURN r || (SELECT jsonb_build_object('days', count(DISTINCT (s AT TIME ZONE 'Africa/Nairobi')::date), 'first', min(s), 'last', max(s))
+                 FROM unnest(v_slots) s);
 END;
+$$;
+
+-- Whether a business may still send: its branch isn't closed and its company can work.
+CREATE OR REPLACE FUNCTION public.fn_email_broadcast_open(p_business_id uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+    SELECT COALESCE((SELECT b.deleted_at IS NULL FROM public.businesses b WHERE b.id = p_business_id), false)
+       AND COALESCE((public.fn_tenant_plan(public.fn_business_tenant(p_business_id))->>'writable')::boolean, false);
 $$;
 
 -- Queues one email per person. The caller holds the row's lock and has checked what it says.
@@ -340,6 +354,45 @@ BEGIN
         || COALESCE((SELECT jsonb_agg(jsonb_build_object('name', n->>'name', 'reason', 'No ' || replace(n->>'value', '_', ' ') || '.')) FROM jsonb_array_elements(v_plan->'missing') n), '[]'::jsonb)
     WHERE id = b.id;
     RETURN v_plan - 'gets';
+END;
+$$;
+
+-- Just before one of them is sent (email-drain): it may have waited days for room. Skips somebody who
+-- left, a closed branch, a suspended company, an address that bounced or a value that is gone; otherwise
+-- the values are today's (days left, amount due), and are kept on the email. {skip: reason} or {values}.
+CREATE OR REPLACE FUNCTION public.fn_email_broadcast_recheck(p_outbox uuid) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+    o public.email_outbox;
+    b public.email_broadcasts;
+    v_plan jsonb;
+    v_vals jsonb;
+BEGIN
+    SELECT * INTO o FROM public.email_outbox WHERE id = p_outbox AND ref_type = 'broadcast';
+    SELECT * INTO b FROM public.email_broadcasts WHERE id = o.ref_id;
+    IF b.id IS NULL THEN
+        RETURN jsonb_build_object('skip', 'This email was removed.');
+    END IF;
+    IF b.business_id IS NOT NULL AND NOT public.fn_email_broadcast_open(b.business_id) THEN
+        RETURN jsonb_build_object('skip', CASE
+            WHEN EXISTS (SELECT 1 FROM public.businesses x WHERE x.id = b.business_id AND x.deleted_at IS NULL)
+            THEN 'The company was suspended before it was sent.' ELSE 'The branch was closed before it was sent.' END);
+    END IF;
+    -- The same rules as before sending, for this one person (the last part of the key).
+    b.audience := jsonb_build_object('mode', 'people', 'ids', jsonb_build_array(split_part(o.dedupe_key, ':', 3)));
+    v_plan := public.fn_email_broadcast_plan(b, now());
+    IF (v_plan->>'willGet')::integer = 0 THEN
+        RETURN jsonb_build_object('skip', CASE
+            WHEN jsonb_array_length(v_plan->'missing') > 0 THEN 'No ' || replace(v_plan->'missing'->0->>'value', '_', ' ') || '.'
+            WHEN jsonb_array_length(v_plan->'off') > 0 THEN 'Turned these emails off, or the address bounced.'
+            WHEN jsonb_array_length(v_plan->'noEmail') > 0 THEN 'No email address.'
+            WHEN b.business_id IS NULL THEN 'This company is no longer on the platform.'
+            ELSE 'They no longer work here.' END);
+    END IF;
+    SELECT p.vals INTO v_vals FROM public.fn_email_broadcast_people(b.business_id, b.audience, b.created_by) p;
+    UPDATE public.email_outbox SET payload = payload || jsonb_build_object('values', v_vals, 'to_first_name', v_vals->>'first_name')
+    WHERE id = o.id;
+    RETURN jsonb_build_object('values', v_vals);
 END;
 $$;
 
@@ -413,12 +466,13 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.email_broadcast_check(p_id uuid) RETURNS jsonb
+-- p_send_at: the time it would go, when it isn't now.
+CREATE OR REPLACE FUNCTION public.email_broadcast_check(p_id uuid, p_send_at timestamptz DEFAULT NULL) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
     b public.email_broadcasts := public.fn_email_broadcast_for(p_id, false);
 BEGIN
-    RETURN (public.fn_email_broadcast_plan(b, now()) - 'gets') || jsonb_build_object('problem', public.fn_email_broadcast_problem(b));
+    RETURN (public.fn_email_broadcast_plan(b, GREATEST(COALESCE(p_send_at, now()), now())) - 'gets') || jsonb_build_object('problem', public.fn_email_broadcast_problem(b));
 END;
 $$;
 
@@ -502,8 +556,7 @@ BEGIN
     FOR b IN SELECT * FROM public.email_broadcasts WHERE status = 'scheduled' AND send_at <= now()
              ORDER BY send_at FOR UPDATE SKIP LOCKED LOOP
         BEGIN
-            IF b.business_id IS NOT NULL AND NOT COALESCE(
-                (public.fn_tenant_plan(public.fn_business_tenant(b.business_id))->>'writable')::boolean, false) THEN
+            IF b.business_id IS NOT NULL AND NOT public.fn_email_broadcast_open(b.business_id) THEN
                 UPDATE public.email_broadcasts SET status = 'cancelled', updated_at = now() WHERE id = b.id;
             ELSE
                 PERFORM public.fn_email_broadcast_deliver(b);
@@ -523,12 +576,12 @@ BEGIN
         'fn_email_value(text)', 'fn_email_broadcast_people(uuid, jsonb, uuid)', 'fn_email_broadcast_words(text, jsonb)',
         'fn_email_broadcast_uses(text, jsonb)', 'fn_email_broadcast_shape(text, jsonb)', 'fn_email_broadcast_problem(public.email_broadcasts)',
         'fn_email_broadcast_slots(integer, timestamptz)', 'fn_email_broadcast_plan(public.email_broadcasts, timestamptz)',
-        'fn_email_broadcast_deliver(public.email_broadcasts)', 'run_email_broadcasts()'] LOOP
+        'fn_email_broadcast_deliver(public.email_broadcasts)', 'fn_email_broadcast_open(uuid)', 'fn_email_broadcast_recheck(uuid)', 'run_email_broadcasts()'] LOOP
         EXECUTE format('REVOKE ALL ON FUNCTION public.%s FROM PUBLIC, anon, authenticated', f);
         EXECUTE format('GRANT EXECUTE ON FUNCTION public.%s TO service_role', f);
     END LOOP;
     FOREACH f IN ARRAY ARRAY['email_broadcast_people(uuid, jsonb)', 'email_broadcast_save(uuid, uuid, jsonb, text)', 'email_broadcast_list(uuid)',
-        'email_broadcast_get(uuid)', 'email_broadcast_check(uuid)', 'email_broadcast_send(uuid, timestamptz)',
+        'email_broadcast_get(uuid)', 'email_broadcast_check(uuid, timestamptz)', 'email_broadcast_send(uuid, timestamptz)',
         'email_broadcast_cancel(uuid)', 'email_broadcast_delete(uuid)'] LOOP
         EXECUTE format('REVOKE ALL ON FUNCTION public.%s FROM PUBLIC, anon', f);
         EXECUTE format('GRANT EXECUTE ON FUNCTION public.%s TO authenticated, service_role', f);

@@ -1,12 +1,12 @@
 // The last look before an email goes: how many get it, who doesn't and why, over how many days, and
 // whether it goes now or later.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Send } from 'lucide-react';
 import { FormSheet, primaryBtn, secondaryBtn } from '../../../components/shared/FormSheet';
 import { Segmented } from '../../../components/shared/Choice';
 import { DateTimeInput, Field } from '../../../components/shared/Input';
 import { Loader } from '../../../components/shared/Loader';
-import { forPeople, type SendCheck } from '../../../services/emailBroadcasts';
+import { forPeople, waits, type SendCheck } from '../../../services/emailBroadcasts';
 
 /** Names shown before "and 12 more". */
 const NAMES_SHOWN = 8;
@@ -22,17 +22,28 @@ function LeftOut({ why, names }: { why: string; names: string[] }) {
   );
 }
 
-export function SendSheet({ check, valueLabels, sending, onSend, onClose }: {
+export function SendSheet({ check, valueLabels, sending, onTime, onSend, onClose }: {
   /** Null while it is being worked out. */
   check: SendCheck | null;
   valueLabels: Record<string, string>;
   sending: boolean;
+  /** Another time was chosen: check again when they would go. */
+  onTime: (sendAt: string | null) => void;
   onSend: (sendAt: string | null) => void;
   onClose: () => void;
 }) {
   const [when, setWhen] = useState<'now' | 'later'>('now');
   const [at, setAt] = useState<string | null>(null);
   const tooEarly = when === 'later' && (!at || new Date(at).getTime() <= Date.now());
+  const asked = when === 'later' && !tooEarly ? at : null;
+  const held = check ? waits(check, asked ? new Date(asked) : new Date()) : null;
+  // The check that opened the sheet was for now.
+  const [checkedFor, setCheckedFor] = useState<string | null>(null);
+  useEffect(() => {
+    if (asked === checkedFor) return;
+    setCheckedFor(asked);
+    onTime(asked);
+  }, [asked, checkedFor, onTime]);
   const missing = check ? [...new Set(check.missing.map((m) => m.value))] : [];
   const left = check ? check.noEmail.length + check.off.length + check.missing.length : 0;
 
@@ -49,12 +60,13 @@ export function SendSheet({ check, valueLabels, sending, onSend, onClose }: {
         </>
       )}
     >
-      {!check ? <Loader label="Checking who gets it…" size="section" /> : (
+      {!check && <Loader label="Checking who gets it…" size="section" />}
+      {check && (
         <>
           <p className="text-base font-semibold text-app-text">{forPeople(check.willGet)} will get it</p>
-          {check.days > 1 && (
+          {held && (
             <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-app-text">
-              It goes over {check.days} days, because only so many emails can go out in a day.
+              {held}
             </p>
           )}
           {left > 0 && (

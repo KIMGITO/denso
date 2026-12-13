@@ -28,7 +28,7 @@ const tabOf = (b: BroadcastRow): Tab => (b.status === 'cancelled' ? 'sent' : b.s
 function about(b: BroadcastRow): string {
   switch (b.status) {
     case 'scheduled': return `Goes ${when(b.sendAt)}`;
-    case 'cancelled': return 'Not sent: the company was suspended';
+    case 'cancelled': return 'Not sent: the company was suspended or the branch closed';
     case 'sent': return [`Sent ${when(b.sentAt)} to ${forPeople(b.people)}`, b.delivered ? `${b.delivered} delivered` : '', b.opened ? `${b.opened} opened` : '', b.problems ? `${b.problems} failed` : ''].filter(Boolean).join(', ');
     default: return `Changed ${when(b.updatedAt)}${b.createdBy ? `, by ${b.createdBy}` : ''}`;
   }

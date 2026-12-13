@@ -1,7 +1,7 @@
 // Writing one email: who gets it and what it says on the left, the email as one of them will see it
 // on the right. Typing saves a draft by itself; nothing goes until Send. "Send me a test" goes to
 // your own address only.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, BookmarkPlus, MailCheck, Monitor, Send, Smartphone } from 'lucide-react';
 import { Segmented } from '../../../components/shared/Choice';
 import { Field, TextInput } from '../../../components/shared/Input';
@@ -15,7 +15,7 @@ import { toUserMessage } from '../../../utils/userError';
 import { ErrorBox } from '../../marketing/shared';
 import { iconButtonClass } from '../../website/ui';
 import {
-  OWNER_VALUES, WORKER_VALUES, checkBroadcast, forPeople, loadPeople, loadPlanNames, previewBroadcast, problemsIn, saveBroadcast, sendBroadcast,
+  OWNER_VALUES, WORKER_VALUES, checkBroadcast, forPeople, loadPeople, loadPlanNames, previewBroadcast, problemsIn, saveBroadcast, sendBroadcast, waits,
   type BroadcastFields, type ComposedPreview, type Person, type SendCheck,
 } from '../../../services/emailBroadcasts';
 import { PreviewFrame, liveButtonClass } from '../TemplateEditor';
@@ -138,7 +138,7 @@ export default function ComposeEditor({ businessId, id, start, onClose, onSent }
     try {
       await draft.flush();
       await save(fields);
-      const check = await checkBroadcast(draftId.current!);
+      const check = await checkBroadcast(draftId.current!, null);
       if (check.problem) throw new Error(check.problem);
       setSheet((s) => s && { check });
     } catch (e) {
@@ -147,13 +147,23 @@ export default function ComposeEditor({ businessId, id, start, onClose, onSent }
     }
   };
 
+  // Another time was chosen in the sheet; the last one asked for wins.
+  const timeAsked = useRef(0);
+  const checkTime = useCallback((sendAt: string | null) => {
+    const seq = ++timeAsked.current;
+    checkBroadcast(draftId.current!, sendAt).then(
+      (check) => { if (seq === timeAsked.current) setSheet((s) => s && { check }); },
+      () => undefined, // The people stay as checked; sending checks again.
+    );
+  }, []);
+
   const send = async (sendAt: string | null) => {
     setBusy('send');
     try {
       const r = await sendBroadcast(draftId.current!, sendAt);
       showToast('Email', sendAt
         ? `It goes on ${new Date(sendAt).toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' })}.`
-        : `On its way to ${forPeople(r.willGet)}.`, undefined, 'success');
+        : waits(r, new Date()) ?? `On its way to ${forPeople(r.willGet)}.`, undefined, 'success');
       onSent(!!sendAt);
     } catch (e) {
       fail(e, 'The email was not sent. Try again.');
@@ -240,6 +250,7 @@ export default function ComposeEditor({ businessId, id, start, onClose, onSent }
           check={sheet.check}
           valueLabels={Object.fromEntries(values.map((v) => [v.key, v.label]))}
           sending={busy === 'send'}
+          onTime={checkTime}
           onSend={send}
           onClose={() => setSheet(null)}
         />

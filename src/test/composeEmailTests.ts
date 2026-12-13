@@ -1,5 +1,5 @@
 // Emails written in Compose: the values offered, what stops an email, and moving its pieces.
-import { OWNER_VALUES, WORKER_VALUES, forPeople, moveBlock, problemsIn, type BroadcastBlock } from "../services/emailBroadcasts";
+import { OWNER_VALUES, WORKER_VALUES, forPeople, moveBlock, problemsIn, waits, type BroadcastBlock } from "../services/emailBroadcasts";
 
 type Run = (name: string, fn: () => void) => void;
 const eq = (got: unknown, want: unknown, what: string) => {
@@ -24,6 +24,8 @@ export function runComposeEmailTests(runTest: Run) {
     eq(problemsIn("Hi", [{ t: "button", label: "Go", url: "javascript:alert(1)" }], known), ["A button's link must start with https://."], "link");
     eq(problemsIn("Hi", [{ t: "image", url: "", alt: "" }], known), ["Choose a picture or remove it."], "picture");
     eq(problemsIn("Hi", text("{{first_nmae}}"), known), ["We don't know {{first_nmae}}. Pick a value from the list."], "unknown");
+    eq(problemsIn("Hi", text("Dear {{{first_name}}"), known), ["A {{value}} is unfinished. Remove it and pick it again."], "three braces");
+    eq(problemsIn("Hi", [{ t: "button", label: "Go", url: "https://x.test/?n={{first_name}}" }], known), ["A link can't hold a {{value}}."], "value in a link");
     eq(problemsIn("Hi {{first_name", text("x"), known), ["A {{value}} is unfinished. Remove it and pick it again."], "unfinished");
   });
   runTest("Compose: pieces move up and down, never off the ends", () => {
@@ -34,6 +36,15 @@ export function runComposeEmailTests(runTest: Run) {
     eq(order(moveBlock(b, 0, -1)), "123", "above the top");
     eq(order(moveBlock(b, 2, 3)), "123", "below the end");
     eq(order(b), "123", "the original is untouched");
+  });
+  runTest("Compose: the sender is told when an email has to wait for a later day", () => {
+    const from = new Date("2026-12-13T10:00:00+03:00");
+    const t = (first: string, last = first) => waits({ willGet: 5, first, last }, from);
+    eq(t("2026-12-13T10:00:00+03:00"), null, "today");
+    eq(t("2026-12-14T08:00:00+03:00"), "No more emails can go out that day. These go on 14 Dec.", "tomorrow");
+    eq(t("2026-12-13T10:00:00+03:00", "2026-12-15T08:00:00+03:00"), "Only so many emails can go out in a day. The last ones go on 15 Dec.", "spread");
+    eq(t("2026-12-14T08:00:00+03:00", "2026-12-15T08:00:00+03:00"), "No more emails can go out that day. These go from 14 Dec to 15 Dec.", "late and spread");
+    eq(waits({ willGet: 0, first: null, last: null }, from), null, "nobody");
   });
   runTest("Compose: the number of people reads naturally", () => {
     eq([forPeople(0), forPeople(1), forPeople(1200)], ["Nobody", "1 person", "1,200 people"], "words");
