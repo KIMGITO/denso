@@ -41,7 +41,10 @@ website editor. Other suites cover permissions, sales, payments and records.
 - `acc_post_source` posts every money record as a balanced journal entry.
 - The account balance, the books and the screen figures read the same record.
 - M-Pesa, Airtel and bank sales need the payment code, and that code cannot be changed afterwards.
-  The fix is to remove the sale and record it again.
+- An M-Pesa or Airtel code is kept only when the money arrived, a manager approved it, or the till was
+  offline (managers are told). Approvals are for one code and amount, used once (not yet in a release).
+- A saved sale's method, totals and items can't be changed and the sale can't be removed through the app
+  or its API. A wrong sale is corrected with a refund or an edit, which are recorded (not yet in a release).
 - Provider callbacks are stored before they are processed, and a scheduled job re-checks prompts that
   did not finish.
 - An offline sale carries a unique reference so a retry cannot duplicate it.

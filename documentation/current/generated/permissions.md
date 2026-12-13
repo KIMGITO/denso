@@ -7,12 +7,12 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 
 | Role | Description | Permissions at default |
 |---|---|---|
-| Owner | Owns the business. Can do everything | 191 of 191 |
-| Admin | Can do everything | 191 of 191 |
-| Manager | Runs the shop day to day | 111 of 191 |
-| Cashier | Sells at the till | 33 of 191 |
-| Rider | Delivers orders | 10 of 191 |
-| Supplier | A supplier. Sees only their orders and payments. | 6 of 191 |
+| Owner | Owns the business. Can do everything | 193 of 193 |
+| Admin | Can do everything | 193 of 193 |
+| Manager | Runs the shop day to day | 113 of 193 |
+| Cashier | Sells at the till | 33 of 193 |
+| Rider | Delivers orders | 10 of 193 |
+| Supplier | A supplier. Sees only their orders and payments. | 6 of 193 |
 
 ## Every permission
 
@@ -160,6 +160,8 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 | `payments.verify` | Expenses & Payments | Verify payment claims | Owner, Admin, Manager, Cashier |
 | `payments.refund` | Expenses & Payments | Process payment chargebacks | Owner, Admin |
 | `payments.mpesa` | Expenses & Payments | Trigger M-Pesa push API | Owner, Admin, Cashier |
+| `payments.prompt_debt` | Expenses & Payments | Send payment prompts for debts and deposits | Owner, Admin, Manager |
+| `payments.approve_code` | Expenses & Payments | Approve typed M-Pesa and Airtel codes | Owner, Admin, Manager |
 | `payments.cash` | Expenses & Payments | Accept physical cash ledger | Owner, Admin, Manager, Cashier |
 | `payments.card` | Expenses & Payments | Charge cards online or on a card reader | Owner, Admin, Manager, Cashier |
 | `payments.airtel` | Expenses & Payments | Send Airtel Money payment prompts | Owner, Admin, Cashier |

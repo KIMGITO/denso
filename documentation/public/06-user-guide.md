@@ -68,37 +68,13 @@ Switching branch changes the whole working context: the figures, stock and lists
 ## Selling
 
 <!-- fig -->
-![Quick Sale](../images/screens/quick-sale.jpg)
-
-*Figure 1: Quick Sale (demo shop).*
-
-<!-- fig -->
 ![POS with items in the cart](../images/screens/pos.jpg)
 
-*Figure 2: POS with items in the cart (demo shop).*
-
-### Quick Sale (`QuickSaleView.tsx`, screen id `sell`)
-
-Records a sale in a few taps. Discounts, delivery and credit sales stay in POS.
-
-1. Tap a product, or search or scan it in "Search or scan a product". A barcode scanner types the code and
-   presses Enter.
-2. Change quantities with **One more** and **One less**, or type a quantity. Quantities take at most one
-   decimal place (for example 1.5 kg).
-3. Choose how the customer paid: **Cash**, **M-Pesa**, **Card** or **Airtel**. The keys are Alt+1, Alt+2,
-   Alt+4 and Alt+6.
-4. For M-Pesa, Airtel and bank payments the app asks for the payment's code before it saves the sale. A
-   sale is not saved until the code is typed.
-5. To prompt the customer's phone, tap **Prompt the customer's phone**. If the number you prompt belongs
-   to a customer, the screen offers **Link sale to** them, so the sale goes on their account. Tap **Not
-   them** to skip. (In the app since v1.24.0.)
-
-If no payment method is switched on, the screen says "No payment methods are on. Use POS." If the
-connection is down, the sale is queued and shows "Syncs when you're back online."
+*Figure 1: POS with items in the cart (demo shop).*
 
 ### POS (`POSView.tsx`, screen id `pos`)
 
-The full checkout.
+The till. (Quick Sale was removed; not yet in a release. An old link to it opens POS.)
 
 - **Customer.** Choose a customer (optional). The screen shows their points, wallet and what they owe.
   A customer who pays weekly or monthly buys on Credit, and the screen picks Credit for them.
@@ -111,15 +87,21 @@ The full checkout.
   Any rider can accept the delivery, or one can be named.
 - **Points.** Enter the points to take off this sale. Points are worth a value set by the business.
 - **Promotion or referral code.** The server works out what the code gives. The till only shows the result.
-- **Payment.** Choose the method. M-Pesa, Airtel and Bank need the payment code before the sale is saved.
-  Credit makes the sale a debt on the customer's account.
+- **Payment.** Choose the method. Credit makes the sale a debt on the customer's account. Bank needs the
+  bank reference. An M-Pesa or Airtel sale is saved only with proof the money arrived (a paid prompt, or a
+  payment picked from the received list with **Use this payment**), or with a manager's approval: when the
+  money hasn't arrived, tap **Ask a manager to approve**; the till waits for the answer. (Not yet in a
+  release.)
+- **Paying locks the sale.** Once a prompt is sent, a card is being charged or a manager is asked, the cart,
+  discounts and payment can't change, and the sale can't be held. A failed or unanswered payment unlocks it.
+  A paid sale leaves only **Complete sale**, and comes back the same after a reload. (Not yet in a release.)
 - **Prompt the customer's phone.** The chosen customer's number is filled in. After the prompt is sent,
   a number that belongs to another customer offers **Link sale to** them (or **Not them**). (Not yet in a
   release.)
 - **Complete sale** (F9 or Ctrl+Enter).
 
 Other actions in POS:
-- **Hold this sale** (Alt+H) parks the cart and serves the next customer. Nothing is sold, paid or taken from
+- **Hold this sale** (Alt+H) parks the cart and serves the next customer, until the customer starts paying. Nothing is sold, paid or taken from
   stock until the held cart is resumed from **Sales on hold** and completed. On a phone, an empty cart shows
   a **N on hold** button that opens the held sales (in the app since v1.12.0). On a phone, when the cart is
   empty, an **On hold** button at the bottom right opens the held sales (in the app since v1.12.0).
@@ -137,11 +119,15 @@ Past sales, newest first, grouped by day. A day's total is what was kept: refund
 - A sale that was changed after it was made shows "This sale was changed after it was made. See what changed."
   That view lists each change, who made it and when.
 
-Sales are never deleted. Refunds and edits leave the record in place.
+Sales are never deleted, and a saved sale's money can't be changed. Refunds and edits leave the record in
+place. A mobile money sale saved without the provider's record shows **Not confirmed** until it arrives.
+(Not yet in a release.)
 
 ### Payment Prompts (`PaymentPromptView.tsx`, screen id `prompt`)
 
-Sends an M-Pesa or Airtel Money prompt to a customer's phone.
+Sends an M-Pesa or Airtel Money prompt to a customer's phone for a debt or a deposit. Only roles allowed
+to prompt for debts see this screen (by default the Owner, Admin and Manager; not yet in a release). Sales
+are prompted from the till.
 
 1. Enter the phone number to prompt and the amount (KSh, whole shillings). The network is chosen from the
    number, not picked by hand. A walk-in customer can be used with no account.
@@ -175,7 +161,7 @@ If no prompts are available, "No payment prompts available" is shown. Ask the ow
 <!-- fig -->
 ![A customer's page](../images/screens/customers.jpg)
 
-*Figure 3: A customer's page (demo shop).*
+*Figure 2: A customer's page (demo shop).*
 
 ### Customer list and page (`CustomersView.tsx`, `customers/`, screen id `customers`)
 
@@ -235,7 +221,7 @@ Three tabs: **Reviews** (what customers said), **Communication** (messages sent 
 <!-- fig -->
 ![Inventory](../images/screens/inventory.jpg)
 
-*Figure 4: Inventory (demo shop).*
+*Figure 3: Inventory (demo shop).*
 
 ### Inventory (`InventoryView.tsx`, screen id `inventory`)
 
@@ -264,7 +250,7 @@ stay in the books.
 <!-- fig -->
 ![Payments & Expenses](../images/screens/payments-expenses.jpg)
 
-*Figure 5: Payments & Expenses (demo shop).*
+*Figure 4: Payments & Expenses (demo shop).*
 
 ### Petty Cash (`PettyCashView.tsx`, screen id `petty-cash`)
 
