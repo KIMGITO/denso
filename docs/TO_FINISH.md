@@ -6,6 +6,21 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Back to Denso after Paystack, Refresh payment, payment colours (2026-12-13)
+
+Branch `paystack-return`, not merged, not on test. Migration `20261231053_payment_return.sql`, edge functions `platform-pay`, `platform-webhook`, `payment-sweep`, the web app, new phone app (`PayPagePlugin.java`) and computer app (`focus_window`). Design `docs/superpowers/specs/2026-12-13-paystack-return-and-payment-colours-design.md`. Also fixes: an open card page was counted as "Not paid" seconds after it opened.
+
+1. Merge `paystack-return` into the branch being shipped. `npm run lint` and `npm test` stay clean. Migration numbers 050-052 belong to `sale-payment-lock`; 053 can go first.
+2. `npm run ship`. The run is green and the test database lists `20261231053`.
+3. Check that the test app address is right: in the test SQL editor, `select app_url from platform_settings;` gives `https://app.interlockingblockbuilders.co.ke`. Opening `<that>/pay-return?to=desktop` shows "Go back to Denso".
+4. **You:** on the Denso Test website, Business > Plan or Add-ons, pay by Card with a Paystack test card. The same tab goes to Paystack, comes back to the same screen, and says Payment received.
+5. **You:** again, press Cancel on Paystack's page. It comes back and says Payment cancelled.
+6. **You:** again, use a Paystack test card that is declined. Paystack stays open; open Denso by hand: it is waiting and shows the reason. Refresh payment and Cancel both work.
+7. **You:** steps 4 and 5 on the Android phone (new Denso Test). Paystack opens over the app and the app comes back by itself. If a "Back to Denso" button shows, tap it: the app opens with the result.
+8. **You:** steps 4 and 5 in the computer app. The browser opens, then the Denso window comes forward or its icon flashes, with the result.
+9. **You:** on any of them, pay and close Denso before it finishes. Open it again: the result shows once.
+10. `npm run promote` when 4-9 are right, then `bash scripts/check-live-grants.sh`, and check the live `app_url` is `https://app.denso.co.ke`.
+
 ## Email Automation tabs, small Logs and Settings tools (2026-12-13)
 
 Branch `business-screen-billing`, not committed, not on test.

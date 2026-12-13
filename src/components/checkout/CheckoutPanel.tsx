@@ -15,6 +15,7 @@ import { Loader } from '../shared/Loader';
 import { formatMoney } from '../../utils/money';
 import { coversText } from '../../utils/subscription';
 import { getSupabase } from '../../services/supabaseClient';
+import { openPayPage } from '../../core/native/payPage';
 import { useAuthStore } from '../../stores/authStore';
 import { ApplePayMark, GooglePayMark, MastercardMark, MpesaMark, VisaMark } from './PaymentLogos';
 import PaymentProblemSheet from './PaymentProblemSheet';
@@ -311,7 +312,7 @@ function RefreshOrCancel({ checking, cancelling, onCheck, onCancel }: {
 }): ReactElement {
   const busy = checking || cancelling;
   return (
-    <div className="grid grid-cols-2 gap-2 w-full max-w-sm">
+    <div className="grid grid-cols-[3fr_2fr] gap-2 w-full max-w-sm">
       <button
         type="button"
         disabled={busy}
@@ -379,9 +380,9 @@ export function WaitingCard({ choice, phone, amount, url, starting, overdue, exp
             Pay <Amount value={amount} /> on the page that opened. It updates itself.
           </p>
           {url ? (
-            <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-400 underline">
+            <button type="button" onClick={() => void openPayPage(url).catch(() => {})} className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-400 underline cursor-pointer">
               <ExternalLink size={12} aria-hidden /> Open the page again
-            </a>
+            </button>
           ) : null}
         </>
       ) : null}

@@ -695,6 +695,25 @@ released; the picture shows the older single page). The tab row scrolls sideways
 | **Settings** | Branches, the branch's name and details, contacts, VAT, logo, cover and colours |
 | **Support** | Messages with platform support, and letting support into this branch |
 
+**Paying by card or Google Pay / Apple Pay** (not yet released; `PaymentResultSheet.tsx`). **Pay** opens
+Paystack's page: in the same tab on the web, over the app on the phone, in the browser on the computer.
+After you pay, or press Cancel there, you are back in Denso on the tab you left, with the result:
+
+| Result | What it shows |
+|---|---|
+| **Payment received** (green) | The amount and the dates covered; **See receipt** opens Payments |
+| **Not paid** (red) | Paystack's reason; **Try again** opens the ways to pay |
+| **Payment cancelled** (grey) | Nothing was taken; **Try again** |
+| Waiting (amber) | The time left, **Refresh payment** and **Cancel** |
+| **Can't check yet** (grey) | No internet; **Refresh payment** |
+
+When a card is refused, Paystack keeps its page open so you can try another card. If you close the page
+instead, the result shows the next time you open Denso (kept for 24 hours). On some computers the Denso
+icon flashes instead of the window coming forward.
+
+The colour beside the plan says where the company stands: green paid, amber due within 7 days or in the
+grace days, red not paid or view only, blue trial, grey suspended.
+
 **What is paid, and when**
 
 | You | You pay | It runs |

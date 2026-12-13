@@ -165,6 +165,13 @@ A locked module's screens are hidden and its actions are refused by the database
   be booked by the owner; it still comes to Approvals as a plan-change request. **Companies** has a
   filter (All, Auto-renew, Due today, Card failed, Cancelled) and shows each company's next charge
   or failed tries (`platform_renewals_overview`).
+- Payment colours (`src/utils/paymentState.ts`, not yet released). Companies, Money, Home and the
+  Business screen use one set: green **Paid** (or **Active** when nothing falls due), amber **Due soon**
+  (7 days or less left) and **Unpaid (grace)**, red **Awaiting payment** and **Read-only**, blue
+  **Trial**, grey **Suspended** and **Deleted**. In the business switcher only the company's owner sees
+  it (`my_workspaces`, migration `20261231053`).
+- Coming back from Paystack needs **Platform settings → Name & addresses → app address** to be the web
+  app's address: the phone and computer apps return through `<app address>/pay-return`.
 - Clear billing (migration `20261231042`, not yet released):
   - Owners can renew from 30 days before the due date (7 when a month or less was paid last);
     `fn_renewal_opens_on`, enforced in `owner_start_renewal`. A payment recorded in the Console is not limited.
