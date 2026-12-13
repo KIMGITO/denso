@@ -16,6 +16,8 @@ const admin = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, opt
 const anon = () => createClient(URL_, Deno.env.get("SUPABASE_ANON_KEY")!, opts);
 const SHOP_PER_IP = 150;
 const SHOP_PER_EMAIL = 15;
+const SHOP_GUESTS_PER_IP = 10;
+const SHOP_GUESTS_PER_SHOP = 300;
 const TEN_MIN_S = 600;
 const HOUR_S = 3600;
 
@@ -49,6 +51,8 @@ const deps: Deps = {
   async createUser(a) {
     const { data, error } = await admin.auth.admin.createUser({
       email: aliasEmail(crypto.randomUUID()), password: a.password, email_confirm: a.confirmed, user_metadata: a.meta,
+      // app_metadata: only the server writes it, so an account holder can't call themselves a guest.
+      ...(a.guest ? { app_metadata: { guest: true } } : {}),
     });
     if (error || !data.user) throw error ?? new Error("create failed");
     return data.user.id;
@@ -129,7 +133,10 @@ Deno.serve(async (req) => {
     const ip = clientIp(req);
     const limited =
       (ip ? await enforceRateLimit(`shop:ip:${ip}`, SHOP_PER_IP, TEN_MIN_S) : null) ||
-      (await enforceRateLimit(`shop:who:${shop}:${email}`, SHOP_PER_EMAIL, HOUR_S));
+      // Guests often give no email, so they are limited by network, not all together under "".
+      (body.action === "guest"
+        ? (ip ? await enforceRateLimit(`shop:guest:${ip}`, SHOP_GUESTS_PER_IP, HOUR_S) : await enforceRateLimit(`shop:guest:${shop}`, SHOP_GUESTS_PER_SHOP, HOUR_S))
+        : await enforceRateLimit(`shop:who:${shop}:${email}`, SHOP_PER_EMAIL, HOUR_S));
     if (limited) return limited;
     return jsonResponse(await run(body, deps));
   } catch (err) {

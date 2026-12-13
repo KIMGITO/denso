@@ -8,7 +8,7 @@ export interface Deps {
   find(shop: string, email: string): Promise<string | null>;
   findGoogle(shop: string, sub: string): Promise<string | null>;
   /** Makes the login (alias email) and returns its id; the database makes the account and map row. */
-  createUser(a: { shop: string; email: string; password: string; confirmed: boolean; meta: Record<string, unknown> }): Promise<string>;
+  createUser(a: { shop: string; email: string; password: string; confirmed: boolean; meta: Record<string, unknown>; guest?: boolean }): Promise<string>;
   isConfirmed(id: string): Promise<boolean>;
   confirm(id: string): Promise<void>;
   setPassword(id: string, password: string): Promise<boolean>;
@@ -54,6 +54,22 @@ export async function run(body: Record<string, unknown>, d: Deps): Promise<Reply
   if (!shop || !(await d.tenantKnown(shop))) return { success: false, error: "This shop is not available." };
 
   switch (body.action) {
+    // Buying without an account (owner, 2026-12-13): a login of its own that only this browser holds,
+    // with no password anyone knows. The email is kept for order emails only, never as the login's
+    // real_email, so it can still sign up later.
+    case "guest": {
+      const names = nameFields(body.first_name, body.last_name, "");
+      const phone = String(body.phone ?? "").trim();
+      const digits = phone.replace(/\D/g, "").length;
+      if (!names.first_name) return { success: false, error: "Please enter your first name." };
+      if (digits < 9 || digits > 15) return { success: false, error: "Please enter a valid phone number, like 0712 345 678." };
+      if (email && !looksLikeEmail(email)) return { success: false, error: "Please enter a valid email address." };
+      const id = await d.createUser({
+        shop, email: "", password: crypto.randomUUID() + crypto.randomUUID(), confirmed: true, guest: true,
+        meta: { ...names, customer_phone: phone, account_type: "customer", offers: body.offers === true, shop_slug: shop, guest_email: email },
+      });
+      return { success: true, session: await d.sessionFor(id) };
+    }
     case "signup": {
       if (!looksLikeEmail(email)) return { success: false, error: "Please enter a valid email address." };
       if (password.length < PASSWORD_MIN) return { success: false, error: `Your password needs at least ${PASSWORD_MIN} characters.` };
