@@ -9,8 +9,8 @@
 --
 -- Rollback: SELECT cron.unschedule('email-broadcasts'); DROP TABLE public.email_broadcasts CASCADE;
 --   drop the functions named *email_broadcast*; delete the two kinds (and their email_outbox rows);
---   ALTER TABLE public.platform_settings DROP COLUMN email_broadcast_daily_cap; drop the two
---   "email-media" policies and the bucket.
+--   ALTER TABLE public.platform_settings DROP COLUMN email_broadcast_daily_cap; drop the
+--   "email-media write" policy and the bucket.
 
 -- 1. The two kinds ------------------------------------------------------------------------------
 INSERT INTO public.email_kinds AS k (kind, category, identity, purpose, label, description, trigger_text, recipient_text,
@@ -543,16 +543,15 @@ BEGIN
     END IF;
 END $$;
 
--- 8. Pictures in emails: public to read (mail apps fetch them), one folder per business or "platform" ------
+-- 8. Pictures in emails: public to read (mail apps fetch them). The app's uploader puts them in the
+-- branch's folder; a platform admin may have no branch open, so theirs can be in any folder. -----------
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types) VALUES
     ('email-media', 'email-media', true, 5242880, '{image/jpeg,image/png,image/webp,image/gif}')
 ON CONFLICT (id) DO UPDATE SET public = EXCLUDED.public, file_size_limit = EXCLUDED.file_size_limit,
     allowed_mime_types = EXCLUDED.allowed_mime_types;
-DROP POLICY IF EXISTS "email-media upload" ON storage.objects;
-CREATE POLICY "email-media upload" ON storage.objects AS PERMISSIVE FOR INSERT TO authenticated
-    WITH CHECK (bucket_id = 'email-media' AND CASE WHEN split_part(name, '/', 1) = 'platform' THEN public.is_platform_admin()
-        ELSE public.fn_storage_folder_permission(split_part(name, '/', 1), VARIADIC ARRAY['email.send_workers']) END);
-DROP POLICY IF EXISTS "email-media read" ON storage.objects;
-CREATE POLICY "email-media read" ON storage.objects AS PERMISSIVE FOR SELECT TO authenticated
-    USING (bucket_id = 'email-media' AND CASE WHEN split_part(name, '/', 1) = 'platform' THEN public.is_platform_admin()
-        ELSE public.fn_storage_folder_permission(split_part(name, '/', 1), VARIADIC ARRAY['email.send_workers']) END);
+DROP POLICY IF EXISTS "email-media write" ON storage.objects;
+CREATE POLICY "email-media write" ON storage.objects AS PERMISSIVE FOR ALL TO authenticated
+    USING (bucket_id = 'email-media' AND (public.is_platform_admin()
+        OR public.fn_storage_folder_permission(split_part(name, '/', 1), VARIADIC ARRAY['email.send_workers'])))
+    WITH CHECK (bucket_id = 'email-media' AND (public.is_platform_admin()
+        OR public.fn_storage_folder_permission(split_part(name, '/', 1), VARIADIC ARRAY['email.send_workers'])));

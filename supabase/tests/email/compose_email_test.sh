@@ -148,6 +148,17 @@ eq "who turned platform news off is named" "$(as mgr "select email_broadcast_che
 as mgr "select email_broadcast_send('$O')" >/dev/null
 eq "only the other owner gets it, from the platform" "$(sql "select string_agg(to_email||' '||coalesce(business_id::text,'platform')||' '||kind, ',') from email_outbox where ref_id='$O'")" "owner@t.test platform platform_owner_message"
 
+echo "--- pictures"
+# Files need a live sign-in.
+for who in owner mgr cash rider; do
+  sql "set session_replication_role=replica; insert into auth.sessions (id, user_id) values ('${UID_OF[$who]}', '${UID_OF[$who]}') on conflict do nothing" | grep ERROR
+done
+put(){ sql "SET request.jwt.claims = '{\"sub\":\"${UID_OF[$1]}\",\"role\":\"authenticated\",\"session_id\":\"${UID_OF[$1]}\"}'; SET role authenticated; insert into storage.objects (bucket_id, name) values ('email-media', '$2/$RANDOM$RANDOM.png') returning 'kept'"; }
+has "someone who may write adds a picture for their branch" "$(put cash "$B1")" "kept"
+has "not for another branch" "$(put cash "$B2")" "row-level security"
+has "nobody else can" "$(put rider "$B1")" "row-level security"
+has "a platform admin can" "$(put mgr "${U}1")" "kept"
+
 echo "--- a suspended company"
 Z=$(save owner "'$B1'" "$(fields 'Later' 'x')"); as owner "select email_broadcast_send('$Z', now() + interval '1 day')" >/dev/null
 sql "set session_replication_role=replica; update tenant_subscriptions set status='suspended' where tenant_id='$T1'; set session_replication_role=origin; select fn_perm_cache_gen(); update email_broadcasts set send_at=now() where id='$Z'" >/dev/null
