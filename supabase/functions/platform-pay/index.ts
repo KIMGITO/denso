@@ -31,7 +31,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { encodeBase64 } from "jsr:@std/encoding@1/base64";
-import { enforceRateLimit, errorResponse, handleCors, jsonResponse } from "../shared/cors.ts";
+import { enforceRateLimit, errorResponse, handleCors, jsonResponse, requireLiveSession } from "../shared/cors.ts";
 import { normalizeKenyanPhone, promptRefusal, providerByPrefix } from "../shared/kenyaPhone.ts";
 import { keyEnvironment, newReference, paystack, toSubunits } from "../card-payments/paystack.ts";
 import { settlePlatformReference } from "./settle.ts";
@@ -138,6 +138,8 @@ Deno.serve(async (req) => {
 
     const { data: { user } } = await admin.auth.getUser(token);
     if (!user) return errorResponse("Please sign in again.", UNAUTHORIZED, "AUTH_REQUIRED");
+    const idle = await requireLiveSession(req);
+    if (idle) return idle;
 
     /** The charge, only when this person owns its company (or, for a sign-up, started it). */
     const ownCharge = async (chargeId: unknown) => {
