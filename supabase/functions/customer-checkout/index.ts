@@ -7,6 +7,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { handleCors, jsonResponse, errorResponse, enforceRateLimit } from "../shared/cors.ts";
+import { needsConfirm } from "../shared/freshSignIn.ts";
 import { darajaKeys, isStkAmount, STK_MAX_AMOUNT, stkCallbackUrl, stkPush } from "./daraja.ts";
 import { settlePrompt } from "../mpesa-payments/settle.ts";
 import { paystackKeyFor, promptEmail, promptProvider, sendPaystackPrompt, type SendResult, settlePaystackPrompt } from "../mpesa-payments/paystackPrompt.ts";
@@ -45,6 +46,11 @@ Deno.serve(async (req) => {
     const ported = portedFlag === true;
     if (typeof orderId !== "string" || !UUID_PATTERN.test(orderId)) {
       return errorResponse("Order not found.", 400);
+    }
+
+    // Account holders confirm it's them before money is asked for; guests can't and don't.
+    if (action === "pay" && needsConfirm(token, user.app_metadata, Date.now())) {
+      return errorResponse("Confirm it's you to pay.", 401, "CONFIRM_NEEDED");
     }
 
     if (action === "pay" && method === "airtel") {

@@ -15,6 +15,7 @@
 // or payment-sweep.
 
 // deno-lint-ignore-file no-explicit-any
+import { needsConfirm } from "../shared/freshSignIn.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import {
   handleCors, jsonResponse, errorResponse, verifyUserMembership, requirePermission, enforceRateLimit,
@@ -75,6 +76,9 @@ async function handleCustomer(req: Request, body: any, admin: Admin): Promise<Re
   if (typeof orderId !== "string" || !UUID_PATTERN.test(orderId)) return errorResponse("Order not found.", 400);
 
   if (body.action === "order_start") {
+    if (needsConfirm(token, user.app_metadata, Date.now())) {
+      return errorResponse("Confirm it's you to pay.", 401, "CONFIRM_NEEDED");
+    }
     const limited = await enforceRateLimit(`card-checkout:user:${user.id}`, 8, 600);
     if (limited) return limited;
 
