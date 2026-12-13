@@ -32,11 +32,11 @@ Branch `paystack-return`, pushed to test 2026-12-13 with the two other branches.
 ## Sale payment proof and lock (2026-12-13)
 
 Branch `sale-payment-lock` (worktree `../ISMS-sale-lock`), pushed to test 2026-12-13 with the two other branches; the review fix `20261231054_credit_sale_needs_proof.sql` (renumbered from 053, which `paystack-return` uses) is included. Migrations
-`20261231050_payment_permissions.sql`, `20261231051_sale_code_proof.sql`, `20261231052_saved_sale_fixed.sql`;
+`20261231050_payment_permissions.sql`, `20261231051_sale_code_proof.sql`, `20261231052_saved_sale_fixed.sql`, `20261231056_code_approvals_maintenance_guard.sql`;
 edge functions `mpesa-payments`, `airtel-payments`, `card-payments`. Design:
 `docs/superpowers/specs/2026-12-13-sale-payment-lock-design.md`.
 
-1. Merge the branch, then `npm run ship` (CI applies the three migrations to the test database and deploys the functions). Migration numbers 043-045 are taken on other branches; check no other branch added 050-052 before merging.
+1. Check the test run is green (Actions tab, Telegram) and the test database lists `20261231050`, `051`, `052`, `054` and `056` (056 adds the maintenance-window guard to code approvals). The functions `mpesa-payments`, `airtel-payments` and `card-payments` are deployed.
 2. **You:** on Denso Test as a Cashier: the top bar has no **Prompt** button and Payment Prompts is not in the menu. As a Manager it is.
 3. **You:** as a Cashier in POS, prompt a phone for an M-Pesa sale. While it waits, Hold, Empty the cart and the payment buttons do nothing. Reload the page: the sale comes back waiting. Pay on the phone: only **Complete sale** is left; press it twice: one sale in the Sales Log.
 4. **You:** as a Cashier, type a made-up M-Pesa code and press Complete: it says "Ask a manager". Tap **Ask a manager to approve**: the manager's phone rings and shows an approval card. Approve: the till says "A manager approved". Save: the sale shows **Not confirmed** in the Sales Log.
