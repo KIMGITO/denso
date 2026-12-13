@@ -6,6 +6,14 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Restock on every plan (2026-12-13)
+
+Migration `20261231045_restock_every_plan.sql`, stock screen, docs. Tests: restock 52/52, permissions 38/38, type check clean. Not committed, not on test.
+
+1. Commit and `npm run ship` (CI applies the migration to the test database).
+2. **You:** on Denso Test, on a company without the Buying add-on: Inventory > a product > Adjust stock > Restock from supplier, pay in Cash. It saves, stock goes up and the Cash balance goes down by the total.
+3. `npm run promote` when step 2 is right.
+
 ## Email Automation tabs, small Logs and Settings tools (2026-12-13)
 
 Sent to test on 2026-12-13 with branch `ship-finished-2026-12-13`, not live.

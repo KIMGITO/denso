@@ -384,6 +384,13 @@ Products, categories, prices and stock levels per branch. Add a product, set its
 selling price, and its reorder level. Low-stock alerts appear here and can be sent to a supplier as
 a stock request.
 
+**Restock from supplier** (Adjust stock on a product) adds stock you bought: the supplier, the cost
+of one and how it was paid. It records the purchase, the goods received, the supplier's bill and the
+payment, so the books and the Payments balance move with the count. It is on **every plan** (not in a
+release yet) and needs a role that may adjust stock and record purchases. **Not paid yet** (owed to
+the supplier) is offered only with the Buying add-on, because the bill is paid on the Buying screen
+(`src/features/InventoryView.tsx`, migration `20261231045_restock_every_plan.sql`).
+
 Stock changes only through a recorded movement: a sale, a receipt of stock, a transfer, an
 adjustment, a wastage, or a stock count. Each one appears in Stock History with who made it.
 

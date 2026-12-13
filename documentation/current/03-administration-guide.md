@@ -42,6 +42,8 @@ Two rules apply to all of them:
   refuses the same action if the person lacks the permission. Hiding is never the only protection.
 - **A plan can lock a module.** A permission is not enough if the company's plan does not include the
   module (for example online store or deliveries). The screen then does not open for anyone.
+  One exception (not in a release yet): **Restock from supplier** works on every plan and checks the
+  buying permissions by role only (migration `20261231045_restock_every_plan.sql`).
 
 **Add-ons on the Roles screen.** A module bought as an add-on counts like one in the plan: its
 permissions appear on the Roles screen once it is on, and the owner decides which roles get them.

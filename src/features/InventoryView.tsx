@@ -38,6 +38,7 @@ import { Segmented } from '../components/shared/Choice';
 import { QTY_DECIMALS, formatMoney, roundMoney } from '../utils/money';
 import { listSuppliers, type Supplier } from '../services/operations';
 import { restockFromSupplier } from '../services/restock';
+import { useModule } from '../stores/planStore';
 import { usePaymentMethods } from '../hooks/usePaymentMethods';
 import { useBusinessStore } from '../stores/businessStore';
 import type { MoneyMethod } from '../types';
@@ -130,10 +131,13 @@ export default function InventoryView() {
   const canAdjustStock = currentEmployee
     ? hasRolePermission(currentEmployee.role, 'inventory.adjust_stock')
     : false;
-  // Restock records a purchase, so it needs buying rights too (the database checks the same).
+  // Restock records a purchase, so the role needs buying rights too, on every plan (the database
+  // checks the same).
   const canRestockBought = currentEmployee
-    ? hasRolePermission(currentEmployee.role, 'purchases.create') || hasRolePermission(currentEmployee.role, 'purchases.manage')
+    ? hasRolePermission(currentEmployee.role, 'purchases.create', true) || hasRolePermission(currentEmployee.role, 'purchases.manage', true)
     : false;
+  // Owing a supplier needs the Buying add-on: its screens are where the bill gets paid.
+  const hasBuying = useModule('buying');
   const canViewHistory = currentEmployee
     ? hasRolePermission(currentEmployee.role, 'inventory.stock_history')
     : false;
@@ -314,7 +318,7 @@ export default function InventoryView() {
     if (!adjustingId || !selectedProduct) return;
     setAdjustmentType(canRestockBought ? 'Restock' : 'Damage');
     setUnitCost(selectedProduct.cost || 0);
-    setPaidHow('owed');
+    setPaidHow(hasBuying ? 'owed' : payMethods[0] ?? 'Cash');
     setPayRef('');
     setSaveAsCost(true);
     setSupplierId(NEW_SUPPLIER);
@@ -755,7 +759,7 @@ export default function InventoryView() {
                 <button
                   onClick={() => setAdjustmentType('Restock')}
                   disabled={!canRestockBought}
-                  title={canRestockBought ? 'Stock that arrived from a supplier' : 'Restocking records a purchase. Ask a buyer.'}
+                  title={canRestockBought ? 'Stock that arrived from a supplier' : "Your role can't restock. Ask the owner."}
                   className={`disabled:opacity-40 disabled:cursor-not-allowed py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
                     adjustmentType === 'Restock'
                       ? 'bg-amber-500 text-slate-950 shadow'
@@ -900,7 +904,7 @@ export default function InventoryView() {
                     value={paidHow}
                     onChange={setPaidHow}
                     options={[
-                      { id: 'owed', label: 'Not paid yet' },
+                      ...(hasBuying ? [{ id: 'owed' as PaidHow, label: 'Not paid yet' }] : []),
                       ...payMethods.map((m) => ({ id: m as PaidHow, label: m })),
                     ]}
                   />

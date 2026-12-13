@@ -616,10 +616,11 @@ export const SUPPORT_PERMISSIONS: readonly PermissionCode[] = [
   'reports.view', 'reports.inventory', 'stock_report.view',
 ];
 
-export function hasRolePermission(role: string, permission: PermissionCode): boolean {
+/** anyPlan: check the role only, for work every plan has that uses an add-on's permission (restock). */
+export function hasRolePermission(role: string, permission: PermissionCode, anyPlan = false): boolean {
   const normRole = role || 'Guest';
   // A module the plan doesn't include is closed to everyone, the Owner too (like the database).
-  if (!planAllowsPermission(permission)) return false;
+  if (!anyPlan && !planAllowsPermission(permission)) return false;
   if (normRole === 'Support') return SUPPORT_PERMISSIONS.includes(permission);
   if (normRole === 'Admin' || normRole === 'Owner' || normRole === 'Administrator') return true; 
   
