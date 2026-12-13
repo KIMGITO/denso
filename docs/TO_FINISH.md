@@ -8,16 +8,16 @@ All the owner's account settings (Supabase passwords and MFA, backups, GitHub sa
 
 ## Restock on every plan; add-ons never strand open work (2026-12-13)
 
-Audit: [audits/ADDON_GATING_AUDIT_2026-12-13.md](audits/ADDON_GATING_AUDIT_2026-12-13.md). Migrations `20261231045_restock_every_plan.sql` (committed in ce9a419) and `20261231055_addons_keep_finishing.sql` (not committed); Home "Still open" card, Add-ons Stop warning, Console warnings, docs. Tests: finishing 35/35, plans 107/107, restock 52/52, permissions 38/38, type check clean, app tests 229 pass (the Manager role-defaults test fails before and after this change). Not on test.
+Audit: [audits/ADDON_GATING_AUDIT_2026-12-13.md](audits/ADDON_GATING_AUDIT_2026-12-13.md). Migrations `20261231045_restock_every_plan.sql` and `20261231055_addons_keep_finishing.sql`; Home "Still open" card, Add-ons Stop warning, Console warnings, docs. Tests: finishing 35/35, plans 107/107, restock 52/52, permissions 38/38, type check clean, app tests 260 pass. Pushed to test 2026-12-13 together with `paystack-return` and `sale-payment-lock` (branch `ship-three-2026-12-13`).
 
-1. Commit, then `npm run ship` (CI applies both migrations to the test database).
+1. Check the test run is green (Actions tab, Telegram) and the test database lists `20261231055`.
 2. **You:** on Denso Test, a company without Buying: Inventory > a product > Adjust stock > Restock from supplier, pay Cash. Stock goes up, Cash goes down by the total.
 3. **You:** on Denso Test, while a company has Buying, restock one item "Not paid yet", then move it to Starter in Console. A "Check this" note lists 1 unpaid supplier bill. Home shows **Still open** with the bill; **Pay** clears it and Cash goes down.
 4. **You:** on that Starter company, make a sale to a customer with points: no new points; **Use points** at the till still works.
 5. `npm run promote` when steps 2-4 are right.
 ## Back to Denso after Paystack, Refresh payment, payment colours (2026-12-13)
 
-Branch `paystack-return`, not merged, not on test. Migration `20261231053_payment_return.sql`, edge functions `platform-pay`, `platform-webhook`, `payment-sweep`, the web app, new phone app (`PayPagePlugin.java`) and computer app (`focus_window`). Design `docs/superpowers/specs/2026-12-13-paystack-return-and-payment-colours-design.md`. Also fixes: an open card page was counted as "Not paid" seconds after it opened.
+Branch `paystack-return`, pushed to test 2026-12-13 with the two other branches. Migration `20261231053_payment_return.sql`, edge functions `platform-pay`, `platform-webhook`, `payment-sweep`, the web app, new phone app (`PayPagePlugin.java`) and computer app (`focus_window`). Design `docs/superpowers/specs/2026-12-13-paystack-return-and-payment-colours-design.md`. Also fixes: an open card page was counted as "Not paid" seconds after it opened.
 
 1. Merge `paystack-return` into the branch being shipped. `npm run lint` and `npm test` stay clean. Migration numbers 050-052 belong to `sale-payment-lock`; 053 can go first.
 2. `npm run ship`. The run is green and the test database lists `20261231053`.
@@ -31,7 +31,7 @@ Branch `paystack-return`, not merged, not on test. Migration `20261231053_paymen
 10. `npm run promote` when 4-9 are right, then `bash scripts/check-live-grants.sh`, and check the live `app_url` is `https://app.denso.co.ke`.
 ## Sale payment proof and lock (2026-12-13)
 
-Branch `sale-payment-lock` (worktree `../ISMS-sale-lock`), committed, not on test. Migrations
+Branch `sale-payment-lock` (worktree `../ISMS-sale-lock`), pushed to test 2026-12-13 with the two other branches; the review fix `20261231054_credit_sale_needs_proof.sql` (renumbered from 053, which `paystack-return` uses) is included. Migrations
 `20261231050_payment_permissions.sql`, `20261231051_sale_code_proof.sql`, `20261231052_saved_sale_fixed.sql`;
 edge functions `mpesa-payments`, `airtel-payments`, `card-payments`. Design:
 `docs/superpowers/specs/2026-12-13-sale-payment-lock-design.md`.

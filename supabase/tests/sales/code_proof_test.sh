@@ -107,7 +107,10 @@ has "a deposit paid on a link doesn't pay a sale" "$(sale cash 50 "CPAY${R}A")" 
 # A second cashier takes over the till mid-request (shift change).
 sql "insert into auth.users (id,email,aud,role) values ('a5000000-0000-0000-0000-000000000000','c2@t.test','authenticated','authenticated') on conflict do nothing;
 insert into public.users (id,auth_user_id,name,email) values ('00000000-0000-0000-0000-0000000000a5','a5000000-0000-0000-0000-000000000000','Cleo Cashier','c2@t.test') on conflict do nothing;
-insert into public.business_memberships (business_id,user_id,role,status) values ('$B1','00000000-0000-0000-0000-0000000000a5','Cashier','Active') on conflict do nothing" >/dev/null
+-- The sign-up trigger may already have made the users row (with the login's id): use whichever exists.
+insert into public.business_memberships (business_id,user_id,role,status)
+select '$B1', id, 'Cashier', 'Active' from public.users where auth_user_id='a5000000-0000-0000-0000-000000000000'
+on conflict do nothing" >/dev/null
 UID_OF[cash2]=a5000000-0000-0000-0000-000000000000
 A=$(id_of "$(ask cash "SHF${R}AA" 50)")
 eq "the next cashier sees the request" "$(as cash2 "select count(*) from sale_code_approvals where id='$A'")" "1"

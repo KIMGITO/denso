@@ -7,12 +7,12 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 
 | Role | Description | Permissions at default |
 |---|---|---|
-| Owner | Owns the business. Can do everything | 193 of 193 |
-| Admin | Can do everything | 193 of 193 |
-| Manager | Runs the shop day to day | 113 of 193 |
-| Cashier | Sells at the till | 33 of 193 |
-| Rider | Delivers orders | 10 of 193 |
-| Supplier | A supplier. Sees only their orders and payments. | 6 of 193 |
+| Owner | Owns the business. Can do everything | 194 of 194 |
+| Admin | Can do everything | 194 of 194 |
+| Manager | Runs the shop day to day | 113 of 194 |
+| Cashier | Sells at the till | 33 of 194 |
+| Rider | Delivers orders | 10 of 194 |
+| Supplier | A supplier. Sees only their orders and payments. | 6 of 194 |
 
 ## Every permission
 
