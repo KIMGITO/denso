@@ -548,6 +548,22 @@ export const shopConfirm = async (email: string, code: string, password: string)
 export const shopSignIn = async (email: string, password: string) => problem(await shopAuth('signin', { email, password }));
 export const shopSendReset = async (email: string) => problem(await shopAuth('reset_send', { email }));
 export const shopReset = async (email: string, code: string, password: string) => problem(await shopAuth('reset', { email, code, password }));
+/**
+ * Confirming it's you (before a payment): signs in again, but only takes the new session when it is
+ * the same person. Returns a sentence when refused.
+ */
+async function reauth(action: 'signin' | 'google', body: Record<string, unknown>, userId: string): Promise<string | null> {
+  const res = await callFunction<{ success: boolean; error?: string; session?: { access_token: string; refresh_token: string } }>('shop-auth', { action, shop: storeSlug(), ...body });
+  if (!res.success || !res.session) return res.error ?? 'Something went wrong. Please try again.';
+  const sub = JSON.parse(atob(res.session.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub;
+  if (sub !== userId) return "That's a different account. Use the one you're signed in with.";
+  const { error } = await supabase.auth.setSession(res.session);
+  if (error) throw error;
+  return null;
+}
+export const confirmWithPassword = (email: string, password: string, userId: string) => reauth('signin', { email, password }, userId);
+export const confirmWithGoogle = (credential: string, nonce: string, userId: string) => reauth('google', { credential, nonce }, userId);
+
 export const shopGoogle = async (credential: string, nonce: string) => problem(await shopAuth('google', { credential, nonce }));
 
 /** Whether a sign-in provider is switched on in Supabase. Assumes yes if the check itself fails. */

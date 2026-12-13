@@ -168,7 +168,11 @@ export async function signInWithGoogle(): Promise<string | null> {
  * in any browser, signed in to Google or not. Same one-time value and same shop-auth check as One Tap.
  * Returns a sentence when the button can't be drawn.
  */
-export async function renderGoogleButton(parent: HTMLElement, onError: (message: string) => void): Promise<string | null> {
+export async function renderGoogleButton(
+  parent: HTMLElement,
+  onError: (message: string) => void,
+  signIn: (credential: string, nonce: string) => Promise<string | null> = shopGoogle,
+): Promise<string | null> {
   const unavailable = "Google sign-in isn't available. Use your email.";
   try {
     if (!CLIENT_ID) return unavailable;
@@ -180,7 +184,7 @@ export async function renderGoogleButton(parent: HTMLElement, onError: (message:
       client_id: CLIENT_ID,
       nonce: nonce.hashed,
       callback: async ({ credential }: { credential: string }) => {
-        const problem = await shopGoogle(credential, nonce.raw);
+        const problem = await signIn(credential, nonce.raw);
         if (problem) onError(problem);
       },
     });
