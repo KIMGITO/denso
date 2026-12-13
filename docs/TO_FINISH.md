@@ -6,6 +6,20 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Compose emails to workers and company owners, template buttons, unread counts (2026-12-13)
+
+Built on branch `compose-email`, not on test and not live. Migration `20261231043_compose_email.sql`, edge functions `email-drain` and `email-admin`, app. Design `docs/superpowers/specs/2026-12-13-compose-email-design.md`.
+
+1. Merge `compose-email` into the branch that ships next, then check no other branch uses migration number 043: `git log --all --oneline -- 'supabase/migrations/20261231043*'` shows only this one.
+2. `npm run ship`. The run is green (it applies the migration and deploys both functions to test).
+3. **You:** on Denso Test, Email > Templates > open one: the buttons sit in one row on top. Email > Inbox: open an unread email; the number on Inbox and on the menu goes down.
+4. **You:** Email > Compose > New email: write to one worker with First name in it, add a picture, press Send me a test, then Send. It arrives with the right name and the picture; answer it, and the answer shows in Email > Inbox (Team).
+5. **You:** Console > Email > Compose: send one to a single company. It arrives from the platform.
+6. Compose > set one for five minutes later. It moves to Sent by itself and arrives.
+7. **You:** once on a paid email plan or Amazon SES, remove the daily limit: `update platform_settings set email_broadcast_daily_cap = null;`.
+8. Promote with the next release: `npm run promote`, then `bash scripts/check-live-grants.sh` says no problems.
+9. Take a picture of the Compose screen for the user guide (`documentation/tools/capture_screens.mjs`), then rebuild the PDFs.
+
 ## Business screen in tabs and clear billing (2026-12-13)
 
 Built on branch `business-tabs`, sent to test with `ship-all-2026-12-13`, not live. Migration `20261231042_clear_billing.sql`, edge functions `platform-pay` (new action `receipt`), `email-drain`, `email-admin` (email templates), app. Design `docs/superpowers/specs/2026-12-13-business-screen-billing-design.md`.

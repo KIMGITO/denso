@@ -72,7 +72,7 @@ holds money in a wallet.
 | Shift | Clock in and out |
 | Workers | Staff, invitations and schedules |
 | Roles | What each role can see and do |
-| Email | Inbox, templates, automatic emails and delivery logs |
+| Email | Inbox, templates, automatic emails and delivery logs; write styled emails to chosen workers (not in a release yet) |
 | Audit Log | Who changed what; undo a change to a product, customer, supplier or category, or bring back a removed one (not in a release yet) |
 | Business | Plan, add-ons, payments, branches and support |
 | Settings | Payment methods and connections (M-Pesa Daraja, Airtel Money, Paystack, KRA eTIMS, AI, Canva), receipts and invoices, selling online, and exports: a period as a spreadsheet, or everything as one ZIP of every record and file. The four-group layout and the ZIP are not in a release yet; people see only the sections their role can change |

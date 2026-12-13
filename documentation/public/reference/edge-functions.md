@@ -55,6 +55,7 @@ gateways, the scheduler) or by signed-out shoppers. Each of those checks its own
 | `customer-portal-daily` | `0 2 * * *` |
 | `data-exports` | `*/5 * * * *` |
 | `data-retention` | `30 0 * * *` |
+| `email-broadcasts` | `* * * * *` |
 | `email-drain` | `* * * * *` |
 | `email-schedules` | `5 * * * *` |
 | `escalate-unaccepted-alerts` | `* * * * *` |
