@@ -90,11 +90,12 @@ see the create-company screen.
    monthly or yearly, and add-ons; the server works out the total each time. Pay by M-Pesa (a
    prompt on your phone), card, or Google Pay / Apple Pay. A payment stays open 15 minutes for
    M-Pesa and 30 minutes for card, with the time left shown. The screen moves on by itself when
-   the payment is recorded, and the company opens. While it waits, **I have paid** (green) checks
+   the payment is recorded, and the company opens. While it waits, **Refresh payment** (amber; "I have paid" up to v1.26.1) checks
    at once and **Cancel** (red) stops the payment and goes back to the ways to pay; a prompt
    cancelled on the phone does the same within seconds, with the reason shown. A company not paid
    for within 7 days of being created is deleted, with the owner's sign-in unless it is used
-   elsewhere. The owner is emailed on day 2, day 5 and the last day (day 7), and paying before then
+   elsewhere. A card is paid on Paystack's page, and you come back to Denso by yourself after paying or
+   pressing Cancel there, with the result shown (not yet released; see User Guide, Business). The owner is emailed on day 2, day 5 and the last day (day 7), and paying before then
    keeps it. A company that started on a free trial is never deleted this way (migration
    `20261231033`, not yet released).
 4. "Ask us" plans (perpetual licence) send a request to the platform operator instead.

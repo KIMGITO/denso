@@ -31,6 +31,7 @@ import { useShortcutBadges } from './hooks/useShortcutBadges';
 import { ShortcutHelp } from './components/ShortcutTable';
 import PlanBanner from './components/PlanBanner';
 import CompanyCheckoutGate from './components/checkout/CompanyCheckoutGate';
+import PaymentResultSheet from './components/checkout/PaymentResultSheet';
 import { usePlan } from './stores/planStore';
 import SupportBanner from './components/support/SupportBanner';
 import MaintenanceBanner from './components/maintenance/MaintenanceBanner';
@@ -310,6 +311,8 @@ export default function App() {
       <div className="w-full h-full flex flex-col relative bg-app-bg overflow-hidden text-app-text transition-colors duration-200">
         <ClaimPlatformAdminPrompt userId={currentUser?.isVerified ? currentUser.id : null} name={currentUser?.name} />
         <PlatformAdminInvitePrompt userId={currentUser?.isVerified ? currentUser.id : null} />
+        {/* Back from Paystack's page: how the payment went */}
+        <PaymentResultSheet />
         {/* Toasts: a brief pill for your own actions, a card for alerts and messages */}
         <AppToast activeBusiness={activeBusiness} />
 

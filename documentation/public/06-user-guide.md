@@ -37,9 +37,16 @@ this screen. Enter:
 **Paid plan: create, then pay** (`CompanyDetailsStep.tsx`, `CompanyCheckoutGate.tsx`; in the app since v1.19.0). After choosing a paid plan you enter the same business details and tap **Create and go to
 checkout**. The business is created and opens on its checkout: change the plan, monthly or yearly
 and add-ons, see the total, and pay by M-Pesa, card, or Google Pay / Apple Pay. The screen shows the
-time left for the payment and moves on by itself when the money arrives. **I have paid** (green)
+time left for the payment and moves on by itself when the money arrives. **Refresh payment** (amber; called "I have paid" up to v1.26.1)
 checks again straight away; **Cancel** (red) stops the payment and takes you back to the ways to
-pay. If you cancel the prompt on your phone, the screen shows it within a few seconds. A business
+pay. If you cancel the prompt on your phone, the screen shows it within a few seconds.
+
+Coming with the next release (`PaymentResultSheet.tsx`): a card is paid on Paystack's page, which brings
+you back to Denso after you pay or press Cancel there. A sheet then says **Payment received**, **Not
+paid** with the reason, or **Payment cancelled**, with **Try again** when nothing was taken. If the page
+was closed, the same sheet shows the next time you open Denso.
+
+A business
 not paid for within 7 days of being created is deleted, and your sign-in with it unless you use it
 for another business. You are emailed on day 2, on day 5 and on the last day (day 7), and paying any
 time before then keeps it. A business that started on a free trial is not deleted this way. Your paid time starts on the day you pay. If a later

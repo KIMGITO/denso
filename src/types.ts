@@ -230,6 +230,8 @@ export interface Workspace {
   company: string | null;
   role: EmployeeRole;
   jobTitle: string | null;
+  /** How the company stands with paying Denso; only its owner gets this (20261231053). */
+  billing?: { status: string; periodEnd: string | null } | null;
 }
 
 export interface Shift {

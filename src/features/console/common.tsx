@@ -5,6 +5,7 @@ import React, { useCallback, useState } from 'react';
 import { appDialog } from '../../components/AppDialog';
 import { getSupabase } from '../../services/supabaseClient';
 import { useNotificationStore } from '../../stores/notificationStore';
+import { paymentState, type PaymentStateInput, type PaymentTone } from '../../utils/paymentState';
 import { toUserMessage } from '../../utils/userError';
 import { Loader } from '@/src/components/shared/Loader';
 
@@ -21,22 +22,17 @@ export const when = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleString('en-KE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-';
 export const num = (v: unknown) => Number(v) || 0;
 
-const STATUS_TONE: Record<string, string> = {
-  trial: 'bg-sky-500/15 text-sky-600',
-  active: 'bg-emerald-500/15 text-emerald-600',
-  grace: 'bg-amber-500/15 text-amber-600',
-  read_only: 'bg-red-500/15 text-red-600',
-  suspended: 'bg-red-500/15 text-red-600',
+const PAYMENT_TONE: Record<PaymentTone, string> = {
+  green: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
+  amber: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
+  red: 'bg-red-500/15 text-red-600 dark:text-red-400',
+  blue: 'bg-sky-500/15 text-sky-700 dark:text-sky-400',
+  grey: 'bg-slate-500/15 text-app-text-muted',
 };
-export const STATUS_TEXT: Record<string, string> = {
-  trial: 'Trial', active: 'Active', grace: 'Unpaid (grace)', read_only: 'Read-only', suspended: 'Suspended',
-};
-export function StatusPill({ status }: { status: string }) {
-  return (
-    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_TONE[status] ?? 'bg-app-bg text-app-text-muted'}`}>
-      {STATUS_TEXT[status] ?? status}
-    </span>
-  );
+/** Where a company stands with paying, in the one set of colours (utils/paymentState.ts). Pass the date for "Due soon". */
+export function StatusPill(state: PaymentStateInput) {
+  const { tone, label } = paymentState(state);
+  return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${PAYMENT_TONE[tone]}`}>{label}</span>;
 }
 
 export const CYCLE_TEXT: Record<string, string> = {

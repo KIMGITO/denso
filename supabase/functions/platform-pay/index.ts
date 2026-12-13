@@ -5,6 +5,7 @@
 //           M-Pesa: an STK push goes to the phone. Card: Paystack's own page (returns its URL).
 //           Wallet: the same card page with Apple Pay switched on; Chrome offers cards saved in
 //           Google Pay there (Paystack has no Google Pay channel in Kenya). Fees as card.
+//           place ("web" | "android" | "desktop") says how to bring the person back (returnAddress.ts).
 //   cancel  {reference}   stops waiting for a payment Paystack says is not paid, so the owner can
 //           change add-ons or try another way at once.
 //   status  {reference}   asks Paystack whether it was paid and settles it (the webhook and
@@ -34,6 +35,7 @@ import { encodeBase64 } from "jsr:@std/encoding@1/base64";
 import { enforceRateLimit, errorResponse, handleCors, jsonResponse, requireLiveSession } from "../shared/cors.ts";
 import { normalizeKenyanPhone, promptRefusal, providerByPrefix } from "../shared/kenyaPhone.ts";
 import { keyEnvironment, newReference, paystack, toSubunits } from "../card-payments/paystack.ts";
+import { type ReturnAddresses, returnAddresses } from "./returnAddress.ts";
 import { settlePlatformReference } from "./settle.ts";
 import { renewCharge } from "./renew.ts";
 import { safeEqual } from "../shared/guard.ts";
@@ -60,9 +62,6 @@ const REFERENCE = /^[A-Z0-9]{8,40}$/;
 // The word "Bearer " in front of a token. Matches "Bearer abc123"; rejects "abc123".
 // https://regex101.com/?regex=%5EBearer%5Cs%2B&flags=i&testString=Bearer%20abc123
 const BEARER = /^Bearer\s+/i;
-// http or https only, for the page Paystack sends the customer back to. Matches "https:"; rejects "javascript:".
-// https://regex101.com/?regex=%5Ehttps%3F%3A%24&testString=https%3A
-const WEB_PROTOCOL = /^https?:$/;
 
 type Choice = "mpesa" | "card" | "wallet";
 const CHOICES: Readonly<Record<string, Choice>> = { mpesa: "mpesa", card: "card", wallet: "wallet" };
@@ -80,18 +79,6 @@ function asPerson(token: string) {
   return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
     auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${token}` } },
   });
-}
-
-/** Paystack sends the customer back only to the site that asked, never to another address. */
-function safeCallback(req: Request, returnUrl: unknown): string | undefined {
-  const origin = req.headers.get("Origin");
-  if (typeof returnUrl !== "string" || !origin) return undefined;
-  try {
-    const url = new URL(returnUrl);
-    return url.origin === origin && WEB_PROTOCOL.test(url.protocol) ? url.toString() : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 Deno.serve(async (req) => {
@@ -189,7 +176,11 @@ Deno.serve(async (req) => {
         email: user.email, amount: toSubunits(amount), currency: "KES", reference,
         metadata: { purpose: "platform", charge_id: charge.id },
       };
-      const callbackUrl = safeCallback(req, body.returnUrl);
+      let back: ReturnAddresses = {};
+      if (channel === "card") {
+        const { data: settings } = await admin.from("platform_settings").select("app_url").maybeSingle();
+        back = returnAddresses({ place: body.place, origin: req.headers.get("Origin"), returnUrl: body.returnUrl, appUrl: settings?.app_url ?? null });
+      }
       const waiting = {
         success: true, reference, channel, amount, price: Number(attempt.price_part), fee: Number(attempt.fee),
         expiresAt: attempt.expires_at ?? null,
@@ -200,7 +191,8 @@ Deno.serve(async (req) => {
           ? await paystack(secret, "POST", "/charge",
             { ...common, mobile_money: { phone: `+${phone}`, provider: "mpesa" } }, MPESA_CHARGE_TIMEOUT_MS)
           : await paystack(secret, "POST", "/transaction/initialize", {
-            ...common, channels: PAGE_CHANNELS[choice === "wallet" ? "wallet" : "card"], ...(callbackUrl ? { callback_url: callbackUrl } : {}),
+            ...common, channels: PAGE_CHANNELS[choice === "wallet" ? "wallet" : "card"], ...(back.callback ? { callback_url: back.callback } : {}),
+            metadata: { ...common.metadata, ...(back.cancel ? { cancel_action: back.cancel } : {}) },
           });
       } catch (err) {
         // No answer in time. An M-Pesa prompt may still arrive, so the payment keeps waiting
