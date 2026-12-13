@@ -36,8 +36,12 @@ GRANT SELECT ON public.sale_code_approvals TO authenticated;
 GRANT ALL ON public.sale_code_approvals TO service_role;
 DROP POLICY IF EXISTS pol_sale_code_approvals_select ON public.sale_code_approvals;
 CREATE POLICY pol_sale_code_approvals_select ON public.sale_code_approvals FOR SELECT TO authenticated
-    USING (public.has_permission(business_id, 'payments.approve_code')
-        OR requested_by = (SELECT u.id FROM public.users u WHERE u.auth_user_id = auth.uid() LIMIT 1));
+    -- Anyone selling in the branch: the next cashier on the till follows the request too.
+    USING (public.has_permission(business_id, 'payments.approve_code', 'pos.create_sale'));
+-- A company on a read-only plan changes nothing here either (20261204001).
+DROP TRIGGER IF EXISTS trg_zz_plan_read_only ON public.sale_code_approvals;
+CREATE TRIGGER trg_zz_plan_read_only BEFORE INSERT OR UPDATE OR DELETE ON public.sale_code_approvals
+    FOR EACH ROW EXECUTE FUNCTION public.fn_block_when_read_only();
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime') THEN
@@ -118,11 +122,12 @@ BEGIN
 END;
 $$;
 
+-- Anyone selling in that branch may cancel (the cashier who asked may have gone off shift).
 CREATE OR REPLACE FUNCTION public.cancel_sale_code_approval(p_id uuid)
 RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
     UPDATE public.sale_code_approvals SET status = 'cancelled'
     WHERE id = p_id AND status IN ('pending', 'approved')
-      AND requested_by = (SELECT u.id FROM public.users u WHERE u.auth_user_id = auth.uid() LIMIT 1);
+      AND public.has_permission(business_id, 'pos.create_sale');
 $$;
 REVOKE ALL ON FUNCTION public.request_sale_code_approval(uuid, text, text, numeric) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.decide_sale_code_approval(uuid, boolean) FROM PUBLIC, anon;
@@ -179,7 +184,7 @@ BEGIN
                     WHERE p.business_id = NEW.business_id AND upper(p.trans_id) = NEW.payment_ref)
             OR EXISTS (SELECT 1 FROM public.mpesa_transactions m
                     WHERE m.business_id = NEW.business_id AND upper(m.receipt_number) = NEW.payment_ref
-                      AND m.status = 'Completed' AND m.transaction_id IS NULL AND m.amount + 0.004 >= v_total)))
+                      AND m.status = 'Completed' AND m.for_till AND m.transaction_id IS NULL AND m.amount + 0.004 >= v_total)))
        -- A paid Airtel till prompt: trg_sale_claim_airtel_prompt checks its amount and use after.
        OR (NEW.payment_method = 'Airtel Money' AND EXISTS (SELECT 1 FROM public.airtel_transactions a
                     WHERE a.business_id = NEW.business_id AND upper(a.airtel_money_id) = NEW.payment_ref
@@ -187,7 +192,8 @@ BEGIN
                       AND a.amount + 0.004 >= v_total))))
        OR EXISTS (SELECT 1 FROM public.card_payments c
                     WHERE c.business_id = NEW.business_id AND upper(c.reference) = NEW.payment_ref
-                      AND c.status = 'success' AND c.transaction_id IS NULL AND c.amount + 0.004 >= v_total)
+                      AND c.status = 'success' AND c.purpose = 'sale' AND COALESCE(c.paid_method, '') = NEW.payment_method::text
+                      AND c.transaction_id IS NULL AND c.amount + 0.004 >= v_total)
     THEN
         NEW.code_proof := 'matched';
         RETURN NEW;
@@ -217,6 +223,10 @@ BEGIN
                 WHERE business_id = NEW.business_id AND status = 'Completed' AND created_at > v_since)) THEN
         NEW.code_proof := 'unverifiable';
     ELSE
+        IF COALESCE(current_setting('isms.need_payment_ref', true), '') = 'on' THEN
+            -- A server path (regular orders) has no ask button.
+            RAISE EXCEPTION 'Payment not received yet. A manager must record this sale, or wait for the payment to arrive.';
+        END IF;
         RAISE EXCEPTION 'Payment not received yet. Ask a manager to approve this code.';
     END IF;
     RETURN NEW;

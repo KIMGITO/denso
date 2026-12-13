@@ -68,3 +68,19 @@ export function writePayLock(branchId: string, stored: StoredPayLock | null): vo
     /* storage blocked: the lock still holds in memory for this session */
   }
 }
+
+/**
+ * Whether the cashier may take the lock off. Nothing paid yet: always (the money, if it comes
+ * later, waits on Unclaimed). A picked received payment: always (it is still unclaimed). Paid
+ * otherwise: only a manager, and only after the server refused the save for a reason that won't
+ * change; the money then stays an unclaimed till payment or unattached card payment, never lost.
+ */
+export function canReleaseLock(lock: PayLock, o: { saveRefused: boolean; canApprove: boolean }): boolean {
+  if (lock.stage === "waiting" || lock.via === "received") return true;
+  return o.saveRefused && o.canApprove;
+}
+
+/** "Stop waiting" on a prompt: once it went unanswered, or while offline (no answer can come). */
+export function canStopWaiting(o: { late: boolean; isOnline: boolean; locks: boolean }): boolean {
+  return o.late || !o.isOnline || !o.locks;
+}

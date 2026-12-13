@@ -20,6 +20,7 @@ import { AppError, toUserMessage } from '../../utils/userError';
 import { isNetworkError } from '../../services/offline/salesOutbox';
 import { useTransactionStore } from '../../stores/transactionStore';
 import { normalizeKenyanPhone, PROVIDER_NAMES } from '../../../supabase/functions/shared/kenyaPhone';
+import { canStopWaiting } from '../../utils/payLock';
 import type { Customer, PaymentPrompt, PromptProvider } from '../../types';
 import { Loader } from '@/src/components/shared/Loader';
 
@@ -47,7 +48,7 @@ type Phase =
 /** What the cashier is told while a prompt is out. Offline is not a failure: the money still lands. */
 function waitingText(provider: PromptProvider, amount: number, late: boolean, isOnline: boolean, viaPaystack: boolean): string {
   // A prompt through Paystack has Paystack's own code: the SMS code would count the money twice.
-  if (viaPaystack && !isOnline) return 'Offline. Hold the sale; payment shows here later.';
+  if (viaPaystack && !isOnline) return 'Offline. Wait, or stop and take the money another way.';
   if (!isOnline) return 'Offline. Payment shows here later, or type code.';
   if (late && viaPaystack) return 'No answer yet. If paid, hold the sale.';
   if (late) return 'No code yet. If paid, type SMS code.';
@@ -148,7 +149,10 @@ export default function TillPromptPanel({
         }
         // Paid but only the stand-in receipt so far: keep waiting for the real code.
         setLate(p.status === 'Completed' || elapsed > (phase.viaPaystack ? PAYSTACK_PROMPT_MS : GIVE_UP_MS));
-      } catch { /* a weak connection; try again on the next tick */ }
+      } catch {
+        // A weak connection; try again on the next tick. Past the wait, the cashier may stop.
+        setLate(elapsed > (phase.viaPaystack ? PAYSTACK_PROMPT_MS : GIVE_UP_MS));
+      }
     };
     const timer = setInterval(() => { void tick(); }, POLL_MS);
     void tick();
@@ -344,7 +348,7 @@ export default function TillPromptPanel({
             <p className="text-xs text-amber-700 dark:text-amber-400">Total changed. Send a new prompt for {formatCurrency(amount)}.</p>
           )}
           {late && phase.viaPaystack && linkFor(phase.provider, phase.id)}
-          {(late || !onStart) && <button type="button" onClick={stop} className="self-start text-xs font-semibold text-app-text-muted hover:text-app-text hover:underline cursor-pointer">
+          {canStopWaiting({ late, isOnline, locks: !!onStart }) && <button type="button" onClick={stop} className="self-start text-xs font-semibold text-app-text-muted hover:text-app-text hover:underline cursor-pointer">
             {phase.viaPaystack ? 'Stop waiting (another number or method)' : 'Stop waiting (another number or pay manually)'}
           </button>}
         </div>

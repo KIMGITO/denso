@@ -1,7 +1,7 @@
 // The till's payment lock (design 2026-12-13): once a customer is paying, the cart and how they
 // pay can't change, and the lock outlives a reload and a branch switch.
 import { useCartStore } from "../stores/cartStore";
-import { readPayLock, newPayLock } from "../utils/payLock";
+import { readPayLock, newPayLock, canReleaseLock, canStopWaiting } from "../utils/payLock";
 import type { Product } from "../types";
 
 type Run = (name: string, fn: () => void) => void;
@@ -58,5 +58,24 @@ export function runPayLockTests(runTest: Run): void {
     eq(useCartStore.getState().payLockExtras, { note: "x" }, "screen extras back");
     if (lock.referenceId === newPayLock({ stage: "paid", via: "prompt", method: "M-Pesa", code: "", amount: 1 }).referenceId) throw new Error("each lock has its own reference");
     s.setPayLock(null, undefined, "b-a");
+  });
+
+  runTest("Pay lock: there is always a way out that keeps the money traceable", () => {
+    const lock = (stage: "waiting" | "paid", via: "prompt" | "approval" | "received" | "card") =>
+      newPayLock({ stage, via, method: "M-Pesa", code: stage === "paid" ? "QK12AB34CD" : "", amount: 50 });
+    for (const via of ["prompt", "approval", "received", "card"] as const) {
+      eq(canReleaseLock(lock("waiting", via), { saveRefused: false, canApprove: false }), true, `waiting ${via}: cancel`);
+    }
+    eq(canReleaseLock(lock("paid", "received"), { saveRefused: false, canApprove: false }), true, "a picked payment can be put back");
+    eq(canReleaseLock(lock("paid", "prompt"), { saveRefused: false, canApprove: true }), false, "paid and savable: save it");
+    eq(canReleaseLock(lock("paid", "prompt"), { saveRefused: true, canApprove: false }), false, "refused: a cashier can't release");
+    eq(canReleaseLock(lock("paid", "prompt"), { saveRefused: true, canApprove: true }), true, "refused: a manager can release");
+  });
+
+  runTest("Prompt: stop waiting once unanswered, or while offline", () => {
+    eq(canStopWaiting({ late: false, isOnline: true, locks: true }), false, "fresh prompt: wait");
+    eq(canStopWaiting({ late: true, isOnline: true, locks: true }), true, "unanswered");
+    eq(canStopWaiting({ late: false, isOnline: false, locks: true }), true, "offline");
+    eq(canStopWaiting({ late: false, isOnline: true, locks: false }), true, "no lock in use");
   });
 }

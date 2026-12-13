@@ -95,6 +95,30 @@ has "once Airtel confirms, an invented code is refused" "$(sale cash 50 "AIR${R}
 sql "insert into airtel_transactions (business_id, reference, phone, amount, status, airtel_money_id, for_till) values ('$B1','aref2$R','254730000000',50,'Completed','APAID${R}',true)" >/dev/null
 T=$(sale cash 50 "APAID${R}" '' 'Airtel Money'); ok "a paid Airtel prompt pays" "$T"
 eq "matched" "$(proof $(id_of "$T"))" "matched -"
+echo "--- review fixes"
+ALICE=c1000000-0000-0000-0000-000000000000
+ITEMS="[$(item 1)]"
+has "the credit-sale function can't skip the proof (M-Pesa, no code)" "$(as cash "select process_customer_transaction('$B1','$ALICE','Alice','$EMP','Carl',50,0,0,50,50,'M-Pesa'::payment_method,now(),'',false,0,'','pct$R','$ITEMS'::jsonb)")" "Use the till"
+ok "a credit sale through it still works" "$(as cash "select process_customer_transaction('$B1','$ALICE','Alice','$EMP','Carl',50,0,0,50,0,'Credit_Debt'::payment_method,now(),'',false,0,'','pcc$R','$ITEMS'::jsonb)")"
+sql "insert into mpesa_transactions (business_id, checkout_request_id, phone, amount, status, receipt_number, for_till) values ('$B1','ck$R','254711000001',50,'Completed','DEBT${R}A',false)" >/dev/null
+has "a debt prompt's receipt doesn't pay a sale" "$(sale cash 50 "DEBT${R}A")" "Ask a manager"
+sql "insert into card_payments (business_id, purpose, channel, status, amount, amount_paid, reference, paid_method) values ('$B1','payment','online','success',50,50,'CPAY${R}A','M-Pesa')" >/dev/null
+has "a deposit paid on a link doesn't pay a sale" "$(sale cash 50 "CPAY${R}A")" "Ask a manager"
+# A second cashier takes over the till mid-request (shift change).
+sql "insert into auth.users (id,email,aud,role) values ('a5000000-0000-0000-0000-000000000000','c2@t.test','authenticated','authenticated') on conflict do nothing;
+insert into public.users (id,auth_user_id,name,email) values ('00000000-0000-0000-0000-0000000000a5','a5000000-0000-0000-0000-000000000000','Cleo Cashier','c2@t.test') on conflict do nothing;
+insert into public.business_memberships (business_id,user_id,role,status) values ('$B1','00000000-0000-0000-0000-0000000000a5','Cashier','Active') on conflict do nothing" >/dev/null
+UID_OF[cash2]=a5000000-0000-0000-0000-000000000000
+A=$(id_of "$(ask cash "SHF${R}AA" 50)")
+eq "the next cashier sees the request" "$(as cash2 "select count(*) from sale_code_approvals where id='$A'")" "1"
+ok "and can cancel it" "$(as cash2 "select cancel_sale_code_approval('$A')")"
+eq "cancelled" "$(state $A)" "cancelled"
+sql "create or replace function public.t_server_sale(p_b uuid, p_code text) returns text language plpgsql security definer set search_path=public as \$f\$
+begin perform set_config('isms.need_payment_ref','on',true);
+insert into transactions (business_id,total,final_total,amount_paid,payment_method,staff_name,payment_ref) values (p_b,50,50,50,'M-Pesa','Carl',p_code);
+return 'ok'; end \$f\$; grant execute on function public.t_server_sale(uuid,text) to authenticated" >/dev/null
+has "a screen with no ask button says a manager must record it" "$(as cash "select t_server_sale('$B1','SRV${R}AA')")" "A manager must record"
+sql "drop function public.t_server_sale(uuid,text)" >/dev/null
 # Leave no confirmations behind: other suites on this database expect a till that sends none.
 eq "test confirmations aged out" "$(sql "update mpesa_till_payments set created_at = now() - interval '90 days' where business_id='$B1' and trans_id like '%${R}%';
   update airtel_transactions set created_at = now() - interval '90 days' where business_id='$B1' and reference like 'aref%$R';

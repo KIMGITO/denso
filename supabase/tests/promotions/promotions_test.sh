@@ -110,7 +110,8 @@ rm -f ${TMPDIR:-/tmp}/promo_conc_*.txt
 
 echo "--- cancel and refund"
 RS=$(reserve SAVE100 "$CART" | field redemptionId); TXS=$(sale "\"$RS\"" 100 "$CART" null 150); ok "SAVE100 sale" "$TXS"
-ok  "cancel sale" "$(as owner "update transactions set deleted_at=now() where id='$TXS'")"
+# Staff can't remove a sale since 20261231052; the server can, and that is what this checks.
+ok  "cancel sale" "$(sql "update transactions set deleted_at=now() where id='$TXS'")"
 eq  "cancelled sale frees the use" "$(red $RS)" "cancelled"
 RS=$(reserve SAVE100 "$CART" | field redemptionId); TXS=$(sale "\"$RS\"" 100 "$CART" null 150)
 ok  "refund the bread" "$(refund $TXS $BR)"

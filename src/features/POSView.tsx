@@ -53,7 +53,8 @@ import { markQuoteSold } from '../services/salesDocs';
 import QuoteFromCartSheet from '../components/sales/QuoteFromCartSheet';
 import { useVatPercent } from '../services/kra/kraService';
 import { promoCheck, promoReserve, promoRelease, type PromoResult } from '../services/promotions';
-import { newPayLock, type PayLock } from '../utils/payLock';
+import { newPayLock, canReleaseLock, type PayLock } from '../utils/payLock';
+import { isNetworkError } from '../services/offline/salesOutbox';
 import { approvalState, askApproval, cancelApproval, getApproval, watchApprovals } from '../services/codeApproval';
 import { NumberInput } from '../components/shared/Input';
 import { formatCurrency } from '../utils/helpers';
@@ -196,6 +197,8 @@ export default function POSView() {
   const [showRefError, setShowRefError] = useState(false);
   // The server found no payment for the typed code: a manager can approve it from their phone.
   const [askManager, setAskManager] = useState(false);
+  // The server refused to save a paid sale for a reason that won't change: a manager may release it.
+  const [saveRefused, setSaveRefused] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [checkoutSuccess, setCheckoutSuccess] = useState(false);
   const [lastTxId, setLastTxId] = useState('');
@@ -469,6 +472,11 @@ export default function POSView() {
       });
       if (error) throw error;
       points = { redemptionId: data.redemptionId, points: n, value: Number(data.value) || 0 };
+      if (Math.abs(points.value - pointsDiscount) > 0.009) {
+        await refundPoints(points.redemptionId);
+        failCheckout(cardFailNote(card, `Points now take off ${formatCurrency(points.value)}, not ${formatCurrency(pointsDiscount)}. Check total.`));
+        return null;
+      }
     }
     if (promoCode && activeBusinessId) {
       let held: PromoResult;
@@ -509,9 +517,10 @@ export default function POSView() {
   };
 
   /** Nothing was paid (failed, unanswered, closed): give the discounts back and unlock. */
-  const releaseLock = async (): Promise<void> => {
+  const releaseLock = async (force = false): Promise<void> => {
     const l = useCartStore.getState().payLock;
-    if (!l || l.stage === 'paid') return;
+    if (!l || (l.stage === 'paid' && l.via !== 'received' && !force)) return;
+    setSaveRefused(false);
     setPayLock(null);
     await refundPoints(l.points?.redemptionId ?? null);
     await promoRelease(l.promoHold?.redemptionId);
@@ -544,16 +553,21 @@ export default function POSView() {
     }
   };
 
-  /** The cashier gives up waiting for the manager. */
+  /** Takes the lock off: cancels a waiting request, or (manager) releases a sale that can't be saved. */
   const cancelAsk = async (): Promise<void> => {
-    const id = useCartStore.getState().payLock?.approvalId;
-    if (id) await cancelApproval(id).catch(() => undefined);
-    await releaseLock();
+    const l = useCartStore.getState().payLock;
+    if (!l) return;
+    if (l.via === 'approval' && l.stage === 'waiting' && l.approvalId) await cancelApproval(l.approvalId).catch(() => undefined);
+    const forced = l.stage === 'paid' && l.via !== 'received';
+    await releaseLock(forced);
+    if (forced) showToast('Sale released', `${l.method.replace('_', ' ')} ${l.code} stays as a payment to match on Unclaimed.`, undefined, 'info');
   };
+  const canApproveCodes = !!currentEmployee && hasRolePermission(currentEmployee.role, 'payments.approve_code');
 
   /** Puts the sheet back to a fresh sale (after a sale, or when one is held). */
   const resetSaleForm = () => {
     setAskManager(false);
+    setSaveRefused(false);
     setNote('');
     setPaymentRef('');
     setShowRefError(false);
@@ -792,10 +806,12 @@ export default function POSView() {
         );
       } else {
         await giveBack();
+        if (useCartStore.getState().payLock && !String(result.error ?? '').startsWith('Connection dropped')) setSaveRefused(true);
         failCheckout(cardFailNote(card, result.error || 'The sale could not be saved. Try again.'));
       }
     } catch (err: any) {
       await giveBack();
+      if (useCartStore.getState().payLock && !isNetworkError(err)) setSaveRefused(true);
       failCheckout(cardFailNote(card, toUserMessage(err, 'The sale could not be saved. Try again.')));
     } finally {
       setIsCheckingOut(false);
@@ -1228,8 +1244,14 @@ export default function POSView() {
                           : payLock.via === 'card'
                             ? "Waiting for the card. The sale can't change now."
                             : "Waiting for the customer to pay. The sale can't change now."}
-                      {payLock.via === 'approval' && payLock.stage === 'waiting' && (
-                        <button type="button" onClick={() => void cancelAsk()} className="ml-2 font-semibold underline cursor-pointer">Cancel</button>
+                      {canReleaseLock(payLock, { saveRefused, canApprove: canApproveCodes })
+                        && !(payLock.via === 'prompt' && payLock.stage === 'waiting') && (
+                        <button type="button" onClick={() => void cancelAsk()} className="ml-2 font-semibold underline cursor-pointer">
+                          {payLock.stage === 'waiting' ? 'Cancel' : payLock.via === 'received' ? 'Not this payment' : 'Release (manager)'}
+                        </button>
+                      )}
+                      {payLock.stage === 'paid' && saveRefused && !canApproveCodes && (
+                        <span className="block mt-1">This sale can't be saved. Ask a manager to release it on this till.</span>
                       )}
                     </p>
                   )}
