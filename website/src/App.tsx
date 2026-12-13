@@ -25,6 +25,7 @@ import { NewPasswordForm } from './pages/AuthForms';
 import InfoPage from './pages/InfoPage';
 import { NotFoundPage, OrderConfirmedPage, SavedPage, SitemapPage, TrackPage } from './pages/ExtraPages';
 import { CheckoutPage } from './pages/CartPage';
+import { OrderStatusPage } from './pages/OrderStatus';
 import { ReviewsPage } from './pages/Reviews';
 import IdeasPage from './pages/IdeasPage';
 import { infoPage } from './infoPages';
@@ -81,7 +82,7 @@ function Page({ route }: { route: Route }) {
     case 'saved':
       return <SavedPage />;
     case 'track':
-      return <TrackPage />;
+      return id ? <OrderStatusPage token={id} /> : <TrackPage />;
     case 'sitemap':
       return <SitemapPage />;
     case 'promo':

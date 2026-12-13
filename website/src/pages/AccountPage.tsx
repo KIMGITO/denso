@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { CalendarClock, Gift, LogOut, MessageSquare, Package, Pencil, UserRound } from 'lucide-react';
-import { fetchMessages, fetchMyShops, friendlyError, locationOf, MyShop, supabase, updateProfile } from '../api';
+import { fetchMessages, fetchMyShops, friendlyError, locationOf, MyShop, supabase, updateProfile, isGuest } from '../api';
 import { CUSTOMER_FIELDS as F, displayPhone, isValidPhone, MESSAGES } from '../customerProfile';
 import DeliveryLocationFields from './DeliveryLocationFields';
 import { useAuth, useCart, useStorefront } from '../store';
@@ -198,6 +198,16 @@ export default function AccountPage({ route }: { route: string[] }) {
   if (!ready) return <Loading />;
   if (!session) return <AuthForms />;
   if (!account) return <FinishAccountForm />;
+  const guest = isGuest(session);
+  const guestCard = (
+    <div className="card mt-6 space-y-3 p-5">
+      <p className="font-medium">You're checked out as a guest, so you have no account.</p>
+      <p className="text-muted">No order history, points or saved details. Keep each order's link to follow it.</p>
+      <button type="button" onClick={() => void supabase.auth.signOut({ scope: 'local' })} className={secondaryButton}>Sign in or create an account</button>
+    </div>
+  );
+  // A guest sees the orders from this browser and nothing that needs an account.
+  if (guest && tab !== 'orders') return <div className={`${pageClass} w-standard`}>{guestCard}</div>;
 
   return (
     <div className={`${pageClass} w-standard`}>
@@ -210,6 +220,7 @@ export default function AccountPage({ route }: { route: string[] }) {
           <LogOut size={16} aria-hidden /> Sign out
         </button>
       </div>
+      {guest && guestCard}
       {/* Phones: a row of tabs. Wide screens: a menu on the left and the tab beside it. */}
       <div className="mt-6 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-10">
       <nav aria-label="Account" className="pill-row -mx-[var(--gutter)] gap-2 border-b border-line px-[var(--gutter)] pb-3 lg:sticky lg:top-36 lg:mx-0 lg:block lg:space-y-1 lg:rounded-xl lg:border lg:bg-white lg:p-2">

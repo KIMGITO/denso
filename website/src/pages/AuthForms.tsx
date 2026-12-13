@@ -2,7 +2,7 @@ import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { Eye, EyeOff, X } from 'lucide-react';
 import { CheckCircle2 } from 'lucide-react';
-import { authErrorMessage, createAccount, friendlyError, saveOffersChoice, shopConfirm, shopReset, shopSendReset, shopSignIn, shopSignUp, startGuest, supabase } from '../api';
+import { authErrorMessage, createAccount, friendlyError, isGuest, saveOffersChoice, shopConfirm, shopReset, shopSendReset, shopSignIn, shopSignUp, startGuest, supabase } from '../api';
 import { GOOGLE_POPUP, renderGoogleButton, showGoogleOneTap, signInWithGoogle } from '../GoogleOneTap';
 import { shopPictures } from '../shopPictures';
 import { useAuth, useStorefront } from '../store';
@@ -44,7 +44,13 @@ const useSignInSheet = create<{ open: boolean; message: string }>(() => ({ open:
 
 /** Opens the sign-in sheet (Google first, email second). Safe to call when already signed in: it then does nothing. */
 export function askToSignIn(message = 'Sign in to continue.') {
-  if (useAuth.getState().session) return;
+  const session = useAuth.getState().session;
+  if (session && !isGuest(session)) return;
+  // The sheet closes itself while someone is signed in, so open it after the guest has left.
+  if (session) {
+    void supabase.auth.signOut({ scope: 'local' }).then(() => useSignInSheet.setState({ open: true, message }));
+    return;
+  }
   useSignInSheet.setState({ open: true, message });
 }
 
@@ -172,17 +178,14 @@ function AuthLayout({ title, subtitle, children }: { title: string; subtitle?: s
   );
 }
 
-/**
- * Checkout without an account: a name is all it takes. An email and password are optional and make
- * it a saved account (orders, points, faster next time). The phone number is asked at payment.
- */
+export const GUEST_WARNING = "Guest checkout doesn't create an account. You won't have order history, points or saved details. To follow this order, keep its tracking link, or give the order number and your phone number on the Track page or to customer support.";
+
+/** Checkout without an account: a name and a phone, so the order can be found again. */
 export function GuestCheckoutForm() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [passwordAgain, setPasswordAgain] = useState('');
-  const [save, setSave] = useState(false);
   const [offers, setOffers] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -191,12 +194,10 @@ export function GuestCheckoutForm() {
     e.preventDefault();
     setError('');
     if (!firstName.trim()) return setError(MESSAGES.firstName);
-    if (save && password.length < PASSWORD_MIN) return setError(`Your password needs at least ${PASSWORD_MIN} characters.`);
-    const mismatch = save ? confirmProblem(password, passwordAgain) : null;
-    if (mismatch) return setError(mismatch);
+    if (!isValidPhone(phone)) return setError(MESSAGES.phone);
     setBusy(true);
     try {
-      const problem = await startGuest({ firstName, lastName, email: save ? email : '', password: save ? password : '', offers });
+      const problem = await startGuest({ firstName, lastName, phone, email, offers });
       if (problem) setError(problem);
     } catch (err) {
       setError(friendlyError(err));
@@ -208,28 +209,19 @@ export function GuestCheckoutForm() {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <NameFields firstName={firstName} lastName={lastName} onFirstName={setFirstName} onLastName={setLastName} />
-      <label className="flex min-h-11 items-center gap-3">
-        <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} className="size-5 shrink-0 accent-[var(--color-ember)]" />
-        <span>Save my details for next time <span className="text-muted">(optional)</span></span>
+      <label className="block font-medium">
+        {F.phone.label}
+        <input required type="tel" inputMode="tel" autoComplete="tel" placeholder={F.phone.placeholder} value={phone} onChange={(e) => setPhone(e.target.value)} className={fieldClass} />
       </label>
-      {save && (
-        <>
-          <label className="block font-medium">
-            Email
-            <input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={fieldClass} />
-          </label>
-          <label className="block font-medium">
-            Password
-            <input required type="password" minLength={PASSWORD_MIN} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={fieldClass} />
-            <span className="mt-1 block text-sm font-normal text-muted">At least {PASSWORD_MIN} characters.</span>
-          </label>
-          <PasswordAgain password={password} value={passwordAgain} onChange={setPasswordAgain} />
-        </>
-      )}
+      <label className="block font-medium">
+        Email <span className="font-normal text-muted">(optional, for order updates)</span>
+        <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={fieldClass} />
+      </label>
       <label className="flex min-h-11 items-center gap-3">
         <input type="checkbox" checked={offers} onChange={(e) => setOffers(e.target.checked)} className="size-5 shrink-0 accent-[var(--color-ember)]" />
         <span>Send me offers and news</span>
       </label>
+      <p className="rounded-lg bg-amber-50 px-3 py-2.5 text-sm text-ink">{GUEST_WARNING}</p>
       <ErrorText>{error}</ErrorText>
       <button type="submit" disabled={busy} className={`${primaryButton} w-full`}>{busy ? 'Please wait…' : 'Continue as guest'}</button>
     </form>

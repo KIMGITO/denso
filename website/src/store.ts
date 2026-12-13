@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Session } from '@supabase/supabase-js';
-import { Account, CartLine, createAccount, fetchAccount, fetchShopAccess, friendlyError, Product, saveOffersChoice, storeSlug, Storefront, supabase, switchMyStore } from './api';
+import { Account, CartLine, claimGuestOrders, createAccount, fetchAccount, fetchShopAccess, friendlyError, isGuest, Product, saveOffersChoice, storeSlug, Storefront, supabase, switchMyStore } from './api';
+import { forgetTokens, rememberedTokens } from './trackedOrders';
 import { capQuantity } from './cartRules';
 import { namePartsFromMeta } from './customerProfile';
 
@@ -192,6 +193,12 @@ async function loadAccountOnce() {
         }
       }
       set({ account, accountError: '' });
+      // Orders bought as a guest move to this account when this device holds their links, or their
+      // email is the account's verified one. A failure just leaves them for next time.
+      if (account && !isGuest(session)) {
+        const tokens = rememberedTokens();
+        await claimGuestOrders(tokens).then(() => forgetTokens(tokens), () => undefined);
+      }
     }
 }
 
