@@ -19,4 +19,6 @@ regexes = [
   '''"https://esm\.sh/[^"\s]+": "[0-9a-f]{64}"''',
   # Browser storage slot name in website/src/signupPrefill.ts (f10039c), not a key.
   '''\bkkm_signup_prefill_v1\b''',
+  '''\b(STORAGE_KEY|PREFS_LOCAL_KEY|localBomKey|localPurchasesKey|PATTERNS_KEY|CATALOGUE_KEY|YOUR_NEW_KEY_NAME)\s*=\s*["'`][A-Za-z0-9_:.\-]+["'`]''',
+
 ]

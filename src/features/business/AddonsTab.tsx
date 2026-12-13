@@ -12,6 +12,8 @@ import { InfoFold } from '../../components/shared/InfoFold';
 import { Loader } from '../../components/shared/Loader';
 import { getSupabase } from '../../services/supabaseClient';
 import { useNotificationStore } from '../../stores/notificationStore';
+import { useBusinessStore } from '../../stores/businessStore';
+import type { OpenWork } from '../../components/plan/UnfinishedWork';
 import { usePlanStore, type PlanModule, type PlanUsage } from '../../stores/planStore';
 import { addableModules } from '../../utils/addonPricing';
 import { formatMoney } from '../../utils/money';
@@ -85,6 +87,9 @@ export default function AddonsTab({ plan, state, onChoosePlan }: {
   const [charge, setCharge] = useState<ChargeView | null>(null);
   const [starting, setStarting] = useState(false);
   const { quote, error } = useQuote(plan.tenant_id, sub, picked);
+  const businessId = useBusinessStore((s) => s.activeBusinessId);
+  // Stopping an add-on: what its screens still have open, shown before the stop is booked.
+  const [stopping, setStopping] = useState<{ key: string; name: string; open: OpenWork[] } | null>(null);
 
   const cycle = plan.billing_cycle;
   const sellable = plan.kind === 'subscription' && (cycle === 'monthly' || cycle === 'annual') && !sub?.agreed_price;
@@ -101,6 +106,16 @@ export default function AddonsTab({ plan, state, onChoosePlan }: {
     p_billing_cycle: sub?.scheduled?.billing_cycle ?? sub?.billing_cycle_now,
     p_addons: addons,
   }, 'Could not change that add-on.');
+
+  const askStop = async (key: string, name: string) => {
+    const left = base.filter((k) => k !== key);
+    const { data, error: failed } = businessId
+      ? await getSupabase().rpc('addon_open_work', { p_business_id: businessId, p_modules: [key], p_company: true })
+      : { data: [], error: null };
+    const open = !failed && Array.isArray(data) ? (data as OpenWork[]) : [];
+    if (open.length === 0) return void book(left);
+    setStopping({ key, name, open });
+  };
 
   const pay = async () => {
     setStarting(true);
@@ -143,7 +158,7 @@ export default function AddonsTab({ plan, state, onChoosePlan }: {
                   className={`${btnQuiet} shrink-0`}
                   disabled={busy}
                   aria-label={`${a.stops ? 'Keep' : 'Stop'} ${a.name}`}
-                  onClick={() => void book(a.stops ? [...base, a.key] : base.filter((k) => k !== a.key))}
+                  onClick={() => void (a.stops ? book([...base, a.key]) : askStop(a.key, a.name))}
                 >
                   {a.stops ? 'Keep' : 'Stop'}
                 </button>
@@ -215,6 +230,25 @@ export default function AddonsTab({ plan, state, onChoosePlan }: {
       {charge ? (
         <FormSheet title="Add-ons" onClose={() => setCharge(null)}>
           <CheckoutPanel charge={charge} onPaid={paid} offerSaveCard paidText="They are on. Receipt is in Payments." />
+        </FormSheet>
+      ) : null}
+      {stopping ? (
+        <FormSheet
+          title={`Stop ${stopping.name}?`}
+          subtitle="These are still open"
+          onClose={() => setStopping(null)}
+          footer={<>
+            <button type="button" className={btnQuiet} onClick={() => setStopping(null)}>Keep it</button>
+            <button type="button" className={btnMain} disabled={busy}
+              onClick={() => { const key = stopping.key; setStopping(null); void book(base.filter((k) => k !== key)); }}>Stop anyway</button>
+          </>}
+        >
+          <ul className="space-y-1 text-[13px]">
+            {stopping.open.map((w) => (
+              <li key={`${w.kind}-${w.id}`}>{w.branch}: {w.title} · {w.detail}</li>
+            ))}
+          </ul>
+          <p className="text-xs text-app-text-muted">After it stops they show on Home, where they can still be finished.</p>
         </FormSheet>
       ) : null}
     </div>
