@@ -32,7 +32,12 @@ export function payPlace(): PayPlace {
   return w.Capacitor?.isNativePlatform?.() ? 'android' : 'web';
 }
 
+const started = new Set<string>();
+/** The payment was started since this page loaded, so its checkout may still be following it. */
+export const startedHere = (reference: string): boolean => started.has(reference);
+
 export function savePayNote(note: PayNote): void {
+  started.add(note.reference);
   try {
     localStorage.setItem(NOTE_KEY, JSON.stringify(note));
   } catch {

@@ -16,6 +16,7 @@ import { getSupabase } from '../../services/supabaseClient';
 import { formatMoney } from '../../utils/money';
 import { paidToDay, type BillLine } from '../../utils/subscription';
 import { BillLines } from '../business/Figures';
+import { paymentState, type PaymentTone } from '../../utils/paymentState';
 import { StatusPill, btnDanger, btnMain, btnQuiet, btnSave, card, day, num, useCall, CYCLE_TEXT } from './common';
 import { Loader } from '@/src/components/shared/Loader';
 
@@ -96,9 +97,13 @@ const DUE_SOON_DAYS = 7;
 const DAY_MS = 86400000;
 type Urgency = 'behind' | 'soon' | 'ok';
 const URGENCY_ORDER: Urgency[] = ['behind', 'soon', 'ok'];
-/** A coloured edge so the eye finds who needs money chased. */
-const URGENCY_EDGE: Record<Urgency, string> = { behind: 'border-l-4 border-l-red-500 pl-3', soon: 'border-l-4 border-l-amber-500 pl-3', ok: '' };
-const URGENCY_TEXT: Record<Urgency, string> = { behind: 'text-red-600', soon: 'text-amber-600', ok: 'text-app-text-muted' };
+/** A coloured edge, in the payment colours, so the eye finds who needs money chased. */
+const EDGE: Record<PaymentTone, string> = {
+  green: '', blue: '', amber: 'border-l-4 border-l-amber-500 pl-3', red: 'border-l-4 border-l-red-500 pl-3', grey: 'border-l-4 border-l-slate-400 pl-3',
+};
+const TONE_TEXT: Record<PaymentTone, string> = {
+  green: 'text-app-text-muted', blue: 'text-app-text-muted', amber: 'text-amber-600', red: 'text-red-600', grey: 'text-app-text-muted',
+};
 
 /** When the company is paid up to, or how much of a licence is left. */
 function paidUpText(c: { cycle: string; paid_up_to: string | null }): string {
@@ -457,17 +462,18 @@ export default function ConsoleMoney({ onOpenCompany }: { onOpenCompany: (tenant
             <ul className="divide-y divide-app-border/60">
               {pickable.map((c) => {
                 const level = urgency(c);
+                const { tone } = paymentState({ status: c.status, periodEnd: c.paid_up_to });
                 return (
-                  <li key={c.tenant_id} className={`flex items-center gap-3 py-3 ${URGENCY_EDGE[level]}`}>
+                  <li key={c.tenant_id} className={`flex items-center gap-3 py-3 ${EDGE[tone]}`}>
                     <button type="button" onClick={() => onOpenCompany(c.tenant_id)} className="min-w-0 flex-1 text-left cursor-pointer">
                       <p className="flex items-center gap-2 min-w-0">
                         <span className="text-sm font-semibold truncate">{c.name}</span>
-                        <StatusPill status={c.status} />
+                        <StatusPill status={c.status} periodEnd={c.paid_up_to} />
                       </p>
                       <p className="text-[11px] text-app-text-muted truncate">
                         {planName(c.plan)}   {priceText(c)}
                       </p>
-                      <p className={`text-[11px] font-semibold ${URGENCY_TEXT[level]}`}>
+                      <p className={`text-[11px] font-semibold ${TONE_TEXT[tone]}`}>
                         {paidUpText(c)}
                         {c.last_paid_on ? <span className="font-normal text-app-text-muted">   last paid {day(c.last_paid_on)}</span> : null}
                       </p>
@@ -496,7 +502,7 @@ export default function ConsoleMoney({ onOpenCompany }: { onOpenCompany: (tenant
                   <span className="block text-sm font-semibold truncate">{c.name}</span>
                   <span className="block text-[11px] text-app-text-muted">{priceText(c)}</span>
                 </span>
-                <StatusPill status={c.status} />
+                <StatusPill status={c.status} periodEnd={c.paid_up_to} />
               </button>
             ))}
             {!pickable.length && <p className="text-xs text-app-text-muted">No paying company matches. Record payments from Requests.</p>}

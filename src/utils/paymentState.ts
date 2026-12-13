@@ -7,9 +7,8 @@ export type PaymentTone = 'green' | 'amber' | 'red' | 'blue' | 'grey';
 export interface PaymentStateInput {
   /** fn_tenant_plan status: trial, active, grace, read_only, suspended, awaiting_payment. */
   status: string;
+  /** Paid up to; empty when nothing falls due (free, or a licence paid in full). */
   periodEnd?: string | null;
-  /** monthly, annual, one_time, manual (free), trial. Only the first two fall due. */
-  cycle?: string | null;
   /** Deleted by us and waiting to be purged. */
   archived?: boolean;
 }
@@ -28,10 +27,7 @@ const FIXED: Readonly<Record<string, { tone: PaymentTone; label: string }>> = {
 export function paymentState(c: PaymentStateInput, now: number = Date.now()): { tone: PaymentTone; label: string } {
   if (c.archived) return { tone: 'grey', label: 'Deleted' };
   if (c.status !== 'active') return FIXED[c.status] ?? { tone: 'grey', label: c.status };
-  if (c.cycle === 'manual') return { tone: 'green', label: 'Free' };
-  const fallsDue = c.cycle === 'monthly' || c.cycle === 'annual';
-  if (fallsDue && c.periodEnd && new Date(c.periodEnd).getTime() - now <= DUE_SOON_DAYS * DAY_MS) {
-    return { tone: 'amber', label: 'Due soon' };
-  }
-  return { tone: 'green', label: 'Paid' };
+  if (!c.periodEnd) return { tone: 'green', label: 'Active' };
+  const soon = new Date(c.periodEnd).getTime() - now <= DUE_SOON_DAYS * DAY_MS;
+  return soon ? { tone: 'amber', label: 'Due soon' } : { tone: 'green', label: 'Paid' };
 }

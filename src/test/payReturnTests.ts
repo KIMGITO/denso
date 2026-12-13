@@ -58,20 +58,18 @@ export function runPayReturnTests(runTest: Run) {
   });
 
   runTest("Payment colours: one colour and word for each state", () => {
-    const s = (status: string, days: number | null = null, cycle: string | null = "monthly", archived = false) => {
-      const r = paymentState({ status, periodEnd: days == null ? null : new Date(NOW + days * DAY).toISOString(), cycle, archived }, NOW);
+    const s = (status: string, days: number | null = null, archived = false) => {
+      const r = paymentState({ status, periodEnd: days == null ? null : new Date(NOW + days * DAY).toISOString(), archived }, NOW);
       return `${r.tone} ${r.label}`;
     };
     eq(s("active", 8), "green Paid", "8 days left");
     eq(s("active", 7), "amber Due soon", "7 days left");
-    eq(s("active"), "green Paid", "date not known");
-    eq(s("active", null, "manual"), "green Free", "free");
-    eq(s("active", 2, "one_time"), "green Paid", "a licence has no due date");
+    eq(s("active"), "green Active", "nothing falls due: free, or a licence paid in full");
     eq(s("grace", -2), "amber Unpaid (grace)", "grace");
     eq(s("awaiting_payment"), "red Awaiting payment", "first payment");
     eq(s("read_only", -20), "red Read-only", "read-only");
     eq(s("trial"), "blue Trial", "trial");
     eq(s("suspended"), "grey Suspended", "suspended");
-    eq(s("active", 20, "monthly", true), "grey Deleted", "deleted");
+    eq(s("active", 20, true), "grey Deleted", "deleted");
   });
 }

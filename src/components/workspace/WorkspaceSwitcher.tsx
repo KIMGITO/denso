@@ -9,6 +9,7 @@ import { Check, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useAppStore } from '../../stores/appStore';
 import { fetchWorkspaces } from '../../services/team';
 import { WorkspaceLogo } from '../../app/WorkspaceLogo';
+import { StatusPill } from '../../features/console/common';
 import { appDialog } from '../AppDialog';
 import { setConsoleOpen } from '../../utils/platformConsole';
 import { toUserMessage } from '../../utils/userError';
@@ -128,6 +129,7 @@ export function WorkspaceSwitcher({ onSwitched, renderExtra, showPlatformEntry =
               <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded">{ws.role}</span>
                 {ws.jobTitle && <span className="text-[11px] text-app-text-muted truncate">{ws.jobTitle}</span>}
+                {ws.billing && <StatusPill {...ws.billing} />}
               </span>
             </span>
             {busy && <Loader size="inline" px={14} className="shrink-0" />}

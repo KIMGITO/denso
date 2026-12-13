@@ -109,6 +109,7 @@ export function failedText(reason: string | null | undefined): string {
   if (CANCELLED_WORDS.test(why)) return CANCELLED_TEXT;
   return `${why.replace(ENDS_WITH_DOTS, '')}. Nothing was taken.`;
 }
+const NOT_CANCELLED_TEXT = 'Could not cancel. Check your internet.';
 const NOT_IN_TEXT = 'Not in yet. It shows here on arrival.';
 const OVERDUE_TEXT = 'Time is up. Paid? Tap "Refresh payment".';
 
@@ -291,14 +292,21 @@ export function usePlatformCheckout(onPaid: () => void) {
   /** Stop waiting and go back to the ways to pay. Paystack is asked first: money that already arrived still counts. */
   const cancel = useCallback(async (): Promise<boolean> => {
     const reference = run.reference;
-    unwatch();
     if (!reference) {
+      unwatch();
       setRun(IDLE);
       return true;
     }
     const { data } = await getSupabase().functions.invoke('platform-pay', { body: { action: 'cancel', reference } });
     const status = (data as { status?: string } | null)?.status;
-    if (status) clearPayNote(reference);
+    if (!live.current) return false;
+    if (!status) {
+      // Not asked: the payment may still go through, so keep waiting.
+      setRun((r) => ({ ...r, message: NOT_CANCELLED_TEXT }));
+      return false;
+    }
+    unwatch();
+    clearPayNote(reference);
     if (status === 'paid') {
       setRun((r) => ({ ...r, phase: 'paid' }));
       paidRef.current();
