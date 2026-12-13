@@ -367,6 +367,8 @@ export class TransactionRepository {
       promotionCode: t.promotion_code || undefined,
       promotionDiscount: Number(t.promotion_discount) || 0,
       paymentRef: t.payment_ref || undefined,
+      codeProof: t.code_proof || undefined,
+      codeApprovedBy: t.code_approved_by || undefined,
       status: "Synced" as const,
       sync_status: "synced",
       items: (t.transaction_items || []).map((ti: any) => ({
@@ -491,16 +493,7 @@ export class TransactionRepository {
     };
   }
 
-  public static async delete(id: string): Promise<boolean> {
-    const supabase = getSupabase();
-    const { error } = await supabase
-      .from("transactions")
-      .update({ deleted_at: new Date().toISOString() })
-      .eq("id", id);
-      
-    if (error) { triggerNetworkFailureEvent(); throw error; }
-    return true;
-  }
+  // No delete: a saved sale is never removed (20261231052). Edit or Refund in Sales Log.
 }
 
 // ─────────────────────────────────────────────
