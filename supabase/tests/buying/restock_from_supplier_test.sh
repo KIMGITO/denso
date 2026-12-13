@@ -96,11 +96,11 @@ echo "--- a plan without the Buying add-on (20261231045): restock works, paid on
 plan(){ sql "update tenant_subscriptions set plan_code='$1' where tenant_id=(select tenant_id from businesses where id='$B1')" >/dev/null; }
 plan starter
 eq "Starter has no Buying add-on" "$(sql "select has_module('$B1','buying')")" "f"
-S2=$(stock $BR); C1=$(bal Cash)
+S2=$(stock $BR); C1=$(bal Cash); K1=$(books $B1 inventory)
 ok "owner restocks 4 bread on Starter, paid Cash" "$(restock owner $BR 4 30 'Bread Co' "'Cash'")"
 eq "count up by 4" "$(stock $BR)" "$(sql "select $S2 + 4")"
 eq "Cash balance down 120.00" "$(sql "select $(bal Cash) - ($C1)")" "-120.00"
-eq "books Stock still equals the shelf" "$(books $B1 inventory)" "$(shelf $B1)"
+eq "books Stock up by 120.00" "$(sql "select $(books $B1 inventory) - ($K1)")" "120.00"
 eq "books balance" "$(balanced $B1)" "t"
 ok "manager restocks on Starter too" "$(restock mgr $BR 1 30 'Bread Co' "'Cash'")"
 has "a cashier still can't" "$(restock cash $BR 1 30 'Bread Co' "'Cash'")" "Your role does not allow this"

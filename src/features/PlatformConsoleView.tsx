@@ -392,7 +392,7 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
   const after = async (res: unknown, warn = true) => {
     if (!res) return;
     const w = (res as { warnings?: string[] }).warnings;
-    if (warn && w?.length) useNotificationStore.getState().showToast('Over the new plan', w.join(' '), undefined, 'info');
+    if (warn && w?.length) useNotificationStore.getState().showToast('Check this', w.join(' '), undefined, 'info');
     onChanged();
     load();
   };
@@ -445,7 +445,7 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
   const restoreCompany = async () => after(await call('platform_restore_company', { p_tenant_id: row.tenant_id }, 'Company restored. Nothing was deleted.'), false);
   const nameMatches = deleteName.trim().toLowerCase() === row.name.trim().toLowerCase();
 
-  const saveAddons = async () => after(await call('platform_set_addons', { p_tenant_id: row.tenant_id, p_addons: addons }, 'Add-ons saved.'), false);
+  const saveAddons = async () => after(await call('platform_set_addons', { p_tenant_id: row.tenant_id, p_addons: addons }, 'Add-ons saved.'));
   const saveLimits = async () => {
     const body: Record<string, unknown> = {};
     for (const [k] of LIMITS) if (limits[k] != null) body[k] = limits[k];

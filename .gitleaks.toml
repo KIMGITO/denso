@@ -17,4 +17,6 @@ regexes = [
   '''\b(0123456789abcdef){2,4}\b''',
   # deno.lock: the SHA-256 checksum of a public esm.sh library file (auth-js), not a key.
   '''"https://esm\.sh/[^"\s]+": "[0-9a-f]{64}"''',
+  '''\b(STORAGE_KEY|PREFS_LOCAL_KEY|localBomKey|localPurchasesKey|PATTERNS_KEY|CATALOGUE_KEY|YOUR_NEW_KEY_NAME)\s*=\s*["'`][A-Za-z0-9_:.\-]+["'`]''',
+
 ]

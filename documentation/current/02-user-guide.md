@@ -323,6 +323,8 @@ Connecting and disconnecting is in Settings → Canva (not in a release yet); St
 - **Referrals**: a customer refers a friend. Both sides can be rewarded, and what the rewards cost is
   shown in the books.
 - **Points**: earned on purchases and paid debts, and used against sales. Points are never cash.
+  Without the Promotions add-on (not in a release yet), sales earn no new points, but points a
+  customer already has can still be used at the till (migration `20261231055_addons_keep_finishing.sql`).
   Points are switched on or off, and their value (in KSh per point) is set here (`loyalty.configure`).
 
 The advisor card on this screen reads these figures and suggests what to change. It shows its
@@ -371,6 +373,13 @@ is never deleted.
 Products, categories, prices and stock levels per branch. Add a product, set its unit, cost and
 selling price, and its reorder level. Low-stock alerts appear here and can be sent to a supplier as
 a stock request.
+
+**Restock from supplier** (Adjust stock on a product) adds stock you bought: the supplier, the cost
+of one and how it was paid. It records the purchase, the goods received, the supplier's bill and the
+payment, so the books and the Payments balance move with the count. It is on **every plan** (not in a
+release yet) and needs a role that may adjust stock and record purchases. **Not paid yet** (owed to
+the supplier) is offered only with the Buying add-on, because the bill is paid on the Buying screen
+(`src/features/InventoryView.tsx`, migration `20261231045_restock_every_plan.sql`).
 
 Stock changes only through a recorded movement: a sale, a receipt of stock, a transfer, an
 adjustment, a wastage, or a stock count. Each one appears in Stock History with who made it.
@@ -540,6 +549,24 @@ reasons and changes nothing by itself.
 
 Each figure is worked out from the records in the books, so Home and Finance agree.
 
+**Still open** (not in a release yet) appears at the top of Home only when work started under an
+add-on the branch no longer has is still open, and only the items your role may finish. Each line has
+its button (`src/components/plan/UnfinishedWork.tsx`, migration `20261231055_addons_keep_finishing.sql`):
+
+| Item | Buttons |
+|---|---|
+| Unpaid supplier bill | **Pay** (amount and how), **Void** (with a reason) |
+| Goods ordered, not all received | **Receive all** |
+| Goods received, no bill yet | **Record bill** |
+| Stock on the way to this branch | **Receive** |
+| Stock on the way from this branch | **Cancel** (the stock comes back) |
+| Production batch in progress | **Complete**, **Cancel** (the ingredients come back) |
+| Regular order | **Stop** |
+| Paid online order | The next step: preparing, then ready or out for delivery, then completed |
+
+An add-on decides what can be **started**. Finishing, paying, cancelling and stopping what already
+exists works on every plan.
+
 ### 7.2 Stock Report
 
 <!-- fig -->
@@ -690,7 +717,7 @@ released; the picture shows the older single page). The tab row scrolls sideways
 |---|---|
 | **Overview** | Company, plan and status; paid to, next bill, auto-renew and add-ons; bars for branches, team and storage used |
 | **Plan** | The plan and its dates, the next bill line by line, **Renew**, **Change plan**, **Renew automatically**, **Cancel subscription**, what the plan includes |
-| **Add-ons** | The add-ons the company has, the price and last day of each, **Stop** or **Keep**; then **Not in your plan**, where several can be ticked and paid together |
+| **Add-ons** | The add-ons the company has, the price and last day of each, **Stop** or **Keep**; then **Not in your plan**, where several can be ticked and paid together. **Stop** first lists what the add-on still has open in any branch (not in a release yet); those stay finishable from Home |
 | **Payments** | Anything to pay, then every payment made. Each opens to its breakdown, the first and last day it covers, and **Download receipt** (PDF) |
 | **Settings** | Branches, the branch's name and details, contacts, VAT, logo, cover and colours |
 | **Support** | Messages with platform support, and letting support into this branch |

@@ -42,6 +42,13 @@ Two rules apply to all of them:
   refuses the same action if the person lacks the permission. Hiding is never the only protection.
 - **A plan can lock a module.** A permission is not enough if the company's plan does not include the
   module (for example online store or deliveries). The screen then does not open for anyone.
+  Not in a release yet: a locked module stops new work only. **Restock from supplier**, and finishing
+  what already exists (paying or voiding a supplier bill, receiving ordered goods and billing them,
+  receiving or cancelling stock on the way, completing or cancelling a production batch, stopping a
+  regular order, moving a paid online order on, spending points already held), check the role only
+  (migrations `20261231045_restock_every_plan.sql` and `20261231055_addons_keep_finishing.sql`).
+  Without Promotions no new points are earned. When the Console changes a plan or add-ons, it lists
+  what is still open in the modules the company no longer has.
 
 **Add-ons on the Roles screen.** A module bought as an add-on counts like one in the plan: its
 permissions appear on the Roles screen once it is on, and the owner decides which roles get them.

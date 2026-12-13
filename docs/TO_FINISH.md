@@ -6,6 +6,16 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Restock on every plan; add-ons never strand open work (2026-12-13)
+
+Audit: [audits/ADDON_GATING_AUDIT_2026-12-13.md](audits/ADDON_GATING_AUDIT_2026-12-13.md). Migrations `20261231045_restock_every_plan.sql` (committed in ce9a419) and `20261231055_addons_keep_finishing.sql` (not committed); Home "Still open" card, Add-ons Stop warning, Console warnings, docs. Tests: finishing 35/35, plans 107/107, restock 52/52, permissions 38/38, type check clean, app tests 229 pass (the Manager role-defaults test fails before and after this change). Not on test.
+
+1. Commit, then `npm run ship` (CI applies both migrations to the test database).
+2. **You:** on Denso Test, a company without Buying: Inventory > a product > Adjust stock > Restock from supplier, pay Cash. Stock goes up, Cash goes down by the total.
+3. **You:** on Denso Test, while a company has Buying, restock one item "Not paid yet", then move it to Starter in Console. A "Check this" note lists 1 unpaid supplier bill. Home shows **Still open** with the bill; **Pay** clears it and Cash goes down.
+4. **You:** on that Starter company, make a sale to a customer with points: no new points; **Use points** at the till still works.
+5. `npm run promote` when steps 2-4 are right.
+
 ## Email Automation tabs, small Logs and Settings tools (2026-12-13)
 
 Branch `business-screen-billing`, not committed, not on test.
