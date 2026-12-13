@@ -123,6 +123,20 @@ export async function run(body: Record<string, unknown>, d: Deps): Promise<Reply
       const session = await d.signIn(id, password);
       return session ? { success: true, session } : OK;
     }
+    // Confirming it's you before a payment: Google must prove the account that is signed in. Nothing
+    // is made or changed, unlike a normal Google sign-in.
+    case "reauth_google": {
+      let claims: GoogleClaims;
+      try {
+        claims = await d.verifyGoogle(String(body.credential ?? ""), String(body.nonce ?? ""));
+      } catch {
+        return { success: false, error: "Google sign-in failed. Please try again." };
+      }
+      const expected = String(body.user_id ?? "");
+      const id = (await d.findGoogle(shop, claims.sub)) ?? (await d.find(shop, claims.email));
+      if (!expected || id !== expected) return { success: false, error: "That's a different account. Use the one you're signed in with." };
+      return { success: true, session: await d.sessionFor(id) };
+    }
     case "google": {
       let claims: GoogleClaims;
       try {

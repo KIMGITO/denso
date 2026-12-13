@@ -30,9 +30,20 @@ export async function promptProvider(admin: any, businessId: string, method: Pro
 }
 
 /** Paystack needs an email for every payment: the payer's, else the business's, else the owner's. */
+/** The first real address given; a shop login's placeholder (shoppers.invalid) is not one. */
+export function realEmail(...candidates: (string | null | undefined)[]): string | null {
+  const alias = (Deno.env.get("ALIAS_DOMAIN") ?? "shoppers.invalid").toLowerCase();
+  for (const c of candidates) {
+    const e = typeof c === "string" ? c.trim() : "";
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && !e.toLowerCase().endsWith(`@${alias}`) && !e.toLowerCase().endsWith("@shoppers.invalid")) return e;
+  }
+  return null;
+}
+
 export async function promptEmail(admin: any, businessId: string, payerEmail: string | null | undefined): Promise<string | null> {
   const usable = (e: unknown): e is string => typeof e === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim());
-  if (usable(payerEmail)) return payerEmail.trim();
+  const payer = realEmail(payerEmail);
+  if (payer) return payer;
   const { data: business } = await admin.from("businesses").select("contact_email, tenant_id").eq("id", businessId).maybeSingle();
   if (usable(business?.contact_email)) return business.contact_email.trim();
   const { data: owner } = await admin.rpc("fn_email_tenant_owner", { p_tenant_id: business?.tenant_id });

@@ -1,3 +1,4 @@
+import { createAccountFromGuest } from './OrderStatus';
 import { FormEvent, useEffect, useState } from 'react';
 import { CalendarClock, Gift, LogOut, MessageSquare, Package, Pencil, UserRound } from 'lucide-react';
 import { fetchMessages, fetchMyShops, friendlyError, locationOf, MyShop, supabase, updateProfile, isGuest } from '../api';
@@ -203,7 +204,10 @@ export default function AccountPage({ route }: { route: string[] }) {
     <div className="card mt-6 space-y-3 p-5">
       <p className="font-medium">You're checked out as a guest, so you have no account.</p>
       <p className="text-muted">No order history, points or saved details. Keep each order's link to follow it.</p>
-      <button type="button" onClick={() => void supabase.auth.signOut({ scope: 'local' })} className={secondaryButton}>Sign in or create an account</button>
+      <div className="flex flex-wrap gap-3">
+        <button type="button" onClick={() => void createAccountFromGuest()} className={secondaryButton}>Create an account</button>
+        <button type="button" onClick={() => void supabase.auth.signOut({ scope: 'local' })} className={secondaryButton}>Sign in</button>
+      </div>
     </div>
   );
   // A guest sees the orders from this browser and nothing that needs an account.

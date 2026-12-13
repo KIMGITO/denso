@@ -3,7 +3,8 @@
 --
 --   * The staff app calls touch_session() after real use (tap, click, key, scroll), at most once
 --     every 5 minutes. The shop website never calls it.
---   * session_is_live() also refuses a session whose reported use is older than 12 hours. It runs
+--   * session_is_live() also refuses a session whose reported use is older than 12 hours (and the
+--     5 minutes between reports). It runs
 --     before every API request (check_request_session), so a stale session cannot call
 --     touch_session() to revive itself. A session that never reported (shoppers, older app
 --     versions) is not affected.
@@ -53,7 +54,9 @@ AS $$
         AND (s.not_after IS NULL OR s.not_after > now())
         AND NOT EXISTS (
           SELECT 1 FROM public.staff_sessions idle
-          WHERE idle.session_id = s.id AND idle.last_active_at < now() - interval '12 hours'
+          -- 12 hours, plus the 5 minutes the app may wait between reports, so the app signs out
+          -- first and can tell the person why.
+          WHERE idle.session_id = s.id AND idle.last_active_at < now() - interval '12 hours 5 minutes'
         )
     )
   END;

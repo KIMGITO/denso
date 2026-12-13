@@ -553,7 +553,7 @@ export const shopReset = async (email: string, code: string, password: string) =
  * Confirming it's you (before a payment): signs in again, but only takes the new session when it is
  * the same person. Returns a sentence when refused.
  */
-async function reauth(action: 'signin' | 'google', body: Record<string, unknown>, userId: string): Promise<string | null> {
+async function reauth(action: 'signin' | 'reauth_google', body: Record<string, unknown>, userId: string): Promise<string | null> {
   const res = await callFunction<{ success: boolean; error?: string; session?: { access_token: string; refresh_token: string } }>('shop-auth', { action, shop: storeSlug(), ...body });
   if (!res.success || !res.session) return res.error ?? 'Something went wrong. Please try again.';
   const sub = JSON.parse(atob(res.session.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub;
@@ -563,7 +563,7 @@ async function reauth(action: 'signin' | 'google', body: Record<string, unknown>
   return null;
 }
 export const confirmWithPassword = (email: string, password: string, userId: string) => reauth('signin', { email, password }, userId);
-export const confirmWithGoogle = (credential: string, nonce: string, userId: string) => reauth('google', { credential, nonce }, userId);
+export const confirmWithGoogle = (credential: string, nonce: string, userId: string) => reauth('reauth_google', { credential, nonce, user_id: userId }, userId);
 
 export const shopGoogle = async (credential: string, nonce: string) => problem(await shopAuth('google', { credential, nonce }));
 

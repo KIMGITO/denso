@@ -3,6 +3,7 @@
 // settled only from Paystack's own record of it.
 import { assertEquals } from "jsr:@std/assert@1";
 import { findPayment } from "../../functions/card-webhook/findPayment.ts";
+import { realEmail } from "../../functions/mpesa-payments/paystackPrompt.ts";
 import { paidMethod } from "../../functions/card-payments/paystack.ts";
 import { settleOverduePrompt } from "../../functions/mpesa-payments/settle.ts";
 import { recordPayouts } from "../../functions/payment-sweep/payouts.ts";
@@ -238,4 +239,10 @@ Deno.test("a link page the customer is still on is not a failed payment", async 
   assertEquals([out.status, rpcs.length], ["pending", 0]);
   const later = await withPaystack(verified({ status: "abandoned", currency: "KES" }), () => refreshCardPayment(admin, { ...row, created_at: ago(2000) }));
   assertEquals([later.out.status, rpcs], ["failed", ["settle_paystack_card"]]);
+});
+
+Deno.test("a shopper's placeholder login address is never given to Paystack", () => {
+  assertEquals(realEmail("shopper-1@shoppers.invalid", "Jane@X.test"), "Jane@X.test");
+  assertEquals(realEmail("", null, "shopper-2@shoppers.invalid"), null);
+  assertEquals(realEmail("not an email", "a@b.test"), "a@b.test");
 });

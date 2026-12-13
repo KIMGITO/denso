@@ -30,6 +30,7 @@ import PageEditor from '../components/website/PageEditor';
 import ProductIdeasTab from '../components/website/ProductIdeasTab';
 import { NumberInput, TextInput } from '../components/shared/Input';
 import { orderSearchFilter } from '../utils/orderSearch';
+import { debounced } from '../utils/debounce';
 import { formatCurrency } from '../utils/helpers';
 import { Loader } from '@/src/components/shared/Loader';
 
@@ -172,7 +173,11 @@ function OrdersTab({ businessId }: { businessId: string }) {
   const [filter, setFilter] = useState<'active' | 'unpaid' | 'all'>('active');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const finding = orderSearchFilter(search);
+  // The list is asked for once typing pauses, not on every key.
+  const [settled, setSettled] = useState('');
+  const settle = useMemo(() => debounced(setSettled, 300), []);
+  useEffect(() => settle(search), [search, settle]);
+  const finding = orderSearchFilter(settled);
   /** The shop's own web address, for status links; null when this role can't see it. */
   const [shopHost, setShopHost] = useState<string | null>(null);
   useEffect(() => {

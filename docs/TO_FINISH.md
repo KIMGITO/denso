@@ -17,8 +17,10 @@ Branch `idle-signout-guest-checkout`. Migration `20261231044_guest_orders_tracki
 5. [ ] Place a guest order with an email: the order email has the status link and the guest note.
 6. [ ] Make an account on the same device: the guest order appears under My orders.
 7. [ ] In the app, Online orders: search by the phone number; Copy status link works.
-8. [ ] **You:** read the changed Privacy Policy (`PRIVACY.md`, version 1.3) and the shop privacy and terms pages.
-9. [ ] Promote to live (`npm run promote`), then `bash scripts/check-live-grants.sh`.
+8. [ ] Check the nightly guest clean-up is scheduled on test: `SELECT jobname, schedule FROM cron.job WHERE jobname = 'guest-login-cleanup';` returns one row (`50 2 * * *`).
+9. [ ] Confirm with a different Google account on the Pay sheet: "That's a different account" and no new shopper appears in Customers.
+10. [ ] **You:** read the changed Privacy Policy (`PRIVACY.md`, version 1.3) and the shop privacy and terms pages.
+11. [ ] Promote to live (`npm run promote`), then `bash scripts/check-live-grants.sh`.
 
 ## Signed out after 12 hours unused (2026-12-13)
 

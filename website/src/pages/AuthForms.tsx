@@ -5,6 +5,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { authErrorMessage, createAccount, friendlyError, isGuest, saveOffersChoice, shopConfirm, shopReset, shopSendReset, shopSignIn, shopSignUp, startGuest, supabase } from '../api';
 import { GOOGLE_POPUP, renderGoogleButton, showGoogleOneTap, signInWithGoogle } from '../GoogleOneTap';
 import { shopPictures } from '../shopPictures';
+import { takePrefill } from '../signupPrefill';
 import { useAuth, useStorefront } from '../store';
 import { ErrorText, fieldClass, primaryButton, secondaryButton } from '../ui';
 import { CUSTOMER_FIELDS as F, isValidPhone, MESSAGES, NAME_MAX, namePartsFromMeta } from '../customerProfile';
@@ -251,10 +252,12 @@ export function CheckoutSignIn() {
 }
 
 export function AuthForms() {
-  const [mode, setMode] = useState<Mode>('signin');
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [email, setEmail] = useState('');
+  // A guest asking for an account arrives with their checkout details (signupPrefill.ts).
+  const [prefill] = useState(takePrefill);
+  const [mode, setMode] = useState<Mode>(prefill ? 'signup' : 'signin');
+  const [firstName, setFirstName] = useState(prefill?.firstName ?? '');
+  const [lastName, setLastName] = useState(prefill?.lastName ?? '');
+  const [email, setEmail] = useState(prefill?.email ?? '');
   const [password, setPassword] = useState('');
   const [passwordAgain, setPasswordAgain] = useState('');
   const [busy, setBusy] = useState(false);
@@ -311,8 +314,8 @@ export function AuthForms() {
           setError(`Your password needs at least ${PASSWORD_MIN} characters.`);
           return;
         }
-        // No phone number here: it is asked later, when delivery or payment needs it.
-        const problem = await shopSignUp({ firstName, lastName, phone: '', email, password, offers });
+        // No phone number is asked here (later, when delivery or payment needs it); a guest's comes along.
+        const problem = await shopSignUp({ firstName, lastName, phone: prefill?.phone ?? '', email, password, offers });
         if (problem) setError(problem);
         else switchMode('confirm');
       } else if (mode === 'confirm') {

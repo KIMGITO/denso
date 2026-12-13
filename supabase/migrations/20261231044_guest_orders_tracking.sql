@@ -11,7 +11,7 @@
 --   * Guest logins come from shop-auth with app_metadata.guest and metadata guest_email (never
 --     real_email, so the address can still sign up). Nothing is mailed to their placeholder address.
 --
--- Reverse: restore fn_signup_create_customer (20261231003), fn_email_queue_order and
+-- Reverse: SELECT cron.unschedule('guest-login-cleanup'); restore fn_signup_create_customer (20261231003), fn_email_queue_order and
 -- fn_email_welcome (20261218003); DROP FUNCTION fn_email_order_payload(uuid) and rename
 -- fn_email_order_payload_core back; drop the three new RPCs and online_orders.tracking_token.
 
@@ -60,21 +60,32 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
     WHERE o.tracking_token = p_token AND COALESCE(b.tenant_id, b.id) = public.fn_shop_tenant(p_slug);
 $$;
 
--- Order numbers are short, so tries are limited per number and per phone. A wrong guess answers
--- NULL (not an error), so the count is kept.
+-- Order numbers are short, so tries are limited. Per network first, so one person guessing can't
+-- lock the real customer out; a high limit across all networks stops guessing from many places.
+-- A wrong guess answers NULL (not an error), so the count is kept.
+CREATE OR REPLACE FUNCTION public.fn_request_network() RETURNS text
+LANGUAGE sql STABLE SET search_path = public AS $$
+    SELECT COALESCE(NULLIF(trim(h->>'cf-connecting-ip'), ''), NULLIF(trim(split_part(h->>'x-forwarded-for', ',', 1)), ''), '')
+    FROM (SELECT COALESCE(NULLIF(current_setting('request.headers', true), ''), '{}')::json AS h) x;
+$$;
+REVOKE ALL ON FUNCTION public.fn_request_network() FROM PUBLIC, anon, authenticated;
 CREATE OR REPLACE FUNCTION public.find_order_status(p_slug text, p_number text, p_phone text) RETURNS jsonb
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
 DECLARE
     v_tenant uuid := public.fn_shop_tenant(p_slug);
     v_number text := upper(regexp_replace(COALESCE(p_number, ''), '[^A-Za-z0-9]', '', 'g'));
     v_key text := public.fn_phone_key(p_phone);
+    v_net text := public.fn_request_network();
     v_order public.online_orders;
 BEGIN
     IF v_tenant IS NULL OR v_number = '' OR v_key IS NULL THEN
         RETURN NULL;
     END IF;
-    IF NOT public.check_rate_limit('track:n:' || v_tenant || ':' || v_number, 10, 600)
-       OR NOT public.check_rate_limit('track:p:' || v_tenant || ':' || v_key, 20, 600) THEN
+    IF NOT public.check_rate_limit('track:net:' || v_net, 60, 600)
+       OR NOT public.check_rate_limit('track:n:' || v_tenant || ':' || v_number || ':' || v_net, 10, 600)
+       OR NOT public.check_rate_limit('track:p:' || v_tenant || ':' || v_key || ':' || v_net, 10, 600)
+       OR NOT public.check_rate_limit('track:n:' || v_tenant || ':' || v_number, 100, 600)
+       OR NOT public.check_rate_limit('track:p:' || v_tenant || ':' || v_key, 100, 600) THEN
         RAISE EXCEPTION 'Too many tries. Please wait a few minutes.';
     END IF;
     SELECT o.* INTO v_order FROM public.online_orders o
@@ -107,12 +118,14 @@ BEGIN
     IF NOT FOUND OR NOT EXISTS (SELECT 1 FROM public.customer_accounts WHERE id = v_uid) THEN
         RETURN 0;
     END IF;
+    -- The guest's email is the one saved when their login was made (customer_accounts, which they
+    -- can't change), not their login metadata, which they can.
     UPDATE public.online_orders o SET account_id = v_uid
-    FROM auth.users g, public.businesses b
-    WHERE g.id = o.account_id AND g.raw_app_meta_data->>'guest' = 'true'
+    FROM auth.users g, public.customer_accounts ga, public.businesses b
+    WHERE g.id = o.account_id AND g.raw_app_meta_data->>'guest' = 'true' AND ga.id = g.id
       AND b.id = o.business_id AND COALESCE(b.tenant_id, b.id) = v_tenant
       AND (o.tracking_token = ANY (COALESCE(p_tokens, '{}'::text[]))
-           OR (v_email IS NOT NULL AND lower(trim(g.raw_user_meta_data->>'guest_email')) = v_email));
+           OR (v_email IS NOT NULL AND v_email <> '' AND lower(trim(ga.email)) = v_email));
     GET DIAGNOSTICS v_count = ROW_COUNT;
     RETURN v_count;
 END;
@@ -137,6 +150,50 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.shop_status_host(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.shop_status_host(uuid) TO authenticated;
+
+-- Guest logins nobody ordered with are removed after a day, with their empty customer record, so
+-- junk sign-ups don't pile up. Anything with an order or a message stays.
+CREATE OR REPLACE FUNCTION public.run_guest_login_cleanup(p_older_than interval DEFAULT INTERVAL '1 day')
+RETURNS integer
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+    v_row record;
+    v_removed integer := 0;
+BEGIN
+    FOR v_row IN
+        SELECT u.id, a.customer_id FROM auth.users u
+        LEFT JOIN public.customer_accounts a ON a.id = u.id
+        WHERE u.raw_app_meta_data->>'guest' = 'true' AND u.created_at < now() - p_older_than
+          AND NOT EXISTS (SELECT 1 FROM public.online_orders o WHERE o.account_id = u.id)
+          AND NOT EXISTS (SELECT 1 FROM public.customer_messages m WHERE m.account_id = u.id)
+        LIMIT 1000
+    LOOP
+        BEGIN
+            DELETE FROM public.customer_accounts WHERE id = v_row.id;
+            DELETE FROM auth.users WHERE id = v_row.id;
+            v_removed := v_removed + 1;
+        EXCEPTION WHEN OTHERS THEN
+            RAISE WARNING 'run_guest_login_cleanup %: %', v_row.id, SQLERRM;
+            CONTINUE;
+        END;
+        -- The customer record goes too, unless something else (a sale, a debt) uses it.
+        BEGIN
+            DELETE FROM public.customers c WHERE c.id = v_row.customer_id
+              AND NOT EXISTS (SELECT 1 FROM public.customer_accounts a WHERE a.customer_id = c.id);
+        EXCEPTION WHEN OTHERS THEN
+            NULL;
+        END;
+    END LOOP;
+    RETURN v_removed;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.run_guest_login_cleanup(interval) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.run_guest_login_cleanup(interval) TO service_role;
+DO $do$ BEGIN
+    IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'cron') THEN
+        PERFORM cron.schedule('guest-login-cleanup', '50 2 * * *', $job$SELECT public.run_guest_login_cleanup()$job$);
+    END IF;
+END $do$;
 
 -- A guest's account and customer record carry the address they typed (or none), never the alias.
 CREATE OR REPLACE FUNCTION public.fn_signup_create_customer() RETURNS trigger

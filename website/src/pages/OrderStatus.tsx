@@ -4,10 +4,19 @@ import { fetchOrderByToken, fetchOrders, findOrderByPhone, friendlyError, isGues
 import { navigate } from '../router';
 import { useAuth, useStorefront } from '../store';
 import { rememberToken } from '../trackedOrders';
+import { savePrefill } from '../signupPrefill';
 import { ErrorText, fieldClass, formatDateTime, formatPrice, formatQuantity, Loading, pageClass, primaryButton, secondaryButton, StatusBadge } from '../ui';
 
 export const SHORT_GUEST_NOTE = 'You ordered as a guest, so you have no account. Keep this link, or use your order number and phone number on our Track page or with our support.';
 const NOT_FOUND = "We couldn't find an order with those details.";
+
+/** Leaves the guest login and opens sign-up filled in with what they gave at checkout. */
+export async function createAccountFromGuest(): Promise<void> {
+  const a = useAuth.getState().account;
+  if (a) savePrefill({ firstName: a.firstName ?? '', lastName: a.lastName ?? '', phone: a.phone ?? '', email: a.email ?? '' });
+  await supabase.auth.signOut({ scope: 'local' });
+  navigate('/account');
+}
 
 export const statusUrl = (token: string) => `${window.location.origin}/track/${token}`;
 
@@ -34,7 +43,7 @@ export function StatusLinkCard({ token, orderNumber, guest }: { token: string; o
       {guest && (
         <>
           <p className="rounded-lg bg-amber-50 px-3 py-2.5 text-sm">{SHORT_GUEST_NOTE}</p>
-          <button type="button" className={primaryButton} onClick={() => void supabase.auth.signOut({ scope: 'local' }).then(() => navigate('/account'))}>
+          <button type="button" className={primaryButton} onClick={() => void createAccountFromGuest()}>
             Create an account
           </button>
         </>

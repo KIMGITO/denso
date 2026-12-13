@@ -23,7 +23,10 @@ eq  "one row for the session" "$(sql "select count(*) from public.staff_sessions
 ok  "reporting again is fine" "$(me "select public.touch_session()")"
 eq  "still one row" "$(sql "select count(*) from public.staff_sessions where session_id = '$SID'")" "1"
 age "11 hours 59 minutes"; eq "11h59 unused is live" "$(live)" "t"
-age "12 hours 1 minute";   eq "12h01 unused is refused" "$(live)" "f"
+# The app reports at most every 5 minutes, so the database waits 5 more: the app always signs out
+# first and can say why.
+age "12 hours 4 minutes";  eq "12h04 is still live (the app has signed out by then)" "$(live)" "t"
+age "12 hours 6 minutes";  eq "12h06 unused is refused" "$(live)" "f"
 has "every API request is refused" "$(me "select public.check_request_session()")" "session_revoked"
 has "so the app cannot revive it over the API (the check runs first)" "$(me "select public.check_request_session(); select public.touch_session();")" "session_revoked"
 has "a signed-out visitor cannot report" "$(sql "SET role anon; select public.touch_session()")" "permission denied"

@@ -32,7 +32,8 @@ Release v1.26.0 · Updated 2026-12-13 · A description of the design from the co
 - Online payments by a signed-in shopper need a sign-in under 60 seconds old, checked by the payment functions
   (`shared/freshSignIn.ts`; not yet in a release). Guest checkout has no sign-in to confirm.
 - Order status links carry a long random token. Looking an order up by number also needs its phone number and is
-  rate limited (`20261231044_guest_orders_tracking.sql`; not yet in a release).
+  rate limited per network and in total (`20261231044_guest_orders_tracking.sql`; not yet in a release). Guest logins with
+  no order are removed after a day.
 - Shoppers sign in per company through `shop-auth`. Each (company, email) is a separate login, so one
   email can have different passwords at different companies.
 

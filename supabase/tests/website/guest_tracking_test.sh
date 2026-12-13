@@ -12,6 +12,8 @@ UID_OF[noel]=a6100000-0000-0000-0000-000000000001   # guest without one
 UID_OF[ann]=a6100000-0000-0000-0000-000000000002    # account holder
 UID_OF[eve]=a6100000-0000-0000-0000-000000000003    # another account, same phone as Gina
 anon(){ sql "SET role anon; $1"; }
+# A visitor on one network (the address PostgREST passes on).
+from(){ sql "SET request.headers = '{\"x-forwarded-for\":\"$1, 10.0.0.1\"}'; SET role anon; $2"; }
 login(){ # uid email meta app_meta
   sql "insert into auth.users (id, email, aud, role, raw_user_meta_data, email_confirmed_at) values ('$1','$2','authenticated','authenticated','$3'::jsonb, now());
 update auth.users set raw_app_meta_data = '$4'::jsonb where id = '$1';"; }   # GoTrue writes app_metadata after the insert
@@ -60,8 +62,9 @@ eq  "but never hands out the link secret (that would let the finder claim the or
 eq  "nor does anything inside it" "$(anon "select find_order_status('mainshop','$NUM','0712610000')::text" | grep -c "$T")" "0"
 eq  "a wrong phone finds nothing" "$(anon "select find_order_status('mainshop','$NUM','0712999999')")" ""
 eq  "another shop finds nothing" "$(anon "select find_order_status('nosuchshop','$NUM','0712610000')")" ""
-for i in $(seq 1 10); do anon "select find_order_status('mainshop','$NUM','0700000000')" >/dev/null; done
-has "guessing is stopped after 10 tries on a number" "$(anon "select find_order_status('mainshop','$NUM','0712610000')")" "Too many tries"
+for i in $(seq 1 10); do from 41.1.1.1 "select find_order_status('mainshop','$NUM','0700000000')" >/dev/null; done
+has "guessing from one network is stopped after 10 tries on a number" "$(from 41.1.1.1 "select find_order_status('mainshop','$NUM','0712610000')")" "Too many tries"
+has "but the real customer on another network still finds it" "$(from 41.2.2.2 "select find_order_status('mainshop','$NUM','0712610000')")" "Eggs tray"
 
 echo "--- staff support copies a status link"
 sql "insert into website_domains (business_id, hostname) select '$B1', 'x.test' where false" >/dev/null 2>&1 || true
@@ -82,10 +85,25 @@ eq "the link is proof: the guest order moves" "$(claim ann "array['$T']")" "1"
 eq "to that account" "$(owner_of $G)" "${UID_OF[ann]}"
 eq "once" "$(claim ann "array['$T']")" "0"
 G2=$(order gina)
+sql "update auth.users set raw_user_meta_data = raw_user_meta_data || '{\"guest_email\":\"ann@guest.test\"}' where id='${UID_OF[gina]}'" >/dev/null
+eq "a guest who changes their saved email to someone else's can't push orders to them" "$(claim ann "array[]::text[]")" "0"
 eq "a verified email matching the order is proof too" "$(claim ann "array[]::text[]")" "0"
 sql "update shopper_logins set email='gina@guest.test' where auth_user_id='${UID_OF[eve]}'" >/dev/null
 eq "eve, whose confirmed email is gina's, gets gina's order" "$(claim eve "array[]::text[]")" "1"
 eq "moved by email" "$(owner_of $G2)" "${UID_OF[eve]}"
+
+echo "--- unused guest logins are cleared"
+UID_OF[old]=a6100000-0000-0000-0000-000000000004; UID_OF[new]=a6100000-0000-0000-0000-000000000005
+guest "${UID_OF[old]}" "Old Unused" "0712610004" ""
+guest "${UID_OF[new]}" "New Unused" "0712610005" ""
+sql "update auth.users set created_at = now() - interval '2 days' where id in ('${UID_OF[old]}','${UID_OF[noel]}','${UID_OF[ann]}')" >/dev/null
+OLDCUST=$(sql "select customer_id from customer_accounts where id='${UID_OF[old]}'")
+eq "the nightly clean-up removes one" "$(sql "select run_guest_login_cleanup()")" "1"
+eq "a guest with no order, older than a day, is gone" "$(sql "select count(*) from auth.users where id='${UID_OF[old]}'")" "0"
+eq "with its empty customer record" "$(sql "select count(*) from customers where id='$OLDCUST'")" "0"
+eq "a guest with an order stays" "$(sql "select count(*) from auth.users where id='${UID_OF[noel]}'")" "1"
+eq "a guest from today stays" "$(sql "select count(*) from auth.users where id='${UID_OF[new]}'")" "1"
+eq "an account holder stays" "$(sql "select count(*) from auth.users where id='${UID_OF[ann]}'")" "1"
 
 echo "passed $PASS, failed $FAIL"
 [ "$FAIL" = 0 ]

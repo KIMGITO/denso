@@ -296,7 +296,7 @@ function defaultText(id: InfoPageId, site: Storefront): string {
         '- **Assistant questions:** what you type into the website assistant.',
         '- **Reward points** you earn and use.',
         '## Buying as a guest and order status links',
-        'As a guest you give your first name and phone number, and your last name, email and delivery location if you choose to or delivery needs them. We use them for that order: to take payment, deliver it, tell you its status and help you if you contact us. They are kept with the order record. A guest has no account.',
+        'As a guest you give your first name and phone number, and your last name, email and delivery location if you choose to or delivery needs them. We use them for that order: to take payment, deliver it, tell you its status and help you if you contact us. They are kept with the order record. A guest has no account. If you never order, the guest details are deleted after a day.',
         'Every order has a private status link. Anyone who has the link, or who knows the order number and the phone number on it, can see the order\'s status, items, total, your first name and your phone number partly hidden. It does not show your address or email. Share the link only with people you trust with that.',
         'If you later make an account, guest orders move to it only when you make it on the device you ordered on, or your confirmed email matches the order\'s. Opening a status link or a matching phone number is not enough.',
         '## Why we use it',

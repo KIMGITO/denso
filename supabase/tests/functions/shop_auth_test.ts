@@ -178,3 +178,17 @@ Deno.test("a guest needs a first name and a real phone; a bad email is refused; 
   }
   assertEquals(w.metas.length, 0);
 });
+
+Deno.test("confirming with Google only checks the signed-in account and never makes one", async () => {
+  const w = world();
+  await run({ action: "google", shop: "acme", credential: "c", nonce: "n" }, w.d);
+  const me = [...w.logins.values()][0];
+  const made = w.metas.length;
+  const ok = await run({ action: "reauth_google", shop: "acme", credential: "c", nonce: "n", user_id: me }, w.d);
+  assertEquals(ok.success, true);
+  w.setGoogle({ sub: "other", email: "other@x.test" });
+  const wrong = await run({ action: "reauth_google", shop: "acme", credential: "c", nonce: "n", user_id: me }, w.d);
+  assertEquals(wrong.success, false);
+  assertEquals(wrong.session, undefined);
+  assertEquals(w.metas.length, made);
+});
