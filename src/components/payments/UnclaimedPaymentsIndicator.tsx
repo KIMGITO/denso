@@ -1,5 +1,5 @@
 // Header indicator for till payments that still need sorting out. Visible on every screen
-// (POS and Quick Sale included) to staff who can match payments. Opens a small list of the
+// (POS included) to staff who can match payments. Opens a small list of the
 // latest ones; never pops up by itself, so it can't interrupt a checkout.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";

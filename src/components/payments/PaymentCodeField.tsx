@@ -59,11 +59,11 @@ export function waitingPaymentDetails(p: WaitingPayment): string {
 /**
  * The payment's code, asked for before an M-Pesa, Airtel or bank sale is recorded (money first).
  * For M-Pesa it also lists till payments that arrived in the last hours and cover the sale, so
- * the cashier can tap the one that matches instead of typing. Shared by POS and Quick Sale.
+ * the cashier can tap the one that matches instead of typing. Used by POS.
  * Tapping one shows its full details (the touch-screen version of the hover tooltip) and how
  * much of it this sale uses; the rest stays waiting for another sale.
  */
-export default function PaymentCodeField({ method, amount, value, onChange, showError = false, autoFocus = false, id }: {
+export default function PaymentCodeField({ method, amount, value, onChange, showError = false, autoFocus = false, id, onUse }: {
   readonly method: PaymentMethod;
   readonly amount: number;
   readonly value: string;
@@ -72,6 +72,8 @@ export default function PaymentCodeField({ method, amount, value, onChange, show
   readonly showError?: boolean;
   readonly autoFocus?: boolean;
   readonly id?: string;
+  /** The cashier confirms a picked payment is this customer's: the sale locks to it. */
+  readonly onUse?: (code: string) => void;
 }): ReactElement {
   const businessId = useBusinessStore((s) => s.activeBusinessId);
   const [waiting, setWaiting] = useState<readonly WaitingPayment[]>([]);
@@ -199,6 +201,12 @@ export default function PaymentCodeField({ method, amount, value, onChange, show
                     )} stays waiting for another sale.`
                   : '.'}
               </span>
+              {onUse && (
+                <button type="button" onClick={() => onUse(picked.code)}
+                  className="ml-1 font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer">
+                  Use this payment
+                </button>
+              )}
             </p>
           )}
         </div>

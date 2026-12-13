@@ -17,7 +17,7 @@
 - Permissions are enforced by `has_permission` in the database and `requirePermission` in edge functions, never a role name. A table with a policy needs its GRANT.
 - Screens use shared components (`Input`, `Switch`, `SearchableDropdown`, `Loader`); no raw controls.
 - Short plain UI text, no emojis.
-- New migrations start at `20261231043` and are never pushed to live by this plan.
+- New migrations start at `20261231050` and are never pushed to live by this plan.
 
 DB test commands used below:
 `C=supabase_db_isms-seedtest bash supabase/tests/promotions/rebuild.sh` then `C=supabase_db_isms-seedtest bash <test file>`; each test ends with 0 `FAIL` lines. App: `npm run lint && npm test`.
@@ -35,7 +35,7 @@ DB test commands used below:
 ### Task 1: Prompts only for sales
 
 **Files:**
-- Create: `supabase/migrations/20261231046_payment_permissions.sql`, `supabase/tests/payments/prompt_permission_test.sh`
+- Create: `supabase/migrations/20261231050_payment_permissions.sql`, `supabase/tests/payments/prompt_permission_test.sh`
 - Modify: `src/utils/permissions.ts`, `src/utils/screens.ts:47`, `src/utils/shortcuts.ts` (entries targeting `prompt`), `src/app/TopBar.tsx:63,220-237`, `src/features/PaymentPromptView.tsx` (`usePromptProviders`), `src/features/customers/sheets/PaySheet.tsx:51,156`, `supabase/functions/{mpesa,airtel,card}-payments/index.ts`
 
 **Interfaces:**
@@ -70,7 +70,7 @@ eq "cashier can't approve"       "$(q cash payments.approve_code)" "f"
 ### Task 3: Proof of a mobile money sale (database)
 
 **Files:**
-- Create: `supabase/migrations/20261231044_sale_code_proof.sql`, `supabase/tests/sales/code_proof_test.sh`
+- Create: `supabase/migrations/20261231051_sale_code_proof.sql`, `supabase/tests/sales/code_proof_test.sh`
 
 **Interfaces:**
 - Consumes: `payments.approve_code`.
@@ -106,7 +106,7 @@ eq "cashier can't approve"       "$(q cash payments.approve_code)" "f"
 ### Task 4: Freeze saved sales (database)
 
 **Files:**
-- Create: `supabase/migrations/20261231045_saved_sale_fixed.sql`, `supabase/tests/sales/saved_sale_fixed_test.sh`
+- Create: `supabase/migrations/20261231052_saved_sale_fixed.sql`, `supabase/tests/sales/saved_sale_fixed_test.sh`
 
 **Interfaces:**
 - Produces: triggers raising `A saved sale can't be changed. Use Edit or Refund in Sales Log.`

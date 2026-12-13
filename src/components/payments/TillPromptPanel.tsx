@@ -1,4 +1,4 @@
-// "Prompt customer's phone" at the till (POS and Quick Sale), BEFORE the sale is saved.
+// "Prompt customer's phone" at the till, BEFORE the sale is saved.
 // The network comes from the number; when the customer pays, the payment method and its code
 // fill in by themselves and the cashier finishes the sale as usual (money first, 20261217001).
 // A paid till prompt records no money by itself: the sale saved with its code claims it
@@ -20,6 +20,7 @@ import { AppError, toUserMessage } from '../../utils/userError';
 import { isNetworkError } from '../../services/offline/salesOutbox';
 import { useTransactionStore } from '../../stores/transactionStore';
 import { normalizeKenyanPhone, PROVIDER_NAMES } from '../../../supabase/functions/shared/kenyaPhone';
+import { canStopWaiting } from '../../utils/payLock';
 import type { Customer, PaymentPrompt, PromptProvider } from '../../types';
 import { Loader } from '@/src/components/shared/Loader';
 
@@ -47,7 +48,7 @@ type Phase =
 /** What the cashier is told while a prompt is out. Offline is not a failure: the money still lands. */
 function waitingText(provider: PromptProvider, amount: number, late: boolean, isOnline: boolean, viaPaystack: boolean): string {
   // A prompt through Paystack has Paystack's own code: the SMS code would count the money twice.
-  if (viaPaystack && !isOnline) return 'Offline. Hold the sale; payment shows here later.';
+  if (viaPaystack && !isOnline) return 'Offline. Wait, or stop and take the money another way.';
   if (!isOnline) return 'Offline. Payment shows here later, or type code.';
   if (late && viaPaystack) return 'No answer yet. If paid, hold the sale.';
   if (late) return 'No code yet. If paid, type SMS code.';
@@ -58,7 +59,16 @@ const firstName = (c: Customer): string => (c.firstName || c.name).split(' ')[0]
 
 export default function TillPromptPanel({
   amount, defaultPhone = '', onPaid, className = '', customers, linkedCustomerId = null, onLinkCustomer,
+  onStart, onSent, onEnded, resume = null,
 }: {
+  /** Called before a prompt is sent; false stops it (the till locks the sale here). */
+  readonly onStart?: () => Promise<boolean>;
+  /** The prompt is out. */
+  readonly onSent?: (provider: PromptProvider, promptId: string, viaPaystack: boolean) => void;
+  /** The prompt failed, or the cashier stopped waiting after it went unanswered. */
+  readonly onEnded?: () => void;
+  /** A prompt sent before a reload: keep following it. */
+  readonly resume?: { readonly provider: PromptProvider; readonly id: string; readonly amount: number; readonly started: number; readonly viaPaystack: boolean } | null;
   /** The sale total. Prompts take whole shillings. */
   readonly amount: number;
   /** The chosen customer's number. Fills the box until the cashier types another one. */
@@ -75,14 +85,18 @@ export default function TillPromptPanel({
 }): ReactElement | null {
   const readiness = usePromptReadiness();
   const isOnline = useTransactionStore((s) => s.isOnline);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!resume);
   const [phone, setPhone] = useState(defaultPhone);
   const [movedTo, setMovedTo] = useState<PromptProvider | null>(null);
   const [busy, setBusy] = useState(false);
-  const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
+  const [phase, setPhase] = useState<Phase>(resume
+    ? { kind: 'waiting', provider: resume.provider, id: resume.id, amount: resume.amount, started: resume.started, viaPaystack: resume.viaPaystack }
+    : { kind: 'idle' });
   const [late, setLate] = useState(false);
   const onPaidRef = useRef(onPaid);
   onPaidRef.current = onPaid;
+  const onEndedRef = useRef(onEnded);
+  onEndedRef.current = onEnded;
   // "Not them" for this number (254...), and who the sale had before a link (for Undo).
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [linkedFrom, setLinkedFrom] = useState<{ readonly to: string; readonly prev: string | null } | null>(null);
@@ -124,6 +138,7 @@ export default function TillPromptPanel({
             kind: 'failed', message: p.resultMessage || 'The customer did not pay.',
             ...(p.viaPaystack ? { link: { provider: phase.provider, promptId: phase.id } } : {}),
           });
+          onEndedRef.current?.();
           return;
         }
         const code = p.receiptNumber ?? '';
@@ -134,7 +149,10 @@ export default function TillPromptPanel({
         }
         // Paid but only the stand-in receipt so far: keep waiting for the real code.
         setLate(p.status === 'Completed' || elapsed > (phase.viaPaystack ? PAYSTACK_PROMPT_MS : GIVE_UP_MS));
-      } catch { /* a weak connection; try again on the next tick */ }
+      } catch {
+        // A weak connection; try again on the next tick. Past the wait, the cashier may stop.
+        setLate(elapsed > (phase.viaPaystack ? PAYSTACK_PROMPT_MS : GIVE_UP_MS));
+      }
     };
     const timer = setInterval(() => { void tick(); }, POLL_MS);
     void tick();
@@ -153,12 +171,18 @@ export default function TillPromptPanel({
     const viaPaystack = ready.state === 'ready' && ready.viaPaystack;
     setBusy(true);
     setLate(false);
+    if (onStart && !(await onStart())) {
+      setBusy(false);
+      return;
+    }
     try {
       const { id, uncertain } = await PromptRepository.send(target.provider, {
         phone: target.msisdn, amount, ported: target.ported, forTill: true, description: 'Till sale',
       });
       setPhase({ kind: 'waiting', provider: target.provider, id, amount, started: Date.now(), viaPaystack, uncertain });
+      onSent?.(target.provider, id, viaPaystack);
     } catch (e) {
+      onEndedRef.current?.();
       // A dropped connection is not a "no": the prompt may have reached the phone. If the
       // customer pays it, the money waits in the till queue and shows under the code box.
       const dropped = isNetworkError(e);
@@ -200,7 +224,7 @@ export default function TillPromptPanel({
     />
   );
 
-  const stop = (): void => { setPhase({ kind: 'idle' }); setLate(false); };
+  const stop = (): void => { setPhase({ kind: 'idle' }); setLate(false); onEndedRef.current?.(); };
 
   // Offer to link the sale once a prompt is out (or paid) to a number that is a customer's.
   const sentTo = phase.kind === 'waiting' || phase.kind === 'paid' ? normalizeKenyanPhone(phone) : null;
@@ -324,9 +348,9 @@ export default function TillPromptPanel({
             <p className="text-xs text-amber-700 dark:text-amber-400">Total changed. Send a new prompt for {formatCurrency(amount)}.</p>
           )}
           {late && phase.viaPaystack && linkFor(phase.provider, phase.id)}
-          <button type="button" onClick={stop} className="self-start text-xs font-semibold text-app-text-muted hover:text-app-text hover:underline cursor-pointer">
+          {canStopWaiting({ late, isOnline, locks: !!onStart }) && <button type="button" onClick={stop} className="self-start text-xs font-semibold text-app-text-muted hover:text-app-text hover:underline cursor-pointer">
             {phase.viaPaystack ? 'Stop waiting (another number or method)' : 'Stop waiting (another number or pay manually)'}
-          </button>
+          </button>}
         </div>
       ) : (
         <button

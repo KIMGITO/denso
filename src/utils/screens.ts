@@ -7,7 +7,7 @@ import { hasModule } from "../stores/planStore";
 import { SETTINGS_PERMISSIONS } from "../features/settings/sections";
 
 export type ScreenId =
-  | "home" | "dashboard" | "sell" | "pos" | "inventory" | "sales" | "customers" | "feedback"
+  | "home" | "dashboard" | "pos" | "inventory" | "sales" | "customers" | "feedback"
   | "online-store" | "website" | "deliveries" | "workers" | "permissions" | "ai" | "profile"
   | "business-management" | "money" | "prompt" | "unclaimed-payments" | "petty-cash" | "finance" | "production" | "settings" | "notifications" | "about" | "stock-history" | "stock-transfers" | "stock-report"
   | "suppliers" | "audit" | "accounting" | "buying" | "promotions" | "regular-orders" | "marketing" | "email";
@@ -39,12 +39,11 @@ export interface AppScreen {
 
 export const SCREENS: AppScreen[] = [
   { id: "home", group: "Reports", title: "Home", description: "Your figures at a glance", keywords: ["dashboard", "overview", "kpi", "summary", "chart"], permissions: ["home.view"] },
-  { id: "sell", group: "Selling", title: "Quick Sale", description: "Sell in a few taps", keywords: ["sell", "quick", "checkout", "till"], permissions: ["pos.create_sale"] },
   { id: "pos", group: "Selling", title: "POS", description: "Full checkout", keywords: ["point of sale", "cart", "checkout", "receipt"], permissions: ["pos.create_sale"] },
   { id: "sales", group: "Selling", title: "Sales Log", description: "Past sales and receipts", keywords: ["transactions", "receipts", "orders", "history"], permissions: ["orders.view"] },
   { id: "online-store", group: "Selling", title: "Online orders", description: "Website orders and messages", keywords: ["online store", "orders", "online", "shop", "delivery fee", "minimum order", "reviews"], permissions: ["online_store.view"], module: "online_store" },
   { id: "website", group: "Selling", title: "Website", description: "Brand, design, pages and publishing", keywords: ["website", "brand", "design", "logo", "colours", "fonts", "home page", "banner", "adverts", "pages", "menu", "seo", "search engines", "domain", "web address", "publish", "preview", "guides", "statistics"], permissions: ["website.manage"], module: "online_store" },
-  { id: "prompt", group: "Selling", title: "Payment Prompts", description: "Send M-Pesa or Airtel prompts", keywords: ["prompt", "stk", "stk push", "mpesa", "m-pesa", "airtel", "airtel money", "request payment", "ask to pay", "lipa", "push", "ussd"], permissions: ["payments.mpesa", "payments.airtel"] },
+  { id: "prompt", group: "Selling", title: "Payment Prompts", description: "Ask for a debt or deposit", keywords: ["prompt", "stk", "stk push", "mpesa", "m-pesa", "airtel", "airtel money", "request payment", "ask to pay", "lipa", "push", "ussd"], permissions: ["payments.prompt_debt"] },
   { id: "unclaimed-payments", group: "Money", title: "Unclaimed Payments", description: 'Payments waiting for a sale or customer', keywords: ["unclaimed", "till", "c2b", "mpesa", "paybill", "match", "claim", "credit"], permissions: ["payments.verify", "payments.mpesa"] },
   { id: "customers", group: "Customers", title: "Customers", description: "Customers, debts and wallets", keywords: ["customers", "loyalty", "members", "points", "debt", "wallet", "credit", "account number"], permissions: ["customers.view"] },
   { id: "marketing", group: "Customers", title: "Marketing", description: "Campaigns and adverts on your website", keywords: ["marketing", "advertising", "adverts", "ads", "campaign", "campaigns", "banner", "promotional banner", "announcement", "pop-up", "popup", "video", "black friday", "christmas", "flash sale", "seasonal", "launch", "canva", "creative", "media library", "schedule", "impressions", "clicks"], permissions: ["marketing.view", "marketing.manage"], module: "online_store" },
@@ -88,6 +87,8 @@ export function screenOrder(id: string): number {
  * matching part, so links, shortcuts, saved start screens and the tour keep working.
  */
 export const SCREEN_ALIASES: Record<string, { screen: ScreenId; section: string }> = {
+  // Quick Sale was removed (2026-12-13): POS is the only till.
+  sell: { screen: "pos", section: "" },
   accounting: { screen: "finance", section: "books" },
   suppliers: { screen: "buying", section: "suppliers" },
   // Quotes moved into POS (make) and the Sales Log (list); invoices live in Loyalty.

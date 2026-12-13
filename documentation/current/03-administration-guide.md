@@ -86,6 +86,15 @@ Check the change with a test user before you rely on it.
 > person control over money set-up, who has what access, or the whole company. Give these to the
 > owner only, unless you have a reason.
 
+**Two payment permissions to give with care** (not yet in a release; `20261231050_payment_permissions.sql`):
+
+- `payments.approve_code`: approves a cashier's typed M-Pesa or Airtel code when the money hasn't
+  arrived, and lets that person save such a code at the till without asking. Give it only to people
+  who check the till or statement before they approve. Manager by default.
+- `payments.prompt_debt`: sends phone prompts and payment links for debts and deposits (Payment Prompts,
+  and **Send a payment prompt** on a customer's debt). Manager by default. Cashiers still prompt for the
+  sale they are ringing up with `payments.mpesa` or `payments.airtel`.
+
 ### 4. Adding a person
 
 1. **Workers** → Invite. Enter their first name (the last name is optional) and email, choose a role.

@@ -6,10 +6,9 @@ Release v1.26.0 · Updated 2026-12-13 · Screen names are the ones in the app (f
 
 | Screen | What it does |
 |---|---|
-| Quick Sale | Sell in a few taps |
 | POS | Full checkout: customer accounts, discounts, held sales, points, promo codes, delivery |
 | Sales Log | Past sales and receipts |
-| Payment Prompts | Send M-Pesa or Airtel payment requests |
+| Payment Prompts | Ask for a debt or a deposit by M-Pesa or Airtel (managers) |
 | Online orders | Website orders and messages |
 | Website | Brand, design, pages and publishing, with a draft before publishing |
 

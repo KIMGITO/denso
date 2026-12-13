@@ -38,7 +38,6 @@ export interface Shortcut {
  */
 export const GO_TO_KEYS: Partial<Record<ScreenId, string>> = {
   home: "h",
-  sell: "q", // Quick sale
   pos: "p",
   sales: "s",
   customers: "l", // Loyalty
@@ -102,17 +101,7 @@ const goTo: Shortcut[] = SCREENS.filter((screen) => GO_TO_KEYS[screen.id]).map((
 }));
 
 const pages: Shortcut[] = [
-  // Quick Sale and POS share keys: the same Alt+number pays the same way on both.
-  { id: "sell-cash", keys: "Alt+1", action: "Paid by cash", scope: "sell", permissions: ["pos.create_sale"] },
-  { id: "sell-mpesa", keys: "Alt+2", action: "Paid by M-Pesa", scope: "sell", permissions: ["pos.create_sale"] },
-  { id: "sell-card", keys: "Alt+4", action: "Paid by card", scope: "sell", permissions: ["pos.create_sale"] },
-  { id: "sell-airtel", keys: "Alt+6", action: "Paid by Airtel Money", scope: "sell", permissions: ["pos.create_sale"] },
-  { id: "sell-customer", keys: "Alt+C", action: 'Add a customer to the last sale', scope: "sell", permissions: ["pos.create_sale"], keywords: ["attach", "loyalty", "points", "walk-in"] },
-  { id: "sell-receipt", keys: "Alt+R", action: "Receipt for the last sale", scope: "sell", permissions: ["pos.create_sale"] },
-  { id: "sell-scan", keys: "Enter", action: "Add the scanned or highlighted product", scope: "sell", permissions: ["pos.create_sale"], keywords: ["barcode"] },
-  { id: "sell-move", keys: "↑ ↓", action: "Move through the products", scope: "sell", permissions: ["pos.create_sale"] },
-  { id: "sell-qty", keys: "+ −", action: "One more / one less of the last item", scope: "sell", permissions: ["pos.create_sale"] },
-  { id: "sell-clear", keys: "Esc", action: "Clear the search, then the sale", scope: "sell", permissions: ["pos.create_sale"] },
+  // Alt+number picks how the customer pays.
 
   // POS
   { id: "pos-search", keys: "/ F2", action: "Search products", scope: "pos", permissions: ["pos.create_sale"] },
@@ -136,19 +125,19 @@ const pages: Shortcut[] = [
   { id: "pos-complete", keys: "Ctrl+Enter F9", action: "Complete the sale", scope: "pos", permissions: ["pos.create_sale"] },
   { id: "pos-receipt", keys: "Alt+R R", action: "Receipt (after a sale)", scope: "pos", permissions: ["pos.create_sale"] },
 
-  // Receipts (open from Quick Sale, POS or the Sales Log)
+  // Receipts (open from POS or the Sales Log)
   { id: "receipt-print", keys: "P Ctrl+P", action: "Print the receipt", scope: "sales", permissions: ["orders.view", "pos.create_sale"] },
   { id: "receipt-whatsapp", keys: "W", action: "Send the receipt on WhatsApp", scope: "sales", permissions: ["orders.view", "pos.create_sale"] },
   { id: "receipt-email", keys: "E", action: "Email the receipt", scope: "sales", permissions: ["orders.view", "pos.create_sale"] },
   { id: "receipt-pdf", keys: "D", action: "Save the receipt as PDF", scope: "sales", permissions: ["orders.view", "pos.create_sale"] },
   { id: "receipt-copy", keys: "C", action: "Copy the receipt text", scope: "sales", permissions: ["orders.view", "pos.create_sale"] },
   { id: "receipt-barcode", keys: "B", action: "Barcode on / off", scope: "sales", permissions: ["orders.view", "pos.create_sale"] },
-  { id: "receipt-customer", keys: "A", action: "Add a customer to a walk-in sale", scope: "sales", permissions: ["pos.create_sale", "orders.update", "customers.loyalty"], keywords: ["attach", "points", "quick sale"] },
+  { id: "receipt-customer", keys: "A", action: "Add a customer to a walk-in sale", scope: "sales", permissions: ["pos.create_sale", "orders.update", "customers.loyalty"], keywords: ["attach", "points"] },
 
   // Page actions pressed through data-shortcut buttons
   // Payment Prompts
-  { id: "prompt-new", keys: "N", key: "n", target: "prompt-new", action: "New prompt (after one is sent)", scope: "prompt", permissions: ["payments.mpesa", "payments.airtel"] },
-  { id: "prompt-again", keys: "R", key: "r", target: "prompt-again", action: "Send the prompt again", scope: "prompt", permissions: ["payments.mpesa", "payments.airtel"] },
+  { id: "prompt-new", keys: "N", key: "n", target: "prompt-new", action: "New prompt (after one is sent)", scope: "prompt", permissions: ["payments.prompt_debt"] },
+  { id: "prompt-again", keys: "R", key: "r", target: "prompt-again", action: "Send the prompt again", scope: "prompt", permissions: ["payments.prompt_debt"] },
   { id: "inventory-new", keys: "N", key: "n", target: "new", action: "Add a product", scope: "inventory", permissions: ["products.create"] },
   { id: "customers-new", keys: "N", key: "n", target: "new", action: "Add a customer", scope: "customers", permissions: ["customers.create"] },
   { id: "production-batch", keys: "N", key: "n", target: "new", action: "Start a production batch", scope: "production", permissions: ["production.create"] },
@@ -213,7 +202,7 @@ export interface AppFeature {
 export const FEATURES: AppFeature[] = [
   { id: "alarms", title: "Reminders", description: "Rings until someone taps Accept", screen: "dashboard", permissions: ["dashboard.view"], keywords: ["alarm", "reminder", "ring", "schedule", "shift", "wake"] },
   { id: "ring-tone", title: "Ringing alert tone", description: "Sound for reminders and alerts", screen: "notifications", permissions: [], keywords: ["ringtone", "alarm sound", "tone", "ring", "sound"] },
-  { id: "attach-customer", title: "Add a customer to a past sale", description: "Give a walk-in sale to a customer", screen: "sales", permissions: ["pos.create_sale", "orders.update", "customers.loyalty"], keywords: ["attach", "assign", "walk-in", "quick sale", "points", "loyalty", "receipt"] },
+  { id: "attach-customer", title: "Add a customer to a past sale", description: "Give a walk-in sale to a customer", screen: "sales", permissions: ["pos.create_sale", "orders.update", "customers.loyalty"], keywords: ["attach", "assign", "walk-in", "points", "loyalty", "receipt"] },
   { id: "invoices", title: "Customer invoices", description: 'Invoice a customer for what they owe', screen: "customers", permissions: ["customers.debts"], keywords: ["invoice", "statement", "debt", "credit", "owes", "bill"] },
   { id: "credit-sales", title: "Credit sales and debts", description: 'Sell on credit. It adds to their debt.', screen: "pos", permissions: ["customers.debts"], keywords: ["credit", "debt", "owe", "loan", "deni"] },
   { id: "points-report", title: "Points report", description: "Points earned and spent by every customer", screen: "promotions", permissions: ["customers.loyalty", "loyalty.view", "reports.sales"], keywords: ["loyalty", "points", "rewards", "earned", "redeemed"], target: "points" },
@@ -226,7 +215,7 @@ export const FEATURES: AppFeature[] = [
   { id: "petty-cash", title: "Petty cash", description: "Money taken from the till", screen: "petty-cash", permissions: ["pettycash.record"], keywords: ["petty cash", "spending", "float", "cashbook"] },
   { id: "payment-methods", title: "Payment methods", description: "Cash, M-Pesa, Airtel Money, Card or Bank", screen: "pos", permissions: ["pos.create_sale"], keywords: ["card", "paystack", "visa", "mastercard", "bank", "bank transfer", "payment method", "airtel"] },
   { id: "payment-switch", title: "Switch payment methods on or off", description: "Settings → Payment methods", screen: "settings", permissions: ["payments.configure"], keywords: ["turn off card", "turn off bank", "disable payment", "enable payment", "payment methods", "switch off", "switch on", "methods"], target: "methods" },
-  { id: "payment-prompts", title: "Payment prompts", description: 'Send an M-Pesa or Airtel prompt (G, M)', screen: "prompt", permissions: ["payments.mpesa", "payments.airtel"], keywords: ["stk", "prompt", "push", "request payment", "ask to pay", "airtel", "mpesa"] },
+  { id: "payment-prompts", title: "Payment prompts", description: 'Send an M-Pesa or Airtel prompt (G, M)', screen: "prompt", permissions: ["payments.prompt_debt"], keywords: ["stk", "prompt", "push", "request payment", "ask to pay", "airtel", "mpesa"] },
   { id: "airtel-setup", title: "Airtel Money setup", description: "Settings → Airtel Money", screen: "settings", permissions: ["settings.integrations"], keywords: ["airtel", "airtel money", "airtel africa", "developer", "client id", "callback"], target: "airtel" },
   { id: "mpesa-setup", title: "M-Pesa (Daraja) setup", description: "Settings → M-Pesa", screen: "settings", permissions: ["settings.integrations"], keywords: ["daraja", "consumer key", "passkey", "shortcode", "till number", "register till", "stk"], target: "mpesa" },
   { id: "paystack-setup", title: "Paystack", description: "Settings → Paystack", screen: "settings", permissions: ["settings.integrations"], keywords: ["paystack", "card", "secret key", "online card"], target: "paystack" },

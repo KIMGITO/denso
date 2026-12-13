@@ -276,7 +276,8 @@ Deno.serve(async (req) => {
     }
 
     if (action === "request") {
-      const denied = await requirePermission(req, businessId, "payments.mpesa");
+      // A till prompt is part of a sale. Anything else (a debt, a deposit) is for managers.
+      const denied = await requirePermission(req, businessId, body.forTill === true ? "payments.mpesa" : "payments.prompt_debt");
       if (denied) return denied;
       const limited =
         (await enforceRateLimit(`mpesa-prompt:user:${userId}`, 60, 3600)) ||

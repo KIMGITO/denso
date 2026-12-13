@@ -61,6 +61,10 @@ export interface Transaction {
   promotionDiscount?: number;
   /** Code of the money that paid (M-Pesa / Airtel code, bank reference). Required for those methods. */
   paymentRef?: string;
+  /** How a mobile money code was proven (20261231051); missing for other methods. */
+  codeProof?: 'matched' | 'approved' | 'manager' | 'offline' | 'unverifiable';
+  /** The manager who approved or saved an unproven code. */
+  codeApprovedBy?: string;
 }
 
 /**

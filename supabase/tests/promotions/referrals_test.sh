@@ -88,7 +88,8 @@ sql "select run_referral_jobs()" >/dev/null; eq "job waits for the 3 days" "$(re
 sql "update referrals set reward_due_at = now() - interval '1 minute' where referred_customer_id='$ENA'" >/dev/null
 sql "select run_referral_jobs()" >/dev/null; eq "job pays when due" "$(ref_status $ENA)" "rewarded"
 FIN=$(newcust "Fin Cancel" "'0722000006'"); TX=$(refer $CODE $FIN)
-ok  "cancel before reward" "$(as owner "update transactions set deleted_at=now() where id='$TX'")"
+# Staff can't remove a sale since 20261231052; the server can, and that is what this checks.
+ok  "cancel before reward" "$(sql "update transactions set deleted_at=now() where id='$TX'")"
 eq  "  ...referral cancelled, no reward" "$(ref_status $FIN):$(sql "select count(*) from referral_rewards r join referrals f on f.id=r.referral_id where f.referred_customer_id='$FIN' and r.status in ('issued','used')")" "cancelled:0"
 camp "'$K'" '{"name":"Bring a friend","referrerKind":"wallet","referrerValue":100,"welcomeKind":"amount","welcomeValue":50,"minPurchase":200,"holdDays":0,"reviewFlagged":true}' >/dev/null
 GIL=$(newcust "Gil Review" "'0722000007'"); refer $CODE $GIL >/dev/null

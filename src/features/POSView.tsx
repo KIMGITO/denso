@@ -45,7 +45,7 @@ import { ReceiptSheet } from '../components/receipts/ReceiptSheet';
 import { ReceiptService } from '../services/receipt/ReceiptService';
 import PaymentCodeField from '../components/payments/PaymentCodeField';
 import TillPromptPanel from '../components/payments/TillPromptPanel';
-import { needsPaymentCode, paymentCodeProblem } from '../utils/paymentProof';
+import { needsPaymentCode, paymentCodeProblem, tidyPaymentCode } from '../utils/paymentProof';
 import CardChargeSheet, { type CardChargeResult, describeCard } from '../components/payments/CardChargeSheet';
 import { CardRepository } from '../services/repositories';
 import { useCartStore } from '../stores/cartStore';
@@ -53,6 +53,9 @@ import { markQuoteSold } from '../services/salesDocs';
 import QuoteFromCartSheet from '../components/sales/QuoteFromCartSheet';
 import { useVatPercent } from '../services/kra/kraService';
 import { promoCheck, promoReserve, promoRelease, type PromoResult } from '../services/promotions';
+import { newPayLock, canReleaseLock, type PayLock } from '../utils/payLock';
+import { isNetworkError } from '../services/offline/salesOutbox';
+import { approvalState, askApproval, cancelApproval, getApproval, watchApprovals } from '../services/codeApproval';
 import { NumberInput } from '../components/shared/Input';
 import { formatCurrency } from '../utils/helpers';
 import { formatMoney, roundMoney } from '../utils/money';
@@ -130,12 +133,21 @@ export default function POSView() {
   const cartQuote = useCartStore((s) => s.quote);
   const heldSales = useCartStore((s) => s.held);
   const dropHeld = useCartStore((s) => s.dropHeld);
+  // Set while the customer is paying: the sale can't change until it is saved (utils/payLock.ts).
+  const payLock = useCartStore((s) => s.payLock);
+  const setPayLock = useCartStore((s) => s.setPayLock);
+  const locked = !!payLock;
+  /** A setter that does nothing while the sale is locked (the store refuses cart changes too). */
+  function unlessLocked<T>(set: React.Dispatch<React.SetStateAction<T>>): React.Dispatch<React.SetStateAction<T>> {
+    return (v) => { if (!useCartStore.getState().payLock) set(v); };
+  }
   const [dropConfirm, setDropConfirm] = useState<string | null>(null);
   // Only the methods this business has switched on; Credit is a sale on debt, always offered.
   const enabledMethods = usePaymentMethods();
   // M-Pesa first (most sales), else the first method switched on.
   const defaultMethod: PaymentMethod = enabledMethods.includes('M-Pesa') ? 'M-Pesa' : (enabledMethods[0] ?? 'Credit_Debt');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(defaultMethod);
+  const [paymentMethod, setPaymentMethodRaw] = useState<PaymentMethod>(defaultMethod);
+  const setPaymentMethod = unlessLocked(setPaymentMethodRaw);
   const payChoices = (
     [
       { value: 'Cash', label: 'Cash', shortcut: 'pos-cash' },
@@ -180,8 +192,13 @@ export default function POSView() {
   const [paidCard, setPaidCard] = useState<CardChargeResult | null>(null);
   const [note, setNote] = useState('');
   // Money first: the M-Pesa / Airtel code or bank reference of the payment, typed before saving.
-  const [paymentRef, setPaymentRef] = useState('');
+  const [paymentRef, setPaymentRefRaw] = useState('');
+  const setPaymentRef = unlessLocked(setPaymentRefRaw);
   const [showRefError, setShowRefError] = useState(false);
+  // The server found no payment for the typed code: a manager can approve it from their phone.
+  const [askManager, setAskManager] = useState(false);
+  // The server refused to save a paid sale for a reason that won't change: a manager may release it.
+  const [saveRefused, setSaveRefused] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [checkoutSuccess, setCheckoutSuccess] = useState(false);
   const [lastTxId, setLastTxId] = useState('');
@@ -195,7 +212,7 @@ export default function POSView() {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || e.ctrlKey || e.metaKey) return;
-      // R or Alt+R (Alt+R is the receipt key in Quick Sale too).
+      // R or Alt+R (Alt+R also opens the receipt).
       if (e.code === 'KeyR' && lastTx) {
         e.preventDefault();
         setCheckoutSuccess(false);
@@ -212,32 +229,43 @@ export default function POSView() {
   const activeBusiness = businesses.find((b) => b.id === activeBusinessId);
   // No VAT at all unless KRA eTIMS is connected, whatever the tax switch says.
   const businessTaxRate = useVatPercent(activeBusiness) / 100;
-  const [taxRate, setTaxRate] = useState<number>(businessTaxRate);
+  const [taxRate, setTaxRateRaw] = useState<number>(businessTaxRate);
+  const setTaxRate = unlessLocked(setTaxRateRaw);
 
   useEffect(() => {
     setTaxRate(businessTaxRate);
   }, [activeBusinessId, businessTaxRate]);
-  const [cartDiscountType, setCartDiscountType] = useState<
+  const [cartDiscountType, setCartDiscountTypeRaw] = useState<
     'percent' | 'amount'
   >('percent');
-  const [cartDiscountValue, setCartDiscountValue] = useState<number>(0);
+  const setCartDiscountType = unlessLocked(setCartDiscountTypeRaw);
+  const [cartDiscountValue, setCartDiscountValueRaw] = useState<number>(0);
+  const setCartDiscountValue = unlessLocked(setCartDiscountValueRaw);
 
   // Delivery states
-  const [isDelivery, setIsDelivery] = useState(false);
+  const [isDelivery, setIsDeliveryRaw] = useState(false);
+  const setIsDelivery = unlessLocked(setIsDeliveryRaw);
   // Delivery orders and riders are the Deliveries module (Pro and up).
   const deliveriesOn = useModule('deliveries');
-  const [deliveryFee, setDeliveryFee] = useState<number>(0);
+  const [deliveryFee, setDeliveryFeeRaw] = useState<number>(0);
+  const setDeliveryFee = unlessLocked(setDeliveryFeeRaw);
   // How the delivery is paid: on our bill (now or on their account), to the rider in cash,
   // or free. The fee typed is what the rider earns; only 'charged' adds it to our total.
-  const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>('charged');
+  const [deliveryMode, setDeliveryModeRaw] = useState<DeliveryMode>('charged');
+  const setDeliveryMode = unlessLocked(setDeliveryModeRaw);
   const customerPaysDelivery = isDelivery && deliveryMode === 'charged';
-  const [riderName, setRiderName] = useState('');
-  const [deliveryLocation, setDeliveryLocation] = useState('');
-  const [pointsToUse, setPointsToUse] = useState('');
+  const [riderName, setRiderNameRaw] = useState('');
+  const setRiderName = unlessLocked(setRiderNameRaw);
+  const [deliveryLocation, setDeliveryLocationRaw] = useState('');
+  const setDeliveryLocation = unlessLocked(setDeliveryLocationRaw);
+  const [pointsToUse, setPointsToUseRaw] = useState('');
+  const setPointsToUse = unlessLocked(setPointsToUseRaw);
   // A promotion or referral code. The server works out what it gives; the till only shows it.
   // promoCode is the applied code; promo is the server's latest answer for this cart.
-  const [promoInput, setPromoInput] = useState('');
-  const [promoCode, setPromoCode] = useState<string | null>(null);
+  const [promoInput, setPromoInputRaw] = useState('');
+  const setPromoInput = unlessLocked(setPromoInputRaw);
+  const [promoCode, setPromoCodeRaw] = useState<string | null>(null);
+  const setPromoCode = unlessLocked(setPromoCodeRaw);
   const [promo, setPromo] = useState<PromoResult | null>(null);
   const [promoBusy, setPromoBusy] = useState(false);
   const canPromo = !!currentEmployee && hasRolePermission(currentEmployee.role, 'pos.apply_promotion');
@@ -276,7 +304,8 @@ export default function POSView() {
     });
     if (zone) setDeliveryFee((fee) => (fee > 0 ? fee : Number(zone.fee)));
   }, [isDelivery, selectedCustomer?.id, deliveryZones]);
-  const [selectedRiderId, setSelectedRiderId] = useState('');
+  const [selectedRiderId, setSelectedRiderIdRaw] = useState('');
+  const setSelectedRiderId = unlessLocked(setSelectedRiderIdRaw);
   const [isCheckingOut, setIsCheckingOut] = useState(false);
 
   const riders = employees.filter((emp) => emp.role === 'Rider');
@@ -343,11 +372,11 @@ export default function POSView() {
   // Points the customer is using, at the business's value per point (the till checks again)
   const pointsNum = pointsOn && selectedCustomer ? Math.min(Math.max(0, Math.floor(Number(pointsToUse) || 0)), selectedCustomer.loyaltyPoints || 0) : 0;
   const pointValue = pointValueFor(pointSettings, selectedCustomer?.tier);
-  const pointsDiscount = Math.min(Math.round(pointsNum * pointValue * 100) / 100, subtotalBeforeCartDiscount - cartDiscount);
+  const pointsDiscount = payLock?.discountsHeld ? (payLock.points?.value ?? 0) : Math.min(Math.round(pointsNum * pointValue * 100) / 100, subtotalBeforeCartDiscount - cartDiscount);
 
   // Cart discount and points already taken off: a code that can't be combined is refused.
   const otherDiscount = cartDiscount + pointsDiscount;
-  const promoDiscount = promoCode && promo?.ok
+  const promoDiscount = payLock?.discountsHeld ? (payLock.promoHold?.discount ?? 0) : promoCode && promo?.ok
     ? Math.min(Number(promo.discount) || 0, Math.max(0, subtotalBeforeCartDiscount - otherDiscount))
     : 0;
   const subtotal = roundMoney(subtotalBeforeCartDiscount - cartDiscount - pointsDiscount - promoDiscount);
@@ -423,11 +452,122 @@ export default function POSView() {
   // A failed sale shows in the cart and pops up like everywhere else, so it can't go unseen
   const failCheckout = (message: string) => {
     setCheckoutError(message);
+    if (/ask a manager/i.test(message) && !useCartStore.getState().payLock) setAskManager(true);
     showToast('Sale not completed', message, undefined, 'error');
   };
 
+  type HeldDiscounts = Pick<PayLock, 'points' | 'promoHold'>;
+  /**
+   * Reserves the points and promotion code on the server, so the total can't move while the
+   * customer pays. null: refused (already reported, nothing left reserved).
+   */
+  const holdDiscounts = async (card: CardChargeResult | null): Promise<HeldDiscounts | null> => {
+    let points: PayLock['points'];
+    const n = Number(pointsToUse);
+    if (pointsOn && selectedCustomer && n > 0) {
+      const { data, error } = await getSupabase().rpc('spend_points_at_till', {
+        p_customer_id: selectedCustomer.id,
+        p_points: n,
+        p_recorded_by: currentEmployee?.name ?? 'Staff',
+      });
+      if (error) throw error;
+      points = { redemptionId: data.redemptionId, points: n, value: Number(data.value) || 0 };
+      if (Math.abs(points.value - pointsDiscount) > 0.009) {
+        await refundPoints(points.redemptionId);
+        failCheckout(cardFailNote(card, `Points now take off ${formatCurrency(points.value)}, not ${formatCurrency(pointsDiscount)}. Check total.`));
+        return null;
+      }
+    }
+    if (promoCode && activeBusinessId) {
+      let held: PromoResult;
+      try {
+        held = await promoReserve(activeBusinessId, promoCode, selectedCustomer?.id ?? null, cart, cartDiscount + (points?.value ?? 0));
+      } catch (e) {
+        await refundPoints(points?.redemptionId ?? null);
+        throw e;
+      }
+      const promoHold = { redemptionId: held.redemptionId!, code: held.code, discount: Number(held.discount) || 0 };
+      if (Math.abs(promoHold.discount - promoDiscount) > 0.009) {
+        setPromo(held);
+        await promoRelease(promoHold.redemptionId);
+        await refundPoints(points?.redemptionId ?? null);
+        failCheckout(cardFailNote(card, `Code now takes off ${formatCurrency(promoHold.discount)}, not ${formatCurrency(promoDiscount)}. Check total.`));
+        return null;
+      }
+      return { points, promoHold };
+    }
+    return { points };
+  };
+
+  /** The till's fields kept with the lock, to put back after a reload. */
+  const lockExtras = (): Record<string, unknown> => ({ ...saleExtras(), taxRate });
+
+  /** The customer starts paying: discounts are reserved and the sale can't change. */
+  const startLock = async (fields: Omit<PayLock, 'started' | 'referenceId' | 'saleId'>): Promise<boolean> => {
+    if (useCartStore.getState().payLock) return true;
+    try {
+      const held = await holdDiscounts(null);
+      if (!held) return false;
+      setPayLock(newPayLock({ ...fields, ...held, discountsHeld: true }), lockExtras());
+      return true;
+    } catch (e) {
+      failCheckout(toUserMessage(e, 'Could not start the payment. Try again.'));
+      return false;
+    }
+  };
+
+  /** Nothing was paid (failed, unanswered, closed): give the discounts back and unlock. */
+  const releaseLock = async (force = false): Promise<void> => {
+    const l = useCartStore.getState().payLock;
+    if (!l || (l.stage === 'paid' && l.via !== 'received' && !force)) return;
+    setSaveRefused(false);
+    setPayLock(null);
+    await refundPoints(l.points?.redemptionId ?? null);
+    await promoRelease(l.promoHold?.redemptionId);
+  };
+
+  /** The money is confirmed: only Save is left. */
+  const lockPaid = (method: PaymentMethod, code: string, via: PayLock['via'], card?: CardChargeResult) => {
+    const l = useCartStore.getState().payLock;
+    setPaymentMethodRaw(method);
+    setPaymentRefRaw(code);
+    if (l) setPayLock({ ...l, stage: 'paid', method, code, card: card ?? l.card });
+    else setPayLock(newPayLock({ stage: 'paid', via, method, code, amount: finalTotal, card }), lockExtras());
+  };
+
+  /** The money hasn't arrived: ask a manager to approve this code; the sale waits, locked. */
+  const askManagerNow = async (): Promise<void> => {
+    if (!activeBusinessId) return;
+    const method = paymentMethod;
+    const code = tidyPaymentCode(paymentRef);
+    if (!(await startLock({ stage: 'waiting', via: 'approval', method, code, amount: finalTotal }))) return;
+    try {
+      const id = await askApproval(activeBusinessId, method, code, finalTotal);
+      const l = useCartStore.getState().payLock;
+      if (l) setPayLock({ ...l, approvalId: id });
+      setAskManager(false);
+      setCheckoutError(null);
+    } catch (e) {
+      await releaseLock();
+      failCheckout(toUserMessage(e, "Couldn't ask a manager. Try again."));
+    }
+  };
+
+  /** Takes the lock off: cancels a waiting request, or (manager) releases a sale that can't be saved. */
+  const cancelAsk = async (): Promise<void> => {
+    const l = useCartStore.getState().payLock;
+    if (!l) return;
+    if (l.via === 'approval' && l.stage === 'waiting' && l.approvalId) await cancelApproval(l.approvalId).catch(() => undefined);
+    const forced = l.stage === 'paid' && l.via !== 'received';
+    await releaseLock(forced);
+    if (forced) showToast('Sale released', `${l.method.replace('_', ' ')} ${l.code} stays as a payment to match on Unclaimed.`, undefined, 'info');
+  };
+  const canApproveCodes = !!currentEmployee && hasRolePermission(currentEmployee.role, 'payments.approve_code');
+
   /** Puts the sheet back to a fresh sale (after a sale, or when one is held). */
   const resetSaleForm = () => {
+    setAskManager(false);
+    setSaveRefused(false);
     setNote('');
     setPaymentRef('');
     setShowRefError(false);
@@ -450,6 +590,54 @@ export default function POSView() {
     setCheckoutError(null);
   };
 
+  // A sale locked before a reload comes back with its fields as they were.
+  const restoredLock = useRef<string | null>(null);
+  useEffect(() => {
+    if (!payLock) { restoredLock.current = null; return; }
+    if (restoredLock.current === payLock.referenceId) return;
+    restoredLock.current = payLock.referenceId;
+    const x = useCartStore.getState().payLockExtras ?? {};
+    if (typeof x.note === 'string') setNote(x.note);
+    if (x.cartDiscountType === 'percent' || x.cartDiscountType === 'amount') setCartDiscountTypeRaw(x.cartDiscountType);
+    if (typeof x.cartDiscountValue === 'number') setCartDiscountValueRaw(x.cartDiscountValue);
+    if (typeof x.isDelivery === 'boolean') setIsDeliveryRaw(x.isDelivery);
+    if (typeof x.deliveryFee === 'number') setDeliveryFeeRaw(x.deliveryFee);
+    if (x.deliveryMode === 'charged' || x.deliveryMode === 'rider_collects' || x.deliveryMode === 'free') setDeliveryModeRaw(x.deliveryMode as DeliveryMode);
+    if (typeof x.riderName === 'string') setRiderNameRaw(x.riderName);
+    if (typeof x.selectedRiderId === 'string') setSelectedRiderIdRaw(x.selectedRiderId);
+    if (typeof x.deliveryLocation === 'string') setDeliveryLocationRaw(x.deliveryLocation);
+    if (typeof x.taxRate === 'number') setTaxRateRaw(x.taxRate);
+    setPaymentMethodRaw(payLock.method);
+    if (payLock.code) setPaymentRefRaw(payLock.code);
+    if (payLock.card) setPaidCard(payLock.card);
+  }, [payLock]);
+
+  // Waiting for a manager: approved unlocks Save, anything else releases the sale.
+  const approvalId = payLock?.via === 'approval' && payLock.stage === 'waiting' ? payLock.approvalId : undefined;
+  useEffect(() => {
+    if (!approvalId || !activeBusinessId) return;
+    let done = false;
+    const check = async (): Promise<void> => {
+      const row = await getApproval(approvalId).catch(() => null);
+      if (done || !row) return;
+      const state = approvalState(row);
+      if (state === 'pending') return;
+      done = true;
+      if (state === 'approved') {
+        lockPaid(row.method, row.code, 'approval');
+        showToast('Code approved', `${row.decided_by_name ?? 'A manager'} approved ${row.code}. Save the sale.`, undefined, 'success');
+      } else {
+        await releaseLock();
+        failCheckout(state === 'rejected' ? `${row.decided_by_name ?? 'The manager'} did not approve ${row.code}. Take the money another way.`
+          : state === 'expired' ? 'No manager answered in 10 minutes. Ask again or take the money another way.'
+          : 'The request was cancelled.');
+      }
+    };
+    void check();
+    const stop = watchApprovals(activeBusinessId, () => void check());
+    return () => { done = true; stop(); };
+  }, [approvalId, activeBusinessId]);
+
   // Hold: park this customer's cart and serve the next one. Nothing is sold, paid or taken
   // from stock until the held cart is resumed and completed like any other sale.
   const saleExtras = (): Record<string, unknown> => ({
@@ -458,8 +646,8 @@ export default function POSView() {
   });
   const holdCurrentSale = () => {
     if (cart.length === 0 || isCheckingOut) return;
-    if (paidCard) {
-      showToast("Can't hold this sale", 'A card is already paid. Complete the sale.', undefined, 'error');
+    if (locked || paidCard) {
+      showToast("Can't hold this sale", 'The customer is paying. Save the sale first.', undefined, 'error');
       return;
     }
     const entry = holdSale(saleExtras());
@@ -472,8 +660,8 @@ export default function POSView() {
   };
   const resumeHeldSale = (id: string) => {
     if (isCheckingOut) return;
-    if (paidCard) {
-      showToast("Can't switch sales", 'A card is already paid. Complete the sale.', undefined, 'error');
+    if (locked || paidCard) {
+      showToast("Can't switch sales", 'The customer is paying. Save the sale first.', undefined, 'error');
       return;
     }
     const hadCart = cart.length > 0;
@@ -525,9 +713,10 @@ export default function POSView() {
     let card: CardChargeResult | null = null;
     if (paymentMethod === 'Card') {
       if (cart.length === 0) return;
-      card = cardArg ?? paidCard;
+      card = cardArg ?? paidCard ?? useCartStore.getState().payLock?.card ?? null;
       if (!card) {
         setCheckoutError(null);
+        if (!(await startLock({ stage: 'waiting', via: 'card', method: 'Card', code: '', amount: finalTotal }))) return;
         setCardSheetOpen(true);
         return;
       }
@@ -538,41 +727,26 @@ export default function POSView() {
     }
     setIsCheckingOut(true);
     setCheckoutError(null);
-    let redemptionId: string | null = null;
-    let promoHold: { redemptionId: string; code?: string; discount: number } | null = null;
-    let pointsSpent: { points: number; value: number } | null = null;
+    const lockNow = useCartStore.getState().payLock;
+    let held: HeldDiscounts | null = lockNow?.discountsHeld ? { points: lockNow.points, promoHold: lockNow.promoHold } : null;
+    // A locked sale keeps its reservations for the next try; an unlocked one gives them back.
+    const giveBack = async () => {
+      if (useCartStore.getState().payLock || !held) return;
+      await refundPoints(held.points?.redemptionId ?? null);
+      await promoRelease(held.promoHold?.redemptionId);
+    };
     try {
-      // Points come off first and count as a discount; if the sale fails they're given back.
-      let discountType = cartDiscountType;
-      let discountValue = cartDiscountValue;
-      const points = Number(pointsToUse);
-      if (pointsOn && selectedCustomer && points > 0) {
-        const { data, error } = await getSupabase().rpc('spend_points_at_till', {
-          p_customer_id: selectedCustomer.id,
-          p_points: points,
-          p_recorded_by: currentEmployee?.name ?? 'Staff',
-        });
-        if (error) throw error;
-        redemptionId = data.redemptionId;
-        pointsSpent = { points, value: Number(data.value) || 0 };
-        discountType = 'amount';
-        discountValue = cartDiscount + Number(data.value);
+      if (!held) {
+        held = await holdDiscounts(card);
+        if (!held) return;
+        if (lockNow) setPayLock({ ...lockNow, ...held, discountsHeld: true });
       }
-      // The code's use is held now; the discount charged is the server's, never the till's.
-      if (promoCode && activeBusinessId) {
-        const held = await promoReserve(activeBusinessId, promoCode, selectedCustomer?.id ?? null, cart,
-          cartDiscount + (pointsSpent?.value ?? 0));
-        promoHold = { redemptionId: held.redemptionId!, code: held.code, discount: Number(held.discount) || 0 };
-        if (Math.abs(promoHold.discount - promoDiscount) > 0.009) {
-          setPromo(held);
-          await promoRelease(promoHold.redemptionId);
-          await refundPoints(redemptionId);
-          failCheckout(cardFailNote(card, `Code now takes off ${formatCurrency(promoHold.discount)}, not ${formatCurrency(promoDiscount)}. Check total.`));
-          return;
-        }
-        discountType = 'amount';
-        discountValue = cartDiscount + (pointsSpent?.value ?? 0) + promoHold.discount;
-      }
+      const redemptionId = held.points?.redemptionId ?? null;
+      const pointsSpent = held.points ? { points: held.points.points, value: held.points.value } : null;
+      const promoHold = held.promoHold ?? null;
+      const anyHeld = !!(pointsSpent || promoHold);
+      const discountType = anyHeld ? 'amount' : cartDiscountType;
+      const discountValue = anyHeld ? cartDiscount + (pointsSpent?.value ?? 0) + (promoHold?.discount ?? 0) : cartDiscountValue;
       const cardNote = card
         ? card.via === 'machine'
           ? `Card machine, approval ${card.reference}${card.last4 ? `, card •••• ${card.last4}` : ''}`
@@ -631,13 +805,13 @@ export default function POSView() {
           'success',
         );
       } else {
-        await refundPoints(redemptionId);
-        await promoRelease(promoHold?.redemptionId);
+        await giveBack();
+        if (useCartStore.getState().payLock && !String(result.error ?? '').startsWith('Connection dropped')) setSaveRefused(true);
         failCheckout(cardFailNote(card, result.error || 'The sale could not be saved. Try again.'));
       }
     } catch (err: any) {
-      await refundPoints(redemptionId);
-      await promoRelease(promoHold?.redemptionId);
+      await giveBack();
+      if (useCartStore.getState().payLock && !isNetworkError(err)) setSaveRefused(true);
       failCheckout(cardFailNote(card, toUserMessage(err, 'The sale could not be saved. Try again.')));
     } finally {
       setIsCheckingOut(false);
@@ -787,7 +961,7 @@ export default function POSView() {
                 <button
                   type="button"
                   onClick={holdCurrentSale}
-                  disabled={cart.length === 0 || isCheckingOut}
+                  disabled={cart.length === 0 || isCheckingOut || locked}
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 disabled:opacity-30 text-app-text hover:bg-app-bg rounded-xl ring-1 ring-app-border text-[11px] font-medium transition cursor-pointer"
                   data-shortcut="pos-hold"
                   title="Hold this sale and serve the next (Alt+H)"
@@ -797,7 +971,7 @@ export default function POSView() {
                 </button>
                 <button
                   onClick={clearCart}
-                  disabled={cart.length === 0}
+                  disabled={cart.length === 0 || locked}
                   data-shortcut="pos-clear"
                   className="inline-flex items-center p-2 disabled:opacity-30 text-red-500 hover:bg-red-500/10 rounded-xl transition cursor-pointer"
                   title="Empty the cart (Ctrl+Delete)"
@@ -1039,12 +1213,13 @@ export default function POSView() {
                           type="button"
                           role="radio"
                           aria-checked={paymentMethod === method.value}
+                          disabled={locked}
                           data-shortcut={method.shortcut}
                           onClick={() => {
                             setPaymentMethod(method.value);
                             if (method.value !== 'Card') setPaidCard(null);
                           }}
-                          className={`kbd-stack rounded-lg text-[11px] font-semibold leading-tight transition cursor-pointer ${
+                          className={`kbd-stack rounded-lg text-[11px] font-semibold leading-tight transition cursor-pointer disabled:cursor-not-allowed ${
                             paymentMethod === method.value
                               ? 'bg-amber-500 text-slate-950 shadow'
                               : 'text-app-text-muted hover:bg-app-bg'
@@ -1056,21 +1231,64 @@ export default function POSView() {
                     </div>
                   </div>
 
-                  {needsPaymentCode(paymentMethod) && cart.length > 0 && (
+                  {payLock && (
+                    <p role="status" className={`rounded-xl border px-3 py-2 text-xs ${payLock.stage === 'paid'
+                      ? 'border-emerald-500/40 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300'
+                      : 'border-amber-500/40 bg-amber-500/5 text-app-text'}`}>
+                      {payLock.stage === 'paid'
+                        ? payLock.via === 'approval'
+                          ? `A manager approved ${payLock.code}. Save the sale.`
+                          : `Paid by ${payLock.method.replace('_', ' ')}${payLock.code ? `, ${payLock.code}` : ''}. Save the sale.`
+                        : payLock.via === 'approval'
+                          ? `Waiting for a manager to approve ${payLock.code}. The sale can't change now.`
+                          : payLock.via === 'card'
+                            ? "Waiting for the card. The sale can't change now."
+                            : "Waiting for the customer to pay. The sale can't change now."}
+                      {canReleaseLock(payLock, { saveRefused, canApprove: canApproveCodes })
+                        && !(payLock.via === 'prompt' && payLock.stage === 'waiting') && (
+                        <button type="button" onClick={() => void cancelAsk()} className="ml-2 font-semibold underline cursor-pointer">
+                          {payLock.stage === 'waiting' ? 'Cancel' : payLock.via === 'received' ? 'Not this payment' : 'Release (manager)'}
+                        </button>
+                      )}
+                      {payLock.stage === 'paid' && saveRefused && !canApproveCodes && (
+                        <span className="block mt-1">This sale can't be saved. Ask a manager to release it on this till.</span>
+                      )}
+                    </p>
+                  )}
+                  {askManager && !payLock && needsPaymentCode(paymentMethod) && paymentMethod !== 'Bank' && (
+                    <button type="button" onClick={() => void askManagerNow()} disabled={!isOnline}
+                      className="min-h-10 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold cursor-pointer disabled:opacity-50">
+                      {isOnline ? `Ask a manager to approve ${tidyPaymentCode(paymentRef) || 'the code'}` : 'Asking a manager needs internet'}
+                    </button>
+                  )}
+                  {needsPaymentCode(paymentMethod) && cart.length > 0 && !payLock && (
                     <PaymentCodeField
+                      onUse={(code) => void startLock({ stage: 'paid', via: 'received', method: paymentMethod, code, amount: finalTotal }).then((ok) => { if (ok) setPaymentRefRaw(code); })}
                       id="pos-payment-ref"
                       method={paymentMethod}
                       amount={finalTotal}
                       value={paymentRef}
-                      onChange={(v) => { setPaymentRef(v); setCheckoutError(null); }}
+                      onChange={(v) => { setPaymentRef(v); setCheckoutError(null); setAskManager(false); }}
                       showError={showRefError}
                     />
                   )}
-                  {(paymentMethod === 'M-Pesa' || paymentMethod === 'Airtel Money') && cart.length > 0 && (
+                  {(paymentMethod === 'M-Pesa' || paymentMethod === 'Airtel Money') && cart.length > 0
+                    && (!payLock || (payLock.via === 'prompt' && payLock.stage === 'waiting')) && (
                     <TillPromptPanel
+                      key={payLock?.promptId ?? 'new'}
                       amount={finalTotal}
+                      onStart={() => startLock({ stage: 'waiting', via: 'prompt', method: paymentMethod, code: '', amount: finalTotal })}
+                      onSent={(provider, promptId, viaPaystack) => {
+                        const l = useCartStore.getState().payLock;
+                        if (l) setPayLock({ ...l, promptProvider: provider, promptId, promptViaPaystack: viaPaystack,
+                          method: provider === 'airtel' ? 'Airtel Money' : 'M-Pesa' });
+                      }}
+                      onEnded={() => void releaseLock()}
+                      resume={payLock?.promptId && payLock.promptProvider
+                        ? { provider: payLock.promptProvider, id: payLock.promptId, amount: payLock.amount, started: payLock.started, viaPaystack: !!payLock.promptViaPaystack }
+                        : null}
                       defaultPhone={selectedCustomer?.phone ?? ''}
-                      onPaid={(method, code) => { setPaymentMethod(method); setPaymentRef(code); setCheckoutError(null); }}
+                      onPaid={(method, code) => { lockPaid(method, code, 'prompt'); setCheckoutError(null); }}
                       customers={customers}
                       linkedCustomerId={selectedCustomer?.id ?? null}
                       onLinkCustomer={(c) => { linkedFromPrompt.current = true; selectCustomer(c); }}
@@ -1529,7 +1747,7 @@ export default function POSView() {
                 )}
                 <button
                   onClick={() => void handleCheckout()}
-                  disabled={isCheckingOut || cart.length === 0}
+                  disabled={isCheckingOut || cart.length === 0 || payLock?.stage === 'waiting'}
                   title="Complete sale (F9 or Ctrl+Enter)"
                   className={`flex-1 ${isWide ? 'py-2.5 text-xs' : 'py-3.5 text-sm'} bg-amber-500 text-slate-950 font-semibold rounded-xl hover:bg-amber-600 disabled:opacity-55 disabled:cursor-not-allowed transition flex items-center justify-center gap-1.5 cursor-pointer`}
                 >
@@ -1540,7 +1758,7 @@ export default function POSView() {
                     </>
                   ) : (
                     <span className="flex items-center gap-2">
-                      {paymentMethod === 'Card' && !paidCard ? 'Charge card' : needsPaymentCode(paymentMethod) && !paymentRef.trim() ? 'Enter the code to finish' : 'Complete sale'}   {formatCurrency(finalTotal)}
+                      {payLock?.stage === 'waiting' ? 'Waiting for payment' : paymentMethod === 'Card' && !paidCard ? 'Charge card' : needsPaymentCode(paymentMethod) && !paymentRef.trim() ? 'Enter the code to finish' : 'Complete sale'}   {formatCurrency(finalTotal)}
                       {isWide && <kbd className="px-1.5 py-0.5 rounded bg-slate-950/15 text-[10px] font-mono">F9</kbd>}
                     </span>
                   )}
@@ -1765,9 +1983,10 @@ export default function POSView() {
         onPaid={(result) => {
           setCardSheetOpen(false);
           setPaidCard(result);
+          lockPaid('Card', result.reference, 'card', result);
           void handleCheckout(result);
         }}
-        onClose={() => setCardSheetOpen(false)}
+        onClose={() => { setCardSheetOpen(false); void releaseLock(); }}
       />
       {quoting && <QuoteFromCartSheet deliveryFee={customerPaysDelivery ? deliveryFee : 0} onClose={() => setQuoting(false)} />}
       <ReceiptSheet

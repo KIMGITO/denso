@@ -45,11 +45,6 @@ const NAV_ITEMS = [
     permission: 'dashboard.view' as const,
   },
   {
-    id: 'sell',
-    icon: Zap,
-    permission: 'pos.create_sale' as const,
-  },
-  {
     id: 'pos',
     icon: ShoppingCart,
     permission: 'pos.create_sale' as const,
