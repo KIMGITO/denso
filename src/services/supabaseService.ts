@@ -23,6 +23,44 @@ function mapShiftRow(data: any): Shift {
   };
 }
 
+/** The record_till_sale arguments for a paid sale (exported for tests). */
+export function tillSalePayload(tx: Transaction, promotionRedemptionId: string | null) {
+  return {
+        p_sale: {
+          id: tx.id ? toUuid(tx.id) : null,
+          business_id: toUuid(tx.businessId),
+          total: tx.total,
+          discount: tx.discount,
+          tax: tx.tax,
+          final_total: tx.finalTotal,
+          payment_method: tx.paymentMethod,
+          customer_id: tx.customerId ? toUuid(tx.customerId) : null,
+          customer_name: customerName(tx.customerName) || null,
+          staff_id: tx.staffId ? toUuid(tx.staffId) : null,
+          staff_name: tx.staffName,
+          timestamp: tx.timestamp,
+          note: tx.note,
+          is_delivery: tx.isDelivery,
+          delivery_fee: tx.deliveryFee,
+          delivery_mode: tx.isDelivery ? tx.deliveryMode || 'charged' : null,
+          rider_pay: tx.isDelivery ? tx.riderPay || 0 : 0,
+          rider_name: tx.riderName,
+          reference_id: tx.referenceId || null,
+          payment_ref: tx.paymentRef || null,
+          promotion_redemption_id: promotionRedemptionId,
+          // Kept on this device without a connection: the server marks it and tells managers.
+          offline: tx.status === "Offline_Pending",
+        },
+        p_items: tx.items.map((item) => ({
+          product_id: toUuid(item.product.id),
+          product_name: item.product.name,
+          unit_price: item.product.price,
+          quantity: item.quantity,
+          discount_percentage: item.discountPercentage,
+        })),
+  };
+}
+
 export class SupabaseService {
   // ==========================================
   // PRODUCT / INVENTORY OPERATIONS (CRUD)
@@ -128,38 +166,7 @@ export class SupabaseService {
    * @returns the sale's id
    */
   static async recordTillSale(tx: Transaction, promotionRedemptionId: string | null): Promise<string> {
-    const { data, error } = await getSupabase().rpc("record_till_sale", {
-      p_sale: {
-        id: tx.id ? toUuid(tx.id) : null,
-        business_id: toUuid(tx.businessId),
-        total: tx.total,
-        discount: tx.discount,
-        tax: tx.tax,
-        final_total: tx.finalTotal,
-        payment_method: tx.paymentMethod,
-        customer_id: tx.customerId ? toUuid(tx.customerId) : null,
-        customer_name: customerName(tx.customerName) || null,
-        staff_id: tx.staffId ? toUuid(tx.staffId) : null,
-        staff_name: tx.staffName,
-        timestamp: tx.timestamp,
-        note: tx.note,
-        is_delivery: tx.isDelivery,
-        delivery_fee: tx.deliveryFee,
-        delivery_mode: tx.isDelivery ? tx.deliveryMode || 'charged' : null,
-        rider_pay: tx.isDelivery ? tx.riderPay || 0 : 0,
-        rider_name: tx.riderName,
-        reference_id: tx.referenceId || null,
-        payment_ref: tx.paymentRef || null,
-        promotion_redemption_id: promotionRedemptionId,
-      },
-      p_items: tx.items.map((item) => ({
-        product_id: toUuid(item.product.id),
-        product_name: item.product.name,
-        unit_price: item.product.price,
-        quantity: item.quantity,
-        discount_percentage: item.discountPercentage,
-      })),
-    });
+    const { data, error } = await getSupabase().rpc("record_till_sale", tillSalePayload(tx, promotionRedemptionId));
     if (error) throw error;
     return data as string;
   }

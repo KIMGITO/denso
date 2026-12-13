@@ -24,6 +24,7 @@ import { useOverlay } from './hooks/useOverlay';
 import { WifiOff, RefreshCw } from 'lucide-react';
 import { canOpenScreen, SCREENS, SCREEN_BY_ID } from './utils/screens';
 import RingingAlerts from './components/RingingAlerts';
+import CodeApprovals from './components/payments/CodeApprovals';
 import SavedFileSheet from './components/shared/SavedFileSheet';
 import { motion, AnimatePresence } from 'motion/react';
 import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
@@ -472,6 +473,7 @@ export default function App() {
 
         <ShortcutHelp open={showShortcutHelp} screen={activeTab as string} onClose={() => setShowShortcutHelp(false)} />
         <RingingAlerts />
+        <CodeApprovals />
 
         {/* Interactive Onboarding Tour Guide */}
         <InteractiveGuide

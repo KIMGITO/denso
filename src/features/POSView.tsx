@@ -45,7 +45,7 @@ import { ReceiptSheet } from '../components/receipts/ReceiptSheet';
 import { ReceiptService } from '../services/receipt/ReceiptService';
 import PaymentCodeField from '../components/payments/PaymentCodeField';
 import TillPromptPanel from '../components/payments/TillPromptPanel';
-import { needsPaymentCode, paymentCodeProblem } from '../utils/paymentProof';
+import { needsPaymentCode, paymentCodeProblem, tidyPaymentCode } from '../utils/paymentProof';
 import CardChargeSheet, { type CardChargeResult, describeCard } from '../components/payments/CardChargeSheet';
 import { CardRepository } from '../services/repositories';
 import { useCartStore } from '../stores/cartStore';
@@ -54,6 +54,7 @@ import QuoteFromCartSheet from '../components/sales/QuoteFromCartSheet';
 import { useVatPercent } from '../services/kra/kraService';
 import { promoCheck, promoReserve, promoRelease, type PromoResult } from '../services/promotions';
 import { newPayLock, type PayLock } from '../utils/payLock';
+import { approvalState, askApproval, cancelApproval, getApproval, watchApprovals } from '../services/codeApproval';
 import { NumberInput } from '../components/shared/Input';
 import { formatCurrency } from '../utils/helpers';
 import { formatMoney, roundMoney } from '../utils/money';
@@ -193,6 +194,8 @@ export default function POSView() {
   const [paymentRef, setPaymentRefRaw] = useState('');
   const setPaymentRef = unlessLocked(setPaymentRefRaw);
   const [showRefError, setShowRefError] = useState(false);
+  // The server found no payment for the typed code: a manager can approve it from their phone.
+  const [askManager, setAskManager] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [checkoutSuccess, setCheckoutSuccess] = useState(false);
   const [lastTxId, setLastTxId] = useState('');
@@ -446,6 +449,7 @@ export default function POSView() {
   // A failed sale shows in the cart and pops up like everywhere else, so it can't go unseen
   const failCheckout = (message: string) => {
     setCheckoutError(message);
+    if (/ask a manager/i.test(message) && !useCartStore.getState().payLock) setAskManager(true);
     showToast('Sale not completed', message, undefined, 'error');
   };
 
@@ -522,8 +526,34 @@ export default function POSView() {
     else setPayLock(newPayLock({ stage: 'paid', via, method, code, amount: finalTotal, card }), lockExtras());
   };
 
+  /** The money hasn't arrived: ask a manager to approve this code; the sale waits, locked. */
+  const askManagerNow = async (): Promise<void> => {
+    if (!activeBusinessId) return;
+    const method = paymentMethod;
+    const code = tidyPaymentCode(paymentRef);
+    if (!(await startLock({ stage: 'waiting', via: 'approval', method, code, amount: finalTotal }))) return;
+    try {
+      const id = await askApproval(activeBusinessId, method, code, finalTotal);
+      const l = useCartStore.getState().payLock;
+      if (l) setPayLock({ ...l, approvalId: id });
+      setAskManager(false);
+      setCheckoutError(null);
+    } catch (e) {
+      await releaseLock();
+      failCheckout(toUserMessage(e, "Couldn't ask a manager. Try again."));
+    }
+  };
+
+  /** The cashier gives up waiting for the manager. */
+  const cancelAsk = async (): Promise<void> => {
+    const id = useCartStore.getState().payLock?.approvalId;
+    if (id) await cancelApproval(id).catch(() => undefined);
+    await releaseLock();
+  };
+
   /** Puts the sheet back to a fresh sale (after a sale, or when one is held). */
   const resetSaleForm = () => {
+    setAskManager(false);
     setNote('');
     setPaymentRef('');
     setShowRefError(false);
@@ -567,6 +597,32 @@ export default function POSView() {
     if (payLock.code) setPaymentRefRaw(payLock.code);
     if (payLock.card) setPaidCard(payLock.card);
   }, [payLock]);
+
+  // Waiting for a manager: approved unlocks Save, anything else releases the sale.
+  const approvalId = payLock?.via === 'approval' && payLock.stage === 'waiting' ? payLock.approvalId : undefined;
+  useEffect(() => {
+    if (!approvalId || !activeBusinessId) return;
+    let done = false;
+    const check = async (): Promise<void> => {
+      const row = await getApproval(approvalId).catch(() => null);
+      if (done || !row) return;
+      const state = approvalState(row);
+      if (state === 'pending') return;
+      done = true;
+      if (state === 'approved') {
+        lockPaid(row.method, row.code, 'approval');
+        showToast('Code approved', `${row.decided_by_name ?? 'A manager'} approved ${row.code}. Save the sale.`, undefined, 'success');
+      } else {
+        await releaseLock();
+        failCheckout(state === 'rejected' ? `${row.decided_by_name ?? 'The manager'} did not approve ${row.code}. Take the money another way.`
+          : state === 'expired' ? 'No manager answered in 10 minutes. Ask again or take the money another way.'
+          : 'The request was cancelled.');
+      }
+    };
+    void check();
+    const stop = watchApprovals(activeBusinessId, () => void check());
+    return () => { done = true; stop(); };
+  }, [approvalId, activeBusinessId]);
 
   // Hold: park this customer's cart and serve the next one. Nothing is sold, paid or taken
   // from stock until the held cart is resumed and completed like any other sale.
@@ -1164,9 +1220,24 @@ export default function POSView() {
                       ? 'border-emerald-500/40 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300'
                       : 'border-amber-500/40 bg-amber-500/5 text-app-text'}`}>
                       {payLock.stage === 'paid'
-                        ? `Paid by ${payLock.method.replace('_', ' ')}${payLock.code ? `, ${payLock.code}` : ''}. Save the sale.`
-                        : "Waiting for the customer to pay. The sale can't change now."}
+                        ? payLock.via === 'approval'
+                          ? `A manager approved ${payLock.code}. Save the sale.`
+                          : `Paid by ${payLock.method.replace('_', ' ')}${payLock.code ? `, ${payLock.code}` : ''}. Save the sale.`
+                        : payLock.via === 'approval'
+                          ? `Waiting for a manager to approve ${payLock.code}. The sale can't change now.`
+                          : payLock.via === 'card'
+                            ? "Waiting for the card. The sale can't change now."
+                            : "Waiting for the customer to pay. The sale can't change now."}
+                      {payLock.via === 'approval' && payLock.stage === 'waiting' && (
+                        <button type="button" onClick={() => void cancelAsk()} className="ml-2 font-semibold underline cursor-pointer">Cancel</button>
+                      )}
                     </p>
+                  )}
+                  {askManager && !payLock && needsPaymentCode(paymentMethod) && paymentMethod !== 'Bank' && (
+                    <button type="button" onClick={() => void askManagerNow()} disabled={!isOnline}
+                      className="min-h-10 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold cursor-pointer disabled:opacity-50">
+                      {isOnline ? `Ask a manager to approve ${tidyPaymentCode(paymentRef) || 'the code'}` : 'Asking a manager needs internet'}
+                    </button>
                   )}
                   {needsPaymentCode(paymentMethod) && cart.length > 0 && !payLock && (
                     <PaymentCodeField
@@ -1175,7 +1246,7 @@ export default function POSView() {
                       method={paymentMethod}
                       amount={finalTotal}
                       value={paymentRef}
-                      onChange={(v) => { setPaymentRef(v); setCheckoutError(null); }}
+                      onChange={(v) => { setPaymentRef(v); setCheckoutError(null); setAskManager(false); }}
                       showError={showRefError}
                     />
                   )}

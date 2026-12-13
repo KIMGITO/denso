@@ -23,6 +23,7 @@ import { Tabs } from "../components/TabOptions";
 import QuotesPanel from "../components/sales/QuotesPanel";
 import { CopyRef } from "../components/shared/CopyRef";
 import { EmailDocumentSheet } from "../components/EmailDocumentSheet";
+import { SupabaseService } from "../services/supabaseService";
 
 interface DaySection {
   key: string; // "today", "yesterday" or the day as YYYY-MM-DD
@@ -82,6 +83,18 @@ export default function SalesView() {
 
   // Sales are never deleted (20261203001): a refund or credit note undoes one and the sale stays.
   const businessId = useBusinessStore((s) => s.activeBusinessId);
+  // Mobile money sales saved without the provider's record (approved, by a manager, offline):
+  // marked until the record arrives (sale_payment_status, 20261231051).
+  const [unconfirmed, setUnconfirmed] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    const ids = transactions.filter((t) => t.codeProof && t.codeProof !== 'matched').map((t) => t.id).slice(0, 500);
+    if (!businessId || ids.length === 0) { setUnconfirmed(new Set()); return; }
+    let live = true;
+    SupabaseService.salePaymentStatus(businessId, ids)
+      .then((s) => { if (live) setUnconfirmed(new Set(ids.filter((id) => s[id] && s[id].status !== 'confirmed'))); })
+      .catch(() => undefined);
+    return () => { live = false; };
+  }, [businessId, transactions]);
 
   // Refunds: a credit note for some or all of a sale; the sale stays in the log.
   // Managers refund any sale; staff who can cancel a sale refund today's only (the database checks too).
@@ -284,6 +297,11 @@ export default function SalesView() {
                 <History size={10} /> Edited {edits.get(tx.id)!.length}×
               </button>
             ) : null}
+            {unconfirmed.has(tx.id) ? (
+              <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-red-500/10 text-red-700 dark:text-red-300" title={proofNote(tx)}>
+                Not confirmed
+              </span>
+            ) : null}
             {refunds.get(tx.id)?.length ? (
               <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300" title={refunds.get(tx.id)!.map((r) => `${r.number} ${formatCurrency(r.total)}`).join(', ')}>
                 {refunds.get(tx.id)!.some((r) => r.edit) ? 'Edited, redone in the till' : saleRefundBadge(tx.finalTotal - (tx.isDelivery ? tx.deliveryFee || 0 : 0), refunds.get(tx.id)!)}
@@ -471,4 +489,15 @@ function SaleEditsSheet({ sale, entries, onClose }: { sale: Transaction; entries
       </div>
     </SheetLayer>
   );
+}
+
+/** Why a mobile money sale was kept without the provider's record. */
+function proofNote(tx: Transaction): string {
+  const by = tx.codeApprovedBy ? ` ${tx.codeApprovedBy}` : '';
+  switch (tx.codeProof) {
+    case 'approved': return `Code ${tx.paymentRef ?? ''} approved by${by || ' a manager'}. The payment record hasn't arrived.`;
+    case 'manager': return `Saved by${by || ' a manager'}. The payment record hasn't arrived.`;
+    case 'offline': return `Saved offline with code ${tx.paymentRef ?? ''}. Check the money arrived.`;
+    default: return "This till sends no confirmations, so the code wasn't checked.";
+  }
 }
