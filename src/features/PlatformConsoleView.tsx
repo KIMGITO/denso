@@ -1402,6 +1402,13 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose,
   useEffect(() => {
     void loadWaiting();
   }, [section, loadWaiting]);
+  // Opening or answering an email changes only its own count.
+  const recountMail = useCallback(() => {
+    loadUnreadCount(null).then(
+      (n) => setWaiting((w) => ({ ...w, email: Number(n) || 0 })),
+      () => undefined, // Offline: the last count stays.
+    );
+  }, []);
 
   // One reload for pull down (phones), the top button and F5 / Ctrl+R (laptops): every count and
   // the open screen load again.
@@ -1490,7 +1497,7 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose,
       case 'costs': return <CostsSection modules={modules} />;
       case 'settings': return <SettingsSection view="name" />;
       case 'find': return <PlatformGetFound />;
-      case 'email': return <EmailWorkspace businessId={null} canEdit embedded />;
+      case 'email': return <EmailWorkspace businessId={null} canEdit embedded unread={waiting.email ?? 0} onUnreadChanged={recountMail} />;
       case 'ai': return <AiSection />;
       case 'activity': return <ActivitySection />;
       case 'profile': return <ConsoleProfile onOpenAdmins={() => go('admins')} />;

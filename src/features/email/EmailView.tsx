@@ -40,7 +40,7 @@ const SCREENS: { id: EmailScreenId; label: string; icon: React.ElementType; need
 ];
 
 /** businessId null: the platform's own emails (Console). */
-export function EmailWorkspace({ businessId, canEdit, embedded = false, canInbox = true, canAdmin = true, unread = 0 }: {
+export function EmailWorkspace({ businessId, canEdit, embedded = false, canInbox = true, canAdmin = true, unread = 0, onUnreadChanged }: {
   businessId: string | null;
   canEdit: boolean;
   embedded?: boolean;
@@ -48,8 +48,9 @@ export function EmailWorkspace({ businessId, canEdit, embedded = false, canInbox
   canInbox?: boolean;
   /** Sees the sending screens (templates, automation, logs, settings). Mailboxes need canEdit. */
   canAdmin?: boolean;
-  /** The Inbox badge. */
+  /** The Inbox badge, and how to count it again after a conversation is opened. */
   unread?: number;
+  onUnreadChanged?: () => void;
 }) {
   const allowed: Record<Needs, boolean> = { inbox: canInbox, manage: canEdit, admin: canAdmin };
   const screens = SCREENS.filter((x) => allowed[x.needs]);
@@ -60,7 +61,7 @@ export function EmailWorkspace({ businessId, canEdit, embedded = false, canInbox
   const go = (s: EmailScreenId) => { setEditing(null); setScreen(s); };
 
   const body = (() => {
-    if (screen === 'inbox') return <InboxScreen businessId={businessId} onOpenMailboxes={canEdit ? () => go('mailboxes') : undefined} />;
+    if (screen === 'inbox') return <InboxScreen businessId={businessId} onOpenMailboxes={canEdit ? () => go('mailboxes') : undefined} onUnreadChanged={onUnreadChanged} />;
     if (screen === 'mailboxes') return <MailboxesScreen businessId={businessId} />;
     if (kinds.error) return <ErrorBox message={kinds.error} onRetry={kinds.reload} />;
     if (!kinds.data) return <Loader label="Loading emails…" />;
@@ -120,6 +121,7 @@ export default function EmailView() {
   const businessId = useBusinessStore((s) => s.activeBusinessId);
   const role = useAuthStore((s) => s.currentEmployee?.role);
   const unread = useEmailInboxStore((s) => s.unread);
+  const refreshUnread = useEmailInboxStore((s) => s.refresh);
   if (!businessId) return <p className="p-6 text-sm text-app-text-muted">Choose a business first.</p>;
   // business.update changes emails; communication.view only reads them; email.inbox reads the
   // mailboxes the role is given. The database checks each again.
@@ -133,6 +135,7 @@ export default function EmailView() {
       canInbox={canEdit || can('email.inbox')}
       canAdmin={canEdit || can('communication.view')}
       unread={unread}
+      onUnreadChanged={refreshUnread}
     />
   );
 }

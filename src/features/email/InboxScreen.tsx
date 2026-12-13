@@ -50,7 +50,12 @@ function ThreadItem({ t, on, onOpen, label }: { t: ThreadRow; on: boolean; onOpe
   );
 }
 
-export default function InboxScreen({ businessId, onOpenMailboxes }: { businessId: string | null; onOpenMailboxes?: () => void }) {
+export default function InboxScreen({ businessId, onOpenMailboxes, onUnreadChanged }: {
+  businessId: string | null;
+  onOpenMailboxes?: () => void;
+  /** A conversation was opened, answered or moved: count the menu badges again. */
+  onUnreadChanged?: () => void;
+}) {
   const overview = useLoad(() => loadInboxOverview(businessId), [businessId]);
   const [mailbox, setMailbox] = useState('');
   const [filter, setFilter] = useState<ThreadFilter>('open');
@@ -109,7 +114,12 @@ export default function InboxScreen({ businessId, onOpenMailboxes }: { businessI
     { id: 'spam', label: 'Spam' },
     { id: 'all', label: 'All' },
   ];
-  const changed = () => { setN((x) => x + 1); overview.reload(); };
+  const changed = () => { setN((x) => x + 1); overview.reload(); onUnreadChanged?.(); };
+  // Read the moment it is tapped; the counts follow once the server has recorded it.
+  const open = (id: string) => {
+    setRows((r) => r.map((t) => (t.id === id ? { ...t, unread: false } : t)));
+    setOpenId(id);
+  };
 
   if (overview.error) return <ErrorBox message={overview.error} onRetry={overview.reload} />;
   if (!overview.data) return <Loader label="Loading the inbox…" />;
@@ -141,7 +151,7 @@ export default function InboxScreen({ businessId, onOpenMailboxes }: { businessI
       {rows.length > 0 && (
         <ul className="divide-y divide-app-border overflow-hidden rounded-xl border border-app-border bg-app-card">
           {rows.map((t) => (
-            <ThreadItem key={t.id} t={t} on={t.id === openId} label={labels[t.mailbox] ?? t.mailbox} onOpen={() => setOpenId(t.id)} />
+            <ThreadItem key={t.id} t={t} on={t.id === openId} label={labels[t.mailbox] ?? t.mailbox} onOpen={() => open(t.id)} />
           ))}
         </ul>
       )}

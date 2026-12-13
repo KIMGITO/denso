@@ -9,7 +9,8 @@ import { Segmented } from '../../components/shared/Choice';
 import { Field } from '../../components/shared/Input';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { toUserMessage } from '../../utils/userError';
-import { inputClass, primaryClass, secondaryClass, ErrorBox } from '../marketing/shared';
+import { inputClass, ErrorBox } from '../marketing/shared';
+import { iconButtonClass } from '../website/ui';
 import { discardEmailTemplateDraft, loadEmailTemplateDraft, previewEmail, resetEmailTemplate, saveEmailTemplate, saveEmailTemplateDraft, type EmailKindInfo, type EmailPreview, type EmailTexts } from '../../services/emailAdmin';
 import { TEXT_FIELDS, type TextKey } from './labels';
 import { OnBadge } from './TemplatesScreen';
@@ -22,6 +23,9 @@ import { when } from './labels';
 type View = 'desktop' | 'phone' | 'text';
 type Texts = Record<TextKey, string>;
 
+/** The main button: its own width on phones too, so it stays in the top row. */
+const liveButtonClass =
+  'inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-brand-600 disabled:opacity-50';
 const PREVIEW_DELAY_MS = 450;
 const EMPTY: Texts = { subject: '', preheader: '', heading: '', intro: '', buttonLabel: '', note: '' };
 // A placeholder: matches "{{amount}}" in "Paid {{amount}}", not "{amount}".
@@ -168,39 +172,42 @@ export default function TemplateEditor({ businessId, info, canEdit, onClose, onS
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={close} className={`${secondaryClass} !px-3`} aria-label="Back to templates"><ArrowLeft size={16} /></button>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-display text-lg font-bold text-app-text">{info.label}</h2>
-            <OnBadge info={info} />
-          </div>
-          <p className="text-sm text-app-text-muted">{info.trigger} To: {info.recipient}.{info.attachment === 'pdf' ? ' The PDF is attached.' : ''}</p>
-          {canEdit && defaults && (
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <DraftStatus state={draft} />
-              {draftAt && draft.status === 'idle' && (
-                <>
-                  <span className="text-xs text-app-text-muted">Continuing your draft. New emails use earlier words.</span>
-                  <button type="button" className="text-xs font-medium text-brand-600 underline" onClick={discardDraft}>Discard draft</button>
-                </>
-              )}
-            </div>
-          )}
-        </div>
+      {/* The buttons have the top row to themselves, so the title below never gets squeezed. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={close} className={iconButtonClass} aria-label="Back to templates" title="Back to templates">
+          <ArrowLeft size={16} /> <span className="max-sm:hidden">Templates</span>
+        </button>
         {canEdit && (
-          <div className="flex flex-wrap gap-2">
+          <div className="ml-auto flex items-center gap-2 whitespace-nowrap">
             {info.override && (
-              <button type="button" className={secondaryClass} disabled={!!busy} onClick={() => run('reset')}>
-                <RotateCcw size={15} /> Restore default
+              <button type="button" className={iconButtonClass} disabled={!!busy} onClick={() => run('reset')} aria-label="Restore default" title="Restore default">
+                <RotateCcw size={15} /> <span className="max-sm:hidden">Restore default</span>
               </button>
             )}
-            <button type="button" className={secondaryClass} disabled={!!busy || unknown.length > 0} onClick={() => run('test')}>
-              <Send size={15} /> {busy === 'test' ? 'Sending...' : 'Send me a test'}
+            <button type="button" className={iconButtonClass} disabled={!!busy || unknown.length > 0} onClick={() => run('test')} aria-label="Send me a test" title="Send me a test">
+              <Send size={15} /> <span className="max-sm:hidden">{busy === 'test' ? 'Sending...' : 'Send me a test'}</span>
             </button>
-            <button type="button" className={primaryClass} disabled={!!busy || !dirty || unknown.length > 0} onClick={() => run('save')}>
+            <button type="button" className={liveButtonClass} disabled={!!busy || !dirty || unknown.length > 0} onClick={() => run('save')}>
               {busy === 'save' ? 'Going live...' : 'Use these words'}
             </button>
+          </div>
+        )}
+      </div>
+      <div>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="font-display text-lg font-bold text-app-text">{info.label}</h2>
+          <OnBadge info={info} />
+        </div>
+        <p className="text-sm text-app-text-muted">{info.trigger} To: {info.recipient}.{info.attachment === 'pdf' ? ' The PDF is attached.' : ''}</p>
+        {canEdit && defaults && (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <DraftStatus state={draft} />
+            {draftAt && draft.status === 'idle' && (
+              <>
+                <span className="text-xs text-app-text-muted">Continuing your draft. New emails use earlier words.</span>
+                <button type="button" className="text-xs font-medium text-brand-600 underline" onClick={discardDraft}>Discard draft</button>
+              </>
+            )}
           </div>
         )}
       </div>

@@ -474,7 +474,8 @@ On a computer the list on the left shows the pages under four groups: Today, Bus
 phone the bottom bar has Home, Approvals, Companies, Money and More, and it slides away while you scroll down
 and comes back when you scroll up. **More** opens the same sheet as the business screens. Each page and tab
 carries the number waiting there: sign-ups, modules and payments to approve, unread support messages, open
-problem reports and unread platform email. A count that cannot be read stays hidden.
+problem reports and unread platform email (it goes down as soon as you open an email). A count that cannot be
+read stays hidden.
 
 **Search all** (the magnifier in the top bar, or Ctrl+K) finds screens, companies, requests, payments, problem
 reports and support messages; a payment opens its company (`src/features/console/search.ts`). To reload, pull

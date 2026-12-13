@@ -605,6 +605,8 @@ Your company's mailboxes and emails:
   earlier messages quoted under a reply folded behind a **...** button. Pictures from the internet load only
   when you tap Show pictures. The buttons on a conversation sit on one row in their own colours: green
   Done, blue Back to inbox, amber Unread, red Spam (`src/features/email/ThreadView.tsx`; not in a release yet).
+  Opening an email marks it read for you at once, and the number on Inbox and on the menu goes down.
+  Tap Unread to put it back.
 - **Settings, business address** (Business email add-on, not in a release yet): choose one name
   (3 to 30 letters, digits or hyphens; the app checks it is free and not reserved) and mail to
   `name@<platform domain>` reaches your inbox. `orders.name@...` goes to the Orders mailbox, and so on. After a
@@ -623,6 +625,8 @@ Your company's mailboxes and emails:
   the layout and the sender details are fixed. What you type saves to a draft by itself (a chip shows
   *Saved to draft*) and new emails use it only when you press **Use these words**. On a phone a floating
   round button switches between the words and the preview; tap it again to come back (drag it out of the way).
+  The buttons (back, **Restore default**, **Send me a test**, **Use these words**) sit in one row on top; on a phone
+  the first three show as icons.
 - **Automatic emails**: which emails go out on their own, and when.
 - **Logs**: whether each email was sent, delivered, bounced or marked as spam. **Refresh** reloads the list.
 
