@@ -188,6 +188,10 @@ export interface Payload {
   mpesa_text?: string;
   // website orders (20261218003)
   orderNumber?: Amount;
+  /** The order's public status page, "/track/<token>" on the shop's site. */
+  trackingPath?: string;
+  /** Bought through guest checkout: no account to open. */
+  guest?: boolean;
   status?: string;
   fulfilment?: string;
   address?: string;

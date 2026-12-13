@@ -24,6 +24,7 @@ import { markBranchChosen, clearBranchChoice } from "../utils/branchChoice";
 import { toUuid } from "../utils/idUtils";
 import { networkService, offlineBlock, needsInternetMessage } from "../services/networkService";
 import { isNetworkError } from "../services/offline/salesOutbox";
+import { clearActivity, sessionIdOf, startIdleSignOut, type IdleWatch } from "../services/idleSignOut";
 import { saveSessionSnapshot, loadSessionSnapshot, clearSessionSnapshot } from "./sessionSnapshot";
 import { formatToE164 } from "../utils/phoneUtils";
 import { forgetGoogleChoice, type GoogleSession } from "../services/googleSignIn";
@@ -780,6 +781,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       // Explicitly clear local variables and persistent storage caches
       clearBranchChoice();
       clearSessionSnapshot();
+      clearActivity();
       void forgetGoogleChoice();
       localStorage.removeItem("kkm_current_user_id_v2");
       localStorage.removeItem("kkm_current_business_id_v2");
@@ -1709,3 +1711,35 @@ setTimeout(() => {
     auth.refreshSession().catch(console.error);
   });
 }, 0);
+
+// Signed out after 12 hours unused: watch for as long as someone is signed in, however they got in
+// (password, Google, a restored session, or the saved view while offline).
+let idleWatch: IdleWatch | null = null;
+let idleStarting = false;
+
+async function watchIdle(): Promise<void> {
+  if (idleWatch || idleStarting) return;
+  idleStarting = true;
+  try {
+    const supabase = getSupabase();
+    // Offline with an expired token there may be no session to read: the stored time still counts.
+    const { data } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
+    if (!useAuthStore.getState().currentUser || idleWatch) return;
+    idleWatch = startIdleSignOut({
+      sessionId: sessionIdOf(data.session?.access_token),
+      onExpire: () => void useAuthStore.getState().logout(),
+      // A server without the database change yet, or offline: the app's own check still applies.
+      report: () => void supabase.rpc("touch_session").then(() => undefined, () => undefined),
+    });
+  } finally {
+    idleStarting = false;
+  }
+}
+
+useAuthStore.subscribe((state) => {
+  if (state.currentUser) void watchIdle();
+  else if (idleWatch) {
+    idleWatch.stop();
+    idleWatch = null;
+  }
+});

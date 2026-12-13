@@ -20,7 +20,8 @@ const watchedFetch: typeof fetch = async (input, init) => {
   if (res.status < SERVER_ERROR_FROM && typeof window !== "undefined") window.dispatchEvent(new Event("network-action-ok"));
   if (res.status === 401 && sessionRevokedHandler) {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-    if (url.includes("/rest/v1/")) {
+    // Server functions answer the same way (shared/cors.ts), e.g. after 12 hours unused.
+    if (url.includes("/rest/v1/") || url.includes("/functions/v1/")) {
       res.clone().json().then((body) => {
         if (body?.code === "session_revoked") sessionRevokedHandler?.();
       }).catch(() => undefined);

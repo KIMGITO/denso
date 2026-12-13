@@ -1,12 +1,14 @@
 import React, { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, CheckCircle2, CreditCard, RotateCcw, Smartphone } from 'lucide-react';
-import { acceptsAirtel, acceptsCards, acceptsMpesa, cancelOrder, checkCardPayment, checkPayment, fetchOrder, fetchOrders, friendlyError, Order, startCardPayment, startPayment } from '../api';
+import { acceptsAirtel, acceptsCards, acceptsMpesa, cancelOrder, checkCardPayment, checkPayment, fetchOrder, fetchOrders, friendlyError, Order, startCardPayment, startPayment, fetchOrderToken, isGuest } from '../api';
 import { navigate } from '../router';
 import { detectProvider, NETWORK_NAMES, normalizeKenyanPhone, PROVIDER_NAMES, providerByPrefix, type PromptProvider } from '../../../supabase/functions/shared/kenyaPhone';
 import mpesaLogo from '../assets/payments/mpesa.png';
 import airtelLogo from '../assets/payments/airtel.png';
 import { CheckoutSteps } from './CartPage';
 import { useAuth, useCart, useStorefront } from '../store';
+import { ConfirmSheet, mustConfirm } from './ConfirmSheet';
+import { StatusLinkCard } from './OrderStatus';
 import { cardClass, ErrorText, fieldClass, formatDateTime, formatPrice, formatQuantity, Loading, primaryButton, secondaryButton, STATUS_CARD, StatusBadge } from '../ui';
 
 const PAYABLE = ['pending_payment', 'payment_failed'];
@@ -147,8 +149,19 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
     return () => { stopped = true; };
   }, [confirmingCard, order.id, onChange]);
 
+  /** The payment waiting for "it's you?"; null when no confirmation is open. */
+  const [waitingPay, setWaitingPay] = useState<(() => Promise<void>) | null>(null);
+  const guarded = async (run: () => Promise<void>) => {
+    if (mustConfirm()) setWaitingPay(() => run);
+    else await run();
+  };
+
   const handlePay = async (e: FormEvent) => {
     e.preventDefault();
+    await guarded(pay);
+  };
+
+  const pay = async () => {
     setBusy(true);
     setError('');
     setTimedOut(false);
@@ -169,6 +182,7 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
       startedAt.current = Date.now();
       setWaiting(true);
     } catch (err) {
+      if ((err as { code?: string }).code === 'CONFIRM_NEEDED') { setWaitingPay(() => pay); return; }
       if ((err as { code?: string }).code === 'PAYSTACK_REJECTED') setLinkOffered(true);
       setError(friendlyError(err, `Couldn't start the ${METHOD_NAMES[method]} payment. Try again.`));
     } finally {
@@ -177,13 +191,15 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
   };
 
   /** "No prompt?": Paystack's own page, which also takes mobile money. */
-  const handleLink = async () => {
+  const handleLink = () => guarded(openLink);
+  const openLink = async () => {
     setBusy(true);
     setError('');
     try {
       const { authorizationUrl } = await startCardPayment(order.id, `${window.location.origin}/account/orders/${order.id}`, true);
       window.location.assign(authorizationUrl);
     } catch (err) {
+      if ((err as { code?: string }).code === 'CONFIRM_NEEDED') { setBusy(false); setWaitingPay(() => openLink); return; }
       setError(friendlyError(err, "Couldn't open the payment page. Try again."));
       setBusy(false);
       // The prompt may have been paid after all.
@@ -273,6 +289,13 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
   }
 
   return (
+    <>
+    {waitingPay && (
+      <ConfirmSheet
+        onClose={() => setWaitingPay(null)}
+        onConfirmed={() => { const run = waitingPay; setWaitingPay(null); void run(); }}
+      />
+    )}
     <form onSubmit={handlePay} className="space-y-4 rounded-xl bg-amber-50 p-5">
       <CheckoutSteps step={3} />
       {timedOut && (
@@ -336,6 +359,7 @@ function PaymentPanel({ order, onChange }: { order: Order; onChange: () => Promi
         {method === 'mpesa' ? 'A Safaricom prompt will appear on this phone. ' : method === 'airtel' ? 'An Airtel Money prompt will appear.' : ''}<a href="/payments" className="underline hover:text-ink">How payment works</a>
       </p>
     </form>
+    </>
   );
 }
 
@@ -354,6 +378,10 @@ export function OrderDiscounts({ order, currency }: { order: Order; currency: st
 }
 
 function OrderDetail({ orderId }: { orderId: string }) {
+  const guest = isGuest(useAuth((s) => s.session));
+  // The status link, shown before payment too, so it isn't lost if the payment fails.
+  const [token, setToken] = useState<string | null>(null);
+  useEffect(() => { void fetchOrderToken(orderId).then(setToken).catch(() => undefined); }, [orderId]);
   const { currency } = useStorefront().business;
   const add = useCart((s) => s.add);
   const [order, setOrder] = useState<Order | null | undefined>(undefined);
@@ -392,6 +420,7 @@ function OrderDetail({ orderId }: { orderId: string }) {
           <a href={`/order-confirmed/${order.id}`} className="underline">See confirmation</a>
         </p>
       )}
+      {token && <StatusLinkCard token={token} orderNumber={order.order_number} guest={guest} />}
       {order.status === 'completed' && (
         <p className="mt-4 rounded-lg bg-sand px-3.5 py-3">
           Enjoyed your order? <a href="/reviews" className="font-medium underline">Leave a review</a>.

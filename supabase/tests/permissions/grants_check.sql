@@ -11,7 +11,7 @@ SELECT problem FROM (
       AND has_function_privilege('anon', p.oid, 'EXECUTE')
       AND p.proname NOT IN (
           'accept_invitation_with_token', 'assert_business_member', 'check_code', 'check_owner_exists',
-          'check_promo_code', 'check_request_session', 'fn_audit_actor_name',
+          'check_promo_code', 'check_request_session', 'find_order_status', 'order_status_by_token', 'fn_audit_actor_name',
           'fn_can_write_storage_folder', 'fn_storage_folder_permission', 'gen_random_bytes',
           'get_preview_campaigns', 'get_preview_storefront', 'get_product_availability', 'get_public_campaigns', 'get_product_ideas', 'get_platform_site', 'get_public_directory', 'get_public_plans', 'get_public_storefront',
           'get_user_business_ids', 'is_owner_or_admin', 'record_website_view', 'record_website_visit', 'report_crash', 'resolve_website_host', 'session_is_live',

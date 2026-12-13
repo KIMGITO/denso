@@ -17,7 +17,7 @@
 - Permissions are enforced by `has_permission` in the database and `requirePermission` in edge functions, never a role name. A table with a policy needs its GRANT.
 - Screens use shared components (`Input`, `Switch`, `SearchableDropdown`, `Loader`); no raw controls.
 - Short plain UI text, no emojis.
-- New migrations start at `20261231046` and are never pushed to live by this plan.
+- New migrations start at `20261231043` and are never pushed to live by this plan.
 
 DB test commands used below:
 `C=supabase_db_isms-seedtest bash supabase/tests/promotions/rebuild.sh` then `C=supabase_db_isms-seedtest bash <test file>`; each test ends with 0 `FAIL` lines. App: `npm run lint && npm test`.

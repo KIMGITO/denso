@@ -12,6 +12,10 @@ Release v1.26.0 · Updated 2026-12-13 from the screen code · For staff
 pair shows "That email and password do not match." If your email is not confirmed yet, the app sends a
 code to it and asks you to confirm first.
 
+**Signed out after 12 hours unused** (not yet in a release). If nobody taps, clicks, types or scrolls in the
+app for 12 hours, that device is signed out. Sign in again to carry on. Sales saved offline are kept, and order
+alerts stop on that phone until then (`src/services/idleSignOut.ts`).
+
 **Create an account** (`RegisterScreen.tsx`). Enter your first name, last name (optional), email, phone and a password. Type the
 password again in **Type it again**; the account is not made until both are the same (the second box is not yet in
 a release). A 6-digit code is sent to the email; enter it to finish. Then you set up your business or join one. If another
@@ -64,6 +68,17 @@ option is shown for new people. Suppliers join "as their supplier".
 
 **Choose a branch** (`BranchChooser.tsx`). If you work at more than one branch, pick the one to open.
 Switching branch changes the whole working context: the figures, stock and lists are for that branch.
+
+## Your online shop: guests, tracking and paying
+
+Not yet in a release. These are what your customers see on your shop's website (`website/src/pages`).
+
+- **Guest checkout:** name and phone (email optional), with a warning that no account is made.
+- **Status link:** every order gets one, shown after checkout and in order emails. It needs no sign-in and does not
+  show the address. **Track an order** also finds an order by its number and phone.
+- **Accounts:** before paying, a signed-in customer confirms with Google or their password, unless they signed in
+  within the last minute.
+- **Support:** in **Online orders**, search by order number, phone or name, and use **Copy status link**.
 
 ## Selling
 

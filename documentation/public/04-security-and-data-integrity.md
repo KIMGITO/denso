@@ -26,6 +26,14 @@ Release v1.26.0 · Updated 2026-12-13 · A description of the design from the co
 - Verification and reset codes are produced and checked by the `auth-otp` function, not by the browser.
 - Signing out is enforced on the server: every request passes through `check_request_session`
   (`pgrst.db_pre_request`), which refuses a token whose session was signed out.
+- A staff session unused for 12 hours is signed out by the app, and the same database check refuses it
+  (`20261231043_idle_sessions.sql`; not yet in a release). This stops forgotten sessions; it does not stop
+  someone who has stolen a session and deliberately keeps it active.
+- Online payments by a signed-in shopper need a sign-in under 60 seconds old, checked by the payment functions
+  (`shared/freshSignIn.ts`; not yet in a release). Guest checkout has no sign-in to confirm.
+- Order status links carry a long random token. Looking an order up by number also needs its phone number and is
+  rate limited per network and in total (`20261231044_guest_orders_tracking.sql`; not yet in a release). Guest logins with
+  no order are removed after a day.
 - Shoppers sign in per company through `shop-auth`. Each (company, email) is a separate login, so one
   email can have different passwords at different companies.
 

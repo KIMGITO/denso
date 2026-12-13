@@ -15,6 +15,7 @@
 // or payment-sweep.
 
 // deno-lint-ignore-file no-explicit-any
+import { needsConfirm } from "../shared/freshSignIn.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import {
   handleCors, jsonResponse, errorResponse, verifyUserMembership, requirePermission, enforceRateLimit,
@@ -22,7 +23,7 @@ import {
 import {
   MAX_CARD_AMOUNT, cardDetails, keyEnvironment, newReference, paystack, toSubunits,
 } from "./paystack.ts";
-import { linkChannels, paystackKeyFor, promptBlocksLink, promptProvider } from "../mpesa-payments/paystackPrompt.ts";
+import { linkChannels, paystackKeyFor, promptBlocksLink, promptProvider, promptEmail, realEmail } from "../mpesa-payments/paystackPrompt.ts";
 import { refreshCardPayment } from "./settle.ts";
 import { paystackKeyAllowed, TEST_ONLY_MESSAGE } from "../shared/system.ts";
 
@@ -75,6 +76,9 @@ async function handleCustomer(req: Request, body: any, admin: Admin): Promise<Re
   if (typeof orderId !== "string" || !UUID_PATTERN.test(orderId)) return errorResponse("Order not found.", 400);
 
   if (body.action === "order_start") {
+    if (needsConfirm(token, user.app_metadata, Date.now())) {
+      return errorResponse("Refresh this page, then confirm it's you to pay.", 401, "CONFIRM_NEEDED");
+    }
     const limited = await enforceRateLimit(`card-checkout:user:${user.id}`, 8, 600);
     if (limited) return limited;
 
@@ -97,7 +101,8 @@ async function handleCustomer(req: Request, body: any, admin: Admin): Promise<Re
     }
 
     const { data: account } = await admin.from("customer_accounts").select("name, phone, email").eq("id", user.id).maybeSingle();
-    const email = [account?.email, user.email].find((e) => typeof e === "string" && EMAIL_PATTERN.test(e));
+    // Paystack needs an email. The shopper's own, else the shop's: never the login's placeholder.
+    const email = await promptEmail(admin, businessId, realEmail(account?.email, user.email));
     if (!email) return errorResponse("Add an email address to your account to pay by card.", 400, "EMAIL_REQUIRED");
 
     // Paystack sends the customer back here. Only to the site that asked, so it can't be used to redirect elsewhere.

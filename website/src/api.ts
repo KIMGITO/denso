@@ -508,29 +508,63 @@ export const shopSignUp = async (f: { firstName: string; lastName: string; phone
     phone: f.phone, email: f.email, password: f.password, offers: f.offers,
   }));
 /**
- * Guest checkout: an anonymous Supabase login plus an ordinary customer account, so the order,
- * payment and receipt work as for anyone. With an email and password the login becomes permanent
- * (a confirmation email follows); without them it is a guest who can add them later. No phone is
- * asked here: the payment step and delivery ask for it.
+ * Guest checkout: shop-auth makes a login that only this browser holds, plus an ordinary customer
+ * record, so the order, payment and receipt work as for anyone. No account: nobody can sign in to it.
  */
-export async function startGuest(f: { firstName: string; lastName: string; email: string; password: string; offers: boolean }): Promise<string | null> {
-  const names = { first_name: cleanName(f.firstName), last_name: cleanName(f.lastName) };
-  const { error } = await supabase.auth.signInAnonymously({
-    options: { data: { ...names, name: joinName(f.firstName, f.lastName), account_type: 'customer', shop_slug: storeSlug(), offers: f.offers, customer_phone: '', guest: true } },
-  });
-  if (error) return /anonymous/i.test(error.message) ? "Guest checkout isn't available. Sign in or create an account." : error.message;
-  if (f.email.trim() && f.password) {
-    const { error: upgradeError } = await supabase.auth.updateUser({ email: f.email.trim(), password: f.password, data: { real_email: f.email.trim() } });
-    // The order still works as a guest; only the saved account is missing.
-    if (upgradeError) return `Details saved for this order, but the account failed: ${upgradeError.message}`;
-  }
-  return null;
+export const startGuest = async (f: { firstName: string; lastName: string; phone: string; email: string; offers: boolean }): Promise<string | null> =>
+  problem(await shopAuth('guest', {
+    first_name: cleanName(f.firstName), last_name: cleanName(f.lastName), phone: f.phone.trim(), email: f.email.trim(), offers: f.offers,
+  }));
+
+/** Set by the server only (app_metadata), so it can be trusted to shape the pages. */
+export const isGuest = (session: { user: { app_metadata?: Record<string, unknown> } } | null | undefined): boolean =>
+  session?.user.app_metadata?.guest === true;
+
+/** What anyone with an order's link, or its number and phone, may see (order_status_by_token). */
+export interface PublicOrder {
+  orderNumber: string;
+  status: OrderStatus;
+  fulfilment: 'delivery' | 'pickup';
+  total: number;
+  items: { name: string; quantity: number; unit: string | null; lineTotal: number }[];
+  customerName: string;
+  phoneMasked: string;
+  guest: boolean;
+  /** Only given back to someone who opened the order by its link. */
+  token: string | null;
+  createdAt: string;
 }
+
+export const fetchOrderByToken = (token: string) => rpc<PublicOrder | null>('order_status_by_token', { p_slug: storeSlug(), p_token: token });
+export const findOrderByPhone = (number: string, phone: string) =>
+  rpc<PublicOrder | null>('find_order_status', { p_slug: storeSlug(), p_number: number, p_phone: phone });
+/** The status link of one of your own orders (null on a database without status links). */
+export async function fetchOrderToken(orderId: string): Promise<string | null> {
+  const { data } = await supabase.from('online_orders').select('tracking_token').eq('id', orderId).maybeSingle();
+  return (data as { tracking_token?: string } | null)?.tracking_token ?? null;
+}
+export const claimGuestOrders = (tokens: string[]) => rpc<number>('claim_guest_orders', { p_slug: storeSlug(), p_tokens: tokens });
 
 export const shopConfirm = async (email: string, code: string, password: string) => problem(await shopAuth('confirm', { email, code, password }));
 export const shopSignIn = async (email: string, password: string) => problem(await shopAuth('signin', { email, password }));
 export const shopSendReset = async (email: string) => problem(await shopAuth('reset_send', { email }));
 export const shopReset = async (email: string, code: string, password: string) => problem(await shopAuth('reset', { email, code, password }));
+/**
+ * Confirming it's you (before a payment): signs in again, but only takes the new session when it is
+ * the same person. Returns a sentence when refused.
+ */
+async function reauth(action: 'signin' | 'reauth_google', body: Record<string, unknown>, userId: string): Promise<string | null> {
+  const res = await callFunction<{ success: boolean; error?: string; session?: { access_token: string; refresh_token: string } }>('shop-auth', { action, shop: storeSlug(), ...body });
+  if (!res.success || !res.session) return res.error ?? 'Something went wrong. Please try again.';
+  const sub = JSON.parse(atob(res.session.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub;
+  if (sub !== userId) return "That's a different account. Use the one you're signed in with.";
+  const { error } = await supabase.auth.setSession(res.session);
+  if (error) throw error;
+  return null;
+}
+export const confirmWithPassword = (email: string, password: string, userId: string) => reauth('signin', { email, password }, userId);
+export const confirmWithGoogle = (credential: string, nonce: string, userId: string) => reauth('reauth_google', { credential, nonce, user_id: userId }, userId);
+
 export const shopGoogle = async (credential: string, nonce: string) => problem(await shopAuth('google', { credential, nonce }));
 
 /** Whether a sign-in provider is switched on in Supabase. Assumes yes if the check itself fails. */

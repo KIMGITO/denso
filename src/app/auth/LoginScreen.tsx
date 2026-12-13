@@ -1,7 +1,8 @@
 // Sign-in screen. After signing in, a code kept from the Join tab is used, and someone in more
 // than one branch picks one.
 import { LegalLink } from '../../components/legal/LegalLink';
-import React from 'react';
+import React, { useEffect } from 'react';
+import { IDLE_NOTICE, takeIdleNotice } from '../../services/idleSignOut';
 import { Mail } from 'lucide-react';
 import { useAppStore } from '../../stores/appStore';
 import { useAuthStore } from '../../stores/authStore';
@@ -36,6 +37,11 @@ export function LoginScreen({
     setAuthError,
     setAuthSuccess,
   } = auth;
+
+  // Say why they're back here, once.
+  useEffect(() => {
+    if (takeIdleNotice()) setAuthError(IDLE_NOTICE);
+  }, []);
 
   /** Signed in (password or Google): use a code kept from the Join tab, then pick a branch. */
   const afterSignIn = async (): Promise<void> => {

@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { CalendarClock, CheckCircle2, MessageCircle, Truck } from 'lucide-react';
-import { fetchOrder } from '../api';
+import { fetchOrder, fetchOrderToken, isGuest } from '../api';
+import { FindOrderForm, StatusLinkCard } from './OrderStatus';
 import { pointsOn } from '../points';
 import { formatQuantity } from '../ui';
 import { SignInPrompt } from './AuthForms';
@@ -47,11 +48,13 @@ export function SavedPage() {
 
 const ACTIVE = ['pending_payment', 'payment_failed', 'paid', 'preparing', 'out_for_delivery', 'ready_for_pickup'];
 
-/** Order tracking. Orders belong to accounts, so tracking needs sign-in; there is no public lookup that could leak orders. */
+/** Order tracking. Account holders see their orders; anyone else finds one by its number and phone. */
 export function TrackPage() {
   const { business } = useStorefront();
   const ready = useAuth((s) => s.ready);
-  const account = useAuth((s) => s.account);
+  const signedIn = useAuth((s) => s.account);
+  const guest = isGuest(useAuth((s) => s.session));
+  const account = guest ? null : signedIn;
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [number, setNumber] = useState('');
   const [notFound, setNotFound] = useState(false);
@@ -78,12 +81,13 @@ export function TrackPage() {
         {!ready ? (
           <Loading />
         ) : !account ? (
-          <div className="card p-6 text-center sm:p-10">
-            <PackageSearch size={40} strokeWidth={1.5} className="mx-auto text-ember" aria-hidden />
-            <h2 className="display-md mt-4">Sign in to track your orders</h2>
-            <p className="mx-auto mt-2 max-w-md text-muted">Sign in with your order email.</p>
-            <SignInPrompt className="mx-auto mt-6 max-w-sm" />
-            <a href="/help#how-do-i-track-my-order" className="mt-4 inline-block text-sm underline">How tracking works</a>
+          <div className="space-y-6">
+            <FindOrderForm />
+            <div className="card p-5 text-center">
+              <p className="text-muted">Have an account? Sign in to see all your orders.</p>
+              <SignInPrompt className="mx-auto mt-4 max-w-sm" />
+              <a href="/help#how-do-i-track-my-order" className="mt-4 inline-block text-sm underline">How tracking works</a>
+            </div>
           </div>
         ) : (
           <div className="space-y-8">
@@ -215,6 +219,10 @@ export function OrderConfirmedPage({ orderId }: { orderId: string }) {
   const ready = useAuth((s) => s.ready);
   const account = useAuth((s) => s.account);
   const [order, setOrder] = useState<Order | null | undefined>(undefined);
+  const session = useAuth((s) => s.session);
+  const [token, setToken] = useState<string | null>(null);
+
+  useEffect(() => { if (account) void fetchOrderToken(orderId).then(setToken); }, [account, orderId]);
 
   useEffect(() => {
     if (account) fetchOrder(orderId).then(setOrder).catch(() => setOrder(null));
@@ -279,6 +287,8 @@ export function OrderConfirmedPage({ orderId }: { orderId: string }) {
           </p>
         </section>
       )}
+
+      {token && <StatusLinkCard token={token} orderNumber={order.order_number} guest={isGuest(session)} />}
 
       <section className="card mt-6 p-5 sm:p-6">
         <h2 className="text-lg font-medium">Order summary</h2>

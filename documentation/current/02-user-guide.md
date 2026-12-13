@@ -770,6 +770,9 @@ says ordering is paused. When it ends you get an email and a "Maintenance is ove
 restore can close the app completely for its minutes; the screen then says until when.
 | Sign out | End your session on this device |
 
+A device left unused for 12 hours signs itself out (not yet in a release): sign in again to carry on. Unsent
+offline sales are kept. Order alerts stop on that phone until you sign in.
+
 ## Part X: You and the app
 
 ### 10.1 Assistant
@@ -839,10 +842,30 @@ Shoppers use the company's own website, separate from the staff app. They can:
 - see their orders, their points and their messages;
 - leave a review.
 
-Shoppers sign in with Google or their email. At checkout they can also continue as a guest with just a
-name (`CheckoutSignIn` in `website/src/pages/AuthForms.tsx`); adding an email and password there makes it a saved
-account. Signing up with an email, and saving details at guest checkout, ask for the password twice (not yet in a release). No phone number is asked at sign-up, with Google or as a guest: it is asked at delivery checkout and on the
-payment step. Guest checkout needs "Anonymous sign-ins" switched on in Supabase and migration `20261231024` (released in v1.24.0). The account belongs to that company: the same email can have a different password at each company.
+Shoppers sign in with Google or their email. Signing up with an email asks for the password twice (not yet in a
+release). No phone number is asked at sign-up. The account belongs to that company: the same email can have a
+different password at each company.
+
+**Guest checkout** (not yet in a release; `GuestCheckoutForm` in `website/src/pages/AuthForms.tsx`). A guest gives a
+first name and phone number, and optionally a last name and email. The form warns that no account is made: no order
+history, points or saved details. It needs no setting in Supabase: `shop-auth` makes the guest's login. A guest login
+with no order is removed after a day (`run_guest_login_cleanup`). **Create an account** on a guest's order opens sign-up
+filled in with their name, phone and email.
+
+**Following an order** (not yet in a release). Every order has a status link, shown after checkout with **Copy link**
+and **Share to WhatsApp**, and carried by the order and delivery emails. It shows status, items, total, first name and
+a partly hidden phone, not the address or email. **Track an order** (`/track`) finds it with the order number and phone
+number; repeated wrong tries from one network are blocked for a few minutes, without blocking the customer elsewhere. In the app, **Online orders** can be searched by order
+number, phone or name, and **Copy status link** copies an order's link for a customer who asks.
+
+**Guest orders and later accounts.** They move to a new account made on the device that placed them, or when the
+account's confirmed email matches the guest's. Opening a status link does not count. A matching phone number alone never moves them; staff can merge the
+customer records under Customers > Duplicates.
+
+**Confirm before paying** (not yet in a release). An account holder who signed in more than 60 seconds ago confirms
+with **Continue with Google** or their password when they press **Pay** (M-Pesa, Airtel Money, card or payment link),
+and the payment then starts. Confirming with a different Google account is refused and makes no new account. Guests
+are not asked. Paystack is given the shopper's own email, or the shop's when they gave none.
 
 A customer can unsubscribe from offers at any time with the link in an advert email.
 

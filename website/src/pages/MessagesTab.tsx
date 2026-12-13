@@ -82,6 +82,7 @@ export default function MessagesTab({ onRead }: { onRead: () => void }) {
                   className={`chat-bubble max-w-[80%] px-4 py-2.5 leading-relaxed shadow-sm ${mine ? 'chat-bubble-mine' : 'chat-bubble-theirs'} ${last ? (mine ? 'rounded-br-md' : 'rounded-bl-md') : ''}`}
                 >
                   <p className="whitespace-pre-wrap break-words">{message.body}</p>
+                  {message.order_id && <a href={`/account/orders/${message.order_id}`} className="mt-1 inline-block text-sm font-medium underline">Order status</a>}
                 </div>
                 {last && (
                   <time dateTime={message.created_at} title={formatDateTime(message.created_at)} className="mt-1 px-1 text-xs tabular-nums text-muted">
