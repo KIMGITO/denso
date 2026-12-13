@@ -27,9 +27,9 @@ Branch `business-screen-billing`, not committed, not on test. App, computer app 
 
 ## Compose emails to workers and company owners, template buttons, unread counts (2026-12-13)
 
-Built on branch `compose-email`, not on test and not live. Migration `20261231043_compose_email.sql`, edge functions `email-drain` and `email-admin`, app. Design `docs/superpowers/specs/2026-12-13-compose-email-design.md`.
+Built on branch `compose-email`, not on test and not live. Migration `20261231046_compose_email.sql`, edge functions `email-drain` and `email-admin`, app. Design `docs/superpowers/specs/2026-12-13-compose-email-design.md`.
 
-1. Merge `compose-email` into the branch that ships next, then check no other branch uses migration number 043: `git log --all --oneline -- 'supabase/migrations/20261231043*'` shows only this one.
+1. Merge `compose-email` into the branch that ships next, then check no other branch uses migration number 043: `git log --all --oneline -- 'supabase/migrations/20261231046*'` shows only this one.
 2. `npm run ship`. The run is green (it applies the migration and deploys both functions to test).
 3. **You:** on Denso Test, Email > Templates > open one: the buttons sit in one row on top. Email > Inbox: open an unread email; the number on Inbox and on the menu goes down.
 4. **You:** Email > Compose > New email: write to one worker with First name in it, add a picture, press Send me a test, then Send. It arrives with the right name and the picture; answer it, and the answer shows in Email > Inbox (Team).

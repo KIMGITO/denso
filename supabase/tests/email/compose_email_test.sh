@@ -1,5 +1,5 @@
 #!/bin/bash
-# Emails people write in Compose (20261231043): who may send, who gets them, each person's values,
+# Emails people write in Compose (20261231046): who may send, who gets them, each person's values,
 # one email each, sending later, and the daily limit. Runs on the throwaway test database:
 #   C=supabase_db_isms-seedtest bash supabase/tests/promotions/rebuild.sh
 #   C=supabase_db_isms-seedtest bash supabase/tests/email/compose_email_test.sh

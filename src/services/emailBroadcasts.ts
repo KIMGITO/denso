@@ -1,4 +1,4 @@
-// Emails people write in Email > Compose (migration 20261231043): an owner or admin to workers of the
+// Emails people write in Email > Compose (migration 20261231046): an owner or admin to workers of the
 // open branch, or the platform (businessId null) to company owners. An email is a subject and pieces,
 // never HTML; the server fills each person's {{values}} and builds it. Every call is checked again by
 // the database (email.send_workers / platform admin).

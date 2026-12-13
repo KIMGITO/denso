@@ -108,7 +108,7 @@ Mail people send to a business, and their answers to its emails, arrive in Email
 - **Unread.** `email_thread_reads` is per person. Opening a conversation marks it read. The menu badge counts open conversations with mail newer than the person's last read, in the mailboxes they read.
 - **Safety.** Mail is shown as plain text first. "Show formatted" draws the HTML in a sandboxed frame with no scripts and no pictures from the internet until asked. "Spam" blocks the sender (`email_inbox_blocks`), and more than 30 emails an hour from one sender are dropped. Mail keeps arriving when a plan has ended (the service key); staff changes then stop (the read-only trigger).
 
-## Compose (20261231043)
+## Compose (20261231046)
 
 Emails people write themselves in Email > Compose: kind `staff_message` (a business to its workers, from `team@`) and `platform_owner_message` (Console, to company owners, from `support@`). Both have category `inbox`, which keeps them off Templates and Automation.
 

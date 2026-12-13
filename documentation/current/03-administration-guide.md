@@ -327,7 +327,7 @@ carry an unsubscribe link, and a customer who unsubscribes is not sent further o
   (code: `supabase/migrations/20261231025_email_inbound_domains.sql`, released in v1.24.0).
 - **Sending domain.** The company's own domain is verified with the mail provider through DNS records.
   The Email screen shows whether it is verified.
-- **Compose** (not in a release yet, migration `20261231043`). Owners and Admins write emails to chosen workers of the
+- **Compose** (not in a release yet, migration `20261231046`). Owners and Admins write emails to chosen workers of the
   branch. Give another role *Write emails to workers* (`email.send_workers`) on the Roles screen to let it do the same;
   that role then also sees the workers' email addresses. Workers cannot turn these emails off.
 - **Templates.** Change the text of automatic emails. The layout is fixed.

@@ -1,4 +1,4 @@
-// Emails people write in Compose (20261231043): an owner or admin to chosen workers, the platform to
+// Emails people write in Compose (20261231046): an owner or admin to chosen workers, the platform to
 // company owners. The payload holds the subject, the pieces and this person's values. A value the
 // email uses but this person lacks stops the email, and so does a link that isn't https.
 import type { Block } from "../blocks.ts";

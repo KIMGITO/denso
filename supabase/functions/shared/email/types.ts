@@ -70,7 +70,7 @@ export interface Bill {
   due_on?: string;
 }
 
-/** One piece of an email written in Compose (email_broadcasts.blocks, 20261231043). */
+/** One piece of an email written in Compose (email_broadcasts.blocks, 20261231046). */
 export type BroadcastBlock =
   | { t: "heading"; text: string }
   | { t: "text"; text: string }

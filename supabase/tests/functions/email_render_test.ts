@@ -13,7 +13,7 @@ import SAMPLES from "../../functions/shared/email/samples.json" with { type: "js
 
 // The registry: 20261223001, plus the inbox replies of 20261223002 and the company emails of
 // 20261227001 (which also re-registers subscription_suspended; the later row wins, as in the DB).
-const MIGRATIONS = ["20261223001_email_system.sql", "20261223002_email_inbox.sql", "20261227001_company_archive.sql", "20261231003_shopper_logins.sql", "20261231012_platform_paystack_payments.sql", "20261231013_checkout_before_setup.sql", "20261231016_create_company_then_pay.sql", "20261231026_maintenance_windows.sql", "20261231027_data_exports.sql", "20261231029_backup_failure_emails.sql", "20261231035_platform_admin_owner_invites.sql", "20261231037_subscription_renewals.sql", "20261231042_clear_billing.sql", "20261231043_compose_email.sql"];
+const MIGRATIONS = ["20261223001_email_system.sql", "20261223002_email_inbox.sql", "20261227001_company_archive.sql", "20261231003_shopper_logins.sql", "20261231012_platform_paystack_payments.sql", "20261231013_checkout_before_setup.sql", "20261231016_create_company_then_pay.sql", "20261231026_maintenance_windows.sql", "20261231027_data_exports.sql", "20261231029_backup_failure_emails.sql", "20261231035_platform_admin_owner_invites.sql", "20261231037_subscription_renewals.sql", "20261231042_clear_billing.sql", "20261231046_compose_email.sql"];
 const sql = (await Promise.all(MIGRATIONS.map((f) => Deno.readTextFile(new URL(`../../migrations/${f}`, import.meta.url))))).join("\n");
 // One registry row: kind, ..., identity, ..., variables '{a,b}', sort.
 // https://regex101.com/?regex=%5E%20%5C(%27(%5Ba-z_%5D%2B)%27&flags=gm&testString=%20(%27invitation%27%2C%20%27team%27
@@ -210,7 +210,7 @@ Deno.test("replies to business emails come back to the business's mailbox", asyn
   }
 });
 
-// ── Emails written in Compose (20261231043) ─────────────────────────────────────────────────
+// ── Emails written in Compose (20261231046) ─────────────────────────────────────────────────
 const VALUES = { first_name: "Mary", last_name: "Wanjiru", full_name: "Mary Wanjiru" };
 const BLOCKS: Payload["blocks"] = [
   { t: "heading", text: "Meeting on Friday" },

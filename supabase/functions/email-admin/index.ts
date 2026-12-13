@@ -3,7 +3,7 @@
 //   POST { action: "preview", businessId | null, kind, override? } -> { subject, preheader, html, text } or { error }
 //   POST { action: "test", businessId | null, kind, override? }     -> sends it to the caller's own email
 //   POST { action: "broadcast_preview" | "broadcast_test", businessId | null, subject, blocks, values, name }
-//        the same for an email being written in Compose (20261231043), with one person's values;
+//        the same for an email being written in Compose (20261231046), with one person's values;
 //        a business needs email.send_workers.
 // A business (business.update) previews its own emails; platform emails need a platform admin.
 // Tests go only to the signed-in person's own address, so this can't mail anyone else.
