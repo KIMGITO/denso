@@ -836,8 +836,8 @@ a partly hidden phone, not the address or email. **Track an order** (`/track`) f
 number; repeated wrong tries are blocked for a few minutes. In the app, **Online orders** can be searched by order
 number, phone or name, and **Copy status link** copies an order's link for a customer who asks.
 
-**Guest orders and later accounts.** They move to a new account when that device holds their status links, or the
-account's confirmed email matches the guest's. A matching phone number alone never moves them; staff can merge the
+**Guest orders and later accounts.** They move to a new account made on the device that placed them, or when the
+account's confirmed email matches the guest's. Opening a status link does not count. A matching phone number alone never moves them; staff can merge the
 customer records under Customers > Duplicates.
 
 **Confirm before paying** (not yet in a release). An account holder who signed in more than 60 seconds ago confirms

@@ -16,7 +16,8 @@ export function StatusLinkCard({ token, orderNumber, guest }: { token: string; o
   const [copied, setCopied] = useState(false);
   const url = statusUrl(token);
   const share = `https://wa.me/?text=${encodeURIComponent(`Order ${orderNumber} status: ${url}`)}`;
-  useEffect(() => rememberToken(token), [token]);
+  // The browser that placed a guest order keeps its link, so a later account here can take it.
+  useEffect(() => { if (guest) rememberToken(token); }, [guest, token]);
   return (
     <section className="card mt-6 space-y-3 p-5 sm:p-6">
       <h2 className="text-lg font-medium">Your order status link</h2>
@@ -87,7 +88,6 @@ export function OrderStatusPage({ token }: { token: string }) {
   const [order, setOrder] = useState<PublicOrder | null | undefined>(undefined);
   const [error, setError] = useState('');
   useEffect(() => {
-    rememberToken(token);
     fetchOrderByToken(token).then(setOrder).catch((e) => { setError(friendlyError(e)); setOrder(null); });
   }, [token]);
   if (order === undefined) return <Loading />;
@@ -119,7 +119,7 @@ export function FindOrderForm() {
     setOrder(null);
     try {
       const found = await findOrderByPhone(number.trim(), phone.trim());
-      if (found) { rememberToken(found.token); setOrder(found); } else setError(NOT_FOUND);
+      if (found) setOrder(found); else setError(NOT_FOUND);
     } catch (err) {
       setError(friendlyError(err));
     } finally {

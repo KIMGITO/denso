@@ -56,10 +56,19 @@ eq  "a wrong token shows nothing" "$(anon "select order_status_by_token('mainsho
 eq  "another shop's address shows nothing" "$(anon "select order_status_by_token('nosuchshop','$T')")" ""
 NUM=$(number $G)
 has "number and phone find it" "$(anon "select find_order_status('mainshop','${NUM,,}','+254712610000')")" "Eggs tray"
+eq  "but never hands out the link secret (that would let the finder claim the order)" "$(anon "select find_order_status('mainshop','$NUM','0712610000')->>'token'")" ""
+eq  "nor does anything inside it" "$(anon "select find_order_status('mainshop','$NUM','0712610000')::text" | grep -c "$T")" "0"
 eq  "a wrong phone finds nothing" "$(anon "select find_order_status('mainshop','$NUM','0712999999')")" ""
 eq  "another shop finds nothing" "$(anon "select find_order_status('nosuchshop','$NUM','0712610000')")" ""
 for i in $(seq 1 10); do anon "select find_order_status('mainshop','$NUM','0700000000')" >/dev/null; done
 has "guessing is stopped after 10 tries on a number" "$(anon "select find_order_status('mainshop','$NUM','0712610000')")" "Too many tries"
+
+echo "--- staff support copies a status link"
+sql "insert into website_domains (business_id, hostname) select '$B1', 'x.test' where false" >/dev/null 2>&1 || true
+eq  "a cashier who sees online orders gets the shop's address" "$(as cash "select coalesce(shop_status_host('$B1'), 'none') <> ''")" "t"
+eq  "which is the one order emails use" "$(as owner "select coalesce(shop_status_host('$B1'), '')")" "$(sql "select coalesce(fn_email_shop('$B1')->>'host', '')")"
+has "a rider without that permission is refused" "$(as rider "select shop_status_host('$B1')")" "ERROR"
+has "a visitor is refused" "$(anon "select shop_status_host('$B1')")" "permission denied"
 
 echo "--- moving guest orders to an account"
 claim(){ as "$1" "select claim_guest_orders('mainshop', $2)"; }

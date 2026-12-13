@@ -83,7 +83,7 @@ account can't be used to pay by someone who just picked up the phone.
 
 - "Create an account" is offered on the order-placed and tracking pages, filled in with their details.
 - Guest orders move to the new account only with proof they are theirs:
-  - created in the same browser as the order, or from that order's tracking link; or
+  - created in the same browser that placed the order (amended 2026-12-13 after review: opening a tracking link is not proof, since links are shared); or
   - the account's email is verified and matches the email on the order.
 - **A matching phone number alone does not link them.** Phones are not verified (no SMS provider),
   so anyone could type someone else's number and get their orders and address. Staff can merge the

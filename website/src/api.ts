@@ -530,7 +530,8 @@ export interface PublicOrder {
   customerName: string;
   phoneMasked: string;
   guest: boolean;
-  token: string;
+  /** Only given back to someone who opened the order by its link. */
+  token: string | null;
   createdAt: string;
 }
 

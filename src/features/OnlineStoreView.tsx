@@ -176,8 +176,8 @@ function OrdersTab({ businessId }: { businessId: string }) {
   /** The shop's own web address, for status links; null when this role can't see it. */
   const [shopHost, setShopHost] = useState<string | null>(null);
   useEffect(() => {
-    getSupabase().rpc('website_address_info', { p_business_id: businessId })
-      .then(({ data }) => setShopHost((data as { home?: string } | null)?.home ?? null));
+    getSupabase().rpc('shop_status_host', { p_business_id: businessId })
+      .then(({ data }) => setShopHost(typeof data === 'string' && data ? data : null));
   }, [businessId]);
 
   const load = useCallback(async () => {

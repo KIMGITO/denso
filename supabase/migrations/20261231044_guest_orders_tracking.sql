@@ -5,7 +5,8 @@
 --   * online_orders.tracking_token: a long random link secret per order.
 --   * order_status_by_token / find_order_status: what anyone with the link, or the order number and
 --     phone, may see. No address, no email, phone partly hidden. Read only.
---   * claim_guest_orders: a signed-in account takes guest orders whose link it holds, or whose email
+--   * claim_guest_orders: a signed-in account takes guest orders placed on the same device (the website
+--     keeps their links only for orders it placed as a guest), or whose email
 --     is the account's verified one. A matching phone number is never enough (phones are not verified).
 --   * Guest logins come from shop-auth with app_metadata.guest and metadata guest_email (never
 --     real_email, so the address can still sign up). Nothing is mailed to their placeholder address.
@@ -26,7 +27,9 @@ $$;
 REVOKE ALL ON FUNCTION public.fn_is_guest(uuid) FROM PUBLIC, anon, authenticated;
 
 -- The public view of one order.
-CREATE OR REPLACE FUNCTION public.fn_order_public(p_order public.online_orders) RETURNS jsonb
+-- The link secret is only given back to someone who already has it (p_with_token): a lookup by
+-- number and phone must never hand it out, or the finder could claim the order with it.
+CREATE OR REPLACE FUNCTION public.fn_order_public(p_order public.online_orders, p_with_token boolean) RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
 DECLARE
     v_digits text := regexp_replace(COALESCE(p_order.customer_phone, ''), '\D', '', 'g');
@@ -44,15 +47,15 @@ BEGIN
         'customerName', split_part(trim(p_order.customer_name), ' ', 1),
         'phoneMasked', CASE WHEN length(v_digits) >= 7 THEN left(v_digits, 4) || ' *** ' || right(v_digits, 3) ELSE '' END,
         'guest', public.fn_is_guest(p_order.account_id),
-        'token', p_order.tracking_token,
+        'token', CASE WHEN p_with_token THEN p_order.tracking_token END,
         'createdAt', p_order.created_at);
 END;
 $$;
-REVOKE ALL ON FUNCTION public.fn_order_public(public.online_orders) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.fn_order_public(public.online_orders, boolean) FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.order_status_by_token(p_slug text, p_token text) RETURNS jsonb
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-    SELECT public.fn_order_public(o) FROM public.online_orders o
+    SELECT public.fn_order_public(o, true) FROM public.online_orders o
     JOIN public.businesses b ON b.id = o.business_id
     WHERE o.tracking_token = p_token AND COALESCE(b.tenant_id, b.id) = public.fn_shop_tenant(p_slug);
 $$;
@@ -82,7 +85,7 @@ BEGIN
     IF NOT FOUND THEN
         RETURN NULL;
     END IF;
-    RETURN public.fn_order_public(v_order);
+    RETURN public.fn_order_public(v_order, false);
 END;
 $$;
 
@@ -120,6 +123,20 @@ REVOKE ALL ON FUNCTION public.order_status_by_token(text, text), public.find_ord
 GRANT EXECUTE ON FUNCTION public.order_status_by_token(text, text), public.find_order_status(text, text, text)
     TO anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.claim_guest_orders(text, text[]) TO authenticated;
+
+-- Staff doing support copy an order's status link: the shop's home address, for anyone who may see
+-- online orders (website_address_info is owners and admins only).
+CREATE OR REPLACE FUNCTION public.shop_status_host(p_business_id uuid) RETURNS text
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+    IF NOT public.has_permission(p_business_id, VARIADIC ARRAY['online_store.view']) THEN
+        RAISE EXCEPTION 'Your role does not allow this.';
+    END IF;
+    RETURN public.fn_website_home_host(p_business_id);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.shop_status_host(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.shop_status_host(uuid) TO authenticated;
 
 -- A guest's account and customer record carry the address they typed (or none), never the alias.
 CREATE OR REPLACE FUNCTION public.fn_signup_create_customer() RETURNS trigger

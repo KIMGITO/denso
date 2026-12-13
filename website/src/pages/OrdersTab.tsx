@@ -1,6 +1,6 @@
 import React, { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, CheckCircle2, CreditCard, RotateCcw, Smartphone } from 'lucide-react';
-import { acceptsAirtel, acceptsCards, acceptsMpesa, cancelOrder, checkCardPayment, checkPayment, fetchOrder, fetchOrders, friendlyError, Order, startCardPayment, startPayment } from '../api';
+import { acceptsAirtel, acceptsCards, acceptsMpesa, cancelOrder, checkCardPayment, checkPayment, fetchOrder, fetchOrders, friendlyError, Order, startCardPayment, startPayment, fetchOrderToken, isGuest } from '../api';
 import { navigate } from '../router';
 import { detectProvider, NETWORK_NAMES, normalizeKenyanPhone, PROVIDER_NAMES, providerByPrefix, type PromptProvider } from '../../../supabase/functions/shared/kenyaPhone';
 import mpesaLogo from '../assets/payments/mpesa.png';
@@ -8,6 +8,7 @@ import airtelLogo from '../assets/payments/airtel.png';
 import { CheckoutSteps } from './CartPage';
 import { useAuth, useCart, useStorefront } from '../store';
 import { ConfirmSheet, mustConfirm } from './ConfirmSheet';
+import { StatusLinkCard } from './OrderStatus';
 import { cardClass, ErrorText, fieldClass, formatDateTime, formatPrice, formatQuantity, Loading, primaryButton, secondaryButton, STATUS_CARD, StatusBadge } from '../ui';
 
 const PAYABLE = ['pending_payment', 'payment_failed'];
@@ -377,6 +378,10 @@ export function OrderDiscounts({ order, currency }: { order: Order; currency: st
 }
 
 function OrderDetail({ orderId }: { orderId: string }) {
+  const guest = isGuest(useAuth((s) => s.session));
+  // The status link, shown before payment too, so it isn't lost if the payment fails.
+  const [token, setToken] = useState<string | null>(null);
+  useEffect(() => { void fetchOrderToken(orderId).then(setToken).catch(() => undefined); }, [orderId]);
   const { currency } = useStorefront().business;
   const add = useCart((s) => s.add);
   const [order, setOrder] = useState<Order | null | undefined>(undefined);
@@ -415,6 +420,7 @@ function OrderDetail({ orderId }: { orderId: string }) {
           <a href={`/order-confirmed/${order.id}`} className="underline">See confirmation</a>
         </p>
       )}
+      {token && <StatusLinkCard token={token} orderNumber={order.order_number} guest={guest} />}
       {order.status === 'completed' && (
         <p className="mt-4 rounded-lg bg-sand px-3.5 py-3">
           Enjoyed your order? <a href="/reviews" className="font-medium underline">Leave a review</a>.

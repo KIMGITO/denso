@@ -111,13 +111,8 @@ export async function verifyUserMembership(
       .maybeSingle();
 
     if (memError) {
-      console.error("[cors] Membership check error:", memError);
       return {
-        errorResponse: errorResponse(
-          "Permission check failed. Please try again.",
-          500,
-          "MEMBERSHIP_CHECK_ERROR"
-        ),
+        errorResponse: membershipFailure(memError),
       };
     }
 
@@ -170,6 +165,13 @@ export function permissionFailure(error: { code?: string }): Response {
 
 export function sessionRefusal(r: { data: unknown; error: { code?: string } | null }): Response | null {
   return r.data === false || r.error?.code === "session_revoked" ? signedOut() : null;
+}
+
+/** A membership read that errored: a refused session (idle, signed out) is "signed out", not a fault. */
+export function membershipFailure(error: { code?: string }): Response {
+  if (error.code === "session_revoked") return signedOut();
+  console.error("[cors] Membership check error:", error.code);
+  return errorResponse("Permission check failed. Please try again.", 500, "MEMBERSHIP_CHECK_ERROR");
 }
 
 /** For staff functions that act with the service key after auth.getUser: refuse an idle session. */
