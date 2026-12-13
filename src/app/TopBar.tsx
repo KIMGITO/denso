@@ -214,7 +214,7 @@ export function TopBar({
                 {themeMode === 'light' ? <Moon size={16} /> : <Sun size={16} />}
               </button>
 
-              {/* Till payments still to match, from any screen (POS and Quick Sale too) */}
+              {/* Till payments still to match, from any screen */}
               <UnclaimedPaymentsIndicator />
 
               {/* Notification Bell Icon (Always visible) */}

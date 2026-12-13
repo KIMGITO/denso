@@ -7,7 +7,7 @@ import { hasModule } from "../stores/planStore";
 import { SETTINGS_PERMISSIONS } from "../features/settings/sections";
 
 export type ScreenId =
-  | "home" | "dashboard" | "sell" | "pos" | "inventory" | "sales" | "customers" | "feedback"
+  | "home" | "dashboard" | "pos" | "inventory" | "sales" | "customers" | "feedback"
   | "online-store" | "website" | "deliveries" | "workers" | "permissions" | "ai" | "profile"
   | "business-management" | "money" | "prompt" | "unclaimed-payments" | "petty-cash" | "finance" | "production" | "settings" | "notifications" | "about" | "stock-history" | "stock-transfers" | "stock-report"
   | "suppliers" | "audit" | "accounting" | "buying" | "promotions" | "regular-orders" | "marketing" | "email";
@@ -39,7 +39,6 @@ export interface AppScreen {
 
 export const SCREENS: AppScreen[] = [
   { id: "home", group: "Reports", title: "Home", description: "Your figures at a glance", keywords: ["dashboard", "overview", "kpi", "summary", "chart"], permissions: ["home.view"] },
-  { id: "sell", group: "Selling", title: "Quick Sale", description: "Sell in a few taps", keywords: ["sell", "quick", "checkout", "till"], permissions: ["pos.create_sale"] },
   { id: "pos", group: "Selling", title: "POS", description: "Full checkout", keywords: ["point of sale", "cart", "checkout", "receipt"], permissions: ["pos.create_sale"] },
   { id: "sales", group: "Selling", title: "Sales Log", description: "Past sales and receipts", keywords: ["transactions", "receipts", "orders", "history"], permissions: ["orders.view"] },
   { id: "online-store", group: "Selling", title: "Online orders", description: "Website orders and messages", keywords: ["online store", "orders", "online", "shop", "delivery fee", "minimum order", "reviews"], permissions: ["online_store.view"], module: "online_store" },
@@ -88,6 +87,8 @@ export function screenOrder(id: string): number {
  * matching part, so links, shortcuts, saved start screens and the tour keep working.
  */
 export const SCREEN_ALIASES: Record<string, { screen: ScreenId; section: string }> = {
+  // Quick Sale was removed (2026-12-13): POS is the only till.
+  sell: { screen: "pos", section: "" },
   accounting: { screen: "finance", section: "books" },
   suppliers: { screen: "buying", section: "suppliers" },
   // Quotes moved into POS (make) and the Sales Log (list); invoices live in Loyalty.

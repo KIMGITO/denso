@@ -37,13 +37,6 @@ const tourSteps: TourStep[] = [
     tab: 'dashboard',
   },
   {
-    targetSelector: '#sidebar-tab-sell',
-    title: 'Quick Sale',
-    content: 'Pick products, choose how the customer pays, done.',
-    placement: 'right',
-    tab: 'sell',
-  },
-  {
     targetSelector: '#sidebar-tab-pos',
     title: 'POS',
     content: 'Full checkout: cart, discounts, customers, credit.',

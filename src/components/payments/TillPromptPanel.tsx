@@ -1,4 +1,4 @@
-// "Prompt customer's phone" at the till (POS and Quick Sale), BEFORE the sale is saved.
+// "Prompt customer's phone" at the till, BEFORE the sale is saved.
 // The network comes from the number; when the customer pays, the payment method and its code
 // fill in by themselves and the cashier finishes the sale as usual (money first, 20261217001).
 // A paid till prompt records no money by itself: the sale saved with its code claims it

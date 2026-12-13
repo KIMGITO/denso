@@ -59,7 +59,7 @@ export function waitingPaymentDetails(p: WaitingPayment): string {
 /**
  * The payment's code, asked for before an M-Pesa, Airtel or bank sale is recorded (money first).
  * For M-Pesa it also lists till payments that arrived in the last hours and cover the sale, so
- * the cashier can tap the one that matches instead of typing. Shared by POS and Quick Sale.
+ * the cashier can tap the one that matches instead of typing. Used by POS.
  * Tapping one shows its full details (the touch-screen version of the hover tooltip) and how
  * much of it this sale uses; the rest stays waiting for another sale.
  */

@@ -13,7 +13,7 @@ import { Loader } from '@/src/components/shared/Loader';
 interface Props {
   transaction: Transaction;
   onAttached: (tx: Transaction) => void;
-  /** Smaller button, for the Quick Sale banner. */
+  /** Smaller button, for a banner. */
   compact?: boolean;
   className?: string;
 }

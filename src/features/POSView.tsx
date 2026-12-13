@@ -195,7 +195,7 @@ export default function POSView() {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || e.ctrlKey || e.metaKey) return;
-      // R or Alt+R (Alt+R is the receipt key in Quick Sale too).
+      // R or Alt+R (Alt+R also opens the receipt).
       if (e.code === 'KeyR' && lastTx) {
         e.preventDefault();
         setCheckoutSuccess(false);

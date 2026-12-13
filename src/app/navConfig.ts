@@ -62,7 +62,6 @@ export const SCREEN_MOTION = {
 export const MOBILE_TABS = [
   { id: 'home', label: 'Home', icon: Home, permission: 'home.view' },
   { id: 'dashboard', label: 'Shift', icon: Clock, permission: 'dashboard.view' },
-  { id: 'sell', label: 'Sell', icon: Zap, permission: 'pos.create_sale' },
   { id: 'pos', label: 'POS', icon: ShoppingCart, permission: 'pos.create_sale' },
   { id: 'inventory', label: 'Inventory', icon: Boxes, permission: 'inventory.view' },
   { id: 'stock-history', label: 'Stock History', icon: History, permission: 'inventory.stock_history' },

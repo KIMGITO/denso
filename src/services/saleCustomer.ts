@@ -1,4 +1,4 @@
-// Puts a finished walk-in sale (usually a Quick Sale) on a customer's account afterwards.
+// Puts a finished walk-in sale (a walk-in) on a customer's account afterwards.
 // The customer gets the same points and purchase count as if they had been chosen at the till.
 import type { Customer, Transaction } from "../types";
 import { getSupabase } from "./supabaseClient";
