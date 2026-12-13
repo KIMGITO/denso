@@ -1,6 +1,6 @@
 # Denso Getting Started and Access (GS)
 
-Release v1.26.0 · Updated 2026-12-12 from the source code · For: anyone starting from nothing
+Release v1.26.0 · Updated 2026-12-13 from the source code · For: anyone starting from nothing
 
 > **Important:** This guide covers how to get in and set up a company for the first time. How each
 > screen works is in the [User Guide](02-user-guide.md). What an administrator must set up is in
@@ -129,6 +129,12 @@ before the first sale, so the books start correctly.
 
 Use the same email and password on every device, or Continue with Google with the same email. Signing out on one device ends that device's
 session at once; other devices stay signed in until they sign out or their session expires.
+
+**After 12 hours unused you are signed out** (not yet in a release). "Used" means a tap, click, key press or
+scroll in the app. The sign-in screen then says "Signed out after 12 hours unused." This applies to everyone who
+signs in to the app, including owners, riders, suppliers and the Console, not to shoppers on your website.
+Sales saved offline and not yet sent stay on the device and are sent after you sign in again. A signed-out
+phone gets no order alerts until someone signs in on it.
 
 ### 6.2 Joining an existing company
 

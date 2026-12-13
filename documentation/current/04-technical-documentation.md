@@ -32,6 +32,19 @@ Denso (project name ISMS) is one system with several front ends over one databas
   downloads.
 - **backup-runner/** takes the database backups off the main server.
 
+**Guest orders, status links and pay confirmation** (not yet in a release). `shop-auth` action `guest` makes a
+login with an alias email and `app_metadata.guest`. `online_orders.tracking_token` is read through
+`order_status_by_token` and `find_order_status` (anonymous, rate limited); `claim_guest_orders` moves guest orders to
+an account on proof (token or verified email). `customer-checkout` (`pay`) and `card-payments` (`order_start`) answer
+401 `CONFIRM_NEEDED` through `shared/freshSignIn.ts`. Migration `20261231044_guest_orders_tracking.sql`.
+
+**Idle sign-out** (not yet in a release). `src/services/idleSignOut.ts` keeps the last tap, click, key press or
+scroll with the session id, and `authStore` signs out after 12 hours. The app reports use through
+`touch_session()` (at most every 5 minutes) into `staff_sessions`; `session_is_live()` refuses a reported session
+older than 12 hours (`20261231043_idle_sessions.sql`), so sessions that never report (shoppers, older app
+versions) are not affected. `requirePermission` answers 401 `session_revoked`, and `platform-pay` checks
+`requireLiveSession`.
+
 ## 2. Repository layout
 
 | Path | What it is |

@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Version 1.2, 8 December 2026
+Version 1.3, 13 December 2026
 
 This policy explains how the Denso apps handle personal data. The apps are the Windows, Linux and Android apps, the web app, the platform console and the business websites built with them. Together we call them "the app". The policy follows the Kenya Data Protection Act, 2019.
 
@@ -21,6 +21,10 @@ For the records a business keeps in the app, including its customers' details, t
 Account details: your name, email address, phone number, role, branch and the business you work for. Staff sign in with a password and sign-in codes sent to their email address.
 
 Business records: the records a business enters. These include sales, payments, stock, suppliers, expenses, staff records, hours worked, and its customers' names, phone numbers, email addresses, delivery locations, orders, debts, loyalty points and messages.
+
+Buying as a guest: a business's website lets a customer buy without an account. It collects their first name and phone number, and their last name, email and delivery location if given or needed. These are part of the business's order records.
+
+Order status links: every website order has a private link. Anyone with the link, or with the order number and the phone number on the order, can see its status, items, total, the customer's first name and the phone number partly hidden. Not the address or email.
 
 Website sign-in: a customer who signs in to a business's website may use Google sign-in. We then receive their name, email address and profile picture from Google.
 

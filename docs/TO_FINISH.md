@@ -6,6 +6,30 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Guest checkout, order tracking and confirm before paying (2026-12-13)
+
+Branch `idle-signout-guest-checkout`. Migration `20261231044_guest_orders_tracking.sql`, edge functions `shop-auth`, `customer-checkout`, `card-payments`, `email-drain`, shop website and app. Design `docs/superpowers/specs/2026-12-13-idle-signout-and-pay-confirm-design.md`. Anonymous sign-ins stay **off**.
+
+1. [ ] Apply the database change on test: `bash scripts/db-push.sh`, then `bash scripts/check-live-grants.sh`. The check passes.
+2. [ ] Ship to test (`npm run ship`): database, functions and website together (`shop-auth` with `--no-verify-jwt`).
+3. [ ] On the test shop, signed out: check out as a guest with a name and phone only, choose Pickup, place the order. The status link shows; Copy link opens it in a private window without sign-in. `/track` finds it by order number and phone.
+4. [ ] **You:** pay a guest order and an account order with M-Pesa. The account order asks for Google or password if signed in over a minute ago, then sends the prompt; the guest is not asked. Try a card too.
+5. [ ] Place a guest order with an email: the order email has the status link and the guest note.
+6. [ ] Make an account on the same device: the guest order appears under My orders.
+7. [ ] In the app, Online orders: search by the phone number; Copy status link works.
+8. [ ] **You:** read the changed Privacy Policy (`PRIVACY.md`, version 1.3) and the shop privacy and terms pages.
+9. [ ] Promote to live (`npm run promote`), then `bash scripts/check-live-grants.sh`.
+
+## Signed out after 12 hours unused (2026-12-13)
+
+Branch `idle-signout-guest-checkout`. Migration `20261231043_idle_sessions.sql`, edge functions that use `shared/cors.ts`, app. Design `docs/superpowers/specs/2026-12-13-idle-signout-and-pay-confirm-design.md`.
+
+1. [ ] Apply the database change on test: `bash scripts/db-push.sh`, then `bash scripts/check-live-grants.sh`. The check passes.
+2. [ ] Ship to test (`npm run ship`), which also deploys the edge functions. Sign in on the test app and tap around.
+3. [ ] In the test project's SQL editor run `UPDATE public.staff_sessions SET last_active_at = now() - interval '13 hours';`, then press anything that loads data. The app signs out. (The "after 12 hours unused" message shows when the device itself was idle that long.)
+4. [ ] **You:** leave a phone signed in overnight (more than 12 hours) and open it: the sign-in screen says "Signed out after 12 hours unused."
+5. [ ] Promote to live (`npm run promote`), then `bash scripts/check-live-grants.sh`.
+
 ## Business screen in tabs and clear billing (2026-12-13)
 
 Built on branch `business-tabs`, sent to test with `ship-all-2026-12-13`, not live. Migration `20261231042_clear_billing.sql`, edge functions `platform-pay` (new action `receipt`), `email-drain`, `email-admin` (email templates), app. Design `docs/superpowers/specs/2026-12-13-business-screen-billing-design.md`.
@@ -310,7 +334,7 @@ Bug found first: on Website > Design the cards showed only a name, and the fonts
 1. [ ] Apply the database changes: `bash scripts/db-push.sh` (migrations `20261231023_website_more_designs.sql`, `20261231024_phone_later_guest_checkout.sql`), then `bash scripts/check-live-grants.sh`.
 2. [ ] Deploy the shop website (`npm run ship` for test). Open Website > Design on the test app: every card shows its own font, a button and three colour dots; Original shows Poppins and an orange pill button.
 3. [ ] On Design, pick Boutique with the first three ticks on, Save to draft, then Preview: wine buttons, Bodoni headings, square corners, the "Big name" light footer and the photo-led home page. Pick Streetwear: different header, footer and home page. Undo changes brings the old look back before saving.
-4. [ ] **You:** decide on guest checkout, then in Supabase (test first) go to Authentication > Sign In / Providers and switch on **Anonymous sign-ins**. This is project-wide: it also lets anonymous logins call the staff app's API, so the permission checks (`has_permission`) are what protect it. Run `bash supabase/tests/permissions/permissions_test.sh` after, and consider switching on CAPTCHA protection.
+4. [x] 2026-12-13: not needed. Do **not** switch on Anonymous sign-ins; guest logins are now made by `shop-auth` (see "Guest checkout, order tracking" above).
 5. [ ] On the test shop website, signed out, add a product and open Checkout: Google button, "Continue as guest" form and a Sign in link show. Continue as guest with only a first name; choose Pickup, place the order, and on the payment step enter a phone number: the M-Pesa prompt asks for it. Delivery asks for a phone at checkout.
 6. [ ] Guest with "Save my details" ticked and an email and password: the order works and a confirmation email arrives; after confirming, signing in with that email shows the order. If the confirmation email does not arrive, the guest still ordered but has no saved account (the form says so).
 7. [ ] Sign up with email: step 2 asks only for a name. Sign in with Google on a fresh browser: you land in checkout with no "One last step" page. Account > Profile still asks for a phone when you edit it.
