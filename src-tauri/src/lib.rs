@@ -174,6 +174,16 @@ fn open_url(url: String) -> Result<(), String> {
   Ok(())
 }
 
+/// Brings the Denso window to the front: a payment made in the browser has its result.
+/// Some desktops only flash the taskbar icon instead.
+#[tauri::command]
+fn focus_window(window: tauri::Window) {
+  let _ = window.unminimize();
+  let _ = window.show();
+  let _ = window.set_focus();
+  let _ = window.request_user_attention(Some(tauri::UserAttentionType::Informational));
+}
+
 /// Raw ESC/POS printing to Wi-Fi / LAN receipt printers (TCP port 9100), using only std.
 mod network_printer {
   use std::io::Write;
@@ -270,6 +280,7 @@ pub fn run() {
     .plugin(tauri_plugin_notification::init())
     .invoke_handler(tauri::generate_handler![
       open_url,
+      focus_window,
       save_download,
       show_download,
       network_printer::printer_scan_network,

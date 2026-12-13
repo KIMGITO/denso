@@ -18,6 +18,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SubjectSegmentationPlugin.class);
         registerPlugin(GoogleSignInPlugin.class);
         registerPlugin(SavedFilesPlugin.class);
+        registerPlugin(PayPagePlugin.class);
         super.onCreate(savedInstanceState);
         handleRingAccept(getIntent());
     }
