@@ -13,7 +13,7 @@ import SAMPLES from "../../functions/shared/email/samples.json" with { type: "js
 
 // The registry: 20261223001, plus the inbox replies of 20261223002 and the company emails of
 // 20261227001 (which also re-registers subscription_suspended; the later row wins, as in the DB).
-const MIGRATIONS = ["20261223001_email_system.sql", "20261223002_email_inbox.sql", "20261227001_company_archive.sql", "20261231003_shopper_logins.sql", "20261231012_platform_paystack_payments.sql", "20261231013_checkout_before_setup.sql", "20261231016_create_company_then_pay.sql", "20261231026_maintenance_windows.sql", "20261231027_data_exports.sql", "20261231029_backup_failure_emails.sql", "20261231035_platform_admin_owner_invites.sql", "20261231037_subscription_renewals.sql", "20261231042_clear_billing.sql"];
+const MIGRATIONS = ["20261223001_email_system.sql", "20261223002_email_inbox.sql", "20261227001_company_archive.sql", "20261231003_shopper_logins.sql", "20261231012_platform_paystack_payments.sql", "20261231013_checkout_before_setup.sql", "20261231016_create_company_then_pay.sql", "20261231026_maintenance_windows.sql", "20261231027_data_exports.sql", "20261231029_backup_failure_emails.sql", "20261231035_platform_admin_owner_invites.sql", "20261231037_subscription_renewals.sql", "20261231042_clear_billing.sql", "20261231043_compose_email.sql"];
 const sql = (await Promise.all(MIGRATIONS.map((f) => Deno.readTextFile(new URL(`../../migrations/${f}`, import.meta.url))))).join("\n");
 // One registry row: kind, ..., identity, ..., variables '{a,b}', sort.
 // https://regex101.com/?regex=%5E%20%5C(%27(%5Ba-z_%5D%2B)%27&flags=gm&testString=%20(%27invitation%27%2C%20%27team%27
@@ -208,4 +208,68 @@ Deno.test("replies to business emails come back to the business's mailbox", asyn
   for (const scope of ["business", "platform"] as const) {
     assertEquals(rows.filter((r) => r[1] === scope).map((r) => r[2]), [...INBOX_MAILBOXES[scope]]);
   }
+});
+
+// ── Emails written in Compose (20261231043) ─────────────────────────────────────────────────
+const VALUES = { first_name: "Mary", last_name: "Wanjiru", full_name: "Mary Wanjiru" };
+const BLOCKS: Payload["blocks"] = [
+  { t: "heading", text: "Meeting on Friday" },
+  { t: "text", text: "Dear {{full_name}},\n\nPlease be **on time**." },
+  { t: "image", url: "https://cdn.example/a.png", alt: "The new shop" },
+  { t: "button", label: "Open the app, {{first_name}}", url: "https://app.example/x" },
+  { t: "notice", text: "Bring your badge." },
+];
+const COMPOSED = ["staff_message", "platform_owner_message"];
+const composed = (kind: string, blocks: Payload["blocks"], subject = "Hi {{first_name}}", values: Record<string, string> = VALUES) =>
+  renderEmail(input(kind, { payload: { broadcastSubject: subject, blocks, values }, toName: "Mary Wanjiru" }));
+
+Deno.test("a composed email shows every block in HTML and plain text, with each person's values", () => {
+  COMPOSED.forEach((kind) => {
+    const e = composed(kind, BLOCKS);
+    assertEquals(e.subject, "Hi Mary", kind);
+    ["Meeting on Friday", "Dear Mary Wanjiru,", ">on time</strong>", 'src="https://cdn.example/a.png"', 'alt="The new shop"',
+      'href="https://app.example/x"', "Open the app, Mary", "Bring your badge."].forEach((x) => assertStringIncludes(e.html, x, kind));
+    ["Meeting on Friday", "Dear Mary Wanjiru,", "Please be on time.", "Open the app, Mary: https://app.example/x", "Bring your badge."]
+      .forEach((x) => assertStringIncludes(e.text, x, kind));
+  });
+});
+
+Deno.test("a composed email escapes what was typed and what the values hold", () => {
+  const e = composed("staff_message", [{ t: "text", text: "<script>alert(1)</script> {{first_name}}" }], "Hi", { ...VALUES, first_name: "<b>M</b>" });
+  assertStringIncludes(e.html, "&lt;script&gt;");
+  assertStringIncludes(e.html, "&lt;b&gt;M&lt;/b&gt;");
+  assert(!e.html.includes("<script>"));
+});
+
+Deno.test("a composed email with a wrong, unfinished or empty value is stopped", () => {
+  const text = (t: string) => [{ t: "text" as const, text: t }];
+  assertThrows(() => composed("staff_message", text("Hi {{first_nmae}}")), TemplateError, "Unknown variable {{first_nmae}}.");
+  assertThrows(() => composed("staff_message", text("Hi"), "Hi {{first_nmae}}"), TemplateError, "Unknown variable {{first_nmae}}.");
+  assertThrows(() => composed("staff_message", text("Hi {{")), TemplateError, "unfinished");
+  assertThrows(() => composed("staff_message", text("Hi {{last_name}}"), "Hi", { ...VALUES, last_name: "" }), TemplateError, "{{last_name}} has no value for this email.");
+  // Each side knows only its own values.
+  assertThrows(() => composed("staff_message", text("{{amount_due}}")), TemplateError, "Unknown variable");
+  assertThrows(() => composed("platform_owner_message", text("{{branch}}")), TemplateError, "Unknown variable");
+});
+
+Deno.test("a composed email only links to and shows https addresses", () => {
+  const why = "Links must start with https://.";
+  assertThrows(() => composed("staff_message", [{ t: "button", label: "Go", url: "javascript:alert(1)" }]), TemplateError, why);
+  assertThrows(() => composed("staff_message", [{ t: "image", url: "http://cdn.example/a.png", alt: "" }]), TemplateError, why);
+});
+
+Deno.test("composed emails leave from team@ and support@", async () => {
+  const { MAILBOX_FOR_KIND } = await import("../../functions/shared/mailer.ts");
+  assertEquals(COMPOSED.map((k) => MAILBOX_FOR_KIND[k]), ["team", "support"]);
+});
+
+Deno.test("the preview builds the same email the sender does, and leaves unfinished pieces out", async () => {
+  const { composedPayload } = await import("../../functions/shared/email/templates/broadcast.ts");
+  COMPOSED.forEach((kind) => {
+    const preview = composedPayload({ subject: "Hi {{first_name}}", blocks: BLOCKS, values: { ...VALUES, junk: 3 } });
+    assertEquals(renderEmail(input(kind, { payload: preview, toName: "Mary Wanjiru" })).html, composed(kind, BLOCKS).html);
+  });
+  const unfinished = composedPayload({ subject: " ", blocks: [{ t: "image", url: "", alt: "" }, { t: "button", label: "", url: "https://x.test" }, { t: "text", text: "Hello" }, "x", null], values: null });
+  assertEquals(unfinished, { broadcastSubject: "(No subject)", blocks: [{ t: "text", text: "Hello" }], values: {} });
+  assertEquals(composedPayload({}), { broadcastSubject: "(No subject)", blocks: [], values: {} });
 });

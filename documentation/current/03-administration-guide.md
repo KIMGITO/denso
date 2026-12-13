@@ -327,6 +327,9 @@ carry an unsubscribe link, and a customer who unsubscribes is not sent further o
   (code: `supabase/migrations/20261231025_email_inbound_domains.sql`, released in v1.24.0).
 - **Sending domain.** The company's own domain is verified with the mail provider through DNS records.
   The Email screen shows whether it is verified.
+- **Compose** (not in a release yet, migration `20261231043`). Owners and Admins write emails to chosen workers of the
+  branch. Give another role *Write emails to workers* (`email.send_workers`) on the Roles screen to let it do the same;
+  that role then also sees the workers' email addresses. Workers cannot turn these emails off.
 - **Templates.** Change the text of automatic emails. The layout is fixed.
 - **Automatic emails** and **logs**. A log shows *sent*, *delivered*, *delayed*, *bounced*, *spam* and
   *opened*. Only the provider's reports move an email past *sent*. Nothing is marked delivered without a report.
@@ -476,6 +479,13 @@ and comes back when you scroll up. **More** opens the same sheet as the business
 carries the number waiting there: sign-ups, modules and payments to approve, unread support messages, open
 problem reports and unread platform email (it goes down as soon as you open an email). A count that cannot be
 read stays hidden.
+
+**Email > Compose** (not in a release yet) writes to company owners: everyone, by plan, by status (trial, active, ending
+within 7 days, suspended) or by company. An owner of two companies gets one email about each. Values: first name, last
+name, full name, company, plan, renewal date, amount due and days left. Owners can turn these emails off in Profile >
+My emails; the check before sending names them. Emails written in Compose, by the platform and all companies together,
+stop at 80 a day (`platform_settings.email_broadcast_daily_cap`; empty means no limit) so receipts and codes still fit
+in the provider's daily limit; the rest go on the following days.
 
 **Search all** (the magnifier in the top bar, or Ctrl+K) finds screens, companies, requests, payments, problem
 reports and support messages; a payment opens its company (`src/features/console/search.ts`). To reload, pull

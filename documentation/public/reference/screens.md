@@ -31,7 +31,7 @@ A permission listed as a constant (for example `MONEY_PERMISSIONS`) is shown by 
 | Team | Shift | `dashboard` | Clock in and out | `dashboard.view` | - |
 | Team | Workers | `workers` | Staff, invitations and schedules | `staff.view` | - |
 | Admin | Roles | `permissions` | What each role can see and do | `staff.roles` | - |
-| Admin | Email | `email` | Inbox, templates, automatic emails and delivery logs | `business.update` or `communication.view` or `email.inbox` | - |
+| Admin | Email | `email` | Inbox, templates, automatic emails and delivery logs | `business.update` or `communication.view` or `email.inbox` or `email.send_workers` | - |
 | Admin | Audit Log | `audit` | Who changed what | `audit.view` | - |
 | Admin | Business | `business-management` | Plan, add-ons, payments, branches and support | `business.update` | - |
 | Admin | Settings | `settings` | Payments, connections, documents and data | `payments.configure` or `settings.integrations` or `marketing.manage` or `settings.tax` or `website.manage` or `settings.storage` or `export.data` | - |

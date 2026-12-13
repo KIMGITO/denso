@@ -607,6 +607,17 @@ Your company's mailboxes and emails:
   Done, blue Back to inbox, amber Unread, red Spam (`src/features/email/ThreadView.tsx`; not in a release yet).
   Opening an email marks it read for you at once, and the number on Inbox and on the menu goes down.
   Tap Unread to put it back.
+- **Compose** (not in a release yet; needs `email.send_workers`, which Owner and Admin have): write an email to the
+  people who work at the open branch. Choose everyone, roles or names; support and supplier logins never get it.
+  Build the email from pieces (heading, text, picture, button, notice), move them up and down, and tap a value
+  (first name, last name, full name, role, branch, company, phone, your name) to put it where the cursor is. The
+  preview shows the email as the person you pick will see it. What you type saves to a draft by itself.
+  **Send me a test** goes only to you. **Send** first shows how many people get it and who is left out: no email
+  address, the address bounced, or no value for something the email uses (for example no last name). Send now or
+  choose a time; a scheduled email can be cancelled, and its people are worked out when it goes. Each person gets
+  their own email and does not see the others. **Sent** shows who got it, opened it, or whose address bounced.
+  Save an email as a template to use it again. Answers arrive in the Team mailbox
+  (`src/features/email/ComposeScreen.tsx`).
 - **Settings, business address** (Business email add-on, not in a release yet): choose one name
   (3 to 30 letters, digits or hyphens; the app checks it is free and not reserved) and mail to
   `name@<platform domain>` reaches your inbox. `orders.name@...` goes to the Orders mailbox, and so on. After a
