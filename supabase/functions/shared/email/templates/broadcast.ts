@@ -3,7 +3,7 @@
 // email uses but this person lacks stops the email, and so does a link that isn't https.
 import type { Block } from "../blocks.ts";
 import { str } from "../format.ts";
-import type { BroadcastBlock, Ctx, Template } from "../types.ts";
+import type { BroadcastBlock, Ctx, Payload, Template } from "../types.ts";
 import { fill, TemplateError } from "../variables.ts";
 
 /** What can be put in with {{...}}: fn_email_broadcast_values and src/services/emailBroadcasts.ts list the same. */
@@ -46,3 +46,15 @@ export const BROADCAST: Readonly<Record<string, Template>> = {
   platform_owner_message: composed(OWNER_VALUES,
     "You're getting this because you own a company on {{platform_name}}. You can turn this news off in Profile, My emails."),
 };
+
+/** What the app sends for a preview or a test, made safe to render: pieces still being filled in
+ *  (a picture not chosen yet, a button with no words) are left out. */
+export function composedPayload(raw: { subject?: unknown; blocks?: unknown; values?: unknown }): Payload {
+  const filled = (b: Record<string, unknown>): boolean =>
+    b.t === "image" ? !!str(b.url) : b.t === "button" ? !!str(b.url) && !!str(b.label).trim() : true;
+  const blocks = (Array.isArray(raw.blocks) ? raw.blocks : [])
+    .filter((b): b is Record<string, unknown> => !!b && typeof b === "object").filter(filled) as unknown as BroadcastBlock[];
+  const values = Object.fromEntries(Object.entries((raw.values ?? {}) as Record<string, unknown>)
+    .filter((e): e is [string, string] => typeof e[1] === "string"));
+  return { broadcastSubject: str(raw.subject).trim() || "(No subject)", blocks, values };
+}

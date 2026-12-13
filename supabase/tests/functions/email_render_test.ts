@@ -255,3 +255,14 @@ Deno.test("composed emails leave from team@ and support@", async () => {
   const { MAILBOX_FOR_KIND } = await import("../../functions/shared/mailer.ts");
   assertEquals(COMPOSED.map((k) => MAILBOX_FOR_KIND[k]), ["team", "support"]);
 });
+
+Deno.test("the preview builds the same email the sender does, and leaves unfinished pieces out", async () => {
+  const { composedPayload } = await import("../../functions/shared/email/templates/broadcast.ts");
+  COMPOSED.forEach((kind) => {
+    const preview = composedPayload({ subject: "Hi {{first_name}}", blocks: BLOCKS, values: { ...VALUES, junk: 3 } });
+    assertEquals(renderEmail(input(kind, { payload: preview, toName: "Mary Wanjiru" })).html, composed(kind, BLOCKS).html);
+  });
+  const unfinished = composedPayload({ subject: " ", blocks: [{ t: "image", url: "", alt: "" }, { t: "button", label: "", url: "https://x.test" }, { t: "text", text: "Hello" }, "x", null], values: null });
+  assertEquals(unfinished, { broadcastSubject: "(No subject)", blocks: [{ t: "text", text: "Hello" }], values: {} });
+  assertEquals(composedPayload({}), { broadcastSubject: "(No subject)", blocks: [], values: {} });
+});
