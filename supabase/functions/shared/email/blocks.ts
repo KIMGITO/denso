@@ -26,6 +26,8 @@ export interface LinkItem {
 export type Block =
   | { t: "p"; text: string }
   | { t: "small"; text: string }
+  /** A heading inside the email (the email's own heading is the page's). */
+  | { t: "heading"; text: string }
   /** The one large figure: an amount or count, with an optional status word. */
   | { t: "figure"; label: string; value: string; status?: string; tone?: "good" | "warn" | "plain" }
   | { t: "code"; code: string; caption: string }
@@ -63,6 +65,7 @@ type HtmlRenderer = (b: Block, accent: Accent) => string;
 
 const HTML: Readonly<Record<Block["t"], HtmlRenderer>> = {
   p: (b) => `<p style="margin:0 0 16px;${TEXT}font-size:15px;line-height:1.6;color:${PALETTE.body};">${inline((b as { text: string }).text)}</p>`,
+  heading: (b) => `<h2 style="margin:8px 0 12px;${TEXT}font-size:19px;line-height:1.35;font-weight:700;color:${PALETTE.ink};">${inline((b as { text: string }).text)}</h2>`,
   small: (b) => `<p style="margin:0 0 12px;${TEXT}font-size:13px;line-height:1.5;color:${PALETTE.muted};">${inline((b as { text: string }).text)}</p>`,
   figure: (b) => {
     const f = b as Extract<Block, { t: "figure" }>;
@@ -142,6 +145,7 @@ const pad = (left: string, right: string): string => `${left}${" ".repeat(Math.m
 
 const TEXT_PART: Readonly<Record<Block["t"], TextRenderer>> = {
   p: (b) => plain((b as { text: string }).text),
+  heading: (b) => plain((b as { text: string }).text),
   small: (b) => plain((b as { text: string }).text),
   figure: (b) => {
     const f = b as Extract<Block, { t: "figure" }>;
