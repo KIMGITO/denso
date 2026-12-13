@@ -8,29 +8,29 @@ All the owner's account settings (Supabase passwords and MFA, backups, GitHub sa
 
 ## Email Automation tabs, small Logs and Settings tools (2026-12-13)
 
-Branch `business-screen-billing`, not committed, not on test.
+Sent to test on 2026-12-13 with branch `ship-finished-2026-12-13`, not live.
 
-1. `npm run ship`.
+1. [x] `npm run ship`. (2026-12-13)
 2. **You:** open Email > Automation: change one email in two tabs, press Save once, reload, both changes are kept. On a phone, Logs and Settings show small icon buttons.
 
 ## Saved-file sheet, receipt logo, buttons on the right (2026-12-13)
 
-Branch `business-screen-billing`, not committed, not on test. App, computer app (Rust, tests pass), Android plugin `SavedFilesPlugin.java` (never compiled: offline Gradle lacked dependencies), edge functions `platform-pay`, `email-drain`, `email-admin` (PDF logo).
+Sent to test on 2026-12-13 with branch `ship-finished-2026-12-13`, not live. App, computer app (Rust, tests pass), Android plugin `SavedFilesPlugin.java` (first compiled by the test build), edge functions `platform-pay`, `email-drain`, `email-admin` (PDF logo).
 
-1. Compile the Android part online: `cd android && ./gradlew :app:compileDebugJavaWithJavac`. It should end BUILD SUCCESSFUL.
-2. `npm run ship`; deploy edge functions `platform-pay`, `email-drain`, `email-admin`.
+1. The test build's "Build Android" job is green: that is the Android part's first compile.
+2. [x] `npm run ship`; it deploys the edge functions too. (2026-12-13)
 3. **You:** on the phone, download a receipt in Business > Payments. The sheet says it is in Downloads; WhatsApp attaches the PDF.
 4. **You:** on the computer app, download one. The sheet shows the full path; Show in folder selects the file.
 5. **You:** open the PDF: the Denso logo is top left.
 6. Look at Business > Plan: Renew, Change plan, Remove card (no wrap) and Start another company are on the right.
-7. Update the user guide for the sheet and rebuild the PDFs.
+7. [x] User guide section 1.5 and the PDFs. (2026-12-13)
 
 ## Compose emails to workers and company owners, template buttons, unread counts (2026-12-13)
 
-Built on branch `compose-email`, not on test and not live. Migration `20261231046_compose_email.sql`, edge functions `email-drain` and `email-admin`, app. Design `docs/superpowers/specs/2026-12-13-compose-email-design.md`.
+Sent to test on 2026-12-13 with branch `ship-finished-2026-12-13`, not live. Built on branch `compose-email`. Migration `20261231046_compose_email.sql`, edge functions `email-drain` and `email-admin`, app. Design `docs/superpowers/specs/2026-12-13-compose-email-design.md`.
 
-1. Merge `compose-email` into the branch that ships next, then check no other branch uses migration number 043: `git log --all --oneline -- 'supabase/migrations/20261231046*'` shows only this one.
-2. `npm run ship`. The run is green (it applies the migration and deploys both functions to test).
+1. [x] Merged. The migration was renumbered from 043 to 046, because the idle sign-out has 043. (2026-12-13)
+2. [x] `npm run ship`; it applies the migration and deploys both functions. (2026-12-13)
 3. **You:** on Denso Test, Email > Templates > open one: the buttons sit in one row on top. Email > Inbox: open an unread email; the number on Inbox and on the menu goes down.
 4. **You:** Email > Compose > New email: write to one worker with First name in it, add a picture, press Send me a test, then Send. It arrives with the right name and the picture; answer it, and the answer shows in Email > Inbox (Team).
 5. **You:** Console > Email > Compose: send one to a single company. It arrives from the platform.
@@ -41,10 +41,10 @@ Built on branch `compose-email`, not on test and not live. Migration `2026123104
 
 ## Guest checkout, order tracking and confirm before paying (2026-12-13)
 
-Branch `idle-signout-guest-checkout`. Migration `20261231044_guest_orders_tracking.sql`, edge functions `shop-auth`, `customer-checkout`, `card-payments`, `email-drain`, shop website and app. Design `docs/superpowers/specs/2026-12-13-idle-signout-and-pay-confirm-design.md`. Anonymous sign-ins stay **off**.
+Sent to test on 2026-12-13 with branch `ship-finished-2026-12-13`, not live. Branch `idle-signout-guest-checkout`. Migration `20261231044_guest_orders_tracking.sql`, edge functions `shop-auth`, `customer-checkout`, `card-payments`, `email-drain`, shop website and app. Design `docs/superpowers/specs/2026-12-13-idle-signout-and-pay-confirm-design.md`. Anonymous sign-ins stay **off**.
 
-1. [ ] Apply the database change on test: `bash scripts/db-push.sh`, then `bash scripts/check-live-grants.sh`. The check passes.
-2. [ ] Ship to test (`npm run ship`): database, functions and website together (`shop-auth` with `--no-verify-jwt`).
+1. [ ] The test build applies the database change. Then `bash scripts/check-live-grants.sh`. The check passes.
+2. [x] Ship to test (`npm run ship`): database, functions and website together. (2026-12-13)
 3. [ ] On the test shop, signed out: check out as a guest with a name and phone only, choose Pickup, place the order. The status link shows; Copy link opens it in a private window without sign-in. `/track` finds it by order number and phone.
 4. [ ] **You:** pay a guest order and an account order with M-Pesa. The account order asks for Google or password if signed in over a minute ago, then sends the prompt; the guest is not asked. Try a card too.
 5. [ ] Place a guest order with an email: the order email has the status link and the guest note.
@@ -57,10 +57,10 @@ Branch `idle-signout-guest-checkout`. Migration `20261231044_guest_orders_tracki
 
 ## Signed out after 12 hours unused (2026-12-13)
 
-Branch `idle-signout-guest-checkout`. Migration `20261231043_idle_sessions.sql`, edge functions that use `shared/cors.ts`, app. Design `docs/superpowers/specs/2026-12-13-idle-signout-and-pay-confirm-design.md`.
+Sent to test on 2026-12-13 with branch `ship-finished-2026-12-13`, not live. Branch `idle-signout-guest-checkout`. Migration `20261231043_idle_sessions.sql`, edge functions that use `shared/cors.ts`, app. Design `docs/superpowers/specs/2026-12-13-idle-signout-and-pay-confirm-design.md`.
 
-1. [ ] Apply the database change on test: `bash scripts/db-push.sh`, then `bash scripts/check-live-grants.sh`. The check passes.
-2. [ ] Ship to test (`npm run ship`), which also deploys the edge functions. Sign in on the test app and tap around.
+1. [ ] The test build applies the database change. Then `bash scripts/check-live-grants.sh`. The check passes.
+2. [ ] Shipped to test on 2026-12-13, edge functions too. Sign in on the test app and tap around.
 3. [ ] In the test project's SQL editor run `UPDATE public.staff_sessions SET last_active_at = now() - interval '13 hours';`, then press anything that loads data. The app signs out. (The "after 12 hours unused" message shows when the device itself was idle that long.)
 4. [ ] **You:** leave a phone signed in overnight (more than 12 hours) and open it: the sign-in screen says "Signed out after 12 hours unused."
 5. [ ] Promote to live (`npm run promote`), then `bash scripts/check-live-grants.sh`.

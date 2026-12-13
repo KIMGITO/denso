@@ -61,6 +61,7 @@ gateways, the scheduler) or by signed-out shoppers. Each of those checks its own
 | `escalate-unaccepted-alerts` | `* * * * *` |
 | `expire-order-holds` | `* * * * *` |
 | `expire-promotion-holds` | `*/5 * * * *` |
+| `guest-login-cleanup` | `50 2 * * *` |
 | `maintenance-jobs` | `* * * * *` |
 | `marketing-jobs` | `*/5 * * * *` |
 | `ops-watchdog` | `*/10 * * * *` |

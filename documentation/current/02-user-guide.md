@@ -70,6 +70,18 @@ sales, customers and products, by name, phone number, receipt number or invoice 
 Keyboard shortcuts use the `G` key followed by the first letter of a screen, in the Gmail style.
 `?` lists every shortcut. `F5` reloads.
 
+### 1.5 Where downloads go
+
+Every download (receipts, invoices, quotes, exports, email attachments) is saved to Downloads, and a **Saved**
+sheet shows the file's name and where it is. From there:
+
+- **WhatsApp** attaches the file on the phone app. On a computer WhatsApp opens with the message, and you attach
+  the file from Downloads yourself.
+- **Share**, **Open** and **Show in folder** show only where they work. A browser cannot open folders, so there
+  you find the file under Downloads in the browser's menu.
+
+Code: `src/components/shared/SavedFileSheet.tsx`, `src/core/native/FileService.ts`. Not in a release yet.
+
 ## Part II: Selling
 
 ### 2.1 Quick Sale and POS
