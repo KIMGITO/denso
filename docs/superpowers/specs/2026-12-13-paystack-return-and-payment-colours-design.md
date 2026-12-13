@@ -1,6 +1,6 @@
 # Coming back from Paystack, Refresh payment, and payment colours
 
-Date: 2026-12-13. Status: waiting for the owner's approval. Part 1 of 3 (then AI switches, then
+Date: 2026-12-13. Status: approved by the owner 2026-12-13. Part 1 of 3 (then AI switches, then
 the Storage page; each gets its own design).
 
 ## Why
