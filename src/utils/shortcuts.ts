@@ -147,8 +147,8 @@ const pages: Shortcut[] = [
 
   // Page actions pressed through data-shortcut buttons
   // Payment Prompts
-  { id: "prompt-new", keys: "N", key: "n", target: "prompt-new", action: "New prompt (after one is sent)", scope: "prompt", permissions: ["payments.mpesa", "payments.airtel"] },
-  { id: "prompt-again", keys: "R", key: "r", target: "prompt-again", action: "Send the prompt again", scope: "prompt", permissions: ["payments.mpesa", "payments.airtel"] },
+  { id: "prompt-new", keys: "N", key: "n", target: "prompt-new", action: "New prompt (after one is sent)", scope: "prompt", permissions: ["payments.prompt_debt"] },
+  { id: "prompt-again", keys: "R", key: "r", target: "prompt-again", action: "Send the prompt again", scope: "prompt", permissions: ["payments.prompt_debt"] },
   { id: "inventory-new", keys: "N", key: "n", target: "new", action: "Add a product", scope: "inventory", permissions: ["products.create"] },
   { id: "customers-new", keys: "N", key: "n", target: "new", action: "Add a customer", scope: "customers", permissions: ["customers.create"] },
   { id: "production-batch", keys: "N", key: "n", target: "new", action: "Start a production batch", scope: "production", permissions: ["production.create"] },
@@ -226,7 +226,7 @@ export const FEATURES: AppFeature[] = [
   { id: "petty-cash", title: "Petty cash", description: "Money taken from the till", screen: "petty-cash", permissions: ["pettycash.record"], keywords: ["petty cash", "spending", "float", "cashbook"] },
   { id: "payment-methods", title: "Payment methods", description: "Cash, M-Pesa, Airtel Money, Card or Bank", screen: "pos", permissions: ["pos.create_sale"], keywords: ["card", "paystack", "visa", "mastercard", "bank", "bank transfer", "payment method", "airtel"] },
   { id: "payment-switch", title: "Switch payment methods on or off", description: "Settings → Payment methods", screen: "settings", permissions: ["payments.configure"], keywords: ["turn off card", "turn off bank", "disable payment", "enable payment", "payment methods", "switch off", "switch on", "methods"], target: "methods" },
-  { id: "payment-prompts", title: "Payment prompts", description: 'Send an M-Pesa or Airtel prompt (G, M)', screen: "prompt", permissions: ["payments.mpesa", "payments.airtel"], keywords: ["stk", "prompt", "push", "request payment", "ask to pay", "airtel", "mpesa"] },
+  { id: "payment-prompts", title: "Payment prompts", description: 'Send an M-Pesa or Airtel prompt (G, M)', screen: "prompt", permissions: ["payments.prompt_debt"], keywords: ["stk", "prompt", "push", "request payment", "ask to pay", "airtel", "mpesa"] },
   { id: "airtel-setup", title: "Airtel Money setup", description: "Settings → Airtel Money", screen: "settings", permissions: ["settings.integrations"], keywords: ["airtel", "airtel money", "airtel africa", "developer", "client id", "callback"], target: "airtel" },
   { id: "mpesa-setup", title: "M-Pesa (Daraja) setup", description: "Settings → M-Pesa", screen: "settings", permissions: ["settings.integrations"], keywords: ["daraja", "consumer key", "passkey", "shortcode", "till number", "register till", "stk"], target: "mpesa" },
   { id: "paystack-setup", title: "Paystack", description: "Settings → Paystack", screen: "settings", permissions: ["settings.integrations"], keywords: ["paystack", "card", "secret key", "online card"], target: "paystack" },

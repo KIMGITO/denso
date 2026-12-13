@@ -113,7 +113,7 @@ const tourSteps: TourStep[] = [
     content: "Send a payment prompt to a customer's phone.",
     placement: 'right',
     tab: 'prompt',
-    permissions: ['payments.mpesa', 'payments.airtel'],
+    permissions: ['payments.prompt_debt'],
     desktopOnly: true,
   },
   {

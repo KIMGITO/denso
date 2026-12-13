@@ -1,13 +1,12 @@
 // Top bar of the workspace (it carries the status-bar inset): branch, search, reload,
-// theme (big screens; phones have it on the More page), payment prompts, unclaimed payments and the bell. Below it, the offline strip.
+// theme (big screens; phones have it on the More page), unclaimed payments and the bell. Below it, the offline strip.
 import CountBadge from '../components/shared/CountBadge';
 import { useAppStore } from '../stores/appStore';
 import type { ActiveBusiness, ThemeMode } from './types';
 import GlobalSearch from '../components/GlobalSearch';
-import { usePromptProviders } from '../features/PaymentPromptView';
 import UnclaimedPaymentsIndicator from '../components/payments/UnclaimedPaymentsIndicator';
 import { useTransactionStore } from '../stores/transactionStore';
-import { Search, X, WifiOff, Bell, CloudOff, RefreshCw, Send, Sun, Moon } from 'lucide-react';
+import { Search, X, WifiOff, Bell, CloudOff, RefreshCw, Sun, Moon } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useEffect, useState } from 'react';
 import OfflineSalesSheet from '../components/payments/OfflineSalesSheet';
@@ -60,8 +59,6 @@ export function TopBar({
   const [refusedCount, setRefusedCount] = useState(0);
   useEffect(() => salesOutbox.subscribe((q) => setRefusedCount(q.filter(needsAttention).length)), []);
   const [showOfflineSales, setShowOfflineSales] = useState(false);
-  // Networks this person can send payment prompts with; shows the quick prompt button.
-  const promptProviders = usePromptProviders();
   return (
     <>
       {/* TOP APPLICATION BAR (it carries the status-bar inset) */}
@@ -216,26 +213,6 @@ export function TopBar({
               >
                 {themeMode === 'light' ? <Moon size={16} /> : <Sun size={16} />}
               </button>
-
-              {/* Payment prompts, one tap from any screen */}
-              {promptProviders.length > 0 && (
-                <button
-                  id="header-payment-prompt"
-                  onClick={() => setActiveTab('prompt')}
-                  className={`p-2 rounded-xl border transition cursor-pointer flex items-center gap-1.5 ${
-                    activeTab === 'prompt'
-                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600'
-                      : 'bg-app-bg border-app-border text-app-text hover:text-app-text'
-                  }`}
-                  title="Send a payment prompt (G then M)"
-                  aria-label="Send a payment prompt"
-                >
-                  <Send size={16} />
-                  <span className="hidden lg:inline text-xs font-bold">
-                    Prompt
-                  </span>
-                </button>
-              )}
 
               {/* Till payments still to match, from any screen (POS and Quick Sale too) */}
               <UnclaimedPaymentsIndicator />

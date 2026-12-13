@@ -293,8 +293,9 @@ Deno.serve(async (req) => {
       const purpose = body.purpose === "payment" ? "payment" : "sale";
       const denied = purpose === "sale"
         ? await requirePermission(req, businessId, "payments.card", "pos.create_sale")
+        // Money that isn't a sale by phone (a debt, a deposit) is for managers.
         : body.allowPhone === true
-        ? await requirePermission(req, businessId, "payments.card", "payments.mpesa", "payments.airtel")
+        ? await requirePermission(req, businessId, "payments.prompt_debt")
         : await requirePermission(req, businessId, "payments.card");
       if (denied) return denied;
       const limited = await enforceRateLimit(`card-charge:user:${userId}`, 120, 3600);
