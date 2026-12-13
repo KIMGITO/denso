@@ -17,4 +17,6 @@ regexes = [
   '''\b(0123456789abcdef){2,4}\b''',
   # deno.lock: the SHA-256 checksum of a public esm.sh library file (auth-js), not a key.
   '''"https://esm\.sh/[^"\s]+": "[0-9a-f]{64}"''',
+  # Browser storage slot name in website/src/signupPrefill.ts (f10039c), not a key.
+  '''\bkkm_signup_prefill_v1\b''',
 ]
