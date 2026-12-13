@@ -163,7 +163,7 @@ export default function AddonsTab({ plan, state, onChoosePlan }: {
         <InfoFold title={`Not in your plan (${missing.length})`}>
           <div className="space-y-3">
             {sellable ? null : (
-              <button type="button" className={btnMain} onClick={onChoosePlan}>Choose a plan first</button>
+              <div className="flex justify-end"><button type="button" className={btnMain} onClick={onChoosePlan}>Choose a plan first</button></div>
             )}
             <ul className="divide-y divide-app-border/60">
               {missing.map((m) => {

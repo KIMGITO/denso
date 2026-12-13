@@ -365,7 +365,7 @@ export function CompanyPayments({ tenantId, name, cycle, reloadKey, onChanged }:
   return (
     <div className="space-y-2">
       {paid ? (
-        <button type="button" className={btnMain} onClick={() => setRecording(true)}><Plus size={14} /> Record a payment</button>
+        <div className="flex justify-end"><button type="button" className={btnMain} onClick={() => setRecording(true)}><Plus size={14} /> Record a payment</button></div>
       ) : (
         <p className="text-xs text-app-text-muted">{cycle === 'trial' ? 'On a trial: nothing to pay yet.' : 'Free: no payments are taken.'}</p>
       )}
@@ -594,13 +594,13 @@ export function RunningCostsSection() {
           </div>
         </div>
       ))}
-      <button
+      <div className="flex justify-end"><button
         type="button"
         className={btnQuiet}
         onClick={() => setRows((r) => [...(r ?? []), { item: '', kind: 'fixed', per: 'month', amount: 0, note: null, active: true, sort: ((r?.length ?? 0) + 1) * 10 }])}
       >
         <Plus size={14} /> Add a cost
-      </button>
+      </button></div>
       {removing && (
         <FormSheet
           title="Remove this cost?"

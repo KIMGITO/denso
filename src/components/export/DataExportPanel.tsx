@@ -7,9 +7,8 @@ import { Segmented } from '../shared/Choice';
 import { TextInput } from '../shared/Input';
 import ProgressBar from '../shared/ProgressBar';
 import { ExportJob, ExportProgress } from '../../services/dataExport';
-import fileService from '../../core/native/FileService';
+import { saveToDevice } from '../../core/native/FileService';
 import { useBusinessStore } from '../../stores/businessStore';
-import { useAppStore } from '../../stores/appStore';
 import { toUserMessage } from '../../utils/userError';
 
 type Period = '7' | '30' | '90' | '365' | 'custom';
@@ -27,7 +26,6 @@ const daysAgo = (n: number) => {
 const SHEETS = 'Summary, Charts, Daily sales, Sales, Product sales, Items sold, Expenses, Customer payments, Supplier payments, Products and stock, Customers, Profit and loss, Books';
 
 export default function DataExportPanel({ businessId }: { businessId: string }) {
-  const { showToast } = useAppStore();
   const businessName = useBusinessStore((s) => s.businesses.find((b) => b.id === s.activeBusinessId)?.name) || 'Business';
   const [period, setPeriod] = useState<Period>('30');
   const [from, setFrom] = useState(isoDay(daysAgo(30)));
@@ -61,8 +59,7 @@ export default function DataExportPanel({ businessId }: { businessId: string }) 
     try {
       const { blob, filename } = await job.current.job.run(setProgress);
       setProgress({ percent: 100, label: 'Saving the file' });
-      await fileService.saveFile(filename, blob, blob.type);
-      showToast('Export ready', `${filename} was saved.`, undefined, 'success');
+      await saveToDevice(blob, filename);
       job.current = null;
       setProgress(null);
     } catch (err) {

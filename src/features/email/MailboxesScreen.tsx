@@ -71,14 +71,14 @@ function MailboxRow({ businessId, m, canEdit, onSaved }: { businessId: string | 
         </Field>
       )}
       {canEdit && changed && (
-        <button
+        <div className="flex justify-end"><button
           type="button"
           className={primaryClass}
           disabled={saving}
           onClick={save}
         >
           {saving ? 'Saving...' : 'Save'}
-        </button>
+        </button></div>
       )}
     </div>
   );
@@ -120,10 +120,10 @@ function DomainCard({ onSaved }: { onSaved: () => void }) {
               )}
             </div>
           ))}
-          <button type="button" className={secondaryClass} onClick={() => setList([...list, ''])}><Plus size={14} /> Add a domain</button>
+          <div className="flex justify-end"><button type="button" className={secondaryClass} onClick={() => setList([...list, ''])}><Plus size={14} /> Add a domain</button></div>
         </div>
       </Field>
-      {changed && <button type="button" className={primaryClass} disabled={saving} onClick={save}>{saving ? 'Saving...' : 'Save'}</button>}
+      {changed && <div className="flex justify-end"><button type="button" className={primaryClass} disabled={saving} onClick={save}>{saving ? 'Saving...' : 'Save'}</button></div>}
     </section>
   );
 }

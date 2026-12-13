@@ -100,9 +100,9 @@ export default function PagesScreen() {
           />
           {page.legal && <p className="text-xs text-app-text-muted">Legal pages: have a lawyer check them first.</p>}
           {text.trim() && (
-            <button type="button" className={secondaryClass} onClick={() => part.setValue({ ...pages, [selected]: '' })}>
+            <div className="flex justify-end"><button type="button" className={secondaryClass} onClick={() => part.setValue({ ...pages, [selected]: '' })}>
               <RefreshCw size={16} /> Use standard text
-            </button>
+            </button></div>
           )}
         </section>
       </div>

@@ -5,6 +5,7 @@
 // Needs export.data; the database checks it again.
 import { useCallback, useEffect, useState } from 'react';
 import { Archive, Download, RefreshCw } from 'lucide-react';
+import { saveFromLink } from '../../core/native/FileService';
 import { getSupabase } from '../../services/supabaseClient';
 import { useAppStore } from '../../stores/appStore';
 import { toUserMessage } from '../../utils/userError';
@@ -37,6 +38,7 @@ export default function FullExportPanel({ businessId }: { businessId: string }) 
   const { showToast } = useAppStore();
   const [rows, setRows] = useState<ExportRow[]>([]);
   const [busy, setBusy] = useState(false);
+  const [fetching, setFetching] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const { data } = await getSupabase().from('data_exports')
@@ -61,7 +63,14 @@ export default function FullExportPanel({ businessId }: { businessId: string }) 
     if (!r.path) return;
     const { data, error } = await getSupabase().storage.from('data-exports').createSignedUrl(r.path, LINK_SECONDS, { download: true });
     if (error || !data) { showToast("Couldn't open", toUserMessage(error, 'Please try again.'), undefined, 'error'); return; }
-    window.open(data.signedUrl, '_blank', 'noopener');
+    setFetching(r.id);
+    try {
+      const saved = await saveFromLink(data.signedUrl, r.path.split('/').pop() || 'export.zip', r.size_bytes);
+      if (!saved) showToast('Download started', "It's big, so your browser is saving it. Look in its downloads.", undefined, 'success');
+    } catch (err) {
+      showToast("Couldn't download", toUserMessage(err, 'Please try again.'), undefined, 'error');
+    }
+    setFetching(null);
   };
 
   return (
@@ -93,8 +102,8 @@ export default function FullExportPanel({ businessId }: { businessId: string }) 
                 </span>
               </span>
               {r.status === 'ready' && (
-                <button type="button" onClick={() => void download(r)} className="shrink-0 inline-flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-400">
-                  <Download className="size-3.5" /> Download
+                <button type="button" disabled={fetching !== null} onClick={() => void download(r)} className="disabled:opacity-50 shrink-0 inline-flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-400">
+                  <Download className="size-3.5" /> {fetching === r.id ? 'Getting it…' : 'Download'}
                 </button>
               )}
             </li>
@@ -103,7 +112,7 @@ export default function FullExportPanel({ businessId }: { businessId: string }) 
       )}
 
       <button type="button" disabled={busy || waiting} onClick={() => void ask()}
-        className="self-start inline-flex items-center gap-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 px-4 py-2.5 text-sm font-bold disabled:opacity-50">
+        className="self-end inline-flex items-center gap-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 px-4 py-2.5 text-sm font-bold disabled:opacity-50">
         <Archive className="size-4" /> {waiting ? 'Being built…' : 'Export everything'}
       </button>
     </div>

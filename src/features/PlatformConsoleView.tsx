@@ -807,10 +807,10 @@ function CompanySettings({ row, status, busy, days, setDays, pending, onExtend, 
             </p>
           </div>
           {archived ? (
-            <ConfirmButton tone="save" label="Restore company" disabled={busy} question={`Restore ${row.name}?`}
-              details="Won't be deleted. Staff can work again." onConfirm={onRestore} />
+            <div className="flex justify-end"><ConfirmButton tone="save" label="Restore company" disabled={busy} question={`Restore ${row.name}?`}
+              details="Won't be deleted. Staff can work again." onConfirm={onRestore} /></div>
           ) : (
-            <ConfirmButton tone="save" label="Let them back in" disabled={busy} question={`Let ${row.name} back in?`} details="Staff can work again. No paid days added." onConfirm={onLetBackIn} />
+            <div className="flex justify-end"><ConfirmButton tone="save" label="Let them back in" disabled={busy} question={`Let ${row.name} back in?`} details="Staff can work again. No paid days added." onConfirm={onLetBackIn} /></div>
           )}
         </section>
       )}
@@ -1099,13 +1099,13 @@ function CostsSection({ modules }: { modules: PlanModule[] }) {
           </div>
         </div>
       ))}
-      <button
+      <div className="flex justify-end"><button
         type="button"
         className={btnQuiet}
         onClick={() => setRows((r) => [...(r ?? []), { provider: '', item: '', basis: 'per_month', amount: 0, max_amount: null, needs: null, note: null, checked_on: today, active: true, sort: ((r?.length ?? 0) + 1) * 10 }])}
       >
         Add a cost
-      </button>
+      </button></div>
     </div>
   );
 }
@@ -1402,6 +1402,13 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose,
   useEffect(() => {
     void loadWaiting();
   }, [section, loadWaiting]);
+  // Opening or answering an email changes only its own count.
+  const recountMail = useCallback(() => {
+    loadUnreadCount(null).then(
+      (n) => setWaiting((w) => ({ ...w, email: Number(n) || 0 })),
+      () => undefined, // Offline: the last count stays.
+    );
+  }, []);
 
   // One reload for pull down (phones), the top button and F5 / Ctrl+R (laptops): every count and
   // the open screen load again.
@@ -1490,7 +1497,7 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose,
       case 'costs': return <CostsSection modules={modules} />;
       case 'settings': return <SettingsSection view="name" />;
       case 'find': return <PlatformGetFound />;
-      case 'email': return <EmailWorkspace businessId={null} canEdit embedded />;
+      case 'email': return <EmailWorkspace businessId={null} canEdit embedded unread={waiting.email ?? 0} onUnreadChanged={recountMail} />;
       case 'ai': return <AiSection />;
       case 'activity': return <ActivitySection />;
       case 'profile': return <ConsoleProfile onOpenAdmins={() => go('admins')} />;

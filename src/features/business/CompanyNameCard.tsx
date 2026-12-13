@@ -62,9 +62,11 @@ export default function CompanyNameCard({ businessId, naming, onChanged }: {
         )}
       </div>
       {owner && (
-        <button type="button" className={btnQuiet} onClick={() => setStarting(true)}>
-          <Plus size={13} aria-hidden /> Start another company
-        </button>
+        <div className="flex justify-end">
+          <button type="button" className={btnQuiet} onClick={() => setStarting(true)}>
+            <Plus size={13} aria-hidden /> Start another company
+          </button>
+        </div>
       )}
 
       {renaming && (

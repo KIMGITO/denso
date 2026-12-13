@@ -116,7 +116,7 @@ export default function AskSupplierSheet({ target, onClose, onSent }: {
           </p>
         )}
         <div className="rounded-xl bg-app-bg p-3 text-[13px] whitespace-pre-wrap break-words">{sent.message}</div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 justify-end">
           <button className={secondaryBtn} onClick={() => void ReceiptShareService.shareTextViaWhatsApp(sent.phone || '', sent.message)}>
             <MessageCircle size={15} /> WhatsApp
           </button>

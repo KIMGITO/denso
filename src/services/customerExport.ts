@@ -5,7 +5,7 @@
 // secret columns left out, logged); this only lays it out and saves it.
 import ExcelJS from 'exceljs';
 import { getSupabase } from './supabaseClient';
-import fileService from '../core/native/FileService';
+import { saveToDevice } from '../core/native/FileService';
 
 type Row = Record<string, unknown>;
 /** Excel allows 31 characters in a sheet name. */
@@ -22,8 +22,8 @@ function addSheet(wb: ExcelJS.Workbook, name: string, rows: Row[]): void {
   ws.columns.forEach((c) => { c.width = 18; });
 }
 
-/** Builds and saves the workbook. Returns the file name. */
-export async function exportCustomerData(customerId: string, customerName: string): Promise<string> {
+/** Builds the workbook and saves it (SavedFileSheet says where). */
+export async function exportCustomerData(customerId: string, customerName: string): Promise<void> {
   const { data, error } = await getSupabase().rpc('customer_data_export', { p_customer_id: customerId });
   if (error) throw error;
   const out = data as { customer: Row; records: Record<string, Row[]>; exported_at: string };
@@ -40,6 +40,5 @@ export async function exportCustomerData(customerId: string, customerName: strin
   const buffer = await wb.xlsx.writeBuffer();
   const safe = customerName.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'customer';
   const filename = `${safe}-data-${new Date().toISOString().slice(0, 10)}.xlsx`;
-  await fileService.saveFile(filename, new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-  return filename;
+  await saveToDevice(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), filename);
 }

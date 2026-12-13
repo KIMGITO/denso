@@ -1,6 +1,6 @@
-// Sharing an issued invoice: PDF (share sheet or download), email, WhatsApp message.
+// Sharing an issued invoice: PDF, email, WhatsApp message.
 import { Filesystem, Directory } from "@capacitor/filesystem";
-import { Share } from "@capacitor/share";
+import { saveToDevice } from "../../core/native/FileService";
 import { nativePlatformService } from "../../core/native/NativePlatformService";
 import { ReceiptMail } from "../../core/native/BluetoothService";
 import { ReceiptShareService } from "../receipt/ReceiptShareService";
@@ -48,42 +48,10 @@ async function writeNative(inv: InvoiceDocument): Promise<string> {
 }
 
 export class InvoiceShareService {
-  /** Phone: share sheet with the PDF. Browser: share the file where possible, else download it. */
-  static async sharePdf(inv: InvoiceDocument): Promise<"shared" | "downloaded" | "cancelled"> {
-    const title = titleOf(inv);
-    if (nativePlatformService.isNative()) {
-      const uri = await writeNative(inv);
-      try {
-        await Share.share({ title, text: invoiceMessage(inv), files: [uri], dialogTitle: "Share invoice" });
-        return "shared";
-      } catch (err: any) {
-        if (/cancel/i.test(String(err?.message))) return "cancelled";
-        throw err;
-      }
-    }
+  /** Saves the invoice as a PDF; the sheet that opens says where and sends it on. */
+  static async download(inv: InvoiceDocument, phone?: string): Promise<void> {
     const doc = await buildInvoicePdf(inv);
-    const isDesktopApp = !!(window as any).__TAURI__;
-    if (!isDesktopApp && typeof navigator !== "undefined" && navigator.canShare) {
-      const file = new File([doc.output("blob")], invoiceFileName(inv), { type: "application/pdf" });
-      if (navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({ title, files: [file] });
-          return "shared";
-        } catch (err: any) {
-          if (err?.name === "AbortError") return "cancelled";
-        }
-      }
-    }
-    doc.save(invoiceFileName(inv));
-    return "downloaded";
-  }
-
-  static async download(inv: InvoiceDocument): Promise<void> {
-    if (nativePlatformService.isNative()) {
-      await this.sharePdf(inv);
-      return;
-    }
-    (await buildInvoicePdf(inv)).save(invoiceFileName(inv));
+    await saveToDevice(doc.output("blob"), invoiceFileName(inv), { text: invoiceMessage(inv), phone });
   }
 
   /** Android: email app with the PDF attached. Elsewhere: saves the PDF and opens an email with the summary. */

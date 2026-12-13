@@ -527,7 +527,7 @@ function ApprovalsTab({ overview, canApprove, canBill, onChanged, onToast }: {
                   <p className="text-[11px] text-app-text-muted break-words">{p.items.map((i) => `${i.name} ${i.quantity} ${i.unit} @ ${formatCurrency(i.price)}`).join('   ')}</p>
                 </div>
                 {canApprove && (
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 justify-end">
                     <button className={`${secondaryBtn} !px-3 !py-1.5 text-xs`} disabled={!!busy} onClick={() => setReason({ kind: 'purchase', id: p.id, title: `Don't approve ${p.ref}?` })}>Not approved</button>
                     <button
                       className={`${primaryBtn} !px-3 !py-1.5 text-xs`}
@@ -555,7 +555,7 @@ function ApprovalsTab({ overview, canApprove, canBill, onChanged, onToast }: {
                   <p className="text-[11px] text-app-text-muted">{t.reference}{t.by ? `   by ${t.by}` : ''}</p>
                 </div>
                 {canApprove && (
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 justify-end">
                     <button className={`${secondaryBtn} !px-3 !py-1.5 text-xs`} disabled={!!busy} onClick={() => setReason({ kind: 'transfer', id: t.id, title: `Don't send ${t.reference}?` })}>Not approved</button>
                     <button
                       className={`${primaryBtn} !px-3 !py-1.5 text-xs`}
@@ -899,7 +899,7 @@ function SettingsTab({ businessId, overview, onChanged, onToast }: {
           ))}
         </div>
       </Card>
-      <div className="flex items-center gap-2 flex-wrap">
+      <div className="flex items-center gap-2 flex-wrap justify-end">
         {ro ? (
           <p className="text-xs text-app-text-muted">Only owner or admin can change these.</p>
         ) : (

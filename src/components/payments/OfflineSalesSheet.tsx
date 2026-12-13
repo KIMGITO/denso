@@ -111,7 +111,7 @@ export default function OfflineSalesSheet({ onClose }: { readonly onClose: () =>
                 </div>
               </div>
               {bad && !open && (
-                <div className="flex flex-wrap gap-2 pl-6">
+                <div className="flex flex-wrap gap-2 pl-6 justify-end">
                   {codeFix && (
                     <button type="button" className="text-xs font-semibold underline cursor-pointer"
                       onClick={() => { setError(null); setEditing({ ref: q.tx.referenceId!, mode: 'code', text: q.tx.paymentRef || '' }); }}>
@@ -134,7 +134,7 @@ export default function OfflineSalesSheet({ onClose }: { readonly onClose: () =>
                     inputClassName={open.mode === 'code' ? 'uppercase tracking-wide' : ''}
                     className="flex-1"
                   />
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 justify-end">
                     <button type="button" className={secondaryBtn} onClick={() => setEditing(null)}>Cancel</button>
                     <button type="button" className={primaryBtn} disabled={busy} onClick={() => void save()}>
                       <Check size={15} /> {open.mode === 'code' ? 'Save and send' : 'Drop'}

@@ -29,9 +29,9 @@ export function quoteDocument(q: Quote, business: Business | undefined, business
   });
 }
 
-/** "shared" | "downloaded" | "cancelled", like the invoice share. */
-export const shareQuotePdf = (q: Quote, business: Business | undefined, businessId: string) =>
-  InvoiceShareService.sharePdf(quoteDocument(q, business, businessId));
+/** Saves the quote as a PDF; the sheet that opens says where and sends it on. */
+export const saveQuotePdf = (q: Quote, business: Business | undefined, businessId: string) =>
+  InvoiceShareService.download(quoteDocument(q, business, businessId), q.customerPhone || undefined);
 
 export const shareQuoteWhatsApp = (q: Quote, phone: string, business: Business | undefined, businessId: string) =>
   InvoiceShareService.whatsapp(quoteDocument(q, business, businessId), phone);

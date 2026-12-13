@@ -1,7 +1,7 @@
 // Sales Log → Quotes: every quote made from the POS cart. Sell in POS fills the cart at the
 // quoted prices; the sale then marks the quote sold. Share again, decline or delete from here.
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FileText, Mail, MessageCircle, Search, Share2, ShoppingCart, Trash2, X } from 'lucide-react';
+import { FileText, Mail, MessageCircle, Search, FileDown, ShoppingCart, Trash2, X } from 'lucide-react';
 import { useBusinessStore, onBranchChange } from '../../stores/businessStore';
 import { useAuthStore } from '../../stores/authStore';
 import { useInventoryStore } from '../../stores/inventoryStore';
@@ -16,7 +16,7 @@ import { displayName } from '../../utils/stringUtils';
 import { SwipeRow } from '../shared/SwipeRow';
 import { appDialog } from '../AppDialog';
 import { deleteQuote, loadSalesDocs, quoteState, setQuoteStatus, QUOTE_WORD, type Quote } from '../../services/salesDocs';
-import { shareQuotePdf, shareQuoteWhatsApp } from '../../services/quoteShare';
+import { saveQuotePdf, shareQuoteWhatsApp } from '../../services/quoteShare';
 import type { CartItem } from '../../types';
 import { EmailDocumentSheet } from '../EmailDocumentSheet';
 import { Loader } from '@/src/components/shared/Loader';
@@ -88,11 +88,10 @@ export function QuotesPanel() {
 
   const pdf = async (q: Quote) => {
     try {
-      const r = await shareQuotePdf(q, business, businessId);
-      if (r === 'downloaded') showToast('PDF saved', `${q.number}.pdf`, undefined, 'success');
+      await saveQuotePdf(q, business, businessId);
       if (q.status === 'draft' && manages) await setQuoteStatus(q.id, 'sent').then(load).catch(() => undefined);
     } catch (err) {
-      showToast('Not shared', toUserMessage(err, 'Could not make the PDF.'), undefined, 'error');
+      showToast('Not saved', toUserMessage(err, 'Could not make the PDF.'), undefined, 'error');
     }
   };
   const whatsapp = async (q: Quote) => {
@@ -180,7 +179,7 @@ export function QuotesPanel() {
                 ]}
                 more={[
                   { label: 'Sell in POS', icon: <ShoppingCart size={16} />, hidden: !open || !sells, onClick: () => sellInPos(q) },
-                  { label: 'Share PDF', icon: <Share2 size={16} />, onClick: () => void pdf(q) },
+                  { label: 'Save PDF', icon: <FileDown size={16} />, onClick: () => void pdf(q) },
                   { label: 'Send on WhatsApp', icon: <MessageCircle size={16} />, onClick: () => void whatsapp(q) },
                   { label: 'Email with PDF', icon: <Mail size={16} />, hidden: !manages, onClick: () => setEmailing(q) },
                   { label: 'Customer said no', icon: <X size={16} />, hidden: !open || !manages, onClick: () => void decline(q) },

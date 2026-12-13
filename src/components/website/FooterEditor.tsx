@@ -161,16 +161,16 @@ export default function FooterEditor({ look, onSave }: { look: SiteLook; onSave:
                     <button type="button" className={`${iconClass} mt-6 text-red-500`} aria-label="Delete link" onClick={() => setColumn(i, { links: (col.links ?? []).filter((_, j) => j !== k) })}><Trash2 size={16} /></button>
                   </div>
                 ))}
-                <button type="button" className={secondaryClass} disabled={(col.links ?? []).length >= LOOK_LIMITS.links} onClick={() => setColumn(i, { links: [...(col.links ?? []), { label: '', href: '/' }] })}>
+                <div className="flex justify-end"><button type="button" className={secondaryClass} disabled={(col.links ?? []).length >= LOOK_LIMITS.links} onClick={() => setColumn(i, { links: [...(col.links ?? []), { label: '', href: '/' }] })}>
                   <Plus size={15} /> Add link {(col.links ?? []).length >= LOOK_LIMITS.links ? `(up to ${LOOK_LIMITS.links})` : ''}
-                </button>
+                </button></div>
               </div>
             )}
           </div>
         ))}
-        <button type="button" className={secondaryClass} disabled={footer.columns.length >= LOOK_LIMITS.columns} onClick={() => set({ columns: [...footer.columns, { source: 'own', links: [{ label: '', href: '/' }] }] })}>
+        <div className="flex justify-end"><button type="button" className={secondaryClass} disabled={footer.columns.length >= LOOK_LIMITS.columns} onClick={() => set({ columns: [...footer.columns, { source: 'own', links: [{ label: '', href: '/' }] }] })}>
           <Plus size={15} /> Add column {footer.columns.length >= LOOK_LIMITS.columns ? `(up to ${LOOK_LIMITS.columns})` : ''}
-        </button>
+        </button></div>
       </section>
 
       <section className={`${cardClass} space-y-3`}>

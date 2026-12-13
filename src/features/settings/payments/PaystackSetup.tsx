@@ -344,7 +344,7 @@ export default function PaystackSetup() {
               </div>
             </>
           ) : (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 justify-end">
               <button type="button" onClick={() => setChangingKey(true)} className={quiet}><Settings2 size={14} aria-hidden="true" /> Change the key</button>
               <button type="button" onClick={() => void askRemove()} className="min-h-10 px-3 rounded-xl text-sm font-medium text-red-600 ring-1 ring-red-500/40 cursor-pointer">Disconnect</button>
             </div>

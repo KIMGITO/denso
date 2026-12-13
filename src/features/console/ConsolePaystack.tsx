@@ -386,7 +386,7 @@ function FeeRateRow({ rate, onSaved }: { rate: FeeRate; onSaved: () => void }) {
         <Field label="Percent Paystack takes"><NumberInput value={percent ?? undefined} onChange={(v) => setPercent(v ?? null)} min={0} /></Field>
         <Field label="Flat amount per payment (KSh)"><NumberInput value={flat ?? undefined} onChange={(v) => setFlat(v ?? null)} min={0} /></Field>
       </div>
-      <button type="button" className={btnQuiet} disabled={busy || bad} onClick={save}>Save</button>
+      <div className="flex justify-end"><button type="button" className={btnQuiet} disabled={busy || bad} onClick={save}>Save</button></div>
     </div>
   );
 }

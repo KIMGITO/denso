@@ -165,7 +165,7 @@ export default function ReconcilePanel({ onOpenPayment }: {
               placeholder={payMethod === 'Cash' ? 'Cash needs no code' : `Code of the ${payMethod} money sent`}
               inputClassName="uppercase tracking-wide" autoComplete="off" spellCheck={false} />
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 justify-end">
             <button type="button" className={`${btn} bg-emerald-600 text-white`} disabled={busy || (payMethod !== 'Cash' && !payCode.trim())}
               onClick={() => void run(`Refund ${i.number} paid by ${payMethod}.`, async () => { await completeRefund(i.creditNoteId!, payMethod, payCode); window.dispatchEvent(new Event(REFUND_EVENT)); })}>
               <CheckCircle2 size={13} /> Paid {formatMoney(i.amount ?? 0)} from {payMethod}
@@ -187,7 +187,7 @@ export default function ReconcilePanel({ onOpenPayment }: {
     return (
       <div className="rounded-lg border border-app-border p-4 text-sm">
         <p className="text-red-600 dark:text-red-400">{error}</p>
-        <button type="button" className={`${btn} ring-1 ring-app-border mt-2`} onClick={() => void load()}><RefreshCw size={13} /> Try again</button>
+        <div className="flex justify-end"><button type="button" className={`${btn} ring-1 ring-app-border mt-2`} onClick={() => void load()}><RefreshCw size={13} /> Try again</button></div>
       </div>
     );
   }

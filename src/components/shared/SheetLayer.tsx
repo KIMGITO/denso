@@ -7,11 +7,12 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 
-export function SheetLayer({ children }: { children: React.ReactNode }) {
+/** top: above every other sheet and full-screen window (only the app's own question box is higher). */
+export function SheetLayer({ children, top }: { children: React.ReactNode; top?: boolean }) {
   if (typeof document === 'undefined') return null;
   return createPortal(
     // Only the sheet and its backdrop take clicks; the empty layer lets them through.
-    <div className="fixed inset-0 z-[55] pointer-events-none [&>*]:pointer-events-auto text-app-text">{children}</div>,
+    <div className={`fixed inset-0 ${top ? 'z-[9500]' : 'z-[55]'} pointer-events-none [&>*]:pointer-events-auto text-app-text`}>{children}</div>,
     document.body,
   );
 }

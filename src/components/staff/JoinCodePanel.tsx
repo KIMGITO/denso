@@ -140,7 +140,7 @@ export default function JoinCodePanel({ businessId }: { businessId: string }) {
         businessName,
         until: day(code.expires_at),
       });
-      const res = await sharePicture(
+      await sharePicture(
         blob,
         `join-code-${code.code}.png`,
         mode,
@@ -150,10 +150,6 @@ export default function JoinCodePanel({ businessId }: { businessId: string }) {
           code.code,
         )}. The code works for one person.`,
       );
-      if (res.status === 'saved')
-        useNotificationStore
-          .getState()
-          .showToast('Download complete', `Saved to ${res.where}`, undefined, 'success');
     } catch (err) {
       setError(
         toUserMessage(err, 'Could not make the picture. Please try again.'),
@@ -319,7 +315,7 @@ export default function JoinCodePanel({ businessId }: { businessId: string }) {
         <button
           type="button"
           disabled={busy}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-semibold disabled:opacity-60"
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-semibold disabled:opacity-60 ml-auto"
           onClick={() =>
             call(() =>
               supabase.rpc('create_join_code', {

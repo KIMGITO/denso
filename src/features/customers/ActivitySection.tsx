@@ -69,9 +69,9 @@ function SaleItems({ tx, onOpenReceipt }: { tx: Transaction; onOpenReceipt: (tx:
         {tx.tax > 0 && <span>Tax {formatMoney(tx.tax)}</span>}
         {tx.isDelivery && <span>Delivery {formatMoney(tx.deliveryFee || 0)}</span>}
       </div>
-      <button type="button" onClick={() => onOpenReceipt(tx)} className="inline-flex items-center gap-1.5 text-sm font-medium text-amber-700 dark:text-amber-400 cursor-pointer">
+      <div className="flex justify-end"><button type="button" onClick={() => onOpenReceipt(tx)} className="inline-flex items-center gap-1.5 text-sm font-medium text-amber-700 dark:text-amber-400 cursor-pointer">
         <Receipt size={15} /> Receipt
-      </button>
+      </button></div>
     </div>
   );
 }

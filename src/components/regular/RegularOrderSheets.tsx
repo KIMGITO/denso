@@ -334,7 +334,7 @@ export function DaySheet({ businessId, day, today, entry, onClose, onDone }: {
       <FormSheet title={`Tell ${entry.name}`} subtitle="Saved. No app account: send the message yourself." onClose={onClose}
         footer={<button className={primaryBtn} onClick={onClose}>Done</button>}>
         <div className="rounded-xl bg-app-bg p-3 text-[13px] whitespace-pre-wrap break-words">{sent.text}</div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 justify-end">
           <button className={secondaryBtn} onClick={() => void ReceiptShareService.shareTextViaWhatsApp(sent.phone || '', sent.text || '')}><MessageCircle size={15} /> WhatsApp</button>
           <button className={secondaryBtn} onClick={() => void ReceiptShareService.openExternalUrl(`sms:${sent.phone || ''}?body=${encodeURIComponent(sent.text || '')}`)}><Smartphone size={15} /> SMS</button>
         </div>

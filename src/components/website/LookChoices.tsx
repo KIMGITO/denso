@@ -81,9 +81,9 @@ export function BannerStyleCard({ value, onChange, dirty, saving, onSave }: {
         <LookChoice label="Width" value={value.width} options={o.width} onChange={(width) => set({ width })} />
       </div>
       {onSave && (
-        <button type="button" className={primaryClass} disabled={!dirty || saving} onClick={onSave}>
+        <div className="flex justify-end"><button type="button" className={primaryClass} disabled={!dirty || saving} onClick={onSave}>
           <Save size={16} /> {saving ? 'Saving…' : 'Save style to draft'}
-        </button>
+        </button></div>
       )}
     </section>
   );
@@ -113,9 +113,9 @@ export function CardStyleCard({ value, onChange, dirty, saving, onSave }: {
         <LookChoice label="Button" value={value.button} options={o.button} onChange={(button) => set({ button })} />
       </div>
       {onSave && (
-        <button type="button" className={primaryClass} disabled={!dirty || saving} onClick={onSave}>
+        <div className="flex justify-end"><button type="button" className={primaryClass} disabled={!dirty || saving} onClick={onSave}>
           <Save size={16} /> {saving ? 'Saving…' : 'Save style to draft'}
-        </button>
+        </button></div>
       )}
     </section>
   );

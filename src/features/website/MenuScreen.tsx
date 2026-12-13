@@ -109,7 +109,7 @@ export default function MenuScreen() {
         ))}
       </ol>
       {links.length === 0 && <p className={`${cardClass} text-sm text-app-text-muted`}>No links. Saving restores the suggested menu.</p>}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 justify-end">
         <button type="button" className={secondaryClass} disabled={links.length >= MENU_LIMITS.links} onClick={() => update([...links, { label: 'Contact', href: '/contact' }])}>
           <Plus size={15} /> Add link
         </button>

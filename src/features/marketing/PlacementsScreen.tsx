@@ -101,7 +101,7 @@ export default function PlacementsScreen({ businessId }: { businessId: string })
                 </div>
               )}
               {canManage && changed && (
-                <button type="button" className={primaryClass} disabled={saving === p} onClick={() => save(p)}><Save size={15} /> {saving === p ? 'Saving…' : 'Save'}</button>
+                <div className="flex justify-end"><button type="button" className={primaryClass} disabled={saving === p} onClick={() => save(p)}><Save size={15} /> {saving === p ? 'Saving…' : 'Save'}</button></div>
               )}
             </li>
           );

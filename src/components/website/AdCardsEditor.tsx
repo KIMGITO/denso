@@ -401,7 +401,7 @@ export default function AdCardsEditor({ saved, industry, onSave, look, onLook }:
           Posters show three in a row under the categories (customers swipe them on phones). A strip is a thin offer bar across the page.
           {usingBuiltIn && 'Showing built-in cards. Edit and save to replace.'}
         </p>
-        <div className="flex flex-wrap gap-2 pt-1">
+        <div className="flex flex-wrap gap-2 pt-1 justify-end">
           <button type="button" className={secondaryClass} onClick={() => add('poster')} disabled={full}><Plus size={15} /> Add poster</button>
           <button type="button" className={secondaryClass} onClick={() => add('strip')} disabled={full}><Plus size={15} /> Add strip</button>
           {!usingBuiltIn && <button type="button" className={secondaryClass} onClick={resetToBuiltIn} disabled={saving}>Use the built-in cards</button>}

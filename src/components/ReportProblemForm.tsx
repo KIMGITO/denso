@@ -131,7 +131,7 @@ export function ReportProblemForm({ businessId }: { businessId: string }) {
           <button
             type="submit"
             disabled={!summary.trim() || state.kind === 'sending'}
-            className="self-start px-4 py-2.5 min-h-11 rounded-lg bg-emerald-600 text-white font-semibold inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+            className="self-end px-4 py-2.5 min-h-11 rounded-lg bg-emerald-600 text-white font-semibold inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer"
           >
             <Send size={15} aria-hidden="true" />
             {state.kind === 'sending' ? 'Sending…' : 'Send to developer'}
@@ -221,7 +221,7 @@ function YourReports({ businessId, refreshKey }: { businessId: string; refreshKe
                   type="button"
                   onClick={() => void retry(r)}
                   disabled={busy === r.id}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-semibold text-app-text ring-1 ring-app-border hover:bg-app-card cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-semibold text-app-text ring-1 ring-app-border hover:bg-app-card cursor-pointer disabled:opacity-50 ml-auto"
                 >
                   <RefreshCw
                     size={12}

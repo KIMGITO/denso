@@ -18,7 +18,7 @@ import { btnMain, btnQuiet, btnSave, card, CYCLE_TEXT, StatusPill } from '../con
 import { BillLines, Figures } from './Figures';
 import type { SubscriptionState } from './useSubscription';
 
-const linkBtn = 'text-xs font-semibold underline underline-offset-2 text-app-text-muted hover:text-app-text cursor-pointer disabled:opacity-50';
+const linkBtn = 'shrink-0 whitespace-nowrap text-xs font-semibold underline underline-offset-2 text-app-text-muted hover:text-app-text cursor-pointer disabled:opacity-50';
 const TRIES = 4;
 
 export default function PlanTab({ plan, businessId, state, onRenew }: {
@@ -63,7 +63,7 @@ export default function PlanTab({ plan, businessId, state, onRenew }: {
             ['Renewing opens', sub && pays && !sub.renew_open && sub.renew_opens_on ? billDay(sub.renew_opens_on) : ''],
           ]}
         />
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           {pays ? (
             <button type="button" className={btnSave} disabled={!sub?.renew_open || busy} onClick={onRenew}>Renew</button>
           ) : null}
@@ -117,7 +117,7 @@ export default function PlanTab({ plan, businessId, state, onRenew }: {
           />
           {sub.card ? (
             <div className="flex items-center justify-between gap-2 text-[13px]">
-              <span className="flex items-center gap-1.5"><CreditCard size={14} aria-hidden /> {cardLabel(sub.card)}</span>
+              <span className="flex min-w-0 items-center gap-1.5"><CreditCard size={14} className="shrink-0" aria-hidden /> <span className="truncate">{cardLabel(sub.card)}</span></span>
               <button type="button" className={linkBtn} disabled={busy || removing} onClick={removeCard}>Remove card</button>
             </div>
           ) : null}
@@ -127,7 +127,9 @@ export default function PlanTab({ plan, businessId, state, onRenew }: {
           {sub.cancelled_at ? (
             <p className="text-xs font-semibold text-amber-600">Cancelled{sub.paid_to ? `. Works to ${billDay(sub.paid_to)}` : ''}</p>
           ) : (
-            <button type="button" className={linkBtn} disabled={busy} onClick={() => setCancelling(true)}>Cancel subscription</button>
+            <div className="flex justify-end">
+              <button type="button" className={linkBtn} disabled={busy} onClick={() => setCancelling(true)}>Cancel subscription</button>
+            </div>
           )}
         </section>
       ) : null}

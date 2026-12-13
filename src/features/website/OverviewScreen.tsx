@@ -111,7 +111,7 @@ export default function OverviewScreen({ go }: { go: (screen: WebsiteScreenId) =
               <dt className="text-app-text-muted">Money</dt><dd className="text-right font-semibold text-app-text">{formatMoney(stats.revenue)}</dd>
             </dl>
           ) : <Loader />}
-          <button type="button" onClick={() => go('stats')} className="inline-flex items-center gap-1 text-sm font-medium text-brand-500 hover:underline">All statistics <ArrowRight size={14} /></button>
+          <div className="flex justify-end"><button type="button" onClick={() => go('stats')} className="inline-flex items-center gap-1 text-sm font-medium text-brand-500 hover:underline">All statistics <ArrowRight size={14} /></button></div>
         </section>
       </div>
     </div>

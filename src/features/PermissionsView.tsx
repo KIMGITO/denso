@@ -358,7 +358,7 @@ export default function PermissionsView() {
           </span>
         </div>
         
-        <div className="flex gap-2">
+        <div className="flex gap-2 justify-end">
           <button onClick={handleReset} disabled={isRootRole || isOwnRole} className="px-3 py-2 bg-slate-800 border border-slate-700 text-[10px] font-semibold text-slate-300 rounded-xl transition flex items-center gap-1.5 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed">
             <RefreshCw size={11} /><span>Use standard</span>
           </button>

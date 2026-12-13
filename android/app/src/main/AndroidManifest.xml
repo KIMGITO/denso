@@ -95,6 +95,12 @@
         />
     </application>
 
+    <!-- Lets the app see whether WhatsApp is installed, to send it a saved file. -->
+    <queries>
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />

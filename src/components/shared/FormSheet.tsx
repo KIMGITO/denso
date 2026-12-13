@@ -13,12 +13,14 @@ interface Props {
   /** Buttons pinned under the content. */
   footer?: React.ReactNode;
   wide?: boolean;
+  /** Above every other sheet and window. */
+  top?: boolean;
 }
 
-export function FormSheet({ title, subtitle, onClose, children, footer, wide }: Props) {
+export function FormSheet({ title, subtitle, onClose, children, footer, wide, top }: Props) {
   useOverlay(true, onClose, 'bottom-sheet');
   return (
-    <SheetLayer>
+    <SheetLayer top={top}>
       <div
         className="fixed inset-0 z-[9000] flex items-end sm:items-center justify-center bg-black/40 sm:p-6 pt-[calc(0.75rem+var(--inset-top))] pl-[var(--inset-left)] pr-[var(--inset-right)]"
         onClick={onClose}

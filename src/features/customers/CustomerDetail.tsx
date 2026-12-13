@@ -135,8 +135,7 @@ export function CustomerDetail({ customerId, listCollapsed, onClose, onOpenList,
         onErase={can('customers.erase') ? () => onErase(customer) : undefined}
         onExport={can('customers.export') ? async () => {
           try {
-            const name = await exportCustomerData(customer.id, customer.name);
-            showToast('Saved', `${name}: everything held about ${customer.name}.`, undefined, 'success');
+            await exportCustomerData(customer.id, customer.name);
           } catch (err) {
             showToast("Couldn't export", toUserMessage(err, 'Please try again.'), undefined, 'error');
           }

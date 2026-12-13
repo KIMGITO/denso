@@ -216,7 +216,7 @@ export default function DeliveryZonesEditor({ businessId }: { businessId: string
                       label={zone.active ? 'On: customers can choose it' : 'Off: hidden from customers'}
                     />
                     {canDelete && (confirmDelete === zone.id ? (
-                      <span className="flex gap-2">
+                      <span className="flex gap-2 justify-end">
                         <button type="button" disabled={busy} onClick={() => remove(zone.id)} className="min-h-11 rounded-xl bg-red-500 px-3 text-xs font-bold text-white disabled:opacity-40">
                           Delete {zone.name}
                         </button>

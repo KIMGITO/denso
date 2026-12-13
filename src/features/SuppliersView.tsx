@@ -901,7 +901,7 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
                     )}
                   </div>
                   {viewing.status === 'RFQ' && (q.status === 'asked' || q.status === 'priced') && canAskPrices && (
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-1.5 justify-end">
                       {q.phone && <button className={`${secondaryBtn} !px-3 !py-1.5 text-xs`} onClick={() => sendRfq(viewing, q, 'whatsapp')}><MessageCircle size={13} /> WhatsApp</button>}
                       {q.phone && <button className={`${secondaryBtn} !px-3 !py-1.5 text-xs`} onClick={() => sendRfq(viewing, q, 'sms')}><MessageSquare size={13} /> SMS</button>}
                       {q.email && <button className={`${secondaryBtn} !px-3 !py-1.5 text-xs`} onClick={() => sendRfq(viewing, q, 'email')}><Mail size={13} /> Email</button>}

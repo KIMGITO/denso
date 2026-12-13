@@ -92,7 +92,7 @@ export default function BusinessEmailAddressCard({ businessId, canManage }: { bu
           {address && (
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-semibold text-app-text break-all">{address}</span>
-              <button type="button" onClick={() => copy(address)} aria-label="Copy the address" className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-app-border px-3 py-1.5 text-sm font-semibold text-app-text hover:bg-app-bg"><Copy size={14} /> Copy</button>
+              <button type="button" onClick={() => copy(address)} aria-label="Copy the address" className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-app-border px-3 py-1.5 text-sm font-semibold text-app-text hover:bg-app-bg ml-auto"><Copy size={14} /> Copy</button>
             </div>
           )}
           {info.handle && info.domain && (

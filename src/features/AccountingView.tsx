@@ -1276,7 +1276,7 @@ function ChecksTab({ businessId, version, canManage, onCount, onChanged }: {
           </div>
           
           {canManage && Math.abs(data.stock.difference) >= 1 && (
-            <button onClick={() => void match()} disabled={busy} className={`${primaryBtn} mt-3`}><Scale size={15} /> Match stock</button>
+            <div className="flex justify-end"><button onClick={() => void match()} disabled={busy} className={`${primaryBtn} mt-3`}><Scale size={15} /> Match stock</button></div>
           )}
         </Card>
       )}
@@ -1507,9 +1507,9 @@ function SettingsTab({ businessId, report, onChanged }: { businessId: string; re
       </Card>
 
       <Card title="Rebuild the books" subtitle="Redo all automatic entries if books look wrong.">
-        <button onClick={() => void rebuild()} disabled={!!busy} className={secondaryBtn}>
+        <div className="flex justify-end"><button onClick={() => void rebuild()} disabled={!!busy} className={secondaryBtn}>
           <BookOpen size={15} /> {busy && busy !== 'lock' && busy !== 'retry' ? busy : 'Rebuild'}
-        </button>
+        </button></div>
         {report.firstDate && <p className="text-[11px] text-app-text-muted mt-2">The books start on {day(report.firstDate)}.</p>}
       </Card>
     </div>

@@ -160,7 +160,7 @@ export default function MpesaSetup() {
                 <TextInput type="password" value={passkey} onChange={(e) => setPasskey(e.target.value)} placeholder={status.configured ? 'Saved' : ''} autoComplete="new-password" />
               </label>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 justify-end">
               <button
                 type="button"
                 disabled={busy === 'keys' || !shortcode || (!status.configured && (!consumerKey.trim() || !consumerSecret.trim() || !passkey.trim()))}
@@ -187,7 +187,7 @@ export default function MpesaSetup() {
             <span className="text-xs text-app-text-muted">
               {status.transactionType === 'CustomerBuyGoodsOnline' ? 'Till' : 'Paybill'} keys saved, short code {status.shortcode}.
             </span>
-            <button type="button" onClick={() => setKeysOpen(true)} className="min-h-9 px-3 border border-app-border rounded-xl text-xs font-semibold text-app-text cursor-pointer">
+            <button type="button" onClick={() => setKeysOpen(true)} className="min-h-9 px-3 border border-app-border rounded-xl text-xs font-semibold text-app-text cursor-pointer ml-auto">
               Change keys
             </button>
             {!confirmRemove ? (
@@ -201,7 +201,7 @@ export default function MpesaSetup() {
                   type="button"
                   disabled={busy === 'remove'}
                   onClick={() => run('remove', async () => { await MpesaRepository.removeKeys(); setConfirmRemove(false); loadStatus(); }, ['M-Pesa disconnected', 'Prompts are off until it is connected again.'])}
-                  className="min-h-9 px-3 bg-red-500 text-white rounded-xl text-xs font-bold cursor-pointer"
+                  className="min-h-9 px-3 bg-red-500 text-white rounded-xl text-xs font-bold cursor-pointer ml-auto"
                 >
                   {busy === 'remove' ? 'Removing…' : 'Yes, disconnect'}
                 </button>
@@ -232,7 +232,7 @@ export default function MpesaSetup() {
                 Save till
               </button>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3 justify-end">
               <button
                 type="button"
                 disabled={!status.configured || !status.tillNumber || busy === 'register'}
@@ -261,7 +261,7 @@ export default function MpesaSetup() {
               {' '}Last prompt result received: {status.lastStkCallbackAt ? when(status.lastStkCallbackAt) : 'none yet'}.
             </p>
             {testSystem && status.environment === 'sandbox' && (
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3 justify-end">
                 <button
                   type="button"
                   onClick={() => setTestOpen(true)}

@@ -88,7 +88,7 @@ export function ConsoleProfile({ onOpenAdmins }: { onOpenAdmins: () => void }) {
       <section className={`${card} space-y-2`}>
         <p className="text-sm font-semibold">Your sign-in and your team</p>
         <p className="text-xs text-app-text-muted">The owner decides who invites or removes admins.</p>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 justify-end">
           <button type="button" className={btnQuiet} onClick={onOpenAdmins}><UserPlus size={14} /> Platform admins</button>
           <button type="button" className={btnQuiet} onClick={() => void logout()}>Sign out</button>
         </div>

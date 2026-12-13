@@ -474,7 +474,7 @@ export default function RiderDeliveriesView() {
                     </div>
                   </div>
                 ) : (
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap justify-end gap-2">
                     {canComplete && d.status === 'assigned' && (
                       <button
                         type="button"

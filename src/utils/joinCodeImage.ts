@@ -4,6 +4,7 @@
 import QRCode from 'qrcode';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
+import { saveToDevice } from '../core/native/FileService';
 import { nativePlatformService } from '../core/native/NativePlatformService';
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -81,50 +82,21 @@ const toBase64 = (blob: Blob) =>
     r.readAsDataURL(blob);
   });
 
-function download(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
-}
+export type PictureResult = 'shared' | 'cancelled' | 'saved';
 
-export type PictureResult = { status: 'shared' | 'cancelled' } | { status: 'saved'; where: string };
-
-/** Saves the picture as a file without any share sheet. Returns where it went. */
-async function savePicture(blob: Blob, fileName: string): Promise<string> {
-  if (nativePlatformService.isNative()) {
-    // Documents/ needs no storage permission for files the app creates (Android 11+).
-    await Filesystem.writeFile({
-      path: fileName,
-      data: await toBase64(blob),
-      directory: Directory.Documents,
-      recursive: true,
-    });
-    return `Documents/${fileName}`;
-  }
-  const tauri = (window as any).__TAURI__;
-  if (tauri?.core?.invoke) {
-    const data = Array.from(new Uint8Array(await blob.arrayBuffer()));
-    return (await tauri.core.invoke('save_download', { fileName, data })) as string;
-  }
-  download(blob, fileName);
-  return 'Downloads';
-}
-
-/** share: share sheet (WhatsApp, etc.). save: writes the PNG straight to a folder, no share sheet. */
+/** share: share sheet (WhatsApp, etc.). save: puts it in Downloads and says where. */
 export async function sharePicture(blob: Blob, fileName: string, mode: 'share' | 'save', text?: string): Promise<PictureResult> {
-  if (mode === 'save') return { status: 'saved', where: await savePicture(blob, fileName) };
+  if (mode === 'save') {
+    await saveToDevice(blob, fileName, { text });
+    return 'saved';
+  }
   if (nativePlatformService.isNative()) {
     const written = await Filesystem.writeFile({ path: fileName, data: await toBase64(blob), directory: Directory.Cache });
     try {
       await Share.share({ title: fileName, text, files: [written.uri], dialogTitle: 'Share join code' });
-      return { status: 'shared' };
+      return 'shared';
     } catch (err: any) {
-      if (/cancel/i.test(String(err?.message))) return { status: 'cancelled' };
+      if (/cancel/i.test(String(err?.message))) return 'cancelled';
       throw err;
     }
   }
@@ -132,12 +104,13 @@ export async function sharePicture(blob: Blob, fileName: string, mode: 'share' |
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], text });
-      return { status: 'shared' };
+      return 'shared';
     } catch (err: any) {
-      if (err?.name === 'AbortError') return { status: 'cancelled' };
+      if (err?.name === 'AbortError') return 'cancelled';
       throw err;
     }
   }
-  // No share sheet here (most desktops): save it instead and say where.
-  return { status: 'saved', where: await savePicture(blob, fileName) };
+  // No share menu here (most computers): save it, and choose from the sheet that opens.
+  await saveToDevice(blob, fileName, { text });
+  return 'saved';
 }

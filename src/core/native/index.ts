@@ -4,7 +4,7 @@ export { permissionService } from "./PermissionService";
 export { deviceService } from "./DeviceService";
 export { cameraService } from "./CameraService";
 export { notificationService } from "./NotificationService";
-export { fileService } from "./FileService";
+export { saveToDevice } from "./FileService";
 export { shareService } from "./ShareService";
 export { secureStorageService } from "./SecureStorageService";
 export { nativeUiService } from "./NativeUiService";

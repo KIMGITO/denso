@@ -6,6 +6,25 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Email Automation tabs, small Logs and Settings tools (2026-12-13)
+
+Branch `business-screen-billing`, not committed, not on test.
+
+1. `npm run ship`.
+2. **You:** open Email > Automation: change one email in two tabs, press Save once, reload, both changes are kept. On a phone, Logs and Settings show small icon buttons.
+
+## Saved-file sheet, receipt logo, buttons on the right (2026-12-13)
+
+Branch `business-screen-billing`, not committed, not on test. App, computer app (Rust, tests pass), Android plugin `SavedFilesPlugin.java` (never compiled: offline Gradle lacked dependencies), edge functions `platform-pay`, `email-drain`, `email-admin` (PDF logo).
+
+1. Compile the Android part online: `cd android && ./gradlew :app:compileDebugJavaWithJavac`. It should end BUILD SUCCESSFUL.
+2. `npm run ship`; deploy edge functions `platform-pay`, `email-drain`, `email-admin`.
+3. **You:** on the phone, download a receipt in Business > Payments. The sheet says it is in Downloads; WhatsApp attaches the PDF.
+4. **You:** on the computer app, download one. The sheet shows the full path; Show in folder selects the file.
+5. **You:** open the PDF: the Denso logo is top left.
+6. Look at Business > Plan: Renew, Change plan, Remove card (no wrap) and Start another company are on the right.
+7. Update the user guide for the sheet and rebuild the PDFs.
+
 ## Business screen in tabs and clear billing (2026-12-13)
 
 Built on branch `business-tabs`, sent to test with `ship-all-2026-12-13`, not live. Migration `20261231042_clear_billing.sql`, edge functions `platform-pay` (new action `receipt`), `email-drain`, `email-admin` (email templates), app. Design `docs/superpowers/specs/2026-12-13-business-screen-billing-design.md`.

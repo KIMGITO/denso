@@ -152,7 +152,7 @@ export default function ConsoleBackups() {
             {ov.restores.map((r) => (
               <div key={r.id} className="flex flex-wrap items-center gap-2">
                 <span>{when(r.requested_at)}: backup of {utcMinute(r.taken_at)} UTC, {r.status}{r.message ? ` (${r.message})` : ''}</span>
-                {r.status === 'requested' && <button type="button" className={btnQuiet} onClick={() => cancel(r.id)}>Cancel</button>}
+                {r.status === 'requested' && <button type="button" className={`${btnQuiet} ml-auto`} onClick={() => cancel(r.id)}>Cancel</button>}
               </div>
             ))}
           </div>

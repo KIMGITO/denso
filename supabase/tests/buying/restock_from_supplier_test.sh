@@ -92,6 +92,23 @@ eq "books balance" "$(balanced $B2)" "t"
 has "running it twice is refused" "$(docker exec -i $C psql -U postgres -d $DB -tAq -v ON_ERROR_STOP=1 < /tmp/repair_$R.sql 2>&1)" "already done"
 rm -f /tmp/repair_$R.sql
 
+echo "--- a plan without the Buying add-on (20261231045): restock works, paid only"
+plan(){ sql "update tenant_subscriptions set plan_code='$1' where tenant_id=(select tenant_id from businesses where id='$B1')" >/dev/null; }
+plan starter
+eq "Starter has no Buying add-on" "$(sql "select has_module('$B1','buying')")" "f"
+S2=$(stock $BR); C1=$(bal Cash)
+ok "owner restocks 4 bread on Starter, paid Cash" "$(restock owner $BR 4 30 'Bread Co' "'Cash'")"
+eq "count up by 4" "$(stock $BR)" "$(sql "select $S2 + 4")"
+eq "Cash balance down 120.00" "$(sql "select $(bal Cash) - ($C1)")" "-120.00"
+eq "books Stock still equals the shelf" "$(books $B1 inventory)" "$(shelf $B1)"
+eq "books balance" "$(balanced $B1)" "t"
+ok "manager restocks on Starter too" "$(restock mgr $BR 1 30 'Bread Co' "'Cash'")"
+has "a cashier still can't" "$(restock cash $BR 1 30 'Bread Co' "'Cash'")" "Your role does not allow this"
+has "not paid yet needs the Buying add-on" "$(restock owner $BR 1 30 'Bread Co')" "Choose how it was paid"
+eq "buying stays closed outside restock" "$(as owner "select has_permission('$B1','purchases.create')")" "f"
+eq "and closed again after a restock in the same request" "$(as owner "select restock_from_supplier('$BR', 1, 30, null, 'Bread Co', 'Cash', null, 'test') is not null; select has_permission('$B1','purchases.create')" | tail -1)" "f"
+plan pro_plus
+
 echo
 echo "passed $PASS, failed $FAIL"
 [ "$FAIL" = 0 ]

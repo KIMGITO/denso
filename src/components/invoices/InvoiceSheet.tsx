@@ -2,7 +2,7 @@
 // it with the next invoice number and share it. Also reopens an invoice issued earlier.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, RefreshCw, FileText, Share2, MessageCircle, Mail, Download, Eye, PenLine, Check, Save, AlertCircle } from 'lucide-react';
+import { X, RefreshCw, FileText, MessageCircle, Mail, Download, Eye, PenLine, Check, Save, AlertCircle } from 'lucide-react';
 import { SheetLayer } from '../shared/SheetLayer';
 import { Switch } from '../shared/Switch';
 import { useOverlay } from '../../hooks/useOverlay';
@@ -213,9 +213,8 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
       setBusy(null);
     }
   };
-  const sharePdf = () => doc && run('pdf', async () => {
-    const r = await InvoiceShareService.sharePdf(doc);
-    if (r === 'downloaded') showToast('Saved', 'The invoice PDF was downloaded.', undefined, 'success');
+  const savePdf = () => doc && run('pdf', async () => {
+    await InvoiceShareService.download(doc, phone.trim() || undefined);
   });
   const sendEmail = () => {
     if (!doc) return;
@@ -256,7 +255,7 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
       }
       if (typing || e.ctrlKey || e.metaKey || e.altKey || !isIssued) return;
       const k = e.key.toLowerCase();
-      if (k === 'p') sharePdf();
+      if (k === 'p') savePdf();
       else if (k === 'w') sendWhatsApp();
       else if (k === 'e') sendEmail();
     };
@@ -396,16 +395,16 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
                           {doc.invoiceNo} is issued. Send it to the customer.
                         </div>
                         <button
-                          onClick={sharePdf}
+                          onClick={savePdf}
                           disabled={busy !== null}
                           className={`${btn} w-full bg-amber-500 hover:bg-amber-600 text-white`}
                         >
                           {busy === 'pdf' ? (
                             <Loader size="inline" px={16} />
                           ) : (
-                            <Share2 size={16} />
+                            <Download size={16} />
                           )}{' '}
-                          Share PDF <Kbd>P</Kbd>
+                          Save or share PDF <Kbd>P</Kbd>
                         </button>
                         <Field label="WhatsApp number">
                           <input
@@ -449,15 +448,6 @@ export function InvoiceSheet({ customer, issued, onClose, onIssued }: Props) {
                             <Mail size={16} />
                           )}{' '}
                           Email with PDF <Kbd>E</Kbd>
-                        </button>
-                        <button
-                          onClick={() =>
-                            run('pdf', () => InvoiceShareService.download(doc))
-                          }
-                          disabled={busy !== null}
-                          className={`${btn} w-full bg-app-bg hover:bg-app-border/50`}
-                        >
-                          <Download size={16} /> Download PDF
                         </button>
                         <p className="text-xs text-app-text-muted">
                           Sends the amount and how to pay.

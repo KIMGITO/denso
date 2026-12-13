@@ -174,6 +174,13 @@ Deno.test("document PDFs are made from the payload, named by the document number
   assertThrows(() => documentPdf({ type: "x", title: "", number: "" } as Doc, {}));
 });
 
+Deno.test("receipts for plans and add-ons carry the platform's logo; a shop's documents don't", () => {
+  const { doc } = samples.subscription_payment_received.payload;
+  const images = (b: Uint8Array) => new TextDecoder("latin1").decode(b).includes("/Subtype /Image");
+  assert(images(documentPdf(doc as Doc, { name: "Denso" }, "platform")), "platform receipt has the logo");
+  assert(!images(documentPdf(doc as Doc, { name: "Shop" }, "business")), "shop document has none of ours");
+});
+
 Deno.test("an inbox reply reads like an email: staff's words, the quoted message, no heading", () => {
   const out = renderEmail(input("inbox_reply", {
     payload: { ...samples.inbox_reply.payload, body: "Hi <Mary>\n\nIt left at 3pm." },

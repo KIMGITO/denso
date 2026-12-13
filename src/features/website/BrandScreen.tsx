@@ -142,7 +142,7 @@ function PictureField({ label, hint, value, onChange, aspect }: {
             buttonText={value ? 'Change' : 'Upload'}
             onUploadSuccess={(url) => onChange(url)}
           />
-          {value && <button type="button" className={secondaryClass} onClick={() => onChange(null)}>Remove</button>}
+          {value && <button type="button" className={`${secondaryClass} ml-auto`} onClick={() => onChange(null)}>Remove</button>}
         </div>
       </div>
     </div>

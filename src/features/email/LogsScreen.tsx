@@ -2,7 +2,7 @@
 // the email service took it; "Delivered" and "Opened" appear only when the service reports them
 // (many mail apps hide opens). Never shows the email's contents, codes or payment details.
 import { useEffect, useState } from 'react';
-import { ChevronDown, Paperclip, RotateCw } from 'lucide-react';
+import { ChevronDown, Paperclip, RotateCw, Search } from 'lucide-react';
 import { SearchInput } from '../../components/shared/Input';
 import { FilterChips } from '../../components/shared/Choice';
 import SearchableDropdown from '../../components/SearchableDropdown';
@@ -11,6 +11,7 @@ import { toUserMessage } from '../../utils/userError';
 import { ErrorBox, ScreenHeading, secondaryClass } from '../marketing/shared';
 import { LOG_PAGE, loadEmailLogs, retryEmail, type EmailKindInfo, type EmailLogRow, type EmailStatus } from '../../services/emailAdmin';
 import { EVENT_LABELS, STATUS_INFO, when } from './labels';
+import { ToolButton } from './ToolButton';
 import { Loader } from '@/src/components/shared/Loader';
 
 type StatusFilter = 'all' | EmailStatus | 'processing';
@@ -86,9 +87,9 @@ function LogRow({ row, canEdit, onRetried }: { row: EmailLogRow; canEdit: boolea
             </ol>
           )}
           {canEdit && row.canRetry && (
-            <button type="button" className={secondaryClass} disabled={retrying} onClick={retry}>
+            <div className="flex justify-end"><button type="button" className={secondaryClass} disabled={retrying} onClick={retry}>
               <RotateCw size={14} /> {retrying ? 'Sending...' : 'Send again'}
-            </button>
+            </button></div>
           )}
         </div>
       )}
@@ -106,6 +107,12 @@ export default function LogsScreen({ businessId, kinds, canEdit }: { businessId:
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [n, setN] = useState(0);
+  const [finding, setFinding] = useState(false);
+  // Closing the search also clears it, so no filter stays on out of sight.
+  const toggleFinding = () => {
+    if (finding) { setSearch(''); setQuery(''); setKind(''); }
+    setFinding(!finding);
+  };
 
   useEffect(() => {
     const t = setTimeout(() => setQuery(search), SEARCH_DELAY_MS);
@@ -149,32 +156,31 @@ export default function LogsScreen({ businessId, kinds, canEdit }: { businessId:
 
   return (
     <div className="space-y-4">
-      <ScreenHeading
-        title="Logs"
-        actions={(
-          <button type="button" className={secondaryClass} disabled={loading} onClick={() => setN((x) => x + 1)}>
-            <RotateCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
-          </button>
+      <ScreenHeading title="Logs">Every email, newest first. Tap for details.</ScreenHeading>
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          <FilterChips ariaLabel="Status" value={status} onChange={setStatus} options={STATUS_FILTERS} className="min-w-0 flex-1" />
+          <ToolButton label={finding ? 'Close search' : 'Search'} on={finding} onClick={toggleFinding}><Search size={16} /></ToolButton>
+          <ToolButton label="Refresh" disabled={loading} onClick={() => setN((x) => x + 1)}><RotateCw size={16} className={loading ? 'animate-spin' : ''} /></ToolButton>
+        </div>
+        {finding && (
+          <div className="grid gap-2 sm:grid-cols-[1fr_16rem]">
+            <SearchInput autoFocus value={search} onChange={setSearch} placeholder="Search by address, name, subject or document number" />
+            <SearchableDropdown
+              items={[{ id: '', label: 'All emails' }, ...kinds.map((k) => ({ id: k.kind, label: k.label }))]}
+              selectedValue={kind}
+              onChange={setKind}
+              placeholder="All emails"
+              searchPlaceholder="Find an email"
+            />
+          </div>
         )}
-      >
-        Every email, newest first. Tap for details.
-      </ScreenHeading>
-      <div className="grid gap-2 sm:grid-cols-[1fr_16rem]">
-        <SearchInput value={search} onChange={setSearch} placeholder="Search by address, name, subject or document number" />
-        <SearchableDropdown
-          items={[{ id: '', label: 'All emails' }, ...kinds.map((k) => ({ id: k.kind, label: k.label }))]}
-          selectedValue={kind}
-          onChange={setKind}
-          placeholder="All emails"
-          searchPlaceholder="Find an email"
-        />
       </div>
-      <FilterChips ariaLabel="Status" value={status} onChange={setStatus} options={STATUS_FILTERS} />
       {error && <ErrorBox message={error} onRetry={() => setN((x) => x + 1)} />}
       {loading && rows.length === 0 && <Loader />}
       {!loading && !error && rows.length === 0 && (
         <p className="rounded-xl border border-dashed border-app-border p-6 text-center text-sm text-app-text-muted">
-          No emails yet. They appear once queued.
+          {query || kind || status !== 'all' ? 'No emails match.' : 'No emails yet. They appear once queued.'}
         </p>
       )}
       {rows.length > 0 && (

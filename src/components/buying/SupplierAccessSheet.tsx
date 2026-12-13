@@ -88,7 +88,7 @@ export function SupplierAccessSheet({ supplier, businessName, canManage, onClose
                     </div>
                     {canManage && <button onClick={() => void remove({ invitationId: i.id }, i.name)} aria-label="Take back" className="p-2 rounded-lg text-red-600 hover:bg-red-500/10 cursor-pointer"><Trash2 size={15} /></button>}
                   </div>
-                  <div className="flex gap-2 flex-wrap">
+                  <div className="flex gap-2 flex-wrap justify-end">
                     {fresh[i.email.toLowerCase()] ? (
                       <>
                         <button className={`${secondaryBtn} !px-3 !py-1.5 text-xs`} onClick={() => void navigator.clipboard?.writeText(shareText(fresh[i.email.toLowerCase()]))}><Copy size={13} /> Copy</button>

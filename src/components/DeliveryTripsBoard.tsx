@@ -183,7 +183,7 @@ export default function DeliveryTripsBoard({ businessId, onChanged }: { business
                     type="button"
                     disabled={busy === key || tripPay == null}
                     onClick={() => group(key, list, tripPay, placeOf(list[0]))}
-                    className={primaryClass}
+                    className={`${primaryClass} ml-auto`}
                   >
                     Make one trip
                   </button>
@@ -234,7 +234,7 @@ export default function DeliveryTripsBoard({ businessId, onChanged }: { business
                   type="button"
                   disabled={busy === 'picked' || (pay.picked ?? defaultPay(pickedRows)) == null}
                   onClick={() => group('picked', pickedRows, pay.picked ?? defaultPay(pickedRows))}
-                  className={primaryClass}
+                  className={`${primaryClass} ml-auto`}
                 >
                   Group {pickedRows.length} as one trip
                 </button>

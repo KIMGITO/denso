@@ -2,7 +2,7 @@
 // then offers it as a PDF or on WhatsApp. Later, Sales Log → Quotes → Sell in POS puts it
 // back in the cart at the quoted prices.
 import { useState } from 'react';
-import { Check, MessageCircle, Share2 } from 'lucide-react';
+import { Check, FileDown, MessageCircle } from 'lucide-react';
 import { FormSheet, Field, fieldClass, primaryBtn, secondaryBtn } from '../shared/FormSheet';
 import { useBusinessStore } from '../../stores/businessStore';
 import { useNotificationStore } from '../../stores/notificationStore';
@@ -10,7 +10,7 @@ import { useCartStore } from '../../stores/cartStore';
 import { formatCurrency } from '../../utils/helpers';
 import { toUserMessage } from '../../utils/userError';
 import { draftTotals, loadSalesDocs, saveQuote, VAT_RATES, type DraftLine, type Quote } from '../../services/salesDocs';
-import { shareQuotePdf, shareQuoteWhatsApp } from '../../services/quoteShare';
+import { saveQuotePdf, shareQuoteWhatsApp } from '../../services/quoteShare';
 import { useVatPercent } from '../../services/kra/kraService';
 
 const VALID_FOR = [7, 14, 30];
@@ -88,10 +88,9 @@ export function QuoteFromCartSheet({ deliveryFee, onClose }: { deliveryFee: numb
   const pdf = async () => {
     if (!saved) return;
     try {
-      const r = await shareQuotePdf(saved, business, businessId);
-      if (r === 'downloaded') showToast('PDF saved', `${saved.number}.pdf`, undefined, 'success');
+      await saveQuotePdf(saved, business, businessId);
     } catch (err) {
-      showToast('Not shared', toUserMessage(err, 'Could not make the PDF.'), undefined, 'error');
+      showToast('Not saved', toUserMessage(err, 'Could not make the PDF.'), undefined, 'error');
     }
   };
   const whatsapp = async () => {
@@ -118,13 +117,13 @@ export function QuoteFromCartSheet({ deliveryFee, onClose }: { deliveryFee: numb
         <p className="text-sm text-app-text-muted">
           Sell later: Sales Log, Quotes, Sell in POS.
         </p>
-        <div className="flex gap-2 flex-wrap">
+        <div className="flex gap-2 flex-wrap justify-end">
           <button
             type="button"
             className={secondaryBtn}
             onClick={() => void pdf()}
           >
-            <Share2 size={15} /> PDF
+            <FileDown size={15} /> PDF
           </button>
           <button
             type="button"

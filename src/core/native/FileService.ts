@@ -1,140 +1,155 @@
 // src/core/native/FileService.ts
-import { Filesystem, Directory, Encoding } from "@capacitor/filesystem";
-import { nativePlatformService } from "./NativePlatformService";
+// The one way the app saves a file for a person: receipts, invoices, exports, QR pictures,
+// attachments. It writes to the device's Downloads, then opens SavedFileSheet, which says where
+// the file is and offers WhatsApp, Share, Open and Show in folder. Never save a file another way.
+import { registerPlugin } from '@capacitor/core';
+import { useSavedFileStore, type SavedFile } from '../../stores/savedFileStore';
+import { AppError } from '../../utils/userError';
+import { nativePlatformService } from './NativePlatformService';
 
-class FileService {
-  /**
-   * Save a binary or string file to local app storage.
-   * Returns the file absolute path URL.
-   */
-  public async saveFile(
-    filename: string,
-    data: string | Blob | ArrayBuffer,
-    mimeType = "application/octet-stream"
-  ): Promise<string> {
-    if (!nativePlatformService.isNative()) {
-      return this.saveFileWeb(filename, data, mimeType);
-    }
+interface SavedFilesPlugin {
+  save(options: { name: string; mime: string; data: string }): Promise<{ uri: string }>;
+  open(options: { uri: string; mime: string }): Promise<void>;
+  share(options: { uri: string; mime: string; text?: string; whatsapp?: boolean }): Promise<void>;
+  showFolder(): Promise<void>;
+}
+/** android/app/src/main/java/com/kaykays/app/SavedFilesPlugin.java */
+const SavedFiles = registerPlugin<SavedFilesPlugin>('SavedFiles');
 
-    try {
-      let base64String = "";
-      if (typeof data === "string") {
-        // If already base64 encoded data URI
-        if (data.startsWith("data:")) {
-          base64String = data.split(",")[1];
-        } else {
-          base64String = window.btoa(data);
-        }
-      } else {
-        const buffer = data instanceof Blob ? await data.arrayBuffer() : data;
-        base64String = this.arrayBufferToBase64(buffer);
-      }
+type Invoke = (cmd: string, args?: unknown, options?: { headers: Record<string, string> }) => Promise<unknown>;
+const tauriInvoke = (): Invoke | undefined => (window as { __TAURI__?: { core?: { invoke?: Invoke } } }).__TAURI__?.core?.invoke;
 
-      const result = await Filesystem.writeFile({
-        path: filename,
-        data: base64String,
-        directory: Directory.Documents
-      });
+const NAME_MAX = 120;
+const KEEP_URL_MS = 60_000;
+/** Bigger files go through the browser's own download: they don't fit in a phone's memory. */
+const MAX_FETCH_BYTES = 50 * 1024 * 1024;
 
-      return result.uri;
-    } catch (e) {
-      console.error("Native write file operation failed:", e);
-      throw e;
-    }
+/** A name every system accepts (the computer app refuses anything else). */
+export function safeFileName(name: string): string {
+  // Runs of anything but letters, digits, dot, dash and underscore: "INV/21 A.pdf" -> "INV-21-A.pdf".
+  const clean = name.trim().replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[.-]+/, '');
+  if (clean.length <= NAME_MAX) return clean || 'file';
+  const dot = clean.lastIndexOf('.');
+  const ext = dot > 0 && clean.length - dot <= 10 ? clean.slice(dot) : '';
+  return clean.slice(0, NAME_MAX - ext.length) + ext;
+}
+
+const toBase64 = (blob: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1] ?? '');
+    r.onerror = () => reject(r.error ?? new Error('The file could not be read.'));
+    r.readAsDataURL(blob);
+  });
+
+function browserDownload(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), KEEP_URL_MS);
+}
+
+/** Saves a file to Downloads and opens the sheet that says where it is. */
+export async function saveToDevice(blob: Blob, fileName: string, extra: Pick<SavedFile, 'text' | 'phone'> = {}): Promise<SavedFile> {
+  const name = safeFileName(fileName);
+  const invoke = tauriInvoke();
+  let saved: SavedFile;
+  if (nativePlatformService.isAndroid()) {
+    const { uri } = await SavedFiles.save({ name, mime: blob.type || 'application/octet-stream', data: await toBase64(blob) });
+    saved = { ...extra, name, blob, uri, where: 'Downloads' };
+  } else if (invoke) {
+    const path = String(await invoke('save_download', new Uint8Array(await blob.arrayBuffer()), { headers: { 'x-file-name': name } }));
+    // The computer app never writes over a file, so the name may have gained a number.
+    saved = { ...extra, name: path.split(/[\\/]/).pop() || name, blob, where: path };
+  } else {
+    browserDownload(blob, name);
+    saved = { ...extra, name, blob, where: "Your browser's downloads" };
   }
+  useSavedFileStore.getState().show(saved);
+  return saved;
+}
 
-  /**
-   * Read file contents from local Documents folder.
-   */
-  public async readFile(filename: string): Promise<string> {
-    if (!nativePlatformService.isNative()) {
-      throw new Error("Local filesystem reads are unsupported on Web mode");
-    }
-
-    try {
-      const result = await Filesystem.readFile({
-        path: filename,
-        directory: Directory.Documents,
-        encoding: Encoding.UTF8
-      });
-      return result.data as string;
-    } catch (e) {
-      console.error(`Native read file ${filename} failed:`, e);
-      throw e;
-    }
+/**
+ * Fetches a file from a signed link and saves it. A file too big to hold in memory is handed to
+ * the browser instead; returns false then, as the app can't know where the browser puts it.
+ */
+export async function saveFromLink(url: string, fileName: string, bytes?: number | null): Promise<boolean> {
+  if ((bytes ?? 0) > MAX_FETCH_BYTES) {
+    const invoke = tauriInvoke();
+    if (invoke) await invoke('open_url', { url });
+    else window.open(url, '_blank', 'noopener');
+    return false;
   }
+  const res = await fetch(url);
+  if (!res.ok) throw new AppError('The file could not be downloaded. Please try again.');
+  await saveToDevice(await res.blob(), fileName);
+  return true;
+}
 
-  /**
-   * Delete a file from local Documents folder.
-   */
-  public async deleteFile(filename: string): Promise<void> {
-    if (!nativePlatformService.isNative()) return;
-    try {
-      await Filesystem.deleteFile({
-        path: filename,
-        directory: Directory.Documents
-      });
-    } catch (e) {
-      console.warn(`Native delete file ${filename} failed:`, e);
-    }
+const VIEWABLE = /^(application\/pdf|image\/(png|jpe?g|webp|gif)|text\/plain)\b/;
+const asFile = (f: SavedFile) => new File([f.blob], f.name, { type: f.blob.type });
+const canWebShare = (f: SavedFile) => {
+  try {
+    return navigator.canShare?.({ files: [asFile(f)] }) ?? false;
+  } catch {
+    return false;
   }
+};
 
-  /**
-   * Abstract native file selection for documents (CSV, Excel, PDF)
-   */
-  public async pickDocument(acceptTypes = "*/*"): Promise<{ name: string; content: string } | null> {
-    return new Promise((resolve) => {
-      const input = document.createElement("input");
-      input.type = "file";
-      input.accept = acceptTypes;
-      input.onchange = (event: any) => {
-        const file = event.target.files?.[0];
-        if (file) {
-          const reader = new FileReader();
-          reader.onload = (e) => {
-            resolve({
-              name: file.name,
-              content: e.target?.result as string || ""
-            });
-          };
-          reader.onerror = () => resolve(null);
-          reader.readAsText(file);
-        } else {
-          resolve(null);
-        }
-      };
-      input.click();
-    });
-  }
+/** What the sheet can offer here: a browser can't open folders, and can only show some files. */
+export function savedFileActions(f: SavedFile): { share: boolean; open: boolean; folder: boolean } {
+  const app = !!f.uri || !!tauriInvoke();
+  return { share: !!f.uri || canWebShare(f), open: app || VIEWABLE.test(f.blob.type), folder: app };
+}
 
-  private saveFileWeb(filename: string, data: any, mimeType: string): string {
-    const blob = data instanceof Blob ? data : new Blob([data], { type: mimeType });
-    const url = URL.createObjectURL(blob);
-    
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    
-    setTimeout(() => {
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }, 100);
-
-    return url;
-  }
-
-  private arrayBufferToBase64(buffer: ArrayBuffer): string {
-    let binary = "";
-    const bytes = new Uint8Array(buffer);
-    const len = bytes.byteLength;
-    for (let i = 0; i < len; i++) {
-      binary += String.fromCharCode(bytes[i]);
-    }
-    return window.btoa(binary);
+async function webShare(f: SavedFile): Promise<void> {
+  try {
+    await navigator.share({ files: [asFile(f)], text: f.text });
+  } catch (err) {
+    if ((err as Error)?.name !== 'AbortError') throw err;
   }
 }
 
-export const fileService = new FileService();
-export default fileService;
+export async function shareSavedFile(f: SavedFile): Promise<void> {
+  if (f.uri) await SavedFiles.share({ uri: f.uri, mime: f.blob.type, text: f.text });
+  else await webShare(f);
+}
+
+/**
+ * Phone: WhatsApp with the file attached. Computer: WhatsApp takes no file from another program, so
+ * the chat opens with the message and the person attaches the file. Returns false in that case.
+ */
+export async function whatsappSavedFile(f: SavedFile): Promise<boolean> {
+  if (f.uri) {
+    await SavedFiles.share({ uri: f.uri, mime: f.blob.type, text: f.text, whatsapp: true });
+    return true;
+  }
+  // A phone's browser: its share menu is the only way to hand WhatsApp the file itself.
+  if (!tauriInvoke() && window.matchMedia('(pointer: coarse)').matches && canWebShare(f)) {
+    await webShare(f);
+    return true;
+  }
+  const { ReceiptShareService } = await import('../../services/receipt/ReceiptShareService');
+  if (!(await ReceiptShareService.shareTextViaWhatsApp(f.phone ?? '', f.text ?? ''))) throw new AppError('WhatsApp did not open.');
+  return false;
+}
+
+export async function openSavedFile(f: SavedFile): Promise<void> {
+  const invoke = tauriInvoke();
+  if (f.uri) await SavedFiles.open({ uri: f.uri, mime: f.blob.type });
+  else if (invoke) await invoke('show_download', { fileName: f.name, inFolder: false });
+  else {
+    const url = URL.createObjectURL(f.blob);
+    window.open(url, '_blank', 'noopener');
+    setTimeout(() => URL.revokeObjectURL(url), KEEP_URL_MS);
+  }
+}
+
+export async function showSavedFileInFolder(f: SavedFile): Promise<void> {
+  if (f.uri) await SavedFiles.showFolder();
+  else await tauriInvoke()?.('show_download', { fileName: f.name, inFolder: true });
+}

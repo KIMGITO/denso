@@ -242,7 +242,7 @@ export default function ProductIdeasTab({ businessId }: { businessId: string }) 
                       />
                     </div>
                   ) : null}
-                  <div className="mt-3 flex flex-wrap gap-2">
+                  <div className="mt-3 flex flex-wrap gap-2 justify-end">
                     {idea.status === 'pending' && (
                       <button
                         disabled={busy}
@@ -348,7 +348,7 @@ export default function ProductIdeasTab({ businessId }: { businessId: string }) 
                         {idea.vote_count === 1 ? 'vote' : 'votes'}?
                         <button
                           disabled={busy}
-                          className="inline-flex min-h-10 items-center rounded-lg bg-red-600 px-3 text-sm font-semibold text-white"
+                          className="inline-flex min-h-10 items-center rounded-lg bg-red-600 px-3 text-sm font-semibold text-white ml-auto"
                           onClick={() => remove(idea)}
                         >
                           Delete

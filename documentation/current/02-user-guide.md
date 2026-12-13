@@ -605,6 +605,8 @@ Your company's mailboxes and emails:
   earlier messages quoted under a reply folded behind a **...** button. Pictures from the internet load only
   when you tap Show pictures. The buttons on a conversation sit on one row in their own colours: green
   Done, blue Back to inbox, amber Unread, red Spam (`src/features/email/ThreadView.tsx`; not in a release yet).
+  Opening an email marks it read for you at once, and the number on Inbox and on the menu goes down.
+  Tap Unread to put it back.
 - **Settings, business address** (Business email add-on, not in a release yet): choose one name
   (3 to 30 letters, digits or hyphens; the app checks it is free and not reserved) and mail to
   `name@<platform domain>` reaches your inbox. `orders.name@...` goes to the Orders mailbox, and so on. After a
@@ -623,8 +625,15 @@ Your company's mailboxes and emails:
   the layout and the sender details are fixed. What you type saves to a draft by itself (a chip shows
   *Saved to draft*) and new emails use it only when you press **Use these words**. On a phone a floating
   round button switches between the words and the preview; tap it again to come back (drag it out of the way).
-- **Automatic emails**: which emails go out on their own, and when.
-- **Logs**: whether each email was sent, delivered, bounced or marked as spam. **Refresh** reloads the list.
+  The buttons (back, **Restore default**, **Send me a test**, **Use these words**) sit in one row on top; on a phone
+  the first three show as icons.
+- **Automation**: which emails go out on their own, and when. Each group of emails (for example *Team and
+  invitations*) has its own tab. A tab shows how many of its emails are changed and not saved; **Save** saves
+  the changes from every tab, **Undo** drops them. Leaving the Automation screen without saving loses them
+  (`src/features/email/AutomationScreen.tsx`). Not in a release yet.
+- **Logs**: whether each email was sent, delivered, bounced or marked as spam. The icons beside the status
+  filters open the search (address, name, subject, document number or kind of email) and refresh the list.
+  Not in a release yet.
 
 ### 9.3 Audit Log
 

@@ -275,10 +275,10 @@ export default function AuditLogView() {
                       </button>
                       {(isOpen || (e.action === 'DELETE' && !!e.details.before)) && undoable && (
                         <div className="pl-9 pr-4 -mt-1 pb-2.5">
-                          <button type="button" disabled={undoing === e.id} onClick={() => void undo(e)}
+                          <div className="flex justify-end"><button type="button" disabled={undoing === e.id} onClick={() => void undo(e)}
                             className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400 underline disabled:opacity-50 cursor-pointer">
                             <RotateCcw size={13} /> {e.action === 'DELETE' && e.details.before ? 'Bring back' : 'Undo this change'}
-                          </button>
+                          </button></div>
                         </div>
                       )}
                       {e.refNo && (

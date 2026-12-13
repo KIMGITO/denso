@@ -187,10 +187,9 @@ export function ReceiptSheet({ transaction: given, onClose, startPrinting, onRef
       return how === 'text_only' ? 'PDF saved. Attach it to the email.' : undefined;
     });
 
-  const sharePdf = () =>
+  const savePdf = () =>
     run('pdf', async () => {
-      const result = await ReceiptShareService.sharePdf(receipt!.content, receipt!.settings);
-      return result === 'downloaded' ? 'Receipt PDF downloaded.' : undefined;
+      await ReceiptShareService.downloadPdf(receipt!.content, receipt!.settings, phone.trim() || undefined);
     });
 
   const copy = () =>
@@ -219,7 +218,7 @@ export function ReceiptSheet({ transaction: given, onClose, startPrinting, onRef
       }
       if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
       const addCustomer = () => (dialogRef.current?.querySelector('[data-shortcut="add-customer"]') as HTMLElement | null)?.click();
-      const actions: Record<string, () => void> = { p: startPrint, w: sendWhatsApp, e: sendEmail, d: sharePdf, c: copy, b: toggleBarcode, a: addCustomer };
+      const actions: Record<string, () => void> = { p: startPrint, w: sendWhatsApp, e: sendEmail, d: savePdf, c: copy, b: toggleBarcode, a: addCustomer };
       const action = actions[e.key.toLowerCase()];
       if (action) {
         e.preventDefault();
@@ -467,7 +466,7 @@ export function ReceiptSheet({ transaction: given, onClose, startPrinting, onRef
                   <div className="grid grid-cols-2 gap-2 pt-1">
                     <button
                       type="button"
-                      onClick={sharePdf}
+                      onClick={savePdf}
                       disabled={!receipt || busy !== null || kraPending}
                       className={`${actionClass} bg-app-bg hover:bg-app-border/60`}
                     >

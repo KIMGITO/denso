@@ -6,6 +6,7 @@
 import { jsPDF } from "npm:jspdf@4.2.1";
 import { docLines, docTotals } from "./documents.ts";
 import { day, STATUS_WORD, str } from "./format.ts";
+import { PLATFORM_LOGO_PNG } from "./platformLogo.ts";
 import { accentFor, hexToRgb } from "./theme.ts";
 import type { Doc, Shop } from "./types.ts";
 import L from "./pdfLayout.json" with { type: "json" };
@@ -56,13 +57,18 @@ class Writer {
     return true;
   }
 
-  header(doc: Doc, shop: Shop, accent: Rgb): void {
+  /** logo: the platform's own, on its receipts; the name then sits beside it. */
+  header(doc: Doc, shop: Shop, accent: Rgb, logo?: string): void {
     this.pdf.setFillColor(...accent);
     this.pdf.rect(0, 0, L.page.width, L.gap.accent, "F");
     this.y = L.page.margin + L.gap.line;
-    this.text(str(shop.name) || "Business", L.page.margin, { size: L.size.name, bold: true });
+    if (logo) this.pdf.addImage(logo, "PNG", L.page.margin, L.logo.top, L.logo.size, L.logo.size);
+    const titleY = this.y;
+    if (logo) this.y = L.logo.top + L.logo.nameDown;
+    this.text(str(shop.name) || "Business", L.page.margin + (logo ? L.logo.size + L.logo.gap : 0), { size: L.size.name, bold: true });
+    this.y = titleY;
     this.text(doc.title, RIGHT, { size: L.size.title, bold: true, align: "right" });
-    this.y += L.gap.line;
+    this.y = logo ? L.logo.top + L.logo.size + L.gap.line : this.y + L.gap.line;
     [shop.phone, shop.email, shop.address].filter((x): x is string => !!x).forEach((c) => {
       this.text(c, L.page.margin, { size: L.size.small, color: MUTED });
       this.y += L.lineHeight;
@@ -167,7 +173,7 @@ export function documentPdf(doc: Doc, shop: Shop, identity: "platform" | "busine
   const accent = hexToRgb(accentFor(identity === "business" ? shop.color : null).fill);
   const w = new Writer();
   w.pdf.setProperties({ title: `${doc.title} ${doc.number}`, author: str(shop.name), creator: str(shop.name) });
-  w.header(doc, shop, accent);
+  w.header(doc, shop, accent, identity === "platform" ? PLATFORM_LOGO_PNG : undefined);
   w.partyAndDetails(doc);
   w.lines(doc);
   w.totals(doc);

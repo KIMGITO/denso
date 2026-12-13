@@ -189,7 +189,7 @@ export default function AirtelSetup() {
             )}
 
             {canConfigure && (
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 justify-end">
                 <button
                   type="button"
                   onClick={() => setEditing(true)}
@@ -214,7 +214,7 @@ export default function AirtelSetup() {
                       type="button"
                       disabled={busy === 'remove'}
                       onClick={() => void remove()}
-                      className="min-h-10 px-4 bg-red-600 text-white rounded-xl text-sm font-bold cursor-pointer disabled:opacity-40"
+                      className="min-h-10 px-4 bg-red-600 text-white rounded-xl text-sm font-bold cursor-pointer disabled:opacity-40 ml-auto"
                     >
                       {busy === 'remove' ? 'Removing…' : 'Yes, disconnect'}
                     </button>
@@ -301,7 +301,7 @@ export default function AirtelSetup() {
                 />
               </label>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 justify-end">
               <button
                 type="submit"
                 disabled={
@@ -357,7 +357,7 @@ export default function AirtelSetup() {
           <button
             type="button"
             onClick={() => setActiveTab('prompt')}
-            className="mt-4 min-h-10 px-4 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-sm flex items-center gap-2 cursor-pointer"
+            className="mt-4 ml-auto min-h-10 px-4 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-sm flex items-center gap-2 cursor-pointer"
           >
             <Send size={14} /> Open payment prompts
           </button>

@@ -398,7 +398,7 @@ export function CompanyAi({ tenantId }: { tenantId: string }) {
       <h4 className="font-semibold">Their own AI account</h4>
       <p className="text-xs text-app-text-muted">Company's own AI account. Set up here.</p>
       <ProviderFields value={v} onChange={(p) => setV({ ...v, ...p })} apiKey={key} onKey={setKey} saved={saved} tenantId={tenantId} />
-      <button type="button" disabled={busy || !v.model.trim()} className={btnQuiet} onClick={save}>Save AI set-up</button>
+      <div className="flex justify-end"><button type="button" disabled={busy || !v.model.trim()} className={btnQuiet} onClick={save}>Save AI set-up</button></div>
     </section>
   );
 }

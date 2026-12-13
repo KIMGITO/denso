@@ -1,9 +1,9 @@
 import { Filesystem, Directory } from "@capacitor/filesystem";
-import { Share } from "@capacitor/share";
 import type { jsPDF } from "jspdf";
 import { ReceiptContent, BusinessReceiptSettings } from "./types";
 import { buildReceiptLines, buildReceiptText, columnsFor, linesToText, splitStyledTail } from "./layout";
 import { buildReceiptPdf } from "./pdf";
+import { saveToDevice } from "../../core/native/FileService";
 import { nativePlatformService } from "../../core/native/NativePlatformService";
 import { ReceiptMail } from "../../core/native/BluetoothService";
 import { normalizePhone } from "../../utils/phoneUtils";
@@ -114,46 +114,11 @@ export class ReceiptShareService {
     return result.uri;
   }
 
-  /**
-   * Phone: opens the share sheet with the PDF. Browser: shares the file where supported, otherwise downloads it.
-   * Returns "shared" | "downloaded" | "cancelled".
-   */
-  public static async sharePdf(content: ReceiptContent, settings: BusinessReceiptSettings): Promise<"shared" | "downloaded" | "cancelled"> {
-    const title = `Receipt ${content.receiptNumber} - ${settings.businessName}`.trim();
-    if (nativePlatformService.isNative()) {
-      const uri = await this.writeNativePdf(content, settings);
-      try {
-        await Share.share({ title, files: [uri], dialogTitle: "Share receipt PDF" });
-        return "shared";
-      } catch (err: any) {
-        if (/cancel/i.test(String(err?.message))) return "cancelled";
-        throw err;
-      }
-    }
-
+  /** Saves the receipt as a PDF; the sheet that opens says where and sends it on. */
+  public static async downloadPdf(content: ReceiptContent, settings: BusinessReceiptSettings, phone?: string): Promise<void> {
     const doc = await this.buildPdf(content, settings);
-    const isDesktopApp = !!(window as any).__TAURI__;
-    if (!isDesktopApp && typeof navigator !== "undefined" && navigator.canShare) {
-      const file = new File([doc.output("blob")], pdfFileName(content), { type: "application/pdf" });
-      if (navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({ title, files: [file] });
-          return "shared";
-        } catch (err: any) {
-          if (err?.name === "AbortError") return "cancelled";
-        }
-      }
-    }
-    doc.save(pdfFileName(content));
-    return "downloaded";
-  }
-
-  public static async downloadPdf(content: ReceiptContent, settings: BusinessReceiptSettings): Promise<void> {
-    if (nativePlatformService.isNative()) {
-      await this.sharePdf(content, settings);
-      return;
-    }
-    (await this.buildPdf(content, settings)).save(pdfFileName(content));
+    const text = `Receipt ${content.receiptNumber}${settings.businessName ? ` from ${settings.businessName}` : ""}`;
+    await saveToDevice(doc.output("blob"), pdfFileName(content), { text, phone });
   }
 
   /**

@@ -144,7 +144,7 @@ function MediaDetails({ item, canManage, folders, onClose, onChanged }: { item: 
             <input className={`${inputClass} mt-1`} list="media-folders" maxLength={60} value={folder} onChange={(e) => setFolder(e.target.value)} placeholder="Black Friday" />
             <datalist id="media-folders">{folders.map((f) => <option key={f} value={f} />)}</datalist>
           </label>
-          <button type="button" className={secondaryClass} onClick={() => navigator.clipboard?.writeText(item.url)}><Copy size={15} /> Copy file address</button>
+          <div className="flex justify-end"><button type="button" className={secondaryClass} onClick={() => navigator.clipboard?.writeText(item.url)}><Copy size={15} /> Copy file address</button></div>
           {item.source === 'canva' && <p className="text-xs text-app-text-muted">Made in Canva. Edit there and import again.</p>}
         </fieldset>
       </div>
@@ -202,7 +202,7 @@ function CanvaPanel({ businessId, onImported }: { businessId: string; onImported
         </div>
         <div className="flex flex-wrap gap-2">
           <a className={secondaryClass} href="https://www.canva.com/" target="_blank" rel="noopener noreferrer"><ExternalLink size={15} /> Open Canva</a>
-          <button type="button" className={secondaryClass} onClick={() => navigator.clipboard?.writeText(`${size.width} x ${size.height}`)}><Copy size={15} /> Copy size</button>
+          <button type="button" className={`${secondaryClass} ml-auto`} onClick={() => navigator.clipboard?.writeText(`${size.width} x ${size.height}`)}><Copy size={15} /> Copy size</button>
           <UploadButton businessId={businessId} accept={FORMATS[format].media === 'video' ? ACCEPT.video : ACCEPT.image} folder="Canva" className={primaryClass} label="Upload the design" onUploaded={onImported} />
         </div>
       </section>
@@ -221,7 +221,7 @@ function CanvaPanel({ businessId, onImported }: { businessId: string; onImported
       </div>
       <div className="grid gap-3 md:grid-cols-[minmax(0,18rem)_auto] md:items-end">
         {formatSelect}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 justify-end">
           <button type="button" className={primaryClass} disabled={busy !== null} onClick={() => run('create', async () => {
             const { editUrl } = await canvaCreateDesign(businessId, format, `${FORMATS[format].label} ${new Date().toLocaleDateString()}`);
             window.open(editUrl, '_blank', 'noopener');

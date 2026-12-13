@@ -24,6 +24,7 @@ import { useOverlay } from './hooks/useOverlay';
 import { WifiOff, RefreshCw } from 'lucide-react';
 import { canOpenScreen, SCREENS, SCREEN_BY_ID } from './utils/screens';
 import RingingAlerts from './components/RingingAlerts';
+import SavedFileSheet from './components/shared/SavedFileSheet';
 import { motion, AnimatePresence } from 'motion/react';
 import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
 import { useShortcutBadges } from './hooks/useShortcutBadges';
@@ -467,6 +468,7 @@ export default function App() {
         <AppDialogHost />
         <DeleteImpactHost />
         <FieldValidationHost />
+        <SavedFileSheet />
 
         <ShortcutHelp open={showShortcutHelp} screen={activeTab as string} onClose={() => setShowShortcutHelp(false)} />
         <RingingAlerts />

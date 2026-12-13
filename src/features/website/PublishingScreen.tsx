@@ -54,7 +54,7 @@ function WebsiteName({ businessId, onSaved }: { businessId: string; onSaved: () 
           <span className="mt-1 block text-xs font-normal text-amber-600">Uses a yearly name change. Old address forwards.</span>
         )}
       </label>
-      <button type="submit" className={primaryClass} disabled={busy || clean === saved}><Save size={16} /> {busy ? 'Saving…' : 'Save name'}</button>
+      <div className="flex justify-end"><button type="submit" className={primaryClass} disabled={busy || clean === saved}><Save size={16} /> {busy ? 'Saving…' : 'Save name'}</button></div>
     </form>
   );
 }
@@ -126,7 +126,7 @@ function VersionHistory({ businessId }: { businessId: string }) {
                   </span>
                   <button
                     type="button"
-                    className={primaryClass}
+                    className={`${primaryClass} ml-auto`}
                     disabled={busy !== null}
                     onClick={() => doPutBack(v)}
                   >

@@ -8,6 +8,7 @@ import { TextInput, Field } from '../../components/shared/Input';
 import { Switch } from '../../components/shared/Switch';
 import { InfoFold } from '../../components/shared/InfoFold';
 import { RotateCw } from 'lucide-react';
+import { ToolButton } from './ToolButton';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { toUserMessage } from '../../utils/userError';
 import { getSupabase } from '../../services/supabaseClient';
@@ -72,12 +73,12 @@ export default function SettingsScreen({ businessId, canEdit }: { businessId: st
 
   return (
     <div className="max-w-3xl space-y-4">
-      <ScreenHeading
-        title="Settings"
-        actions={<button type="button" className={secondaryClass} onClick={loaded.reload}><RotateCw size={14} /> Refresh</button>}
-      >
-        {platform ? 'How platform emails look and who to reach.' : 'How your emails look and where replies go.'}
-      </ScreenHeading>
+      <div className="flex items-start justify-between gap-3">
+        <ScreenHeading title="Settings">
+          {platform ? 'How platform emails look and who to reach.' : 'How your emails look and where replies go.'}
+        </ScreenHeading>
+        <ToolButton label="Refresh" onClick={loaded.reload}><RotateCw size={16} /></ToolButton>
+      </div>
 
       <section className={`${cardClass} space-y-3`}>
         <h3 className="text-sm font-semibold text-app-text">Sender</h3>
@@ -107,7 +108,7 @@ export default function SettingsScreen({ businessId, canEdit }: { businessId: st
             </div>
           </>
         )}
-        {canEdit && <button type="button" className={primaryClass} disabled={saving} onClick={save}>{saving ? 'Saving...' : 'Save settings'}</button>}
+        {canEdit && <div className="flex justify-end"><button type="button" className={primaryClass} disabled={saving} onClick={save}>{saving ? 'Saving...' : 'Save settings'}</button></div>}
       </section>
 
       <section className={`${cardClass} space-y-3`}>

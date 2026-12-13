@@ -181,9 +181,9 @@ function AddressRow({ d, target, busy, onCheck, onPrimary, onRemove, onCopy }: {
       )}
       {d.dns_records.length > 0 && (
         <div>
-          <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="inline-flex items-center gap-1 text-xs font-semibold text-app-text-muted hover:text-app-text">
+          <div className="flex justify-end"><button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="inline-flex items-center gap-1 text-xs font-semibold text-app-text-muted hover:text-app-text">
             <ChevronDown size={14} className={open ? 'rotate-180' : ''} aria-hidden /> DNS instructions
-          </button>
+          </button></div>
           {open && (
             <div className="mt-2 space-y-2">
               <p className="text-xs text-app-text-muted">Add these at your domain company.</p>
@@ -197,7 +197,7 @@ function AddressRow({ d, target, busy, onCheck, onPrimary, onRemove, onCopy }: {
           )}
         </div>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 justify-end">
         <button type="button" disabled={busy} onClick={onCheck} className={buttonClass}><RefreshCw size={14} /> Check now</button>
         {!d.is_primary && <button type="button" disabled={busy} onClick={onPrimary} className={buttonClass}><Home size={14} /> Make home</button>}
         {confirming ? (

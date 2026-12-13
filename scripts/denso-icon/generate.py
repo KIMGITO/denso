@@ -30,6 +30,7 @@ Needs inkscape 1.x (SVG -> PNG, path cuts, text to shapes), ImageMagick `convert
 font installed (the word "Denso" and the maths symbols are turned into shapes, so the pictures
 never depend on a font at run time).
 """
+import base64
 import os
 import re
 import shutil
@@ -41,6 +42,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 PUB = os.path.join(ROOT, "public")
 WEB_PUB = os.path.join(ROOT, "website", "public")
 RES = os.path.join(ROOT, "android", "app", "src", "main", "res")
+PDF_LOGO = os.path.join(ROOT, "supabase", "functions", "shared", "email", "platformLogo.ts")
 
 # Amber runs light-to-deep, top left to bottom right, and the change is meant to be seen.
 AMBER_HI = "#FFC83D"
@@ -556,6 +558,12 @@ def main():
         png(svg_icon(sh, 512), os.path.join(PUB, "favicon.png"), 512, tmp)
         png(svg_icon(sh, 128), os.path.join(PUB, "logo.png"), 128, tmp)
         png(svg_icon(sh, 144), os.path.join(PUB, "email-logo.png"), 144, tmp)
+        with open(os.path.join(PUB, "email-logo.png"), "rb") as fh:
+            logo = base64.b64encode(fh.read()).decode()
+        write(PDF_LOGO, "// Made by scripts/denso-icon/generate.py from public/email-logo.png. Do not edit.\n"
+              "// The DS logo on the PDF receipts for plans and add-ons, kept in the code so a receipt never\n"
+              "// waits for (or loses its logo to) a download.\n"
+              f'export const PLATFORM_LOGO_PNG = "data:image/png;base64,{logo}";\n')
         # Web notification badge: Chrome uses only the alpha, so the white silhouette.
         png(svg_notification(sh, 96), os.path.join(PUB, "denso-badge.png"), 96, tmp)
         if os.path.isdir(WEB_PUB):

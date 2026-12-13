@@ -359,7 +359,7 @@ export default function DuplicateCustomers({ businessId, customers, onClose, onM
                         </span>
                       </div>
                     ))}
-                    <div className="flex flex-wrap gap-2 mt-1">
+                    <div className="flex flex-wrap gap-2 mt-1 justify-end">
                       <button
                         onClick={() =>
                           setPair({
@@ -393,7 +393,7 @@ export default function DuplicateCustomers({ businessId, customers, onClose, onM
                 <button
                   disabled={!manualA || !manualB || manualA.id === manualB.id}
                   onClick={() => manualA && manualB && setPair({ first: manualA, second: manualB, accountIds: [] })}
-                  className="self-start px-3 py-2 bg-amber-500 text-slate-950 font-bold rounded-xl text-xs disabled:opacity-40 cursor-pointer"
+                  className="self-end px-3 py-2 bg-amber-500 text-slate-950 font-bold rounded-xl text-xs disabled:opacity-40 cursor-pointer"
                 >
                   Review and merge
                 </button>

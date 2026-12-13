@@ -5,8 +5,8 @@
 // reply are folded away until asked for, so a long back-and-forth stays short.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, Ban, CheckCircle2, Download, Inbox, MailOpen, Paperclip, Send } from 'lucide-react';
+import { saveFromLink } from '../../core/native/FileService';
 import { useNotificationStore } from '../../stores/notificationStore';
-import { useEmailInboxStore } from '../../stores/emailInboxStore';
 import { toUserMessage } from '../../utils/userError';
 import { ErrorBox, inputClass, primaryClass } from '../marketing/shared';
 import {
@@ -174,9 +174,9 @@ function FileChip({ file }: { file: MessageFile }) {
   const showToast = useNotificationStore((s) => s.showToast);
   const open = async () => {
     try {
-      window.open(await fileLink(file.path), '_blank', 'noopener');
+      await saveFromLink(await fileLink(file.path), file.filename, file.bytes);
     } catch (e) {
-      showToast('Email', toUserMessage(e, 'The file could not be opened.'), undefined, 'error');
+      showToast('Email', toUserMessage(e, 'The file could not be downloaded.'), undefined, 'error');
     }
   };
   const size = file.bytes ? ` (${Math.max(1, Math.round(file.bytes / KB)).toLocaleString()} KB)` : '';
@@ -303,7 +303,6 @@ function ReplyBox({ thread, onSent }: { thread: Thread; onSent: () => void }) {
 
 export default function ThreadView({ id, onBack, onChanged }: { id: string; onBack: () => void; onChanged: () => void }) {
   const showToast = useNotificationStore((s) => s.showToast);
-  const refreshBadge = useEmailInboxStore((s) => s.refresh);
   const [thread, setThread] = useState<Thread | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [n, setN] = useState(0);
@@ -317,7 +316,6 @@ export default function ThreadView({ id, onBack, onChanged }: { id: string; onBa
         if (!live) return;
         setThread(t);
         setError(null);
-        refreshBadge();
         onChanged();
       } catch (e) {
         if (live) setError(toUserMessage(e, 'Could not open the conversation.'));
@@ -332,7 +330,6 @@ export default function ThreadView({ id, onBack, onChanged }: { id: string; onBa
     try {
       await run();
       showToast('Email', done, undefined, 'success');
-      refreshBadge();
       onChanged();
       if (leave) onBack(); else setN((x) => x + 1);
     } catch (e) {
@@ -408,7 +405,6 @@ export default function ThreadView({ id, onBack, onChanged }: { id: string; onBa
           onSent={() => {
             setN((x) => x + 1);
             onChanged();
-            refreshBadge();
           }}
         />
       )}

@@ -80,9 +80,9 @@ export default function SectionContent({ section, onChange }: { section: HomeSec
         ))}
       </ul>
       {items.length < MAX_ITEMS && (
-        <button type="button" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-app-border px-3 py-2 text-sm font-semibold text-app-text hover:bg-app-bg" onClick={() => onChange({ items: [...items, { label: words.fresh }] })}>
+        <div className="flex justify-end"><button type="button" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-app-border px-3 py-2 text-sm font-semibold text-app-text hover:bg-app-bg" onClick={() => onChange({ items: [...items, { label: words.fresh }] })}>
           <Plus size={15} /> {words.add}
-        </button>
+        </button></div>
       )}
       {section.kind === 'occasions' && <p className="text-xs text-app-text-muted">A tile opens its product. Two tiles minimum.</p>}
     </div>

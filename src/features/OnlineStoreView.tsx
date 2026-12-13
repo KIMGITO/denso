@@ -275,16 +275,16 @@ function OrdersTab({ businessId }: { businessId: string }) {
                   <p className="flex items-start gap-2 font-medium">
                     <AlertTriangle size={16} className="mt-0.5 shrink-0" /> {order.attention_reason}
                   </p>
-                  <button
+                  <div className="flex justify-end"><button
                     disabled={busyId === order.id}
                     onClick={() => runAction(order.id, () => getSupabase().rpc('staff_clear_order_attention', { p_order_id: order.id }))}
                     className={`${secondaryClass} mt-2`}
                   >
                     Mark as handled
-                  </button>
+                  </button></div>
                 </div>
               )}
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-3 flex flex-wrap gap-2 justify-end">
                 {next && (
                   <button
                     disabled={busyId === order.id}
@@ -621,7 +621,7 @@ export function GuidesTab({ businessId }: { businessId: string }) {
           onChange={(published) => setEditing({ ...editing, published })}
           label={<span className="text-sm font-medium">Published on the website</span>}
         />
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 justify-end">
           <button type="submit" disabled={busy} className={primaryClass}><Save size={16} /> Save</button>
           <button type="button" onClick={() => setEditing(null)} className={secondaryClass}>Cancel</button>
         </div>
@@ -655,7 +655,7 @@ export function GuidesTab({ businessId }: { businessId: string }) {
               </span>
             </div>
             <p className="mt-1 text-sm text-app-text-muted">{guide.summary}</p>
-            <button onClick={() => setEditing(guide)} className={`${secondaryClass} mt-3`}>Edit</button>
+            <div className="flex justify-end"><button onClick={() => setEditing(guide)} className={`${secondaryClass} mt-3`}>Edit</button></div>
           </li>
         ))}
       </ul>
@@ -796,7 +796,7 @@ export function SettingsTab({ businessId }: { businessId: string }) {
           onChange={setAssistantEnabled}
           label={<span className="text-sm font-medium">Show the AI assistant</span>}
         />
-        <button type="submit" disabled={saving} className={primaryClass}><Save size={16} /> {saving ? 'Saving…' : 'Save'}</button>
+        <div className="flex justify-end"><button type="submit" disabled={saving} className={primaryClass}><Save size={16} /> {saving ? 'Saving…' : 'Save'}</button></div>
       </form>
 
       <section className={cardClass}>
@@ -942,7 +942,7 @@ function ReviewsTab({ businessId }: { businessId: string }) {
                   className={`${inputClass} mt-1`}
                 />
               </label>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-3 flex flex-wrap gap-2 justify-end">
                 {item.status !== 'approved' && (
                   <button className={primaryClass} onClick={() => update(item.id, { status: 'approved' }, 'Review approved. It shows on the website now.')}>
                     <CheckCircle2 size={16} /> Approve

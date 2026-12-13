@@ -101,7 +101,7 @@ export default function EmailDomainCard({ businessId }: { businessId: string }) 
             </>
           )}
           {mail.last_error && <p className="text-xs text-red-500">{mail.last_error}</p>}
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 justify-end">
             {!verified && <button type="button" disabled={busy} onClick={() => call('email_check', 'Checked')} className={buttonClass}><RefreshCw size={14} /> Check now</button>}
             {confirming ? (
               <>

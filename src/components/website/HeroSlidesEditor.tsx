@@ -847,7 +847,7 @@ export default function HeroSlidesEditor({ saved, industry, onSave, look, onLook
 
       {problem && <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-sm font-medium text-red-600">{problem}</p>}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 justify-end">
         <button
           type="button"
           className={secondaryClass}

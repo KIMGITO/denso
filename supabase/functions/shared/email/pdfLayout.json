@@ -3,6 +3,7 @@
   "size": { "title": 20, "name": 14, "body": 10, "small": 8.5, "figure": 13 },
   "gap": { "line": 5, "row": 7, "block": 9, "rule": 0.3, "accent": 1.6, "inset": 2, "headerLines": 3, "nameWidthCut": 36, "detailLabelOffset": 18 },
   "col": { "detailsRight": 128, "labelsRight": 151 },
+  "logo": { "size": 13, "gap": 4, "top": 14, "nameDown": 8.5 },
   "lineHeight": 4.4,
   "color": {
     "ink": [22, 25, 29],

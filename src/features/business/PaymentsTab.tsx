@@ -7,7 +7,7 @@ import CheckoutPanel from '../../components/checkout/CheckoutPanel';
 import { functionError, type ChargeView } from '../../components/checkout/usePlatformCheckout';
 import { FormSheet } from '../../components/shared/FormSheet';
 import { Loader } from '../../components/shared/Loader';
-import { fileService } from '../../core/native/FileService';
+import { saveToDevice } from '../../core/native/FileService';
 import { getSupabase } from '../../services/supabaseClient';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { formatMoney } from '../../utils/money';
@@ -24,7 +24,7 @@ export async function downloadReceipt(paymentId: string): Promise<void> {
   if (error) throw new Error(await functionError(error));
   const { pdf, filename } = data as { pdf: string; filename: string };
   const bytes = Uint8Array.from(atob(pdf), (c) => c.charCodeAt(0));
-  await fileService.saveFile(filename, new Blob([bytes], { type: PDF_TYPE }), PDF_TYPE);
+  await saveToDevice(new Blob([bytes], { type: PDF_TYPE }), filename);
 }
 
 const STATUS: Readonly<Record<PaymentRecord['status'], { text: string; tone: string }>> = {
@@ -118,7 +118,6 @@ export default function PaymentsTab({ tenantId, reloadKey, onPaid }: { tenantId:
     setSaving(true);
     try {
       await downloadReceipt(p.id);
-      toast('Receipt saved', `${p.number}.pdf`, undefined, 'success');
     } catch (e) {
       toast('Receipt', e instanceof Error ? e.message : 'Could not get the receipt.', undefined, 'error');
     }
@@ -145,7 +144,7 @@ export default function PaymentsTab({ tenantId, reloadKey, onPaid }: { tenantId:
       <section className={`${card} space-y-1`}>
         <h3 className="text-sm font-semibold">Payment history</h3>
         {payments === null && !failed ? <Loader /> : null}
-        {failed ? <button type="button" className={btnQuiet} onClick={() => void load()}>Could not load. Try again</button> : null}
+        {failed ? <div className="flex justify-end"><button type="button" className={btnQuiet} onClick={() => void load()}>Could not load. Try again</button></div> : null}
         {payments?.length === 0 ? <p className="text-[13px] text-app-text-muted">No payments yet.</p> : null}
         {payments ? <PaymentRows payments={payments} onOpen={setOpen} /> : null}
       </section>

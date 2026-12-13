@@ -198,7 +198,7 @@ export default function PlanChooser(props: PlanChooserProps) {
           <button
             type="button"
             onClick={props.onStartTrial}
-            className="self-start px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-semibold"
+            className="self-end px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-semibold"
           >
             Start free trial
           </button>
@@ -266,7 +266,7 @@ export default function PlanChooser(props: PlanChooserProps) {
           <p className="text-[11px] text-app-text-muted leading-relaxed">
             Pay once. Bring your own AI key.
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 justify-end">
             <button
               type="button"
               onClick={() => setChosen(perpetual.code)}
