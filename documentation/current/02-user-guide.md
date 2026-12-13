@@ -134,6 +134,11 @@ charged, a payment from the received list is used, or a manager is asked to appr
   waiting** on a prompt appears only once it has gone unanswered (about 5 minutes, or 3 through Paystack).
 - Once the money is confirmed, the only thing left is **Complete sale**. Pressing it again after a
   dropped connection never records the sale twice.
+- Ways out: **Cancel** while waiting for a card or a manager; **Not this payment** for a payment picked
+  from the received list; **Stop waiting** on a prompt once it goes unanswered or the till is offline. If
+  the server refuses to save a paid sale for a reason that won't change, someone with
+  `payments.approve_code` can **Release** it on that till. The money is not lost: it waits on Unclaimed
+  (or as an unattached card payment) to be matched.
 - The lock is kept on the device for that branch. A reload, a closed app, a sign-out or a branch switch
   brings the same locked sale back.
 
@@ -146,6 +151,7 @@ A sale is saved only when one of these is true:
 | A manager approved the code | The cashier taps **Ask a manager to approve**. Everyone with `payments.approve_code` gets a ringing alert and an approval card on any screen, and taps **Approve** or **Reject**. An approval is for that code and amount, is used once, and expires after 10 minutes |
 | A manager saved it | Someone with `payments.approve_code` typed the code at the till |
 | The till was offline | The sale is kept and managers are told when it reaches the server |
+| (Regular orders) | A code not yet received needs a manager to record the delivery, or wait for the payment |
 | Nothing can be checked | The company's till has sent no confirmations in 60 days (M-Pesa) or has no completed Airtel payment (Airtel), so typed codes are kept as before |
 
 Sales saved without the provider's record show **Not confirmed** in the Sales Log until that record

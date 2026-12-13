@@ -106,8 +106,9 @@ sql "insert into card_payments (business_id, purpose, channel, status, amount, a
 has "a deposit paid on a link doesn't pay a sale" "$(sale cash 50 "CPAY${R}A")" "Ask a manager"
 # A second cashier takes over the till mid-request (shift change).
 sql "insert into auth.users (id,email,aud,role) values ('a5000000-0000-0000-0000-000000000000','c2@t.test','authenticated','authenticated') on conflict do nothing;
-insert into public.users (id,auth_user_id,name,email) values ('00000000-0000-0000-0000-0000000000a5','a5000000-0000-0000-0000-000000000000','Cleo Cashier','c2@t.test') on conflict do nothing;
-insert into public.business_memberships (business_id,user_id,role,status) values ('$B1','00000000-0000-0000-0000-0000000000a5','Cashier','Active') on conflict do nothing" >/dev/null
+insert into public.users (id,auth_user_id,name,email) values ('a5000000-0000-0000-0000-000000000000','a5000000-0000-0000-0000-000000000000','Cleo Cashier','c2@t.test') on conflict do nothing;
+insert into public.business_memberships (business_id,user_id,role,status) values ('$B1','a5000000-0000-0000-0000-000000000000','Cashier','Active') on conflict do nothing" >/dev/null
+eq "the next cashier works here" "$(sql "select count(*) from business_memberships m join users u on u.id=m.user_id where u.auth_user_id='a5000000-0000-0000-0000-000000000000' and m.business_id='$B1'")" "1"
 UID_OF[cash2]=a5000000-0000-0000-0000-000000000000
 A=$(id_of "$(ask cash "SHF${R}AA" 50)")
 eq "the next cashier sees the request" "$(as cash2 "select count(*) from sale_code_approvals where id='$A'")" "1"

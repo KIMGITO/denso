@@ -9,11 +9,11 @@ All the owner's account settings (Supabase passwords and MFA, backups, GitHub sa
 ## Sale payment proof and lock (2026-12-13)
 
 Branch `sale-payment-lock` (worktree `../ISMS-sale-lock`), committed, not on test. Migrations
-`20261231050_payment_permissions.sql`, `20261231051_sale_code_proof.sql`, `20261231052_saved_sale_fixed.sql`;
+`20261231050_payment_permissions.sql`, `20261231051_sale_code_proof.sql`, `20261231052_saved_sale_fixed.sql`, `20261231053_credit_sale_needs_proof.sql`;
 edge functions `mpesa-payments`, `airtel-payments`, `card-payments`. Design:
 `docs/superpowers/specs/2026-12-13-sale-payment-lock-design.md`.
 
-1. Merge the branch, then `npm run ship` (CI applies the three migrations to the test database and deploys the functions). Migration numbers 043-045 are taken on other branches; check no other branch added 050-052 before merging.
+1. Merge the branch, then `npm run ship` (CI applies the three migrations to the test database and deploys the functions). Migration numbers 043-045 are taken on other branches; check no other branch added 050-053 before merging. The restock test on this branch still has the old Starter check that the restock branch fixes; it passes once that branch is merged too.
 2. **You:** on Denso Test as a Cashier: the top bar has no **Prompt** button and Payment Prompts is not in the menu. As a Manager it is.
 3. **You:** as a Cashier in POS, prompt a phone for an M-Pesa sale. While it waits, Hold, Empty the cart and the payment buttons do nothing. Reload the page: the sale comes back waiting. Pay on the phone: only **Complete sale** is left; press it twice: one sale in the Sales Log.
 4. **You:** as a Cashier, type a made-up M-Pesa code and press Complete: it says "Ask a manager". Tap **Ask a manager to approve**: the manager's phone rings and shows an approval card. Approve: the till says "A manager approved". Save: the sale shows **Not confirmed** in the Sales Log.
