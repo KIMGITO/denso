@@ -119,13 +119,15 @@ Built on branch `business-tabs`, sent to test with `ship-all-2026-12-13`, not li
 
 ## 1.27.0 held back from live; live has no working backup (2026-12-12)
 
+**Update 2026-12-14:** Denso 1.27.0 is live (`e27f129`, run 49227784443): migrations 034-056 applied, every edge function deployed, apps published, web deployed. Live still has no working backup: step 2 is still open.
+
 `npm run promote` of `946d430` stopped at the live database step (run 48997052991): `scripts/ship-db-guard.mjs` blocks `20261231038_paystack_mpesa.sql` for `DELETE FROM pg_temp.payout_rows;`, which only empties a temporary list. Nothing was applied, deployed or published; live is on 1.26.1. GitHub's `main` branch did move to `946d430`. Owner's choice: stay on 1.26.1 and try it on Denso Test first. The guard is skipped on test, so check with `SUPABASE_TARGET=live node scripts/ship-db-guard.mjs <files>` before promoting.
 
 1. **You:** do the Denso Test steps of the items below (Paystack, renewals, password, theme button).
 2. **You:** give the live backup job its settings: `SUPABASE_DB_URL`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` in the `denso-backup-runner` repository (environment `live`), and `R2_READ_ACCESS_KEY_ID`, `R2_READ_SECRET_ACCESS_KEY` in the `denso` repository. Save each in `~/denso-secrets/live/` too. Steps: [BACKUP_AND_RESTORE_RUNBOOK.md](BACKUP_AND_RESTORE_RUNBOOK.md). Then `bash scripts/db-backup.sh now` ends green, and the "Backup second copy" workflow too.
-3. **You:** approve the exception. Then add `20261231038_paystack_mpesa.sql` to `APPROVED` in `scripts/ship-db-guard.mjs`; the check above prints APPROVED.
-4. `npm run ship`, wait for green, then `npm run promote` and type `live`. The run is green and Denso 1.27.0 is published.
-5. `bash scripts/check-live-grants.sh` says no problems.
+3. [x] Owner approved 2026-12-14 a different fix: `scripts/lib/destructive-sql.mjs` treats `pg_temp.` tables like `_` temp tables, and real deletes are still blocked. (2026-12-14)
+4. [x] `npm run ship`, wait for green, then `npm run promote` and type `live`. The run is green and Denso 1.27.0 is published. (2026-12-14)
+5. [x] `bash scripts/check-live-grants.sh` says no problems. (2026-12-14)
 
 ## Audit Log that says something (2026-12-13)
 
