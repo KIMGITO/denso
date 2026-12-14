@@ -297,6 +297,17 @@ VAT is charged only when the company is connected to KRA eTIMS. **Settings → K
 `settings.integrations`; before the four-group Settings, not in a release yet, this was a tab in Receipts & printing) holds the PIN, the branch and the device serial, verified with KRA. Until it is connected, the
 app shows no VAT and charges none.
 
+Once connected (not yet in a release, migration `20261231058`), every sale is sent to KRA by the
+server, not only the ones whose receipt was opened: offline sales when they sync, website and regular
+orders too. A refund, a cancelled sale or a fixed sale (a credit note on a sale KRA has) is sent as a
+KRA credit note naming that sale's KRA invoice, after the sale itself is signed. Anything KRA does not
+accept is tried again, waiting longer each time (at most 6 hours), and the platform's Telegram alert
+names it once it has waited 2 hours. Sales made before connecting are not sent.
+
+> **Note:** None of this has been run against KRA's test system yet. Field names and the refund reason
+> code follow the OSCU specification as written in `supabase/functions/kra-etims/etims.ts`; KRA must be
+> asked to confirm them in its sandbox before any shop connects on live.
+
 > **Note:** Test keys work only on **Denso Test** (not yet in a release). On the live Denso app the
 > M-Pesa sandbox choice, the **Send a test payment** button, Airtel's test (staging) mode, Paystack
 > `sk_test_` keys and KRA's test system are not shown, and the server refuses them, so a pretend payment

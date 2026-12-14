@@ -1,0 +1,50 @@
+{
+  "codes": [
+    { "item_code": "KE2NTU0000001", "item_class_code": "5020230100" },
+    { "item_code": "KE2NTKG0000002", "item_class_code": "5020230100" },
+    { "item_code": "KE3NTU0000003", "item_class_code": "5020230100" }
+  ],
+  "bread": { "id": "l1", "product_id": "p1", "product_name": "Bread", "unit_price": 50, "quantity": 2, "discount_percentage": 0, "unit": "pcs" },
+  "sugar": { "id": "l2", "product_id": "p2", "product_name": "Sugar", "unit_price": 120, "quantity": 1.5, "discount_percentage": 10, "unit": "kg" },
+
+  "noVat": {
+    "tx": { "total": 280, "discount": 18, "tax": 0, "final_total": 262 },
+    "type": { "taxType": "D", "rate": 0 },
+    "lineTotals": [100, 162],
+    "sugarDiscount": 18,
+    "taxable": 262,
+    "tax": 0
+  },
+  "vat16": {
+    "tx": { "total": 100, "discount": 0, "tax": 16, "final_total": 116 },
+    "type": { "taxType": "B", "rate": 0.16 },
+    "price": 58,
+    "lineTotal": 116,
+    "lineTax": 16,
+    "typeB": [116, 16, 16]
+  },
+  "vat10": {
+    "tx": { "total": 100, "discount": 0, "tax": 10, "final_total": 110 },
+    "error": "eTIMS only accepts VAT at 16% or 8%; this sale used 10%."
+  },
+  "cartDiscount": {
+    "unitPrice": 33.33,
+    "lineCount": 3,
+    "tx": { "total": 99.99, "discount": 10, "tax": 0, "final_total": 89.99 },
+    "lineTotals": [30, 30, 29.99]
+  },
+  "delivery": {
+    "tx": { "total": 100, "discount": 0, "tax": 16, "final_total": 266, "is_delivery": true, "delivery_fee": 150 },
+    "lines": [["B", 116, "U"], ["D", 150, "U"]]
+  },
+  "creditNote": {
+    "line": { "transaction_item_id": "l1", "name": "Bread", "quantity": 1, "line_total": 58 },
+    "expect": ["KE2NTU0000001", "B", 58, 1, 58, 8],
+    "taxable": 58
+  },
+  "unknownLine": {
+    "line": { "transaction_item_id": "other", "name": "Milk", "quantity": 1, "line_total": 60 },
+    "error": "\"Milk\" is not on the sale KRA signed, so it can't be credited."
+  },
+  "retry": { "attempts": [1, 2, 3, 5, 9, 20], "minutes": [1, 2, 4, 16, 256, 360] }
+}

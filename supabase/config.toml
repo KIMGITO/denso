@@ -458,6 +458,11 @@ verify_jwt = false
 [functions.email-drain]
 verify_jwt = false
 
+# pg_cron sends its queue with the Vault service key (may be sb_secret_), checked by the "drain"
+# action itself; every other action checks the user's own sign-in (verifyUserMembership).
+[functions.kra-etims]
+verify_jwt = false
+
 # Opened from an advert email by someone not signed in; the link's signed token is the check.
 [functions.email-unsubscribe]
 verify_jwt = false

@@ -335,11 +335,11 @@ export function ReceiptSheet({ transaction: given, onClose, startPrinting, onRef
                             : 'Signed by KRA eTIMS.')}
                         {kraPending && 'Getting the KRA signature…'}
                         {kraState === 'unsaved' &&
-                          "Not online yet, so KRA can't sign."}
+                          "Not online yet. KRA gets this sale once it syncs."}
                         {kraState === 'failed' && (
                           <>
                             <p>
-                              Not signed by KRA. No KRA section.
+                              Not signed by KRA yet, so no KRA section. Denso keeps sending it until KRA signs.
                             </p>
                             {kraError && (
                               <p className="mt-0.5 opacity-80">{kraError}</p>

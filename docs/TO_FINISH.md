@@ -6,6 +6,17 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## KRA eTIMS: every sale and every credit note reaches KRA (2026-12-14)
+
+Branch `kra-etims` (worktree `../ISMS-kra`), committed, not on test: kept off test until it has run against KRA's sandbox. Migration `20261231058_kra_every_sale.sql`, edge function `kra-etims` (new `etims.ts`, action `drain`, `verify_jwt = false` in `config.toml`), receipt screen wording, docs. Tests: `supabase/tests/kra/kra_queue_test.sh` 18/18, `supabase/tests/functions/kra_etims_test.ts` 8/8, fix-sale carry 48/48, type check clean. Nothing has been sent to KRA yet.
+
+1. **You:** register on KRA's eTIMS sandbox (OSCU) and get a test KRA PIN, branch ID and device serial. Write them in `~/denso-secrets/test/kra-etims.txt`, add a line for it in `~/denso-secrets/README.txt`, then run `bash ~/denso-secrets/save-locked-copy.sh`.
+2. Write `scripts/kra-sandbox-check.sh`: connect on the test project, make a sale, wait for the drain, open the QR link and see KRA's page show the invoice; then refund it and see the credit note signed.
+3. Check against the sandbox what the code only assumes: the refund reason code (`REFUND_REASON` in `etims.ts`), the item code format, the verify-QR address, and what KRA answers when the same invoice number is sent twice.
+4. Merge `kra-etims` into test and push. The test run must be green, and the test database must list `20261231058`.
+5. Still to build before any shop connects on live: a tax type per product (VAT-free and 16% goods on one receipt), the customer's KRA PIN on invoices, one KRA connection per branch, a category code per product from KRA's list, stock movements to KRA, and unique item codes when two tills register new products at once.
+6. **You:** decide between Denso becoming a KRA-approved eTIMS integrator and using an already approved one, after step 3.
+
 ## Fixing a paid sale, plan card, colours and storage (2026-12-14)
 
 Branch `business-screen-billing`, merged with the till lock and payment proof, pushed to test 2026-12-14, not live. Migration `20261231057_fix_sale_keeps_money.sql`, edge function `platform-pay`, app. Tests: `supabase/tests/sales/fix_sale_carry_test.sh` 48/48, payment proof 24/24, money integrity 120/120, renewals, checkout, create-then-pay and clear billing pass; type check clean. Not looked at in a browser.
