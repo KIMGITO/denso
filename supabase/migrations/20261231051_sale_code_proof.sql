@@ -42,10 +42,6 @@ CREATE POLICY pol_sale_code_approvals_select ON public.sale_code_approvals FOR S
 DROP TRIGGER IF EXISTS trg_zz_plan_read_only ON public.sale_code_approvals;
 CREATE TRIGGER trg_zz_plan_read_only BEFORE INSERT OR UPDATE OR DELETE ON public.sale_code_approvals
     FOR EACH ROW EXECUTE FUNCTION public.fn_block_when_read_only();
--- And nothing changes during a maintenance window (20261231026).
-DROP TRIGGER IF EXISTS trg_guard_maintenance ON public.sale_code_approvals;
-CREATE TRIGGER trg_guard_maintenance BEFORE INSERT OR UPDATE OR DELETE ON public.sale_code_approvals
-    FOR EACH ROW EXECUTE FUNCTION public.fn_guard_maintenance();
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime') THEN
