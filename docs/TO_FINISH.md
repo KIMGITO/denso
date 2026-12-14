@@ -8,24 +8,24 @@ All the owner's account settings (Supabase passwords and MFA, backups, GitHub sa
 
 ## Live keys: release blocked, no live backups (2026-12-14)
 
-Checked 2026-12-14. Supabase refuses the live token in GitHub, so the release of `0fbbd96` (run 49319679149) stopped at "Link the live project". No migration, function, app or website from it reached live. Both tokens in `.env` are refused too, so the secrets on live could not be listed; the table in [ENVIRONMENTS.md](ENVIRONMENTS.md) is from 2026-12-09 for those. Every value also goes in `~/denso-secrets/live/` (secrets rule).
+Live release of `0fbbd96` (run 49319679149) stopped at "Link the live project" because Supabase refused the old live token. No migration, function, app or website from it reached live. The owner made a new token on 2026-12-14; it opens live, and live's secrets were listed with it. Every value also goes in `~/denso-secrets/live/`.
 
-1. **You:** live Supabase login > Account > Access Tokens > make one named `github-actions`. Run `gh secret set SUPABASE_ACCESS_TOKEN -R KIMGITO/denso` and paste it. Put the same token in `.env` as `NEW_SUPABASE_ACCESS_TOKEN`.
-2. **You:** the same in the test Supabase login, for `.env` `TEST_SUPABASE_ACCESS_TOKEN`. GitHub's test token last worked on 2026-12-14 in run 49313783678; if the next test run says "Invalid access token", also run `gh secret set TEST_SUPABASE_ACCESS_TOKEN -R KIMGITO/denso`.
-3. Run `npm run check:envs`. It lists every secret missing on live; add any new one to this list.
+1. ✅ 2026-12-14: new live token in `.env` (checked, opens live) and in GitHub (updated 19:28, not yet proven by a run).
+2. ✅ 2026-12-14: new test token in `.env` (checked, opens test only). GitHub's own `TEST_SUPABASE_ACCESS_TOKEN` is the older one and last worked on 2026-12-14 in run 49327239610; if a test run says "Invalid access token", run `gh secret set TEST_SUPABASE_ACCESS_TOKEN -R KIMGITO/denso`.
+3. ✅ 2026-12-14: `npm run check:envs` reads both projects. No required secret is missing on either, and no secret that must differ is the same on both. Left: `RESEND_API_KEY` in `.env` is not live's key (step 7).
 4. `gh run rerun 49319679149 -R KIMGITO/denso --failed`, or `npm run promote` with newer work. "Database and functions (live)" goes green, then `bash scripts/check-live-grants.sh` prints no problems.
-5. **You:** live backups. The `live` environment of `KIMGITO/denso-backup-runner` has no secrets, so live is not backed up. Follow "Database backups for live AND test" on this page, steps 17-20 (R2 tokens, `SUPABASE_DB_URL`, S3 key, `APP_STATUS_KEY`, then `R2_READ_ACCESS_KEY_ID` and `R2_READ_SECRET_ACCESS_KEY` in `KIMGITO/denso`). "Backup second copy" then finishes green.
-6. **You:** Paystack live key `sk_live_...`: live secret `PLATFORM_PAYSTACK_SECRET_KEY` ([test-live-keys-setup.md](operations/test-live-keys-setup.md), Part 5). Companies can then pay for plans.
-7. **You:** Resend live account: `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `RESEND_INBOUND_MX` (Part 4). The key saved in `.env` is refused by Resend. A test email from live then arrives from `@denso.co.ke`.
-8. **You:** Google live clients: `GOOGLE_CLIENT_ID`, `GOOGLE_DESKTOP_CLIENT_ID`, `GOOGLE_DESKTOP_CLIENT_SECRET` on live; GitHub variables `VITE_GOOGLE_CLIENT_ID` (holds the test client today) and `VITE_GOOGLE_DESKTOP_CLIENT_ID` (missing) (Part 2). Google sign-in is off on live today.
-9. **You:** Cloudflare token for shops' own domains: `CF_SAAS_API_TOKEN`, `CF_SAAS_ZONE_ID` (Part 3). The token saved in `.env` is refused by Cloudflare.
+5. ✅ 2026-12-14: live backups run and restore ("Database backups for live AND test" on this page, steps 17-21). The second copy in GitHub stays off while the repo is public.
+6. ✅ 2026-12-14: the owner confirms live's Paystack key is the real one. The first real plan payment proves it.
+7. **You:** Resend live account: add `RESEND_INBOUND_MX` on live (Part 4). `RESEND_API_KEY` and `RESEND_WEBHOOK_SECRET` are set on live, but the key in `.env` is a different one and Resend refuses it: save the right one. A test email from live then arrives from `@denso.co.ke`.
+8. ✅ 2026-12-14: live web and desktop clients set on live and in GitHub (Google accepts the desktop secret). **You:** still to make: the live **Android** client in the same Google project ([google-sign-in.md](operations/google-sign-in.md), step 2), and `https://app.denso.co.ke` in the web client's JavaScript origins. Builds made after the next `npm run promote` use them.
+9. ✅ `CF_SAAS_API_TOKEN` and `CF_SAAS_ZONE_ID` are set on live (2026-12-09). Cloudflare refuses the token saved in `.env`; whether live's works is not checked.
 10. **You:** `bash ~/denso-secrets/save-locked-copy.sh`, then put the new locked file off this computer.
 
 ## Scanner: a strip for codes, a square for QR (2026-12-14)
 
 Branch `scan-rework` (worktree `../ISMS-codes`), shipped to test 2026-12-14, not live. App only. POS > Scan opens on a low strip for written codes and bar codes; **QR code** switches to a tall square; the last one used opens next time on that device. Checked in a browser with a pretend camera, upright and sideways: handwriting 36/36 in six fonts, bar codes, QR, the switch and the remembering. Not checked on a real phone.
 
-1. Check the test run is green (Actions tab, Telegram).
+1. ✅ 2026-12-14: test run 49327239610 is green.
 2. **You:** on Denso Test on a phone, POS > Scan: the strip shows. Scan a written code and a bar code. Tap **QR code**, scan a QR code, close, open Scan again: it opens on QR code.
 3. `npm run promote` together with the entry below.
 
@@ -429,14 +429,14 @@ Design and every command: [BACKUP_AND_RESTORE_RUNBOOK.md](BACKUP_AND_RESTORE_RUN
 
 **Part C: live (same steps, live values)**
 
-17. **You:** steps 6 to 9 again for live: bucket `denso-db-backups` with its own two tokens; `backup_reader.sql` in the live SQL editor (user `backup_reader.eotlehntswllsvzhtioy`); the live S3 key; secrets with `-e live` (live URL, live anon key, a NEW `APP_STATUS_KEY` set with `set_backup_status_key` on live); `gh variable set BACKUP_BUCKET -e live -b denso-db-backups -R KIMGITO/denso-backup-runner`.
-18. Run step 10 with `-f target=live`. A silent "[LIVE] Backup OK" and the live Console > Backups showing "Backed up".
-19. **You:** `~/.config/kaykays-backup/env` (live, `chmod 600`) with the live Read-only token, `CLOUDFLARE_ACCOUNT_ID`, `AGE_KEY_FILE`, and the live admin `SUPABASE_DB_URL`. `scripts/db-backup.sh restore latest` must end "Check passed" (this only opens a local copy; live is not touched). Then `scripts/db-backup.sh stop`. Never run `restore-production` on live as a test: step 15 was the rehearsal.
-20. Step 16 with `-f target=live`. Then **You:** in the private repo `KIMGITO/denso`, `gh secret set R2_READ_ACCESS_KEY_ID` and `R2_READ_SECRET_ACCESS_KEY` (the live Read-only token) and `gh workflow run backup-second-copy.yml`; it should finish green with an artifact (this also stops the nightly failure).
+17. ✅ 2026-12-14: live set up. R2 tokens, `backup_reader`, status key, S3 key and the ten secrets in the runner's `live` environment; values in `~/denso-secrets/live/backup-setup.txt`.
+18. ✅ 2026-12-14: first live backup (run 49346070852) and the smaller hourly kind (49353283198). Both recorded for Console > Backups.
+19. ✅ 2026-12-14: `scripts/db-backup.sh restore latest` on live ended "Check passed: 277 tables, 665 rows"; the local copy was deleted. This found and fixed three faults in the restore scripts (they compared one table only, loaded before the database was ready, and with a login that may not switch triggers off). **You:** the live admin `SUPABASE_DB_URL` in `~/denso-secrets/live/backup-tool.env` is still empty; only rolling live back needs it, so fill it in before you need it.
+20. ✅ 2026-12-14: files copy (live has no uploaded files yet) and restore test (278 tables, 0 mismatches) pass on live; restore test passes on test (279). The owner keeps `KIMGITO/denso` public for now, so "Backup second copy" is off. Later, if the repo goes private: steps in `.github/workflows/backup-second-copy.yml`.
 
 **Part D: switch on the hourly schedule**
 
-21. **You:** GitHub fine-grained token, only `KIMGITO/denso-backup-runner`, Actions read and write. Then `cd workers/backup-trigger && npx wrangler secret put GITHUB_TOKEN && npx wrangler deploy`.
+21. ✅ 2026-12-14: Worker `denso-backup-trigger` deployed with the owner's GitHub token (saved in `~/denso-secrets/shared/backup-github-token.txt`). Schedules: hourly :07 (live and test), files 01:30 UTC (live only: test has no Storage S3 key), restore test Monday 02:40 UTC.
 22. At the next :07, two runs should appear in the runner's Actions tab (target live and test), with "[LIVE] Backup OK" and "[TEST] Backup OK" in Telegram and a new row in both Consoles. Next Monday at 02:40 UTC, both "Restore test OK".
 23. Check the email alarm once on test: `SELECT public.set_backup_status_key('wrong-on-purpose-wrong-on-purpose-1234');` in the test SQL editor. Runs still say "[TEST] Backup OK" in Telegram but can't report to the app, so within about 2 hours every test platform admin should get "Test database: The hourly backup failed" by email (once, not hourly). Then put the step 9 key back with `set_backup_status_key`; the next run shows in Console > Backups again.
 24. Later (not done): `TERMS.md` / `PRIVACY.md` can say backups are encrypted and kept 10 hours + 7 days once step 22 has run for a week.

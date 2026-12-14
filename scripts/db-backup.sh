@@ -126,6 +126,7 @@ open_backup() { # NAME TIER
   need age; need zstd
   [ -n "${AGE_KEY_FILE:-}" ] && [ -f "$AGE_KEY_FILE" ] || die "Set AGE_KEY_FILE to the owner.key file (from the password manager)."
   mkdir -p "$BACKUP_HOME/dl" "$dir"
+  chmod 700 "$BACKUP_HOME"   # opened backups are readable customer data
   (cd "$BACKUP_HOME/dl" \
     && r2 s3 cp --only-show-errors "s3://$BACKUP_BUCKET/db/$tier/$name.tar.zst.age" . \
     && r2 s3 cp --only-show-errors "s3://$BACKUP_BUCKET/db/$tier/$name.sha256" . \
@@ -134,20 +135,26 @@ open_backup() { # NAME TIER
   echo "$dir"
 }
 
-local_psql() { docker exec -i -e PGPASSWORD="$LOCAL_PW" "$LOCAL_CONTAINER" psql -U postgres -X -q "$@"; }
+# supabase_admin is the superuser of the local image; postgres there may not switch triggers off.
+LOCAL_PSQL=(docker exec -i -e "PGPASSWORD=$LOCAL_PW" "$LOCAL_CONTAINER" psql -h 127.0.0.1 -U supabase_admin -X -q)
+local_psql() { "${LOCAL_PSQL[@]}" "$@"; }
 
 start_local() {
   need docker
   docker rm -f "$LOCAL_CONTAINER" >/dev/null 2>&1 || true
-  docker run -d --name "$LOCAL_CONTAINER" -e POSTGRES_PASSWORD="$LOCAL_PW" -p "127.0.0.1:$LOCAL_PORT:5432" "$PG_IMAGE" >/dev/null
+  docker run -d --name "$LOCAL_CONTAINER" -e POSTGRES_PASSWORD="$LOCAL_PW" -p "127.0.0.1:$LOCAL_PORT:5432" "$PG_IMAGE" \
+    postgres -D /etc/postgresql -c cron.launch_active_jobs=off >/dev/null   # live's scheduled jobs must never run here
   local _
-  for _ in $(seq 1 60); do docker exec "$LOCAL_CONTAINER" pg_isready -U postgres -q && return 0; sleep 2; done
+  # Ask over TCP: while the image is still setting itself up it answers on the socket only.
+  for _ in $(seq 1 90); do docker exec "$LOCAL_CONTAINER" pg_isready -h 127.0.0.1 -U postgres -q && return 0; sleep 2; done
   die "The local database did not start."
 }
 
 # Load an opened backup into the local database, take away anything that could reach live services.
 load_local() { # DIR
   local dir="$1"
+  # The image brings older, empty auth tables that would block the backup's own.
+  local_psql -d postgres -c 'drop schema if exists auth cascade' -c 'drop schema if exists storage cascade' </dev/null >/dev/null 2>&1
   [ -s "$dir/roles.sql" ] && local_psql -d postgres < "$dir/roles.sql" >/dev/null 2>&1 || true
   { echo "SET session_replication_role = replica;"; cat "$dir/database.sql"; } \
     | local_psql -d postgres -v ON_ERROR_STOP=0 >/dev/null 2>"$dir/load-errors.txt" || true
@@ -163,11 +170,15 @@ compare_counts() { # DIR  PSQL_CMD...
   local bad=0 n=0 tbl want got
   while IFS=$'\t' read -r tbl want; do
     [ -n "$tbl" ] || continue
-    got="$("$@" -At -c "select count(*) from \"${tbl%%.*}\".\"${tbl#*.}\"" 2>/dev/null || echo missing)"
+    # load_local empties these two in the local copy on purpose, so it can never reach live.
+    if [ "$1" = docker ] && { [ "$tbl" = cron.job ] || [ "$tbl" = vault.secrets ]; }; then want=0; fi
+    got="$("$@" -At -c "select count(*) from \"${tbl%%.*}\".\"${tbl#*.}\"" </dev/null 2>/dev/null || echo missing)"
     n=$(( n + 1 ))
     if [ "$got" != "$want" ]; then bad=$(( bad + 1 )); echo "MISMATCH $tbl: backup $want, restored $got" >&2; fi
   done < "$dir/row-counts.tsv"
   local rows; rows="$(awk -F'\t' '{s+=$2} END {print s+0}' "$dir/row-counts.tsv")"
+  local listed; listed="$(grep -c . "$dir/row-counts.tsv" || true)"
+  if [ "$n" -eq 0 ] || [ "$n" -ne "$listed" ]; then echo "Check FAILED: only $n of $listed tables were compared."; return 1; fi
   if [ "$bad" -eq 0 ]; then echo "Check passed: $n tables, $rows rows, all match the backup."; return 0; fi
   echo "Check FAILED: $bad of $n tables do not match."; return 1
 }
@@ -189,7 +200,7 @@ cmd_restore() {
 cmd_check() {
   local name dir; name="$(cat "$BACKUP_HOME/local-restore.txt" 2>/dev/null)" || die "Nothing restored here. Run: restore NAME"
   dir="$BACKUP_HOME/open/$name"
-  compare_counts "$dir" docker exec -i -e PGPASSWORD="$LOCAL_PW" "$LOCAL_CONTAINER" psql -U postgres -X -q -d postgres
+  compare_counts "$dir" "${LOCAL_PSQL[@]}" -d postgres
 }
 
 cmd_psql() { docker exec -it -e PGPASSWORD="$LOCAL_PW" "$LOCAL_CONTAINER" psql -U postgres -d postgres "$@"; }
@@ -242,7 +253,7 @@ cmd_restore_production() {
     say "4/9 Opening and loading the backup into a local copy to check it"
     dir="$(open_backup "$name" "$tier")"; start_local; load_local "$dir"
     echo "$name" > "$BACKUP_HOME/local-restore.txt"
-    compare_counts "$dir" docker exec -i -e PGPASSWORD="$LOCAL_PW" "$LOCAL_CONTAINER" psql -U postgres -X -q -d postgres \
+    compare_counts "$dir" "${LOCAL_PSQL[@]}" -d postgres \
       || { live_psql -c "select public.backup_restore_finish('$request', false, 'backup copy failed its own check')" >/dev/null; die "The backup did not load cleanly. Live is untouched. Maintenance stays on: 'maintenance off' when ready."; }
     save_state checked
   fi
@@ -281,7 +292,7 @@ cmd_restore_production() {
     local bad=0 tbl want got
     while IFS=$'\t' read -r tbl want; do
       [ -n "$tbl" ] || continue
-      got="$(live_psql -c "select count(*) from \"${tbl%%.*}\".\"${tbl#*.}\"")"
+      got="$(live_psql -c "select count(*) from \"${tbl%%.*}\".\"${tbl#*.}\"" </dev/null)"
       [ "$got" = "$want" ] || { bad=$(( bad + 1 )); echo "MISMATCH $tbl: backup $want, live $got" >&2; }
     done < <(awk -F'\t' '$1 ~ /^(public|auth|storage)\./' "$dir/row-counts.tsv")
     if [ "$bad" -ne 0 ]; then

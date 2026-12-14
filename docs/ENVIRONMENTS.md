@@ -27,16 +27,16 @@ A key that works on both systems is a mistake, even if nothing has broken yet.
 ## Server secrets (Supabase, Edge Functions)
 
 Each project has its own list. Status as read on 2026-12-09 by `npm run check:envs`.
-Not read again since: on 2026-12-14 Supabase refused both tokens in `.env` (steps in [TO_FINISH.md](TO_FINISH.md)).
+Both were read again on 2026-12-14: no required secret is missing on either, and none that must differ is shared.
 
 | Secret | Read by | Test value | Live value | Shared allowed? | Status |
 |---|---|---|---|---|---|
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_URL` | every function | set by Supabase | set by Supabase | no | apart |
-| `GOOGLE_CLIENT_ID` | `shop-auth` (Google sign-in on shop websites must match this client) | test Google client | live Google client | **no** | test set 2026-12-09; **live missing** |
-| `GOOGLE_DESKTOP_CLIENT_ID`, `GOOGLE_DESKTOP_CLIENT_SECRET` | `staff-auth` (Google sign-in in the desktop app) | test Desktop client | live Desktop client | **no** | test set 2026-12-12; **live missing** |
-| `PLATFORM_PAYSTACK_SECRET_KEY` | `platform-pay`, `platform-webhook`, `payment-sweep` | `sk_test_...` | `sk_live_...` | **no** | **both hold the same `sk_test_` key**; live refuses `sk_test_` (shared/system.ts), so plan checkout on live is off until the `sk_live_` key is set |
+| `GOOGLE_CLIENT_ID` | `shop-auth` (Google sign-in on shop websites must match this client) | test Google client | live Google client | **no** | set on both (live 2026-12-09) |
+| `GOOGLE_DESKTOP_CLIENT_ID`, `GOOGLE_DESKTOP_CLIENT_SECRET` | `staff-auth` (Google sign-in in the desktop app) | test Desktop client | live Desktop client | **no** | test set 2026-12-12; live set 2026-12-14 |
+| `PLATFORM_PAYSTACK_SECRET_KEY` | `platform-pay`, `platform-webhook`, `payment-sweep` | `sk_test_...` | `sk_live_...` | **no** | live changed 2026-12-11 and is no longer the test key in `.env`; **not confirmed to be `sk_live_`**. Live refuses `sk_test_` (shared/system.ts) |
 | `PAYSTACK_ALLOWED_IPS` | Paystack webhooks | Paystack's list | Paystack's list | yes (not a secret) | set on both |
-| `CF_SAAS_API_TOKEN`, `CF_SAAS_ZONE_ID` | `website-domain` (shops' own domains) | interlockingblockbuilders.co.ke zone | denso.co.ke zone | **no** | **test holds the denso.co.ke (live) zone id; live missing** |
+| `CF_SAAS_API_TOKEN`, `CF_SAAS_ZONE_ID` | `website-domain` (shops' own domains) | interlockingblockbuilders.co.ke zone | denso.co.ke zone | **no** | live set 2026-12-09; test and live hold different values (2026-12-14) |
 | `EMAIL_UNSUB_SECRET` | unsubscribe links in emails | own random value | own random value | **no** | test set 2026-12-09, live set |
 | `FCM_WEBHOOK_SECRET` | `alarm-sync` (falls back to the service role key) | own value | own value | **no** | test set 2026-12-09, live set |
 | `RESEND_WEBHOOK_SECRET` | `email-webhook` (delivery reports, received mail) | from the webhook in the test Resend account | from the webhook in the live Resend account | **no** (one per webhook) | **test missing**; live's belongs to a webhook that points at the old project (`orhryivuocsjxkwbhfni..supabase.co`, broken) |
@@ -69,8 +69,8 @@ The `test` branch builds with the `TEST_` names; `main` builds with the plain na
 | secret `VITE_SUPABASE_URL` / `SUPABASE_URL` | secret `TEST_SUPABASE_URL` | which database the apps and websites talk to (CI stops if test points at live) |
 | secret `VITE_SUPABASE_ANON_KEY` / `SUPABASE_ANON_KEY` | secret `TEST_SUPABASE_ANON_KEY` | same |
 | secret `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` | secret `TEST_SUPABASE_ACCESS_TOKEN`, `TEST_SUPABASE_DB_PASSWORD` | the "Database and functions" job |
-| variable `VITE_GOOGLE_CLIENT_ID` | variable `TEST_VITE_GOOGLE_CLIENT_ID` (added 2026-12-09) | Google sign-in button on shop websites |
-| variable `VITE_GOOGLE_DESKTOP_CLIENT_ID` (not set yet) | variable `TEST_VITE_GOOGLE_DESKTOP_CLIENT_ID` (added 2026-12-12) | Google sign-in button in the desktop app |
+| variable `VITE_GOOGLE_CLIENT_ID` (live client since 2026-12-14) | variable `TEST_VITE_GOOGLE_CLIENT_ID` (added 2026-12-09) | Google sign-in button on shop websites |
+| variable `VITE_GOOGLE_DESKTOP_CLIENT_ID` (added 2026-12-14) | variable `TEST_VITE_GOOGLE_DESKTOP_CLIENT_ID` (added 2026-12-12) | Google sign-in button in the desktop app |
 | Android id `com.kaykays.app`, desktop id `com.isms.app` | `com.kaykays.app.test`, `com.isms.app.test` | the two apps install side by side |
 
 ## Email (Resend)

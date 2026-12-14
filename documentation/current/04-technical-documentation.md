@@ -489,7 +489,9 @@ its manifest.
 ### 14.2 Backups
 
 - The runner in `backup-runner/` (a public repo, started hourly by `workers/backup-trigger/`) takes the database
-  backup and locks it with `age` public keys; `backup-second-copy.yml` keeps a daily copy in the private repo.
+  backup and locks it with `age` public keys; `backup-second-copy.yml` (a daily copy in repo
+  artifacts) has no schedule and refuses to run while the code repo is public. The weekly restore test fails
+  unless every table in the backup was compared.
   `scripts/db-backup.sh` is the owner's tool: list, open a copy locally, roll live back, restore into a new project,
   and (not in a release yet) `restore-company TENANT_ID [--apply] [TABLE...]`, which brings back one company's
   editable records from the opened copy through `backup_restore_company_merge` while only that company is closed.
@@ -497,7 +499,7 @@ its manifest.
   `live` / `test` with its own secrets and its own bucket, `denso-db-backups` / `denso-db-backups-test`);
   the Worker starts both every hour and Telegram messages start with `[LIVE]` or `[TEST]`. The owner's tool
   works on test with `--test` first (`scripts/db-backup.sh --test list`) and refuses settings that point at
-  the other project. The private-repo second copy is for live only.
+  the other project. The second copy, when on, is for live only.
   A failed run reported through `record_backup_run`, or the watchdog's `backup:fresh` problem, queues the
   `backup_failed` email to every platform admin via `fn_backup_email_admins` (6 h cooldown per admin, one
   email per quiet spell; template `shared/email/templates/backups.ts`; migration `20261231029`, not in a release yet).

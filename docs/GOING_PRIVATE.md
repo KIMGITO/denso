@@ -1,4 +1,4 @@
-> **Superseded 2026-12-01** by [RELEASE_PIPELINE.md](RELEASE_PIPELINE.md): the code repo is now the private `KIMGITO/denso`, live downloads are in `KIMGITO/denso-release`, and Denso Test is private.
+> **Superseded 2026-12-01** by [RELEASE_PIPELINE.md](RELEASE_PIPELINE.md): the code repo is now `KIMGITO/denso` (public again as of 2026-12-14, owner's choice for now), live downloads are in `KIMGITO/denso-release`, and Denso Test is private.
 
 # Making the code repo private
 

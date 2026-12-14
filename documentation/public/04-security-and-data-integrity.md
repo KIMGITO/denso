@@ -1,6 +1,6 @@
 # Security and data integrity
 
-Release v1.26.0 · Updated 2026-12-13 · A description of the design from the code. It is not an audit or a certification.
+Release v1.26.0 · Updated 2026-12-14 · A description of the design from the code. It is not an audit or a certification.
 
 ## Principles
 
@@ -82,7 +82,7 @@ website editor. Other suites cover permissions, sales, payments and records.
 | Secret scanning | `security.yml` |
 | Database checks | `db-checks.yml`, `scripts/check-live-grants.sh`, `scripts/check-migrations.mjs` |
 | Health | `ops-alert` answers a health check for uptime monitors and sends problems to the operator on Telegram |
-| Backups | `backup-runner/` produces `age`-encrypted archives for Cloudflare R2, for the production and the test database separately (own credentials and storage for each). A daily workflow copies the newest to a private repository's artifacts for 7 days. The runbook describes a weekly restore drill |
+| Backups | `backup-runner/` produces `age`-encrypted archives for Cloudflare R2, for the production and the test database separately (own credentials and storage for each). A weekly restore test loads the newest daily backup into a throw-away database and compares the row count of every table. A workflow for a second copy in repository artifacts exists but is switched off |
 | Rollback | `rollback-web.yml` for the web app and website. The database is recovered by restore |
 | Maintenance | A read-only window is enforced by the database on every business table (`fn_guard_maintenance`), not only by the app. Payment callbacks keep being recorded. Users are told at least 24 hours ahead. Not in a release yet |
 | Company deletion | A company is suspended for 14 days, then purged by a nightly job. Danger actions in the console wait 3 minutes and can be cancelled |

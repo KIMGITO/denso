@@ -37,6 +37,9 @@ export default {
     const job = JOB_BY_CRON[event.cron];
     if (!job) return;
     for (const target of TARGETS) {
+      // Test has no Storage S3 key yet, so its files copy would fail every night. Remove this line once the
+      // SUPABASE_S3_* secrets are in the runner's "test" environment.
+      if (job === 'files' && target === 'test') continue;
       // Try twice: a short GitHub hiccup should not cost an hour.
       for (let attempt = 1; attempt <= 2; attempt++) {
         const res = await dispatch(env, job, target);

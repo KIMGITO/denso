@@ -17,9 +17,9 @@ Both Supabase projects are backed up the same way, kept apart:
 | Runner secrets | GitHub Environment `live` in `denso-backup-runner` | GitHub Environment `test` |
 | Telegram messages start with | `[LIVE]` | `[TEST]` |
 | Owner's tool | `scripts/db-backup.sh ...` (settings `~/.config/kaykays-backup/env`) | `scripts/db-backup.sh --test ...` (settings `~/.config/kaykays-backup/env.test`) |
-| Second copy in the private repo | yes | no (test data can be made again) |
+| Second copy in GitHub | off while `KIMGITO/denso` is public (2026-12-14) | no (test data can be made again) |
 
-The Worker starts both every hour at :07; each has its own lock, so one never waits for the other. The tool refuses to run when the settings file of one points at the other project. Every command below works on test by putting `--test` first. Always try a restore on test before doing it on live.
+The Worker starts both every hour at :07 (the nightly files copy is live only until test has a Storage S3 key); each has its own lock, so one never waits for the other. The tool refuses to run when the settings file of one points at the other project. Every command below works on test by putting `--test` first. Always try a restore on test before doing it on live.
 
 ---
 
@@ -28,8 +28,10 @@ The Worker starts both every hour at :07; each has its own lock, so one never wa
 | What | How often | Kept | Where |
 |---|---|---|---|
 | Database: roles, schema, data, triggers and policies on `auth` and `storage`, migration history, scheduled jobs | Every hour at :07 UTC | Last 10 hourly copies, plus 1 per day for 7 days (the 00:07 UTC = 03:07 Nairobi copy) | Cloudflare R2 bucket `denso-db-backups`, folder `db/` |
-| Second copy of the daily database backup | Once a day | 7 days | Private GitHub repo `KIMGITO/denso`, Actions artifacts |
+| Second copy of the daily database backup | **Off** since 2026-12-14: the repo is public, so anyone with a GitHub account could download it. The job refuses to run until the repo is private | 7 days | GitHub repo `KIMGITO/denso`, Actions artifacts |
 | Uploaded files (logos, product pictures, staff photos, business files, website media) | Once a day at 01:30 UTC | Current files, plus deleted or replaced files for 30 days | R2 bucket `denso-db-backups`, folder `files/` |
+
+Two things are left out to stay inside Supabase Free's 5 GB a month of outbound data: the scheduler's run log (`cron.job_run_details`), always, and the SQL text of old migrations, except in the daily copy (versions and names are always kept; the text is also in git). On 2026-12-14 this took an hourly live backup from 15.2 MB to 3.7 MB, about 2.7 GB a month.
 
 **Not in any backup, kept elsewhere:**
 
@@ -82,7 +84,7 @@ Every run sends one message to the existing alerts bot.
 | Storage above 70% of 10 GB | Rings | `Backup storage at 72% of 10 GB.` |
 | Daily file copy succeeded / failed | Silent / Rings | `Files copy OK: 12 new, 1 changed, 0 deleted.` / `Files copy FAILED: <reason>.` |
 | Restore started / succeeded / failed | Rings | `Restore of 2026-12-03 08:07 UTC into <target>: started / OK, all tables match / FAILED at <step>.` |
-| Weekly restore test | Silent if OK, rings if failed | `Restore test OK: 162 tables, every row count matches.` |
+| Weekly restore test | Silent if OK, rings if failed | `Restore test OK: 278 tables, every row count matches (NAME).` It fails if any table was not compared. |
 
 Silent messages still appear in the chat; the phone just does not ring.
 
@@ -110,7 +112,7 @@ Use this when records were deleted or changed by mistake, or to see what the dat
    ```bash
    scripts/db-backup.sh restore isms-db-backup-2026-12-03-0807Z
    ```
-   It asks for the private key, checks the checksum, opens the file, loads it into a local Supabase, removes scheduled jobs and Vault keys from the copy (so it cannot touch live services), and checks every table's row count.
+   It asks for the private key, checks the checksum, opens the file, loads it into a local Supabase, removes scheduled jobs and Vault keys from the copy (so it cannot touch live services), and checks every table's row count. The local copy's scheduler is off from the start. The first run downloads a 1 GB database image. A few load errors about things that "already exist" are normal (8 on 2026-12-14).
 3. Check: the last line must say `Check passed: N tables, N rows, all match the backup.` If not, stop and try the backup before it.
 4. Look at the data: `scripts/db-backup.sh psql` (or any SQL tool on 127.0.0.1:55422, user `postgres`, password `restore`).
 5. Copy back only what is needed:
@@ -178,7 +180,7 @@ Use this when records were deleted or changed by mistake, or to see what the dat
 2. Worker `denso-backup-trigger` with the hourly trigger; bucket `denso-db-backups`.
 3. Database migration: backup status tables, platform-only permissions `platform.backups.view` / `platform.backups.restore`, watchdog "no backup for 2 h" check; Platform Console > Backups screen.
 4. `scripts/db-backup.sh` new commands: `restore` (new format), `restore-production`, `restore-project`, `files-restore`, `cron-restore`, `maintenance`.
-5. Daily files copy and daily second copy to the private repo; weekly restore test.
+5. Daily files copy; daily second copy (off while the repo is public); weekly restore test.
 6. Retire the old hourly `backup-database.yml` schedule; this runbook replaces BACKUP_AND_RECOVERY.md.
 7. One company's records: `scripts/db-backup.sh restore-company` (built 2026-12-10, migration `20261231028`, not run against a real backup yet). Maintenance windows replaced the single maintenance switch (`20261231026`).
 

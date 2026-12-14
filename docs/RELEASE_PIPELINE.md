@@ -6,7 +6,7 @@ Set up 2026-12-01. Nothing reaches the shops without first being built and tried
 
 | Where | Who can see it | What it holds |
 |---|---|---|
-| GitHub `KIMGITO/denso` (was ISMS) | private | All source code. Branch `test` is where every change goes; `main` is what the shops run. |
+| GitHub `KIMGITO/denso` (was ISMS) | **public** (owner's choice 2026-12-14, for now) | All source code. Branch `test` is where every change goes; `main` is what the shops run. |
 | GitHub `KIMGITO/denso-release` (was kaykays-releases) | public | Live installers, `latest.json` (branch `update-manifest`), README and licence. No code. Live apps update from here. |
 | Cloudflare R2 `denso-test-builds` + Worker `denso-test-downloads` | private | Denso Test installers. The Worker hands them out only to people signed in to the test system as platform admins or active staff (`public.can_download_test_app()`), with links that expire after 6 hours. |
 
@@ -62,6 +62,7 @@ Dependabot opens its pull requests against `test`.
 
 ## Why installers go through R2 inside a run
 
+`KIMGITO/denso` is public for now, so these limits don't apply today; they return if it goes private.
 Private repos on GitHub Free get 500 MB of Actions artifact storage. One run's installers are about
 200 MB, and the repo had to go public on 2026-11-15 because that limit kept blocking releases.
 The build jobs now hand installers to the release job through the R2 bucket `denso-ci`
@@ -69,7 +70,7 @@ The build jobs now hand installers to the release job through the R2 bucket `den
 
 ## Costs to watch
 
-Private repos get 2,000 free Actions minutes a month, and Windows minutes count double. Each
+Public repos have free Actions minutes. If `KIMGITO/denso` goes private: private repos get 2,000 free Actions minutes a month, and Windows minutes count double. Each
 change is built twice (test, then live), at about 30 to 40 billed minutes per build. That is
 roughly 25 to 30 changes a month before GitHub charges. See GitHub > Settings > Billing.
 

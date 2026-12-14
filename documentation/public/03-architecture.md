@@ -1,6 +1,6 @@
 # Architecture
 
-Release v1.26.0 · Updated 2026-12-11 · For developers and technical reviewers
+Release v1.26.0 · Updated 2026-12-14 · For developers and technical reviewers
 
 ## Overview
 
@@ -29,7 +29,7 @@ server functions, not only in the interface.
 | Edge functions: 33 Deno functions | `supabase/functions/` |
 | Scheduled jobs: `pg_cron` | `cron.schedule` calls in the migrations |
 | Hosting: Cloudflare Workers; a rollback workflow exists | `wrangler.jsonc`, `.github/workflows/rollback-web.yml` |
-| Backups: a runner script, encrypted with `age`, stored in Cloudflare R2, with a daily second copy to the private repository's artifacts | `backup-runner/`, `.github/workflows/backup-second-copy.yml` |
+| Backups: a runner script, encrypted with `age`, stored in Cloudflare R2, (a daily second copy to repository artifacts exists but is switched off) | `backup-runner/`, `.github/workflows/backup-second-copy.yml` |
 | Other Workers | `workers/backup-trigger`, `workers/test-downloads` |
 
 ## Design decisions

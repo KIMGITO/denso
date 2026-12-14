@@ -1,15 +1,17 @@
 name: Backup second copy
 
-# Once a day: copy the newest daily database backup from Cloudflare R2 into this PRIVATE repo's
+# Once a day: copy the newest daily database backup from Cloudflare R2 into this repo's (it must be PRIVATE)
 # Actions artifacts (kept 7 days), so one more place holds a copy if R2 is ever lost. The file is
 # locked with age: it cannot be opened without the owner's private key. Plan: docs/BACKUP_AND_RESTORE_RUNBOOK.md.
 #
 # Secrets (this repo): R2_READ_ACCESS_KEY_ID, R2_READ_SECRET_ACCESS_KEY (R2 token, Object Read only),
 # CLOUDFLARE_ACCOUNT_ID (already set), TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID (already set).
 
+# OFF since 2026-12-14: this repo is PUBLIC, so any GitHub user could download the artifact. No schedule,
+# and the job refuses to run while the repo is public. To turn it on: make the repo private, set the two
+# R2_READ_* secrets, and put back   schedule: [{ cron: "40 0 * * *" }]   (after the 00:07 UTC daily backup).
+
 on:
-  schedule:
-    - cron: "40 0 * * *" # after the 00:07 UTC daily backup
   workflow_dispatch:
 
 permissions:
@@ -17,6 +19,7 @@ permissions:
 
 jobs:
   copy:
+    if: github.event.repository.private
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
