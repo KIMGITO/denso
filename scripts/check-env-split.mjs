@@ -29,7 +29,7 @@ export const MAY_SHARE = new Set([
 
 // Code stops working without these (see docs/ENVIRONMENTS.md for which function reads each).
 export const REQUIRED = [
-  "GOOGLE_CLIENT_ID", "PLATFORM_PAYSTACK_SECRET_KEY", "PAYSTACK_ALLOWED_IPS",
+  "GOOGLE_CLIENT_ID", "GOOGLE_DESKTOP_CLIENT_ID", "GOOGLE_DESKTOP_CLIENT_SECRET", "PLATFORM_PAYSTACK_SECRET_KEY", "PAYSTACK_ALLOWED_IPS",
   "RESEND_API_KEY", "RESEND_WEBHOOK_SECRET", "SENDER_EMAIL", "EMAIL_UNSUB_SECRET",
   "PUBLIC_WEBSITE_URL", "FIREBASE_SERVICE_ACCOUNT", "FCM_WEBHOOK_SECRET",
   "CF_SAAS_API_TOKEN", "CF_SAAS_ZONE_ID",
@@ -62,8 +62,15 @@ async function main() {
   for (const [name, p] of Object.entries(PROJECTS)) {
     const token = env[p.token];
     if (!token) { problems.push(`${name}: ${p.token} is not in .env, cannot read the project`); continue; }
-    const secrets = Object.fromEntries((await api(token, `${p.ref}/secrets`)).map((s) => [s.name, s.value]));
-    const auth = await api(token, `${p.ref}/config/auth`);
+    let secrets, auth;
+    try {
+      secrets = Object.fromEntries((await api(token, `${p.ref}/secrets`)).map((s) => [s.name, s.value]));
+      auth = await api(token, `${p.ref}/config/auth`);
+    } catch (e) {
+      // A dead token on one side must not hide what is wrong on the other.
+      problems.push(`${name}: could not read the project with ${p.token} (${e.message})${/HTTP 401/.test(e.message) ? ". The token is no longer valid: make a new one" : ""}`);
+      continue;
+    }
     data[name] = { secrets, auth };
 
     for (const key of REQUIRED) if (!secrets[key]) problems.push(`${name}: secret ${key} is missing`);

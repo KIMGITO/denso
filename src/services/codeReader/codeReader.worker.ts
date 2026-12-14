@@ -14,7 +14,7 @@ import { finderInput, readerInput, textBoxes, type Picture, type TextBox } from 
 
 export type ToReader =
   | { type: 'codes'; codes: { code: string; made: boolean }[] }
-  | { type: 'look'; id: number; picture: Picture };
+  | { type: 'look'; id: number; writing: boolean; picture: Picture };
 
 /** Everything in one picture. */
 export interface Look {
@@ -98,7 +98,7 @@ self.addEventListener('message', async ({ data }: MessageEvent<ToReader>) => {
   const look: Look = { printed: [], written: [] };
   try {
     look.printed = await printedCodes(data.picture);
-    const ready = look.printed.length ? null : await models;
+    const ready = look.printed.length || !data.writing ? null : await models;
     if (ready) look.written = await writtenLines(data.picture, ready);
   } catch (err) {
     console.warn('Could not read the picture', err);

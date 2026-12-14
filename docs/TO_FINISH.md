@@ -6,6 +6,29 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Live keys: release blocked, no live backups (2026-12-14)
+
+Checked 2026-12-14. Supabase refuses the live token in GitHub, so the release of `0fbbd96` (run 49319679149) stopped at "Link the live project". No migration, function, app or website from it reached live. Both tokens in `.env` are refused too, so the secrets on live could not be listed; the table in [ENVIRONMENTS.md](ENVIRONMENTS.md) is from 2026-12-09 for those. Every value also goes in `~/denso-secrets/live/` (secrets rule).
+
+1. **You:** live Supabase login > Account > Access Tokens > make one named `github-actions`. Run `gh secret set SUPABASE_ACCESS_TOKEN -R KIMGITO/denso` and paste it. Put the same token in `.env` as `NEW_SUPABASE_ACCESS_TOKEN`.
+2. **You:** the same in the test Supabase login, for `.env` `TEST_SUPABASE_ACCESS_TOKEN`. GitHub's test token last worked on 2026-12-14 in run 49313783678; if the next test run says "Invalid access token", also run `gh secret set TEST_SUPABASE_ACCESS_TOKEN -R KIMGITO/denso`.
+3. Run `npm run check:envs`. It lists every secret missing on live; add any new one to this list.
+4. `gh run rerun 49319679149 -R KIMGITO/denso --failed`, or `npm run promote` with newer work. "Database and functions (live)" goes green, then `bash scripts/check-live-grants.sh` prints no problems.
+5. **You:** live backups. The `live` environment of `KIMGITO/denso-backup-runner` has no secrets, so live is not backed up. Follow "Database backups for live AND test" on this page, steps 17-20 (R2 tokens, `SUPABASE_DB_URL`, S3 key, `APP_STATUS_KEY`, then `R2_READ_ACCESS_KEY_ID` and `R2_READ_SECRET_ACCESS_KEY` in `KIMGITO/denso`). "Backup second copy" then finishes green.
+6. **You:** Paystack live key `sk_live_...`: live secret `PLATFORM_PAYSTACK_SECRET_KEY` ([test-live-keys-setup.md](operations/test-live-keys-setup.md), Part 5). Companies can then pay for plans.
+7. **You:** Resend live account: `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `RESEND_INBOUND_MX` (Part 4). The key saved in `.env` is refused by Resend. A test email from live then arrives from `@denso.co.ke`.
+8. **You:** Google live clients: `GOOGLE_CLIENT_ID`, `GOOGLE_DESKTOP_CLIENT_ID`, `GOOGLE_DESKTOP_CLIENT_SECRET` on live; GitHub variables `VITE_GOOGLE_CLIENT_ID` (holds the test client today) and `VITE_GOOGLE_DESKTOP_CLIENT_ID` (missing) (Part 2). Google sign-in is off on live today.
+9. **You:** Cloudflare token for shops' own domains: `CF_SAAS_API_TOKEN`, `CF_SAAS_ZONE_ID` (Part 3). The token saved in `.env` is refused by Cloudflare.
+10. **You:** `bash ~/denso-secrets/save-locked-copy.sh`, then put the new locked file off this computer.
+
+## Scanner: a strip for codes, a square for QR (2026-12-14)
+
+Branch `scan-rework` (worktree `../ISMS-codes`), shipped to test 2026-12-14, not live. App only. POS > Scan opens on a low strip for written codes and bar codes; **QR code** switches to a tall square; the last one used opens next time on that device. Checked in a browser with a pretend camera, upright and sideways: handwriting 36/36 in six fonts, bar codes, QR, the switch and the remembering. Not checked on a real phone.
+
+1. Check the test run is green (Actions tab, Telegram).
+2. **You:** on Denso Test on a phone, POS > Scan: the strip shows. Scan a written code and a bar code. Tap **QR code**, scan a QR code, close, open Scan again: it opens on QR code.
+3. `npm run promote` together with the entry below.
+
 ## Scanner that reads handwriting, and short codes (2026-12-14)
 
 Branch `scan-rework` (worktree `../ISMS-codes`), pushed to test 2026-12-14, not live. App only: no migration, no edge function. The app now carries its own reader for QR codes, bar codes and handwriting (`src/services/codeReader/`), so ML Kit's text reader is gone from the Android app. New codes are two company letters, two category letters and three digits: `TRFR533`. `public/_headers` allows WebAssembly, which the reader needs (checked: without it the reader refuses to start).

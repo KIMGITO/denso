@@ -1,6 +1,6 @@
 # Test and live: which key belongs where
 
-Version 1.1, 2026-12-09. Check it any time with `npm run check:envs` (`scripts/check-env-split.mjs`).
+Version 1.2, 2026-12-14. Check it any time with `npm run check:envs` (`scripts/check-env-split.mjs`).
 
 ## The rule (owner, 2026-12-09)
 
@@ -27,6 +27,7 @@ A key that works on both systems is a mistake, even if nothing has broken yet.
 ## Server secrets (Supabase, Edge Functions)
 
 Each project has its own list. Status as read on 2026-12-09 by `npm run check:envs`.
+Not read again since: on 2026-12-14 Supabase refused both tokens in `.env` (steps in [TO_FINISH.md](TO_FINISH.md)).
 
 | Secret | Read by | Test value | Live value | Shared allowed? | Status |
 |---|---|---|---|---|---|

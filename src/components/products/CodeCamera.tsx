@@ -16,6 +16,13 @@ const GONE_AFTER = 2;
 /** Writing must read the same twice; after this many looks whatever is there is shown. */
 const SETTLE_AFTER = 4;
 
+/** The space to scan in: a low strip for a written code or a bar code, a square for a QR code. */
+export type ScanShape = 'line' | 'qr';
+const SPACE: Record<ScanShape, { box: string; frame: string; ask: string }> = {
+  line: { box: 'h-40', frame: 'inset-x-[4%]', ask: 'Scanning… put the code in the frame' },
+  qr: { box: 'h-[max(17rem,40dvh)]', frame: 'left-1/2 -translate-x-1/2 aspect-square', ask: 'Scanning… put the QR code in the frame' },
+};
+
 type Stage = 'opening' | 'looking' | 'reading' | 'found';
 
 const keysOf = (found: Found<Product>) => [
@@ -43,8 +50,9 @@ function grab(video: HTMLVideoElement, frame: HTMLElement, canvas: HTMLCanvasEle
   return true;
 }
 
-export default function CodeCamera({ products, paused, added, skip, onFound, onProblem }: {
+export default function CodeCamera({ products, shape, paused, added, skip, onFound, onProblem }: {
   products: Product[];
+  shape: ScanShape;
   /** Something was found and is being looked at: the picture stands still. */
   paused: boolean;
   /** The last thing found was just added, so the next code is awaited. */
@@ -60,8 +68,8 @@ export default function CodeCamera({ products, paused, added, skip, onFound, onP
   const [stage, setStage] = useState<Stage>('opening');
   const [boxes, setBoxes] = useState<{ box: TextBox; found: boolean }[]>([]);
   const [size, setSize] = useState({ width: 1, height: 1 });
-  const latest = useRef({ products, paused, onFound, onProblem });
-  latest.current = { products, paused, onFound, onProblem };
+  const latest = useRef({ products, shape, paused, onFound, onProblem });
+  latest.current = { products, shape, paused, onFound, onProblem };
 
   useEffect(() => {
     let stream: MediaStream | null = null;
@@ -74,8 +82,15 @@ export default function CodeCamera({ products, paused, added, skip, onFound, onP
     const step = async () => {
       const [v, f, c] = [video.current, frame.current, still.current];
       if (!latest.current.paused && v && f && c && grab(v, f, c)) {
-        const result = await look(c);
+        const { shape: lookedIn } = latest.current;
+        // A QR code needs no handwriting reader, so each look is quicker.
+        const result = await look(c, { writing: lookedIn === 'line' });
         if (stopped) return;
+        if (lookedIn !== latest.current.shape) {
+          // The space was switched meanwhile: this picture no longer fits it.
+          timer = setTimeout(() => void step(), PAUSE_MS);
+          return;
+        }
         const all = understand(result, latest.current.products);
         const skipping = skip.current;
         const inView = all.hits.some((h) => skipping.has(h.product.id));
@@ -134,18 +149,19 @@ export default function CodeCamera({ products, paused, added, skip, onFound, onP
   }, [skip]);
 
   useEffect(() => { void openReader(products); }, [products]);
+  useEffect(() => { setBoxes([]); }, [shape]);
   useEffect(() => { if (!paused) { setBoxes([]); setStage((s) => (s === 'found' ? 'looking' : s)); } }, [paused]);
 
   const status = paused ? { icon: <CheckCircle2 size={14} aria-hidden />, text: 'Found' }
     : stage === 'opening' ? { icon: <Loader2 size={14} className="animate-spin" aria-hidden />, text: 'Starting the scanner…' }
       : stage === 'reading' ? { icon: <ScanText size={14} aria-hidden />, text: 'Reading… hold still' }
         : added ? { icon: <CheckCircle2 size={14} aria-hidden />, text: 'Added. Show the next code' }
-          : { icon: <ScanLine size={14} aria-hidden />, text: 'Scanning… put the code in the frame' };
+          : { icon: <ScanLine size={14} aria-hidden />, text: SPACE[shape].ask };
 
   return (
-    <div className="relative w-full h-[36dvh] min-h-52 rounded-2xl overflow-hidden bg-black">
+    <div className={`relative w-full rounded-2xl overflow-hidden bg-black transition-[height] duration-200 motion-reduce:transition-none ${SPACE[shape].box}`}>
       <video ref={video} playsInline muted className="absolute inset-0 size-full object-cover" />
-      <div ref={frame} className="absolute inset-x-[5%] top-[7%] bottom-[19%] rounded-xl shadow-[0_0_0_999px_rgb(0_0_0/0.5)]">
+      <div ref={frame} className={`absolute top-3 bottom-12 rounded-xl shadow-[0_0_0_999px_rgb(0_0_0/0.5)] ${SPACE[shape].frame}`}>
         <canvas ref={still} className={`absolute inset-0 size-full rounded-xl ${paused ? '' : 'invisible'}`} />
         <div className="absolute inset-0 rounded-xl overflow-hidden">
           {boxes.map(({ box, found }, i) => (

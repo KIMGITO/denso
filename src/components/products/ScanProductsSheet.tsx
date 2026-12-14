@@ -3,15 +3,22 @@
 // the list and the camera looks for the next one, Scan again looks once more, Done opens the
 // checkout. A USB or Bluetooth scanner types into the box, whatever the camera is doing.
 import { useEffect, useRef, useState } from 'react';
-import { Barcode, Camera, Check, Plus, RotateCcw, ScanLine, X } from 'lucide-react';
+import { Barcode, Camera, Check, Plus, QrCode, RotateCcw, ScanLine, X } from 'lucide-react';
 import type { Product } from '../../types';
 import type { Found } from '../../services/codeReader/found';
 import { readCode, readNumber, showCode, type CodeHit } from '../../utils/productCode';
 import { QTY_DECIMALS, formatMoney, roundMoney, roundQty } from '../../utils/money';
 import { titleCase } from '../../utils/stringUtils';
+import { Segmented } from '../shared/Choice';
 import FormSheet, { primaryBtn, secondaryBtn } from '../shared/FormSheet';
 import { NumberInput, TextInput } from '../shared/Input';
-import CodeCamera from './CodeCamera';
+import CodeCamera, { type ScanShape } from './CodeCamera';
+
+/** The space used last on this device; the low strip until someone switches. */
+const SHAPE_KEY = 'isms-scan-shape';
+const lastShape = (): ScanShape => {
+  try { return localStorage.getItem(SHAPE_KEY) === 'qr' ? 'qr' : 'line'; } catch { return 'line'; }
+};
 
 type Line = CodeHit<Product>;
 interface Ask { text: string; options: Line[] }
@@ -64,6 +71,7 @@ export default function ScanProductsSheet({ products, onDone, onClose }: {
 }) {
   // A phone opens on the camera; a computer waits for its scanner, with the camera one tap away.
   const [camera, setCamera] = useState(() => window.matchMedia('(pointer: coarse)').matches);
+  const [shape, setShape] = useState(lastShape);
   const [code, setCode] = useState('');
   const [note, setNote] = useState('');
   /** Found, not added yet. Null while looking. */
@@ -95,6 +103,11 @@ export default function ScanProductsSheet({ products, onDone, onClose }: {
     setLines((now) => plus(now, found));
     lookAgain(found);
     if (!camera) box.current?.focus();
+  };
+
+  const switchShape = (next: ScanShape) => {
+    setShape(next);
+    try { localStorage.setItem(SHAPE_KEY, next); } catch { /* the choice just isn't remembered */ }
   };
 
   const openCamera = () => {
@@ -160,7 +173,18 @@ export default function ScanProductsSheet({ products, onDone, onClose }: {
       )}
     >
       {camera ? (
-        <CodeCamera products={products} paused={found !== null} added={justAdded} skip={skip} onFound={show} onProblem={setNote} />
+        <>
+          <Segmented<ScanShape>
+            ariaLabel="What to scan"
+            value={shape}
+            onChange={switchShape}
+            options={[
+              { id: 'line', label: 'Code or bar code', icon: <Barcode aria-hidden />, disabled: found !== null },
+              { id: 'qr', label: 'QR code', icon: <QrCode aria-hidden />, disabled: found !== null },
+            ]}
+          />
+          <CodeCamera products={products} shape={shape} paused={found !== null} added={justAdded} skip={skip} onFound={show} onProblem={setNote} />
+        </>
       ) : (
         <div className="relative h-40 rounded-2xl border-2 border-dashed border-amber-500/60 bg-app-bg overflow-hidden flex flex-col items-center justify-center gap-2.5 text-center">
           {!found && <span className="scan-sweep" aria-hidden />}

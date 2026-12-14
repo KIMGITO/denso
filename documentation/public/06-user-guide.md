@@ -107,6 +107,9 @@ The till. (Quick Sale was removed; not yet in a release. An old link to it opens
   product codes: QR codes, bar codes and codes written by hand.
   - *Phone, or **Open camera** on a computer:* hold the code inside the marked frame. A line moves over the frame while
     it looks. When it finds something the picture stands still, the writing is boxed and the product shows below.
+  - *Space to scan in:* **Code or bar code** is a low strip for a written code or a bar code, and is what opens the first
+    time. **QR code** is a tall square; it reads QR and bar codes, not writing. The app opens on the one used last on
+    that device. The switch rests while something found is waiting for **Add** or **Scan again**.
   - **Add** puts the product on the Added list and looks for the next code. **Scan again** drops what was found and looks
     once more. **Done** puts the list in the cart and opens the checkout.
   - *Computer:* a USB or Bluetooth scanner that types like a keyboard adds each product straight to the list.

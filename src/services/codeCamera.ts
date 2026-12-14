@@ -58,8 +58,8 @@ export function closeReader(): void {
   closing = setTimeout(stop, KEEP_MS);
 }
 
-/** What is on this canvas now. */
-export function look(canvas: HTMLCanvasElement): Promise<Look> {
+/** What is on this canvas now. Without `writing` only QR and bar codes are read, which is quicker. */
+export function look(canvas: HTMLCanvasElement, { writing }: { writing: boolean }): Promise<Look> {
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx || !worker || !canvas.width || !canvas.height) return Promise.resolve(NOTHING);
   const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -67,6 +67,6 @@ export function look(canvas: HTMLCanvasElement): Promise<Look> {
   return new Promise((resolve) => {
     const limit = setTimeout(() => { waiting.delete(id); resolve(NOTHING); }, LOOK_LIMIT_MS);
     waiting.set(id, (result) => { clearTimeout(limit); resolve(result); });
-    post({ type: 'look', id, picture: { width, height, data } }, [data.buffer]);
+    post({ type: 'look', id, writing, picture: { width, height, data } }, [data.buffer]);
   });
 }
