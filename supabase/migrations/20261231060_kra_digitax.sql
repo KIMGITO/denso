@@ -60,7 +60,7 @@ CREATE TABLE IF NOT EXISTS public.kra_etims_stock (
     product_id uuid PRIMARY KEY REFERENCES public.products(id) ON DELETE CASCADE,
     business_id uuid NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
     status text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued', 'pending', 'synced', 'failed')),
-    stock_sent numeric(14,3),
+    stock_sent numeric(14,1),
     attempts integer NOT NULL DEFAULT 0,
     last_error text,
     next_attempt_at timestamptz NOT NULL DEFAULT now(),
