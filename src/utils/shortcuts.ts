@@ -106,6 +106,7 @@ const pages: Shortcut[] = [
   // POS
   { id: "pos-search", keys: "/ F2", action: "Search products", scope: "pos", permissions: ["pos.create_sale"] },
   { id: "pos-pick", keys: "↑ ↓ Enter", action: "Pick a product from the search", scope: "pos", permissions: ["pos.create_sale"] },
+  { id: "pos-scan", keys: "Alt+S", action: "Scan products", scope: "pos", permissions: ["pos.create_sale"], keywords: ["barcode", "qr", "code", "camera", "sku"] },
   { id: "pos-category", keys: "Alt+← Alt+→", action: "Previous / next category", scope: "pos", permissions: ["pos.create_sale"] },
   { id: "pos-qty", keys: "+ −", action: "One more / one less of the last item", scope: "pos", permissions: ["pos.create_sale"] },
   { id: "pos-remove", keys: "Delete", action: "Remove the last item", scope: "pos", permissions: ["pos.create_sale"] },

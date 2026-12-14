@@ -6,6 +6,18 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Product codes and scan to sell (2026-12-14)
+
+Branch `product-codes` (worktree `../ISMS-codes`), not merged, not on test. App only: no migration, no edge function. The Android app gains a text reader (`TextReaderPlugin.java`, ML Kit `text-recognition:16.0.1`), so phones need the new app, not just the web update.
+
+1. Merge into the branch being shipped. `kra-etims` also changes the product forms in `InventoryView.tsx`: keep both. `npm run lint` and `npm test` stay clean.
+2. `npm run ship`. The Android build must pass: it downloads the new text reader library.
+3. **You:** on Denso Test, Inventory > Add Product. Category is beside the name, and the code starts with your company's initials and changes with the category.
+4. **You:** Inventory > Codes. Press **Make codes** if it shows (products added without a code), then Download picture. The Saved sheet opens with WhatsApp, Share and Open.
+5. **You:** on an Android phone, write `FISH-12310` (a real code of yours, then 10) on paper, POS > Scan. The product is listed with 10. Change it, or tap the code to correct it, then Add to cart.
+6. **You:** on the computer, POS > Scan, and scan the bar code on the downloaded sheet with your USB scanner. The product is listed with 1.
+7. `npm run promote` when steps 3-6 are right.
+
 ## Fixing a paid sale, plan card, colours and storage (2026-12-14)
 
 Branch `business-screen-billing`, merged with the till lock and payment proof, pushed to test 2026-12-14, not live. Migration `20261231057_fix_sale_keeps_money.sql`, edge function `platform-pay`, app. Tests: `supabase/tests/sales/fix_sale_carry_test.sh` 48/48, payment proof 24/24, money integrity 120/120, renewals, checkout, create-then-pay and clear billing pass; type check clean. Not looked at in a browser.
