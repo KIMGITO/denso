@@ -91,7 +91,8 @@ moved "till sale" 98.5
 eq "the sale says M-Pesa" "$(sql "select payment_method||':'||paystack_amount from transactions where id='$S'")" "M-Pesa:100.00"
 as owner "update transactions set paystack_amount = 5 where id='$S'" >/dev/null
 eq "the app can't change where it counts" "$(sql "select paystack_amount from transactions where id='$S'")" "100.00"
-ok "sale removed" "$(as owner "update transactions set deleted_at = now() where id='$S'")"
+has "nobody signed in removes a sale (20261231052)" "$(as owner "update transactions set deleted_at = now() where id='$S'")" "can't be changed"
+ok "sale removed" "$(sql "update transactions set deleted_at = now() where id='$S'")"
 eq "it is removed" "$(sql "select deleted_at is not null from transactions where id='$S'")" "t"
 moved "sale removed, the fee stays" -1.5
 

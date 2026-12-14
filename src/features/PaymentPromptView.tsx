@@ -60,7 +60,7 @@ export function usePromptProviders(): PromptProvider[] {
   const role = currentEmployee?.role || 'Guest';
   const methods = usePaymentMethods();
   return (Object.keys(PROVIDERS) as PromptProvider[]).filter(
-    (p) => methods.includes(PROVIDERS[p].method) && hasRolePermission(role, PROVIDERS[p].permission),
+    (p) => methods.includes(PROVIDERS[p].method) && hasRolePermission(role, 'payments.prompt_debt'),
   );
 }
 

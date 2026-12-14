@@ -7,12 +7,12 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 
 | Role | Description | Permissions at default |
 |---|---|---|
-| Owner | Owns the business. Can do everything | 191 of 191 |
-| Admin | Can do everything | 191 of 191 |
-| Manager | Runs the shop day to day | 111 of 191 |
-| Cashier | Sells at the till | 33 of 191 |
-| Rider | Delivers orders | 10 of 191 |
-| Supplier | A supplier. Sees only their orders and payments. | 6 of 191 |
+| Owner | Owns the business. Can do everything | 194 of 194 |
+| Admin | Can do everything | 194 of 194 |
+| Manager | Runs the shop day to day | 113 of 194 |
+| Cashier | Sells at the till | 33 of 194 |
+| Rider | Delivers orders | 10 of 194 |
+| Supplier | A supplier. Sees only their orders and payments. | 6 of 194 |
 
 ## Every permission
 
@@ -160,6 +160,8 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 | `payments.verify` | Expenses & Payments | Verify payment claims | Owner, Admin, Manager, Cashier |
 | `payments.refund` | Expenses & Payments | Process payment chargebacks | Owner, Admin |
 | `payments.mpesa` | Expenses & Payments | Trigger M-Pesa push API | Owner, Admin, Cashier |
+| `payments.prompt_debt` | Expenses & Payments | Send payment prompts for debts and deposits | Owner, Admin, Manager |
+| `payments.approve_code` | Expenses & Payments | Approve typed M-Pesa and Airtel codes | Owner, Admin, Manager |
 | `payments.cash` | Expenses & Payments | Accept physical cash ledger | Owner, Admin, Manager, Cashier |
 | `payments.card` | Expenses & Payments | Charge cards online or on a card reader | Owner, Admin, Manager, Cashier |
 | `payments.airtel` | Expenses & Payments | Send Airtel Money payment prompts | Owner, Admin, Cashier |
@@ -183,6 +185,7 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 | `communication.send` | Notifications & Alerts | Send bulk messages to customers | Owner, Admin, Manager |
 | `email.inbox` | Notifications & Alerts | Read the email inbox | Owner, Admin, Manager, Cashier |
 | `email.reply` | Notifications & Alerts | Answer emails from those mailboxes | Owner, Admin, Manager, Cashier |
+| `email.send_workers` | Notifications & Alerts | Write emails to workers | Owner, Admin |
 | `email.manage_address` | Notifications & Alerts | Choose the business email address (add-on) | Owner, Admin |
 | `email.manage_domain` | Notifications & Alerts | Receive email on your own domain (add-on) | Owner, Admin |
 | `reports.view` | Reports & AI | Access dashboard audit ledger | Owner, Admin, Manager |

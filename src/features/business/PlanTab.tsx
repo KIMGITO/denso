@@ -58,7 +58,7 @@ export default function PlanTab({ plan, businessId, state, onRenew }: {
       <section className={`${card} space-y-4`}>
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-base font-semibold">{plan.plan_name}</h3>
-          <StatusPill status={plan.status} />
+          <StatusPill status={plan.status} periodEnd={plan.period_end} />
         </div>
         <Figures
           rows={[

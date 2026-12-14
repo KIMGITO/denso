@@ -2,7 +2,6 @@
 // Pull down from the top of a screen to refresh it.
 import { useAppStore } from '../stores/appStore';
 import POSView from '../features/POSView';
-import QuickSaleView from '../features/QuickSaleView';
 import PullToRefresh from '../components/PullToRefresh';
 import AboutView from '../features/AboutView';
 import InventoryView from '../features/InventoryView';
@@ -66,17 +65,6 @@ export function ScreenRouter({
             screen loaded or was editing for the old branch carries over. */}
         <ErrorBoundary key={`${refreshKey}:${activeBusinessId}`} resetKey={activeTab}>
         <AnimatePresence mode="wait">
-          {activeTab === 'sell' && (
-            <motion.div
-              key="sell-view"
-              {...SCREEN_MOTION}
-              className="absolute inset-0"
-            >
-              <SecurityGuard permission="pos.create_sale">
-                <QuickSaleView />
-              </SecurityGuard>
-            </motion.div>
-          )}
           {activeTab === 'pos' && (
             <motion.div
               key="pos-view"

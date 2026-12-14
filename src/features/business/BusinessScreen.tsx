@@ -10,6 +10,7 @@ import { useAuthStore } from '../../stores/authStore';
 import { useBusinessStore } from '../../stores/businessStore';
 import { usePlan, usePlanReady, usePlanStore } from '../../stores/planStore';
 import { consumePayLink } from '../../utils/payLink';
+import { setPaySection } from '../../utils/payReturn';
 import BusinessManagementView from '../BusinessManagementView';
 import AddonsTab from './AddonsTab';
 import OverviewTab from './OverviewTab';
@@ -76,6 +77,11 @@ export default function BusinessScreen() {
     ...(isOwnerRole ? [{ id: 'support' as const, label: 'Support' }] : []),
   ], [billed, owner, isOwnerRole]);
   const tab = tabs.some((t) => t.id === wanted) ? wanted : tabs[0].id;
+  // Paying from here leaves the app; the result brings them back to this tab.
+  useEffect(() => {
+    setPaySection(tab);
+    return () => setPaySection(null);
+  }, [tab]);
 
   const paid = () => {
     setPaidCount((n) => n + 1);

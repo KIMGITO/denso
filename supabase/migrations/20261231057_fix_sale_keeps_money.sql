@@ -106,7 +106,12 @@ REVOKE ALL ON FUNCTION public.fn_sale_carry_in() FROM PUBLIC, anon, authenticate
 REVOKE ALL ON FUNCTION public.fn_sale_carry_out() FROM PUBLIC, anon, authenticated;
 
 -- The payment's code is needed for, and checked against, only what is still to pay.
-SELECT pg_temp.patch('public.fn_sale_needs_payment_ref()', 'COALESCE(NEW.amount_paid, 0) > 0', 'COALESCE(NEW.amount_paid, 0) > COALESCE(NEW.carried_amount, 0)');
+SELECT pg_temp.patch('public.fn_sale_needs_payment_ref()', $q$('M-Pesa', 'Airtel Money') AND COALESCE(NEW.amount_paid, 0) > 0$q$,
+    $q$('M-Pesa', 'Airtel Money') AND COALESCE(NEW.amount_paid, 0) > COALESCE(NEW.carried_amount, 0)$q$);
+SELECT pg_temp.patch('public.fn_sale_needs_payment_ref()', $q$('M-Pesa', 'Airtel Money', 'Bank') AND COALESCE(NEW.amount_paid, 0) > 0$q$,
+    $q$('M-Pesa', 'Airtel Money', 'Bank') AND COALESCE(NEW.amount_paid, 0) > COALESCE(NEW.carried_amount, 0)$q$);
+-- The proof (20261231051) and a manager's approval are for what is still to pay, too.
+SELECT pg_temp.patch('public.fn_sale_payment_proof()', 'v_total    numeric(14,2) := round(NEW.final_total, 2);', 'v_total    numeric(14,2) := round(NEW.final_total - NEW.carried_amount, 2);');
 SELECT pg_temp.patch('public.fn_sale_match_till_payment()', 'v_amt := round(NEW.final_total, 2);', 'v_amt := round(NEW.final_total - NEW.carried_amount, 2);');
 SELECT pg_temp.patch('public.fn_sale_claim_airtel_prompt()', 'abs(v_row.amount - round(NEW.final_total, 2))', 'abs(v_row.amount - round(NEW.final_total - NEW.carried_amount, 2))');
 SELECT pg_temp.patch('public.fn_sale_claim_airtel_prompt()', $q$to_char(NEW.final_total, 'FM999,999,990.00')$q$, $q$to_char(NEW.final_total - NEW.carried_amount, 'FM999,999,990.00')$q$);
@@ -128,7 +133,11 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
     )::numeric(14,2);
 $$;
 SELECT pg_temp.patch('public.fn_sale_mpesa_proven(uuid)', '(SELECT paystack_amount FROM', '(SELECT paystack_amount + carried_amount FROM');
-SELECT pg_temp.patch('public.sale_payment_status(uuid, uuid[])', 't.paystack_amount >= t.final_total', 't.paystack_amount + t.carried_amount >= t.final_total');
+-- Airtel money that Paystack collected is confirmed (20261231038; 20261231051 left that line out).
+SELECT pg_temp.patch('public.sale_payment_status(uuid, uuid[])',
+    $q$WHEN t.payment_method = 'Airtel Money' THEN 'awaiting_confirmation'$q$,
+    $q$WHEN t.payment_method = 'Airtel Money' AND t.paystack_amount + t.carried_amount >= t.final_total THEN 'confirmed'
+                WHEN t.payment_method = 'Airtel Money' THEN 'awaiting_confirmation'$q$);
 
 -- ── 2. The saved card can be linked again ───────────────────────────────────────────────────
 ALTER TABLE public.platform_saved_cards ADD COLUMN IF NOT EXISTS relinkable boolean NOT NULL DEFAULT false;

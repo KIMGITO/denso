@@ -140,7 +140,7 @@ export function ShortcutHelp({ open, screen, onClose }: { open: boolean; screen:
               <h2 className="text-base font-semibold flex items-center gap-2"><Keyboard size={18} /> Keyboard shortcuts</h2>
               <button type="button" onClick={onClose} aria-label="Close" className="p-2 -m-1 rounded-lg text-app-text-muted hover:bg-app-bg cursor-pointer"><X size={18} /></button>
             </div>
-            <ShortcutTable scopes={[screen as ShortcutScope, 'everywhere', ...(screen === 'sell' || screen === 'pos' ? ['sales' as const] : [])]} autoFocus />
+            <ShortcutTable scopes={[screen as ShortcutScope, 'everywhere', ...(screen === 'pos' ? ['sales' as const] : [])]} autoFocus />
             <p className="mt-2 text-xs text-app-text-muted">Every shortcut is listed in About this app.</p>
           </motion.div>
         </motion.div>

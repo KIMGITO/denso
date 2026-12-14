@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Never credit Claude in a commit. Work in a worktree on branch `compose-email`; the main folder holds other sessions' uncommitted work. Commit by path.
-- Migration file: `supabase/migrations/20261231043_compose_email.sql`. Re-check the number is free on every branch before committing.
+- Migration file: `supabase/migrations/20261231046_compose_email.sql`. Re-check the number is free on every branch before committing.
 - Never push to live. Test project only, through the normal `test` branch.
 - Shared components only: `SearchableDropdown`, `Input`, `Switch`, `Checkbox`, `Segmented`, `FilterChips`. No raw `<select>`.
 - New tables: RLS on, GRANT to `service_role`; reads and writes only through the RPCs. Tables with `business_id` get the `trg_zz_plan_read_only` trigger.
@@ -32,7 +32,7 @@
 
 | File | Job |
 |---|---|
-| `supabase/migrations/20261231043_compose_email.sql` | table, kinds, permission, bucket, RPCs |
+| `supabase/migrations/20261231046_compose_email.sql` | table, kinds, permission, bucket, RPCs |
 | `supabase/functions/shared/email/templates/broadcast.ts` | blocks to email |
 | `supabase/functions/email-admin/index.ts` | preview and test of a broadcast |
 | `src/services/emailBroadcasts.ts` | types, RPC calls, values list, checks |

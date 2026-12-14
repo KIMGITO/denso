@@ -41,6 +41,24 @@ has "the same money can't pay a second sale" "$(sale Cash 150 3 '' "$CN")" "alre
 has "can't be removed" "$(sql "update transactions set deleted_at=now() where id='$S2'")" "Refund it instead"
 has "carried amount can't be changed" "$(sql "update transactions set carried_amount=1 where id='$S2'")" "can't be changed"
 
+echo "--- the rest has not arrived: a manager approves only what is still to pay (20261231051)"
+till "FE${R}ONE" 100
+S1=$(id_of "$(sale M-Pesa 100 2 "FE${R}ONE")"); CN=$(id_of "$(take "$S1" M-Pesa)")
+sql "insert into mpesa_till_payments (business_id, trans_id, amount, status, trans_time, trans_type) values ('$B1', 'FE${R}FEED', 5, 'unclaimed', now(), 'Customer Merchant Payment')" >/dev/null
+has "an unproven code is refused" "$(sale M-Pesa 150 3 "FE${R}NEW" "$CN")" "Ask a manager"
+AP=$(id_of "$(as cash "select request_sale_code_approval('$B1','M-Pesa','FE${R}NEW',50)")")
+ok "manager approves 50" "$(as owner "select decide_sale_code_approval('$AP', true)")"
+T=$(sale M-Pesa 150 3 "FE${R}NEW" "$CN"); ok "saved with the approval of 50" "$T"
+eq "marked approved" "$(sql "select code_proof from transactions where id='$(id_of "$T")'")" "approved"
+agree "approved rest"
+
+echo "--- Airtel money Paystack collected shows as confirmed"
+AT=$(sql "insert into transactions (business_id,total,final_total,amount_paid,payment_method,staff_name) values ('$B1',100,100,100,'Airtel Money','Carl') returning id" | head -1)
+eq "not yet" "$(status "$AT")" "awaiting_confirmation"
+sql "set session_replication_role=replica; update transactions set paystack_amount=100 where id='$AT'" >/dev/null
+eq "confirmed" "$(status "$AT")" "confirmed"
+sql "set session_replication_role=replica; delete from transactions where id='$AT'" >/dev/null
+
 echo "--- rest in cash"
 M0=$(money M-Pesa); C0=$(money Cash); till "FB${R}ONE" 100
 S1=$(id_of "$(sale M-Pesa 100 2 "FB${R}ONE")"); CN=$(id_of "$(take "$S1" M-Pesa)")
@@ -55,6 +73,7 @@ S1=$(id_of "$(sale M-Pesa 100 2 "FC${R}ONE")"); CN=$(id_of "$(take "$S1" M-Pesa)
 T=$(sale M-Pesa 100 2 '' "$CN"); ok "saved without a code" "$T"
 eq "M-Pesa holds 100" "$(d "$(money M-Pesa)" "$M0")" "100.00"
 eq "shown as confirmed" "$(status "$(id_of "$T")")" "confirmed"
+eq "nothing to prove, no mark" "$(sql "select coalesce(code_proof,'none') from transactions where id='$(id_of "$T")'")" "none"
 
 echo "--- smaller total: change in cash"
 M0=$(money M-Pesa); C0=$(money Cash); till "FD${R}ONE" 100

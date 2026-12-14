@@ -111,13 +111,8 @@ export async function verifyUserMembership(
       .maybeSingle();
 
     if (memError) {
-      console.error("[cors] Membership check error:", memError);
       return {
-        errorResponse: errorResponse(
-          "Permission check failed. Please try again.",
-          500,
-          "MEMBERSHIP_CHECK_ERROR"
-        ),
+        errorResponse: membershipFailure(memError),
       };
     }
 
@@ -159,6 +154,31 @@ export function createUserClient(req: Request) {
   });
 }
 
+const signedOut = () => errorResponse("You are signed out. Please sign in again.", 401, "session_revoked");
+
+/** The answer for a permission check that errored: a refused session is "signed out", not a fault. */
+export function permissionFailure(error: { code?: string }): Response {
+  if (error.code === "session_revoked") return signedOut();
+  console.error("[cors] Permission check failed:", error.code);
+  return errorResponse("We couldn't check your access. Please try again.", 500, "PERMISSION_CHECK_ERROR");
+}
+
+export function sessionRefusal(r: { data: unknown; error: { code?: string } | null }): Response | null {
+  return r.data === false || r.error?.code === "session_revoked" ? signedOut() : null;
+}
+
+/** A membership read that errored: a refused session (idle, signed out) is "signed out", not a fault. */
+export function membershipFailure(error: { code?: string }): Response {
+  if (error.code === "session_revoked") return signedOut();
+  console.error("[cors] Membership check error:", error.code);
+  return errorResponse("Permission check failed. Please try again.", 500, "MEMBERSHIP_CHECK_ERROR");
+}
+
+/** For staff functions that act with the service key after auth.getUser: refuse an idle session. */
+export async function requireLiveSession(req: Request): Promise<Response | null> {
+  return sessionRefusal(await createUserClient(req).rpc("session_is_live"));
+}
+
 /** Returns a 403 response unless the caller's role holds one of these permissions, or null to continue. */
 export async function requirePermission(
   req: Request,
@@ -169,10 +189,7 @@ export async function requirePermission(
     p_business_id: businessId,
     p_permissions: permissions,
   });
-  if (error) {
-    console.error("[cors] Permission check failed:", error.code);
-    return errorResponse("We couldn't check your access. Please try again.", 500, "PERMISSION_CHECK_ERROR");
-  }
+  if (error) return permissionFailure(error);
   return data === true ? null : errorResponse("Your role does not allow this.", 403, "FORBIDDEN");
 }
 

@@ -22,6 +22,26 @@ export function paystackReason(data: any): string | null {
   return text ? text.slice(0, 200) : null;
 }
 
+/** Paystack's words for a page nobody has finished: no reason worth showing. */
+const NOT_FINISHED = /not completed/i;
+
+/**
+ * What a verify answer means. Paystack calls a card page "abandoned" while the person is still on
+ * it, and after a declined card (the page stays open for another one): that is waiting until the
+ * payment's window ends. `reason` then carries why the last card was refused.
+ */
+export function verifyOutcome(
+  // deno-lint-ignore no-explicit-any
+  data: any, channel: string, ageMs: number,
+): { outcome: "success" | "failed" | "pending"; reason: string | null } {
+  const reason = paystackReason(data);
+  if (channel === "card" && data?.status === "abandoned" && ageMs < attemptWindowMs(channel)) {
+    return { outcome: "pending", reason: reason && !NOT_FINISHED.test(reason) ? reason : null };
+  }
+  const outcome = transactionOutcome(data?.status);
+  return { outcome, reason: outcome === "failed" ? reason : null };
+}
+
 /** The one database call saveCardIfAsked needs (a SupabaseClient has it). */
 export interface RpcClient {
   rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }>;
@@ -48,15 +68,14 @@ export async function saveCardIfAsked(admin: RpcClient, reference: string, verif
 
 /** Records the money when Paystack says it is paid, closes the attempt when Paystack says it failed. */
 export async function settlePlatformReference(admin: SupabaseClient, secret: string, reference: string): Promise<SettleResult> {
-  const { data: row } = await admin.from("platform_checkouts").select("status, channel, failure_reason").eq("reference", reference).maybeSingle();
+  const { data: row } = await admin.from("platform_checkouts").select("status, channel, failure_reason, created_at").eq("reference", reference).maybeSingle();
   if (!row) return { status: "unknown", reason: null };
   if (row.status !== "pending") return { status: row.status as SettleStatus, reason: row.failure_reason ?? null };
   const res = await paystack(secret, "GET", `/transaction/verify/${encodeURIComponent(reference)}`);
   if (!res.ok || !res.data) return { status: "pending", reason: null };
-  const outcome = transactionOutcome(res.data.status);
-  if (outcome === "pending") return { status: "pending", reason: null };
+  const { outcome, reason } = verifyOutcome(res.data, row.channel, Date.now() - new Date(row.created_at).getTime());
+  if (outcome === "pending") return { status: "pending", reason };
   if (outcome === "failed") {
-    const reason = paystackReason(res.data);
     await admin.rpc("platform_attempt_failed", { p_reference: reference, p_reason: reason });
     return { status: "failed", reason };
   }

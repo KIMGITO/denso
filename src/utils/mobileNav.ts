@@ -10,7 +10,7 @@ const NEVER_ON_BAR = new Set(['settings', 'about']);
 
 // Most-used first for each role. Tabs a role can't reach are skipped.
 const ROLE_PRIORITY: Record<string, string[]> = {
-  Cashier: ['dashboard', 'pos', 'sell', 'sales', 'customers'],
+  Cashier: ['dashboard', 'pos', 'sales', 'customers'],
   Rider: ['deliveries', 'dashboard', 'ai', 'profile'],
   // Management: Home, Books (finance + accounting), Customers, Inventory, then More.
   // If one is not allowed, the next in this list fills the slot.
@@ -22,7 +22,7 @@ const ROLE_PRIORITY: Record<string, string[]> = {
 
 // Used for roles without their own list, and to order everything else.
 const DEFAULT_PRIORITY = [
-  'home', 'dashboard', 'sell', 'pos', 'sales', 'inventory', 'customers', 'regular-orders', 'deliveries',
+  'home', 'dashboard', 'pos', 'sales', 'inventory', 'customers', 'regular-orders', 'deliveries',
   'online-store', 'website', 'marketing', 'promotions', 'production', 'stock-history', 'stock-report', 'stock-transfers', 'buying', 'feedback', 'workers', 'ai', 'permissions',
   'money', 'prompt', 'petty-cash', 'finance', 'email', 'audit', 'business-management', 'profile', 'settings', 'about',
 ];
@@ -48,12 +48,12 @@ export function arrangeMobileNav(allowedTabIds: string[], role: string | undefin
   const primary = needsMore ? barCandidates.slice(0, MAX_BOTTOM_TABS - 1) : barCandidates;
   const overflow = sorted.filter((id) => !primary.includes(id));
 
-  // Cashiers get Quick Sale in the middle slot.
-  if (role === 'Cashier' && primary.includes('sell')) {
-    const withoutSell = primary.filter((id) => id !== 'sell');
-    const slots = needsMore ? [...withoutSell, MORE_TAB_ID] : withoutSell;
+  // Cashiers get POS in the middle slot.
+  if (role === 'Cashier' && primary.includes('pos')) {
+    const withoutPos = primary.filter((id) => id !== 'pos');
+    const slots = needsMore ? [...withoutPos, MORE_TAB_ID] : withoutPos;
     const middle = Math.floor(slots.length / HALF);
-    slots.splice(middle, 0, 'sell');
+    slots.splice(middle, 0, 'pos');
     return { primary: slots, overflow };
   }
 

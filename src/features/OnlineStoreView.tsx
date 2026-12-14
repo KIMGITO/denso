@@ -28,7 +28,9 @@ import { Switch } from '../components/shared/Switch';
 import DeliveryZonesEditor from '../components/DeliveryZonesEditor';
 import PageEditor from '../components/website/PageEditor';
 import ProductIdeasTab from '../components/website/ProductIdeasTab';
-import { NumberInput } from '../components/shared/Input';
+import { NumberInput, TextInput } from '../components/shared/Input';
+import { orderSearchFilter } from '../utils/orderSearch';
+import { debounced } from '../utils/debounce';
 import { formatCurrency } from '../utils/helpers';
 import { Loader } from '@/src/components/shared/Loader';
 
@@ -89,6 +91,7 @@ function nextOrderStatus(order: StaffOrder): { status: string; label: string } |
 }
 
 interface StaffOrder {
+  tracking_token?: string;
   id: string;
   order_number: string;
   status: string;
@@ -169,17 +172,30 @@ function OrdersTab({ businessId }: { businessId: string }) {
   const [orders, setOrders] = useState<StaffOrder[] | null>(null);
   const [filter, setFilter] = useState<'active' | 'unpaid' | 'all'>('active');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  // The list is asked for once typing pauses, not on every key.
+  const [settled, setSettled] = useState('');
+  const settle = useMemo(() => debounced(setSettled, 300), []);
+  useEffect(() => settle(search), [search, settle]);
+  const finding = orderSearchFilter(settled);
+  /** The shop's own web address, for status links; null when this role can't see it. */
+  const [shopHost, setShopHost] = useState<string | null>(null);
+  useEffect(() => {
+    getSupabase().rpc('shop_status_host', { p_business_id: businessId })
+      .then(({ data }) => setShopHost(typeof data === 'string' && data ? data : null));
+  }, [businessId]);
 
   const load = useCallback(async () => {
-    const { data, error } = await getSupabase()
+    let query = getSupabase()
       .from('online_orders')
       .select('*, online_order_items(id, product_name, unit, quantity)')
-      .eq('business_id', businessId)
-      .order('created_at', { ascending: false })
-      .limit(100);
+      .eq('business_id', businessId);
+    // A search looks through every order, not only the latest ones.
+    if (finding) query = query.or(finding);
+    const { data, error } = await query.order('created_at', { ascending: false }).limit(100);
     if (error) throw error;
     setOrders(data as StaffOrder[]);
-  }, [businessId]);
+  }, [businessId, finding]);
 
   useEffect(() => {
     load().catch((err) => reportError(err, 'Could not load online orders.'));
@@ -191,9 +207,9 @@ function OrdersTab({ businessId }: { businessId: string }) {
     const active = ['paid', 'preparing', 'out_for_delivery', 'ready_for_pickup'];
     const unpaid = ['pending_payment', 'payment_failed'];
     return (orders ?? []).filter((o) =>
-      filter === 'all' ? true : filter === 'active' ? o.needs_attention || active.includes(o.status) : unpaid.includes(o.status),
+      finding || filter === 'all' ? true : filter === 'active' ? o.needs_attention || active.includes(o.status) : unpaid.includes(o.status),
     );
-  }, [orders, filter]);
+  }, [orders, filter, finding]);
 
   const runAction = async (id: string, action: () => PromiseLike<{ error: unknown }>) => {
     setBusyId(id);
@@ -212,6 +228,7 @@ function OrdersTab({ businessId }: { businessId: string }) {
 
   return (
     <div className="space-y-3">
+      <TextInput value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find by order number, phone or name" aria-label="Find an order" />
       <div className="flex flex-wrap gap-2">
         {([['active', 'To do'], ['unpaid', 'Unpaid'], ['all', 'All']] as const).map(([id, label]) => (
           <button key={id} onClick={() => setFilter(id)} className={filter === id ? primaryClass : secondaryClass}>
@@ -228,6 +245,17 @@ function OrdersTab({ businessId }: { businessId: string }) {
             <article key={order.id} data-search-id={`order-${order.id}`} className={cardClass}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-bold text-app-text">Order #{order.order_number}</h3>
+                {shopHost && order.tracking_token && (
+                  <button
+                    type="button"
+                    className="text-xs font-semibold text-amber-600 underline"
+                    onClick={() => navigator.clipboard?.writeText(`https://${shopHost}/track/${order.tracking_token}`)
+                      .then(() => useNotificationStore.getState().showToast('Copied', `Status link for order ${order.order_number}.`, undefined, 'success'))
+                      .catch(() => undefined)}
+                  >
+                    Copy status link
+                  </button>
+                )}
                 <span className="rounded-full bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-600">
                   {STATUS_LABELS[order.status] ?? order.status}
                 </span>

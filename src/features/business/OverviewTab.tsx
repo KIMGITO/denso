@@ -95,7 +95,7 @@ export default function OverviewTab({ plan, sub, logo, businessId, onOpen }: {
             {plan.billing_cycle && plan.status !== 'trial' ? `, ${(CYCLE_TEXT[plan.billing_cycle] ?? '').toLowerCase()}` : ''}
           </p>
         </div>
-        <StatusPill status={plan.status} />
+        <StatusPill status={plan.status} periodEnd={plan.period_end} />
       </section>
 
       {notice ? (

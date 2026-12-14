@@ -48,6 +48,7 @@ interface OutboxRow {
   to_email: string | null;
   to_name: string | null;
   customer_id: string | null;
+  ref_type: string | null;
   payload: Payload;
 }
 
@@ -115,6 +116,13 @@ async function sendOne(run: Run, row: OutboxRow): Promise<void> {
   if (row.business_id && (row.purpose === "service" || row.purpose === "promotion") &&
       !(await contactAllowed(row.business_id, null, row.to_email, row.purpose))) {
     return finish(run, row.id, { status: "skipped", error: "The customer turned these emails off." });
+  }
+  // Emails people wrote may have waited days for room: look at the person again, with today's values.
+  if (row.ref_type === "broadcast") {
+    const { data: now, error: problem } = await run.admin.rpc("fn_email_broadcast_recheck", { p_outbox: row.id });
+    if (problem || !now) return finish(run, row.id, { status: "failed", error: `Couldn't check who gets it: ${problem?.message ?? "missing"}` });
+    if (now.skip) return finish(run, row.id, { status: "skipped", error: now.skip });
+    row.payload = { ...row.payload, values: now.values, to_first_name: now.values.first_name };
   }
   const { data, error } = await run.admin.rpc("fn_email_render_context", { p_id: row.id });
   if (error || !data) return finish(run, row.id, { status: "failed", error: `Couldn't read the email's settings: ${error?.message ?? "missing"}` });

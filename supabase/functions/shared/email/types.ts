@@ -70,11 +70,23 @@ export interface Bill {
   due_on?: string;
 }
 
+/** One piece of an email written in Compose (email_broadcasts.blocks, 20261231046). */
+export type BroadcastBlock =
+  | { t: "heading"; text: string }
+  | { t: "text"; text: string }
+  | { t: "image"; url: string; alt: string }
+  | { t: "button"; label: string; url: string }
+  | { t: "notice"; text: string };
+
 /** Everything the database puts in an email's payload, by kind. */
 export interface Payload {
   shop?: Shop;
   platform?: Platform;
   doc?: Doc;
+  /** Emails written in Compose: the pieces, and this person's {{values}}. */
+  broadcastSubject?: string;
+  blocks?: BroadcastBlock[];
+  values?: Record<string, string>;
   /** Subscription renewals (20261231037): the next bill (fn_next_bill keys), the saved card, tries. */
   plan_name?: string;
   due_on?: string;
@@ -176,6 +188,10 @@ export interface Payload {
   mpesa_text?: string;
   // website orders (20261218003)
   orderNumber?: Amount;
+  /** The order's public status page, "/track/<token>" on the shop's site. */
+  trackingPath?: string;
+  /** Bought through guest checkout: no account to open. */
+  guest?: boolean;
   status?: string;
   fulfilment?: string;
   address?: string;

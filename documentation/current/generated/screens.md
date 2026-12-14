@@ -5,12 +5,11 @@ A permission listed as a constant (for example `MONEY_PERMISSIONS`) is shown by 
 
 | Group | Screen | Id | What it is for | Opens for anyone holding | Plan module |
 |---|---|---|---|---|---|
-| Selling | Quick Sale | `sell` | Sell in a few taps | `pos.create_sale` | - |
 | Selling | POS | `pos` | Full checkout | `pos.create_sale` | - |
 | Selling | Sales Log | `sales` | Past sales and receipts | `orders.view` | - |
 | Selling | Online orders | `online-store` | Website orders and messages | `online_store.view` | online_store |
 | Selling | Website | `website` | Brand, design, pages and publishing | `website.manage` | online_store |
-| Selling | Payment Prompts | `prompt` | Send M-Pesa or Airtel prompts | `payments.mpesa` or `payments.airtel` | - |
+| Selling | Payment Prompts | `prompt` | Ask for a debt or deposit | `payments.prompt_debt` | - |
 | Customers | Customers | `customers` | Customers, debts and wallets | `customers.view` | - |
 | Customers | Marketing | `marketing` | Campaigns and adverts on your website | `marketing.view` or `marketing.manage` | online_store |
 | Customers | Promotions & Points | `promotions` | Points, codes and referrals | `promotions.view` or `promotions.manage` or `referrals.view` or `referrals.manage` or `loyalty.view` or `loyalty.configure` or `customers.loyalty` | promotions |
@@ -31,7 +30,7 @@ A permission listed as a constant (for example `MONEY_PERMISSIONS`) is shown by 
 | Team | Shift | `dashboard` | Clock in and out | `dashboard.view` | - |
 | Team | Workers | `workers` | Staff, invitations and schedules | `staff.view` | - |
 | Admin | Roles | `permissions` | What each role can see and do | `staff.roles` | - |
-| Admin | Email | `email` | Inbox, templates, automatic emails and delivery logs | `business.update` or `communication.view` or `email.inbox` | - |
+| Admin | Email | `email` | Inbox, templates, automatic emails and delivery logs | `business.update` or `communication.view` or `email.inbox` or `email.send_workers` | - |
 | Admin | Audit Log | `audit` | Who changed what | `audit.view` | - |
 | Admin | Business | `business-management` | Plan, add-ons, payments, branches and support | `business.update` | - |
 | Admin | Settings | `settings` | Payments, connections, documents and data | `payments.configure` or `settings.integrations` or `marketing.manage` or `settings.tax` or `website.manage` or `settings.storage` or `export.data` | - |

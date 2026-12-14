@@ -12,6 +12,10 @@ Release v1.26.0 · Updated 2026-12-14 from the screen code · For staff
 pair shows "That email and password do not match." If your email is not confirmed yet, the app sends a
 code to it and asks you to confirm first.
 
+**Signed out after 12 hours unused** (not yet in a release). If nobody taps, clicks, types or scrolls in the
+app for 12 hours, that device is signed out. Sign in again to carry on. Sales saved offline are kept, and order
+alerts stop on that phone until then (`src/services/idleSignOut.ts`).
+
 **Create an account** (`RegisterScreen.tsx`). Enter your first name, last name (optional), email, phone and a password. Type the
 password again in **Type it again**; the account is not made until both are the same (the second box is not yet in
 a release). A 6-digit code is sent to the email; enter it to finish. Then you set up your business or join one. If another
@@ -33,10 +37,17 @@ this screen. Enter:
 **Paid plan: create, then pay** (`CompanyDetailsStep.tsx`, `CompanyCheckoutGate.tsx`; in the app since v1.19.0). After choosing a paid plan you enter the same business details and tap **Create and go to
 checkout**. The business is created and opens on its checkout: change the plan, monthly or yearly
 and add-ons, see the total, and pay by card (M-Pesa, Google Pay and Apple Pay are offered in the
-released version). The screen shows the
-time left for the payment and moves on by itself when the money arrives. **I have paid** (green)
+released version). The screen shows the time left for the payment and moves on by itself when the
+money arrives. **Refresh payment** (amber; called "I have paid" up to v1.26.1)
 checks again straight away; **Cancel** (red) stops the payment and takes you back to the ways to
-pay. If you cancel the prompt on your phone, the screen shows it within a few seconds. A business
+pay. If you cancel the prompt on your phone, the screen shows it within a few seconds.
+
+Coming with the next release (`PaymentResultSheet.tsx`): a card is paid on Paystack's page, which brings
+you back to Denso after you pay or press Cancel there. A sheet then says **Payment received**, **Not
+paid** with the reason, or **Payment cancelled**, with **Try again** when nothing was taken. If the page
+was closed, the same sheet shows the next time you open Denso.
+
+A business
 not paid for within 7 days of being created is deleted, and your sign-in with it unless you use it
 for another business. You are emailed on day 2, on day 5 and on the last day (day 7), and paying any
 time before then keeps it. A business that started on a free trial is not deleted this way. Your paid time starts on the day you pay. If a later
@@ -68,40 +79,27 @@ option is shown for new people. Suppliers join "as their supplier".
 **Choose a branch** (`BranchChooser.tsx`). If you work at more than one branch, pick the one to open.
 Switching branch changes the whole working context: the figures, stock and lists are for that branch.
 
+## Your online shop: guests, tracking and paying
+
+Not yet in a release. These are what your customers see on your shop's website (`website/src/pages`).
+
+- **Guest checkout:** name and phone (email optional), with a warning that no account is made.
+- **Status link:** every order gets one, shown after checkout and in order emails. It needs no sign-in and does not
+  show the address. **Track an order** also finds an order by its number and phone.
+- **Accounts:** before paying, a signed-in customer confirms with Google or their password, unless they signed in
+  within the last minute.
+- **Support:** in **Online orders**, search by order number, phone or name, and use **Copy status link**.
+
 ## Selling
-
-<!-- fig -->
-![Quick Sale](../images/screens/quick-sale.jpg)
-
-*Figure 1: Quick Sale (demo shop).*
 
 <!-- fig -->
 ![POS with items in the cart](../images/screens/pos.jpg)
 
-*Figure 2: POS with items in the cart (demo shop).*
-
-### Quick Sale (`QuickSaleView.tsx`, screen id `sell`)
-
-Records a sale in a few taps. Discounts, delivery and credit sales stay in POS.
-
-1. Tap a product, or search or scan it in "Search or scan a product". A barcode scanner types the code and
-   presses Enter.
-2. Change quantities with **One more** and **One less**, or type a quantity. Quantities take at most one
-   decimal place (for example 1.5 kg).
-3. Choose how the customer paid: **Cash**, **M-Pesa**, **Card** or **Airtel**. The keys are Alt+1, Alt+2,
-   Alt+4 and Alt+6.
-4. For M-Pesa, Airtel and bank payments the app asks for the payment's code before it saves the sale. A
-   sale is not saved until the code is typed.
-5. To prompt the customer's phone, tap **Prompt the customer's phone**. If the number you prompt belongs
-   to a customer, the screen offers **Link sale to** them, so the sale goes on their account. Tap **Not
-   them** to skip. (In the app since v1.24.0.)
-
-If no payment method is switched on, the screen says "No payment methods are on. Use POS." If the
-connection is down, the sale is queued and shows "Syncs when you're back online."
+*Figure 1: POS with items in the cart (demo shop).*
 
 ### POS (`POSView.tsx`, screen id `pos`)
 
-The full checkout.
+The till. (Quick Sale was removed; not yet in a release. An old link to it opens POS.)
 
 - **Customer.** Choose a customer (optional). The screen shows their points, wallet and what they owe.
   A customer who pays weekly or monthly buys on Credit, and the screen picks Credit for them.
@@ -114,14 +112,21 @@ The full checkout.
   Any rider can accept the delivery, or one can be named.
 - **Points.** Enter the points to take off this sale. Points are worth a value set by the business.
 - **Promotion or referral code.** The server works out what the code gives. The till only shows the result.
-- **Payment.** Choose the method. M-Pesa, Airtel and Bank need the payment code before the sale is saved.
-  Credit makes the sale a debt on the customer's account.
-- **Prompt the customer's phone.** The chosen customer's number is filled in. A number that belongs to another customer offers **Link sale to** them (or **Not them**). (Not yet in a
+- **Payment.** Choose the method. Credit makes the sale a debt on the customer's account. Bank needs the
+  bank reference. An M-Pesa or Airtel sale is saved only with proof the money arrived (a paid prompt, or a
+  payment picked from the received list with **Use this payment**), or with a manager's approval: when the
+  money hasn't arrived, tap **Ask a manager to approve**; the till waits for the answer. (Not yet in a
+  release.)
+- **Paying locks the sale.** Once a prompt is sent, a card is being charged or a manager is asked, the cart,
+  discounts and payment can't change, and the sale can't be held. A failed or unanswered payment unlocks it.
+  A paid sale leaves only **Complete sale**, and comes back the same after a reload. (Not yet in a release.)
+- **Prompt the customer's phone.** The chosen customer's number is filled in. A number
+  that belongs to another customer offers **Link sale to** them (or **Not them**). (Not yet in a
   release.)
 - **Complete sale** (F9 or Ctrl+Enter).
 
 Other actions in POS:
-- **Hold this sale** (Alt+H) parks the cart and serves the next customer. Nothing is sold, paid or taken from
+- **Hold this sale** (Alt+H) parks the cart and serves the next customer, until the customer starts paying. Nothing is sold, paid or taken from
   stock until the held cart is resumed from **Sales on hold** and completed. On a phone, an empty cart shows
   a **N on hold** button that opens the held sales (in the app since v1.12.0). On a phone, when the cart is
   empty, an **On hold** button at the bottom right opens the held sales (in the app since v1.12.0).
@@ -140,11 +145,15 @@ Past sales, newest first, grouped by day. A day's total is what was kept: refund
 - A sale that was changed after it was made shows "This sale was changed after it was made. See what changed."
   That view lists each change, who made it and when.
 
-Sales are never deleted. Refunds and edits leave the record in place.
+Sales are never deleted, and a saved sale's money can't be changed. Refunds and edits leave the record in
+place. A mobile money sale saved without the provider's record shows **Not confirmed** until it arrives.
+(Not yet in a release.)
 
 ### Payment Prompts (`PaymentPromptView.tsx`, screen id `prompt`)
 
-Sends an M-Pesa or Airtel Money prompt to a customer's phone.
+Sends an M-Pesa or Airtel Money prompt to a customer's phone for a debt or a deposit. Only roles allowed
+to prompt for debts see this screen (by default the Owner, Admin and Manager; not yet in a release). Sales
+are prompted from the till.
 
 1. Enter the phone number to prompt and the amount (KSh, whole shillings). The network is chosen from the
    number, not picked by hand. A walk-in customer can be used with no account.
@@ -178,7 +187,7 @@ If no prompts are available, "No payment prompts available" is shown. Ask the ow
 <!-- fig -->
 ![A customer's page](../images/screens/customers.jpg)
 
-*Figure 3: A customer's page (demo shop).*
+*Figure 2: A customer's page (demo shop).*
 
 ### Customer list and page (`CustomersView.tsx`, `customers/`, screen id `customers`)
 
@@ -238,7 +247,7 @@ Three tabs: **Reviews** (what customers said), **Communication** (messages sent 
 <!-- fig -->
 ![Inventory](../images/screens/inventory.jpg)
 
-*Figure 4: Inventory (demo shop).*
+*Figure 3: Inventory (demo shop).*
 
 ### Inventory (`InventoryView.tsx`, screen id `inventory`)
 
@@ -267,7 +276,7 @@ stay in the books.
 <!-- fig -->
 ![Payments & Expenses](../images/screens/payments-expenses.jpg)
 
-*Figure 5: Payments & Expenses (demo shop).*
+*Figure 4: Payments & Expenses (demo shop).*
 
 ### Petty Cash (`PettyCashView.tsx`, screen id `petty-cash`)
 

@@ -1,7 +1,7 @@
 import { orderingPaused, pauseText, useShopPause } from '../shopPause';
 import { FormEvent, useEffect, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Gift, Lock, MapPin, Minus, Plus, ShoppingBag, Store, Tag, Trash2, Truck, X } from 'lucide-react';
-import { acceptsAirtel, acceptsCards, acceptsMpesa, checkPromoCode, CartLine, fetchAvailability, fetchRewards, friendlyError, locationOf, LocationDraft, placeOrder, Product, PromoCheck, Rewards, updateProfile } from '../api';
+import { acceptsAirtel, acceptsCards, acceptsMpesa, checkPromoCode, CartLine, fetchAvailability, fetchRewards, friendlyError, locationOf, LocationDraft, placeOrder, Product, PromoCheck, Rewards, updateProfile, fetchOrderToken, isGuest } from '../api';
 import { CUSTOMER_FIELDS as F, displayPhone, formatLocation, isValidPhone, MESSAGES } from '../customerProfile';
 import DeliveryLocationFields from './DeliveryLocationFields';
 import { navigate } from '../router';
@@ -10,6 +10,7 @@ import { useAuth, useCart, usePanels, usePromo, useSite, useStorefront } from '.
 import { maxQuantity } from '../cartRules';
 import { hasStorePicker } from '../stores';
 import { cardClass, ErrorText, fieldClass, formatPrice, Notice, pageClass, perUnit, primaryButton, ProductImage, promotionLabel, roundQty, StockNote, TrustStrip } from '../ui';
+import { rememberToken } from '../trackedOrders';
 import { CheckoutSignIn, FinishAccountForm, RETURN_KEY } from './AuthForms';
 
 /** Where to send the shopper after a sign-in that leaves the page (Google returns to /account). */
@@ -397,6 +398,8 @@ export function CheckoutPage() {
         await updateProfile(account.firstName, account.lastName, account.phone, { ...location, notes: savedLocation.notes }).catch(() => undefined);
         useAuth.getState().refreshAccount().catch(() => undefined);
       }
+      // A guest's order: keep its link on this device straight away, paid or not.
+      if (isGuest(useAuth.getState().session)) await fetchOrderToken(orderId).then((t) => { if (t) rememberToken(t); }).catch(() => undefined);
       clear();
       setPromo('');
       navigate(`/account/orders/${orderId}`);

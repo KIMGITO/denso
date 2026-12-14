@@ -1,6 +1,6 @@
 # Denso Getting Started and Access (GS)
 
-Release v1.26.0 · Updated 2026-12-12 from the source code · For: anyone starting from nothing
+Release v1.26.0 · Updated 2026-12-13 from the source code · For: anyone starting from nothing
 
 > **Important:** This guide covers how to get in and set up a company for the first time. How each
 > screen works is in the [User Guide](02-user-guide.md). What an administrator must set up is in
@@ -90,11 +90,12 @@ see the create-company screen.
    monthly or yearly, and add-ons; the server works out the total each time. Pay by M-Pesa (a
    prompt on your phone), card, or Google Pay / Apple Pay. A payment stays open 15 minutes for
    M-Pesa and 30 minutes for card, with the time left shown. The screen moves on by itself when
-   the payment is recorded, and the company opens. While it waits, **I have paid** (green) checks
+   the payment is recorded, and the company opens. While it waits, **Refresh payment** (amber; "I have paid" up to v1.26.1) checks
    at once and **Cancel** (red) stops the payment and goes back to the ways to pay; a prompt
    cancelled on the phone does the same within seconds, with the reason shown. A company not paid
    for within 7 days of being created is deleted, with the owner's sign-in unless it is used
-   elsewhere. The owner is emailed on day 2, day 5 and the last day (day 7), and paying before then
+   elsewhere. A card is paid on Paystack's page, and you come back to Denso by yourself after paying or
+   pressing Cancel there, with the result shown (not yet released; see User Guide, Business). The owner is emailed on day 2, day 5 and the last day (day 7), and paying before then
    keeps it. A company that started on a free trial is never deleted this way (migration
    `20261231033`, not yet released).
 4. "Ask us" plans (perpetual licence) send a request to the platform operator instead.
@@ -129,6 +130,12 @@ before the first sale, so the books start correctly.
 
 Use the same email and password on every device, or Continue with Google with the same email. Signing out on one device ends that device's
 session at once; other devices stay signed in until they sign out or their session expires.
+
+**After 12 hours unused you are signed out** (not yet in a release). "Used" means a tap, click, key press or
+scroll in the app. The sign-in screen then says "Signed out after 12 hours unused." This applies to everyone who
+signs in to the app, including owners, riders, suppliers and the Console, not to shoppers on your website.
+Sales saved offline and not yet sent stay on the device and are sent after you sign in again. A signed-out
+phone gets no order alerts until someone signs in on it.
 
 ### 6.2 Joining an existing company
 

@@ -63,6 +63,10 @@ export interface Transaction {
   paymentRef?: string;
   /** The taken-back sale's refund whose money pays part of this one (20261231057). */
   fixesCreditNoteId?: string;
+  /** How a mobile money code was proven (20261231051); missing for other methods. */
+  codeProof?: 'matched' | 'approved' | 'manager' | 'offline' | 'unverifiable';
+  /** The manager who approved or saved an unproven code. */
+  codeApprovedBy?: string;
 }
 
 /**
@@ -232,6 +236,8 @@ export interface Workspace {
   company: string | null;
   role: EmployeeRole;
   jobTitle: string | null;
+  /** How the company stands with paying Denso; only its owner gets this (20261231053). */
+  billing?: { status: string; periodEnd: string | null } | null;
 }
 
 export interface Shift {

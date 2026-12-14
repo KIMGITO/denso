@@ -186,6 +186,8 @@ export type PermissionCode =
   | 'payments.verify'
   | 'payments.refund'
   | 'payments.mpesa'
+  | 'payments.prompt_debt'
+  | 'payments.approve_code'
   | 'payments.cash'
   | 'payments.card'
   | 'payments.airtel'
@@ -214,6 +216,7 @@ export type PermissionCode =
   | 'communication.send'
   | 'email.inbox'
   | 'email.reply'
+  | 'email.send_workers'
   | 'email.manage_address'
   | 'email.manage_domain'
   | 'audit.view'
@@ -406,6 +409,8 @@ export const ALL_PERMISSIONS: PermissionDetails[] = [
   { code: 'payments.verify', category: 'Expenses & Payments', description: 'Verify payment claims' },
   { code: 'payments.refund', category: 'Expenses & Payments', description: 'Process payment chargebacks' },
   { code: 'payments.mpesa', category: 'Expenses & Payments', description: 'Trigger M-Pesa push API' },
+  { code: 'payments.prompt_debt', category: 'Expenses & Payments', description: 'Send payment prompts for debts and deposits' },
+  { code: 'payments.approve_code', category: 'Expenses & Payments', description: 'Approve typed M-Pesa and Airtel codes' },
   { code: 'payments.cash', category: 'Expenses & Payments', description: 'Accept physical cash ledger' },
   { code: 'payments.card', category: 'Expenses & Payments', description: 'Charge cards online or on a card reader' },
   { code: 'payments.airtel', category: 'Expenses & Payments', description: 'Send Airtel Money payment prompts' },
@@ -433,6 +438,7 @@ export const ALL_PERMISSIONS: PermissionDetails[] = [
   { code: 'communication.send', category: 'Notifications & Alerts', description: 'Send bulk messages to customers' },
   { code: 'email.inbox', category: 'Notifications & Alerts', description: 'Read the email inbox' },
   { code: 'email.reply', category: 'Notifications & Alerts', description: 'Answer emails from those mailboxes' },
+  { code: 'email.send_workers', category: 'Notifications & Alerts', description: 'Write emails to workers' },
   { code: 'email.manage_address', category: 'Notifications & Alerts', description: 'Choose the business email address (add-on)' },
   { code: 'email.manage_domain', category: 'Notifications & Alerts', description: 'Receive email on your own domain (add-on)' },
 
@@ -506,7 +512,7 @@ export const SYSTEM_ROLES: Record<string, RoleConfig> = {
       'bom.view', 'bom.create', 'bom.update',
       'expenses.view', 'expenses.create', 'expenses.update', 'pettycash.record', 'finance.view', 'accounting.view',
       'quotes.view', 'quotes.manage', 'sales_orders.view', 'sales_orders.manage', 'invoices.view', 'invoices.manage', 'refunds.create',
-      'payments.view', 'payments.verify', 'payments.cash', 'payments.card',
+      'payments.view', 'payments.verify', 'payments.cash', 'payments.card', 'payments.prompt_debt', 'payments.approve_code',
       'reports.view', 'reports.sales', 'reports.inventory', 'reports.customers', 'reports.profit', 'reports.deliveries', 'stock_report.view',
       'notifications.view', 'notifications.send', 'communication.view', 'communication.send', 'email.inbox', 'email.reply',
       'ai.use', 'ai.insights',

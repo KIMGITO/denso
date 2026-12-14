@@ -3,20 +3,22 @@
 // maintenance. Shows what the server priced (lines), the ways to pay (the Console can switch each off) as cards with their logos,
 // the processing fee for the chosen way, and one large Pay button. While paying it shows the
 // waiting state (M-Pesa prompt on the phone, or Paystack's page) with the time left in the
-// server's window, then paid or not paid. While waiting, "I have paid" (green) and "Cancel" (red)
+// server's window, then paid or not paid. While waiting, "Refresh payment" (amber) and "Cancel" (red)
 // sit side by side; a cancel, on this screen or on the phone, goes back to the ways to pay.
 // "Problem with a payment?" is always there; there is no box for typing a payment code.
 
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
-import { CheckCircle2, Clock, ExternalLink, Info, Lock, Smartphone, X, XCircle } from 'lucide-react';
+import { Clock, ExternalLink, Lock, RefreshCw, Smartphone, X } from 'lucide-react';
 import { Field, TextInput } from '../shared/Input';
 import { Loader } from '../shared/Loader';
 import { formatMoney } from '../../utils/money';
 import { coversText } from '../../utils/subscription';
 import { getSupabase } from '../../services/supabaseClient';
+import { openPayPage } from '../../core/native/payPage';
 import { useAuthStore } from '../../stores/authStore';
 import { ApplePayMark, GooglePayMark, MastercardMark, MpesaMark, VisaMark } from './PaymentLogos';
 import PaymentProblemSheet from './PaymentProblemSheet';
+import PayResultCard from './PayResultCard';
 import { usePlatformCheckout, type ChargeView, type PayChoice } from './usePlatformCheckout';
 
 interface Method {
@@ -163,11 +165,7 @@ export default function CheckoutPanel({ charge, pricing = false, pricingError, o
   // ── Paid
   if (run.phase === 'paid' || charge?.status === 'approved' || charge?.status === 'paid') {
     return (
-      <div className="rounded-2xl ring-1 ring-emerald-500/40 bg-emerald-500/5 p-5 flex flex-col items-center text-center gap-2">
-        <CheckCircle2 size={40} className="text-emerald-500" aria-hidden />
-        <p className="text-base font-semibold text-app-text">Payment received</p>
-        <p className="text-xs text-app-text-muted max-w-sm">{paidText ?? 'Thank you. A receipt is on its way.'}</p>
-      </div>
+      <PayResultCard kind="paid" amount={run.amount} text={paidText ?? 'Thank you. A receipt is on its way.'} />
     );
   }
 
@@ -228,6 +226,9 @@ export default function CheckoutPanel({ charge, pricing = false, pricingError, o
         />
       ) : (
         <>
+          {run.phase === 'failed' || run.phase === 'cancelled' ? (
+            <PayResultCard kind={run.phase} amount={run.amount} text={run.message} />
+          ) : null}
           <section className="flex flex-col gap-2.5">
             <h4 className="text-xs font-bold">Pay with</h4>
             <MethodCards methods={shown} value={choice} onChange={setChoice} disabled={waiting} />
@@ -241,17 +242,6 @@ export default function CheckoutPanel({ charge, pricing = false, pricingError, o
 
           {keepsCard ? (
             <p className="text-xs text-app-text-muted">We keep this card and charge it on your due date, after an email. You can change or cancel in Business &gt; Plan.</p>
-          ) : null}
-
-          {run.phase === 'idle' && run.message ? (
-            <p role="status" className="flex items-start gap-2 rounded-xl bg-app-bg ring-1 ring-app-border px-3 py-2.5 text-xs font-medium text-app-text-muted">
-              <Info size={14} className="shrink-0 mt-px" aria-hidden /> {run.message}
-            </p>
-          ) : null}
-          {run.phase === 'failed' && run.message ? (
-            <p role="alert" className="flex items-start gap-2 rounded-xl bg-red-500/10 px-3 py-2.5 text-xs font-medium text-red-700 dark:text-red-400">
-              <XCircle size={14} className="shrink-0 mt-px" aria-hidden /> {run.message}
-            </p>
           ) : null}
 
           <button
@@ -313,8 +303,8 @@ function TimeLeft({ expiresAt }: { expiresAt: string | null }): ReactElement | n
   );
 }
 
-/** "I have paid" in green and "Cancel" in red, side by side. */
-function PaidOrCancel({ checking, cancelling, onCheck, onCancel }: {
+/** "Refresh payment" in amber (asks Paystack now) and "Cancel" in red, side by side. */
+function RefreshOrCancel({ checking, cancelling, onCheck, onCancel }: {
   checking: boolean;
   cancelling: boolean;
   onCheck: () => void;
@@ -322,14 +312,14 @@ function PaidOrCancel({ checking, cancelling, onCheck, onCancel }: {
 }): ReactElement {
   const busy = checking || cancelling;
   return (
-    <div className="grid grid-cols-2 gap-2 w-full max-w-sm">
+    <div className="grid grid-cols-[3fr_2fr] gap-2 w-full max-w-sm">
       <button
         type="button"
         disabled={busy}
         onClick={onCheck}
-        className="h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+        className="h-11 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-slate-950 text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
       >
-        <CheckCircle2 size={15} aria-hidden /> {checking ? 'Checking…' : 'I have paid'}
+        <RefreshCw size={15} className={checking ? 'animate-spin' : ''} aria-hidden /> {checking ? 'Checking…' : 'Refresh payment'}
       </button>
       <button
         type="button"
@@ -343,7 +333,7 @@ function PaidOrCancel({ checking, cancelling, onCheck, onCancel }: {
   );
 }
 
-function WaitingCard({ choice, phone, amount, url, starting, overdue, expiresAt, message, checking, cancelling, onCheck, onCancel }: {
+export function WaitingCard({ choice, phone, amount, url, starting, overdue, expiresAt, message, checking, cancelling, onCheck, onCancel }: {
   choice: PayChoice;
   phone: string;
   amount: number | null;
@@ -364,7 +354,7 @@ function WaitingCard({ choice, phone, amount, url, starting, overdue, expiresAt,
         <Clock size={28} className="text-amber-600" aria-hidden />
         <p className="text-sm font-semibold">Time for this payment is up</p>
         <p className="text-xs text-app-text-muted max-w-xs">{message}</p>
-        <PaidOrCancel checking={checking} cancelling={cancelling} onCheck={onCheck} onCancel={onCancel} />
+        <RefreshOrCancel checking={checking} cancelling={cancelling} onCheck={onCheck} onCancel={onCancel} />
       </section>
     );
   }
@@ -390,9 +380,9 @@ function WaitingCard({ choice, phone, amount, url, starting, overdue, expiresAt,
             Pay <Amount value={amount} /> on the page that opened. It updates itself.
           </p>
           {url ? (
-            <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-400 underline">
+            <button type="button" onClick={() => void openPayPage(url).catch(() => {})} className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-400 underline cursor-pointer">
               <ExternalLink size={12} aria-hidden /> Open the page again
-            </a>
+            </button>
           ) : null}
         </>
       ) : null}
@@ -401,7 +391,7 @@ function WaitingCard({ choice, phone, amount, url, starting, overdue, expiresAt,
       {!starting ? <TimeLeft expiresAt={expiresAt} /> : null}
       {!starting ? (
         <>
-          <PaidOrCancel checking={checking} cancelling={cancelling} onCheck={onCheck} onCancel={onCancel} />
+          <RefreshOrCancel checking={checking} cancelling={cancelling} onCheck={onCheck} onCancel={onCancel} />
           <p className="text-[11px] text-app-text-muted max-w-xs">
             {mpesa ? 'No prompt, or pay another way? Tap Cancel.' : 'Pay another way? Tap Cancel.'}
           </p>

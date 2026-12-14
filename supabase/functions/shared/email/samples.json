@@ -1678,5 +1678,70 @@
    "cardEnd": "2026-12-31",
    "dueOn": "2027-01-05"
   }
+ },
+"staff_message": {
+ "toName": "Mary Wanjiru",
+ "payload": {
+  "shop": {
+   "name": "Example Dairy",
+   "color": "#0F766E",
+   "phone": "0712 345 678",
+   "email": "hello@example.com",
+   "address": "Moi Avenue, Nairobi",
+   "poweredBy": true
+  },
+  "broadcastSubject": "Meeting on Friday, {{first_name}}",
+  "blocks": [
+   {
+    "t": "heading",
+    "text": "Meeting on Friday"
+   },
+   {
+    "t": "text",
+    "text": "Hello {{first_name}},\n\nWe meet at 8:00 before opening. Please be **on time**."
+   },
+   {
+    "t": "notice",
+    "text": "Bring your {{role}} badge."
+   }
+  ],
+  "values": {
+   "first_name": "Mary",
+   "last_name": "Wanjiru",
+   "full_name": "Mary Wanjiru",
+   "role": "Cashier",
+   "branch": "Westlands",
+   "company": "Example Dairy",
+   "phone": "+254700000123",
+   "sender_name": "James Otieno"
+  }
  }
+},
+"platform_owner_message": {
+ "toName": "James Otieno",
+ "payload": {
+  "broadcastSubject": "News for {{company}}",
+  "blocks": [
+   {
+    "t": "text",
+    "text": "Hello {{first_name}},\n\nYour {{plan}} plan renews on {{renewal_date}}."
+   },
+   {
+    "t": "button",
+    "label": "Open the app",
+    "url": "https://app.example"
+   }
+  ],
+  "values": {
+   "first_name": "James",
+   "last_name": "Otieno",
+   "full_name": "James Otieno",
+   "company": "Example Dairy",
+   "plan": "Growth",
+   "renewal_date": "13 Jan 2027",
+   "amount_due": "KSh 1,250.00",
+   "days_left": "31"
+  }
+ }
+}
 }

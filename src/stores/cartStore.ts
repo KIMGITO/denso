@@ -24,6 +24,7 @@ import { salesOutbox, isNetworkError } from "../services/offline/salesOutbox";
 import { formatCurrency } from '../utils/helpers';
 import { moneyNumber, roundQty, roundMoney } from '../utils/money';
 import { needsPaymentCode, paymentCodeProblem, tidyPaymentCode } from '../utils/paymentProof';
+import { readPayLock, writePayLock, type PayLock } from '../utils/payLock';
 
 /**
  * A cart put aside so the till can serve the next customer. It is not a sale: no money,
@@ -86,6 +87,14 @@ function writeHeld(branchId: string, list: HeldSale[]) {
 
 interface CartState {
   cart: CartItem[];
+  /** Set while a customer is paying: the cart, customer and payment can't change (utils/payLock.ts). */
+  payLock: PayLock | null;
+  /** The till's screen fields saved with the lock, to put back after a reload. */
+  payLockExtras: Record<string, unknown> | null;
+  /** Starts, updates (null = releases) the lock, kept on this device for the branch. */
+  setPayLock: (lock: PayLock | null, extras?: Record<string, unknown>, branchId?: string) => void;
+  /** Shows a branch's own till: its locked sale if it has one, else an empty cart. */
+  restoreForBranch: (branchId: string) => void;
   /** Carts on hold at this branch, oldest first. */
   held: HeldSale[];
   /** Puts the current cart on hold and empties the till. Returns the held entry, or null if the cart is empty. */
@@ -131,8 +140,33 @@ interface CartState {
   ) => Promise<{ success: boolean; transaction?: Transaction; error?: string; /** saved on this device, syncs later */ offline?: boolean }>;
 }
 
+const branchNow = (): string => useBusinessStore.getState().activeBusinessId;
+
 export const useCartStore = create<CartState>((set, get) => ({
   cart: [],
+  payLock: null,
+  payLockExtras: null,
+
+  setPayLock: (lock, extras, branchId = branchNow()) => {
+    if (!lock) {
+      writePayLock(branchId, null);
+      set({ payLock: null, payLockExtras: null });
+      return;
+    }
+    const keep = extras ?? get().payLockExtras ?? undefined;
+    const { cart, selectedCustomer, quote, carry } = get();
+    writePayLock(branchId, { lock, cart, customer: selectedCustomer, quote, carry, extras: keep });
+    set({ payLock: lock, payLockExtras: keep ?? null });
+  },
+
+  restoreForBranch: (branchId) => {
+    forgetAttempt();
+    const stored = readPayLock(branchId);
+    set(stored
+      ? { cart: stored.cart, selectedCustomer: stored.customer, quote: stored.quote, carry: stored.carry ?? null, payLock: stored.lock, payLockExtras: stored.extras ?? null }
+      : { cart: [], selectedCustomer: null, quote: null, carry: null, payLock: null, payLockExtras: null });
+    set({ held: readHeld(branchId) });
+  },
   // Filled just after start (below): the branch store may not exist yet while modules load.
   held: [],
   selectedCustomer: null,
@@ -140,8 +174,8 @@ export const useCartStore = create<CartState>((set, get) => ({
   carry: null,
 
   holdSale: (extras) => {
-    const { cart, selectedCustomer, quote, held, carry } = get();
-    if (cart.length === 0) return null;
+    const { cart, selectedCustomer, quote, held, carry, payLock } = get();
+    if (cart.length === 0 || payLock) return null;
     const entry: HeldSale = {
       id: newUuid(),
       heldAt: new Date().toISOString(),
@@ -160,7 +194,7 @@ export const useCartStore = create<CartState>((set, get) => ({
 
   resumeHeld: (id, extrasNow) => {
     const entry = get().held.find((h) => h.id === id);
-    if (!entry) return null;
+    if (!entry || get().payLock) return null;
     const products = useInventoryStore.getState().products;
     let changed = 0;
     const cart: CartItem[] = [];
@@ -188,9 +222,10 @@ export const useCartStore = create<CartState>((set, get) => ({
     writeHeld(useBusinessStore.getState().activeBusinessId, rest);
     set({ held: rest });
   },
-  loadQuote: (quote, items, customer) => set({ quote, cart: items, selectedCustomer: customer, carry: null }),
+  loadQuote: (quote, items, customer) => { if (!get().payLock) set({ quote, cart: items, selectedCustomer: customer, carry: null }); },
 
   addToCart: (product) => {
+    if (get().payLock) return;
     const currentCart = get().cart;
     const existing = currentCart.find((item) => item.product.id === product.id);
 
@@ -212,10 +247,12 @@ export const useCartStore = create<CartState>((set, get) => ({
   },
 
   removeFromCart: (productId) => {
+    if (get().payLock) return;
     set({ cart: get().cart.filter((item) => item.product.id !== productId) });
   },
 
   updateCartQty: (productId, quantity) => {
+    if (get().payLock) return;
     const currentCart = get().cart;
     const item = currentCart.find((i) => i.product.id === productId);
     if (!item) return;
@@ -229,6 +266,7 @@ export const useCartStore = create<CartState>((set, get) => ({
   },
 
   updateCartDiscount: (productId, discount) => {
+    if (get().payLock) return;
     const safeDiscount = Math.max(0, Math.min(discount, 100));
     set({
       cart: get().cart.map((i) =>
@@ -238,12 +276,16 @@ export const useCartStore = create<CartState>((set, get) => ({
   },
 
   clearCart: () => {
+    if (get().payLock) return;
     forgetAttempt();
     set({ cart: [], selectedCustomer: null, quote: null, carry: null });
   },
 
   selectCustomer: (customer) => {
     set({ selectedCustomer: customer });
+    // While locked only the customer may change (linking the prompted number); keep it stored.
+    const { payLock } = get();
+    if (payLock) get().setPayLock(payLock);
   },
 
   checkout: async (paymentMethod, note, taxRate = 0, cartDiscountType = 'percent', cartDiscountValue = 0, isDelivery = false, deliveryFeeIn = 0, riderName = "", deliveryMode = "charged", promotion = null, paymentRef = "", usesCarry = false) => {
@@ -360,7 +402,11 @@ export const useCartStore = create<CartState>((set, get) => ({
         cart.map((i) => [i.product.id, i.quantity, i.discountPercentage, i.product.price]),
         cartDiscountType, cartDiscountValue, taxRate, isDelivery, deliveryFeeIn, riderName, deliveryMode, note ?? "",
       ]);
-      if (!attempt || attempt.key !== attemptKey) {
+      const lock = get().payLock;
+      if (lock) {
+        // A paying sale keeps one reference however often Save is pressed.
+        attempt = { key: attemptKey, referenceId: lock.referenceId, id: lock.saleId };
+      } else if (!attempt || attempt.key !== attemptKey) {
         attempt = { key: attemptKey, referenceId: `tx-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`, id: newUuid() };
       }
       const referenceId = attempt.referenceId;
@@ -397,6 +443,7 @@ export const useCartStore = create<CartState>((set, get) => ({
       const saveOffline = () => {
         salesOutbox.add(newTransaction);
         forgetAttempt();
+        get().setPayLock(null);
         set({ cart: [], selectedCustomer: null, quote: null, carry: null });
         useNotificationStore.getState().showToast(
           "Sale saved offline",
@@ -567,6 +614,7 @@ export const useCartStore = create<CartState>((set, get) => ({
       }
 
       forgetAttempt();
+      get().setPayLock(null);
       set({ cart: [], selectedCustomer: null, quote: null, carry: null });
       countShiftSale();
       if (activeBusinessId) void kraService.reportSaleIfConnected(activeBusinessId, savedTx.id);
@@ -588,9 +636,7 @@ export const useCartStore = create<CartState>((set, get) => ({
 
 // The cart and chosen customer belong to the branch they were picked in.
 setTimeout(() => {
-  useCartStore.setState({ held: readHeld(useBusinessStore.getState().activeBusinessId) });
-  onBranchChange((branchId) => {
-    useCartStore.getState().clearCart();
-    useCartStore.setState({ held: readHeld(branchId) });
-  });
+  // A sale paid before a reload or crash comes back locked, ready to save.
+  useCartStore.getState().restoreForBranch(useBusinessStore.getState().activeBusinessId);
+  onBranchChange((branchId) => useCartStore.getState().restoreForBranch(branchId));
 }, 0);

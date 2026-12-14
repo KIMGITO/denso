@@ -23,7 +23,7 @@ Manager, Cashier, Supplier and Rider. Shoppers have their own logins on the webs
 |---|---|
 | Owner | Sees profit, debts, stock and staff; decides what each role may do |
 | Manager | Runs a branch: stock, staff, approvals, reports |
-| Cashier | Sells at Quick Sale or POS, takes payment, records petty cash, clocks in and out |
+| Cashier | Sells at POS, takes payment, records petty cash, clocks in and out |
 | Rider | Sees deliveries and trips |
 | Admin | A default role in the role list |
 | Supplier | Has a supplier portal login |
@@ -32,8 +32,8 @@ Manager, Cashier, Supplier and Rider. Shoppers have their own logins on the webs
 ## A working day
 
 1. **Staff clock in** on the Shift screen.
-2. **Selling.** Quick Sale handles a sale in a few taps. POS adds customer accounts, discounts, held
-   sales, points and promo codes, and delivery. Payment methods are Cash, M-Pesa, Airtel Money, Card
+2. **Selling.** POS is the till: customer accounts, discounts, held sales, points and promo codes, and
+   delivery. Once the customer is paying, the sale is locked until it is saved. Payment methods are Cash, M-Pesa, Airtel Money, Card
    and Bank, or credit for a customer account.
 3. **Credit.** A credit sale becomes a debt on the customer's account. Repaying it moves money into
    the chosen account and clears the debt.

@@ -17,13 +17,13 @@ Deno.test("emails are normalised and checked", () => {
 // A fake world: logins per "shop|email".
 function world() {
   const logins = new Map<string, string>(); const pw = new Map<string, string>(); const confirmed = new Set<string>();
-  const sent: string[] = []; const codes = new Map<string, string>(); const metas: Record<string, unknown>[] = []; let n = 0;
+  const sent: string[] = []; const guests: boolean[] = []; const codes = new Map<string, string>(); const metas: Record<string, unknown>[] = []; let n = 0;
   let google: { sub: string; email: string; name?: string; given_name?: string; family_name?: string } = { sub: "s", email: "g@x.test" };
   const d: Deps = {
     tenantKnown: async (s) => s !== "nope",
     find: async (s, e) => logins.get(`${s}|${e}`) ?? null,
     findGoogle: async () => null,
-    createUser: async (a) => { metas.push(a.meta); const id = `u${++n}`; logins.set(`${a.shop}|${a.email}`, id); pw.set(id, a.password); if (a.confirmed) confirmed.add(id); return id; },
+    createUser: async (a) => { metas.push(a.meta); guests.push(a.guest === true); const id = `u${++n}`; logins.set(a.guest ? `${a.shop}|guest-${id}` : `${a.shop}|${a.email}`, id); pw.set(id, a.password); if (a.confirmed) confirmed.add(id); return id; },
     isConfirmed: async (id) => confirmed.has(id),
     confirm: async (id) => { confirmed.add(id); },
     setPassword: async (id, p) => { pw.set(id, p); return true; },
@@ -34,7 +34,7 @@ function world() {
     sessionFor: async (id) => ({ access_token: id, refresh_token: "r" }),
     verifyGoogle: async () => google,
   };
-  return { d, logins, sent, confirmed, metas, setGoogle: (g: typeof google) => { google = g; } };
+  return { d, logins, sent, guests, confirmed, metas, setGoogle: (g: typeof google) => { google = g; } };
 }
 const signup = (shop: string, email: string, password: string) => ({ action: "signup", shop, email, password, name: "N", phone: "0712345678" });
 
@@ -150,4 +150,45 @@ Deno.test("Google sign-in on an unconfirmed email login confirms it and drops th
   assertEquals(r.success, true);
   assert(w.confirmed.has(w.logins.get("acme|g@x.test")!));
   assertEquals((await run({ action: "signin", shop: "acme", email: "g@x.test", password: "attacker-pass" }, w.d)).success, false);
+});
+
+const guest = (extra: Record<string, unknown> = {}) => ({ action: "guest", shop: "acme", first_name: "Jane", phone: "0712 345 678", ...extra });
+
+Deno.test("a guest gets a session and no account to sign in to", async () => {
+  const w = world();
+  const r = await run(guest({ email: "A@x.test", last_name: "Kamau" }), w.d);
+  assert(r.success && r.session);
+  assertEquals(w.metas[0].guest_email, "a@x.test");
+  assertEquals(w.metas[0].real_email, undefined);
+  assertEquals([w.metas[0].name, w.metas[0].customer_phone, w.metas[0].account_type], ["Jane Kamau", "0712 345 678", "customer"]);
+  assertEquals(w.guests, [true]);
+  assertEquals(w.logins.size, 1);
+  assertEquals([...w.logins.keys()][0].includes("a@x.test"), false);
+});
+Deno.test("guest checkout does not block signing up with that email later", async () => {
+  const w = world();
+  await run(guest({ email: "a@x.test" }), w.d);
+  await run(signup("acme", "a@x.test", "password-one"), w.d);
+  assertEquals(w.sent, ["acme|a@x.test"]);
+});
+Deno.test("a guest needs a first name and a real phone; a bad email is refused; nothing is made", async () => {
+  const w = world();
+  for (const bad of [{ first_name: " " }, { phone: "" }, { phone: "12" }, { email: "nope" }]) {
+    assertEquals((await run(guest(bad), w.d)).success, false);
+  }
+  assertEquals(w.metas.length, 0);
+});
+
+Deno.test("confirming with Google only checks the signed-in account and never makes one", async () => {
+  const w = world();
+  await run({ action: "google", shop: "acme", credential: "c", nonce: "n" }, w.d);
+  const me = [...w.logins.values()][0];
+  const made = w.metas.length;
+  const ok = await run({ action: "reauth_google", shop: "acme", credential: "c", nonce: "n", user_id: me }, w.d);
+  assertEquals(ok.success, true);
+  w.setGoogle({ sub: "other", email: "other@x.test" });
+  const wrong = await run({ action: "reauth_google", shop: "acme", credential: "c", nonce: "n", user_id: me }, w.d);
+  assertEquals(wrong.success, false);
+  assertEquals(wrong.session, undefined);
+  assertEquals(w.metas.length, made);
 });

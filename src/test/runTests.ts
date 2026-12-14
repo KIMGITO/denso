@@ -45,7 +45,7 @@ import { contactsLine, defaultInvoiceTexts, receiptClosing } from "../services/i
 import { closingOf } from "../services/invoice/invoicePdf";
 import { matchesReceipt, mentionsReceipt, receiptCode, receiptCodeIn } from "../utils/references";
 import { recordDestination, recordSearchId, describeRecord, type RecordHit } from "../services/recordSearch";
-import { SCREEN_GROUPS, screenOrder } from "../utils/screens";
+import { SCREEN_GROUPS, screenOrder, SCREEN_ALIASES } from "../utils/screens";
 import { mergeDuplicateCredits } from "../services/invoice/invoiceData";
 import { weekText, planStock, customersForDay, addDays, dayLabel, needsDecision, stockAdvice, type RegularBoard } from "../services/regularOrders";
 import { tidyNotification } from "../services/notifications/notificationText";
@@ -90,15 +90,23 @@ import { runSiteLookTests, runSlideCardLayoutTests, runEditorLookTests, runHeroL
 import { runMarketingTests } from "./marketingTests";
 import { runJoinCodeTests } from "./joinCodeTests";
 import { runSavedFileTests } from "./savedFileTests";
+import { runPayLockTests } from "./payLockTests";
+import { runCodeApprovalTests } from "./codeApprovalTests";
 import { runTestSystemTests } from "./testSystemTests";
 import { runCameraOrderTests } from "./cameraOrderTests";
 import { runPromptCustomerTests } from "./promptCustomerTests";
 import { runNavGroupTests } from "./navGroupTests";
 import { runPasswordRuleTests } from "./passwordRuleTests";
+import { runIdleSignOutTests } from "./idleSignOutTests";
+import { runTrackedOrdersTests } from "./trackedOrdersTests";
+import { runOrderSearchTests } from "./orderSearchTests";
+import { runSignupPrefillTests } from "./signupPrefillTests";
 import { runSettingsSectionsTests } from "./settingsSectionsTests";
 import "./paystackGuideTests";
 import { runSubscriptionTests } from "./subscriptionTests";
+import { runPayReturnTests } from "./payReturnTests";
 import { runEmailUiTests, runAutoDraftTests } from "./emailUiTests";
+import { runComposeEmailTests } from "./composeEmailTests";
 import { runBusinessEmailTests } from "./businessEmailTests";
 import { runRealtimeHubTests } from "./realtimeHubTests";
 import { runCustomerDetailTests } from "./customerDetailTests";
@@ -145,9 +153,15 @@ runCameraOrderTests(runTest);
 runPromptCustomerTests(runTest);
 runNavGroupTests(runTest);
 runPasswordRuleTests(runTest);
+runIdleSignOutTests(runTest);
+runTrackedOrdersTests(runTest);
+runOrderSearchTests(runTest);
+runSignupPrefillTests(runTest);
 runSettingsSectionsTests(runTest);
 runSubscriptionTests(runTest);
+runPayReturnTests(runTest);
 runEmailUiTests(runTest);
+runComposeEmailTests(runTest);
 runBusinessEmailTests(runTest);
 runAutoDraftTests().catch((e) => { console.error(e); process.exit(1); });
 runRealtimeHubTests(runTest);
@@ -588,10 +602,14 @@ runTest("Customer merge preview matches the database rules", () => {
   if (defaultKeepId(online, shop, ["web"]) !== "shop") throw new Error("The shop's record should be kept by default");
 });
 
-runTest("Mobile nav keeps at most 5 slots, Settings off the bar, Sell centred for cashiers", () => {
+runTest("Quick Sale is gone: its old id opens POS and it has no keys", () => {
+  if (SCREEN_ALIASES.sell?.screen !== "pos") throw new Error("a saved 'sell' screen should open POS");
+  if (SHORTCUTS.some((sc) => (sc.scope as string) === "sell" || sc.id === "go-sell")) throw new Error("Quick Sale still has shortcuts");
+});
+
+runTest("Mobile nav keeps at most 5 slots, Settings off the bar, POS centred for cashiers", () => {
   const all = [
-    { id: "home", p: "home.view" }, { id: "dashboard", p: "dashboard.view" }, { id: "sell", p: "pos.create_sale" },
-    { id: "pos", p: "pos.create_sale" }, { id: "inventory", p: "inventory.view" }, { id: "sales", p: "orders.view" },
+    { id: "home", p: "home.view" }, { id: "dashboard", p: "dashboard.view" }, { id: "pos", p: "pos.create_sale" }, { id: "inventory", p: "inventory.view" }, { id: "sales", p: "orders.view" },
     { id: "customers", p: "customers.view" }, { id: "feedback", p: "complaints.view" }, { id: "online-store", p: "customers.view" },
     { id: "deliveries", p: "deliveries.view" }, { id: "workers", p: "staff.view" }, { id: "permissions", p: "staff.roles" },
     { id: "ai", p: "ai.use" }, { id: "profile", p: "dashboard.view" }, { id: "business-management", p: "business.update" },
@@ -605,7 +623,7 @@ runTest("Mobile nav keeps at most 5 slots, Settings off the bar, Sell centred fo
     const reachable = [...primary.filter((id) => id !== MORE_TAB_ID), ...overflow].sort();
     if (reachable.join() !== [...allowed].sort().join()) throw new Error(`${role}: a tab is unreachable`);
     if (overflow.length > 0 && !primary.includes(MORE_TAB_ID)) throw new Error(`${role}: overflow without More`);
-    if (role === "Cashier" && primary[2] !== "sell") throw new Error(`Cashier middle slot is ${primary[2]}`);
+    if (role === "Cashier" && primary[2] !== "pos") throw new Error(`Cashier middle slot is ${primary[2]}`);
   }
 });
 
@@ -727,6 +745,9 @@ runTest("Update manifest lists signed desktop installers and the Android APK", (
     },
   });
 }
+// The till lock is kept in localStorage too.
+runPayLockTests(runTest);
+runCodeApprovalTests(runTest);
 
 runTest("Website page text: old pages read the same, new formatting and photos round-trip", () => {
   const site: any = {
@@ -1001,7 +1022,7 @@ runTest("Keyboard shortcuts and search features follow the roles", () => {
     for (const f of featuresFor(role)) if (!canOpenScreen(role, f.screen)) throw new Error(`${role} finds ${f.id} in search`);
   }
   if (shortcutsFor("Rider").some((sc) => sc.id === "go-permissions" || sc.id === "go-settings")) throw new Error("a rider must not see admin screens");
-  if (!shortcutsFor("Cashier").some((sc) => sc.id === "sell-customer")) throw new Error("a cashier should add customers to quick sales");
+  if (!shortcutsFor("Cashier").some((sc) => sc.id === "receipt-customer")) throw new Error("a cashier should add customers to past sales");
   if (shortcutsFor(undefined).length !== 0) throw new Error("signed out means no shortcuts");
 
   const goKeys = Object.values(GO_TO_KEYS);
@@ -1833,7 +1854,7 @@ runTest("Plan modules: a locked module is hidden everywhere, for the Owner too",
       for (const sc of shortcutsFor(role)) if (sc.id.startsWith("go-") && !canOpenScreen(role, sc.id.slice(3))) throw new Error(`${role} has a shortcut to ${sc.id}`);
       for (const f of featuresFor(role)) if (!canOpenScreen(role, f.screen)) throw new Error(`${role} finds ${f.id} in search`);
     }
-    for (const id of ["home", "sell", "pos", "customers", "inventory", "money", "finance", "workers", "permissions", "settings"]) {
+    for (const id of ["home", "pos", "customers", "inventory", "money", "finance", "workers", "permissions", "settings"]) {
       if (!canOpenScreen("Owner", id)) throw new Error(`core screen ${id} closed on Starter`);
     }
     // Roles, My Profile and search list only the plan's permissions.

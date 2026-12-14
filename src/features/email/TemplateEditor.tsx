@@ -24,7 +24,7 @@ type View = 'desktop' | 'phone' | 'text';
 type Texts = Record<TextKey, string>;
 
 /** The main button: its own width on phones too, so it stays in the top row. */
-const liveButtonClass =
+export const liveButtonClass =
   'inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-brand-600 disabled:opacity-50';
 const PREVIEW_DELAY_MS = 450;
 const EMPTY: Texts = { subject: '', preheader: '', heading: '', intro: '', buttonLabel: '', note: '' };
@@ -285,7 +285,7 @@ export default function TemplateEditor({ businessId, info, canEdit, onClose, onS
 
 const FRAME_HEIGHT = 'h-[38rem]';
 
-function PreviewFrame({ preview, view }: { preview: EmailPreview | null; view: View }) {
+export function PreviewFrame({ preview, view }: { preview: EmailPreview | null; view: View }) {
   if (!preview?.html) return <div className={`${FRAME_HEIGHT} animate-pulse rounded-xl border border-app-border bg-app-bg`} />;
   if (view === 'text') {
     return <pre className={`${FRAME_HEIGHT} overflow-auto whitespace-pre-wrap rounded-xl border border-app-border bg-app-card p-4 font-mono text-xs leading-relaxed text-app-text`}>{preview.text}</pre>;

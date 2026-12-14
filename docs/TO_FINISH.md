@@ -8,10 +8,10 @@ All the owner's account settings (Supabase passwords and MFA, backups, GitHub sa
 
 ## Fixing a paid sale, plan card, colours and storage (2026-12-14)
 
-Branch `business-screen-billing`, not committed, not on test. Migration `20261231057_fix_sale_keeps_money.sql`, edge function `platform-pay`, app. Tests: `supabase/tests/sales/fix_sale_carry_test.sh` 40/40, payment proof 24/24, money integrity 120/120, renewals, checkout, create-then-pay and clear billing pass; type check clean. Not looked at in a browser.
+Branch `business-screen-billing`, merged with the till lock and payment proof, pushed to test 2026-12-14, not live. Migration `20261231057_fix_sale_keeps_money.sql`, edge function `platform-pay`, app. Tests: `supabase/tests/sales/fix_sale_carry_test.sh` 48/48, payment proof 24/24, money integrity 120/120, renewals, checkout, create-then-pay and clear billing pass; type check clean. Not looked at in a browser.
 
-1. Commit, then `npm run ship` (CI applies the migration and deploys `platform-pay` to test).
-2. **You:** on Denso Test, sell KSh 10 by M-Pesa, Sales Log > Edit, keep **Use it for the fixed sale**, add a KSh 5 item. POS says Left to pay KSh 5.00, the prompt asks for 5, and the M-Pesa balance ends 15 higher than before the first sale.
+1. Check the test run is green (Actions tab, Telegram): CI applies the migration and deploys `platform-pay`.
+2. **You:** on Denso Test, sell KSh 10 by M-Pesa, Sales Log > Edit, keep **Use it for the fixed sale**, add a KSh 5 item. POS says Left to pay KSh 5.00, the prompt asks for 5 (reload while it waits: it still asks for 5), and the M-Pesa balance ends 15 higher than before the first sale.
 3. **You:** type a registered customer's number in the prompt box. **Link sale to** shows before sending.
 4. **You:** Business > Plan > Remove card. A warning shows first; then **Link ... again** brings the card back. Choosing a plan shows Card only.
 5. **You:** Business > Settings shows Colours (save one, reload, it stays). Settings > Storage & old records shows storage used.
@@ -21,32 +21,100 @@ Branch `business-screen-billing`, not committed, not on test. Migration `2026123
 
 ## Restock on every plan; add-ons never strand open work (2026-12-13)
 
-Audit: [audits/ADDON_GATING_AUDIT_2026-12-13.md](audits/ADDON_GATING_AUDIT_2026-12-13.md). Migrations `20261231045_restock_every_plan.sql` (committed in ce9a419) and `20261231055_addons_keep_finishing.sql` (not committed); Home "Still open" card, Add-ons Stop warning, Console warnings, docs. Tests: finishing 35/35, plans 107/107, restock 52/52, permissions 38/38, type check clean, app tests 229 pass (the Manager role-defaults test fails before and after this change). Not on test.
+Audit: [audits/ADDON_GATING_AUDIT_2026-12-13.md](audits/ADDON_GATING_AUDIT_2026-12-13.md). Migrations `20261231045_restock_every_plan.sql` and `20261231055_addons_keep_finishing.sql`; Home "Still open" card, Add-ons Stop warning, Console warnings, docs. Tests: finishing 35/35, plans 107/107, restock 52/52, permissions 38/38, type check clean, app tests 260 pass. Pushed to test 2026-12-13 together with `paystack-return` and `sale-payment-lock` (branch `ship-three-2026-12-13`).
 
-1. Commit, then `npm run ship` (CI applies both migrations to the test database).
+1. Check the test run is green (Actions tab, Telegram) and the test database lists `20261231055`.
 2. **You:** on Denso Test, a company without Buying: Inventory > a product > Adjust stock > Restock from supplier, pay Cash. Stock goes up, Cash goes down by the total.
 3. **You:** on Denso Test, while a company has Buying, restock one item "Not paid yet", then move it to Starter in Console. A "Check this" note lists 1 unpaid supplier bill. Home shows **Still open** with the bill; **Pay** clears it and Cash goes down.
 4. **You:** on that Starter company, make a sale to a customer with points: no new points; **Use points** at the till still works.
 5. `npm run promote` when steps 2-4 are right.
+## Back to Denso after Paystack, Refresh payment, payment colours (2026-12-13)
+
+Branch `paystack-return`, pushed to test 2026-12-13 with the two other branches. Migration `20261231053_payment_return.sql`, edge functions `platform-pay`, `platform-webhook`, `payment-sweep`, the web app, new phone app (`PayPagePlugin.java`) and computer app (`focus_window`). Design `docs/superpowers/specs/2026-12-13-paystack-return-and-payment-colours-design.md`. Also fixes: an open card page was counted as "Not paid" seconds after it opened.
+
+1. Merge `paystack-return` into the branch being shipped. `npm run lint` and `npm test` stay clean. Migration numbers 050-052 belong to `sale-payment-lock`; 053 can go first.
+2. `npm run ship`. The run is green and the test database lists `20261231053`.
+3. Check that the test app address is right: in the test SQL editor, `select app_url from platform_settings;` gives `https://app.interlockingblockbuilders.co.ke`. Opening `<that>/pay-return?to=desktop` shows "Go back to Denso".
+4. **You:** on the Denso Test website, Business > Plan or Add-ons, pay by Card with a Paystack test card. The same tab goes to Paystack, comes back to the same screen, and says Payment received.
+5. **You:** again, press Cancel on Paystack's page. It comes back and says Payment cancelled.
+6. **You:** again, use a Paystack test card that is declined. Paystack stays open; open Denso by hand: it is waiting and shows the reason. Refresh payment and Cancel both work.
+7. **You:** steps 4 and 5 on the Android phone (new Denso Test). Paystack opens over the app and the app comes back by itself. If a "Back to Denso" button shows, tap it: the app opens with the result.
+8. **You:** steps 4 and 5 in the computer app. The browser opens, then the Denso window comes forward or its icon flashes, with the result.
+9. **You:** on any of them, pay and close Denso before it finishes. Open it again: the result shows once.
+10. `npm run promote` when 4-9 are right, then `bash scripts/check-live-grants.sh`, and check the live `app_url` is `https://app.denso.co.ke`.
+## Sale payment proof and lock (2026-12-13)
+
+Branch `sale-payment-lock` (worktree `../ISMS-sale-lock`), pushed to test 2026-12-13 with the two other branches; the review fix `20261231054_credit_sale_needs_proof.sql` (renumbered from 053, which `paystack-return` uses) is included. Migrations
+`20261231050_payment_permissions.sql`, `20261231051_sale_code_proof.sql`, `20261231052_saved_sale_fixed.sql`, `20261231056_code_approvals_maintenance_guard.sql`;
+edge functions `mpesa-payments`, `airtel-payments`, `card-payments`. Design:
+`docs/superpowers/specs/2026-12-13-sale-payment-lock-design.md`.
+
+1. Check the test run is green (Actions tab, Telegram) and the test database lists `20261231050`, `051`, `052`, `054` and `056` (056 adds the maintenance-window guard to code approvals). The functions `mpesa-payments`, `airtel-payments` and `card-payments` are deployed.
+2. **You:** on Denso Test as a Cashier: the top bar has no **Prompt** button and Payment Prompts is not in the menu. As a Manager it is.
+3. **You:** as a Cashier in POS, prompt a phone for an M-Pesa sale. While it waits, Hold, Empty the cart and the payment buttons do nothing. Reload the page: the sale comes back waiting. Pay on the phone: only **Complete sale** is left; press it twice: one sale in the Sales Log.
+4. **You:** as a Cashier, type a made-up M-Pesa code and press Complete: it says "Ask a manager". Tap **Ask a manager to approve**: the manager's phone rings and shows an approval card. Approve: the till says "A manager approved". Save: the sale shows **Not confirmed** in the Sales Log.
+5. **You:** in Sales Log, try to change a sale another way: there is none; Edit and Refund still work.
+6. **You:** send KSh 1 to the live M-Pesa till and see it under Payments > Paid to the till. Without these confirmations the till can't check codes, so typed codes are kept without approval ("unverifiable").
+7. `npm run promote`, then update every till (phone and computer apps): an older app can't ask a manager, so its cashiers can't save an M-Pesa sale whose money hasn't arrived.
 
 ## Email Automation tabs, small Logs and Settings tools (2026-12-13)
 
-Branch `business-screen-billing`, not committed, not on test.
+Sent to test on 2026-12-13 with branch `ship-finished-2026-12-13`, not live.
 
-1. `npm run ship`.
+1. [x] `npm run ship`. (2026-12-13)
 2. **You:** open Email > Automation: change one email in two tabs, press Save once, reload, both changes are kept. On a phone, Logs and Settings show small icon buttons.
 
 ## Saved-file sheet, receipt logo, buttons on the right (2026-12-13)
 
-Branch `business-screen-billing`, not committed, not on test. App, computer app (Rust, tests pass), Android plugin `SavedFilesPlugin.java` (never compiled: offline Gradle lacked dependencies), edge functions `platform-pay`, `email-drain`, `email-admin` (PDF logo).
+Sent to test on 2026-12-13 with branch `ship-finished-2026-12-13`, not live. App, computer app (Rust, tests pass), Android plugin `SavedFilesPlugin.java` (first compiled by the test build), edge functions `platform-pay`, `email-drain`, `email-admin` (PDF logo).
 
-1. Compile the Android part online: `cd android && ./gradlew :app:compileDebugJavaWithJavac`. It should end BUILD SUCCESSFUL.
-2. `npm run ship`; deploy edge functions `platform-pay`, `email-drain`, `email-admin`.
+1. The test build's "Build Android" job is green: that is the Android part's first compile.
+2. [x] `npm run ship`; it deploys the edge functions too. (2026-12-13)
 3. **You:** on the phone, download a receipt in Business > Payments. The sheet says it is in Downloads; WhatsApp attaches the PDF.
 4. **You:** on the computer app, download one. The sheet shows the full path; Show in folder selects the file.
 5. **You:** open the PDF: the Denso logo is top left.
 6. Look at Business > Plan: Renew, Change plan, Remove card (no wrap) and Start another company are on the right.
-7. Update the user guide for the sheet and rebuild the PDFs.
+7. [x] User guide section 1.5 and the PDFs. (2026-12-13)
+
+## Compose emails to workers and company owners, template buttons, unread counts (2026-12-13)
+
+Sent to test on 2026-12-13 with branch `ship-finished-2026-12-13`, not live. Built on branch `compose-email`. Migration `20261231046_compose_email.sql`, edge functions `email-drain` and `email-admin`, app. Design `docs/superpowers/specs/2026-12-13-compose-email-design.md`.
+
+1. [x] Merged. The migration was renumbered from 043 to 046, because the idle sign-out has 043. (2026-12-13)
+2. [x] `npm run ship`; it applies the migration and deploys both functions. (2026-12-13)
+3. **You:** on Denso Test, Email > Templates > open one: the buttons sit in one row on top. Email > Inbox: open an unread email; the number on Inbox and on the menu goes down.
+4. **You:** Email > Compose > New email: write to one worker with First name in it, add a picture, press Send me a test, then Send. It arrives with the right name and the picture; answer it, and the answer shows in Email > Inbox (Team).
+5. **You:** Console > Email > Compose: send one to a single company. It arrives from the platform.
+6. Compose > set one for five minutes later. It moves to Sent by itself and arrives.
+7. **You:** once on a paid email plan or Amazon SES, remove the daily limit: `update platform_settings set email_broadcast_daily_cap = null;`.
+8. Promote with the next release: `npm run promote`, then `bash scripts/check-live-grants.sh` says no problems.
+9. Take a picture of the Compose screen for the user guide (`documentation/tools/capture_screens.mjs`), then rebuild the PDFs.
+
+## Guest checkout, order tracking and confirm before paying (2026-12-13)
+
+Sent to test on 2026-12-13 with branch `ship-finished-2026-12-13`, not live. Branch `idle-signout-guest-checkout`. Migration `20261231044_guest_orders_tracking.sql`, edge functions `shop-auth`, `customer-checkout`, `card-payments`, `email-drain`, shop website and app. Design `docs/superpowers/specs/2026-12-13-idle-signout-and-pay-confirm-design.md`. Anonymous sign-ins stay **off**.
+
+1. [ ] The test build applies the database change. Then `bash scripts/check-live-grants.sh`. The check passes.
+2. [x] Ship to test (`npm run ship`): database, functions and website together. (2026-12-13)
+3. [ ] On the test shop, signed out: check out as a guest with a name and phone only, choose Pickup, place the order. The status link shows; Copy link opens it in a private window without sign-in. `/track` finds it by order number and phone.
+4. [ ] **You:** pay a guest order and an account order with M-Pesa. The account order asks for Google or password if signed in over a minute ago, then sends the prompt; the guest is not asked. Try a card too.
+5. [ ] Place a guest order with an email: the order email has the status link and the guest note.
+6. [ ] Make an account on the same device: the guest order appears under My orders.
+7. [ ] In the app, Online orders: search by the phone number; Copy status link works.
+8. [ ] Check the nightly guest clean-up is scheduled on test: `SELECT jobname, schedule FROM cron.job WHERE jobname = 'guest-login-cleanup';` returns one row (`50 2 * * *`).
+9. [ ] Confirm with a different Google account on the Pay sheet: "That's a different account" and no new shopper appears in Customers.
+10. [ ] **You:** read the changed Privacy Policy (`PRIVACY.md`, version 1.3) and the shop privacy and terms pages.
+11. [ ] Promote to live (`npm run promote`), then `bash scripts/check-live-grants.sh`.
+
+## Signed out after 12 hours unused (2026-12-13)
+
+Sent to test on 2026-12-13 with branch `ship-finished-2026-12-13`, not live. Branch `idle-signout-guest-checkout`. Migration `20261231043_idle_sessions.sql`, edge functions that use `shared/cors.ts`, app. Design `docs/superpowers/specs/2026-12-13-idle-signout-and-pay-confirm-design.md`.
+
+1. [ ] The test build applies the database change. Then `bash scripts/check-live-grants.sh`. The check passes.
+2. [ ] Shipped to test on 2026-12-13, edge functions too. Sign in on the test app and tap around.
+3. [ ] In the test project's SQL editor run `UPDATE public.staff_sessions SET last_active_at = now() - interval '13 hours';`, then press anything that loads data. The app signs out. (The "after 12 hours unused" message shows when the device itself was idle that long.)
+4. [ ] **You:** leave a phone signed in overnight (more than 12 hours) and open it: the sign-in screen says "Signed out after 12 hours unused."
+5. [ ] Promote to live (`npm run promote`), then `bash scripts/check-live-grants.sh`.
 
 ## Business screen in tabs and clear billing (2026-12-13)
 
@@ -64,13 +132,15 @@ Built on branch `business-tabs`, sent to test with `ship-all-2026-12-13`, not li
 
 ## 1.27.0 held back from live; live has no working backup (2026-12-12)
 
+**Update 2026-12-14:** Denso 1.27.0 is live (`e27f129`, run 49227784443): migrations 034-056 applied, every edge function deployed, apps published, web deployed. Live still has no working backup: step 2 is still open.
+
 `npm run promote` of `946d430` stopped at the live database step (run 48997052991): `scripts/ship-db-guard.mjs` blocks `20261231038_paystack_mpesa.sql` for `DELETE FROM pg_temp.payout_rows;`, which only empties a temporary list. Nothing was applied, deployed or published; live is on 1.26.1. GitHub's `main` branch did move to `946d430`. Owner's choice: stay on 1.26.1 and try it on Denso Test first. The guard is skipped on test, so check with `SUPABASE_TARGET=live node scripts/ship-db-guard.mjs <files>` before promoting.
 
 1. **You:** do the Denso Test steps of the items below (Paystack, renewals, password, theme button).
 2. **You:** give the live backup job its settings: `SUPABASE_DB_URL`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` in the `denso-backup-runner` repository (environment `live`), and `R2_READ_ACCESS_KEY_ID`, `R2_READ_SECRET_ACCESS_KEY` in the `denso` repository. Save each in `~/denso-secrets/live/` too. Steps: [BACKUP_AND_RESTORE_RUNBOOK.md](BACKUP_AND_RESTORE_RUNBOOK.md). Then `bash scripts/db-backup.sh now` ends green, and the "Backup second copy" workflow too.
-3. **You:** approve the exception. Then add `20261231038_paystack_mpesa.sql` to `APPROVED` in `scripts/ship-db-guard.mjs`; the check above prints APPROVED.
-4. `npm run ship`, wait for green, then `npm run promote` and type `live`. The run is green and Denso 1.27.0 is published.
-5. `bash scripts/check-live-grants.sh` says no problems.
+3. [x] Owner approved 2026-12-14 a different fix: `scripts/lib/destructive-sql.mjs` treats `pg_temp.` tables like `_` temp tables, and real deletes are still blocked. (2026-12-14)
+4. [x] `npm run ship`, wait for green, then `npm run promote` and type `live`. The run is green and Denso 1.27.0 is published. (2026-12-14)
+5. [x] `bash scripts/check-live-grants.sh` says no problems. (2026-12-14)
 
 ## Audit Log that says something (2026-12-13)
 
@@ -352,7 +422,7 @@ Bug found first: on Website > Design the cards showed only a name, and the fonts
 1. [ ] Apply the database changes: `bash scripts/db-push.sh` (migrations `20261231023_website_more_designs.sql`, `20261231024_phone_later_guest_checkout.sql`), then `bash scripts/check-live-grants.sh`.
 2. [ ] Deploy the shop website (`npm run ship` for test). Open Website > Design on the test app: every card shows its own font, a button and three colour dots; Original shows Poppins and an orange pill button.
 3. [ ] On Design, pick Boutique with the first three ticks on, Save to draft, then Preview: wine buttons, Bodoni headings, square corners, the "Big name" light footer and the photo-led home page. Pick Streetwear: different header, footer and home page. Undo changes brings the old look back before saving.
-4. [ ] **You:** decide on guest checkout, then in Supabase (test first) go to Authentication > Sign In / Providers and switch on **Anonymous sign-ins**. This is project-wide: it also lets anonymous logins call the staff app's API, so the permission checks (`has_permission`) are what protect it. Run `bash supabase/tests/permissions/permissions_test.sh` after, and consider switching on CAPTCHA protection.
+4. [x] 2026-12-13: not needed. Do **not** switch on Anonymous sign-ins; guest logins are now made by `shop-auth` (see "Guest checkout, order tracking" above).
 5. [ ] On the test shop website, signed out, add a product and open Checkout: Google button, "Continue as guest" form and a Sign in link show. Continue as guest with only a first name; choose Pickup, place the order, and on the payment step enter a phone number: the M-Pesa prompt asks for it. Delivery asks for a phone at checkout.
 6. [ ] Guest with "Save my details" ticked and an email and password: the order works and a confirmation email arrives; after confirming, signing in with that email shows the order. If the confirmation email does not arrive, the guest still ordered but has no saved account (the form says so).
 7. [ ] Sign up with email: step 2 asks only for a name. Sign in with Google on a fresh browser: you land in checkout with no "One last step" page. Account > Profile still asks for a phone when you edit it.

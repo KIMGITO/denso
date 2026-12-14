@@ -294,7 +294,7 @@ function CompaniesSection({ plans, modules, openId, onOpened }: { plans: PlanRow
           >
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-semibold text-sm">{r.name}</span>
-              <StatusPill status={r.status} />
+              <StatusPill status={r.status} periodEnd={r.period_end} archived={!!r.archived_at} />
               {r.purge_after && (
                 <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold bg-red-500/15 text-red-600">Deletes on {day(r.purge_after)}</span>
               )}
@@ -474,7 +474,7 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
           <p className="text-lg font-bold truncate">{row.name}</p>
           <p className="text-xs text-app-text-muted truncate">{row.owner_name ?? 'No owner'}{row.owner_email ? `   ${row.owner_email}` : ''}</p>
         </div>
-        {d && <StatusPill status={(d.plan as any)?.status ?? d.subscription.status} />}
+        {d && <StatusPill status={(d.plan as any)?.status ?? d.subscription.status} periodEnd={(d.plan as any)?.period_end} archived={!!row.archived_at} />}
       </div>
       <Tabs
         value={tab}
@@ -591,7 +591,7 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
           <section className={`${card} space-y-3`}>
             <div className="flex flex-wrap items-center gap-2">
               <h4 className="font-semibold">Payments</h4>
-              <StatusPill status={(d.plan as any)?.status ?? d.subscription.status} />
+              <StatusPill status={(d.plan as any)?.status ?? d.subscription.status} periodEnd={(d.plan as any)?.period_end} archived={!!row.archived_at} />
               <span className="text-xs text-app-text-muted">
                 {d.subscription.billing_cycle === 'one_time'
                   ? (d.subscription.period_end ? 'Licence not fully paid' : 'Licence paid')

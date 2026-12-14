@@ -2,6 +2,9 @@
 // uses), the business's or platform's real branding, and example values for the record.
 //   POST { action: "preview", businessId | null, kind, override? } -> { subject, preheader, html, text } or { error }
 //   POST { action: "test", businessId | null, kind, override? }     -> sends it to the caller's own email
+//   POST { action: "broadcast_preview" | "broadcast_test", businessId | null, subject, blocks, values, name }
+//        the same for an email being written in Compose (20261231046), with one person's values;
+//        a business needs email.send_workers.
 // A business (business.update) previews its own emails; platform emails need a platform admin.
 // Tests go only to the signed-in person's own address, so this can't mail anyone else.
 // Deploy: npx supabase functions deploy email-admin
@@ -12,6 +15,7 @@ import { type Override, renderEmail, TEMPLATES } from "../shared/email/render.ts
 import { documentFilename, documentPdf } from "../shared/email/pdf.ts";
 import { resolveDownloads } from "../shared/email/downloads.ts";
 import { TemplateError } from "../shared/email/variables.ts";
+import { composedPayload } from "../shared/email/templates/broadcast.ts";
 import type { Doc, Payload, Platform, Shop } from "../shared/email/types.ts";
 import SAMPLES from "../shared/email/samples.json" with { type: "json" };
 
@@ -31,6 +35,11 @@ interface Body {
   businessId?: string | null;
   kind?: string;
   override?: Record<string, unknown>;
+  /** Compose only. */
+  subject?: unknown;
+  blocks?: unknown;
+  values?: unknown;
+  name?: unknown;
 }
 
 /** Only the editable fields, as plain text. */
@@ -42,8 +51,10 @@ Deno.serve(async (req) => {
   const cors = handleCors(req);
   if (cors) return cors;
   const body = (await req.json().catch(() => ({}))) as Body;
-  const kind = String(body.kind ?? "");
   const businessId = body.businessId || null;
+  const composing = body.action === "broadcast_preview" || body.action === "broadcast_test";
+  const testing = body.action === "test" || body.action === "broadcast_test";
+  const kind = composing ? (businessId ? "staff_message" : "platform_owner_message") : String(body.kind ?? "");
   if (!TEMPLATES[kind] || !samples[kind]) return errorResponse("Unknown email.", HTTP_BAD_REQUEST);
 
   const userClient = createUserClient(req);
@@ -59,7 +70,7 @@ Deno.serve(async (req) => {
   if (!k) return errorResponse("Unknown email.", HTTP_BAD_REQUEST);
   if (businessId) {
     if (k.identity !== "business") return errorResponse("Platform emails are managed in the Console.", HTTP_FORBIDDEN);
-    const forbidden = await requirePermission(req, businessId, "business.update");
+    const forbidden = await requirePermission(req, businessId, composing ? "email.send_workers" : "business.update");
     if (forbidden) return forbidden;
   } else {
     const { data: isAdmin } = await userClient.rpc("is_platform_admin");
@@ -70,7 +81,9 @@ Deno.serve(async (req) => {
     admin.rpc("fn_email_platform"),
     businessId ? admin.rpc("fn_email_shop", { p_business_id: businessId }) : Promise.resolve({ data: null }),
   ]);
-  const sample = samples[kind];
+  const sample = composing
+    ? { toName: typeof body.name === "string" ? body.name : "", payload: composedPayload(body) }
+    : samples[kind];
   const app = (String((platform as Platform | null)?.appUrl || Deno.env.get("WEB_APP_URL") || "")).replace(TRAILING_SLASHES, "");
   const site = (shop as Shop | null)?.host ? `https://${(shop as Shop).host}` : undefined;
   let email;
@@ -82,7 +95,7 @@ Deno.serve(async (req) => {
       toName: sample.toName,
       shop: (shop as Shop | null) ?? undefined,
       platform: platform as Platform | null,
-      override: cleanOverride(body.override),
+      override: composing ? null : cleanOverride(body.override),
       links: {
         site, app: app || undefined,
         downloads: await resolveDownloads((platform as Platform | null)?.downloads),
@@ -100,7 +113,7 @@ Deno.serve(async (req) => {
     throw err;
   }
 
-  if (body.action !== "test") {
+  if (!testing) {
     const t = TEMPLATES[kind].text;
     return jsonResponse({
       subject: email.subject, preheader: email.preheader, html: email.html, text: email.text, attachment: k.attachment,

@@ -63,6 +63,7 @@ interface WorkspaceRow {
   readonly company: string | null;
   readonly role: EmployeeRole;
   readonly job_title: string | null;
+  readonly billing?: { readonly status: string; readonly period_end: string | null } | null;
 }
 
 const salaryOf = (value: number | string | null): number | null => {
@@ -104,6 +105,7 @@ const mapWorkspace = (row: WorkspaceRow): Workspace => ({
   company: row.company,
   role: row.role,
   jobTitle: row.job_title,
+  billing: row.billing ? { status: row.billing.status, periodEnd: row.billing.period_end } : null,
 });
 
 /** The branch's team, or null when the database is older than get_team. */

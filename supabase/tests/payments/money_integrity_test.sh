@@ -12,7 +12,9 @@ CU=c2000000-0000-0000-0000-000000000000
 R=$$
 item(){ echo "[{\"product_id\":\"$BR\",\"product_name\":\"Bread\",\"quantity\":$1,\"unit_price\":50,\"discount_percentage\":0}]"; }
 # sale <total> <reference> <method> [payment code] [timestamp]
-sale(){ as cash "select record_till_sale('{\"business_id\":\"$B1\",\"total\":$1,\"discount\":0,\"tax\":0,\"final_total\":$1,\"payment_method\":\"$3\",\"staff_name\":\"Carl\",\"staff_id\":\"$EMP\",\"reference_id\":\"$2\"${4:+,\"payment_ref\":\"$4\"}${5:+,\"timestamp\":\"$5\"}}'::jsonb, '$(item $(( $1 / 50 )))'::jsonb)"; }
+# Recorded by a manager: many of these codes are typed before the money arrives, which a cashier
+# can't do without approval since 20261231051 (that rule is tested in sales/code_proof_test.sh).
+sale(){ as mgr "select record_till_sale('{\"business_id\":\"$B1\",\"total\":$1,\"discount\":0,\"tax\":0,\"final_total\":$1,\"payment_method\":\"$3\",\"staff_name\":\"Carl\",\"staff_id\":\"$EMP\",\"reference_id\":\"$2\"${4:+,\"payment_ref\":\"$4\"}${5:+,\"timestamp\":\"$5\"}}'::jsonb, '$(item $(( $1 / 50 )))'::jsonb)"; }
 c2b(){ sql "select record_till_payment('{\"TransID\":\"$1\",\"TransAmount\":\"$2\",\"BusinessShortCode\":\"600000\",\"BillRefNumber\":\"\",\"MSISDN\":\"2547110$R\",\"FirstName\":\"Jane\",\"LastName\":\"Wanjiku\",\"TransTime\":\"$(TZ=Africa/Nairobi date +%Y%m%d%H%M%S)\"}'::jsonb, '$B1')" | grep -v WARNING; }
 mprompt(){ sql "insert into mpesa_transactions (business_id, checkout_request_id, merchant_request_id, phone, amount, requested_by, for_till, network_hint)
                 values ('$B1', '$1', 'm-$1', '254712345678', $2, 'Carl', true, 'safaricom')" >/dev/null; }
@@ -219,14 +221,16 @@ echo "--- removing a sale reverses money, stock and books together"
 M0=$(bal M-Pesa); SB=$(stock)
 XV=$(id_of "$(sale 100 TXN-MIV$R M-Pesa QV$R)")
 c2b QV$R 100 >/dev/null
-ok "removed" "$(as owner "update transactions set deleted_at=now(), last_modified_by='Olive' where id='$XV'")"
+has "nobody signed in removes a sale (20261231052)" "$(as owner "update transactions set deleted_at=now() where id='$XV'")" "can't be changed"
+# The server can still remove one; what that reverses is checked here.
+ok "removed" "$(sql "update transactions set deleted_at=now(), last_modified_by='Olive' where id='$XV'")"
 eq "M-Pesa back where it was" "$(bal M-Pesa)" "$M0"
 eq "stock back where it was" "$(stock)" "$SB"
 eq "no live books entry" "$(sql "select count(*) from acc_entries where source_type='sale' and source_id='$XV' and reversed_at is null")" "0"
 eq "its till payment goes back to waiting" "$(st QV$R)" "unclaimed:0.00"
-has "can't come back" "$(as owner "update transactions set deleted_at=null where id='$XV'")" "can't come back"
-has "a refunded sale can't be removed" "$(as owner "update transactions set deleted_at=now() where id='$X13'")" "has refunds"
-has "a credit sale can't be removed" "$(as owner "update transactions set deleted_at=now() where id='$CS'")" "credit sale"
+has "can't come back" "$(sql "update transactions set deleted_at=null where id='$XV'")" "can't come back"
+has "a refunded sale can't be removed" "$(sql "update transactions set deleted_at=now() where id='$X13'")" "has refunds"
+has "a credit sale can't be removed" "$(sql "update transactions set deleted_at=now() where id='$CS'")" "credit sale"
 
 echo "--- 20. money balances and books agree after everything above"
 for m in Cash M-Pesa Bank Card; do

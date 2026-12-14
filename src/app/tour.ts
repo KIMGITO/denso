@@ -37,13 +37,6 @@ const tourSteps: TourStep[] = [
     tab: 'dashboard',
   },
   {
-    targetSelector: '#sidebar-tab-sell',
-    title: 'Quick Sale',
-    content: 'Pick products, choose how the customer pays, done.',
-    placement: 'right',
-    tab: 'sell',
-  },
-  {
     targetSelector: '#sidebar-tab-pos',
     title: 'POS',
     content: 'Full checkout: cart, discounts, customers, credit.',
@@ -113,7 +106,7 @@ const tourSteps: TourStep[] = [
     content: "Send a payment prompt to a customer's phone.",
     placement: 'right',
     tab: 'prompt',
-    permissions: ['payments.mpesa', 'payments.airtel'],
+    permissions: ['payments.prompt_debt'],
     desktopOnly: true,
   },
   {

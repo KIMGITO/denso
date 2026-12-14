@@ -75,7 +75,8 @@ Deno.serve(async (req) => {
     const verify = await paystack(secret, "GET", `/transaction/verify/${encodeURIComponent(reference)}`);
     if (!verify.ok || !verify.data) throw new Error(`verify failed: ${verify.message}`);
     const outcome = transactionOutcome(verify.data.status);
-    if (outcome === "pending") return ok();
+    // "abandoned" is a page still open (platform-pay/settle.ts): the checkout and the sweep decide that one.
+    if (outcome === "pending" || verify.data.status === "abandoned") return ok();
     if (outcome === "failed") {
       await admin.rpc("platform_attempt_failed", { p_reference: reference, p_reason: paystackReason(verify.data) });
       return ok();

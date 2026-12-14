@@ -85,6 +85,8 @@ export function RefundSheet({ transactionId, onClose, onDone, mode = 'refund' }:
 
   const submit = async () => {
     if (!info || !businessId || busy) return;
+    // The fixed sale opens in the till, which is taken while a customer is paying.
+    if (editing && useCartStore.getState().payLock) return setError('Finish the sale being paid in POS first.');
     if (preview.total <= 0) return setError('Choose items and how many came back.');
     if (!reason.trim()) return setError('Say why.');
     if (settlement === 'debt' && preview.total > info.owedOnSale + 0.01) {

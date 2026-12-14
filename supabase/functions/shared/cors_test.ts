@@ -1,7 +1,7 @@
 // Per-network rate-limit keys and wait text.
 //   deno test supabase/functions/shared/cors_test.ts
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { clientIp, waitText } from "./cors.ts";
+import { clientIp, membershipFailure, permissionFailure, sessionRefusal, waitText } from "./cors.ts";
 
 const req = (headers: Record<string, string>) => new Request("https://x.test", { headers });
 
@@ -44,4 +44,26 @@ const WAIT_CASES: ReadonlyArray<[seconds: number, text: string]> = [
 
 Deno.test("wait text reads naturally", () => {
   WAIT_CASES.forEach(([seconds, text]) => assertEquals(waitText(seconds), text));
+});
+
+Deno.test("a session the database refuses reads as signed out, not as a failed check", async () => {
+  const res = permissionFailure({ code: "session_revoked" });
+  assertEquals(res.status, 401);
+  assertEquals((await res.json()).code, "session_revoked");
+  assertEquals(permissionFailure({ code: "57014" }).status, 500);
+});
+
+Deno.test("sessionRefusal: only a refused or dead session is turned away", () => {
+  assertEquals(sessionRefusal({ data: true, error: null }), null);
+  assertEquals(sessionRefusal({ data: false, error: null })?.status, 401);
+  assertEquals(sessionRefusal({ data: null, error: { code: "session_revoked" } })?.status, 401);
+  // A server without the function, or a hiccup, must not stop a payment: getUser already passed.
+  assertEquals(sessionRefusal({ data: null, error: { code: "PGRST202" } }), null);
+});
+
+Deno.test("the membership check reads a refused session as signed out too", async () => {
+  const res = membershipFailure({ code: "session_revoked" });
+  assertEquals(res.status, 401);
+  assertEquals((await res.json()).code, "session_revoked");
+  assertEquals((await membershipFailure({ code: "57014" }).json()).code, "MEMBERSHIP_CHECK_ERROR");
 });

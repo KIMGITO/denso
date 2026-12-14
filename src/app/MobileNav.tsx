@@ -124,7 +124,7 @@ export function MobileNav({
                   : byId.get(id)!;
                 const Icon = tab.icon;
                 const isActive = isMore ? isMoreOpen || isOverflowActive : activeTab === id;
-                const isCenterSell = id === 'sell' && currentEmployee.role === 'Cashier';
+                const isCenterPos = id === 'pos' && currentEmployee.role === 'Cashier';
 
                 return (
                   <button
@@ -148,7 +148,7 @@ export function MobileNav({
                   >
                     <div
                       className={`relative flex items-center justify-center ${
-                        isCenterSell
+                        isCenterPos
                           ? `w-11 h-11 -mt-5 rounded-full shadow-lg border-4 border-slate-900 dark:border-slate-100 ${
                               isActive ? 'bg-amber-500 text-slate-950' : 'bg-amber-500/90 text-slate-950'
                             }`
@@ -165,7 +165,7 @@ export function MobileNav({
                           referrerPolicy="no-referrer"
                         />
                       ) : (
-                        <Icon size={isCenterSell ? 20 : 18} />
+                        <Icon size={isCenterPos ? 20 : 18} />
                       )}
 
                       <CountBadge
@@ -177,7 +177,7 @@ export function MobileNav({
                     <span className="nav-label text-[11px] mt-0.5 tracking-tight truncate max-w-full">
                       {tab.label}
                     </span>
-                    {isActive && !isCenterSell && (
+                    {isActive && !isCenterPos && (
                       <motion.div
                         layoutId="activeTabIndicator"
                         className="absolute bottom-1 w-6 h-0.5 bg-amber-500 rounded-full"

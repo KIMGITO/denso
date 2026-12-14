@@ -2,7 +2,7 @@
 // Keys that work on every screen, the ones people already know from other apps:
 // Ctrl+K search, ? or F1 help, / or Ctrl+F the screen's search box, F5 or Ctrl+R reload,
 // Alt+← back, Ctrl+, settings, "G then a letter" to change screen, [ ] for tabs, and the
-// page actions listed in utils/shortcuts.ts. POS, Quick Sale and receipts add their own.
+// page actions listed in utils/shortcuts.ts. POS and receipts add their own.
 
 import { useEffect, useRef } from "react";
 import { pressShortcut } from "../utils/pressShortcut";
@@ -123,8 +123,8 @@ export function useGlobalShortcuts({ role, activeTab, navigate, openSearch, togg
         return;
       }
 
-      // POS and Quick Sale have their own keys for these.
-      const ownKeys = activeTab === "pos" || activeTab === "sell";
+      // POS has its own keys for these.
+      const ownKeys = activeTab === "pos";
 
       if (key === "?") {
         e.preventDefault();

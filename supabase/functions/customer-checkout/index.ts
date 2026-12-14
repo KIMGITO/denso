@@ -7,9 +7,10 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { handleCors, jsonResponse, errorResponse, enforceRateLimit } from "../shared/cors.ts";
+import { needsConfirm } from "../shared/freshSignIn.ts";
 import { darajaKeys, isStkAmount, STK_MAX_AMOUNT, stkCallbackUrl, stkPush } from "./daraja.ts";
 import { settlePrompt } from "../mpesa-payments/settle.ts";
-import { paystackKeyFor, promptEmail, promptProvider, sendPaystackPrompt, type SendResult, settlePaystackPrompt } from "../mpesa-payments/paystackPrompt.ts";
+import { paystackKeyFor, promptEmail, promptProvider, sendPaystackPrompt, type SendResult, settlePaystackPrompt, realEmail } from "../mpesa-payments/paystackPrompt.ts";
 import { MAX_AIRTEL_AMOUNT, newReference, pushPayment } from "../airtel-payments/airtel.ts";
 import { keysFor, refreshPrompt } from "../airtel-payments/settle.ts";
 import { newReference as newPaystackReference } from "../card-payments/paystack.ts";
@@ -24,6 +25,12 @@ function paystackAnswer(sent: SendResult, name: string, on: string): Response {
   // With no clear answer the prompt may still arrive, so the page waits for it the same way.
   if (sent.sent || sent.uncertain) return jsonResponse({ success: true, payLink: true });
   return errorResponse(`${name} couldn't send the payment prompt. Check the number is ${on} and try again in a minute.`, 502, "PAYSTACK_REJECTED");
+}
+
+/** The shopper's own email (as they gave it), never their login's placeholder address. */
+async function accountEmail(admin: any, user: { id: string; email?: string }): Promise<string | null> {
+  const { data } = await admin.from("customer_accounts").select("email").eq("id", user.id).maybeSingle();
+  return realEmail(data?.email, user.email);
 }
 
 Deno.serve(async (req) => {
@@ -47,6 +54,12 @@ Deno.serve(async (req) => {
       return errorResponse("Order not found.", 400);
     }
 
+    // Account holders confirm it's them before money is asked for; guests can't and don't.
+    if (action === "pay" && needsConfirm(token, user.app_metadata, Date.now())) {
+      // An older page open in a browser shows only this sentence, so it says what to do.
+      return errorResponse("Refresh this page, then confirm it's you to pay.", 401, "CONFIRM_NEEDED");
+    }
+
     if (action === "pay" && method === "airtel") {
       const limited = await enforceRateLimit(`checkout:user:${user.id}`, 6, 600);
       if (limited) return limited;
@@ -65,7 +78,7 @@ Deno.serve(async (req) => {
       const provider = await promptProvider(admin, order.businessId, "Airtel Money");
       const keys = provider === "own" ? await keysFor(admin, order.businessId) : null;
       const secret = provider === "paystack" ? await paystackKeyFor(admin, order.businessId) : null;
-      const email = secret ? await promptEmail(admin, order.businessId, user.email) : null;
+      const email = secret ? await promptEmail(admin, order.businessId, await accountEmail(admin, user)) : null;
       if (!keys && !(secret && email)) {
         return errorResponse("This shop isn't taking Airtel Money online right now. Please pay with M-Pesa.", 409, "METHOD_OFF");
       }
@@ -151,7 +164,7 @@ Deno.serve(async (req) => {
       // The shop's own Daraja app: the money goes to its till, and its token settles the order.
       const mpesaKeys = provider === "own" ? await darajaKeys(admin, order.businessId) : null;
       const secret = provider === "paystack" ? await paystackKeyFor(admin, order.businessId) : null;
-      const email = secret ? await promptEmail(admin, order.businessId, user.email) : null;
+      const email = secret ? await promptEmail(admin, order.businessId, await accountEmail(admin, user)) : null;
       if (!mpesaKeys && !(secret && email)) {
         return errorResponse("This shop isn't taking M-Pesa online right now.", 409, "METHOD_OFF");
       }

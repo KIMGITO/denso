@@ -25,7 +25,7 @@ The menu has nine groups. Everyday work comes first.
 
 | Group | Screens |
 |---|---|
-| Selling | Quick Sale, POS, Sales Log, Online orders, Website, Payment Prompts |
+| Selling | POS, Sales Log, Online orders, Website, Payment Prompts |
 | Customers | Customers, Marketing, Promotions & Points, Regular Orders, Feedback |
 | Stock | Inventory, Stock History, Stock Transfers, Production & BOM |
 | Buying & deliveries | Buying, Deliveries |
@@ -70,34 +70,37 @@ sales, customers and products, by name, phone number, receipt number or invoice 
 Keyboard shortcuts use the `G` key followed by the first letter of a screen, in the Gmail style.
 `?` lists every shortcut. `F5` reloads.
 
+### 1.5 Where downloads go
+
+Every download (receipts, invoices, quotes, exports, email attachments) is saved to Downloads, and a **Saved**
+sheet shows the file's name and where it is. From there:
+
+- **WhatsApp** attaches the file on the phone app. On a computer WhatsApp opens with the message, and you attach
+  the file from Downloads yourself.
+- **Share**, **Open** and **Show in folder** show only where they work. A browser cannot open folders, so there
+  you find the file under Downloads in the browser's menu.
+
+Code: `src/components/shared/SavedFileSheet.tsx`, `src/core/native/FileService.ts`. Not in a release yet.
+
 ## Part II: Selling
 
-### 2.1 Quick Sale and POS
-
-<!-- fig -->
-![Quick Sale](../images/screens/quick-sale.jpg)
-
-*Figure 3: Quick Sale (demo shop).*
+### 2.1 POS (the till)
 
 <!-- fig -->
 ![POS with items in the cart](../images/screens/pos.jpg)
 
-*Figure 4: POS with items in the cart (demo shop).*
+*Figure 3: POS with items in the cart (demo shop).*
 
-<!-- fig -->
-![Quick Sale on a phone](../images/screens/phone-quick-sale.jpg)
-
-*Figure 5: Quick Sale on a phone (demo shop).*
-
-**Quick Sale** is for selling in a few taps: pick products, take payment. **POS** is the full
-checkout with customer, discount, delivery and more. Both need the `pos.create_sale` permission.
+**POS** is the till: products, customer, discount, delivery and payment. It needs the
+`pos.create_sale` permission. Quick Sale was removed so there is one till to secure (not yet in a
+release); an old link or shortcut to it opens POS.
 
 Payment methods at the till:
 
 | Method | What happens |
 |---|---|
 | Cash | Recorded to the cash balance at once |
-| M-Pesa | Either a payment prompt is sent to the customer's phone, or the customer's M-Pesa code is entered. A sale paid by M-Pesa needs the code before it can be completed. |
+| M-Pesa | A prompt to the customer's phone, or the payment picked from the list of payments received. A typed code is kept only with proof (below). |
 | Airtel Money | As M-Pesa, with Airtel's prompt |
 | Card | A card machine in the shop, or a Paystack card payment if the company has connected it |
 | Bank | Recorded to the bank balance |
@@ -120,7 +123,7 @@ M-Pesa or Airtel Money. On Payment Prompts the page also takes cards when **Card
 The app asks Paystack about the old prompt first, so one sale is not paid twice
 (`src/components/payments/PayLinkQr.tsx`).
 
-**Prompting a customer's phone** (M-Pesa or Airtel Money, POS and Quick Sale; in the app since v1.24.0):
+**Prompting a customer's phone** (M-Pesa or Airtel Money, at the till; in the app since v1.24.0):
 
 - The chosen customer's number is already in the phone box, also when the customer is chosen after the
   prompt box opened. A number the cashier typed is kept, and the number never changes while a prompt is out.
@@ -131,6 +134,41 @@ The app asks Paystack about the old prompt first, so one sale is not paid twice
   customer. The match uses the customers already loaded on the device, so it does not slow the sale
   (`src/components/payments/TillPromptPanel.tsx`, `promptCustomer.ts`).
 
+**When the customer is paying, the sale is locked** (not yet in a release;
+`src/utils/payLock.ts`, `src/features/POSView.tsx`). From the moment a prompt is sent, a card is being
+charged, a payment from the received list is used, or a manager is asked to approve a code:
+
+- The cart, discounts, points, promotion code, delivery, customer choice and payment method can't change.
+  **Hold**, **Empty the cart**, switching to a held sale and a second prompt are refused.
+- Points and a promotion code are reserved at that moment, so the total the customer pays can't move.
+- While waiting, the till says what it waits for. A failed prompt, a rejected or expired request, or
+  closing the card box without paying unlocks the sale and gives the points and code back. **Stop
+  waiting** on a prompt appears only once it has gone unanswered (about 5 minutes, or 3 through Paystack).
+- Once the money is confirmed, the only thing left is **Complete sale**. Pressing it again after a
+  dropped connection never records the sale twice.
+- Ways out: **Cancel** while waiting for a card or a manager; **Not this payment** for a payment picked
+  from the received list; **Stop waiting** on a prompt once it goes unanswered or the till is offline. If
+  the server refuses to save a paid sale for a reason that won't change, someone with
+  `payments.approve_code` can **Release** it on that till. The money is not lost: it waits on Unclaimed
+  (or as an unattached card payment) to be matched.
+- The lock is kept on the device for that branch. A reload, a closed app, a sign-out or a branch switch
+  brings the same locked sale back.
+
+**Proof of an M-Pesa or Airtel payment** (not yet in a release; `20261231051_sale_code_proof.sql`).
+A sale is saved only when one of these is true:
+
+| Proof | When |
+|---|---|
+| The money arrived | A paid prompt, a payment picked from the list of payments received, or a typed code that matches money the till received |
+| A manager approved the code | The cashier taps **Ask a manager to approve**. Everyone with `payments.approve_code` gets a ringing alert and an approval card on any screen, and taps **Approve** or **Reject**. An approval is for that code and amount, is used once, and expires after 10 minutes |
+| A manager saved it | Someone with `payments.approve_code` typed the code at the till |
+| The till was offline | The sale is kept and managers are told when it reaches the server |
+| (Regular orders) | A code not yet received needs a manager to record the delivery, or wait for the payment |
+| Nothing can be checked | The company's till has sent no confirmations in 60 days (M-Pesa) or has no completed Airtel payment (Airtel), so typed codes are kept as before |
+
+Sales saved without the provider's record show **Not confirmed** in the Sales Log until that record
+arrives; the tip says who approved it. Bank sales still need the bank reference, typed as before.
+
 **Delivery on a sale** is paid in one of three ways:
 
 | Choice | Meaning |
@@ -140,6 +178,7 @@ The app asks Paystack about the old prompt first, so one sale is not paid twice
 | Free | No fee is charged. |
 
 **Hold a sale.** A sale can be held (POS) and finished later. Holds do not move money until they are paid.
+A sale can't be held once the customer is paying (above).
 On a phone, when the cart is empty and sales are on hold, a **N on hold** button opens the held list to
 resume or remove them (`src/features/POSView.tsx`; in the app since v1.12.0).
 On a phone, while the cart is empty, a floating **On hold** button (with the number held) opens the cart
@@ -148,11 +187,14 @@ sheet, where a held sale is resumed or removed (`src/features/POSView.tsx`; in t
 **Quotes** are made in POS and listed in the Sales Log. A quote can be turned into a sale or an
 invoice.
 
-**Customer for a quick sale.** A walk-in sale has no customer. A customer can be attached to it
+**Customer for a walk-in sale.** A walk-in sale has no customer. A customer can be attached to it
 later from the Sales Log.
 
-**Changing a sale.** Changes to a sale are logged in the audit log, with who made them. A paid
-sale that is wrong is refunded or voided, and sold again.
+**Changing a sale.** A saved sale's payment method, totals, items and code can't be changed, and the
+sale can't be removed, by anyone signed in (not yet in a release; `20261231052_saved_sale_fixed.sql`).
+A wrong sale is corrected in the Sales Log with **Edit** or **Refund** (`refunds.create`), which keeps
+the books and the money balance in step. The customer and rider of a sale can still be set, and those
+changes are logged in the audit log with who made them.
 
 **Fixing a paid sale** (not in a release yet). **Edit sale** in the Sales Log takes the sale back and opens
 its items in POS. **Use it for the fixed sale** is chosen: what was paid counts, and POS shows **Already
@@ -160,7 +202,9 @@ paid** and **Left to pay**. Example: KSh 10.00 paid by M-Pesa, fixed to KSh 15.0
 KSh 5.00. The rest can be paid another way, but not on credit. If the fixed sale is smaller, the till says
 how much to give back in cash. Choosing **Give money back** instead charges the full new total; money sent
 by M-Pesa, Airtel or bank leaves the account when its code is typed, until then it waits in Payments >
-Reconcile. If the cart is cleared, the money also waits there as a refund to pay. Fixing needs internet
+Reconcile. If the cart is cleared, the money also waits there as a refund to pay. Fixing needs internet, and
+can't start while another sale is being paid in POS. Proof of the money, or a manager's approval, is needed
+only for what is left to pay
 (`src/components/sales/RefundSheet.tsx`, migration `20261231057`).
 
 ### 2.2 Sales Log
@@ -168,7 +212,7 @@ Reconcile. If the cart is cleared, the money also waits there as a refund to pay
 <!-- fig -->
 ![Sales Log](../images/screens/sales-log.jpg)
 
-*Figure 6: Sales Log (demo shop).*
+*Figure 4: Sales Log (demo shop).*
 
 Every sale, with its receipt number (`TXN-` followed by the number), its payment method, status and
 who made it. Use it to:
@@ -184,7 +228,7 @@ who made it. Use it to:
 <!-- fig -->
 ![Online orders](../images/screens/online-orders.jpg)
 
-*Figure 7: Online orders (demo shop).*
+*Figure 5: Online orders (demo shop).*
 
 Orders placed on the company's customer website. Each order shows what was bought, how it was
 paid (the payment is confirmed by the payment provider before the order is shown as paid), the
@@ -199,7 +243,7 @@ Customer messages from the website arrive here too.
 <!-- fig -->
 ![Website workspace](../images/screens/website.jpg)
 
-*Figure 8: Website workspace (demo shop).*
+*Figure 6: Website workspace (demo shop).*
 
 Brand, design, pages and publishing for the company's customer website. Only people with
 `website.manage` can open it (the owner gives it on the Roles screen; before migration `20261231021`
@@ -268,10 +312,13 @@ The site also has visitor statistics and a guides section.
 <!-- fig -->
 ![Payment Prompts](../images/screens/payment-prompts.jpg)
 
-*Figure 9: Payment Prompts (demo shop).*
+*Figure 7: Payment Prompts (demo shop).*
 
-Send an M-Pesa STK push or an Airtel Money prompt to a customer's phone for an amount they agree to.
-The prompt is recorded against the sale or the customer. When the customer confirms, the payment
+For money that isn't a sale: a debt or a deposit. Sending these needs `payments.prompt_debt`, which
+the Owner, Admin and Manager have by default (not yet in a release); the server refuses it to anyone else.
+Cashiers prompt only from the till, for the sale being rung up. The **Prompt** button in the top bar was
+removed. The phone prompt is an M-Pesa STK push or an Airtel Money prompt for an amount the customer
+agrees to, recorded against the customer. When the customer confirms, the payment
 arrives as a record and the balances update. A prompt that is not confirmed is not money received.
 
 ## Part III: Customers
@@ -281,7 +328,7 @@ arrives as a record and the balances update. A prompt that is not confirmed is n
 <!-- fig -->
 ![A customer's page](../images/screens/customers.jpg)
 
-*Figure 10: A customer's page (demo shop).*
+*Figure 8: A customer's page (demo shop).*
 
 The customer list: contact details, what they owe, their wallet, points and tier. A customer needs
 a first name and a phone number; the last name is optional. A customer that isn't a person
@@ -304,7 +351,7 @@ Customer tasks:
 <!-- fig -->
 ![Marketing](../images/screens/marketing.jpg)
 
-*Figure 11: Marketing (demo shop).*
+*Figure 9: Marketing (demo shop).*
 
 Campaigns and adverts shown on the customer website and sent by email. A campaign has creatives
 (pictures or video), placements (where it shows) and a schedule. The figures show impressions,
@@ -324,7 +371,7 @@ Connecting and disconnecting is in Settings → Canva (not in a release yet); St
 <!-- fig -->
 ![Promotions & Points](../images/screens/promotions.jpg)
 
-*Figure 12: Promotions & Points (demo shop).*
+*Figure 10: Promotions & Points (demo shop).*
 
 - **Promotion codes**: a code a customer types at the till or on the website. A code has a value,
   a start and end, the products or categories it applies to, and a limit on uses. Codes are
@@ -344,7 +391,7 @@ reasons, and it does not change anything itself.
 <!-- fig -->
 ![Regular Orders](../images/screens/regular-orders.jpg)
 
-*Figure 13: Regular Orders (demo shop).*
+*Figure 11: Regular Orders (demo shop).*
 
 Customers who order on fixed days. One scheduler handles every standing order:
 
@@ -359,7 +406,7 @@ Customers who order on fixed days. One scheduler handles every standing order:
 <!-- fig -->
 ![Feedback](../images/screens/feedback.jpg)
 
-*Figure 14: Feedback (demo shop).*
+*Figure 12: Feedback (demo shop).*
 
 Customer reviews and complaints from the website and the till. Reply to them (`complaints.reply`).
 The Insights button gives one AI summary of the open feedback. Feedback can be archived, and it
@@ -372,12 +419,12 @@ is never deleted.
 <!-- fig -->
 ![Inventory](../images/screens/inventory.jpg)
 
-*Figure 15: Inventory (demo shop).*
+*Figure 13: Inventory (demo shop).*
 
 <!-- fig -->
 ![Inventory on a phone](../images/screens/phone-inventory.jpg)
 
-*Figure 16: Inventory on a phone (demo shop).*
+*Figure 14: Inventory on a phone (demo shop).*
 
 Products, categories, prices and stock levels per branch. Add a product, set its unit, cost and
 selling price, and its reorder level. Low-stock alerts appear here and can be sent to a supplier as
@@ -400,7 +447,7 @@ Products can be imported and exported as spreadsheets (`products.import`, `produ
 <!-- fig -->
 ![Stock History](../images/screens/stock-history.jpg)
 
-*Figure 17: Stock History (demo shop).*
+*Figure 15: Stock History (demo shop).*
 
 The timeline of every change to stock: what changed, by how much, why, and who. Use it to check a
 number. Records here are never deleted.
@@ -410,7 +457,7 @@ number. Records here are never deleted.
 <!-- fig -->
 ![Stock Transfers](../images/screens/stock-transfers.jpg)
 
-*Figure 18: Stock Transfers (demo shop).*
+*Figure 16: Stock Transfers (demo shop).*
 
 Moving stock between branches of one company:
 
@@ -427,7 +474,7 @@ ask for it (`inventory.request_transfer`) without sending any.
 <!-- fig -->
 ![Production & BOM](../images/screens/production.jpg)
 
-*Figure 19: Production & BOM (demo shop).*
+*Figure 17: Production & BOM (demo shop).*
 
 Recipes (bill of materials): what goes into a product, per batch. A production batch uses the
 ingredients and adds the finished product to stock. Recipes state amounts per batch (the yield).
@@ -439,7 +486,7 @@ ingredients and adds the finished product to stock. Recipes state amounts per ba
 <!-- fig -->
 ![Buying](../images/screens/buying.jpg)
 
-*Figure 20: Buying (demo shop).*
+*Figure 18: Buying (demo shop).*
 
 Suppliers, purchases and supplier bills.
 
@@ -462,7 +509,7 @@ supplier, nor the company's money.
 <!-- fig -->
 ![Deliveries](../images/screens/deliveries.jpg)
 
-*Figure 21: Deliveries (demo shop).*
+*Figure 19: Deliveries (demo shop).*
 
 The rider and delivery screen: open deliveries, assigned riders, delivery zones and trips.
 
@@ -480,7 +527,7 @@ Riders see only their own deliveries and zones.
 <!-- fig -->
 ![Payments & Expenses](../images/screens/payments-expenses.jpg)
 
-*Figure 22: Payments & Expenses (demo shop).*
+*Figure 20: Payments & Expenses (demo shop).*
 
 The money screen. Its tabs depend on your permissions:
 
@@ -511,7 +558,7 @@ change keep counting in Card and have no fee recorded.
 <!-- fig -->
 ![Unclaimed Payments](../images/screens/unclaimed-payments.jpg)
 
-*Figure 23: Unclaimed Payments (demo shop).*
+*Figure 21: Unclaimed Payments (demo shop).*
 
 Money that reached the company's M-Pesa till or paybill but is not yet matched to a sale or a
 customer account. Each one must be matched (`payments.verify`) to a sale, a customer's account, or
@@ -522,7 +569,7 @@ treated as a payment received. Until matched, it shows as unclaimed.
 <!-- fig -->
 ![Petty Cash](../images/screens/petty-cash.jpg)
 
-*Figure 24: Petty Cash (demo shop).*
+*Figure 22: Petty Cash (demo shop).*
 
 Money taken from the till for small spending. Each withdrawal is a record with its category and
 who took it. Categories can be edited by an administrator. Petty cash is counted in the cash balance.
@@ -532,7 +579,7 @@ who took it. Categories can be edited by an administrator. Petty cash is counted
 <!-- fig -->
 ![Finance & Accounting](../images/screens/finance.jpg)
 
-*Figure 25: Finance & Accounting (demo shop).*
+*Figure 23: Finance & Accounting (demo shop).*
 
 Profit and loss, cash, who owes the company, what the company owes, VAT, and the books.
 
@@ -581,7 +628,7 @@ exists works on every plan.
 <!-- fig -->
 ![Stock Report](../images/screens/stock-report.jpg)
 
-*Figure 26: Stock Report (demo shop).*
+*Figure 24: Stock Report (demo shop).*
 
 A daily and monthly report per product: opening stock, received, sold, transferred, wasted, and
 closing stock, with the money. The report can be sent to the owner (for example as a WhatsApp
@@ -596,7 +643,7 @@ yet released; before, any of five report permissions opened it).
 <!-- fig -->
 ![Shift](../images/screens/shift.jpg)
 
-*Figure 27: Shift (demo shop).*
+*Figure 25: Shift (demo shop).*
 
 Clock in and out. The app keeps your hours from the clock records.
 
@@ -610,7 +657,7 @@ Clock in and out. The app keeps your hours from the clock records.
 <!-- fig -->
 ![Workers](../images/screens/workers.jpg)
 
-*Figure 28: Workers (demo shop).*
+*Figure 26: Workers (demo shop).*
 
 Staff: invite people by email with a role, change a role, remove someone, and see their working hours
 and pay (`staff.pay`). A removed person keeps their past records.
@@ -622,7 +669,7 @@ and pay (`staff.pay`). A removed person keeps their past records.
 <!-- fig -->
 ![Roles](../images/screens/roles.jpg)
 
-*Figure 29: Roles (demo shop).*
+*Figure 27: Roles (demo shop).*
 
 What each role can see and do, as a grid of permissions. Changing a role changes what everyone with
 that role can do. The database enforces the same rules. Read Part I of the [Administration Guide](03-administration-guide.md) before changing a role.
@@ -632,7 +679,7 @@ that role can do. The database enforces the same rules. Read Part I of the [Admi
 <!-- fig -->
 ![Email](../images/screens/email.jpg)
 
-*Figure 30: Email (demo shop).*
+*Figure 28: Email (demo shop).*
 
 Your company's mailboxes and emails:
 
@@ -643,6 +690,17 @@ Your company's mailboxes and emails:
   Done, blue Back to inbox, amber Unread, red Spam (`src/features/email/ThreadView.tsx`; not in a release yet).
   Opening an email marks it read for you at once, and the number on Inbox and on the menu goes down.
   Tap Unread to put it back.
+- **Compose** (not in a release yet; needs `email.send_workers`, which Owner and Admin have): write an email to the
+  people who work at the open branch. Choose everyone, roles or names; support and supplier logins never get it.
+  Build the email from pieces (heading, text, picture, button, notice), move them up and down, and tap a value
+  (first name, last name, full name, role, branch, company, phone, your name) to put it where the cursor is. The
+  preview shows the email as the person you pick will see it. What you type saves to a draft by itself.
+  **Send me a test** goes only to you. **Send** first shows how many people get it and who is left out: no email
+  address, the address bounced, or no value for something the email uses (for example no last name). Send now or
+  choose a time; a scheduled email can be cancelled, and its people are worked out when it goes. Each person gets
+  their own email and does not see the others. **Sent** shows who got it, opened it, or whose address bounced.
+  Save an email as a template to use it again. Answers arrive in the Team mailbox
+  (`src/features/email/ComposeScreen.tsx`).
 - **Settings, business address** (Business email add-on, not in a release yet): choose one name
   (3 to 30 letters, digits or hyphens; the app checks it is free and not reserved) and mail to
   `name@<platform domain>` reaches your inbox. `orders.name@...` goes to the Orders mailbox, and so on. After a
@@ -676,7 +734,7 @@ Your company's mailboxes and emails:
 <!-- fig -->
 ![Audit Log](../images/screens/audit-log.jpg)
 
-*Figure 31: Audit Log (demo shop).*
+*Figure 29: Audit Log (demo shop).*
 
 Who changed what, and when. The log cannot be edited or cleared. Each entry names what happened, the record, the
 details (old value → new value), the time and the person. Press an entry to see all its details. Choose the period,
@@ -716,7 +774,7 @@ messages). Use it when a customer asks what you hold about them. The export is l
 <!-- fig -->
 ![Business](../images/screens/business-management.jpg)
 
-*Figure 32: Business (demo shop, before the tabs).*
+*Figure 30: Business (demo shop, before the tabs).*
 
 The screen is in tabs (`src/features/business/BusinessScreen.tsx`; migration `20261231042`, not yet
 released; the picture shows the older single page). The tab row scrolls sideways on a phone.
@@ -730,6 +788,25 @@ released; the picture shows the older single page). The tab row scrolls sideways
 | **Payments** | Anything to pay, then every payment made. Each opens to its breakdown, the first and last day it covers, and **Download receipt** (PDF) |
 | **Settings** | Branches, the branch's name and details, contacts, VAT, logo, cover and colours |
 | **Support** | Messages with platform support, and letting support into this branch |
+
+**Paying by card or Google Pay / Apple Pay** (not yet released; `PaymentResultSheet.tsx`). **Pay** opens
+Paystack's page: in the same tab on the web, over the app on the phone, in the browser on the computer.
+After you pay, or press Cancel there, you are back in Denso on the tab you left, with the result:
+
+| Result | What it shows |
+|---|---|
+| **Payment received** (green) | The amount and the dates covered; **See receipt** opens Payments |
+| **Not paid** (red) | Paystack's reason; **Try again** opens the ways to pay |
+| **Payment cancelled** (grey) | Nothing was taken; **Try again** |
+| Waiting (amber) | The time left, **Refresh payment** and **Cancel** |
+| **Can't check yet** (grey) | No internet; **Refresh payment** |
+
+When a card is refused, Paystack keeps its page open so you can try another card. If you close the page
+instead, the result shows the next time you open Denso (kept for 24 hours). On some computers the Denso
+icon flashes instead of the window coming forward.
+
+The colour beside the plan says where the company stands: green paid, amber due within 7 days or in the
+grace days, red not paid or view only, blue trial, grey suspended.
 
 **What is paid, and when**
 
@@ -764,7 +841,7 @@ released; the picture shows the older single page). The tab row scrolls sideways
 <!-- fig -->
 ![Settings](../images/screens/settings.jpg)
 
-*Figure 33: Settings (demo shop).*
+*Figure 31: Settings (demo shop).*
 
 Settings is in four groups (`src/features/settings/sections.ts`; the four-group layout is not in a
 release yet). You see only the sections your role can change. A role that can change none of them does
@@ -800,6 +877,9 @@ says ordering is paused. When it ends you get an email and a "Maintenance is ove
 restore can close the app completely for its minutes; the screen then says until when.
 | Sign out | End your session on this device |
 
+A device left unused for 12 hours signs itself out (not yet in a release): sign in again to carry on. Unsent
+offline sales are kept. Order alerts stop on that phone until you sign in.
+
 ## Part X: You and the app
 
 ### 10.1 Assistant
@@ -807,7 +887,7 @@ restore can close the app completely for its minutes; the screen then says until
 <!-- fig -->
 ![Assistant](../images/screens/assistant.jpg)
 
-*Figure 34: Assistant (demo shop).*
+*Figure 32: Assistant (demo shop).*
 
 Ask questions about the business in plain language. It reads the company's figures with your own
 access, so it can show you only what you may see. It can draft messages, quotes and promotions.
@@ -821,7 +901,7 @@ provider; the platform sets it up.
 <!-- fig -->
 ![Notifications](../images/screens/notifications.jpg)
 
-*Figure 35: Notifications (demo shop).*
+*Figure 33: Notifications (demo shop).*
 
 Alerts and messages for you: low stock, a delivery not done, a payment received, a reminder, an
 invitation. Accept an alert to stop it ringing on your other devices.
@@ -840,7 +920,7 @@ Not in a release yet (`src/features/NotificationsView.tsx`, `src/components/noti
 <!-- fig -->
 ![My Profile](../images/screens/my-profile.jpg)
 
-*Figure 36: My Profile (demo shop).*
+*Figure 34: My Profile (demo shop).*
 
 Your first and last name, phone, picture and PIN, your password, and sign out. The last name is optional.
 
@@ -849,7 +929,7 @@ Your first and last name, phone, picture and PIN, your password, and sign out. T
 <!-- fig -->
 ![About this app](../images/screens/about.jpg)
 
-*Figure 37: About this app (demo shop).*
+*Figure 35: About this app (demo shop).*
 
 The version you are running and whether an update is ready. On Windows and Linux the app updates
 itself from the release site. On Android the update is installed from inside the app.
@@ -869,10 +949,30 @@ Shoppers use the company's own website, separate from the staff app. They can:
 - see their orders, their points and their messages;
 - leave a review.
 
-Shoppers sign in with Google or their email. At checkout they can also continue as a guest with just a
-name (`CheckoutSignIn` in `website/src/pages/AuthForms.tsx`); adding an email and password there makes it a saved
-account. Signing up with an email, and saving details at guest checkout, ask for the password twice (not yet in a release). No phone number is asked at sign-up, with Google or as a guest: it is asked at delivery checkout and on the
-payment step. Guest checkout needs "Anonymous sign-ins" switched on in Supabase and migration `20261231024` (released in v1.24.0). The account belongs to that company: the same email can have a different password at each company.
+Shoppers sign in with Google or their email. Signing up with an email asks for the password twice (not yet in a
+release). No phone number is asked at sign-up. The account belongs to that company: the same email can have a
+different password at each company.
+
+**Guest checkout** (not yet in a release; `GuestCheckoutForm` in `website/src/pages/AuthForms.tsx`). A guest gives a
+first name and phone number, and optionally a last name and email. The form warns that no account is made: no order
+history, points or saved details. It needs no setting in Supabase: `shop-auth` makes the guest's login. A guest login
+with no order is removed after a day (`run_guest_login_cleanup`). **Create an account** on a guest's order opens sign-up
+filled in with their name, phone and email.
+
+**Following an order** (not yet in a release). Every order has a status link, shown after checkout with **Copy link**
+and **Share to WhatsApp**, and carried by the order and delivery emails. It shows status, items, total, first name and
+a partly hidden phone, not the address or email. **Track an order** (`/track`) finds it with the order number and phone
+number; repeated wrong tries from one network are blocked for a few minutes, without blocking the customer elsewhere. In the app, **Online orders** can be searched by order
+number, phone or name, and **Copy status link** copies an order's link for a customer who asks.
+
+**Guest orders and later accounts.** They move to a new account made on the device that placed them, or when the
+account's confirmed email matches the guest's. Opening a status link does not count. A matching phone number alone never moves them; staff can merge the
+customer records under Customers > Duplicates.
+
+**Confirm before paying** (not yet in a release). An account holder who signed in more than 60 seconds ago confirms
+with **Continue with Google** or their password when they press **Pay** (M-Pesa, Airtel Money, card or payment link),
+and the payment then starts. Confirming with a different Google account is refused and makes no new account. Guests
+are not asked. Paystack is given the shopper's own email, or the shop's when they gave none.
 
 A customer can unsubscribe from offers at any time with the link in an advert email.
 

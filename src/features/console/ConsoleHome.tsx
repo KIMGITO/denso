@@ -35,7 +35,7 @@ export interface HomeStats {
     ai_today: number; ai_cap_today: number; ai_30_days: number;
     database_bytes: number; files_bytes: number | null; storage_allowed_mb: number;
   };
-  busiest: { tenant_id: string; name: string; plan: string; status: string; branches: number; max_branches: number; staff: number; max_staff: number; ai_today: number; ai_cap: number; ai_30: number; load: number }[];
+  busiest: { tenant_id: string; name: string; plan: string; status: string; period_end?: string | null; branches: number; max_branches: number; staff: number; max_staff: number; ai_today: number; ai_cap: number; ai_30: number; load: number }[];
   costs: { fixed_month: number; per_company_month: number; share_percent: number };
 }
 
@@ -292,7 +292,7 @@ export default function ConsoleHome({ onOpen }: { onOpen: (section: 'companies' 
                 key: b.tenant_id,
                 label: `${b.name}   ${b.plan}`,
                 value: num(b.load),
-                note: <StatusPill status={b.status} />,
+                note: <StatusPill status={b.status} periodEnd={b.period_end} />,
                 color: num(b.load) >= 85 ? 'var(--bad)' : 'var(--viz-1)',
               }))}
               scaleMax={100}
