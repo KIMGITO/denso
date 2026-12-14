@@ -501,3 +501,21 @@ tr.search-spotlight > td {
 }
 .ds-breathe { animation: ds-breathe 1.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .ds-breathe { animation: none; } }
+
+/* Product scanner: the line that sweeps the frame while the camera looks (products/CodeCamera.tsx). */
+@keyframes scan-sweep {
+  from { top: 0; }
+  to   { top: calc(100% - 3px); }
+}
+.scan-sweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background-color: rgb(251 191 36);
+  box-shadow: 0 0 14px 4px rgb(251 191 36 / 0.55);
+  animation: scan-sweep 1.4s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan-sweep { animation: none; top: 50%; }
+}

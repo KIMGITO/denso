@@ -104,14 +104,16 @@ The till. (Quick Sale was removed; not yet in a release. An old link to it opens
 - **Customer.** Choose a customer (optional). The screen shows their points, wallet and what they owe.
   A customer who pays weekly or monthly buys on Credit, and the screen picks Credit for them.
 - **Scan** (Alt+S; `src/components/products/ScanProductsSheet.tsx`, not yet in a release). Fills the cart from
-  product codes.
-  - *Phone:* the camera reads QR codes. The Android app also reads bar codes where the phone supports it, and codes written
-    on paper; write clearly in capitals. A phone browser does not read handwriting: type the code.
-  - *Computer:* a USB or Bluetooth scanner that types like a keyboard reads into the box. **Use camera** uses the webcam.
-  - *Quantity:* leave off the company letters and write the quantity after the three-digit number. `FISH-123` is 1,
-    `FISH-1230.5` (or `FISH-123.5`) is half, `FISH-12310` is 10.
-  - *Wrong reading:* every item is listed before it reaches the cart. Change the quantity, tap the code to correct it,
-    remove the line, or continue with **Add to cart**.
+  product codes: QR codes, bar codes and codes written by hand.
+  - *Phone, or **Open camera** on a computer:* hold the code inside the marked frame. A line moves over the frame while
+    it looks. When it finds something the picture stands still, the writing is boxed and the product shows below.
+  - **Add** puts the product on the Added list and looks for the next code. **Scan again** drops what was found and looks
+    once more. **Done** puts the list in the cart and opens the checkout.
+  - *Computer:* a USB or Bluetooth scanner that types like a keyboard adds each product straight to the list.
+  - *Quantity:* write it after the code. `TRFR533` is 1, `TRFR53310` is 10, `TRFR533.5` is half. Without a quantity the
+    product shows with 1. Change it in the box before or after **Add**.
+  - *Written codes:* write in capitals. The writing is compared with your own products' codes. When two products fit, the
+    app asks which one it is. Check the quantity: a faint point can be missed, so 1.5 reads as 15.
   Typing a code in the product search box and pressing Enter does the same for one product.
 - **Items.** Each cart line has a remove button and a discount toggle (**Toggle Item Discount**).
 - **Delivery.** Tick delivery to add a delivery area and a rider's name. **How delivery is paid** has three
@@ -264,10 +266,11 @@ Three tabs: **Reviews** (what customers said), **Communication** (messages sent 
 Products and stock levels. Search by name or SKU.
 
 - **Add Product**, then **Edit product** or **Delete product**. The app makes the product's code; it can't
-  be typed. It is the company's initials (Kay Kays = `KK`, Test Bistro = `TB`, Bistro = `BI`), four letters of the
-  category and a three-digit number, for example `TB-FISH-123`. Changing the category makes a new code; any other
-  edit keeps the number. (Company initials and the fixed code box are not yet in a release.)
-- **Codes** lists every product's name and code, by category or search. **Make codes** gives one to products that have none. **Download picture** saves 30 products a
+  be typed. It is two letters of the company's name (Kay Kays = `KK`, Test Bistro = `TB`), two letters of the
+  category and a three-digit number, with nothing between them: `TRFR533`. Changing the category makes a new code; any
+  other edit keeps it, unless it is still an old, longer code. (These short codes are not yet in a release.)
+- **Codes** lists every product's name and code, by category or search. **Make codes** gives a short code to
+  products that have none or still have an old, longer one; print the sheet again afterwards. **Download picture** saves 30 products a
   picture, **PDF** saves them all, each with a QR code and a bar code. The **Saved** sheet then shows where the file
   is and offers WhatsApp, Share and Open. (Not yet in a release.)
 - **Adjust stock** changes the count and is logged in Stock History. Stock is never changed from the product

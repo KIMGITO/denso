@@ -1,6 +1,7 @@
 // src/features/ProductionBOMView.tsx
 // Production Batching & Bill of Materials Management View
 
+import { showCode } from '../utils/productCode';
 import { toUserMessage } from '../utils/userError';
 import { useState, useMemo, useEffect } from 'react';
 import { useAppStore } from '../stores/appStore';
@@ -678,7 +679,7 @@ export default function ProductionBOMView() {
                   items={products.map(p => ({
                     id: p.id,
                     label: p.name,
-                    sublabel: p.sku || p.category
+                    sublabel: showCode(p.sku) || p.category
                   }))}
                   selectedValue={bomProductId}
                   onChange={setBomProductId}

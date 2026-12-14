@@ -27,7 +27,7 @@ import { SwipeRow } from '../components/shared/SwipeRow';
 import { motion, AnimatePresence } from 'motion/react';
 import { Product, AdjustmentType, ProductCategory } from '../types';
 import { useForm } from '../hooks/useForm';
-import { makeSku, skuAfterEdit } from '../utils/productCode';
+import { makeSku, needsCode, showCode, skuAfterEdit } from '../utils/productCode';
 import { useCompanyName } from '../hooks/useCompanyName';
 import ProductCodesSheet from '../components/products/ProductCodesSheet';
 import { hasRolePermission } from '../utils/permissions';
@@ -58,6 +58,10 @@ type PaidHow = 'owed' | MoneyMethod;
 /** Two products can't share a code (Postgres 23505): a deleted product still holds its own. */
 const isCodeTaken = (err: unknown) => (err as { code?: string } | null)?.code === '23505';
 const NEW_CODE_TRIES = 3;
+
+/** Search row buttons: on a phone they share one row by the length of their words, never wrapping. */
+const headerBtn =
+  'flex-auto sm:flex-none h-11 sm:h-10 px-2 sm:px-4 inline-flex items-center justify-center gap-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shadow-xs transition cursor-pointer';
 
 /** The product's code. Made by the app, so it is shown, not typed. */
 function CodeBox({ sku }: { sku: string }) {
@@ -478,9 +482,9 @@ export default function InventoryView() {
 
 
 
-  /** Makes a code for every product that has none (added before codes were automatic). */
+  /** Makes a short code for every product with none, or with one of the older, longer codes. */
   const giveCodes = async () => {
-    const codeless = safeProducts.filter((p) => !p.sku);
+    const codeless = safeProducts.filter((p) => needsCode(p.sku));
     const made: string[] = [];
     try {
       await codeless.reduce<Promise<void>>(async (before, p) => {
@@ -490,7 +494,7 @@ export default function InventoryView() {
         await updateProduct({ id: p.id, sku } as Product);
         made.push(sku);
       }, Promise.resolve());
-      showToast('Codes made', `${made.length} ${made.length === 1 ? 'product has' : 'products have'} a code now.`, undefined, 'success');
+      showToast('Codes made', `${made.length} ${made.length === 1 ? 'product has' : 'products have'} a new code.`, undefined, 'success');
     } catch (err) {
       showToast('Not finished', `${made.length} of ${codeless.length} done. ${toUserMessage(err, 'Try again.')}`, undefined, 'error');
     }
@@ -514,13 +518,13 @@ export default function InventoryView() {
           className="flex-1 bg-app-bg text-xs px-4 py-2.5 rounded-xl border border-app-border focus:border-amber-500 focus:outline-none text-app-text transition"
         />
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+        <div className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
           <button
             onClick={() => setShowingCodes(true)}
-            className="flex-1 sm:flex-none px-4 py-2.5 bg-app-card hover:bg-app-bg text-app-text font-semibold rounded-xl text-xs border border-app-border transition flex items-center justify-center gap-1.5 shadow-xs shrink-0 cursor-pointer"
+            className={`${headerBtn} bg-app-card hover:bg-app-bg text-app-text border border-app-border`}
             title="Product names and codes to look up or download"
           >
-            <QrCode size={13} />
+            <QrCode size={14} className="shrink-0" aria-hidden />
             <span>Codes</span>
           </button>
           {canManageCategories && (
@@ -530,10 +534,10 @@ export default function InventoryView() {
                 setEditingCategoryName(null);
                 setIsManagingCategories(true);
               }}
-              className="flex-1 sm:flex-none px-4 py-2.5 bg-app-card hover:bg-app-bg text-amber-500 font-semibold rounded-xl text-xs border border-app-border transition flex items-center justify-center gap-1.5 shadow-xs shrink-0 cursor-pointer"
+              className={`${headerBtn} bg-app-card hover:bg-app-bg text-amber-500 border border-app-border`}
               title="Manage Product Categories"
             >
-              <Tag size={13} />
+              <Tag size={14} className="shrink-0" aria-hidden />
               <span>Categories</span>
             </button>
           )}
@@ -551,9 +555,9 @@ export default function InventoryView() {
                 setIsAddingProduct(true);
               }}
               data-shortcut="new"
-              className="flex-1 sm:flex-none px-4 py-2.5 bg-amber-500 text-slate-950 font-semibold rounded-xl text-xs hover:bg-amber-600 transition flex items-center justify-center gap-1 shadow-sm shrink-0 cursor-pointer"
+              className={`${headerBtn} bg-amber-500 hover:bg-amber-600 text-slate-950`}
             >
-              <Plus size={14} />
+              <Plus size={14} className="shrink-0" aria-hidden />
               <span>Add Product</span>
             </button>
           )}
@@ -632,7 +636,7 @@ export default function InventoryView() {
                 key={p.id}
                 searchId={`inv-${p.id}`}
                 title={titleCase(p.name)}
-                subtitle={`${p.stock} ${titleCase(p.unit)} in stock   ${p.sku}`}
+                subtitle={`${p.stock} ${titleCase(p.unit)} in stock   ${showCode(p.sku)}`}
                 actions={[
                   {
                     label: 'Delete',
@@ -671,7 +675,7 @@ export default function InventoryView() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="text-[11px] font-mono font-bold text-app-text-muted">
-                      {p.sku}
+                      {showCode(p.sku)}
                     </span>
                     <span className="text-[11px] px-1.5 py-0.5 bg-app-bg rounded-md font-bold text-app-text border border-app-border truncate max-w-[120px]">
                       {titleCase(p.category)}
@@ -783,7 +787,7 @@ export default function InventoryView() {
       {isAdjusting && selectedProduct && (
         <FormSheet
           title="Adjust stock"
-          subtitle={`${selectedProduct.name}   ${selectedProduct.sku}`}
+          subtitle={`${selectedProduct.name}   ${showCode(selectedProduct.sku)}`}
           onClose={() => setIsAdjusting(false)}
           footer={
             <>

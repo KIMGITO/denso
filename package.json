@@ -68,12 +68,14 @@
     "jsqr": "1.4.0",
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
+    "onnxruntime-web": "1.31.0-dev.20260914-8d85527a0",
     "qrcode": "^1.5.4",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "recharts": "^3.9.2",
     "vite": "^6.2.3",
-    "zustand": "^5.0.14"
+    "zustand": "^5.0.14",
+    "zxing-wasm": "3.1.9"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",

@@ -1,63 +1,72 @@
 // src/services/codeCamera.ts
-// Finds product codes in a camera frame: QR codes everywhere, bar codes where the browser can
-// read them, and codes written on paper in the Android app (TextReaderPlugin.java).
-import { Capacitor, registerPlugin } from '@capacitor/core';
-import jsQR from 'jsqr';
+// The scanner's reader, for any screen with a camera picture: give it the shop's products, then
+// ask it to look. The work happens in codeReader/codeReader.worker.ts.
+import type { Coded } from '../utils/productCode';
+import type { FromReader, Look, ToReader } from './codeReader/codeReader.worker';
+import { codesToRead } from './codeReader/found';
 
-interface TextReaderPlugin {
-  read(options: { image: string }): Promise<{ lines: string[] }>;
-}
-const TextReader = registerPlugin<TextReaderPlugin>('TextReader');
+/** Opening the sheet again soon after closing it finds the reader ready. */
+const KEEP_MS = 120_000;
+/** A picture that takes this long has failed. */
+const LOOK_LIMIT_MS = 15_000;
+const NOTHING: Look = { printed: [], written: [] };
 
-interface BarcodeDetectorLike {
-  detect(source: CanvasImageSource): Promise<{ rawValue: string }[]>;
-}
-type BarcodeDetectorClass = new (opts: { formats: string[] }) => BarcodeDetectorLike;
+let worker: Worker | null = null;
+let handwriting: Promise<boolean> | null = null;
+let closing: ReturnType<typeof setTimeout> | undefined;
+let nextId = 1;
+const waiting = new Map<number, (look: Look) => void>();
 
-/** Whether this device can read a code written on paper. */
-export const canReadPaper = (): boolean =>
-  Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable('TextReader');
+const post = (message: ToReader, transfer: Transferable[] = []) => worker?.postMessage(message, transfer);
 
-let detector: BarcodeDetectorLike | null | undefined;
-function barcodes(): BarcodeDetectorLike | null {
-  if (detector !== undefined) return detector;
-  const Detector = (globalThis as { BarcodeDetector?: BarcodeDetectorClass }).BarcodeDetector;
-  try {
-    detector = Detector ? new Detector({ formats: ['qr_code', 'code_128', 'ean_13', 'ean_8', 'upc_a', 'code_39'] }) : null;
-  } catch {
-    detector = null;
-  }
-  return detector;
+function stop() {
+  worker?.terminate();
+  worker = null;
+  handwriting = null;
+  waiting.forEach((done) => done(NOTHING));
+  waiting.clear();
 }
 
-/** The frame on a canvas, scaled so its longer side is at most `max` pixels. */
-function grab(video: HTMLVideoElement, canvas: HTMLCanvasElement, max: number): CanvasRenderingContext2D | null {
+function start(): Promise<boolean> {
+  clearTimeout(closing);
+  if (worker && handwriting) return handwriting;
+  const w = new Worker(new URL('./codeReader/codeReader.worker.ts', import.meta.url), { type: 'module' });
+  worker = w;
+  handwriting = new Promise((resolve) => {
+    w.addEventListener('message', ({ data }: MessageEvent<FromReader>) => {
+      if (data.type === 'ready') resolve(data.handwriting);
+      else {
+        waiting.get(data.id)?.(data.look);
+        waiting.delete(data.id);
+      }
+    });
+    w.addEventListener('error', () => { resolve(false); stop(); });
+  });
+  return handwriting;
+}
+
+/** Starts the reader. Resolves to whether it can read handwriting on this device. */
+export function openReader(products: readonly Coded[]): Promise<boolean> {
+  const ready = start();
+  post({ type: 'codes', codes: codesToRead(products) });
+  return ready;
+}
+
+/** Lets the reader go a while after the last use: it holds about 60 MB. */
+export function closeReader(): void {
+  clearTimeout(closing);
+  closing = setTimeout(stop, KEEP_MS);
+}
+
+/** What is on this canvas now. */
+export function look(canvas: HTMLCanvasElement): Promise<Look> {
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx || video.readyState < 2 || !video.videoWidth) return null;
-  const scale = Math.min(1, max / Math.max(video.videoWidth, video.videoHeight));
-  canvas.width = Math.round(video.videoWidth * scale);
-  canvas.height = Math.round(video.videoHeight * scale);
-  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-  return ctx;
-}
-
-/** Printed codes (QR, bar code) in view now. */
-export async function printedCodes(video: HTMLVideoElement, canvas: HTMLCanvasElement): Promise<string[]> {
-  const ctx = grab(video, canvas, 1000);
-  if (!ctx) return [];
-  const found = await barcodes()?.detect(canvas).catch(() => []);
-  if (found?.length) return found.map((f) => f.rawValue);
-  const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const qr = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
-  return qr?.data ? [qr.data] : [];
-}
-
-/** Lines of writing in view now. Empty when nothing was read. */
-export async function writtenLines(video: HTMLVideoElement, canvas: HTMLCanvasElement): Promise<string[]> {
-  if (!canReadPaper() || !grab(video, canvas, 1280)) return [];
-  try {
-    return (await TextReader.read({ image: canvas.toDataURL('image/jpeg', 0.85) })).lines;
-  } catch {
-    return [];
-  }
+  if (!ctx || !worker || !canvas.width || !canvas.height) return Promise.resolve(NOTHING);
+  const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const id = nextId++;
+  return new Promise((resolve) => {
+    const limit = setTimeout(() => { waiting.delete(id); resolve(NOTHING); }, LOOK_LIMIT_MS);
+    waiting.set(id, (result) => { clearTimeout(limit); resolve(result); });
+    post({ type: 'look', id, picture: { width, height, data } }, [data.buffer]);
+  });
 }

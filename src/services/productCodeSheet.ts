@@ -1,9 +1,9 @@
 // src/services/productCodeSheet.ts
-// The list of product names and codes as a picture or PDF: each product with the short code a
+// The list of product names and codes as a picture or PDF: each product with the code a
 // person writes on paper, a QR code for phone cameras and a bar code for scanners.
 import QRCode from 'qrcode';
 import { saveToDevice } from '../core/native/FileService';
-import { shortCode, type Coded } from '../utils/productCode';
+import { showCode, type Coded } from '../utils/productCode';
 import { titleCase } from '../utils/stringUtils';
 import { code128Modules } from './receipt/code128';
 
@@ -40,7 +40,7 @@ async function drawPage(products: readonly Coded[], title: string, pageLabel: st
   ctx.fillText(fit(ctx, title, W - PAD * 2 - 180), PAD, 70);
   ctx.font = font(22);
   ctx.fillStyle = '#475569';
-  ctx.fillText('Write the quantity after the code: FISH-1230.5 is half, FISH-12310 is 10.', PAD, 112);
+  ctx.fillText('Write the quantity after the code: TRFR5330.5 is half, TRFR53310 is 10.', PAD, 112);
   if (pageLabel) {
     ctx.textAlign = 'right';
     ctx.fillText(pageLabel, W - PAD, 70);
@@ -49,7 +49,7 @@ async function drawPage(products: readonly Coded[], title: string, pageLabel: st
 
   const qrs = await Promise.all(products.map(async (p) => {
     const qr = document.createElement('canvas');
-    await QRCode.toCanvas(qr, shortCode(p.sku), { margin: 0, width: 80, errorCorrectionLevel: 'M' });
+    await QRCode.toCanvas(qr, showCode(p.sku), { margin: 0, width: 80, errorCorrectionLevel: 'M' });
     return qr;
   }));
   products.forEach((p, i) => {
@@ -58,7 +58,7 @@ async function drawPage(products: readonly Coded[], title: string, pageLabel: st
     ctx.strokeStyle = '#e2e8f0';
     ctx.strokeRect(x, y, COL, ROW);
     ctx.drawImage(qrs[i], x + 12, y + (ROW - 80) / 2, 80, 80);
-    const code = shortCode(p.sku);
+    const code = showCode(p.sku);
     const bars = code128Modules(code);
     const unit = bars.length * 2 <= 260 ? 2 : 1;
     const barsWidth = bars.length * unit;

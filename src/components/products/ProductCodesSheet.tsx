@@ -5,7 +5,7 @@ import { FileText, ImageDown, Search } from 'lucide-react';
 import type { Product } from '../../types';
 import { CODES_PER_PAGE, saveCodesPdf, saveCodesPicture } from '../../services/productCodeSheet';
 import { useNotificationStore } from '../../stores/notificationStore';
-import { shortCode } from '../../utils/productCode';
+import { needsCode, showCode } from '../../utils/productCode';
 import { searchMatch, titleCase } from '../../utils/stringUtils';
 import { toUserMessage } from '../../utils/userError';
 import SearchableDropdown from '../SearchableDropdown';
@@ -17,7 +17,7 @@ const ALL = 'All categories';
 export default function ProductCodesSheet({ products, companyName, onGiveCodes, onClose }: {
   products: Product[];
   companyName: string;
-  /** Makes codes for products without one; left out when the person may not edit products. */
+  /** Makes short codes for products that need one; left out when the person may not edit products. */
   onGiveCodes?: () => Promise<void>;
   onClose: () => void;
 }) {
@@ -32,7 +32,7 @@ export default function ProductCodesSheet({ products, companyName, onGiveCodes, 
     () => coded.filter((p) => (category === ALL || p.category === category) && (searchMatch(p.name, query) || searchMatch(p.sku, query))),
     [coded, category, query],
   );
-  const missing = products.length - coded.length;
+  const missing = products.filter((p) => needsCode(p.sku)).length;
   const pages = Math.ceil(shown.length / CODES_PER_PAGE);
   const title = `${titleCase(companyName)} product codes`.trim();
 
@@ -81,15 +81,15 @@ export default function ProductCodesSheet({ products, companyName, onGiveCodes, 
       </div>
       {missing > 0 && (
         <div className="flex items-center justify-between gap-3 rounded-xl bg-amber-500/10 px-3 py-2.5">
-          <p className="text-xs font-semibold">{missing} {missing === 1 ? 'product has' : 'products have'} no code</p>
-          {onGiveCodes && <button type="button" className={secondaryBtn} disabled={busy} onClick={() => void save(onGiveCodes)}>Make codes</button>}
+          <p className="text-xs font-semibold">{missing} {missing === 1 ? 'product needs' : 'products need'} a short code</p>
+          {onGiveCodes && <button type="button" className={`${secondaryBtn} shrink-0 whitespace-nowrap`} disabled={busy} onClick={() => void save(onGiveCodes)}>Make codes</button>}
         </div>
       )}
       <ul className="divide-y divide-app-border/60">
         {shown.map((p) => (
           <li key={p.id} className="flex items-center justify-between gap-3 py-2.5">
             <span className="min-w-0 truncate text-sm">{titleCase(p.name)}</span>
-            <span className="shrink-0 font-mono text-sm font-bold">{shortCode(p.sku)}</span>
+            <span className="shrink-0 font-mono text-sm font-bold">{showCode(p.sku)}</span>
           </li>
         ))}
       </ul>

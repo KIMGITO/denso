@@ -4,8 +4,9 @@
 //
 //   node scripts/prepare-cloudflare.mjs dist
 //
-// - Leaves out the 26 MB onnxruntime .wasm (over Cloudflare's 25 MiB limit per file). The
+// - Leaves out the 26 MB onnxruntime .wasm of the background remover (over Cloudflare's 25 MiB limit per file). The
 //   web build loads it from jsDelivr instead (VITE_ORT_WASM_FROM_CDN=1, backgroundRemoval.worker.ts).
+//   The product scanner's smaller runtime (14 MB) is uploaded.
 // - Checks every other file is under 25 MiB, that there are at most 20,000 files,
 //   and that index.html and _headers are there.
 
@@ -15,7 +16,7 @@ import { join, relative } from 'node:path';
 const MAX_FILE = 25 * 1024 * 1024;
 const MAX_FILES = 20_000;
 // .assetsignore uses .gitignore syntax and is never uploaded itself.
-const IGNORE = ['ort-wasm-*.wasm'];
+const IGNORE = ['ort-wasm-*.asyncify-*.wasm'];
 
 const dir = process.argv[2];
 if (!dir || !existsSync(dir)) {

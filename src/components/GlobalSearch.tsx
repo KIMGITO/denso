@@ -1,3 +1,4 @@
+import { showCode } from '../utils/productCode';
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { pressShortcut } from "../utils/pressShortcut";
 import { openSettings } from "../features/settings/openSettings";
@@ -453,7 +454,7 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
         matched.push({
           id: `prod-${p.id}`,
           title: p.name,
-          subtitle: `${p.category}   Stock: ${p.stock} ${p.unit}   SKU: ${p.sku}   Cost: ${formatCurrency(p.cost)}   Price: ${formatCurrency(p.price)}`,
+          subtitle: `${p.category}   Stock: ${p.stock} ${p.unit}   SKU: ${showCode(p.sku)}   Cost: ${formatCurrency(p.cost)}   Price: ${formatCurrency(p.price)}`,
           category: "Products",
           businessName: activeBizName,
           relevance: score + (matchSku > 0 ? 15 : 0),

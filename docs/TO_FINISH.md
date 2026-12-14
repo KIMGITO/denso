@@ -6,6 +6,20 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Scanner that reads handwriting, and short codes (2026-12-14)
+
+Branch `scan-rework` (worktree `../ISMS-codes`), pushed to test 2026-12-14, not live. App only: no migration, no edge function. The app now carries its own reader for QR codes, bar codes and handwriting (`src/services/codeReader/`), so ML Kit's text reader is gone from the Android app. New codes are two company letters, two category letters and three digits: `TRFR533`. `public/_headers` allows WebAssembly, which the reader needs (checked: without it the reader refuses to start).
+
+Checked in a browser with a pretend camera and shop: handwriting 24/24 in six handwriting fonts, usually under 1 second; QR, bar codes, Add, Scan again, Done to checkout; Inventory buttons at 320-768 px. Not yet checked: a real phone, real handwriting, a real USB scanner.
+
+1. Check the test run is green (Actions tab, Telegram). The Android build must pass without the ML Kit text library.
+2. **You:** install the new Denso Test app on an Android phone. A web update is not enough.
+3. **You:** Inventory > Codes > **Make codes**. Every old code becomes a short one like `TRFR533`. Print or download the sheet again: sheets with the old codes no longer match.
+4. **You:** write a real code with 10 after it (`TRFR53310`) on paper, POS > Scan, hold it in the frame. The product shows with 10. Press **Add**, scan a second one, then **Done**: the checkout opens with both.
+5. **You:** scan a QR code and a bar code from the sheet with the phone, and a bar code with the USB scanner on the computer.
+6. **You:** let two or three workers write codes their own way and scan them. Note any that show the wrong product or quantity.
+7. `npm run promote` when steps 3-6 are right. In the live shop, press **Make codes** once and print the new sheet.
+
 ## KRA eTIMS through DigiTax (2026-12-14)
 
 Branch `kra-etims`, pushed to test 2026-12-14 together with the entry below. Migration `20261231060_kra_digitax.sql`, edge function `kra-etims` (`conn.ts`, `digitax.ts`, `digitax_send.ts`), Settings → KRA eTIMS now offers **Through DigiTax** or **Directly with KRA**. Sales, refunds and the shop's stock go to DigiTax, which reports to KRA under the shop's PIN. Proven with real calls to DigiTax's test system from a local database: `supabase/tests/kra/digitax_end_to_end.sh` 29/29. Also `kra_queue_test.sh` 31/31, `digitax_test.ts` 9/9, permissions 38/38, type check clean. The screen has not been looked at in a browser, and no live key has been used.
@@ -41,15 +55,7 @@ Branch `vat-per-product` (split from `kra-etims`), shipped to test with `product
 
 ## Product codes and scan to sell (2026-12-14)
 
-Branch `product-codes`, merged with `vat-per-product` and pushed to test 2026-12-14. App only: no migration, no edge function. The Android app gains a text reader (`TextReaderPlugin.java`, ML Kit `text-recognition:16.0.1`), so phones need the new app, not just the web update.
-
-1. Merge into the branch being shipped. `kra-etims` also changes the product forms in `InventoryView.tsx`: keep both. `npm run lint` and `npm test` stay clean.
-2. `npm run ship`. The Android build must pass: it downloads the new text reader library.
-3. **You:** on Denso Test, Inventory > Add Product. Category is beside the name, and the code starts with your company's initials and changes with the category.
-4. **You:** Inventory > Codes. Press **Make codes** if it shows (products added without a code), then Download picture. The Saved sheet opens with WhatsApp, Share and Open.
-5. **You:** on an Android phone, write `FISH-12310` (a real code of yours, then 10) on paper, POS > Scan. The product is listed with 10. Change it, or tap the code to correct it, then Add to cart.
-6. **You:** on the computer, POS > Scan, and scan the bar code on the downloaded sheet with your USB scanner. The product is listed with 1.
-7. `npm run promote` when steps 3-6 are right.
+Codes and the first scanner are on test (branch `product-codes`). The scanner rebuild and the short codes (`TRFR533`) are the entry at the top of this file; its steps replace the ones that were here.
 
 ## Fixing a paid sale, plan card, colours and storage (2026-12-14)
 

@@ -39,7 +39,7 @@ import { titleCase, sentenceCase, searchMatch } from '../utils/stringUtils';
 import { formatReceiptNumber } from '../utils/idUtils';
 import { getSupabase } from '../services/supabaseClient';
 import ScanProductsSheet from '../components/products/ScanProductsSheet';
-import { readCode } from '../utils/productCode';
+import { readCode, showCode } from '../utils/productCode';
 import { QuantityInput } from '../components/shared/QuantityInput';
 import { Switch } from '../components/shared/Switch';
 import { DeliveryZone, fetchActiveZones } from '../components/DeliveryZonesEditor';
@@ -362,6 +362,7 @@ export default function POSView() {
     return false;
   };
 
+  /** Done in the scan sheet: everything scanned goes in the cart and the checkout opens. */
   const addScanned = (lines: { product: Product; quantity: number }[]) => {
     setScanning(false);
     lines.forEach((l) => addQuantity(l.product, l.quantity));
@@ -938,7 +939,7 @@ export default function POSView() {
           return;
         }
       }
-      // A scanner or a typed code in the search box: FISH-12310 adds 10.
+      // A scanner or a typed code in the search box: TRFR53310 adds 10.
       if (inSearch && k === 'Enter') {
         const hits = readCode(searchQuery, products);
         if (hits.length === 1) {
@@ -1114,7 +1115,7 @@ export default function POSView() {
                           </h4>
                           <span className="text-[10px] text-app-text-muted block mt-0.5">
                             {formatCurrency(item.product.price)} each  {' '}
-                            {item.product.sku}
+                            {showCode(item.product.sku)}
                           </span>
                         </div>
 
@@ -1911,7 +1912,7 @@ export default function POSView() {
 
       </div>
 
-      {scanning && <ScanProductsSheet products={products} onAdd={addScanned} onClose={() => setScanning(false)} />}
+      {scanning && <ScanProductsSheet products={products} onDone={addScanned} onClose={() => setScanning(false)} />}
 
       {/* Big screens: the cart stays open beside the products */}
       {isWide && (
@@ -2138,7 +2139,7 @@ const ProductCard = memo(function ProductCard({
       <div className="p-2 flex-1 flex flex-col justify-between gap-1.5">
         <div>
           <span className="text-[11px] font-mono font-bold text-app-text-muted block">
-            {titleCase(product.unit)}   {product.sku}
+            {titleCase(product.unit)}   {showCode(product.sku)}
           </span>
           <h3 className="text-[11px] font-bold font-display text-app-text mt-0.5 line-clamp-2 leading-tight">
             {titleCase(product.name)}
