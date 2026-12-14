@@ -150,6 +150,8 @@ export type SaleLine = {
   quantity: number | string;
   discount_percentage: number | string;
   unit?: string | null;
+  /** The product's VAT type when sold (transaction_items.vat_type). */
+  vat_type?: string | null;
 };
 
 /** One line as it will be sent: the key names the registered KRA item (product id or "delivery"). */
@@ -209,29 +211,40 @@ export type ItemCode = { item_code: string; item_class_code: string };
 
 export type Amounts = { taxable: Record<string, number>; taxAmt: Record<string, number> };
 
-/** The sale's tax type: 16% is B, 8% is E, no VAT is the business's chosen no-VAT type. */
-export function saleTaxType(tx: SaleTx, noVatTaxType: string): { taxType: string; rate: number } | { error: string } {
-  const net = Number(tx.total) - Number(tx.discount);
-  const tax = Number(tx.tax);
-  if (tax <= NO_TAX_BELOW) return { taxType: noVatTaxType, rate: 0 };
-  const pct = Math.round((tax / net) * PERCENT);
-  const type = Object.entries(TAX_RATES).find(([, r]) => r === pct && r > 0)?.[0];
-  if (!type) return { error: `eTIMS only accepts VAT at ${VAT_STANDARD}% or ${VAT_REDUCED}%; this sale used ${pct}%.` };
-  return { taxType: type, rate: pct / PERCENT };
+/** Whether the sale carried VAT at all (the shop is VAT-registered with eTIMS and VAT was on). */
+export function chargedVat(tx: SaleTx): boolean {
+  return Number(tx.tax) > NO_TAX_BELOW;
+}
+
+/**
+ * A line's KRA tax type: its product's type when the sale carried VAT (B 16%, E 8%, C zero-rated,
+ * A exempt); otherwise the business's no-VAT type for every line.
+ */
+export function lineTaxType(line: SaleLine, vatCharged: boolean, noVatTaxType: string): string {
+  const type = line.vat_type ?? "B";
+  return vatCharged && type in TAX_RATES ? type : noVatTaxType;
 }
 
 const share = (pct: number | string) => Number(pct) / PERCENT;
 
-/** VAT-inclusive lines (the app adds VAT on top of the discounted subtotal; eTIMS amounts include it). */
-export function saleRows(tx: SaleTx, lines: SaleLine[], taxType: string, rate: number, noVatTaxType: string): SaleRow[] {
+/**
+ * VAT-inclusive lines (the app adds VAT on top of each line at its product's rate; eTIMS amounts
+ * include it). The last line takes up any rounding, in saleItemList.
+ */
+export function saleRows(tx: SaleTx, lines: SaleLine[], noVatTaxType: string): SaleRow[] {
+  const vatCharged = chargedVat(tx);
   const gross = (l: SaleLine) => Number(l.unit_price) * Number(l.quantity);
   const itemDiscounts = lines.reduce((s, l) => s + gross(l) * share(l.discount_percentage), 0);
   const cartDiscount = Math.max(0, Number(tx.discount) - itemDiscounts);
   const lineNets = lines.map((l) => gross(l) * (1 - share(l.discount_percentage)));
   const netSum = lineNets.reduce((a, b) => a + b, 0) || 1;
-  const rows: SaleRow[] = lines.map((l, i) => ({
+  const rows: SaleRow[] = lines.map((l, i) => {
+    const taxType = lineTaxType(l, vatCharged, noVatTaxType);
+    const rate = TAX_RATES[taxType] / PERCENT;
+    return {
     lineId: l.id,
-    key: l.product_id ?? `line:${l.id}`,
+    // A product registered under one tax type gets a new KRA item if its type changes.
+    key: `${l.product_id ?? `line:${l.id}`}:${taxType}`,
     name: l.product_name,
     unit: l.unit ?? null,
     qty: Number(l.quantity),
@@ -240,7 +253,8 @@ export function saleRows(tx: SaleTx, lines: SaleLine[], taxType: string, rate: n
     disc: (gross(l) * share(l.discount_percentage) + cartDiscount * (lineNets[i] / netSum)) * (1 + rate),
     taxType,
     service: false,
-  }));
+    };
+  });
   const fee = Number(tx.delivery_fee ?? 0);
   // The app charges delivery without VAT, so it is reported under the no-VAT type.
   const delivery: SaleRow[] = tx.is_delivery && fee > 0

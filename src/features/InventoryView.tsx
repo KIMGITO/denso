@@ -35,6 +35,8 @@ import UnifiedUploader from '../components/shared/UnifiedUploader';
 import { Switch } from '../components/shared/Switch';
 import { NumberInput, TextInput } from '../components/shared/Input';
 import { Segmented } from '../components/shared/Choice';
+import { ProductVatFields } from '../components/inventory/ProductVatFields';
+import { DEFAULT_VAT_TYPE, priceBeforeVat, type VatType } from '../services/kra/vat';
 import { QTY_DECIMALS, formatMoney, roundMoney } from '../utils/money';
 import { listSuppliers, type Supplier } from '../services/operations';
 import { restockFromSupplier } from '../services/restock';
@@ -103,6 +105,8 @@ export default function InventoryView() {
     description: '',
     perishable: false,
     expiryDays: 7,
+    vatType: DEFAULT_VAT_TYPE as VatType,
+    priceIncludesVat: false,
   });
   const [, setEditErrors] = useState<Record<string, string>>({});
 
@@ -192,6 +196,8 @@ export default function InventoryView() {
       description: '',
       perishable: false,
       expiryDays: 7,
+      vatType: DEFAULT_VAT_TYPE as VatType,
+      priceIncludesVat: false,
     },
     validate: (vals) => {
       const errs: Record<string, string> = {};
@@ -213,7 +219,8 @@ export default function InventoryView() {
           name: vals.name,
           sku: vals.sku,
           category: vals.category,
-          price: vals.price,
+          price: vals.priceIncludesVat ? priceBeforeVat(vals.price, vals.vatType) : vals.price,
+          vatType: vals.vatType,
           cost: vals.cost,
           unit: vals.unit,
           stock: vals.stock,
@@ -279,7 +286,8 @@ export default function InventoryView() {
         name: editValues.name,
         sku: editValues.sku,
         category: editValues.category as any,
-        price: editValues.price,
+        price: editValues.priceIncludesVat ? priceBeforeVat(editValues.price, editValues.vatType) : editValues.price,
+        vatType: editValues.vatType,
         cost: editValues.cost,
         unit: editValues.unit,
         // Stock is never saved from this form: a change here wasn't logged, and saving the
@@ -523,6 +531,8 @@ export default function InventoryView() {
                 description: p.description || '',
                 perishable: !!p.perishable,
                 expiryDays: p.expiryDays || 7,
+                vatType: p.vatType ?? DEFAULT_VAT_TYPE,
+                priceIncludesVat: false,
               });
               setEditProductImage(
                 p.image ||
@@ -1062,6 +1072,13 @@ export default function InventoryView() {
                       />
                     </div>
                   </div>
+                  <ProductVatFields
+                    vatType={values.vatType}
+                    onVatType={(t) => handleCustomChange('vatType', t)}
+                    includesVat={values.priceIncludesVat}
+                    onIncludesVat={(on) => handleCustomChange('priceIncludesVat', on)}
+                    price={Number(values.price) || 0}
+                  />
                   <div className="grid grid-cols-2 gap-3">
                     <div className="flex flex-col gap-1">
                       <label className="text-[10px] font-bold text-app-text-muted">
@@ -1462,6 +1479,13 @@ export default function InventoryView() {
                       />
                     </div>
                   </div>
+                  <ProductVatFields
+                    vatType={editValues.vatType}
+                    onVatType={(t) => setEditValues({ ...editValues, vatType: t })}
+                    includesVat={editValues.priceIncludesVat}
+                    onIncludesVat={(on) => setEditValues({ ...editValues, priceIncludesVat: on })}
+                    price={editValues.price}
+                  />
 
                   <div className="grid grid-cols-2 gap-3">
                     <div className="flex flex-col gap-1">

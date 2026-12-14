@@ -6,6 +6,15 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## VAT per product and KRA connection steps (2026-12-14)
+
+Same branch `kra-etims`, not on test. Migration `20261231059_product_vat_type.sql` (products.vat_type B/E/C/A, default B; sale lines keep the type; regular orders charge VAT per product). App: VAT choice and "price includes VAT" switch on Add/Edit product (`ProductVatFields.tsx`), till, cart and quotes work VAT out line by line (`src/services/kra/vat.ts`), Business → Settings → VAT loses the Rate % box, Settings → KRA eTIMS starts with seven numbered connection steps. KRA function sends each line's own tax type. Tests: `product_vat_test.sh` 7/7, `kra_etims_test.ts` 9/9 (includes the soda/milk/vegetables basket), app tests 265 pass, type check clean. Not looked at in a browser.
+
+1. Ships with the KRA entry below (merge `kra-etims` into test after its sandbox steps), unless you want VAT per product on test sooner: then say so and it can go alone.
+2. **You:** on Denso Test, with KRA connected (sandbox), mark one product Zero-rated, sell it with a 16% product, and see VAT only on the 16% line on the till and the receipt.
+3. **You:** Add product with **The price I typed includes VAT** on, KSh 116: the form says it saves 100.00 and the customer pays 116.00.
+4. **You:** open Settings → KRA eTIMS and read the seven steps against what KRA's portal really asks; tell me what to change.
+
 ## KRA eTIMS: every sale and every credit note reaches KRA (2026-12-14)
 
 Branch `kra-etims` (worktree `../ISMS-kra`), committed, not on test: kept off test until it has run against KRA's sandbox. Migration `20261231058_kra_every_sale.sql`, edge function `kra-etims` (new `etims.ts`, action `drain`, `verify_jwt = false` in `config.toml`), receipt screen wording, docs. Tests: `supabase/tests/kra/kra_queue_test.sh` 18/18, `supabase/tests/functions/kra_etims_test.ts` 8/8, fix-sale carry 48/48, type check clean. Nothing has been sent to KRA yet.

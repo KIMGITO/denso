@@ -32,7 +32,6 @@ import {
   qtyUnit,
   round2,
   retryDelayMinutes,
-  saleTaxType,
   saleRows,
   saleItemList,
   creditNoteItemList,
@@ -218,7 +217,7 @@ async function sendSale(c: Conn, transactionId: string): Promise<Outcome> {
 
   const { data: lineRows } = await admin
     .from("transaction_items")
-    .select("id, product_id, product_name, unit_price, quantity, discount_percentage, products(unit)")
+    .select("id, product_id, product_name, unit_price, quantity, discount_percentage, vat_type, products(unit)")
     .eq("transaction_id", transactionId)
     .order("id");
   // The product's unit comes back as one row or a list of one, depending on the client's guess.
@@ -229,9 +228,8 @@ async function sendSale(c: Conn, transactionId: string): Promise<Outcome> {
   const lines: SaleLine[] = (lineRows ?? []).map(({ products, ...l }) => ({ ...l, unit: unitOf(products) }));
   if (!lines.length) return fail("This sale has no items to report.", "KRA_NO_ITEMS", HTTP_BAD_REQUEST);
 
-  const tax = saleTaxType(tx, settings.no_vat_tax_type);
-  if ("error" in tax) return fail(tax.error, "KRA_TAX_RATE", HTTP_BAD_REQUEST);
-  const rows = saleRows(tx, lines, tax.taxType, tax.rate, settings.no_vat_tax_type);
+  // Each line at its product's VAT type (B, E, C, A); a sale without VAT uses the no-VAT type.
+  const rows = saleRows(tx, lines, settings.no_vat_tax_type);
 
   // 1. Every product (and delivery) registered with eTIMS, one after another (codes are numbered).
   let codes: ItemCode[];

@@ -10,7 +10,6 @@ import {
   retryDelayMinutes,
   saleItemList,
   saleRows,
-  saleTaxType,
   totalsFields,
   type SaleLine,
 } from "../../functions/kra-etims/etims.ts";
@@ -20,8 +19,7 @@ const NO_VAT = "D";
 
 Deno.test("no VAT: the business's no-VAT type, amounts as paid", () => {
   const c = cases.noVat;
-  assertEquals(saleTaxType(c.tx, NO_VAT), c.type);
-  const rows = saleRows(c.tx, [BREAD, SUGAR], c.type.taxType, c.type.rate, NO_VAT);
+  const rows = saleRows(c.tx, [BREAD, SUGAR], NO_VAT);
   const built = saleItemList(rows, CODES, c.tx.final_total);
   const [, sugar] = built.itemList;
   assertEquals(built.itemList.map((i) => i.totAmt), c.lineTotals);
@@ -33,16 +31,24 @@ Deno.test("no VAT: the business's no-VAT type, amounts as paid", () => {
 
 Deno.test("16% VAT: lines carry VAT inside, tax is split out per line", () => {
   const c = cases.vat16;
-  assertEquals(saleTaxType(c.tx, NO_VAT), c.type);
-  const built = saleItemList(saleRows(c.tx, [BREAD], c.type.taxType, c.type.rate, NO_VAT), CODES, c.tx.final_total);
+  const built = saleItemList(saleRows(c.tx, [c.bread], NO_VAT), CODES, c.tx.final_total);
   const [line] = built.itemList;
   assertEquals([line.prc, line.totAmt, line.taxAmt], [c.price, c.lineTotal, c.lineTax]);
   const f = totalsFields(built);
   assertEquals([f.taxblAmtB, f.taxAmtB, f.taxRtB], c.typeB);
 });
 
-Deno.test("a VAT rate KRA has no type for is refused", () => {
-  assertEquals(saleTaxType(cases.vat10.tx, NO_VAT), { error: cases.vat10.error });
+Deno.test("a mixed basket: VAT only on the 16% line, zero-rated and exempt lines keep their types", () => {
+  const c = cases.mixed;
+  const built = saleItemList(saleRows(c.tx, c.lines, NO_VAT), CODES, c.tx.final_total);
+  assertEquals(built.itemList.map((i) => [i.taxTyCd, i.totAmt, i.taxAmt]), c.expect);
+  const f = totalsFields(built);
+  assertEquals({ totTaxblAmt: f.totTaxblAmt, totTaxAmt: f.totTaxAmt }, c.totals);
+});
+
+Deno.test("a sale without VAT reports every line under the no-VAT type", () => {
+  const rows = saleRows(cases.noVatSale.tx, cases.mixed.lines, NO_VAT);
+  assertEquals(rows.map((r) => r.taxType), cases.noVatSale.types);
 });
 
 Deno.test("a cart discount is shared across lines and the last line takes the rounding", () => {
@@ -50,20 +56,20 @@ Deno.test("a cart discount is shared across lines and the last line takes the ro
   const lines: SaleLine[] = Array.from({ length: c.lineCount }, (_, n) => ({
     ...BREAD, id: `l${n}`, product_id: `p${n}`, unit_price: c.unitPrice, quantity: 1,
   }));
-  const rows = saleRows(c.tx, lines, NO_VAT, 0, NO_VAT);
+  const rows = saleRows(c.tx, lines, NO_VAT);
   assertEquals(lineTotals(rows, c.tx.final_total), c.lineTotals);
 });
 
 Deno.test("delivery is a no-VAT service line", () => {
   const c = cases.delivery;
-  const built = saleItemList(saleRows(c.tx, [BREAD], cases.vat16.type.taxType, cases.vat16.type.rate, NO_VAT), CODES, c.tx.final_total);
+  const built = saleItemList(saleRows(c.tx, [cases.vat16.bread], NO_VAT), CODES, c.tx.final_total);
   assertEquals(built.itemList.map((i) => [i.taxTyCd, i.totAmt, i.qtyUnitCd]), c.lines);
-  assertEquals(built.signed.map((s) => s.lineId), [BREAD.id, "delivery"]);
+  assertEquals(built.signed.map((s) => s.lineId), [cases.vat16.bread.id, "delivery"]);
 });
 
 Deno.test("a credit note repeats the signed line's code, tax type and price", () => {
   const v = cases.vat16;
-  const sale = saleItemList(saleRows(v.tx, [BREAD], v.type.taxType, v.type.rate, NO_VAT), CODES, v.tx.final_total);
+  const sale = saleItemList(saleRows(v.tx, [v.bread], NO_VAT), CODES, v.tx.final_total);
   const note = creditNoteItemList([cases.creditNote.line], sale.signed);
   if ("error" in note) throw new Error(note.error);
   const [line] = note.itemList;

@@ -293,9 +293,18 @@ After connecting:
 
 ### 14. KRA eTIMS
 
+**Settings → KRA eTIMS** starts with **How to connect to KRA eTIMS**, seven numbered steps (open until
+the company is connected, `src/features/settings/connections/KraSetup.tsx`): sign in to the KRA eTIMS
+portal, apply for an OSCU and get the device serial, pick an item classification code, fill in the form
+and press **Connect to KRA**, set each product's VAT in Inventory, switch on **Charge VAT** in
+Business → Settings → VAT, and check the QR code on one receipt. The KRA portal steps describe KRA's
+own process and can't be shown from code; KRA must confirm them. Not yet in a release.
+
 VAT is charged only when the company is connected to KRA eTIMS. **Settings → KRA eTIMS** (needs
 `settings.integrations`; before the four-group Settings, not in a release yet, this was a tab in Receipts & printing) holds the PIN, the branch and the device serial, verified with KRA. Until it is connected, the
-app shows no VAT and charges none.
+app shows no VAT and charges none. With VAT on, the rate comes from each product's VAT type (16%,
+8%, zero-rated, exempt), not from one company rate; the Rate % box is gone (migration `20261231059`,
+not yet released).
 
 Once connected (not yet in a release, migration `20261231058`), every sale is sent to KRA by the
 server, not only the ones whose receipt was opened: offline sales when they sync, website and regular

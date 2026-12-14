@@ -1061,7 +1061,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
                             </span>
                             <span className="text-[11px] text-app-text-muted block mt-0.5 leading-tight">
                               {kraConnected
-                                ? 'Added to every sale and quote.'
+                                ? 'Added line by line, at each product\'s VAT type.'
                                 : kraStatus === undefined
                                 ? 'Checking KRA eTIMS…'
                                 : 'Needs KRA eTIMS.'}
@@ -1077,26 +1077,9 @@ export default function BusinessManagementView({ section = "business" }: { secti
                         </div>
 
                         {isTaxEnabled && kraConnected && (
-                          <div className="flex flex-col gap-1 bg-app-bg/50 p-3.5 border border-app-border rounded-2xl">
-                            <label className="text-[10px] text-app-text-muted font-bold">
-                              Rate %
-                            </label>
-                            <NumberInput
-                              disabled={!kraConnected}
-                              value={taxPercentage}
-                              onChange={(v) => {
-                                const val = v ?? NaN;
-                                setTaxPercentage(isNaN(val) ? 0 : val);
-                              }}
-                              size="sm"
-                              className="w-[120px]"
-                              inputClassName="font-bold"
-                              placeholder="16"
-                              max={100}
-                              min={0}
-                              step={0.1}
-                            />
-                          </div>
+                          <p className="text-[11px] text-app-text-muted px-1">
+                            Each product's VAT type sets its rate (16%, 8%, zero-rated or exempt). Set it in Inventory when adding or editing a product.
+                          </p>
                         )}
                       </div>
                     </div>

@@ -146,7 +146,8 @@ export function buildReceiptContent(tx: Transaction, settings: BusinessReceiptSe
     subtotal: round2(tx.total),
     discount: round2(tx.discount),
     taxTotal: tax,
-    taxRate: tax > 0 && subtotalBeforeTax > 0 ? Math.round((tax / subtotalBeforeTax) * 1000) / 10 : 0,
+    // A rate only when the whole sale is at one (16 or 8); a mixed basket just says "VAT".
+    taxRate: ((r) => (r === 16 || r === 8 ? r : 0))(tax > 0 && subtotalBeforeTax > 0 ? Math.round((tax / subtotalBeforeTax) * 100) : 0),
     deliveryFee: tx.isDelivery ? round2(tx.deliveryFee || 0) : 0,
     freeDelivery: !!tx.isDelivery && tx.deliveryMode === "free",
     payRiderOnDelivery: tx.isDelivery && tx.deliveryMode === "rider_collects" ? round2(tx.riderPay || 0) : 0,

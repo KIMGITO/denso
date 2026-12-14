@@ -25,6 +25,7 @@ import { formatCurrency } from '../utils/helpers';
 import { moneyNumber, roundQty, roundMoney } from '../utils/money';
 import { needsPaymentCode, paymentCodeProblem, tidyPaymentCode } from '../utils/paymentProof';
 import { readPayLock, writePayLock, type PayLock } from '../utils/payLock';
+import { cartVat } from '../services/kra/vat';
 
 /**
  * A cart put aside so the till can serve the next customer. It is not a sale: no money,
@@ -390,7 +391,10 @@ export const useCartStore = create<CartState>((set, get) => ({
 
       // Money is stored to the cent, so the sale is worked out to the cent too.
       const subtotal = roundMoney(subtotalBeforeCartDiscount - cartDiscount);
-      const tax = roundMoney(subtotal * taxRate);
+      // VAT line by line at each product's rate; taxRate only says whether VAT is on for this sale.
+      const tax = taxRate > 0
+        ? cartVat(cart.map((i) => ({ price: i.product.price, quantity: i.quantity, discountPercentage: i.discountPercentage, vatType: i.product.vatType })), subtotal)
+        : 0;
       const finalTotal = roundMoney(subtotal + tax + (isDelivery ? deliveryFee : 0));
       const totalDiscount = roundMoney(itemDiscountSum + cartDiscount);
       total = roundMoney(total);
