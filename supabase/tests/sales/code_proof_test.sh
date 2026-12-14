@@ -111,6 +111,7 @@ insert into public.users (id,auth_user_id,name,email) values ('00000000-0000-000
 insert into public.business_memberships (business_id,user_id,role,status)
 select '$B1', id, 'Cashier', 'Active' from public.users where auth_user_id='a5000000-0000-0000-0000-000000000000'
 on conflict do nothing" >/dev/null
+eq "the next cashier works here" "$(sql "select count(*) from business_memberships m join users u on u.id=m.user_id where u.auth_user_id='a5000000-0000-0000-0000-000000000000' and m.business_id='$B1'")" "1"
 UID_OF[cash2]=a5000000-0000-0000-0000-000000000000
 A=$(id_of "$(ask cash "SHF${R}AA" 50)")
 eq "the next cashier sees the request" "$(as cash2 "select count(*) from sale_code_approvals where id='$A'")" "1"
