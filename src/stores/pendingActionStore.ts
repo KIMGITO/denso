@@ -21,6 +21,8 @@ import { useUiStore } from './uiStore';
 import { isMoneyMethod } from '../utils/paymentMethods';
 import { formatCurrency } from '../utils/helpers';
 import { restockFromSupplier } from '../services/restock';
+import { makeSku } from '../utils/productCode';
+import { usePlanStore } from './planStore';
 import { joinName, splitName, type PersonName } from '../utils/personName';
 
 interface PendingActionInput {
@@ -396,7 +398,12 @@ export const usePendingActionStore = create<PendingActionState>((set, get) => {
               stock: parseFloat(params.stock) || 0,
               minStock: parseFloat(params.minStock) || 5,
               unit: params.unit || 'Unit',
-              sku: params.sku || `SKU-${Date.now().toString().slice(-4)}`,
+              sku: params.sku || makeSku({
+                companyName: usePlanStore.getState().byBusiness[activeBizId]?.company_name
+                  || useBusinessStore.getState().businesses.find((b) => b.id === activeBizId)?.name,
+                category: params.category || 'General',
+                products: useInventoryStore.getState().products,
+              }),
               description: params.description || '',
               businessId: activeBizId,
             });

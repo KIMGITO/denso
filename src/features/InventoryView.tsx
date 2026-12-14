@@ -21,12 +21,15 @@ import {
   RefreshCw,
   ChevronRight,
   SlidersHorizontal,
+  QrCode,
 } from 'lucide-react';
 import { SwipeRow } from '../components/shared/SwipeRow';
 import { motion, AnimatePresence } from 'motion/react';
 import { Product, AdjustmentType, ProductCategory } from '../types';
 import { useForm } from '../hooks/useForm';
-import { generateSku } from '../utils/helpers';
+import { makeSku, skuAfterEdit } from '../utils/productCode';
+import { useCompanyName } from '../hooks/useCompanyName';
+import ProductCodesSheet from '../components/products/ProductCodesSheet';
 import { hasRolePermission } from '../utils/permissions';
 import SearchableDropdown from '../components/SearchableDropdown';
 import { titleCase, searchMatch } from '../utils/stringUtils';
@@ -52,6 +55,20 @@ const NEW_SUPPLIER = '__new';
 const DEFAULT_ADJUST_QTY = 10;
 type PaidHow = 'owed' | MoneyMethod;
 
+/** Two products can't share a code (Postgres 23505): a deleted product still holds its own. */
+const isCodeTaken = (err: unknown) => (err as { code?: string } | null)?.code === '23505';
+const NEW_CODE_TRIES = 3;
+
+/** The product's code. Made by the app, so it is shown, not typed. */
+function CodeBox({ sku }: { sku: string }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-[10px] font-bold text-app-text-muted">Code (automatic)</span>
+      <TextInput size="sm" readOnly tabIndex={-1} aria-label="Product code" value={sku.toUpperCase()} placeholder="Choose a category first" inputClassName="font-mono font-bold" />
+    </div>
+  );
+}
+
 export default function InventoryView() {
   const {
     products,
@@ -67,6 +84,8 @@ export default function InventoryView() {
     showToast,
   } = useAppStore();
 
+  const companyName = useCompanyName();
+  const [showingCodes, setShowingCodes] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [adjustmentType, setAdjustmentType] =
@@ -202,7 +221,7 @@ export default function InventoryView() {
     validate: (vals) => {
       const errs: Record<string, string> = {};
       if (!vals.name.trim()) errs.name = 'Product name is required.';
-      if (!vals.sku.trim()) errs.sku = 'SKU is required.';
+      if (!vals.category) errs.category = 'Choose a category.';
       if (vals.price <= 0) errs.price = 'Selling price must be > 0.';
       if (vals.cost < 0) errs.cost = 'Cost must be >= 0.';
       if (vals.stock < 0) errs.stock = 'Initial stock must be >= 0.';
@@ -214,10 +233,10 @@ export default function InventoryView() {
     },
     onSubmit: async (vals) => {
       try {
-        await addProduct({
+        const newProduct = (sku: string) => ({
           id: `prod-${Date.now()}`,
           name: vals.name,
-          sku: vals.sku,
+          sku,
           category: vals.category,
           price: vals.priceIncludesVat ? priceBeforeVat(vals.price, vals.vatType) : vals.price,
           vatType: vals.vatType,
@@ -230,6 +249,17 @@ export default function InventoryView() {
           perishable: vals.perishable || undefined,
           expiryDays: vals.perishable ? vals.expiryDays : undefined,
         });
+        // Another till may have just used this number: take the next free one.
+        const save = async (sku: string, taken: string[]): Promise<void> => {
+          try {
+            await addProduct(newProduct(sku));
+          } catch (err) {
+            const refused = [...taken, sku];
+            if (!isCodeTaken(err) || refused.length >= NEW_CODE_TRIES) throw err;
+            await save(makeSku({ companyName, category: vals.category, products: safeProducts, taken: refused }), refused);
+          }
+        };
+        await save(vals.sku || makeSku({ companyName, category: vals.category, products: safeProducts }), []);
         setIsAddingProduct(false);
         setSuccessMsg(true);
         setTimeout(() => setSuccessMsg(false), 2000);
@@ -253,7 +283,6 @@ export default function InventoryView() {
   const validateEditForm = (): boolean => {
     const errs: Record<string, string> = {};
     if (!editValues.name.trim()) errs.name = 'Product name is required.';
-    if (!editValues.sku.trim()) errs.sku = 'SKU is required.';
     if (editValues.price <= 0) errs.price = 'Selling price must be > 0.';
     if (editValues.cost < 0) errs.cost = 'Cost must be >= 0.';
     if (editValues.minStock < 1) errs.minStock = 'Min stock must be >= 1.';
@@ -449,13 +478,28 @@ export default function InventoryView() {
 
 
 
-  const handleCategoryChange = (newCategory: ProductCategory) => {
-    // 1. Update the category field in state
-    handleCustomChange('category', newCategory);
+  /** Makes a code for every product that has none (added before codes were automatic). */
+  const giveCodes = async () => {
+    const codeless = safeProducts.filter((p) => !p.sku);
+    const made: string[] = [];
+    try {
+      await codeless.reduce<Promise<void>>(async (before, p) => {
+        await before;
+        const sku = makeSku({ companyName, category: p.category, products: safeProducts, taken: made });
+        // Only the code is sent: sending the stock on screen could undo a sale made meanwhile.
+        await updateProduct({ id: p.id, sku } as Product);
+        made.push(sku);
+      }, Promise.resolve());
+      showToast('Codes made', `${made.length} ${made.length === 1 ? 'product has' : 'products have'} a code now.`, undefined, 'success');
+    } catch (err) {
+      showToast('Not finished', `${made.length} of ${codeless.length} done. ${toUserMessage(err, 'Try again.')}`, undefined, 'error');
+    }
+  };
 
-    // 2. Automatically regenerate SKU with the new category prefix
-    const updatedSku = generateSku(newCategory, values.sku);
-    handleCustomChange('sku', updatedSku);
+  const handleCategoryChange = (newCategory: ProductCategory) => {
+    if (newCategory === values.category) return;
+    handleCustomChange('category', newCategory);
+    handleCustomChange('sku', makeSku({ companyName, category: newCategory, products: safeProducts }));
   };
 
   return (
@@ -471,6 +515,14 @@ export default function InventoryView() {
         />
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
+          <button
+            onClick={() => setShowingCodes(true)}
+            className="flex-1 sm:flex-none px-4 py-2.5 bg-app-card hover:bg-app-bg text-app-text font-semibold rounded-xl text-xs border border-app-border transition flex items-center justify-center gap-1.5 shadow-xs shrink-0 cursor-pointer"
+            title="Product names and codes to look up or download"
+          >
+            <QrCode size={13} />
+            <span>Codes</span>
+          </button>
           {canManageCategories && (
             <button
               onClick={() => {
@@ -492,8 +544,10 @@ export default function InventoryView() {
                 setProductImage(
                   'https://images.unsplash.com/photo-1561715276-a2d087060f1d?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NHx8c2hvcHBpbmclMjBiYWd8ZW58MHx8MHx8fDA%3D',
                 );
-                // SKU from the default category ('General' -> KK-GENE-XXX)
-                handleCustomChange('sku', generateSku('General'));
+                // The code comes from the category, so it waits until one is chosen.
+                const first = safeCategories.length ? safeCategories.find((c) => c.toLowerCase() === 'general') ?? '' : 'General';
+                handleCustomChange('category', first);
+                handleCustomChange('sku', first ? makeSku({ companyName, category: first, products: safeProducts }) : '');
                 setIsAddingProduct(true);
               }}
               data-shortcut="new"
@@ -521,7 +575,7 @@ export default function InventoryView() {
               setEditingProduct(p);
               setEditValues({
                 name: p.name,
-                sku: p.sku,
+                sku: skuAfterEdit({ companyName, product: p, category: p.category, products: safeProducts }),
                 category: p.category,
                 price: p.price,
                 cost: p.cost,
@@ -946,6 +1000,15 @@ export default function InventoryView() {
         </FormSheet>
       )}
 
+      {showingCodes && (
+        <ProductCodesSheet
+          products={safeProducts}
+          companyName={companyName}
+          onGiveCodes={canEditProduct ? giveCodes : undefined}
+          onClose={() => setShowingCodes(false)}
+        />
+      )}
+
       {/* ADD PRODUCT DRAWER OVERLAY */}
       <SheetLayer>
         <AnimatePresence>
@@ -989,64 +1052,27 @@ export default function InventoryView() {
                   className="flex-1 overflow-y-auto pr-1 flex flex-col gap-3.5 pb-nav text-xs font-medium"
                 >
                   <div className="grid grid-cols-2 gap-3">
+                    <label className="flex flex-col gap-1 text-[10px] font-bold text-app-text-muted">
+                      Product name *
+                      <TextInput size="sm" name="name" placeholder="e.g. Sugar 1 kg" value={values.name} onChange={handleChange} invalid={!!errors.name} />
+                    </label>
                     <div className="flex flex-col gap-1">
-                      <label className="text-[10px] font-bold text-app-text-muted">
-                        Product Name *
-                      </label>
-                      <input
-                        type="text"
-                        name="name"
-                        placeholder="e.g. Sugar 1 kg"
-                        value={values.name}
-                        onChange={handleChange}
-                        className={`bg-app-bg border ${
-                          errors.name ? 'border-red-500' : 'border-app-border'
-                        } rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:border-amber-500`}
-                      />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[10px] font-bold text-app-text-muted">
-                        SKU Code *
-                      </label>
-                      <input
-                        type="text"
-                        name="sku"
-                        placeholder="KK-GENE-105"
-                        value={values.sku}
-                        onChange={handleChange}
-                        className={`bg-app-bg border ${
-                          errors.sku ? 'border-red-500' : 'border-app-border'
-                        } rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:border-amber-500`}
-                      />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[10px] font-bold text-app-text-muted">
-                        Category
-                      </label>
+                      <span className="text-[10px] font-bold text-app-text-muted">Category *</span>
                       <SearchableDropdown
                         items={safeCategories.map((c) => ({ id: c, label: c }))}
                         selectedValue={values.category}
-                        onChange={(val) =>
-                          handleCategoryChange(val as ProductCategory)
-                        }
+                        onChange={(val) => handleCategoryChange(val as ProductCategory)}
                         placeholder="Select category..."
                       />
+                      {errors.category && <span role="alert" className="text-[11px] font-semibold text-red-600">{errors.category}</span>}
                     </div>
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[10px] font-bold text-app-text-muted">
-                        Unit size *
-                      </label>
-                      <input
-                        type="text"
-                        name="unit"
-                        placeholder="1 Litre Pack"
-                        value={values.unit}
-                        onChange={handleChange}
-                        className="bg-app-bg border border-app-border rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:border-amber-500"
-                      />
-                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <CodeBox sku={values.sku} />
+                    <label className="flex flex-col gap-1 text-[10px] font-bold text-app-text-muted">
+                      Sold by *
+                      <TextInput size="sm" name="unit" placeholder="e.g. Kg, Litre, Packet" value={values.unit} onChange={handleChange} />
+                    </label>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="flex flex-col gap-1">
@@ -1392,60 +1418,30 @@ export default function InventoryView() {
                   className="flex-1 overflow-y-auto pr-1 flex flex-col gap-3.5 pb-nav text-xs font-medium"
                 >
                   <div className="grid grid-cols-2 gap-3">
+                    <label className="flex flex-col gap-1 text-[10px] font-bold text-app-text-muted">
+                      Product name *
+                      <TextInput size="sm" value={editValues.name} onChange={(e) => setEditValues({ ...editValues, name: e.target.value })} />
+                    </label>
                     <div className="flex flex-col gap-1">
-                      <label className="text-[10px] font-bold text-app-text-muted">
-                        Product Name *
-                      </label>
-                      <input
-                        type="text"
-                        value={editValues.name}
-                        onChange={(e) =>
-                          setEditValues({ ...editValues, name: e.target.value })
-                        }
-                        className="bg-app-bg border border-app-border rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:border-amber-500"
-                      />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[10px] font-bold text-app-text-muted">
-                        SKU Code *
-                      </label>
-                      <input
-                        type="text"
-                        value={editValues.sku}
-                        onChange={(e) =>
-                          setEditValues({ ...editValues, sku: e.target.value })
-                        }
-                        className="bg-app-bg border border-app-border rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:border-amber-500"
+                      <span className="text-[10px] font-bold text-app-text-muted">Category *</span>
+                      <SearchableDropdown
+                        items={safeCategories.map((c) => ({ id: c, label: c }))}
+                        selectedValue={editValues.category}
+                        onChange={(category) => setEditValues({
+                          ...editValues,
+                          category,
+                          sku: editingProduct ? skuAfterEdit({ companyName, product: editingProduct, category, products: safeProducts }) : editValues.sku,
+                        })}
+                        placeholder="Select category..."
                       />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[10px] font-bold text-app-text-muted">
-                        Category
-                      </label>
-                      <SearchableDropdown
-                        items={safeCategories.map((c) => ({ id: c, label: c }))}
-                        selectedValue={editValues.category}
-                        onChange={(val) =>
-                          setEditValues({ ...editValues, category: val })
-                        }
-                        placeholder="Select category..."
-                      />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[10px] font-bold text-app-text-muted">
-                        Unit *
-                      </label>
-                      <input
-                        type="text"
-                        value={editValues.unit}
-                        onChange={(e) =>
-                          setEditValues({ ...editValues, unit: e.target.value })
-                        }
-                        className="bg-app-bg border border-app-border rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:border-amber-500"
-                      />
-                    </div>
+                    <CodeBox sku={editValues.sku} />
+                    <label className="flex flex-col gap-1 text-[10px] font-bold text-app-text-muted">
+                      Sold by *
+                      <TextInput size="sm" value={editValues.unit} onChange={(e) => setEditValues({ ...editValues, unit: e.target.value })} />
+                    </label>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="flex flex-col gap-1">
