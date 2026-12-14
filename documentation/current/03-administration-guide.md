@@ -293,15 +293,36 @@ After connecting:
 
 ### 14. KRA eTIMS
 
-**Settings → KRA eTIMS** starts with **How to connect to KRA eTIMS**, seven numbered steps (open until
-the company is connected, `src/features/settings/connections/KraSetup.tsx`): sign in to the KRA eTIMS
-portal, apply for an OSCU and get the device serial, pick an item classification code, fill in the form
-and press **Connect to KRA**, set each product's VAT in Inventory, switch on **Charge VAT** in
-Business → Settings → VAT, and check the QR code on one receipt. The KRA portal steps describe KRA's
-own process and can't be shown from code; KRA must confirm them. Not yet in a release.
+**Settings → KRA eTIMS** offers two ways to report to KRA, with a button for each at the top
+(`src/features/settings/connections/KraSetup.tsx`, migration `20261231060`, not yet in a release):
+
+- **Through DigiTax** (chosen first). DigiTax is a KRA-approved eTIMS integrator. The shop registers with
+  DigiTax under its own KRA PIN, makes a key there, and pastes it in Denso.
+- **Directly with KRA**. Needs KRA to approve an Online Sales Control Unit (OSCU) and give a device serial.
+
+Under the buttons, **How to connect to KRA eTIMS** lists numbered steps for the way picked (open until the
+company is connected). Both end the same: set each product's VAT in Inventory, switch on **Charge VAT** in
+Business → Settings → VAT, and check the QR code on one receipt. The steps on KRA's portal and on DigiTax's
+site describe their own process and can't be shown from code.
+
+**Connecting through DigiTax** (`DigitaxForm.tsx`):
+
+1. Paste the shop's **DigiTax key**. It is checked with DigiTax and kept on the server; the app never shows
+   it again. The KRA PIN and branch come from DigiTax.
+2. **What you mostly sell** sets the classification code sent with products. Exempt and zero-rated products
+   get DigiTax's own codes for those when **Goods in general** is chosen.
+3. Press **Connect**. The form shows **Connected**, then how many products' stock has been sent.
+
+DigiTax refuses a sale of goods it has no stock for, so Denso keeps DigiTax's stock equal to the shop's: every
+product with stock is sent on connecting, and every later change (restock, damage, count, transfer,
+production) within a minute or two. If a sale is for more than DigiTax holds, the stock is sent first and then
+the sale. DigiTax charges the shop for its service; the price is between the shop and DigiTax.
+
+> **Note:** The DigiTax way was run with real calls against DigiTax's test system on 2026-12-14
+> (`supabase/tests/kra/digitax_end_to_end.sh`): sales, a refund and stock. It has not been used with a live key.
 
 VAT is charged only when the company is connected to KRA eTIMS. **Settings → KRA eTIMS** (needs
-`settings.integrations`; before the four-group Settings, not in a release yet, this was a tab in Receipts & printing) holds the PIN, the branch and the device serial, verified with KRA. Until it is connected, the
+`settings.integrations`; before the four-group Settings, not in a release yet, this was a tab in Receipts & printing) holds the connection: the DigiTax key, or the PIN, branch and device serial verified with KRA. Until it is connected, the
 app shows no VAT and charges none. With VAT on, the rate comes from each product's VAT type (16%,
 8%, zero-rated, exempt), not from one company rate; the Rate % box is gone (migration `20261231059`,
 not yet released).
@@ -313,13 +334,13 @@ KRA credit note naming that sale's KRA invoice, after the sale itself is signed.
 accept is tried again, waiting longer each time (at most 6 hours), and the platform's Telegram alert
 names it once it has waited 2 hours. Sales made before connecting are not sent.
 
-> **Note:** None of this has been run against KRA's test system yet. Field names and the refund reason
+> **Note:** The direct way has not been run against KRA's test system yet. Field names and the refund reason
 > code follow the OSCU specification as written in `supabase/functions/kra-etims/etims.ts`; KRA must be
 > asked to confirm them in its sandbox before any shop connects on live.
 
 > **Note:** Test keys work only on **Denso Test** (not yet in a release). On the live Denso app the
 > M-Pesa sandbox choice, the **Send a test payment** button, Airtel's test (staging) mode, Paystack
-> `sk_test_` keys and KRA's test system are not shown, and the server refuses them, so a pretend payment
+> `sk_test_` keys, KRA's test system and the keys of DigiTax test businesses are not shown or not taken, and the server refuses them, so a pretend payment
 > never becomes real money and no receipt is marked "TEST - NOT VALID". Keys saved earlier in a test mode
 > count as not connected on live; enter the real (live) keys. Checked in `supabase/functions/shared/system.ts`
 > and `src/config/system.ts`.

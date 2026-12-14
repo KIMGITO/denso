@@ -6,10 +6,13 @@ import { SupabaseService } from "../supabaseService";
 import type { KraSignature } from "../receipt/types";
 
 export interface KraSettings {
+  /** kra: Denso reports to KRA itself. digitax: through DigiTax, with the shop's DigiTax key. */
+  provider: "kra" | "digitax";
   environment: "sandbox" | "production";
   pin: string;
   branchId: string;
-  deviceSerial: string;
+  /** Only for a direct connection. */
+  deviceSerial: string | null;
   taxpayerName?: string | null;
   sdcId?: string | null;
   itemClassCode: string;
@@ -17,6 +20,16 @@ export interface KraSettings {
   status: "connected" | "disconnected" | "error";
   lastError?: string | null;
   connectedAt?: string | null;
+}
+
+/** What a direct connection to KRA asks for. */
+export type KraDirectDetails = Pick<KraSettings, "environment" | "pin" | "branchId" | "itemClassCode" | "noVatTaxType"> & { deviceSerial: string };
+
+/** How far a DigiTax shop's stock has got. */
+export interface KraStockProgress {
+  sent: number;
+  waiting: number;
+  lastError: string | null;
 }
 
 export interface KraStatus {
@@ -76,6 +89,7 @@ export const kraService = {
       connected: data?.status === "connected",
       settings: data
         ? {
+            provider: data.provider ?? "kra",
             environment: data.environment,
             pin: data.kra_pin,
             branchId: data.branch_id,
@@ -94,14 +108,32 @@ export const kraService = {
     return status;
   },
 
-  async connect(
-    businessId: string,
-    details: Pick<KraSettings, "environment" | "pin" | "branchId" | "deviceSerial" | "itemClassCode" | "noVatTaxType">,
-  ): Promise<KraStatus> {
+  async connect(businessId: string, details: KraDirectDetails): Promise<KraStatus> {
+    return this.sendConnect(businessId, { provider: "kra", ...details });
+  },
+
+  /** Connects through DigiTax. A blank key keeps the one already saved (to change the other choices). */
+  async connectDigitax(businessId: string, details: { apiKey: string; itemClassCode: string; noVatTaxType: KraSettings["noVatTaxType"] }): Promise<KraStatus> {
+    return this.sendConnect(businessId, { provider: "digitax", ...details });
+  },
+
+  async sendConnect(businessId: string, details: Record<string, unknown>): Promise<KraStatus> {
     const res = await SupabaseService.callEdgeFunction("kra-etims", { action: "connect", businessId, ...details });
     const status = { connected: !!res?.connected, settings: res?.settings ?? null };
     publish(businessId, status);
     return status;
+  },
+
+  async stockProgress(businessId: string): Promise<KraStockProgress> {
+    const rows = () => getSupabase().from("kra_etims_stock").select("product_id", { count: "exact", head: true }).eq("business_id", businessId);
+    const [sent, waiting, failed] = await Promise.all([
+      rows().eq("status", "synced"),
+      rows().neq("status", "synced"),
+      getSupabase().from("kra_etims_stock").select("last_error").eq("business_id", businessId).eq("status", "failed").limit(1).maybeSingle(),
+    ]);
+    const error = sent.error || waiting.error || failed.error;
+    if (error) throw error;
+    return { sent: sent.count ?? 0, waiting: waiting.count ?? 0, lastError: failed.data?.last_error ?? null };
   },
 
   async disconnect(businessId: string): Promise<void> {

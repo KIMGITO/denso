@@ -44,6 +44,7 @@ Live usage (measured, 2026-11-23): 2 businesses, 3 users, 45 sales; database 37 
 | M-Pesa (Daraja), Airtel Money, Paystack card fees | Each business | Each business connects its own till / account (`*_payment_secrets` per business) |
 | SMS and dial code (Africa's Talking), WhatsApp, Twilio | Each business | Each business enters its own keys; Meta and the SMS gateway bill them |
 | KRA eTIMS | Each business | Their own eTIMS registration |
+| DigiTax (KRA eTIMS integrator) | To be agreed with DigiTax: each business, or Denso | Test system free; live price not published; ask info@namiri.tech |
 | AI on a business's own key (`ai-config`) | That business | Optional; otherwise the shared tokens are used |
 
 So the platform's cost grows with the number of businesses and how busy they are, but message and payment fees never land on ISMS. The exception is email: every business's customer email goes out through the one platform mailbox (see OPS-04 below).

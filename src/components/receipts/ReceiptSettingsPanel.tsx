@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ReceiptText, FileText, Save, Printer, Bluetooth, Wifi, Trash2, Star, RefreshCw, ShieldCheck, ShieldAlert, Unplug } from 'lucide-react';
+import { ReceiptText, FileText, Save, Printer, Bluetooth, Wifi, Trash2, Star, RefreshCw, ShieldCheck, Unplug } from 'lucide-react';
 import { Tabs } from '../TabOptions';
 import { Switch } from '../shared/Switch';
 import { SwipeRow } from '../shared/SwipeRow';
@@ -15,7 +15,7 @@ import { buildReceiptContent } from '../../services/receipt/ReceiptGenerator';
 import { buildReceiptLines, columnsFor } from '../../services/receipt/layout';
 import { printerService } from '../../services/printer/PrinterService';
 import { DevicePrinterPrefs, PrinterTarget } from '../../services/printer/types';
-import { kraService, KraSettings, useKraStatus, useVatPercent } from '../../services/kra/kraService';
+import { kraService, KraDirectDetails, useKraStatus, useVatPercent } from '../../services/kra/kraService';
 import { ReceiptPaper } from './ReceiptPaper';
 import { PrinterPicker } from './PrinterPicker';
 import { InvoicePaper } from '../invoices/InvoicePaper';
@@ -28,6 +28,7 @@ import type { Product, Transaction } from '../../types';
 import { NumberInput } from '../shared/Input';
 import { Loader } from '@/src/components/shared/Loader';
 import { isTestSystem } from '@/src/config/system';
+import { KraStatusBanner } from '@/src/features/settings/connections/KraStatusBanner';
 import { openSettings } from '../../features/settings/openSettings';
 
 // KRA eTIMS moved to Settings → KRA eTIMS (2026-12-12); KraTab below is shown there by KraSetup.
@@ -485,10 +486,11 @@ function PrintersTab({ settings, update }: { settings: BusinessReceiptSettings; 
 export function KraTab({ businessId, canConnect }: { businessId: string; canConnect: boolean }) {
   const { showToast } = useAppStore();
   const { status, refresh } = useKraStatus(businessId);
-  const current = status?.settings;
+  // Only the details of a direct connection belong in this form (DigiTax has its own, DigitaxForm).
+  const current = status?.settings?.provider === 'digitax' ? null : status?.settings;
   // KRA's test system exists on Denso Test only; live always connects to KRA's live system.
   const testSystem = isTestSystem();
-  const [form, setForm] = useState<Pick<KraSettings, 'environment' | 'pin' | 'branchId' | 'deviceSerial' | 'itemClassCode' | 'noVatTaxType'>>({
+  const [form, setForm] = useState<KraDirectDetails>({
     environment: testSystem ? 'sandbox' : 'production',
     pin: '',
     branchId: '00',
@@ -504,7 +506,7 @@ export function KraTab({ businessId, canConnect }: { businessId: string; canConn
         environment: testSystem ? current.environment : 'production',
         pin: current.pin,
         branchId: current.branchId,
-        deviceSerial: current.deviceSerial,
+        deviceSerial: current.deviceSerial ?? '',
         itemClassCode: current.itemClassCode,
         noVatTaxType: current.noVatTaxType,
       });
@@ -536,53 +538,12 @@ export function KraTab({ businessId, canConnect }: { businessId: string; canConn
     }
   };
 
-  const connected = !!status?.connected;
+  const connected = !!status?.connected && !!current;
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
 
   return (
     <div className="space-y-4">
-      <div
-        className={`p-3 rounded-xl text-sm flex gap-2.5 ${
-          connected
-            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-            : current?.status === 'error'
-            ? 'bg-red-500/10 text-red-600 dark:text-red-400'
-            : 'bg-app-bg text-app-text-muted'
-        }`}
-      >
-        {connected ? (
-          <ShieldCheck size={18} className="shrink-0" />
-        ) : (
-          <ShieldAlert size={18} className="shrink-0" />
-        )}
-        <div>
-          {!status && 'Checking…'}
-          {status && connected && (
-            <>
-              <p className="font-medium">
-                Connected to KRA{' '}
-                {current?.environment === 'sandbox'
-                  ? 'test system (receipts are marked as not valid)'
-                  : 'eTIMS'}
-              </p>
-              <p className="text-xs mt-0.5">
-                {current?.taxpayerName ? `${current.taxpayerName}   ` : ''}PIN{' '}
-                {current?.pin} branch {current?.branchId}
-                {current?.sdcId ? `   CU ${current.sdcId}` : ''}
-              </p>
-            </>
-          )}
-          {status && !connected && (
-            <>
-              <p className="font-medium">Not connected</p>
-              <p className="text-xs mt-0.5">
-                {current?.lastError ||
-                  'No KRA section until KRA signs the sale.'}
-              </p>
-            </>
-          )}
-        </div>
-      </div>
+      <KraStatusBanner status={status} />
 
       <p className="text-xs text-app-text-muted">
         Register for eTIMS on the KRA portal first.

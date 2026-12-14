@@ -1,6 +1,7 @@
 #!/bin/bash
 # KRA eTIMS queue (20261231058): every sale made while connected is queued for KRA, a credit note on
 # such a sale is queued too and waits for its sale to be signed, and the drain takes work in order.
+# For a shop connected through DigiTax (20261231060) its stock is queued too.
 # KRA itself is not called here (that needs sandbox keys): the kra-etims function's amounts are
 # checked by supabase/tests/functions/kra_etims_test.ts.
 #   C=supabase_db_isms-seedtest DB=kra_test bash supabase/tests/promotions/rebuild.sh
@@ -54,6 +55,36 @@ ok "run_kra_drain without Vault secrets does nothing and does not fail" "$(sql "
 sql "update kra_etims_receipts set created_at=now() - interval '3 hours' where transaction_id='$S2'" >/dev/null
 has "the watchdog reports a sale waiting over 2 hours" "$(sql "select problem from ops_watchdog_checks() where check_key='kra:reporting'")" "1 sales and 0 credit notes"
 eq "staff can't run the drain" "$(as cash "select fn_kra_claim_batch(1)" 2>&1 | grep -c 'permission denied')" "1"
+
+echo "--- connected directly: stock is not KRA's business here"
+sql "update products set stock=stock+1 where id='$BR'" >/dev/null
+eq "no stock is queued" "$(sql "select count(*) from kra_etims_stock")" "0"
+
+echo "--- through DigiTax: stock goes too"
+sql "update kra_etims_receipts set status='signed' where status<>'signed'; update kra_etims_credit_notes set status='signed'" >/dev/null
+eq "a direct connection needs its device serial" "$(sql "update kra_etims_settings set device_serial=null where business_id='$B1'" 2>&1 | grep -c kra_etims_settings_provider_check)" "1"
+sql "update kra_etims_settings set provider='digitax', device_serial=null where business_id='$B1'; update products set stock=10 where id='$BR'; update kra_etims_stock set status='synced', synced_at=now(), queued_at=now()" >/dev/null
+N=$(sql "select fn_kra_queue_all_stock('$B1')")
+eq "connecting queues every product with stock" "$N" "$(sql "select count(*) from products where business_id='$B1' and stock>0 and deleted_at is null")"
+sql "delete from kra_etims_stock" >/dev/null
+target(){ sql "select target::float||','||move_in||','||move_out||','||busy from fn_kra_stock_target('$BR')"; }
+as owner "select restock_from_supplier('$BR', 5, 30, null, 'Bakery', null, null, 'Delivery')" >/dev/null
+eq "a restock queues the product, as a purchase" "$(sql "select status from kra_etims_stock where product_id='$BR'"),$(target)" "queued,15,02,16,false"
+S4=$(id_of "$(sale 100 2)")
+eq "a sale DigiTax has not had yet is still in its stock" "$(target)" "15,02,16,false"
+eq "the drain takes the sale, then the stock" "$(sql "select string_agg(kind, ',') from fn_kra_claim_batch(25)")" "sale,stock"
+eq "while the sale is being sent, the stock waits" "$(target)" "15,02,16,true"
+sql "update kra_etims_receipts set provider='digitax', provider_sale_id='sale_1' where transaction_id='$S4'" >/dev/null
+eq "once DigiTax has it, the shop's own stock counts" "$(target)" "13,02,16,false"
+as owner "select adjust_stock_manually('$BR','$EMP','Owner','Damage',1,'Squashed')" >/dev/null
+eq "a change while being sent goes back in the queue" "$(sql "select status from kra_etims_stock where product_id='$BR'")" "queued"
+eq "damage goes as a discard" "$(target)" "12,02,15,false"
+eq "staff at the till can't read the stock queue's settings" "$(as cash "select count(*) from kra_etims_secrets" 2>&1 | grep -c 'permission denied')" "1"
+sql "update kra_etims_stock set status='failed', last_error='DigiTax: no', queued_at=now() - interval '3 hours' where product_id='$BR'" >/dev/null
+has "the watchdog reports stock waiting over 2 hours" "$(sql "select problem from ops_watchdog_checks() where check_key='kra:stock'")" "The stock of 1 products"
+
+echo "--- the server may write what the kra-etims function writes"
+eq "settings, keys, items, receipts, credit notes, stock" "$(sql "select bool_and(has_table_privilege('service_role', t, 'select,insert') and has_table_privilege('service_role', t, 'update')) from unnest(array['kra_etims_settings','kra_etims_secrets','kra_etims_items','kra_etims_receipts','kra_etims_credit_notes','kra_etims_stock']) t")" "t"
 
 echo "--- disconnected: new sales are not queued"
 sql "update kra_etims_settings set status='disconnected' where business_id='$B1'" >/dev/null

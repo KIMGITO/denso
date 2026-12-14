@@ -864,7 +864,7 @@ not see Settings at all. Other screens have a **Settings** link that opens the r
 | Payments & connections | M-Pesa (Daraja) | Daraja keys, till number, registering the till with Safaricom | `settings.integrations` |
 | Payments & connections | Airtel Money | Airtel Africa developer keys | `settings.integrations` |
 | Payments & connections | Paystack (cards and mobile money) | Connect a Paystack account in six steps; cards online, M-Pesa and Airtel prompts without your own Daraja, where Paystack pays you, card reader | `settings.integrations` |
-| Payments & connections | KRA eTIMS | Connect to KRA; VAT is charged only when connected | `settings.integrations` |
+| Payments & connections | KRA eTIMS | Connect to KRA, through DigiTax or directly (DigiTax: not yet in a release); VAT is charged only when connected | `settings.integrations` |
 | Payments & connections | AI assistant | Whether the business uses AI, and for what (on or off per use) | `settings.integrations`, AI in the plan |
 | Payments & connections | Canva | Connect or disconnect Canva for advert designs | `marketing.manage`, online store in the plan |
 | Documents | Receipts & printing | Paper, shop details, messages, codes and printers | `settings.tax` |

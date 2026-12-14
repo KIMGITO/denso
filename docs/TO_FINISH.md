@@ -6,6 +6,20 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## KRA eTIMS through DigiTax (2026-12-14)
+
+Branch `kra-etims`, not on test. Migration `20261231060_kra_digitax.sql`, edge function `kra-etims` (`conn.ts`, `digitax.ts`, `digitax_send.ts`), Settings → KRA eTIMS now offers **Through DigiTax** or **Directly with KRA**. Sales, refunds and the shop's stock go to DigiTax, which reports to KRA under the shop's PIN. Proven with real calls to DigiTax's test system from a local database: `supabase/tests/kra/digitax_end_to_end.sh` 29/29. Also `kra_queue_test.sh` 31/31, `digitax_test.ts` 9/9, permissions 38/38, type check clean. The screen has not been looked at in a browser, and no live key has been used.
+
+The migration also gives the server (`service_role`) the rights the function needs on the KRA tables; a database built from the migrations lacked them, so no shop could have connected either way.
+
+1. Merge `kra-etims` into test and push (this also ships the two KRA entries below). The test run must be green and the test database must list `20261231060`.
+2. **You:** on Denso Test, Settings → KRA eTIMS → Through DigiTax, paste the key from `~/denso-secrets/test/digitax.txt` and press Connect. It says Connected, and the Stock box counts up to all your products with stock.
+3. **You:** sell one item and open its receipt: the KRA section and QR code show within about 15 seconds. Refund it. Both show in your DigiTax dashboard.
+4. **You:** email info@namiri.tech: the price per shop and who pays, whether Denso must be approved by KRA itself when shops use their own DigiTax keys, and whether a shop can sign up from inside Denso. Going live waits for this.
+5. Check that the server can read every table it uses on test and live. In each SQL editor run: `select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not has_table_privilege('service_role', oid, 'select');`. A database built from the migrations lists about 45, including `card_payment_secrets`, `card_payments` and `invoices`. If test or live lists those too, shops' card payments need the same grant in a new migration.
+6. After `npm run promote`, the first shop connects with its live key and one small sale is checked on KRA's site with the QR code.
+7. Still to build: the customer's KRA PIN on a sale (DigiTax takes it), and a class code per product instead of one per shop.
+
 ## VAT per product and KRA connection steps (2026-12-14)
 
 Same branch `kra-etims`, not on test. Migration `20261231059_product_vat_type.sql` (products.vat_type B/E/C/A, default B; sale lines keep the type; regular orders charge VAT per product). App: VAT choice and "price includes VAT" switch on Add/Edit product (`ProductVatFields.tsx`), till, cart and quotes work VAT out line by line (`src/services/kra/vat.ts`), Business → Settings → VAT loses the Rate % box, Settings → KRA eTIMS starts with seven numbered connection steps. KRA function sends each line's own tax type. Tests: `product_vat_test.sh` 7/7, `kra_etims_test.ts` 9/9 (includes the soda/milk/vegetables basket), app tests 265 pass, type check clean. Not looked at in a browser.
@@ -23,8 +37,8 @@ Branch `kra-etims` (worktree `../ISMS-kra`), committed, not on test: kept off te
 2. Write `scripts/kra-sandbox-check.sh`: connect on the test project, make a sale, wait for the drain, open the QR link and see KRA's page show the invoice; then refund it and see the credit note signed.
 3. Check against the sandbox what the code only assumes: the refund reason code (`REFUND_REASON` in `etims.ts`), the item code format, the verify-QR address, and what KRA answers when the same invoice number is sent twice.
 4. Merge `kra-etims` into test and push. The test run must be green, and the test database must list `20261231058`.
-5. Still to build before any shop connects on live: a tax type per product (VAT-free and 16% goods on one receipt), the customer's KRA PIN on invoices, one KRA connection per branch, a category code per product from KRA's list, stock movements to KRA, and unique item codes when two tills register new products at once.
-6. **You:** decide between Denso becoming a KRA-approved eTIMS integrator and using an already approved one, after step 3.
+5. Still to build before any shop connects on live: the customer's KRA PIN on invoices, one KRA connection per branch, a category code per product from KRA's list, stock movements to KRA, and unique item codes when two tills register new products at once.
+6. Decided 2026-12-14: an already approved integrator first (DigiTax, entry above). Steps 1-3 here are only needed for the direct way; step 4 is replaced by the DigiTax entry's step 1.
 
 ## Fixing a paid sale, plan card, colours and storage (2026-12-14)
 
