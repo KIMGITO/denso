@@ -1,5 +1,5 @@
 #!/bin/bash
-# VAT per product (20261231059): each product has a KRA tax type, a sale line keeps the type it was
+# VAT per product (20261231058): each product has a KRA tax type, a sale line keeps the type it was
 # sold with, and regular orders charge VAT per product like the till.
 #   C=supabase_db_isms-seedtest DB=vat_test bash supabase/tests/promotions/rebuild.sh
 #   C=supabase_db_isms-seedtest DB=vat_test bash supabase/tests/sales/product_vat_test.sh

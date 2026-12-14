@@ -1,4 +1,4 @@
--- 20261231059_product_vat_type
+-- 20261231058_product_vat_type
 -- ===================================================================
 -- VAT per product. A shop sells VAT goods (sodas, 16%) next to zero-rated (plain milk, bread) and
 -- exempt ones (unprocessed produce), so VAT is worked out line by line, never on the whole receipt.

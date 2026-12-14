@@ -1,4 +1,4 @@
--- 20261231058_kra_every_sale
+-- 20261231059_kra_every_sale
 -- ===================================================================
 -- KRA eTIMS: every sale reaches KRA, and every sale taken back reaches it as a credit note.
 --   Found: a sale was only sent to KRA when someone opened its receipt in the app. Offline sales,

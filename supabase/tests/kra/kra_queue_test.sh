@@ -1,5 +1,5 @@
 #!/bin/bash
-# KRA eTIMS queue (20261231058): every sale made while connected is queued for KRA, a credit note on
+# KRA eTIMS queue (20261231059): every sale made while connected is queued for KRA, a credit note on
 # such a sale is queued too and waits for its sale to be signed, and the drain takes work in order.
 # For a shop connected through DigiTax (20261231060) its stock is queued too.
 # KRA itself is not called here (that needs sandbox keys): the kra-etims function's amounts are

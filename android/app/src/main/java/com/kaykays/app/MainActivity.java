@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(RingAlarmPlugin.class);
         registerPlugin(AlarmSchedulerPlugin.class);
         registerPlugin(SubjectSegmentationPlugin.class);
+        registerPlugin(TextReaderPlugin.class);
         registerPlugin(GoogleSignInPlugin.class);
         registerPlugin(SavedFilesPlugin.class);
         registerPlugin(PayPagePlugin.class);

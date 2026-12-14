@@ -30,6 +30,7 @@ import {
   X,
   FileSignature,
   PauseCircle,
+  ScanLine,
 } from 'lucide-react';
 import { hasRolePermission } from '../utils/permissions';
 import { motion, AnimatePresence } from 'motion/react';
@@ -37,6 +38,8 @@ import SearchableDropdown from '../components/SearchableDropdown';
 import { titleCase, sentenceCase, searchMatch } from '../utils/stringUtils';
 import { formatReceiptNumber } from '../utils/idUtils';
 import { getSupabase } from '../services/supabaseClient';
+import ScanProductsSheet from '../components/products/ScanProductsSheet';
+import { readCode } from '../utils/productCode';
 import { QuantityInput } from '../components/shared/QuantityInput';
 import { Switch } from '../components/shared/Switch';
 import { DeliveryZone, fetchActiveZones } from '../components/DeliveryZonesEditor';
@@ -58,7 +61,7 @@ import { isNetworkError } from '../services/offline/salesOutbox';
 import { approvalState, askApproval, cancelApproval, getApproval, watchApprovals } from '../services/codeApproval';
 import { NumberInput } from '../components/shared/Input';
 import { formatCurrency } from '../utils/helpers';
-import { formatMoney, roundMoney } from '../utils/money';
+import { formatMoney, roundMoney, roundQty } from '../utils/money';
 import { cartVat } from '../services/kra/vat';
 import { Loader } from '@/src/components/shared/Loader';
 
@@ -130,6 +133,7 @@ export default function POSView() {
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const [quoting, setQuoting] = useState(false);
   const cartQuote = useCartStore((s) => s.quote);
   // A sale taken back to be fixed: what was paid counts, the customer pays the rest.
@@ -346,6 +350,26 @@ export default function POSView() {
   useEffect(() => {
     if (highlight >= 0) document.getElementById(`pos-product-${highlight}`)?.scrollIntoView({ block: 'nearest' });
   }, [highlight]);
+
+  /** Puts a quantity of a product in the cart, on top of what is there, up to the stock. */
+  const addQuantity = (product: Product, quantity: number): boolean => {
+    const inCart = () => useCartStore.getState().cart.find((i) => i.product.id === product.id)?.quantity ?? 0;
+    const want = roundQty(inCart() + quantity);
+    if (!inCart()) addToCart(product);
+    updateCartQty(product.id, want);
+    if (inCart() >= want) return true;
+    if (!payLock) showToast('Not enough stock', `Only ${product.stock} ${titleCase(product.name)} in stock.`, undefined, 'info');
+    return false;
+  };
+
+  const addScanned = (lines: { product: Product; quantity: number }[]) => {
+    setScanning(false);
+    lines.forEach((l) => addQuantity(l.product, l.quantity));
+    if (!isWide) {
+      setCheckoutError(null);
+      setIsCartOpen(true);
+    }
+  };
 
   const cartCount = cart.reduce((acc, item) => acc + item.quantity, 0);
 
@@ -840,7 +864,7 @@ export default function POSView() {
   const lastItem = cart[cart.length - 1];
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (checkoutSuccess || receiptTx) return; // the sale card and receipt have their own keys
+      if (checkoutSuccess || receiptTx || scanning) return; // the sale card, receipt and scan sheet have their own keys
       const el = e.target as HTMLElement | null;
       const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
       const inSearch = el === searchRef.current;
@@ -879,6 +903,11 @@ export default function POSView() {
         if (methods[k] && (methods[k] === 'Credit_Debt' || enabledMethods.includes(methods[k] as MoneyMethod))) return done(), setPaymentMethod(methods[k]);
         const code = e.code;
         if (code === 'KeyD' && deliveriesOn) return done(), setIsDelivery((v) => !v);
+        if (code === 'KeyS') {
+          done();
+          if (!payLock) setScanning(true);
+          return;
+        }
         if (code === 'KeyH') {
           done();
           holdCurrentSale();
@@ -906,6 +935,16 @@ export default function POSView() {
           const i = categories.indexOf(activeCategory);
           const next = (i + (k === 'ArrowRight' ? 1 : -1) + categories.length) % categories.length;
           setActiveCategory(categories[next]);
+          return;
+        }
+      }
+      // A scanner or a typed code in the search box: FISH-12310 adds 10.
+      if (inSearch && k === 'Enter') {
+        const hits = readCode(searchQuery, products);
+        if (hits.length === 1) {
+          done();
+          addQuantity(hits[0].product, hits[0].quantity);
+          setSearchQuery('');
           return;
         }
       }
@@ -1810,12 +1849,21 @@ export default function POSView() {
             ref={searchRef}
             type="search"
             enterKeyHint="go"
-            placeholder={isWide ? 'Search products, Enter adds   ( / )' : 'Search products by name or SKU...'}
+            placeholder={isWide ? 'Search products, Enter adds   ( / )' : 'Search name or code'}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-app-bg text-xs lg:text-sm pl-9 pr-4 py-2 lg:py-2.5 rounded-xl border border-app-border focus:border-amber-500 focus:outline-none focus:bg-app-bg text-app-text transition"
           />
         </div>
+        <button
+          type="button"
+          onClick={() => setScanning(true)}
+          disabled={!!payLock}
+          title="Scan products (Alt+S)"
+          className="shrink-0 flex items-center gap-1.5 px-3 py-2 lg:py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-semibold disabled:opacity-50 cursor-pointer"
+        >
+          <ScanLine size={16} aria-hidden /> Scan
+        </button>
         {isWide && (
           <button
             // The same help as every screen, from the one list of shortcuts.
@@ -1862,6 +1910,8 @@ export default function POSView() {
       </div>
 
       </div>
+
+      {scanning && <ScanProductsSheet products={products} onAdd={addScanned} onClose={() => setScanning(false)} />}
 
       {/* Big screens: the cart stays open beside the products */}
       {isWide && (

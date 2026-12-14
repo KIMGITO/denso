@@ -1,5 +1,5 @@
 // src/services/kra/vat.ts
-// VAT per product (20261231059_product_vat_type.sql). Each product has a KRA eTIMS tax type and the
+// VAT per product (20261231058_product_vat_type.sql). Each product has a KRA eTIMS tax type and the
 // cart works VAT out line by line, never on the whole receipt. The server's fn_vat_rate holds the same
 // rates. VAT is charged at all only while KRA eTIMS is connected (useVatPercent / vat_allowed).
 import { roundMoney } from '../../utils/money';

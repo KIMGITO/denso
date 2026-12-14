@@ -8,11 +8,11 @@ All the owner's account settings (Supabase passwords and MFA, backups, GitHub sa
 
 ## KRA eTIMS through DigiTax (2026-12-14)
 
-Branch `kra-etims`, not on test. Migration `20261231060_kra_digitax.sql`, edge function `kra-etims` (`conn.ts`, `digitax.ts`, `digitax_send.ts`), Settings → KRA eTIMS now offers **Through DigiTax** or **Directly with KRA**. Sales, refunds and the shop's stock go to DigiTax, which reports to KRA under the shop's PIN. Proven with real calls to DigiTax's test system from a local database: `supabase/tests/kra/digitax_end_to_end.sh` 29/29. Also `kra_queue_test.sh` 31/31, `digitax_test.ts` 9/9, permissions 38/38, type check clean. The screen has not been looked at in a browser, and no live key has been used.
+Branch `kra-etims`, pushed to test 2026-12-14 together with the entry below. Migration `20261231060_kra_digitax.sql`, edge function `kra-etims` (`conn.ts`, `digitax.ts`, `digitax_send.ts`), Settings → KRA eTIMS now offers **Through DigiTax** or **Directly with KRA**. Sales, refunds and the shop's stock go to DigiTax, which reports to KRA under the shop's PIN. Proven with real calls to DigiTax's test system from a local database: `supabase/tests/kra/digitax_end_to_end.sh` 29/29. Also `kra_queue_test.sh` 31/31, `digitax_test.ts` 9/9, permissions 38/38, type check clean. The screen has not been looked at in a browser, and no live key has been used.
 
 The migration also gives the server (`service_role`) the rights the function needs on the KRA tables; a database built from the migrations lacked them, so no shop could have connected either way.
 
-1. Merge `kra-etims` into test and push (this also ships the two KRA entries below). The test run must be green and the test database must list `20261231060`.
+1. Check the test run is green (Actions tab, Telegram) and the test database lists `20261231059` and `20261231060`.
 2. **You:** on Denso Test, Settings → KRA eTIMS → Through DigiTax, paste the key from `~/denso-secrets/test/digitax.txt` and press Connect. It says Connected, and the Stock box counts up to all your products with stock.
 3. **You:** sell one item and open its receipt: the KRA section and QR code show within about 15 seconds. Refund it. Both show in your DigiTax dashboard.
 4. **You:** email info@namiri.tech: the price per shop and who pays, whether Denso must be approved by KRA itself when shops use their own DigiTax keys, and whether a shop can sign up from inside Denso. Going live waits for this.
@@ -20,25 +20,36 @@ The migration also gives the server (`service_role`) the rights the function nee
 6. After `npm run promote`, the first shop connects with its live key and one small sale is checked on KRA's site with the QR code.
 7. Still to build: the customer's KRA PIN on a sale (DigiTax takes it), and a class code per product instead of one per shop.
 
-## VAT per product and KRA connection steps (2026-12-14)
-
-Same branch `kra-etims`, not on test. Migration `20261231059_product_vat_type.sql` (products.vat_type B/E/C/A, default B; sale lines keep the type; regular orders charge VAT per product). App: VAT choice and "price includes VAT" switch on Add/Edit product (`ProductVatFields.tsx`), till, cart and quotes work VAT out line by line (`src/services/kra/vat.ts`), Business → Settings → VAT loses the Rate % box, Settings → KRA eTIMS starts with seven numbered connection steps. KRA function sends each line's own tax type. Tests: `product_vat_test.sh` 7/7, `kra_etims_test.ts` 9/9 (includes the soda/milk/vegetables basket), app tests 265 pass, type check clean. Not looked at in a browser.
-
-1. Ships with the KRA entry below (merge `kra-etims` into test after its sandbox steps), unless you want VAT per product on test sooner: then say so and it can go alone.
-2. **You:** on Denso Test, with KRA connected (sandbox), mark one product Zero-rated, sell it with a 16% product, and see VAT only on the 16% line on the till and the receipt.
-3. **You:** Add product with **The price I typed includes VAT** on, KSh 116: the form says it saves 100.00 and the customer pays 116.00.
-4. **You:** open Settings → KRA eTIMS and read the seven steps against what KRA's portal really asks; tell me what to change.
-
 ## KRA eTIMS: every sale and every credit note reaches KRA (2026-12-14)
 
-Branch `kra-etims` (worktree `../ISMS-kra`), committed, not on test: kept off test until it has run against KRA's sandbox. Migration `20261231058_kra_every_sale.sql`, edge function `kra-etims` (new `etims.ts`, action `drain`, `verify_jwt = false` in `config.toml`), receipt screen wording, docs. Tests: `supabase/tests/kra/kra_queue_test.sh` 18/18, `supabase/tests/functions/kra_etims_test.ts` 8/8, fix-sale carry 48/48, type check clean. Nothing has been sent to KRA yet.
+Branch `kra-etims` (worktree `../ISMS-kra`), pushed to test 2026-12-14 with the DigiTax entry above. Migration `20261231059_kra_every_sale.sql`, edge function `kra-etims` (new `etims.ts`, action `drain`, `verify_jwt = false` in `config.toml`), receipt screen wording, docs. Tests: `supabase/tests/kra/kra_queue_test.sh` 18/18, `supabase/tests/functions/kra_etims_test.ts` 8/8, fix-sale carry 48/48, type check clean. The direct way has never been run against KRA.
 
 1. **You:** register on KRA's eTIMS sandbox (OSCU) and get a test KRA PIN, branch ID and device serial. Write them in `~/denso-secrets/test/kra-etims.txt`, add a line for it in `~/denso-secrets/README.txt`, then run `bash ~/denso-secrets/save-locked-copy.sh`.
 2. Write `scripts/kra-sandbox-check.sh`: connect on the test project, make a sale, wait for the drain, open the QR link and see KRA's page show the invoice; then refund it and see the credit note signed.
 3. Check against the sandbox what the code only assumes: the refund reason code (`REFUND_REASON` in `etims.ts`), the item code format, the verify-QR address, and what KRA answers when the same invoice number is sent twice.
-4. Merge `kra-etims` into test and push. The test run must be green, and the test database must list `20261231058`.
-5. Still to build before any shop connects on live: the customer's KRA PIN on invoices, one KRA connection per branch, a category code per product from KRA's list, stock movements to KRA, and unique item codes when two tills register new products at once.
-6. Decided 2026-12-14: an already approved integrator first (DigiTax, entry above). Steps 1-3 here are only needed for the direct way; step 4 is replaced by the DigiTax entry's step 1.
+4. Still to build before any shop connects directly: the customer's KRA PIN on invoices, one KRA connection per branch, a category code per product from KRA's list, stock movements to KRA, and unique item codes when two tills register new products at once.
+5. Decided 2026-12-14: an already approved integrator first (DigiTax, entry above). Steps 1-3 here are only needed for the direct way.
+
+## VAT per product, line by line (2026-12-14)
+
+Branch `vat-per-product` (split from `kra-etims`), shipped to test with `product-codes`. Migration `20261231058_product_vat_type.sql`: `products.vat_type` (B 16%, E 8%, C zero-rated, A exempt; existing products B), sale lines keep the type (`trg_line_vat_type`), regular orders charge VAT per product. App: VAT choice and "price includes VAT" switch on Add/Edit product (`ProductVatFields.tsx`); till, cart and quotes work VAT out line by line (`src/services/kra/vat.ts`); Business → Settings → VAT loses Rate %. Tests: `product_vat_test.sh` 7/7, regular orders 66/66 and pauses 41/41, app tests (5 new VAT tests). Not looked at in a browser.
+
+1. Check the test run is green (Actions tab, Telegram) and the test database lists `20261231058`.
+2. **You:** on Denso Test, Add product with **The price I typed includes VAT** on, KSh 116: the form says it saves 100.00 and the customer pays 116.00.
+3. **You:** VAT shows only with KRA connected, so first connect DigiTax (its entry above, step 2). Then: one product Zero-rated, one 16%, sell both, VAT on the 16% line only.
+4. `npm run promote` when 2 is right.
+
+## Product codes and scan to sell (2026-12-14)
+
+Branch `product-codes`, merged with `vat-per-product` and pushed to test 2026-12-14. App only: no migration, no edge function. The Android app gains a text reader (`TextReaderPlugin.java`, ML Kit `text-recognition:16.0.1`), so phones need the new app, not just the web update.
+
+1. Merge into the branch being shipped. `kra-etims` also changes the product forms in `InventoryView.tsx`: keep both. `npm run lint` and `npm test` stay clean.
+2. `npm run ship`. The Android build must pass: it downloads the new text reader library.
+3. **You:** on Denso Test, Inventory > Add Product. Category is beside the name, and the code starts with your company's initials and changes with the category.
+4. **You:** Inventory > Codes. Press **Make codes** if it shows (products added without a code), then Download picture. The Saved sheet opens with WhatsApp, Share and Open.
+5. **You:** on an Android phone, write `FISH-12310` (a real code of yours, then 10) on paper, POS > Scan. The product is listed with 10. Change it, or tap the code to correct it, then Add to cart.
+6. **You:** on the computer, POS > Scan, and scan the bar code on the downloaded sheet with your USB scanner. The product is listed with 1.
+7. `npm run promote` when steps 3-6 are right.
 
 ## Fixing a paid sale, plan card, colours and storage (2026-12-14)
 

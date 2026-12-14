@@ -324,10 +324,10 @@ the sale. DigiTax charges the shop for its service; the price is between the sho
 VAT is charged only when the company is connected to KRA eTIMS. **Settings → KRA eTIMS** (needs
 `settings.integrations`; before the four-group Settings, not in a release yet, this was a tab in Receipts & printing) holds the connection: the DigiTax key, or the PIN, branch and device serial verified with KRA. Until it is connected, the
 app shows no VAT and charges none. With VAT on, the rate comes from each product's VAT type (16%,
-8%, zero-rated, exempt), not from one company rate; the Rate % box is gone (migration `20261231059`,
+8%, zero-rated, exempt), not from one company rate; the Rate % box is gone (migration `20261231058`,
 not yet released).
 
-Once connected (not yet in a release, migration `20261231058`), every sale is sent to KRA by the
+Once connected (not yet in a release, migration `20261231059`), every sale is sent to KRA by the
 server, not only the ones whose receipt was opened: offline sales when they sync, website and regular
 orders too. A refund, a cancelled sale or a fixed sale (a credit note on a sale KRA has) is sent as a
 KRA credit note naming that sale's KRA invoice, after the sale itself is signed. Anything KRA does not

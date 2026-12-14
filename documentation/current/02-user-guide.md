@@ -595,7 +595,7 @@ and Finance differ, report it.
 VAT figures appear only when the company is connected to KRA eTIMS. Without it, no VAT is charged
 or shown.
 
-**VAT per product** (not yet in a release, migration `20261231059`). Add product and Edit product have
+**VAT per product** (not yet in a release, migration `20261231058`). Add product and Edit product have
 a **VAT** choice: VAT 16%, VAT 8%, Zero-rated or Exempt (`src/components/inventory/ProductVatFields.tsx`).
 Products that existed before default to VAT 16%. The till works VAT out line by line at each product's
 rate, so a basket of soda (KSh 100.00 + 16% VAT), plain milk (zero-rated, KSh 65.00) and vegetables

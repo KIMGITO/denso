@@ -5,7 +5,7 @@
 --     kra      Denso calls KRA's OSCU itself (needs KRA to approve Denso first)
 --     digitax  Denso calls DigiTax with the shop's own DigiTax key; DigiTax reports to KRA under
 --              the shop's KRA PIN
--- The queue, the credit notes and the receipts are the same for both (20261231058).
+-- The queue, the credit notes and the receipts are the same for both (20261231059).
 -- DigiTax refuses to sell goods it holds no stock of, so a DigiTax shop's stock is sent too:
 --   * kra_etims_stock holds one row per product whose stock has to be compared with DigiTax.
 --   * Connecting queues every product with stock; after that any change of products.stock does.
