@@ -6,19 +6,19 @@
 export const code = (sql) => sql.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\n]*/g, ' ');
 
 export const DESTRUCTIVE = [
-  [/\bDROP\s+TABLE\s+(IF\s+EXISTS\s+)?(?!["]?_)/i, 'drops a table'],
+  [/\bDROP\s+TABLE\s+(IF\s+EXISTS\s+)?(?!["]?_|pg_temp\.)/i, 'drops a table'],
   [/\bDROP\s+COLUMN\b/i, 'drops a column'],
   [/\bALTER\s+TABLE\b[^;]*?\bRENAME\b/i, 'renames a table or column'],
   [/\bALTER\s+COLUMN\s+\S+\s+(SET\s+DATA\s+)?TYPE\b/i, "changes a column's type"],
-  // Temp tables in function bodies are named _like_this; GRANT lists also say TRUNCATE.
-  [/(^|;)\s*TRUNCATE\s+(TABLE\s+)?(?!["]?_)/im, 'empties a table'],
+  // Temp tables in function bodies are named _like_this or pg_temp.name; GRANT lists also say TRUNCATE.
+  [/(^|;)\s*TRUNCATE\s+(TABLE\s+)?(?!["]?_|pg_temp\.)/im, 'empties a table'],
   [/\bDROP\s+(SCHEMA|TYPE|VIEW|MATERIALIZED\s+VIEW)\b/i, 'drops a schema, type or view'],
 ];
 
 // Stricter extras for the ship command only.
 export const SHIP_ONLY = [
   [/\bDROP\s+(DATABASE|OWNED)\b/i, 'drops a database or everything a role owns'],
-  [(body) => body.split(';').some((s) => /^\s*DELETE\s+FROM\s+(ONLY\s+)?(?!["]?_)/i.test(s) && !/\bWHERE\b/i.test(s)),
+  [(body) => body.split(';').some((s) => /^\s*DELETE\s+FROM\s+(ONLY\s+)?(?!["]?_|pg_temp\.)/i.test(s) && !/\bWHERE\b/i.test(s)),
     'deletes rows without a WHERE'],
 ];
 
