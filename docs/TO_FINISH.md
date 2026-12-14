@@ -6,14 +6,14 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
-## Live keys: release blocked, no live backups (2026-12-14)
+## Live keys (2026-12-14)
 
-Live release of `0fbbd96` (run 49319679149) stopped at "Link the live project" because Supabase refused the old live token. No migration, function, app or website from it reached live. The owner made a new token on 2026-12-14; it opens live, and live's secrets were listed with it. Every value also goes in `~/denso-secrets/live/`.
+The release that was blocked by an old Supabase token went out on 2026-12-14 as v1.29.0. What is left is the owner's. Every value also goes in `~/denso-secrets/live/`.
 
-1. ✅ 2026-12-14: new live token in `.env` (checked, opens live) and in GitHub (updated 19:28, not yet proven by a run).
+1. ✅ 2026-12-14: new live token in `.env` and in GitHub, proven by run 49360633892.
 2. ✅ 2026-12-14: new test token in `.env` (checked, opens test only). GitHub's own `TEST_SUPABASE_ACCESS_TOKEN` is the older one and last worked on 2026-12-14 in run 49327239610; if a test run says "Invalid access token", run `gh secret set TEST_SUPABASE_ACCESS_TOKEN -R KIMGITO/denso`.
 3. ✅ 2026-12-14: `npm run check:envs` reads both projects. No required secret is missing on either, and no secret that must differ is the same on both. Left: `RESEND_API_KEY` in `.env` is not live's key (step 7).
-4. `gh run rerun 49319679149 -R KIMGITO/denso --failed`, or `npm run promote` with newer work. "Database and functions (live)" goes green, then `bash scripts/check-live-grants.sh` prints no problems.
+4. ✅ 2026-12-14: v1.29.0 is live (run 49360633892, attempt 2, after the GitHub token was replaced). Live database at `20261231060`; live access rules checked, no problems; app and website answer 200. If a live run stops at the database step, rerun the WHOLE run (`gh run rerun ID`), not `--failed`: the failed run deletes its installers.
 5. ✅ 2026-12-14: live backups run and restore ("Database backups for live AND test" on this page, steps 17-21). The second copy in GitHub stays off while the repo is public.
 6. ✅ 2026-12-14: the owner confirms live's Paystack key is the real one. The first real plan payment proves it.
 7. **You:** Resend live account: add `RESEND_INBOUND_MX` on live (Part 4). `RESEND_API_KEY` and `RESEND_WEBHOOK_SECRET` are set on live, but the key in `.env` is a different one and Resend refuses it: save the right one. A test email from live then arrives from `@denso.co.ke`.
@@ -23,15 +23,15 @@ Live release of `0fbbd96` (run 49319679149) stopped at "Link the live project" b
 
 ## Scanner: a strip for codes, a square for QR (2026-12-14)
 
-Branch `scan-rework` (worktree `../ISMS-codes`), shipped to test 2026-12-14, not live. App only. POS > Scan opens on a low strip for written codes and bar codes; **QR code** switches to a tall square; the last one used opens next time on that device. Checked in a browser with a pretend camera, upright and sideways: handwriting 36/36 in six fonts, bar codes, QR, the switch and the remembering. Not checked on a real phone.
+Branch `scan-rework` (worktree `../ISMS-codes`), live in v1.29.0 2026-12-14. App only. POS > Scan opens on a low strip for written codes and bar codes; **QR code** switches to a tall square; the last one used opens next time on that device. Checked in a browser with a pretend camera, upright and sideways: handwriting 36/36 in six fonts, bar codes, QR, the switch and the remembering. Not checked on a real phone.
 
 1. ✅ 2026-12-14: test run 49327239610 is green.
 2. **You:** on Denso Test on a phone, POS > Scan: the strip shows. Scan a written code and a bar code. Tap **QR code**, scan a QR code, close, open Scan again: it opens on QR code.
-3. `npm run promote` together with the entry below.
+3. ✅ 2026-12-14: live in v1.29.0.
 
 ## Scanner that reads handwriting, and short codes (2026-12-14)
 
-Branch `scan-rework` (worktree `../ISMS-codes`), pushed to test 2026-12-14, not live. App only: no migration, no edge function. The app now carries its own reader for QR codes, bar codes and handwriting (`src/services/codeReader/`), so ML Kit's text reader is gone from the Android app. New codes are two company letters, two category letters and three digits: `TRFR533`. `public/_headers` allows WebAssembly, which the reader needs (checked: without it the reader refuses to start).
+Branch `scan-rework` (worktree `../ISMS-codes`), live in v1.29.0 2026-12-14. App only: no migration, no edge function. The app now carries its own reader for QR codes, bar codes and handwriting (`src/services/codeReader/`), so ML Kit's text reader is gone from the Android app. New codes are two company letters, two category letters and three digits: `TRFR533`. `public/_headers` allows WebAssembly, which the reader needs (checked: without it the reader refuses to start).
 
 Checked in a browser with a pretend camera and shop: handwriting 24/24 in six handwriting fonts, usually under 1 second; QR, bar codes, Add, Scan again, Done to checkout; Inventory buttons at 320-768 px. Not yet checked: a real phone, real handwriting, a real USB scanner.
 
@@ -45,7 +45,7 @@ Checked in a browser with a pretend camera and shop: handwriting 24/24 in six ha
 
 ## KRA eTIMS through DigiTax (2026-12-14)
 
-Branch `kra-etims`, pushed to test 2026-12-14 together with the entry below. Migration `20261231060_kra_digitax.sql`, edge function `kra-etims` (`conn.ts`, `digitax.ts`, `digitax_send.ts`), Settings → KRA eTIMS now offers **Through DigiTax** or **Directly with KRA**. Sales, refunds and the shop's stock go to DigiTax, which reports to KRA under the shop's PIN. Proven with real calls to DigiTax's test system from a local database: `supabase/tests/kra/digitax_end_to_end.sh` 29/29. Also `kra_queue_test.sh` 31/31, `digitax_test.ts` 9/9, permissions 38/38, type check clean. The screen has not been looked at in a browser, and no live key has been used.
+Branch `kra-etims`, live in v1.29.0 2026-12-14 with the entry below. Migration `20261231060_kra_digitax.sql`, edge function `kra-etims` (`conn.ts`, `digitax.ts`, `digitax_send.ts`), Settings → KRA eTIMS now offers **Through DigiTax** or **Directly with KRA**. Sales, refunds and the shop's stock go to DigiTax, which reports to KRA under the shop's PIN. Proven with real calls to DigiTax's test system from a local database: `supabase/tests/kra/digitax_end_to_end.sh` 29/29. Also `kra_queue_test.sh` 31/31, `digitax_test.ts` 9/9, permissions 38/38, type check clean. The screen has not been looked at in a browser, and no live key has been used.
 
 The migration also gives the server (`service_role`) the rights the function needs on the KRA tables; a database built from the migrations lacked them, so no shop could have connected either way.
 
@@ -59,7 +59,7 @@ The migration also gives the server (`service_role`) the rights the function nee
 
 ## KRA eTIMS: every sale and every credit note reaches KRA (2026-12-14)
 
-Branch `kra-etims` (worktree `../ISMS-kra`), pushed to test 2026-12-14 with the DigiTax entry above. Migration `20261231059_kra_every_sale.sql`, edge function `kra-etims` (new `etims.ts`, action `drain`, `verify_jwt = false` in `config.toml`), receipt screen wording, docs. Tests: `supabase/tests/kra/kra_queue_test.sh` 18/18, `supabase/tests/functions/kra_etims_test.ts` 8/8, fix-sale carry 48/48, type check clean. The direct way has never been run against KRA.
+Branch `kra-etims` (worktree `../ISMS-kra`), live in v1.29.0 2026-12-14 with the DigiTax entry above. Migration `20261231059_kra_every_sale.sql`, edge function `kra-etims` (new `etims.ts`, action `drain`, `verify_jwt = false` in `config.toml`), receipt screen wording, docs. Tests: `supabase/tests/kra/kra_queue_test.sh` 18/18, `supabase/tests/functions/kra_etims_test.ts` 8/8, fix-sale carry 48/48, type check clean. The direct way has never been run against KRA.
 
 1. **You:** register on KRA's eTIMS sandbox (OSCU) and get a test KRA PIN, branch ID and device serial. Write them in `~/denso-secrets/test/kra-etims.txt`, add a line for it in `~/denso-secrets/README.txt`, then run `bash ~/denso-secrets/save-locked-copy.sh`.
 2. Write `scripts/kra-sandbox-check.sh`: connect on the test project, make a sale, wait for the drain, open the QR link and see KRA's page show the invoice; then refund it and see the credit note signed.
@@ -69,7 +69,7 @@ Branch `kra-etims` (worktree `../ISMS-kra`), pushed to test 2026-12-14 with the 
 
 ## VAT per product, line by line (2026-12-14)
 
-Branch `vat-per-product` (split from `kra-etims`), shipped to test with `product-codes`. Migration `20261231058_product_vat_type.sql`: `products.vat_type` (B 16%, E 8%, C zero-rated, A exempt; existing products B), sale lines keep the type (`trg_line_vat_type`), regular orders charge VAT per product. App: VAT choice and "price includes VAT" switch on Add/Edit product (`ProductVatFields.tsx`); till, cart and quotes work VAT out line by line (`src/services/kra/vat.ts`); Business → Settings → VAT loses Rate %. Tests: `product_vat_test.sh` 7/7, regular orders 66/66 and pauses 41/41, app tests (5 new VAT tests). Not looked at in a browser.
+Branch `vat-per-product` (split from `kra-etims`), live in v1.29.0 2026-12-14. Migration `20261231058_product_vat_type.sql`: `products.vat_type` (B 16%, E 8%, C zero-rated, A exempt; existing products B), sale lines keep the type (`trg_line_vat_type`), regular orders charge VAT per product. App: VAT choice and "price includes VAT" switch on Add/Edit product (`ProductVatFields.tsx`); till, cart and quotes work VAT out line by line (`src/services/kra/vat.ts`); Business → Settings → VAT loses Rate %. Tests: `product_vat_test.sh` 7/7, regular orders 66/66 and pauses 41/41, app tests (5 new VAT tests). Not looked at in a browser.
 
 1. Check the test run is green (Actions tab, Telegram) and the test database lists `20261231058`.
 2. **You:** on Denso Test, Add product with **The price I typed includes VAT** on, KSh 116: the form says it saves 100.00 and the customer pays 116.00.
@@ -437,7 +437,7 @@ Design and every command: [BACKUP_AND_RESTORE_RUNBOOK.md](BACKUP_AND_RESTORE_RUN
 **Part D: switch on the hourly schedule**
 
 21. ✅ 2026-12-14: Worker `denso-backup-trigger` deployed with the owner's GitHub token (saved in `~/denso-secrets/shared/backup-github-token.txt`). Schedules: hourly :07 (live and test), files 01:30 UTC (live only: test has no Storage S3 key), restore test Monday 02:40 UTC.
-22. At the next :07, two runs should appear in the runner's Actions tab (target live and test), with "[LIVE] Backup OK" and "[TEST] Backup OK" in Telegram and a new row in both Consoles. Next Monday at 02:40 UTC, both "Restore test OK".
+22. [~] 2026-12-14: the first automatic backups ran at 19:08 UTC for live and test (runs 49368719754 and 49368714469), both verified and recorded. Left: next Monday (2026-12-21) at 02:40 UTC, both "Restore test OK" in Telegram.
 23. Check the email alarm once on test: `SELECT public.set_backup_status_key('wrong-on-purpose-wrong-on-purpose-1234');` in the test SQL editor. Runs still say "[TEST] Backup OK" in Telegram but can't report to the app, so within about 2 hours every test platform admin should get "Test database: The hourly backup failed" by email (once, not hourly). Then put the step 9 key back with `set_backup_status_key`; the next run shows in Console > Backups again.
 24. Later (not done): `TERMS.md` / `PRIVACY.md` can say backups are encrypted and kept 10 hours + 7 days once step 22 has run for a week.
 
