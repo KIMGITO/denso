@@ -124,6 +124,7 @@ function rowToProduct(p: any): SQLiteRow<Product> {
     description: p.description || "",
     perishable: p.perishable,
     expiryDays: p.expiry_days,
+    vatType: p.vat_type ?? "B",
     businessId: p.business_id,
     sync_status: "synced"
   };
@@ -188,6 +189,7 @@ export class ProductRepository {
       description: data.description || "",
       perishable: data.perishable,
       expiryDays: data.expiry_days,
+      vatType: data.vat_type ?? "B",
       businessId: data.business_id,
       sync_status: "synced"
     };
@@ -233,6 +235,7 @@ export class ProductRepository {
       description: product.description ? normalizeForStorage(product.description) : product.description,
       perishable: product.perishable,
       expiry_days: product.expiryDays,
+      vat_type: product.vatType ?? "B",
     };
 
     const { data, error } = await supabase.from("products").insert(payload).select().single();
@@ -252,6 +255,7 @@ export class ProductRepository {
       description: data.description || "",
       perishable: data.perishable,
       expiryDays: data.expiry_days,
+      vatType: data.vat_type ?? "B",
       businessId: data.business_id,
       sync_status: "synced",
     };
@@ -273,6 +277,7 @@ export class ProductRepository {
     if (updates.description !== undefined) payload.description = updates.description ? normalizeForStorage(updates.description) : updates.description;
     if (updates.perishable !== undefined) payload.perishable = updates.perishable;
     if (updates.expiryDays !== undefined) payload.expiry_days = updates.expiryDays;
+    if (updates.vatType !== undefined) payload.vat_type = updates.vatType;
 
     const { data, error } = await supabase.from("products").update(payload).eq("id", id).select().single();
     if (error) { triggerNetworkFailureEvent(); throw error; }
@@ -291,6 +296,7 @@ export class ProductRepository {
       description: data.description || "",
       perishable: data.perishable,
       expiryDays: data.expiry_days,
+      vatType: data.vat_type ?? "B",
       businessId: data.business_id,
       sync_status: "synced",
     };

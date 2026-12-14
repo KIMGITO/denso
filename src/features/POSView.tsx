@@ -59,6 +59,7 @@ import { approvalState, askApproval, cancelApproval, getApproval, watchApprovals
 import { NumberInput } from '../components/shared/Input';
 import { formatCurrency } from '../utils/helpers';
 import { formatMoney, roundMoney } from '../utils/money';
+import { cartVat } from '../services/kra/vat';
 import { Loader } from '@/src/components/shared/Loader';
 
 
@@ -384,7 +385,10 @@ export default function POSView() {
   const subtotal = roundMoney(subtotalBeforeCartDiscount - cartDiscount - pointsDiscount - promoDiscount);
   const totalDiscount = roundMoney(totalItemDiscount + cartDiscount);
   // Money is stored to the cent, so the till works to the cent: what it shows is what is saved.
-  const tax = roundMoney(subtotal * taxRate);
+  // VAT line by line at each product's rate (zero-rated and exempt lines add none); taxRate is on/off.
+  const tax = taxRate > 0
+    ? cartVat(cart.map((i) => ({ price: i.product.price, quantity: i.quantity, discountPercentage: i.discountPercentage, vatType: i.product.vatType })), subtotal)
+    : 0;
   const finalTotal = roundMoney(subtotal + tax + (customerPaysDelivery ? deliveryFee : 0));
   const { due, back: changeBack } = dueOnCart(finalTotal, carry);
   // Nothing more to pay: the money stays where it was; change is given in cash.
@@ -1535,7 +1539,7 @@ export default function POSView() {
                             : 'text-app-text-muted hover:bg-app-bg'
                         }`}
                       >
-                        {(businessTaxRate * 100).toFixed(0)}% VAT
+                        Add VAT
                       </button>
                       <button
                         type="button"
@@ -1703,7 +1707,7 @@ export default function POSView() {
                   {tax > 0 && (
                     <div className="flex justify-between">
                     <span className="text-app-text-muted">
-                      VAT ({(taxRate * 100).toFixed(0)}%)
+                      VAT
                     </span>
                     <span className="text-app-text font-bold font-mono">
                       {formatCurrency(tax)}

@@ -6,6 +6,16 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## VAT per product, line by line (2026-12-14)
+
+Branch `vat-per-product` (split from `kra-etims`), shipped to test with `product-codes`. Migration `20261231058_product_vat_type.sql`: `products.vat_type` (B 16%, E 8%, C zero-rated, A exempt; existing products B), sale lines keep the type (`trg_line_vat_type`), regular orders charge VAT per product. App: VAT choice and "price includes VAT" switch on Add/Edit product (`ProductVatFields.tsx`); till, cart and quotes work VAT out line by line (`src/services/kra/vat.ts`); Business → Settings → VAT loses Rate %. Tests: `product_vat_test.sh` 7/7, regular orders 66/66 and pauses 41/41, app tests (5 new VAT tests). Not looked at in a browser.
+
+1. Check the test run is green (Actions tab, Telegram) and the test database lists `20261231058`.
+2. **You:** on Denso Test, Add product with **The price I typed includes VAT** on, KSh 116: the form says it saves 100.00 and the customer pays 116.00.
+3. **You:** VAT shows only with KRA connected, so on Denso Test it can be seen only after the KRA sandbox steps below. Then: one product Zero-rated, one 16%, sell both, VAT on the 16% line only.
+4. Known gap until `kra-etims` ships: KRA eTIMS still sends one tax type per sale, so a mixed sale would be refused by KRA. No shop is connected to KRA yet.
+5. `npm run promote` when 2 is right.
+
 ## Fixing a paid sale, plan card, colours and storage (2026-12-14)
 
 Branch `business-screen-billing`, merged with the till lock and payment proof, pushed to test 2026-12-14, not live. Migration `20261231057_fix_sale_keeps_money.sql`, edge function `platform-pay`, app. Tests: `supabase/tests/sales/fix_sale_carry_test.sh` 48/48, payment proof 24/24, money integrity 120/120, renewals, checkout, create-then-pay and clear billing pass; type check clean. Not looked at in a browser.

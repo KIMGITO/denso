@@ -15,6 +15,8 @@ export interface Product {
   perishable?: boolean;
   expiryDays?: number;
   businessId?: string;
+  /** KRA eTIMS tax type: B 16%, E 8%, C zero-rated, A exempt (src/services/kra/vat.ts). */
+  vatType?: 'B' | 'E' | 'C' | 'A';
 }
 
 export interface CartItem {

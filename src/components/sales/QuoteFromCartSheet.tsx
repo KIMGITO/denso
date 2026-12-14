@@ -9,9 +9,10 @@ import { useNotificationStore } from '../../stores/notificationStore';
 import { useCartStore } from '../../stores/cartStore';
 import { formatCurrency } from '../../utils/helpers';
 import { toUserMessage } from '../../utils/userError';
-import { draftTotals, loadSalesDocs, saveQuote, VAT_RATES, type DraftLine, type Quote } from '../../services/salesDocs';
+import { draftTotals, loadSalesDocs, saveQuote, type DraftLine, type Quote } from '../../services/salesDocs';
 import { saveQuotePdf, shareQuoteWhatsApp } from '../../services/quoteShare';
 import { useVatPercent } from '../../services/kra/kraService';
+import { vatRateOf } from '../../services/kra/vat';
 
 const VALID_FOR = [7, 14, 30];
 const isoDay = (offset = 0) => {
@@ -35,10 +36,10 @@ export function QuoteFromCartSheet({ deliveryFee, onClose }: { deliveryFee: numb
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<Quote | null>(null);
 
-  // Same prices and VAT as the till: VAT is added on top of the shelf price.
+  // Same prices and VAT as the till: VAT is added on top of the price.
   // No VAT unless KRA eTIMS is connected.
-  const taxPct = useVatPercent(business);
-  const vatRate = taxPct === 0 ? 0 : (VAT_RATES as readonly number[]).includes(taxPct) ? taxPct : 16;
+  // Each line at its product's VAT type (zero-rated and exempt: 0%).
+  const vatOn = useVatPercent(business) > 0;
   const lines: DraftLine[] = cart.map((item) => ({
     productId: item.product.id,
     name: item.product.name,
@@ -46,7 +47,7 @@ export function QuoteFromCartSheet({ deliveryFee, onClose }: { deliveryFee: numb
     quantity: item.quantity,
     unitPrice: item.product.price,
     discountPct: item.discountPercentage || 0,
-    vatRate,
+    vatRate: vatOn ? vatRateOf(item.product.vatType) : 0,
   }));
   const totals = draftTotals(lines, deliveryFee);
 

@@ -295,7 +295,12 @@ After connecting:
 
 VAT is charged only when the company is connected to KRA eTIMS. **Settings → KRA eTIMS** (needs
 `settings.integrations`; before the four-group Settings, not in a release yet, this was a tab in Receipts & printing) holds the PIN, the branch and the device serial, verified with KRA. Until it is connected, the
-app shows no VAT and charges none.
+app shows no VAT and charges none. With VAT on, the rate comes from each product's VAT type (16%,
+8%, zero-rated, exempt), set on Add product and Edit product, not from one company rate; the Rate %
+box in Business → Settings → VAT is gone (migration `20261231058`, not yet released). KRA eTIMS itself
+still sends one tax type per sale (`supabase/functions/kra-etims/index.ts`), so a sale mixing VAT and
+zero-rated items would be refused by KRA; sending each line's own type is on branch `kra-etims`,
+not yet released.
 
 > **Note:** Test keys work only on **Denso Test** (not yet in a release). On the live Denso app the
 > M-Pesa sandbox choice, the **Send a test payment** button, Airtel's test (staging) mode, Paystack
