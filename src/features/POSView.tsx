@@ -48,7 +48,7 @@ import TillPromptPanel from '../components/payments/TillPromptPanel';
 import { needsPaymentCode, paymentCodeProblem } from '../utils/paymentProof';
 import CardChargeSheet, { type CardChargeResult, describeCard } from '../components/payments/CardChargeSheet';
 import { CardRepository } from '../services/repositories';
-import { useCartStore } from '../stores/cartStore';
+import { dueOnCart, useCartStore } from '../stores/cartStore';
 import { markQuoteSold } from '../services/salesDocs';
 import QuoteFromCartSheet from '../components/sales/QuoteFromCartSheet';
 import { useVatPercent } from '../services/kra/kraService';
@@ -128,6 +128,8 @@ export default function POSView() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [quoting, setQuoting] = useState(false);
   const cartQuote = useCartStore((s) => s.quote);
+  // A sale taken back to be fixed: what was paid counts, the customer pays the rest.
+  const carry = useCartStore((s) => s.carry);
   const heldSales = useCartStore((s) => s.held);
   const dropHeld = useCartStore((s) => s.dropHeld);
   const [dropConfirm, setDropConfirm] = useState<string | null>(null);
@@ -355,6 +357,9 @@ export default function POSView() {
   // Money is stored to the cent, so the till works to the cent: what it shows is what is saved.
   const tax = roundMoney(subtotal * taxRate);
   const finalTotal = roundMoney(subtotal + tax + (customerPaysDelivery ? deliveryFee : 0));
+  const { due, back: changeBack } = dueOnCart(finalTotal, carry);
+  // Nothing more to pay: the money stays where it was; change is given in cash.
+  const payWith: PaymentMethod = carry && due === 0 ? (changeBack > 0 ? 'Cash' : carry.method) : paymentMethod;
   // On credit, the customer's wallet pays first (the server does the same).
   const walletCovers = selectedCustomer ? Math.min(Math.max(0, selectedCustomer.walletBalance || 0), Math.round(finalTotal * 100) / 100) : 0;
 
@@ -514,7 +519,11 @@ export default function POSView() {
       return;
     }
     // Money first: an M-Pesa, Airtel or bank sale is saved only with the payment's code.
-    const refProblem = paymentCodeProblem(paymentMethod, paymentRef);
+    if (carry && payWith === 'Credit_Debt') {
+      failCheckout('Part of this sale is already paid. Choose how the rest is paid, not credit.');
+      return;
+    }
+    const refProblem = due > 0 ? paymentCodeProblem(payWith, paymentRef) : null;
     if (refProblem) {
       setShowRefError(true);
       failCheckout(refProblem);
@@ -523,7 +532,7 @@ export default function POSView() {
       return;
     }
     let card: CardChargeResult | null = null;
-    if (paymentMethod === 'Card') {
+    if (payWith === 'Card' && due > 0) {
       if (cart.length === 0) return;
       card = cardArg ?? paidCard;
       if (!card) {
@@ -531,8 +540,8 @@ export default function POSView() {
         setCardSheetOpen(true);
         return;
       }
-      if (Math.abs(card.amountPaid - Math.round(finalTotal * 100) / 100) > 0.009) {
-        failCheckout(`Card paid ${formatCurrency(card.amountPaid)} (${card.reference}) but sale is ${formatCurrency(finalTotal)}. Fix or refund.`);
+      if (Math.abs(card.amountPaid - due) > 0.009) {
+        failCheckout(`Card paid ${formatCurrency(card.amountPaid)} (${card.reference}) but ${formatCurrency(due)} is due. Fix or refund.`);
         return;
       }
     }
@@ -585,7 +594,7 @@ export default function POSView() {
       ].filter(Boolean).join('. ');
       const soldQuote = useCartStore.getState().quote;
       const result = await checkout(
-        paymentMethod,
+        payWith,
         saleNote,
         taxRate,
         discountType,
@@ -595,7 +604,8 @@ export default function POSView() {
         isDelivery ? riderName : '',
         deliveryMode,
         promoHold,
-        needsPaymentCode(paymentMethod) ? paymentRef : '',
+        needsPaymentCode(payWith) && due > 0 ? paymentRef : '',
+        true,
       );
       if (result.success && result.transaction) {
         setPaidCard(null);
@@ -626,7 +636,9 @@ export default function POSView() {
         // Send a professional toast popup notification on completed checkout action
         showToast(
           'Sale saved',
-          `Sale of ${formatMoney(finalTotal)} saved (${paymentMethod.replace('_', ' ')}).`,
+          changeBack > 0
+            ? `Sale of ${formatMoney(finalTotal)} saved. Give back ${formatMoney(changeBack)} in cash.`
+            : `Sale of ${formatMoney(finalTotal)} saved (${payWith.replace('_', ' ')}).`,
           undefined,
           'success',
         );
@@ -1056,19 +1068,19 @@ export default function POSView() {
                     </div>
                   </div>
 
-                  {needsPaymentCode(paymentMethod) && cart.length > 0 && (
+                  {needsPaymentCode(paymentMethod) && cart.length > 0 && due > 0 && (
                     <PaymentCodeField
                       id="pos-payment-ref"
                       method={paymentMethod}
-                      amount={finalTotal}
+                      amount={due}
                       value={paymentRef}
                       onChange={(v) => { setPaymentRef(v); setCheckoutError(null); }}
                       showError={showRefError}
                     />
                   )}
-                  {(paymentMethod === 'M-Pesa' || paymentMethod === 'Airtel Money') && cart.length > 0 && (
+                  {(paymentMethod === 'M-Pesa' || paymentMethod === 'Airtel Money') && cart.length > 0 && due > 0 && (
                     <TillPromptPanel
-                      amount={finalTotal}
+                      amount={due}
                       defaultPhone={selectedCustomer?.phone ?? ''}
                       onPaid={(method, code) => { setPaymentMethod(method); setPaymentRef(code); setCheckoutError(null); }}
                       customers={customers}
@@ -1506,6 +1518,18 @@ export default function POSView() {
                       {formatCurrency(finalTotal)}
                     </span>
                   </div>
+                  {carry && (
+                    <>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-app-text-muted">Already paid ({carry.receipt}, {carry.method})</span>
+                        <span className="font-mono shrink-0">-{formatCurrency(carry.amount)}</span>
+                      </div>
+                      <div className="flex justify-between text-xs font-semibold">
+                        <span className="text-app-text">{changeBack > 0 ? 'Give back in cash' : 'Left to pay'}</span>
+                        <span className="text-emerald-600 dark:text-emerald-400 font-mono text-sm">{formatCurrency(changeBack > 0 ? changeBack : due)}</span>
+                      </div>
+                    </>
+                  )}
                 </div>
 
                 {/* Security Error message block */}
@@ -1540,7 +1564,7 @@ export default function POSView() {
                     </>
                   ) : (
                     <span className="flex items-center gap-2">
-                      {paymentMethod === 'Card' && !paidCard ? 'Charge card' : needsPaymentCode(paymentMethod) && !paymentRef.trim() ? 'Enter the code to finish' : 'Complete sale'}   {formatCurrency(finalTotal)}
+                      {due === 0 ? 'Complete sale' : paymentMethod === 'Card' && !paidCard ? 'Charge card' : needsPaymentCode(paymentMethod) && !paymentRef.trim() ? 'Enter the code to finish' : 'Complete sale'}   {formatCurrency(carry ? due : finalTotal)}
                       {isWide && <kbd className="px-1.5 py-0.5 rounded bg-slate-950/15 text-[10px] font-mono">F9</kbd>}
                     </span>
                   )}
@@ -1758,7 +1782,7 @@ export default function POSView() {
       </SheetLayer>
       <CardChargeSheet
         open={cardSheetOpen}
-        amount={Math.round(finalTotal * 100) / 100}
+        amount={due}
         purpose="sale"
         customer={selectedCustomer}
         description={`Sale of ${cart.length} ${cart.length === 1 ? 'item' : 'items'}`}

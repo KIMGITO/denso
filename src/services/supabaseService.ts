@@ -150,6 +150,7 @@ export class SupabaseService {
         rider_name: tx.riderName,
         reference_id: tx.referenceId || null,
         payment_ref: tx.paymentRef || null,
+        fixes_credit_note_id: tx.fixesCreditNoteId ? toUuid(tx.fixesCreditNoteId) : null,
         promotion_redemption_id: promotionRedemptionId,
       },
       p_items: tx.items.map((item) => ({

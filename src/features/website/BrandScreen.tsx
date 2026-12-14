@@ -7,6 +7,7 @@ import { Copy, ImagePlus, Trash2 } from 'lucide-react';
 import UnifiedUploader from '../../components/shared/UnifiedUploader';
 import SearchableDropdown from '../../components/SearchableDropdown';
 import { Segmented } from '../../components/shared/Choice';
+import { ColourField } from '../../components/shared/ColourField';
 import {
   INDUSTRIES,
   OpeningPeriod,
@@ -16,7 +17,6 @@ import {
   TONES,
   Tone,
 } from '../../../website/src/engine/brand';
-import { isHex } from '../../../website/src/engine/color';
 import { palettesFor } from '../../../website/src/engine/palettes';
 import { BrandRecord, loadBrand } from '../../services/websiteBrand';
 import { useBusinessStore } from '../../stores/businessStore';
@@ -80,43 +80,6 @@ function ColourSets({ brand, onPick }: { brand: BrandRecord; onPick: (p: { prima
           );
         })}
       </ul>
-    </div>
-  );
-}
-
-function ColourField({ label, hint, value, onChange }: { label: string; hint: string; value: string | null; onChange: (v: string | null) => void }) {
-  const [text, setText] = useState(value ?? '');
-  React.useEffect(() => setText(value ?? ''), [value]);
-  return (
-    <div className={labelClass}>
-      <span>{label}</span>
-      <span className={hintClass}>{hint}</span>
-      <div className="mt-1 flex items-center gap-2">
-        <input
-          type="color"
-          aria-label={`${label}: pick`}
-          value={isHex(value) ? value! : '#ffffff'}
-          onChange={(e) => onChange(e.target.value.toLowerCase())}
-          className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-app-border bg-app-bg p-1"
-        />
-        <input
-          aria-label={`${label}: code`}
-          value={text}
-          placeholder="Not set"
-          onChange={(e) => {
-            setText(e.target.value);
-            if (isHex(e.target.value)) onChange(e.target.value.toLowerCase());
-            if (!e.target.value.trim()) onChange(null);
-          }}
-          className={`${inputClass} font-mono`}
-        />
-        {value && (
-          <button type="button" onClick={() => onChange(null)} className={iconButtonClass} aria-label={`Clear ${label}`}>
-            <Trash2 size={15} />
-          </button>
-        )}
-      </div>
-      {text && !isHex(text) && <span className="text-xs text-red-600">Write colours like #1f6feb.</span>}
     </div>
   );
 }

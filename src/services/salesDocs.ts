@@ -674,6 +674,8 @@ export interface CreditNoteDraft {
   reference?: string;
   /** Same request again (double tap, retry after a lost reply) returns the first refund. */
   clientRef?: string;
+  /** Keep the money for the fixed sale: nothing is paid out until that sale is saved (20261231057). */
+  holdForFix?: boolean;
 }
 
 export function creditNotePayload(d: CreditNoteDraft) {
@@ -687,6 +689,7 @@ export function creditNotePayload(d: CreditNoteDraft) {
     reference: d.settlement === 'refund' ? d.reference?.trim() || null : null,
     clientRef: d.clientRef || null,
     returnStock: d.returnStock,
+    ...(d.holdForFix ? { holdForFix: true } : {}),
     lines: Object.entries(d.quantities).filter(([, q]) => n(q) > 0).map(([id, q]) => ({ [key]: id, quantity: n(q) })),
   };
 }

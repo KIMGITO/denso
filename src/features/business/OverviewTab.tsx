@@ -63,6 +63,11 @@ export function UsageBars({ plan, businessId }: { plan: PlanUsage; businessId: s
           max={storage.quota_bytes}
           text={`${bytesText(storage.used_bytes)} of ${bytesText(storage.quota_bytes)}`}
         />
+      ) : storage ? (
+        <div className="flex items-baseline justify-between gap-3 text-[13px]">
+          <span>Storage</span>
+          <span className="tabular-nums text-app-text-muted">{bytesText(storage.used_bytes)}, no limit</span>
+        </div>
       ) : null}
     </section>
   );

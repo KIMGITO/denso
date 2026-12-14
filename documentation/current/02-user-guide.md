@@ -1,6 +1,6 @@
 # Denso System User Guide (UG)
 
-Release v1.26.0 · Updated 2026-12-13 from the source code · For: owners, managers, cashiers, riders and suppliers
+Release v1.26.0 · Updated 2026-12-14 from the source code · For: owners, managers, cashiers, riders and suppliers
 
 > **Note:** You see only the screens your role allows. If a screen in this guide is missing from
 > your menu, your role does not include it, or your company's plan does not include it. Ask the
@@ -124,7 +124,7 @@ The app asks Paystack about the old prompt first, so one sale is not paid twice
 
 - The chosen customer's number is already in the phone box, also when the customer is chosen after the
   prompt box opened. A number the cashier typed is kept, and the number never changes while a prompt is out.
-- Once a prompt is sent, if the number belongs to a customer the screen offers **Link sale to** that
+- As soon as the number belongs to a customer (before the prompt is sent; not in a release yet) the screen offers **Link sale to** that
   customer (or lists them when several share it), with **Not them** to skip. Linking only chooses the
   sale's customer; the sale is still saved the normal way with its payment code. **Undo** puts back the
   customer the sale had before. Linking from a prompt keeps M-Pesa or Airtel even for a weekly or monthly
@@ -153,6 +153,15 @@ later from the Sales Log.
 
 **Changing a sale.** Changes to a sale are logged in the audit log, with who made them. A paid
 sale that is wrong is refunded or voided, and sold again.
+
+**Fixing a paid sale** (not in a release yet). **Edit sale** in the Sales Log takes the sale back and opens
+its items in POS. **Use it for the fixed sale** is chosen: what was paid counts, and POS shows **Already
+paid** and **Left to pay**. Example: KSh 10.00 paid by M-Pesa, fixed to KSh 15.00, the prompt asks for
+KSh 5.00. The rest can be paid another way, but not on credit. If the fixed sale is smaller, the till says
+how much to give back in cash. Choosing **Give money back** instead charges the full new total; money sent
+by M-Pesa, Airtel or bank leaves the account when its code is typed, until then it waits in Payments >
+Reconcile. If the cart is cleared, the money also waits there as a refund to pay. Fixing needs internet
+(`src/components/sales/RefundSheet.tsx`, migration `20261231057`).
 
 ### 2.2 Sales Log
 
@@ -738,8 +747,13 @@ released; the picture shows the older single page). The tab row scrolls sideways
 - The set-up fee is charged once per company, never on an upgrade.
 - A renewal paid early with fewer add-ons can't be changed again until it starts.
 - **Renew automatically**: the saved card is charged on the due date, after an email 7 and 1 days
-  before (yearly) or 3 and 1 days before (monthly). To save a card, pay by card and leave **Renew
-  automatically with this card** ticked. A failed charge is tried again 1, 3 and 5 days after the date.
+  before (yearly) or 3 and 1 days before (monthly). Plans and add-ons are paid
+  by card and the card is kept, so a subscription always has one (not in a release yet; M-Pesa shows
+  only while cards are switched off in the Console). A failed charge is tried again 1, 3 and 5 days after the date.
+- **Remove card** warns first that the automatic renewal will fail. With no card, the Plan tab keeps a
+  warning with **Link ... again** (the removed card, for 30 days) and **Connect a new card**, which opens
+  the renewal. A new card is connected by paying with it, so it waits until renewing is open (not in a
+  release yet).
 - A smaller plan is refused while the company has more branches or team members than it allows.
 - **Cancel subscription**: nothing more is charged or refunded; the company works in full to the last
   paid day. Paying again undoes it.
@@ -769,7 +783,7 @@ not see Settings at all. Other screens have a **Settings** link that opens the r
 | Documents | Invoices | Layout, texts, payment details and the stamp | `settings.tax` |
 | Online selling | Selling online | Delivery, delivery fee, minimum order, website assistant and website prices | `website.manage`, online store in the plan |
 | Data | Export data | Download your records for a period as a spreadsheet. **Everything** (needs `export.data`, not in a release yet) builds one ZIP of every record of every branch from the first day, plus uploaded files; you are emailed a link that works for 7 days, at most 3 a day | `settings.storage` or `export.data` |
-| Data | Old records | Clear old crash and backup logs. Sales and money records are never cleared. | Owner or admin |
+| Data | Storage & old records | Storage used against the plan. Clear old crash and backup logs. Sales and money records are never cleared. | Owner or admin |
 
 Notifications, device permissions (camera, location, Bluetooth), the guided tour and signing out are on
 **Profile**, because they belong to you and this device, not to the business.

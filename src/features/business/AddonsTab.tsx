@@ -229,7 +229,7 @@ export default function AddonsTab({ plan, state, onChoosePlan }: {
 
       {charge ? (
         <FormSheet title="Add-ons" onClose={() => setCharge(null)}>
-          <CheckoutPanel charge={charge} onPaid={paid} offerSaveCard paidText="They are on. Receipt is in Payments." />
+          <CheckoutPanel charge={charge} onPaid={paid} paidText="They are on. Receipt is in Payments." />
         </FormSheet>
       ) : null}
       {stopping ? (

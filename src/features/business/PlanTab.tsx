@@ -5,11 +5,10 @@ import { useState } from 'react';
 import { AlertTriangle, Check, CreditCard } from 'lucide-react';
 import CancelSubscriptionSheet from '../../components/plan/CancelSubscriptionSheet';
 import PlanChooser from '../../components/plan/PlanChooser';
-import { functionError } from '../../components/checkout/usePlatformCheckout';
+import { appDialog } from '../../components/AppDialog';
 import { FormSheet } from '../../components/shared/FormSheet';
 import { InfoFold } from '../../components/shared/InfoFold';
 import { Switch } from '../../components/shared/Switch';
-import { getSupabase } from '../../services/supabaseClient';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { usePlanStore, type PlanUsage } from '../../stores/planStore';
 import { formatMoney } from '../../utils/money';
@@ -33,18 +32,25 @@ export default function PlanTab({ plan, businessId, state, onRenew }: {
   const row = usePlanStore((s) => s.catalogue).find((p) => p.code === plan.plan);
   const [choosing, setChoosing] = useState(false);
   const [cancelling, setCancelling] = useState(false);
-  const [removing, setRemoving] = useState(false);
   const pays = plan.billing_cycle === 'monthly' || plan.billing_cycle === 'annual';
   const price = plan.billing_cycle === 'annual' ? row?.annual_price : row?.monthly_price;
   const included = modules.filter((m) => row?.modules.includes(m.key));
   const ends = plan.status === 'trial' ? plan.trial_ends_at : plan.period_end;
 
+  const due = sub?.due_on ? ` on ${billDay(sub.due_on)}` : '';
   const removeCard = async () => {
-    setRemoving(true);
-    const { error } = await getSupabase().functions.invoke('platform-pay', { body: { action: 'remove_card', tenantId: plan.tenant_id } });
-    if (error) toast('Card', await functionError(error), undefined, 'error');
-    await reload();
-    setRemoving(false);
+    const ok = await appDialog.confirm({
+      title: 'Remove this card?',
+      message: `Your plan can't renew by itself without a card. The charge${due} will fail and the company locks when the paid time ends. You can link this card again for 30 days.`,
+      confirmLabel: 'Remove card',
+      destructive: true,
+    });
+    if (ok && await run('owner_unlink_card', {}, 'Could not remove the card.')) {
+      toast('Card removed', 'Link it again or pay with a new card before the due date.', undefined, 'info');
+    }
+  };
+  const relinkCard = async () => {
+    if (await run('owner_relink_card', {}, 'Could not link the card.')) toast('Card linked', 'Your plan renews by itself again.', undefined, 'success');
   };
 
   return (
@@ -113,12 +119,26 @@ export default function PlanTab({ plan, businessId, state, onRenew }: {
             disabled={busy || (!sub.card && !sub.auto_renew)}
             onChange={(on) => void run('owner_set_auto_renew', { p_on: on }, 'Could not change auto-renew.')}
             label="Renew automatically"
-            description={sub.card ? 'Charges your card on the due date.' : 'Pay once by card to turn on.'}
+            description={sub.card ? 'Charges your card on the due date.' : 'Needs a linked card.'}
           />
           {sub.card ? (
             <div className="flex items-center justify-between gap-2 text-[13px]">
               <span className="flex min-w-0 items-center gap-1.5"><CreditCard size={14} className="shrink-0" aria-hidden /> <span className="truncate">{cardLabel(sub.card)}</span></span>
-              <button type="button" className={linkBtn} disabled={busy || removing} onClick={removeCard}>Remove card</button>
+              <button type="button" className={linkBtn} disabled={busy} onClick={() => void removeCard()}>Remove card</button>
+            </div>
+          ) : null}
+          {!sub.card && !sub.cancelled_at ? (
+            <div role="alert" className="space-y-3 rounded-xl bg-amber-500/10 p-3 text-[13px]">
+              <p className="flex items-start gap-1.5">
+                <AlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-600" aria-hidden />
+                <span><b>No card linked.</b> Automatic renewal{due} will fail.{sub.renew_open ? '' : ` A new card is connected when you renew${sub.renew_opens_on ? `, from ${billDay(sub.renew_opens_on)}` : ''}.`}</span>
+              </p>
+              <div className="flex flex-wrap justify-end gap-2">
+                {sub.previous_card ? (
+                  <button type="button" className={btnMain} disabled={busy} onClick={() => void relinkCard()}>Link {cardLabel(sub.previous_card).split(',')[0]} again</button>
+                ) : null}
+                <button type="button" className={sub.previous_card ? btnQuiet : btnMain} disabled={busy || !sub.renew_open} onClick={onRenew}>Connect a new card</button>
+              </div>
             </div>
           ) : null}
           {sub.card_save_note === 'card_not_reusable' && !sub.card ? (

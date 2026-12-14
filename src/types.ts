@@ -61,6 +61,8 @@ export interface Transaction {
   promotionDiscount?: number;
   /** Code of the money that paid (M-Pesa / Airtel code, bank reference). Required for those methods. */
   paymentRef?: string;
+  /** The taken-back sale's refund whose money pays part of this one (20261231057). */
+  fixesCreditNoteId?: string;
 }
 
 /**

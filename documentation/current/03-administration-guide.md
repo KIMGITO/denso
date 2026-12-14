@@ -1,6 +1,6 @@
 # Denso System Administration Guide (AG)
 
-Release v1.26.0 · Updated 2026-12-13 from the source code · For: business owners and administrators, and the platform operator
+Release v1.26.0 · Updated 2026-12-14 from the source code · For: business owners and administrators, and the platform operator
 
 > **Important:** Some settings need the owner's own logins (database, hosting, payment providers).
 > Those steps are in [docs/operations/owner-setup.md](../../docs/operations/owner-setup.md) and are
@@ -163,8 +163,8 @@ A locked module's screens are hidden and its actions are refused by the database
 - Renewals (migration `20261231037`, not yet released). Plan time paid through Paystack (M-Pesa,
   card, Google Pay / Apple Pay) switches on at once, like sign-ups and upgrades; add-on and
   maintenance payments still wait in **Payments to approve**. Admins get the "Paid online" email and
-  can still void a payment, which puts the paid-up date back. An owner who ticks **Renew
-  automatically with this card** has the card saved (`platform_saved_cards`, readable only by the
+  can still void a payment, which puts the paid-up date back. Plans and add-ons are paid by card
+  (`platform-pay` refuses other ways unless cards are switched off) and the card is saved (`platform_saved_cards`, readable only by the
   server) when Paystack says it can be reused. The daily job `run_subscription_renewals` (05:00 UTC,
   08:00 Nairobi) charges saved cards on the paid-up date and 1, 3 and 5 days after it, at most once a
   day and 4 times a period, through `platform-pay` (action `renew`). It also starts any smaller plan
@@ -390,7 +390,7 @@ who may edit that kind of record can **Undo this change** or **Bring back** a re
 | Audit log | 7 years | Same as money |
 | Stock history | Kept for good | Nothing removed |
 | Points used | Kept for good | |
-| Old crash and backup logs | Removed by the owner from Settings → Old records | Only these; not sales or money |
+| Old crash and backup logs | Removed by the owner from Settings → Storage & old records | Only these; not sales or money |
 | Deleted customer's personal details | Erased on request (`customers.erase`) | The sales and money records stay, with the name removed |
 
 A daily retention job removes records only when their keeping period has passed and no rule still needs them.

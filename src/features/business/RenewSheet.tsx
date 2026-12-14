@@ -90,7 +90,6 @@ export default function RenewSheet({ tenantId, sub, modules, onClose, onPaid }: 
         pricingError={error}
         onPaid={onPaid}
         onWaitingChange={onWaitingChange}
-        offerSaveCard
         paidText="Renewed. The receipt is in Payments."
       />
     </FormSheet>

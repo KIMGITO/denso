@@ -165,6 +165,10 @@ Deno.serve(async (req) => {
       // Switched off in the Console. The database refuses too; it stores Google and Apple Pay as card.
       const { data: ways } = await admin.rpc("platform_pay_ways");
       if (ways && ways[choice] === false) return errorResponse("That way of paying is switched off.", CONFLICT, "WAY_OFF");
+      // Plans and add-ons are paid by card and the card is kept for renewals (owner, 2026-12-14),
+      // unless cards are switched off in the Console.
+      const keepsCard = charge.kind !== "maintenance" && ways?.card !== false;
+      if (keepsCard && choice !== "card") return errorResponse("Pay for your plan by card, so it can renew.", CONFLICT, "CARD_ONLY");
       const channel: "mpesa" | "card" = choice === "mpesa" ? "mpesa" : "card";
       let phone: string | null = null;
       if (channel === "mpesa") {
@@ -178,7 +182,7 @@ Deno.serve(async (req) => {
       const reference = newReference();
       const { data: attempt, error } = await admin.rpc("platform_start_attempt", {
         p_charge_id: charge.id, p_channel: channel, p_phone: phone, p_reference: reference, p_user: user.id,
-        p_auto: false, p_save_card: channel === "card" && body.saveCard === true,
+        p_auto: false, p_save_card: channel === "card" && (keepsCard || body.saveCard === true),
       });
       if (error) return errorResponse(error.message, CONFLICT);
 
@@ -253,6 +257,7 @@ Deno.serve(async (req) => {
       return jsonResponse({ success: true, status, reason });
     }
 
+    // Older apps only: the app now calls owner_unlink_card, which keeps the card linkable 30 days.
     if (body.action === "remove_card") {
       if (typeof body.tenantId !== "string" || !UUID.test(body.tenantId)) return errorResponse("Unknown company.", BAD_REQUEST);
       // As the owner (their own sign-in): the database checks they own the company.

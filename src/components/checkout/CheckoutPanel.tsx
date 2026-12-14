@@ -10,7 +10,6 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { CheckCircle2, Clock, ExternalLink, Info, Lock, Smartphone, X, XCircle } from 'lucide-react';
 import { Field, TextInput } from '../shared/Input';
-import { Checkbox } from '../shared/Checkbox';
 import { Loader } from '../shared/Loader';
 import { formatMoney } from '../../utils/money';
 import { coversText } from '../../utils/subscription';
@@ -105,16 +104,13 @@ export interface CheckoutPanelProps {
   onWaitingChange?: (waiting: boolean) => void;
   /** Text under "Payment received". */
   paidText?: string;
-  /** Plan payments: offer "Renew automatically with this card" (ticked by default) when paying by card. */
-  offerSaveCard?: boolean;
 }
 
-export default function CheckoutPanel({ charge, pricing = false, pricingError, onPaid, onWaitingChange, paidText, offerSaveCard = false }: CheckoutPanelProps) {
+export default function CheckoutPanel({ charge, pricing = false, pricingError, onPaid, onWaitingChange, paidText }: CheckoutPanelProps) {
   const accountPhone = useAuthStore((s) => s.currentUser?.phone ?? '');
   const [choice, setChoice] = useState<PayChoice>('mpesa');
   const [phone, setPhone] = useState(accountPhone);
   const [problemOpen, setProblemOpen] = useState(false);
-  const [saveCard, setSaveCard] = useState(true);
   const { run, start, resume, cancel, checkNow } = usePlatformCheckout(onPaid);
   // Ways to pay switched off in the Console are hidden (20261231039); the server refuses them too.
   const [methods, setMethods] = useState<ReadonlyArray<Method>>(METHODS);
@@ -128,6 +124,15 @@ export default function CheckoutPanel({ charge, pricing = false, pricingError, o
     });
     return () => { stale = true; };
   }, []);
+  // A plan or add-on is paid by card, and the card is kept for renewals, so a subscription always
+  // has one (owner, 2026-12-14). platform-pay refuses other ways too. Only while the Console has
+  // cards switched off do the other ways show.
+  const cardWay = methods.filter((m) => m.id === 'card');
+  const keepsCard = !!charge && charge.kind !== 'maintenance' && cardWay.length > 0;
+  const shown = keepsCard ? cardWay : methods;
+  useEffect(() => {
+    if (keepsCard) setChoice('card');
+  }, [keepsCard]);
   const waiting = run.phase === 'starting' || run.phase === 'waiting' || run.phase === 'overdue';
 
   // A payment started earlier (screen closed, app reloaded) carries on.
@@ -145,7 +150,7 @@ export default function CheckoutPanel({ charge, pricing = false, pricingError, o
   const canPay = !!charge && !!quote && !pricing && !pricingError && phoneOk && !waiting;
 
   const pay = () => {
-    if (charge && canPay) void start(charge.id, choice, phone.trim(), offerSaveCard && saveCard);
+    if (charge && canPay) void start(charge.id, choice, phone.trim(), keepsCard);
   };
   const [cancelling, setCancelling] = useState(false);
   /** Cancel: ask Paystack first (money that arrived still counts), then back to the ways to pay. */
@@ -225,7 +230,7 @@ export default function CheckoutPanel({ charge, pricing = false, pricingError, o
         <>
           <section className="flex flex-col gap-2.5">
             <h4 className="text-xs font-bold">Pay with</h4>
-            <MethodCards methods={methods} value={choice} onChange={setChoice} disabled={waiting} />
+            <MethodCards methods={shown} value={choice} onChange={setChoice} disabled={waiting} />
           </section>
 
           {choice === 'mpesa' ? (
@@ -234,13 +239,8 @@ export default function CheckoutPanel({ charge, pricing = false, pricingError, o
             </Field>
           ) : null}
 
-          {offerSaveCard && choice === 'card' ? (
-            <Checkbox
-              checked={saveCard}
-              onChange={setSaveCard}
-              label="Renew automatically with this card"
-              description="Charged on your paid-up date, after an email."
-            />
+          {keepsCard ? (
+            <p className="text-xs text-app-text-muted">We keep this card and charge it on your due date, after an email. You can change or cancel in Business &gt; Plan.</p>
           ) : null}
 
           {run.phase === 'idle' && run.message ? (

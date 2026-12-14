@@ -40,7 +40,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   { id: 'invoices', group: 'Documents', label: 'Invoices', description: 'Layout, texts, payment details and stamp', keywords: 'invoice debt statement a5 stamp prefix number', permissions: ['settings.tax'] },
   { id: 'online', group: 'Online selling', label: 'Selling online', description: 'Delivery, fee, minimum order and website assistant', keywords: 'online delivery fee minimum order website assistant checkout', permissions: ['website.manage'], module: 'online_store' },
   { id: 'export', group: 'Data', label: 'Export data', description: 'Download records as a spreadsheet or ZIP', keywords: 'export excel spreadsheet xlsx download backup report sheets zip everything all data', permissions: ['settings.storage', 'export.data'] },
-  { id: 'records', group: 'Data', label: 'Old records', description: 'Clear old crash and backup logs', keywords: 'logs history clear delete crash backup space', permissions: [], adminOnly: true },
+  { id: 'records', group: 'Data', label: 'Storage & old records', description: 'Space used, and clear old crash and backup logs', keywords: 'storage used limit logs history clear delete crash backup space', permissions: [], adminOnly: true },
 ];
 
 /** Anyone holding one of these may open the Settings tab. */

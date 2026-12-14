@@ -10,7 +10,7 @@ import { Checkbox } from '../shared/Checkbox';
 import { displayName } from '../../utils/stringUtils';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RotateCcw, Undo2, Pencil } from 'lucide-react';
-import { useCartStore } from '../../stores/cartStore';
+import { useCartStore, type CarriedMoney } from '../../stores/cartStore';
 import { useInventoryStore } from '../../stores/inventoryStore';
 import { useCustomerStore } from '../../stores/customerStore';
 import { useUiStore } from '../../stores/uiStore';
@@ -50,7 +50,8 @@ export function RefundSheet({ transactionId, onClose, onDone, mode = 'refund' }:
   const [loadError, setLoadError] = useState<string | null>(null);
   const [qty, setQty] = useState<Record<string, number>>({});
   const [reason, setReason] = useState(editing ? EDIT_REASON : REASONS[0]);
-  const [settlement, setSettlement] = useState<Settlement>('refund');
+  // 'keep' (Edit only): the money stays here and pays for the fixed sale.
+  const [settlement, setSettlement] = useState<Settlement | 'keep'>(editing ? 'keep' : 'refund');
   const [method, setMethod] = useState<MoneyMethod>('Cash');
   const [returnStock, setReturnStock] = useState(true);
   const [payCode, setPayCode] = useState('');
@@ -70,10 +71,11 @@ export function RefundSheet({ transactionId, onClose, onDone, mode = 'refund' }:
         const paid = r.paymentMethod as MoneyMethod;
         if (MONEY_METHODS.includes(paid)) setMethod(paid);
         if (r.owedOnSale > 0) setSettlement('debt');
+        else if (editing && r.moneyBackLeft <= 0) setSettlement('refund');
       })
       .catch((err) => live && setLoadError(toUserMessage(err, 'Could not load this sale.')));
     return () => { live = false; };
-  }, [transactionId]);
+  }, [transactionId, editing]);
 
   const preview = useMemo(() => (info ? refundPreview(info.lines, qty) : { net: 0, vat: 0, total: 0 }), [info, qty]);
   const blocked = info && !info.fullAccess && !info.today;
@@ -88,7 +90,7 @@ export function RefundSheet({ transactionId, onClose, onDone, mode = 'refund' }:
     if (settlement === 'debt' && preview.total > info.owedOnSale + 0.01) {
       return setError(`Only ${formatCurrency(info.owedOnSale)} is owed on this sale. Refund the rest elsewhere.`);
     }
-    if ((settlement === 'refund' || settlement === 'wallet') && preview.total > info.moneyBackLeft + 0.05) {
+    if (settlement !== 'debt' && preview.total > info.moneyBackLeft + 0.05) {
       return setError(info.moneyBackLeft <= 0
         ? 'Nothing paid yet, so no money goes back.'
         : `Only ${formatCurrency(info.moneyBackLeft)} of this sale is left to refund.`);
@@ -97,12 +99,13 @@ export function RefundSheet({ transactionId, onClose, onDone, mode = 'refund' }:
     setBusy(true);
     try {
       const id = await createCreditNote(businessId, {
-        transactionId, quantities: qty, reason, settlement, method, returnStock: editing ? true : returnStock,
-        reference: payCode, clientRef: clientRef.current,
+        transactionId, quantities: qty, reason, method, returnStock: editing ? true : returnStock,
+        settlement: settlement === 'keep' ? 'refund' : settlement, holdForFix: settlement === 'keep',
+        reference: settlement === 'keep' ? undefined : payCode, clientRef: clientRef.current,
       });
       window.dispatchEvent(new Event(REFUND_EVENT));
       onDone?.(id);
-      if (editing) openInTill(info);
+      if (editing) openInTill(info, settlement === 'keep' ? { creditNoteId: id, amount: preview.total, receipt: info.receipt, method } : null);
       else if (owedLater) showToast('Refund to pay', `${info.receipt} ${formatCurrency(preview.total)} by ${method}. Finish in Reconcile.`, undefined, 'info');
       else showToast('Refund paid', `${info.receipt}   ${formatCurrency(preview.total)} by ${method}`, undefined, 'success');
       onClose();
@@ -118,7 +121,7 @@ export function RefundSheet({ transactionId, onClose, onDone, mode = 'refund' }:
 
   // After the sale is taken back: its items go into the till at the prices they sold for,
   // for the same customer, so the person fixes what was wrong and charges again.
-  const openInTill = (sale: SaleRefundInfo) => {
+  const openInTill = (sale: SaleRefundInfo, carry: CarriedMoney | null) => {
     const products = useInventoryStore.getState().products;
     const items: CartItem[] = [];
     const skipped: string[] = [];
@@ -130,17 +133,25 @@ export function RefundSheet({ transactionId, onClose, onDone, mode = 'refund' }:
       items.push({ product: { ...product, price: Math.round(l.unitNet * 100) / 100 }, quantity: n, discountPercentage: 0 });
     }
     const customer = sale.customerId ? useCustomerStore.getState().customers.find((c) => c.id === sale.customerId) ?? null : null;
-    useCartStore.setState({ cart: items, selectedCustomer: customer, quote: null });
+    // A sale already on the till is put on hold, not lost.
+    useCartStore.getState().holdSale();
+    useCartStore.setState({ cart: items, selectedCustomer: customer, quote: null, carry });
     useUiStore.getState().setActiveTab('pos');
     showToast(
       'Sale taken back',
-      skipped.length ? `Fix it in the till. Not found: ${skipped.join(', ')}` : 'Fix it in the till and charge again.',
+      [
+        carry ? `${formatCurrency(carry.amount)} already paid counts. Charge only the rest.`
+          : owedLater ? `${formatCurrency(preview.total)} by ${method} is not sent back yet. Finish in Reconcile.`
+          : 'Fix it in the till and charge again.',
+        skipped.length ? `Not found: ${skipped.join(', ')}` : '',
+      ].filter(Boolean).join(' '),
       undefined,
-      skipped.length ? 'info' : 'success',
+      skipped.length || (!carry && owedLater) ? 'info' : 'success',
     );
   };
 
-  const choices: { id: Settlement; label: string; hint: string; hidden?: boolean }[] = [
+  const choices: { id: Settlement | 'keep'; label: string; hint: string; hidden?: boolean }[] = [
+    { id: 'keep', label: 'Use it for the fixed sale', hint: 'They pay only the difference', hidden: !editing || !info || info.moneyBackLeft <= 0 },
     { id: 'refund', label: 'Give money back', hint: 'Takes it out of the money you hold' },
     { id: 'wallet', label: 'Into their wallet', hint: 'They spend it next time', hidden: !info?.customerId },
     { id: 'debt', label: 'Off their debt', hint: info ? `${formatCurrency(info.owedOnSale)} still owed on this sale` : '', hidden: !info || info.owedOnSale <= 0 },
@@ -154,7 +165,7 @@ export function RefundSheet({ transactionId, onClose, onDone, mode = 'refund' }:
       onClose={onClose}
       footer={
         <>
-          <span className="mr-auto self-center text-sm">Back to customer <b className="tabular-nums">{formatCurrency(preview.total)}</b></span>
+          <span className="mr-auto self-center text-sm">{settlement === 'keep' ? 'Kept for the fixed sale' : 'Back to customer'} <b className="tabular-nums">{formatCurrency(preview.total)}</b></span>
           <button className={secondaryBtn} onClick={onClose}>Cancel</button>
           <button className={primaryBtn} disabled={busy || !info || !!blocked || !!nothingLeft} onClick={() => void submit()}>
             {editing ? <Pencil size={15} /> : <Undo2 size={15} />} {busy ? 'Saving…' : editing ? 'Take back and fix in till' : owedLater ? 'Save as to pay' : 'Refund'}
@@ -216,7 +227,7 @@ export function RefundSheet({ transactionId, onClose, onDone, mode = 'refund' }:
           </Field>}
 
           <div className="space-y-2">
-            <p className="text-xs font-medium text-app-text-muted">How they get it back</p>
+            <p className="text-xs font-medium text-app-text-muted">{editing ? 'Money already paid' : 'How they get it back'}</p>
             <div className="grid gap-2 sm:grid-cols-3">
               {choices.filter((c) => !c.hidden).map((c) => (
                 <button

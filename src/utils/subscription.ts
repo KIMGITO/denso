@@ -82,6 +82,8 @@ export interface MySubscription {
   addon_list: OwnedAddon[];
   auto_renew: boolean;
   card: SavedCard | null;
+  /** Removed in the last 30 days and can be linked again (20261231057). */
+  previous_card?: SavedCard | null;
   scheduled: ScheduledChange | null;
   cancelled_at: string | null;
   renewal_failures: number;

@@ -5,7 +5,7 @@ import React, { useState, useEffect } from "react";
 import { useOverlay } from '../hooks/useOverlay';
 import { useAppStore } from "../stores/appStore";
 import { 
-  Building, Save, Phone, Image as ImageIcon,  MapPin, Info, Plus, X, Briefcase, Receipt, CreditCard, RefreshCw,
+  Palette, Building, Save, Phone, Image as ImageIcon,  MapPin, Info, Plus, X, Briefcase, Receipt, CreditCard, RefreshCw,
   Edit, Wallet, Smartphone, Banknote, Landmark, User as UserIcon, Store, 
   CircleDollarSign, ShieldCheck, CheckCircle2, 
   ChevronDown, Settings2,
@@ -27,6 +27,7 @@ import { titleCase } from "../utils/stringUtils";
 import { useUiStore } from "../stores/uiStore";
 import type { MoneyMethod } from "../types";
 import { Switch } from '../components/shared/Switch';
+import { ColourField } from '../components/shared/ColourField';
 import { useKraStatus } from '../services/kra/kraService';
 import { NumberInput, TextInput, Field } from '../components/shared/Input';
 import CompanyNameCard from './business/CompanyNameCard';
@@ -1189,6 +1190,16 @@ export default function BusinessManagementView({ section = "business" }: { secti
                           className="w-full hidden bg-app-bg text-app-text border border-app-border rounded-xl px-2.5 py-1.5 text-[11px] font-mono text-center focus:outline-none focus:border-amber-500"
                         />
                       </div>
+                    </div>
+
+                    {/* Colours: the same two the website and receipts use */}
+                    <div className="bg-app-card border border-app-border rounded-2xl p-5 shadow-sm space-y-4">
+                      <div className="flex items-center gap-2 border-b border-app-border/40 pb-2">
+                        <Palette size={14} className="text-amber-500" />
+                        <h3 className="text-xs font-bold text-app-text">Colours</h3>
+                      </div>
+                      <ColourField label="Main colour" hint="Website buttons, links and receipts." clearable={false} value={primaryColor} onChange={(v) => v && setPrimaryColor(v)} />
+                      <ColourField label="Second colour" hint="Headings and backgrounds." clearable={false} value={secondaryColor} onChange={(v) => v && setSecondaryColor(v)} />
                     </div>
 
                     {/* Card 5: Action Controls */}

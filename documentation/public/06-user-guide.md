@@ -1,6 +1,6 @@
 # User guide: screen by screen
 
-Release v1.26.0 · Updated 2026-12-13 from the screen code · For staff
+Release v1.26.0 · Updated 2026-12-14 from the screen code · For staff
 
 > **Scope of this version.** This guide covers the screens listed below, which were checked against
 > their source files. Screens not yet covered are listed in [Screens not yet covered](#screens-not-yet-covered).
@@ -32,7 +32,8 @@ this screen. Enter:
 
 **Paid plan: create, then pay** (`CompanyDetailsStep.tsx`, `CompanyCheckoutGate.tsx`; in the app since v1.19.0). After choosing a paid plan you enter the same business details and tap **Create and go to
 checkout**. The business is created and opens on its checkout: change the plan, monthly or yearly
-and add-ons, see the total, and pay by M-Pesa, card, or Google Pay / Apple Pay. The screen shows the
+and add-ons, see the total, and pay by card (M-Pesa, Google Pay and Apple Pay are offered in the
+released version). The screen shows the
 time left for the payment and moves on by itself when the money arrives. **I have paid** (green)
 checks again straight away; **Cancel** (red) stops the payment and takes you back to the ways to
 pay. If you cancel the prompt on your phone, the screen shows it within a few seconds. A business
@@ -54,7 +55,9 @@ company owner only.
   what you have not used of the old plan. A smaller plan starts on the due date; nothing is refunded.
 - **Payments** lists every payment with what it was for and the first and last day it covers, and gives
   you the receipt as a PDF. The same receipt is emailed.
-- **Renew automatically** charges your saved card on the due date, after an email. A declined card is
+- **Renew automatically** charges your saved card on the due date, after an email. Plans are paid by card
+  and the card is kept; if you remove it you are warned and can link it again for 30 days (not yet in a
+  release). A declined card is
   tried again over the next few days. **Cancel subscription** stops all charges; you keep using the
   company to the last day paid for.
 
@@ -113,8 +116,7 @@ The full checkout.
 - **Promotion or referral code.** The server works out what the code gives. The till only shows the result.
 - **Payment.** Choose the method. M-Pesa, Airtel and Bank need the payment code before the sale is saved.
   Credit makes the sale a debt on the customer's account.
-- **Prompt the customer's phone.** The chosen customer's number is filled in. After the prompt is sent,
-  a number that belongs to another customer offers **Link sale to** them (or **Not them**). (Not yet in a
+- **Prompt the customer's phone.** The chosen customer's number is filled in. A number that belongs to another customer offers **Link sale to** them (or **Not them**). (Not yet in a
   release.)
 - **Complete sale** (F9 or Ctrl+Enter).
 
@@ -133,7 +135,8 @@ Past sales, newest first, grouped by day. A day's total is what was kept: refund
 
 - Open a sale to see its receipt and print or share it (**Open receipt**).
 - **Refund (credit note)** undoes some or all of a sale. The sale stays in the log.
-- **Edit sale (redo in the till)** takes the whole sale back, so you can redo it in the till.
+- **Edit sale (redo in the till)** takes the whole sale back, so you can redo it in the till. What was
+  already paid counts, and the customer pays only the difference. (Not yet in a release.)
 - A sale that was changed after it was made shows "This sale was changed after it was made. See what changed."
   That view lists each change, who made it and when.
 

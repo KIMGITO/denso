@@ -5,7 +5,7 @@
 // (20261219002). If the sale is never finished, M-Pesa money waits on the Unclaimed screen and
 // Airtel money is recorded as a walk-in payment after 30 minutes, so nothing is lost.
 // The chosen customer's number fills the phone box (also when they're picked after the panel
-// opened). Once a prompt is out, a number that belongs to a customer offers "Link sale to ...":
+// opened). A number that belongs to a customer, as soon as it is typed, offers "Link sale to ...":
 // that only chooses the sale's customer, and the sale is saved the normal way.
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { CheckCircle2, Link2, Send, XCircle } from 'lucide-react';
@@ -202,8 +202,8 @@ export default function TillPromptPanel({
 
   const stop = (): void => { setPhase({ kind: 'idle' }); setLate(false); };
 
-  // Offer to link the sale once a prompt is out (or paid) to a number that is a customer's.
-  const sentTo = phase.kind === 'waiting' || phase.kind === 'paid' ? normalizeKenyanPhone(phone) : null;
+  // Offer to link the sale as soon as the number typed is a customer's.
+  const sentTo = normalizeKenyanPhone(phone);
   const owners = sentTo && onLinkCustomer ? (phoneIndex.get(sentTo) ?? []) : [];
   const linkedOwner = owners.find((c) => c.id === linkedCustomerId) ?? null;
   const link = (c: Customer): void => {

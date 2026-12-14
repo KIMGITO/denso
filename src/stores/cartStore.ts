@@ -2,6 +2,7 @@ import { toUserMessage } from "../utils/userError";
 import { newUuid } from "../utils/idUtils";
 import { create } from "zustand";
 import { CartItem, Customer, Product, Transaction, PaymentMethod, DeliveryMode } from "../types";
+import type { MoneyMethod } from "../services/salesDocs";
 import { useAuthStore } from "./authStore";
 import { useInventoryStore } from "./inventoryStore";
 import { useTransactionStore } from "./transactionStore";
@@ -29,6 +30,20 @@ import { needsPaymentCode, paymentCodeProblem, tidyPaymentCode } from '../utils/
  * stock or books move until it is resumed and paid like any other cart. Kept on this
  * device per branch, so a reload or crash doesn't lose it.
  */
+export interface CarriedMoney {
+  creditNoteId: string;
+  amount: number;
+  /** Receipt of the sale that was taken back. */
+  receipt: string;
+  method: MoneyMethod;
+}
+
+/** What is left to pay (or to give back) on a cart when money is carried in. */
+export function dueOnCart(total: number, carry: CarriedMoney | null): { due: number; back: number } {
+  const left = roundMoney(total - (carry?.amount ?? 0));
+  return { due: Math.max(0, left), back: Math.max(0, -left) };
+}
+
 export interface HeldSale {
   id: string;
   heldAt: string;
@@ -37,6 +52,7 @@ export interface HeldSale {
   cart: CartItem[];
   customer: Customer | null;
   quote: { id: string; number: string } | null;
+  carry?: CarriedMoney | null;
   /** Screen-only extras (note, cart discount, delivery) the till restores on resume. */
   extras?: Record<string, unknown>;
 }
@@ -91,6 +107,8 @@ interface CartState {
   selectCustomer: (customer: Customer | null) => void;
   /** The quote this cart was loaded from (Sales Log → Quotes → Sell in POS). Cleared with the cart. */
   quote: { id: string; number: string } | null;
+  /** Money of the sale being fixed. It pays first; the customer pays the rest. */
+  carry: CarriedMoney | null;
   /** Puts a quote's items in the cart at the quoted prices, for that customer. */
   loadQuote: (quote: { id: string; number: string }, items: CartItem[], customer: Customer | null) => void;
   checkout: (
@@ -107,7 +125,9 @@ interface CartState {
     /** A promotion or referral code held with promo_reserve; its discount is already in cartDiscountValue. */
     promotion?: { redemptionId: string; code?: string; discount: number } | null,
     /** The code of the money that paid (M-Pesa / Airtel code, bank reference). Required for those methods. */
-    paymentRef?: string
+    paymentRef?: string,
+    /** The screen took the carried money off what it asked for (POS). Others are refused. */
+    usesCarry?: boolean
   ) => Promise<{ success: boolean; transaction?: Transaction; error?: string; /** saved on this device, syncs later */ offline?: boolean }>;
 }
 
@@ -117,9 +137,10 @@ export const useCartStore = create<CartState>((set, get) => ({
   held: [],
   selectedCustomer: null,
   quote: null,
+  carry: null,
 
   holdSale: (extras) => {
-    const { cart, selectedCustomer, quote, held } = get();
+    const { cart, selectedCustomer, quote, held, carry } = get();
     if (cart.length === 0) return null;
     const entry: HeldSale = {
       id: newUuid(),
@@ -128,11 +149,12 @@ export const useCartStore = create<CartState>((set, get) => ({
       cart,
       customer: selectedCustomer,
       quote,
+      carry,
       extras,
     };
     const next = [...held, entry];
     writeHeld(useBusinessStore.getState().activeBusinessId, next);
-    set({ held: next, cart: [], selectedCustomer: null, quote: null });
+    set({ held: next, cart: [], selectedCustomer: null, quote: null, carry: null });
     return entry;
   },
 
@@ -147,7 +169,7 @@ export const useCartStore = create<CartState>((set, get) => ({
       if (!live || live.stock <= 0) { changed++; continue; }
       const quantity = roundQty(Math.min(item.quantity, live.stock));
       // A quote keeps its quoted price; a plain cart takes today's shelf price.
-      const product = entry.quote ? { ...live, price: item.product.price } : live;
+      const product = entry.quote || entry.carry ? { ...live, price: item.product.price } : live;
       if (quantity !== item.quantity || product.price !== item.product.price) changed++;
       cart.push({ ...item, product, quantity });
     }
@@ -157,7 +179,7 @@ export const useCartStore = create<CartState>((set, get) => ({
     if (get().cart.length > 0) get().holdSale(extrasNow);
     const rest = get().held.filter((h) => h.id !== id);
     writeHeld(useBusinessStore.getState().activeBusinessId, rest);
-    set({ held: rest, cart, selectedCustomer: entry.customer, quote: entry.quote });
+    set({ held: rest, cart, selectedCustomer: entry.customer, quote: entry.quote, carry: entry.carry ?? null });
     return { extras: entry.extras, changed };
   },
 
@@ -166,7 +188,7 @@ export const useCartStore = create<CartState>((set, get) => ({
     writeHeld(useBusinessStore.getState().activeBusinessId, rest);
     set({ held: rest });
   },
-  loadQuote: (quote, items, customer) => set({ quote, cart: items, selectedCustomer: customer }),
+  loadQuote: (quote, items, customer) => set({ quote, cart: items, selectedCustomer: customer, carry: null }),
 
   addToCart: (product) => {
     const currentCart = get().cart;
@@ -217,20 +239,23 @@ export const useCartStore = create<CartState>((set, get) => ({
 
   clearCart: () => {
     forgetAttempt();
-    set({ cart: [], selectedCustomer: null, quote: null });
+    set({ cart: [], selectedCustomer: null, quote: null, carry: null });
   },
 
   selectCustomer: (customer) => {
     set({ selectedCustomer: customer });
   },
 
-  checkout: async (paymentMethod, note, taxRate = 0, cartDiscountType = 'percent', cartDiscountValue = 0, isDelivery = false, deliveryFeeIn = 0, riderName = "", deliveryMode = "charged", promotion = null, paymentRef = "") => {
+  checkout: async (paymentMethod, note, taxRate = 0, cartDiscountType = 'percent', cartDiscountValue = 0, isDelivery = false, deliveryFeeIn = 0, riderName = "", deliveryMode = "charged", promotion = null, paymentRef = "", usesCarry = false) => {
     if (!checkPermissionGate("pos.create_sale")) {
       return { success: false, error: "Permission Denied: pos.create_sale" };
     }
     
-    const { cart, selectedCustomer } = get();
+    const { cart, selectedCustomer, carry } = get();
     if (cart.length === 0) return { success: false, error: "Cart is empty." };
+    if (carry && !usesCarry) {
+      return { success: false, error: `${formatCurrency(carry.amount)} is already paid on this sale. Finish it in POS.` };
+    }
 
     // Offline: paid sales are saved on this device and sync later. Credit sales need the
     // server, which holds customer balances, wallets and debt limits.
@@ -244,6 +269,9 @@ export const useCartStore = create<CartState>((set, get) => ({
       };
     }
 
+    if (carry && isCredit) return { success: false, error: 'Part of this sale is already paid. Choose how the rest is paid, not credit.' };
+    if (carry && isOffline) return { success: false, error: 'Fixing a paid sale needs internet.' };
+
     // The database checks a code when the sale is saved, so a sale with one can't wait offline.
     if (isOffline && promotion) {
       return {
@@ -253,7 +281,8 @@ export const useCartStore = create<CartState>((set, get) => ({
     }
 
     // Money first: no M-Pesa, Airtel or bank sale without the payment's code (the database checks too).
-    const paymentCodeIssue = paymentCodeProblem(paymentMethod, paymentRef);
+    // With money carried in, the screen passes a code only when something is left to pay.
+    const paymentCodeIssue = carry && !paymentRef ? null : paymentCodeProblem(paymentMethod, paymentRef);
     if (paymentCodeIssue) return { success: false, error: paymentCodeIssue };
 
     if (paymentMethod === 'Credit_Debt' && !selectedCustomer) {
@@ -327,7 +356,7 @@ export const useCartStore = create<CartState>((set, get) => ({
       const activeBusinessId = useBusinessStore.getState().activeBusinessId;
       // Same cart, same money, same reference: a retry can never record the sale twice.
       const attemptKey = JSON.stringify([
-        activeBusinessId, paymentMethod, selectedCustomer?.id ?? null, tidyPaymentCode(paymentRef), promotion?.redemptionId ?? null,
+        activeBusinessId, paymentMethod, selectedCustomer?.id ?? null, tidyPaymentCode(paymentRef), promotion?.redemptionId ?? null, carry?.creditNoteId ?? null,
         cart.map((i) => [i.product.id, i.quantity, i.discountPercentage, i.product.price]),
         cartDiscountType, cartDiscountValue, taxRate, isDelivery, deliveryFeeIn, riderName, deliveryMode, note ?? "",
       ]);
@@ -360,14 +389,15 @@ export const useCartStore = create<CartState>((set, get) => ({
         referenceId,
         promotionCode: promotion?.code,
         promotionDiscount: promotion ? promotion.discount : 0,
-        paymentRef: needsPaymentCode(paymentMethod) ? tidyPaymentCode(paymentRef) : undefined,
+        paymentRef: needsPaymentCode(paymentMethod) ? tidyPaymentCode(paymentRef) || undefined : undefined,
+        fixesCreditNoteId: carry?.creditNoteId,
       };
 
       // Keeps the sale on this device until it reaches the server
       const saveOffline = () => {
         salesOutbox.add(newTransaction);
         forgetAttempt();
-        set({ cart: [], selectedCustomer: null, quote: null });
+        set({ cart: [], selectedCustomer: null, quote: null, carry: null });
         useNotificationStore.getState().showToast(
           "Sale saved offline",
           `${formatCurrency(finalTotal)} by ${paymentMethod.replace("_", " ")}. Syncs when you're online.`,
@@ -454,7 +484,8 @@ export const useCartStore = create<CartState>((set, get) => ({
         try {
           savedTx = await useTransactionStore.getState().addTransaction(newTransaction);
         } catch (saveErr) {
-          if (!isCredit && isNetworkError(saveErr)) return saveOffline();
+          // A fixed sale is tied to a refund on the server, so it is tried again, never queued.
+          if (!isCredit && !carry && isNetworkError(saveErr)) return saveOffline();
           throw saveErr;
         }
 
@@ -536,7 +567,7 @@ export const useCartStore = create<CartState>((set, get) => ({
       }
 
       forgetAttempt();
-      set({ cart: [], selectedCustomer: null, quote: null });
+      set({ cart: [], selectedCustomer: null, quote: null, carry: null });
       countShiftSale();
       if (activeBusinessId) void kraService.reportSaleIfConnected(activeBusinessId, savedTx.id);
       return { success: true, transaction: savedTx };

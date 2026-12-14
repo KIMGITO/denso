@@ -6,6 +6,19 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Fixing a paid sale, plan card, colours and storage (2026-12-14)
+
+Branch `business-screen-billing`, not committed, not on test. Migration `20261231057_fix_sale_keeps_money.sql`, edge function `platform-pay`, app. Tests: `supabase/tests/sales/fix_sale_carry_test.sh` 40/40, payment proof 24/24, money integrity 120/120, renewals, checkout, create-then-pay and clear billing pass; type check clean. Not looked at in a browser.
+
+1. Commit, then `npm run ship` (CI applies the migration and deploys `platform-pay` to test).
+2. **You:** on Denso Test, sell KSh 10 by M-Pesa, Sales Log > Edit, keep **Use it for the fixed sale**, add a KSh 5 item. POS says Left to pay KSh 5.00, the prompt asks for 5, and the M-Pesa balance ends 15 higher than before the first sale.
+3. **You:** type a registered customer's number in the prompt box. **Link sale to** shows before sending.
+4. **You:** Business > Plan > Remove card. A warning shows first; then **Link ... again** brings the card back. Choosing a plan shows Card only.
+5. **You:** Business > Settings shows Colours (save one, reload, it stays). Settings > Storage & old records shows storage used.
+6. `npm run promote` when steps 2-5 are right.
+7. Sales already taken back with no code: pay or close them in Payments > Reconcile. They are still owed there.
+8. Still to build: switch off at Paystack a removed card that was not linked again within 30 days; connecting a new card before renewing opens.
+
 ## Restock on every plan; add-ons never strand open work (2026-12-13)
 
 Audit: [audits/ADDON_GATING_AUDIT_2026-12-13.md](audits/ADDON_GATING_AUDIT_2026-12-13.md). Migrations `20261231045_restock_every_plan.sql` (committed in ce9a419) and `20261231055_addons_keep_finishing.sql` (not committed); Home "Still open" card, Add-ons Stop warning, Console warnings, docs. Tests: finishing 35/35, plans 107/107, restock 52/52, permissions 38/38, type check clean, app tests 229 pass (the Manager role-defaults test fails before and after this change). Not on test.
