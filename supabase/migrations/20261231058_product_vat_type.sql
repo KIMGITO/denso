@@ -47,7 +47,8 @@ CREATE TRIGGER trg_line_vat_type BEFORE INSERT ON public.transaction_items
     FOR EACH ROW EXECUTE FUNCTION public.fn_line_vat_type();
 
 -- Regular orders: VAT per product, as the till does.
-CREATE FUNCTION pg_temp.patch(p_fn regprocedure, p_old text, p_new text) RETURNS void LANGUAGE plpgsql AS $$
+-- Own name and OR REPLACE: CI applies every migration in one session, where 057 already made pg_temp.patch.
+CREATE OR REPLACE FUNCTION pg_temp.vat_patch(p_fn regprocedure, p_old text, p_new text) RETURNS void LANGUAGE plpgsql AS $$
 DECLARE v_def text := pg_get_functiondef(p_fn);
 BEGIN
     IF (length(v_def) - length(replace(v_def, p_old, ''))) <> length(p_old) THEN
@@ -56,10 +57,11 @@ BEGIN
     EXECUTE replace(v_def, p_old, p_new);
 END;
 $$;
-SELECT pg_temp.patch(
+SELECT pg_temp.vat_patch(
     'public.deliver_regular_orders(uuid, uuid, date, jsonb, text, text, numeric, text, text, text)',
     $q$v_tax := round(v_subtotal * COALESCE((SELECT tax_percentage FROM public.businesses WHERE id = p_business_id), 0) / 100, 2);$q$,
     $q$v_tax := (SELECT COALESCE(sum(round(round((x->>'unit_price')::numeric * (x->>'quantity')::numeric, 2)
                                          * public.fn_vat_rate(p.vat_type) / 100, 2)), 0)
                   FROM jsonb_array_elements(v_items) x
                   JOIN public.products p ON p.id = (x->>'product_id')::uuid);$q$);
+DROP FUNCTION pg_temp.vat_patch(regprocedure, text, text);
