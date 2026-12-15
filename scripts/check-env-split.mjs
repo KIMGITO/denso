@@ -4,14 +4,16 @@
 // projects, their sign-in settings and the GitHub variables, and lists every problem.
 // The rules and the full key list are in docs/ENVIRONMENTS.md; keep the two in step.
 //
-// Reads .env (NEW_SUPABASE_ACCESS_TOKEN for live, TEST_SUPABASE_ACCESS_TOKEN for test,
-// PAYSTACK_TEST_SECRET_KEY / PAYSTACK_LIVE_SECRET_KEY to tell which Paystack mode is set,
-// RESEND_API_KEY (live) and RESEND_TEST_API_KEY (test) to look inside each Resend account).
+// Reads the live keys from ~/denso-secrets/live/app.env (or $DENSO_LIVE_ENV): NEW_SUPABASE_ACCESS_TOKEN,
+// PAYSTACK_TEST_SECRET_KEY / PAYSTACK_LIVE_SECRET_KEY to tell which Paystack mode is set, and
+// RESEND_API_KEY to look inside the live Resend account. Test keys come from .env.test:
+// TEST_SUPABASE_ACCESS_TOKEN and RESEND_TEST_API_KEY. There is no project .env any more.
 // Supabase only returns a hash of each secret, so no secret value is printed or compared in clear.
 // Exit code 1 when anything must be fixed.
 
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { execFileSync } from "node:child_process";
 
 const PROJECTS = {
@@ -38,8 +40,12 @@ export const REQUIRED = [
 const BUILT_IN = new Set(["SUPABASE_URL", "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_DB_URL",
   "SUPABASE_JWKS", "SUPABASE_PUBLISHABLE_KEYS", "SUPABASE_SECRET_KEYS"]);
 
+const LIVE_ENV = process.env.DENSO_LIVE_ENV || `${homedir()}/denso-secrets/live/app.env`;
+const TEST_ENV = ".env.test";
+
 function readEnv(file) {
   const out = {};
+  if (!existsSync(file)) return out;
   for (const line of readFileSync(file, "utf8").split("\n")) {
     const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
     if (m) out[m[1]] = m[2].replace(/^["']|["']$/g, "");
@@ -55,13 +61,17 @@ async function api(token, path) {
 }
 
 async function main() {
-  const env = readEnv(".env");
+  // Live first, then test: a test-only key (TEST_*, RESEND_TEST_API_KEY) always comes from .env.test.
+  const live = readEnv(LIVE_ENV), test = readEnv(TEST_ENV);
+  const env = { ...live, TEST_SUPABASE_ACCESS_TOKEN: test.TEST_SUPABASE_ACCESS_TOKEN || live.TEST_SUPABASE_ACCESS_TOKEN,
+    RESEND_TEST_API_KEY: test.RESEND_TEST_API_KEY };
+  const fileOf = (key) => (key.startsWith("TEST_") || key === "RESEND_TEST_API_KEY" ? TEST_ENV : LIVE_ENV);
   const problems = [];
   const warnings = [];
   const data = {};
   for (const [name, p] of Object.entries(PROJECTS)) {
     const token = env[p.token];
-    if (!token) { problems.push(`${name}: ${p.token} is not in .env, cannot read the project`); continue; }
+    if (!token) { problems.push(`${name}: ${p.token} is not in ${fileOf(p.token)}, cannot read the project`); continue; }
     let secrets, auth;
     try {
       secrets = Object.fromEntries((await api(token, `${p.ref}/secrets`)).map((s) => [s.name, s.value]));
@@ -102,7 +112,7 @@ async function main() {
     if (g[0] && g[0] === g[1]) problems.push("test and live use the same Google sign-in client");
   }
 
-  // Email: each side has its own Resend account. Supabase gives only hashes, so the keys in .env
+  // Email: each side has its own Resend account. Supabase gives only hashes, so the keys in the env files
   // are matched to each project first, then each account is asked which domains and webhooks it has.
   const RESEND_KEYS = { test: "RESEND_TEST_API_KEY", live: "RESEND_API_KEY" };
   const resendDomains = {};
@@ -110,9 +120,9 @@ async function main() {
     const key = env[envKey];
     const p = PROJECTS[name];
     if (!data[name]) continue;
-    if (!key) { warnings.push(`${name}: ${envKey} not in .env, its Resend account was not checked`); continue; }
+    if (!key) { warnings.push(`${name}: ${envKey} not in ${fileOf(envKey)}, its Resend account was not checked`); continue; }
     if (sha(key) !== data[name].secrets.RESEND_API_KEY) {
-      problems.push(`${name}: ${envKey} in .env is not the RESEND_API_KEY on the ${name} project`);
+      problems.push(`${name}: ${envKey} in ${fileOf(envKey)} is not the RESEND_API_KEY on the ${name} project`);
       continue;
     }
     const get = async (path) => {

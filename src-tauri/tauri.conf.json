@@ -8,7 +8,7 @@
     "frontendDist": "../dist",
     "devUrl": "http://localhost:3001",
     "beforeDevCommand": "npm run dev",
-    "beforeBuildCommand": "npx vite build"
+    "beforeBuildCommand": "npm run build"
   },
   "app": {
     "withGlobalTauri": true,

@@ -1,6 +1,6 @@
 # Test and live: which key belongs where
 
-Version 1.2, 2026-12-14. Check it any time with `npm run check:envs` (`scripts/check-env-split.mjs`).
+Version 1.3, 2026-12-15. Check it any time with `npm run check:envs` (`scripts/check-env-split.mjs`).
 
 ## The rule (owner, 2026-12-09)
 
@@ -15,7 +15,7 @@ A key that works on both systems is a mistake, even if nothing has broken yet.
 | | Test | Live |
 |---|---|---|
 | Supabase project | `alydvbkyxylthxmwsibe` (eu-west-1, test account) | `eotlehntswllsvzhtioy` "denso" (eu-west-1, other account) |
-| Management token (local `.env`) | `TEST_SUPABASE_ACCESS_TOKEN` | `NEW_SUPABASE_ACCESS_TOKEN` |
+| Management token (test: `.env.test`; live: `~/denso-secrets/live/app.env`) | `TEST_SUPABASE_ACCESS_TOKEN` | `NEW_SUPABASE_ACCESS_TOKEN` |
 | Local file for the app | `.env.test` (`npm run dev`) | `.env` (`npm run dev:live`) |
 | Platform domain | `interlockingblockbuilders.co.ke` | `denso.co.ke` |
 | Web app | `app.interlockingblockbuilders.co.ke` | `app.denso.co.ke` |
@@ -34,7 +34,7 @@ Both were read again on 2026-12-14: no required secret is missing on either, and
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_URL` | every function | set by Supabase | set by Supabase | no | apart |
 | `GOOGLE_CLIENT_ID` | `shop-auth` (Google sign-in on shop websites must match this client) | test Google client | live Google client | **no** | set on both (live 2026-12-09) |
 | `GOOGLE_DESKTOP_CLIENT_ID`, `GOOGLE_DESKTOP_CLIENT_SECRET` | `staff-auth` (Google sign-in in the desktop app) | test Desktop client | live Desktop client | **no** | test set 2026-12-12; live set 2026-12-14 |
-| `PLATFORM_PAYSTACK_SECRET_KEY` | `platform-pay`, `platform-webhook`, `payment-sweep` | `sk_test_...` | `sk_live_...` | **no** | live changed 2026-12-11 and is no longer the test key in `.env`; **not confirmed to be `sk_live_`**. Live refuses `sk_test_` (shared/system.ts) |
+| `PLATFORM_PAYSTACK_SECRET_KEY` | `platform-pay`, `platform-webhook`, `payment-sweep` | `sk_test_...` | `sk_live_...` | **no** | live changed 2026-12-11 and is no longer the test key in the live keys file; **not confirmed to be `sk_live_`**. Live refuses `sk_test_` (shared/system.ts) |
 | `PAYSTACK_ALLOWED_IPS` | Paystack webhooks | Paystack's list | Paystack's list | yes (not a secret) | set on both |
 | `CF_SAAS_API_TOKEN`, `CF_SAAS_ZONE_ID` | `website-domain` (shops' own domains) | interlockingblockbuilders.co.ke zone | denso.co.ke zone | **no** | live set 2026-12-09; test and live hold different values (2026-12-14) |
 | `EMAIL_UNSUB_SECRET` | unsubscribe links in emails | own random value | own random value | **no** | test set 2026-12-09, live set |
@@ -80,10 +80,10 @@ The `test` branch builds with the `TEST_` names; `main` builds with the plain na
 | Resend account | new, own login | new, own login |
 | Sending domain | `interlockingblockbuilders.co.ke` | `denso.co.ke` |
 | Webhook | `https://alydvbkyxylthxmwsibe.supabase.co/functions/v1/email-webhook` | `https://eotlehntswllsvzhtioy.supabase.co/functions/v1/email-webhook` |
-| Key in local `.env` (for `npm run check:envs`) | `RESEND_TEST_API_KEY` | `RESEND_API_KEY` |
+| Key file for `npm run check:envs` (test: `.env.test`; live: `~/denso-secrets/live/app.env`) | `RESEND_TEST_API_KEY` | `RESEND_API_KEY` |
 | Shops' own email domains | added to the test account by test's key | added to the live account by live's key |
 
-`npm run check:envs` matches each `.env` key to its project, then asks each Resend account for its
+`npm run check:envs` matches each saved key to its project, then asks each Resend account for its
 domains and webhooks. It flags a domain or webhook of the other system, or both keys opening one account.
 A Resend domain can sit in one account only, so both Denso domains are deleted from the old account
 before they are added to the new ones (their DKIM records in Cloudflare are edited to the new values).
@@ -113,7 +113,11 @@ A shop customer's "Continue with Google" works only when all of these name the *
 
 - Migration `20261204007` seeds `platform_settings` with the **test** domain. After rebuilding live
   from migrations, set `platform_domain = 'denso.co.ke'` and `app_url = 'https://app.denso.co.ke'`.
-- Local `.env` is the live file; `.env.test` is the test file. `npm run dev` uses test.
-- `PAYSTACK_TEST_*` and `PAYSTACK_LIVE_*` both sit in `.env`; only the `TEST` key may go on the test project.
-- `.env` `RESEND_API_KEY` is the live key; the test key is `RESEND_TEST_API_KEY`. Neither function reads `.env`;
-  they are there only so `npm run check:envs` can look inside each Resend account.
+- There is no project `.env` (removed 2026-12-15). Live keys live only in `~/denso-secrets/live/app.env`
+  (override with `DENSO_LIVE_ENV`); `.env.test` is the test file. `npm run dev` uses test.
+  `npm run dev:live`, `npm run build` and the Tauri build take the live `VITE_*` values from that file
+  through `scripts/with-live-env.sh`; a value already set (CI's GitHub variables) wins, and without the
+  file (CI) nothing changes.
+- `PAYSTACK_TEST_*` and `PAYSTACK_LIVE_*` both sit in the live keys file; only the `TEST` key may go on the test project.
+- The live keys file's `RESEND_API_KEY` is the live key; the test key is `RESEND_TEST_API_KEY` in `.env.test`.
+  No function reads these files; they are there only so `npm run check:envs` can look inside each Resend account.

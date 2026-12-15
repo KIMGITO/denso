@@ -1,6 +1,6 @@
 # Test and live keys: step by step
 
-Version 1.1, 2026-12-09. Rule: **everything that exists today stays with test. Live gets new ones.**
+Version 1.2, 2026-12-15. Rule: **everything that exists today stays with test. Live gets new ones.**
 Only Telegram and phone push may be shared. Email is separate: test and live each get a new Resend
 account, made from scratch. The full key list is in
 [../ENVIRONMENTS.md](../ENVIRONMENTS.md). After each part, run `npm run check:envs`.
@@ -148,7 +148,7 @@ only, so the two Denso domains must leave it first. `thefluencytalks.com` is ano
    events: all `email.*` plus `domain.updated` and `domain.deleted` → open it → copy the **Signing secret**.
 7. Test Supabase → Edge Functions → Secrets: `RESEND_API_KEY` = the key, `RESEND_WEBHOOK_SECRET` =
    the signing secret, `SENDER_EMAIL` = `orders@interlockingblockbuilders.co.ke`.
-8. Local `.env`: `RESEND_TEST_API_KEY=` the key (only for `npm run check:envs`).
+8. `.env.test`: `RESEND_TEST_API_KEY=` the key (only for `npm run check:envs`).
 9. Check: test app → Email → Templates → send yourself a test. It should arrive from
    `@interlockingblockbuilders.co.ke` and its status should move to Delivered.
 
@@ -162,7 +162,7 @@ only, so the two Denso domains must leave it first. `thefluencytalks.com` is ano
 6. **Webhooks → Add endpoint**: `https://eotlehntswllsvzhtioy.supabase.co/functions/v1/email-webhook`,
    same events → copy the signing secret.
 7. Live Supabase → Secrets: `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `SENDER_EMAIL` = `orders@denso.co.ke`.
-8. Local `.env`: `RESEND_API_KEY=` the live key.
+8. `~/denso-secrets/live/app.env`: `RESEND_API_KEY=` the live key.
 9. Check: `npm run check:envs` shows no Resend or email lines. A test email from the live app arrives
    from `@denso.co.ke` and shows Delivered.
 
@@ -187,7 +187,7 @@ existing business's `sk_test_` key, so no real money moves.
 2. **Activate** the business: Paystack asks for business type, registration documents, ID and a payout bank or M-Pesa account. Live keys only take money after Paystack approves this.
 3. In the new business, switch to **Live Mode** → **Settings → API Keys & Webhooks**: copy the **Live Secret Key** (`sk_live_...`). Set **Live Webhook URL** to `https://eotlehntswllsvzhtioy.supabase.co/functions/v1/platform-webhook`. Save.
 4. Live Supabase → Secrets: `PLATFORM_PAYSTACK_SECRET_KEY` = the `sk_live_` key. **From this moment platform payments on live take real money.**
-5. Update `.env`: `PAYSTACK_LIVE_SECRET_KEY` / `PAYSTACK_LIVE_PUBLIC_KEY` = the new business's live keys (so `npm run check:envs` can tell the modes apart).
+5. Update `~/denso-secrets/live/app.env`: `PAYSTACK_LIVE_SECRET_KEY` / `PAYSTACK_LIVE_PUBLIC_KEY` = the new business's live keys (so `npm run check:envs` can tell the modes apart).
 6. Check: `npm run check:envs` shows `live ... Paystack=live` and no Paystack lines. Pay for the smallest plan on live with a real M-Pesa number; it should show paid, and the payment should appear in the new Paystack business.
 
 ---

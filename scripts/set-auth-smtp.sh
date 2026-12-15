@@ -3,7 +3,8 @@
 # through Resend from accounts@<sending domain>, like the app's other emails.
 #
 # Run:  SUPABASE_ACCESS_TOKEN=sbp_... bash scripts/set-auth-smtp.sh
-#   token: Supabase > Account > Access Tokens. RESEND_API_KEY is read from .env.
+#   token: Supabase > Account > Access Tokens. RESEND_API_KEY is read from the live keys file,
+#   ~/denso-secrets/live/app.env (or $DENSO_LIVE_ENV); for the test project, RESEND_TEST_API_KEY from .env.test.
 # Only the SMTP fields and the email rate limit change; every other Auth setting stays as it is.
 set -euo pipefail
 
@@ -18,9 +19,11 @@ if [ -z "${SUPABASE_ACCESS_TOKEN:-}" ]; then
   exit 1
 fi
 cd "$(dirname "$0")/.."
-RESEND_KEY="$(grep -E '^\s*RESEND_API_KEY\s*=' .env | head -1 | sed -E 's/^[^=]*=\s*//; s/\s*$//; s/^"(.*)"$/\1/')"
+if [ "$PROJECT_REF" = alydvbkyxylthxmwsibe ]; then KEY_FILE=.env.test; KEY_NAME=RESEND_TEST_API_KEY
+else KEY_FILE="${DENSO_LIVE_ENV:-$HOME/denso-secrets/live/app.env}"; KEY_NAME=RESEND_API_KEY; fi
+RESEND_KEY="$(grep -E "^\s*${KEY_NAME}\s*=" "$KEY_FILE" 2>/dev/null | head -1 | sed -E 's/^[^=]*=\s*//; s/\s*$//; s/^"(.*)"$/\1/')"
 if [ -z "$RESEND_KEY" ]; then
-  echo "RESEND_API_KEY is not in .env." >&2
+  echo "$KEY_NAME is not in $KEY_FILE." >&2
   exit 1
 fi
 

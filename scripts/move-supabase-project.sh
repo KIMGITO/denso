@@ -20,11 +20,13 @@
 #  6. Access-rule check on the NEW project (scripts/check-live-grants.sh).
 #  7. GitHub secrets: SUPABASE_URL, SUPABASE_ANON_KEY, VITE_SUPABASE_URL,
 #     VITE_SUPABASE_ANON_KEY, SUPABASE_DB_PASSWORD (+ SUPABASE_ACCESS_TOKEN if NEW_ACCESS_TOKEN).
-#  8. Repo files and .env: the old project ref, URL, key and DB password -> the new ones.
+#  8. Repo files and the live keys file (~/denso-secrets/live/app.env): the old project ref, URL, key and DB password -> the new ones.
 #     Nothing is committed; check `git diff` and commit yourself.
 # Uploaded files (Storage) and data are NOT copied: this is a fresh start.
 set -uo pipefail
 cd "$(dirname "$0")/.."
+# The live keys file (there is no project .env any more).
+LIVE_ENV="${DENSO_LIVE_ENV:-$HOME/denso-secrets/live/app.env}"
 ROOT=$(pwd)
 
 OLD_REF=${OLD_REF:-orhryivuocsjxkwbhfni}
@@ -102,7 +104,7 @@ TS
   cleanup; trap - EXIT
   [ -n "$vals" ] || die "the helper function didn't answer."
 
-  old_pw=${OLD_DB_PASSWORD:-$(grep -m1 '^SUPABASE_DB_PASSWORD=' .env | cut -d= -f2- | sed -E 's/^ *"?//; s/"? *$//')}
+  old_pw=${OLD_DB_PASSWORD:-$(grep -m1 '^SUPABASE_DB_PASSWORD=' "$LIVE_ENV" | cut -d= -f2- | sed -E 's/^ *"?//; s/"? *$//')}
   old_sb link --project-ref "$OLD_REF" --password "$old_pw" >/dev/null 2>&1 || die "couldn't link the old project to read its vault (set OLD_DB_PASSWORD)."
   vault=$(old_sb db query --linked -o json "select name, decrypted_secret as value from vault.decrypted_secrets order by name" 2>&1 | json_rows) \
     || die "couldn't read the old project's vault."
@@ -210,7 +212,7 @@ if want 5; then
   else
     api=https://api.supabase.com/v1/projects
     old_auth=$(curl -sf "$api/$OLD_REF/config/auth" -H "Authorization: Bearer $OLD_TOKEN") || die "couldn't read the old sign-in settings."
-    smtp_pass=$(grep -m1 '^SMTP_PASS=' .env | cut -d= -f2- | sed -E 's/^"(.*)"$/\1/')
+    smtp_pass=$(grep -m1 '^SMTP_PASS=' "$LIVE_ENV" | cut -d= -f2- | sed -E 's/^"(.*)"$/\1/')
     patch=$(printf '%s' "$old_auth" | OLD_REF="$OLD_REF" NEW_REF="$NEW_REF" SMTP_PASS="$smtp_pass" node -e '
       let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{
         const {OLD_REF,NEW_REF,SMTP_PASS}=process.env, o=JSON.parse(s), out={};
@@ -257,22 +259,22 @@ fi
 
 # ---------------------------------------------------------------------------------------------
 if want 8; then
-  step 8 "Repo files and .env"
+  step 8 "Repo files and the live keys file"
   files=$(grep -rlF "$OLD_REF" --exclude-dir={node_modules,.git,dist,target,build,android,docs} \
           --exclude='.env*' --exclude='move-supabase-project.sh' . 2>/dev/null)
   for f in $files; do sed -i "s/$OLD_REF/$NEW_REF/g" "$f"; echo "  $f"; done
-  old_anon=$(grep -m1 '^VITE_SUPABASE_ANON_KEY=' .env | cut -d= -f2- | sed -E 's/^"(.*)"$/\1/')
-  cp .env .env.before-move && chmod 600 .env.before-move
-  NEW_REF="$NEW_REF" OLD_REF="$OLD_REF" OLD_ANON="$old_anon" NEW_ANON="$NEW_ANON" PW="$NEW_DB_PASSWORD" node -e '
+  old_anon=$(grep -m1 '^VITE_SUPABASE_ANON_KEY=' "$LIVE_ENV" | cut -d= -f2- | sed -E 's/^"(.*)"$/\1/')
+  cp "$LIVE_ENV" "$LIVE_ENV.before-move" && chmod 600 "$LIVE_ENV.before-move"
+  NEW_REF="$NEW_REF" OLD_REF="$OLD_REF" OLD_ANON="$old_anon" NEW_ANON="$NEW_ANON" PW="$NEW_DB_PASSWORD" F="$LIVE_ENV" node -e '
     const fs=require("fs"), e=process.env;
-    let t=fs.readFileSync(".env","utf8").split(e.OLD_REF).join(e.NEW_REF);
+    let t=fs.readFileSync(e.F,"utf8").split(e.OLD_REF).join(e.NEW_REF);
     if (e.OLD_ANON) t=t.split(e.OLD_ANON).join(e.NEW_ANON);
     t=t.replace(/^SUPABASE_DB_PASSWORD=.*$/m, "SUPABASE_DB_PASSWORD="+JSON.stringify(e.PW));
-    fs.writeFileSync(".env",t);'
-  echo "  .env (old copy kept as .env.before-move)"
+    fs.writeFileSync(e.F,t);'
+  echo "  $LIVE_ENV (old copy kept as $LIVE_ENV.before-move)"
   echo "Check with: git diff   then commit."
 fi
 
 echo
 echo "Done. The old project ($OLD_REF) is unchanged; pause it in the dashboard once the new one works."
-echo "Delete $VAULT_FILE and .env.before-move when you no longer need them (they hold secrets)."
+echo "Delete $VAULT_FILE and $LIVE_ENV.before-move when you no longer need them (they hold secrets)."
