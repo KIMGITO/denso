@@ -1,18 +1,4 @@
 {
-  "codes": [
-    {
-      "item_code": "KE2NTU0000001",
-      "item_class_code": "5020230100"
-    },
-    {
-      "item_code": "KE2NTKG0000002",
-      "item_class_code": "5020230100"
-    },
-    {
-      "item_code": "KE3NTU0000003",
-      "item_class_code": "5020230100"
-    }
-  ],
   "bread": {
     "id": "l1",
     "product_id": "p1",
@@ -99,41 +85,13 @@
     "lines": [
       [
         "B",
-        116,
-        "U"
+        116
       ],
       [
         "D",
-        150,
-        "U"
+        150
       ]
     ]
-  },
-  "creditNote": {
-    "line": {
-      "transaction_item_id": "l1",
-      "name": "Bread",
-      "quantity": 1,
-      "line_total": 58
-    },
-    "expect": [
-      "KE2NTU0000001",
-      "B",
-      58,
-      1,
-      58,
-      8
-    ],
-    "taxable": 58
-  },
-  "unknownLine": {
-    "line": {
-      "transaction_item_id": "other",
-      "name": "Milk",
-      "quantity": 1,
-      "line_total": 60
-    },
-    "error": "\"Milk\" is not on the sale KRA signed, so it can't be credited."
   },
   "retry": {
     "attempts": [

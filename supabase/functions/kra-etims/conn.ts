@@ -10,8 +10,8 @@ export const HTTP_CONFLICT = 409;
 export const HTTP_BAD_GATEWAY = 502;
 const MINUTE_MS = 60_000;
 
-/** kra: Denso calls KRA itself. digitax: through DigiTax with the shop's own key. */
-export type Provider = "kra" | "digitax";
+/** The KRA-approved provider a shop sends through (kra_etims_settings.provider, 20261231062). */
+export type Provider = "digitax";
 
 export type Settings = {
   business_id: string;
@@ -34,7 +34,7 @@ export type Settings = {
 
 export type Actor = { id: string; name: string };
 
-/** A business's live connection: settings, the key (KRA's cmcKey or the DigiTax key), and who is sending. */
+/** A business's live connection: settings, the provider key, and who is sending. */
 export type Conn = { admin: SupabaseClient; settings: Settings; key: string; actor: Actor };
 
 /** waiting: taken by DigiTax, not signed yet; look again later. */
