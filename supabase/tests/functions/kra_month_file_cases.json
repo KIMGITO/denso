@@ -1,0 +1,36 @@
+{
+  "vatBusiness": { "name": "Test Shop", "pin": "P051234567X", "vatRegistered": true, "totRate": 1.5 },
+  "totBusiness": { "name": "Small Shop", "pin": null, "vatRegistered": false, "totRate": 1.5 },
+  "month": "2026-11",
+  "base": {
+    "kind": "sale", "doc_number": "TXN-1", "occurred_at": "2026-11-10T09:00:00Z", "tax_month": "2026-11-01", "late": false,
+    "customer_name": null, "customer_pin": null, "item_name": "Bread", "quantity": 1, "unit_price": 58,
+    "vat_type": "B", "taxable": 50, "vat": 8, "total": 58, "orig_doc_number": null, "orig_date": null
+  },
+  "vatLines": [
+    { "doc_number": "TXN-A", "customer_name": "Acme", "customer_pin": "P000000001A" },
+    { "doc_number": "TXN-A", "customer_name": "Acme", "customer_pin": "P000000001A", "item_name": "Milk", "taxable": 100, "vat": 16, "total": 116 },
+    { "doc_number": "TXN-B", "customer_name": "Beta", "customer_pin": "P000000002B" },
+    { "doc_number": "TXN-C" },
+    { "doc_number": "TXN-D" },
+    { "doc_number": "TXN-E", "vat_type": "C", "taxable": 60, "vat": 0, "total": 60 },
+    { "kind": "credit_note", "doc_number": "CN-1", "taxable": -50, "vat": -8, "total": -58, "orig_doc_number": "TXN-C", "orig_date": "2026-10-30" },
+    { "doc_number": "TXN-OLD", "late": true, "tax_month": "2026-10-01", "occurred_at": "2026-10-20T09:00:00Z" }
+  ],
+  "sheets": ["Summary", "Sales - registered buyers", "Sales - unregistered buyers", "Credit notes", "Corrections"],
+  "registered": { "rows": 2, "firstBuyer": ["P000000001A", "Acme"], "firstAmounts": [150, 24] },
+  "unregistered": { "B": [100, 16, 116], "C": [60, 0, 60] },
+  "creditNote": { "rows": 1, "expect": ["CN-1", "TXN-C", "2026-10-30", -50] },
+  "corrections": { "rows": 1, "doc": "TXN-OLD", "unregisteredB": 100 },
+  "tot": {
+    "lines": [
+      { "vat_type": "D", "taxable": 6000, "vat": 0, "total": 6000 },
+      { "doc_number": "TXN-2", "vat_type": "D", "taxable": 4000, "vat": 0, "total": 4000 }
+    ],
+    "turnover": 10000,
+    "due": 150
+  },
+  "many": { "count": 2500, "everyNthRegistered": 5, "registeredRows": 500, "taxableEach": 50 },
+  "moneyFormat": "#,##0.00",
+  "moneyCells": { "registeredTaxable": 6, "creditTaxable": 7 }
+}

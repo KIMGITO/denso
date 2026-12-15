@@ -463,6 +463,10 @@ verify_jwt = false
 [functions.kra-etims]
 verify_jwt = false
 
+# The monthly KRA file; checks the user and kra.view / kra.manage itself.
+[functions.kra-month-file]
+verify_jwt = false
+
 # Opened from an advert email by someone not signed in; the link's signed token is the check.
 [functions.email-unsubscribe]
 verify_jwt = false
