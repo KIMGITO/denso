@@ -1040,6 +1040,7 @@ runTest("Keyboard shortcuts and search features follow the roles", () => {
     .map((f) => readFileSync(`src/features/${f}.tsx`, "utf8"))
     // Screens built from panels: their buttons live in these components.
     .concat(["payments/ExpensesPanel", "sales/QuotesPanel"].map((f) => readFileSync(`src/components/${f}.tsx`, "utf8")))
+    .concat([readFileSync("src/features/business/BusinessScreen.tsx", "utf8")])
     .join("\n");
   // A button is tagged directly, or through a list entry (`shortcut: "name"`) that renders data-shortcut.
   const tagged = (name: string) => code.includes(`data-shortcut="${name}"`) || code.includes(`shortcut: "${name}"`) || code.includes(`shortcut: '${name}'`);
