@@ -335,7 +335,9 @@ runTest("formErrorOf puts a failed worker save on the right box (20261220001)", 
     [{ code: "23505", message: 'duplicate key value violates unique constraint "business_memberships_business_id_user_id_key"' }, "email", "They are already in this business."],
     [{ code: "23505", message: 'duplicate key value violates unique constraint "x_key"' }, null, "Something here is already in use. Check the details and try again."],
     // Not about one box.
-    [{ code: "42501", message: "You don't have permission to change other workers." }, null, "You don't have permission to do that."],
+    // Our own sentence is shown as written (f8e5c73); Postgres's own wording gets the plain fallback.
+    [{ code: "42501", message: "You don't have permission to change other workers." }, null, "You don't have permission to change other workers."],
+    [{ code: "42501", message: "permission denied for table employees" }, null, "You don't have permission to do that."],
     [{ code: "P0001", message: "That team member was not found. They may have been removed." }, null, "That team member was not found. They may have been removed."],
   ];
   for (const [input, field, message] of cases) {
