@@ -124,7 +124,7 @@ const pages: Shortcut[] = [
   { id: "pos-hold", keys: "Alt+H", action: "Hold this sale and serve the next customer", scope: "pos", permissions: ["pos.create_sale"], keywords: ["park", "suspend", "wait", "resume"] },
   { id: "pos-quote", keys: "Alt+Q", action: "Save the cart as a quote", scope: "pos", permissions: ["quotes.manage"], keywords: ["quotation", "proforma", "estimate"] },
   { id: "pos-complete", keys: "Ctrl+Enter F9", action: "Complete the sale", scope: "pos", permissions: ["pos.create_sale"] },
-  { id: "pos-receipt", keys: "Alt+R R", action: "Receipt (after a sale)", scope: "pos", permissions: ["pos.create_sale"] },
+  { id: "pos-receipt", keys: "Alt+R", action: "Receipt of the last sale", scope: "pos", permissions: ["pos.create_sale"] },
 
   // Receipts (open from POS or the Sales Log)
   { id: "receipt-print", keys: "P Ctrl+P", action: "Print the receipt", scope: "sales", permissions: ["orders.view", "pos.create_sale"] },

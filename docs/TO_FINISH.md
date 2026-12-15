@@ -6,6 +6,22 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Email settings save says what is wrong; POS sale shows a toast only (2026-12-15)
+
+Migration `20261231065_email_settings_save_fix.sql`: the platform save had no `WHERE`, which hosted Supabase refuses, so Console > Email > Settings only said "Could not save.". Each refusal now names the box (reply-to, support email, sender, footer, download link); the screen checks the same before sending (`src/features/email/SettingsScreen.tsx`). POS: the big "Sale saved" card is gone, the small toast shows receipt number and change; Alt+R opens the last sale's receipt (`src/features/POSView.tsx`). About 170 database messages written for people (raised with codes like 42501, 23505, 22023, P0002) were replaced by "You don't have permission" or "Could not save"; `src/utils/userError.ts` now shows them as written.
+
+1. [ ] Apply on test: `npx supabase db push` (test project), then `bash scripts/check-live-grants.sh`. In Console > Email > Settings, fill Sender, Replies go to, Support email, press **Save settings**: "Email settings saved." should show. Type `abc` in Support email: the toast should say "Support email: enter a full email address...".
+2. [ ] On test, make a POS sale: only the small toast "TXN-...: KSh ... saved" shows; Alt+R opens its receipt.
+3. [ ] Promote to live (`npm run promote`), then `bash scripts/check-live-grants.sh`.
+
+## No project .env: live keys from the secrets folder (2026-12-15)
+
+The project `.env` was removed. Live keys are read from `~/denso-secrets/live/app.env`, test keys from `.env.test` (`scripts/with-live-env.sh`, `check-env-split.mjs`, `set-auth-smtp.sh`, `move-supabase-project.sh`; see `docs/ENVIRONMENTS.md`). Live `RESEND_API_KEY` replaced the same day; the owner received the test email.
+
+1. [ ] Run `npm run check:envs` once Supabase's maintenance is over. It should no longer show a "live: RESEND_API_KEY ... is not the RESEND_API_KEY on the live project" line.
+2. [ ] **You:** if the new Resend key is from a new account, add the webhook there (`https://eotlehntswllsvzhtioy.supabase.co/functions/v1/email-webhook`, all email events) and set its signing secret as live `RESEND_WEBHOOK_SECRET`. A sent email should then show **Delivered** in the app's email screens.
+3. [ ] **You:** `bash ~/denso-secrets/save-locked-copy.sh`, then put the new `~/denso-secrets-<date>.tar.age` off the computer (it is the first copy with working Supabase tokens and the new Resend key).
+
 ## Admin console from an unpaid company's checkout (2026-12-15)
 
 App only, no migration. A platform admin who created a company and did not pay sees **Go to admin console** on its checkout screen (`CompanyCheckoutGate.tsx`).

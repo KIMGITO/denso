@@ -62,6 +62,12 @@ const POSTGRES_CODE_MESSAGES: Record<string, string> = {
 const TECHNICAL_TEXT =
   /\b(sql|syntax error|relation|column|constraint|violates|schema|postgres|pgrst|supabase|edge function|non-2xx|undefined|null|nan|is not a function|cannot read|unexpected token|json|stack|typeerror|referenceerror|exception|uuid|rpc|http \d{3}|status code|localhost|https?:\/\/)\b/i;
 
+// Codes our RPCs use with RAISE ... USING ERRCODE for messages written for people.
+const OWN_MESSAGE_CODES = new Set(["42501", "P0002", "22023", "23505", "23503", "53400", "53100", "40001", "55000"]);
+// Wording only Postgres itself uses for those codes.
+const POSTGRES_OWN_TEXT =
+  /permission denied|row-level security|duplicate key|violates|could not serialize|deadlock|canceling statement|for (table|function|schema|sequence|relation)\b|invalid input|out of (memory|shared memory)|lock not available/i;
+
 function looksTechnical(message: string): boolean {
   return message.length > 200 || TECHNICAL_TEXT.test(message);
 }
@@ -88,6 +94,14 @@ export function toUserMessage(err: unknown, fallback: string = GENERIC_ERROR_MES
   // Field checks (save_team_member and others): written for the person filling in the form,
   // e.g. "This phone number is already used by Carl on your team." (20261220001).
   if (FIELD_HINT.test(hint) && message.trim() && message.length <= MAX_FIELD_MESSAGE) return message;
+
+  // Our own functions raise sentences for people with these codes too ("This sale is more than a
+  // day old. Ask a manager...", code 42501). Show those as written; Postgres's own text for the
+  // same codes ("permission denied for table x", "duplicate key value ...") still gets the
+  // plain fallback below.
+  if (OWN_MESSAGE_CODES.has(code) && message.trim() && !looksTechnical(message) && !POSTGRES_OWN_TEXT.test(message)) {
+    return message;
+  }
 
   if (POSTGRES_CODE_MESSAGES[code]) return POSTGRES_CODE_MESSAGES[code];
 

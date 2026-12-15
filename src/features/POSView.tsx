@@ -22,10 +22,8 @@ import {
   Tag,
   Percent,
   Plus,
-  CheckCircle2,
   Truck,
   RefreshCw,
-  ReceiptText,
   Keyboard,
   X,
   FileSignature,
@@ -207,32 +205,11 @@ export default function POSView() {
   // The server refused to save a paid sale for a reason that won't change: a manager may release it.
   const [saveRefused, setSaveRefused] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
-  const [checkoutSuccess, setCheckoutSuccess] = useState(false);
-  const [lastTxId, setLastTxId] = useState('');
+  // The last sale, so Alt+R opens its receipt (the toast says it saved; no big card).
   const [lastTx, setLastTx] = useState<Transaction | null>(null);
   const [receiptTx, setReceiptTx] = useState<Transaction | null>(null);
   const [receiptAutoPrint, setReceiptAutoPrint] = useState(false);
 
-  // On the "sale recorded" card, R opens the receipt and Enter/Escape closes the card.
-  useEffect(() => {
-    if (!checkoutSuccess) return;
-    const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || e.ctrlKey || e.metaKey) return;
-      // R or Alt+R (Alt+R also opens the receipt).
-      if (e.code === 'KeyR' && lastTx) {
-        e.preventDefault();
-        setCheckoutSuccess(false);
-        setReceiptAutoPrint(false);
-        setReceiptTx(lastTx);
-      } else if (e.key === 'Escape' || e.key === 'Enter') {
-        e.preventDefault();
-        setCheckoutSuccess(false);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [checkoutSuccess, lastTx]);
   const activeBusiness = businesses.find((b) => b.id === activeBusinessId);
   // No VAT at all unless KRA eTIMS is connected, whatever the tax switch says.
   const businessTaxRate = useVatPercent(activeBusiness) / 100;
@@ -825,13 +802,10 @@ export default function POSView() {
           await markQuoteSold(soldQuote.id, result.transaction.id).catch((e) =>
             console.error('Could not mark the quote sold:', e?.code));
         }
-        setLastTxId(result.transaction.id);
         setLastTx(result.transaction);
         if (activeBusinessId && ReceiptService.getSettings(activeBusinessId).autoPrint) {
           setReceiptAutoPrint(true);
           setReceiptTx(result.transaction);
-        } else {
-          setCheckoutSuccess(true);
         }
         setIsCartOpen(false);
         resetSaleForm();
@@ -840,8 +814,8 @@ export default function POSView() {
         showToast(
           'Sale saved',
           changeBack > 0
-            ? `Sale of ${formatMoney(finalTotal)} saved. Give back ${formatMoney(changeBack)} in cash.`
-            : `Sale of ${formatMoney(finalTotal)} saved (${payWith.replace('_', ' ')}).`,
+            ? `${formatReceiptNumber(result.transaction.id)}: ${formatMoney(finalTotal)} saved${result.offline ? ' here, goes online later' : ''}. Give back ${formatMoney(changeBack)} in cash.`
+            : `${formatReceiptNumber(result.transaction.id)}: ${formatMoney(finalTotal)} saved${result.offline ? ' here, goes online later' : ''} (${payWith.replace('_', ' ')}).`,
           undefined,
           'success',
         );
@@ -865,12 +839,19 @@ export default function POSView() {
   const lastItem = cart[cart.length - 1];
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (checkoutSuccess || receiptTx || scanning) return; // the sale card, receipt and scan sheet have their own keys
+      if (receiptTx || scanning) return; // the receipt and scan sheet have their own keys
       const el = e.target as HTMLElement | null;
       const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
       const inSearch = el === searchRef.current;
       const k = e.key;
       const done = () => e.preventDefault();
+
+      if (e.altKey && e.code === 'KeyR' && lastTx) {
+        done();
+        setReceiptAutoPrint(false);
+        setReceiptTx(lastTx);
+        return;
+      }
 
       if (k === 'F9' || (k === 'Enter' && (e.ctrlKey || e.metaKey))) {
         done();
@@ -1990,69 +1971,6 @@ export default function POSView() {
       </SheetLayer>
 
 
-      {/* Success Modal Drawer using theme classes */}
-      <SheetLayer>
-      <AnimatePresence>
-        {checkoutSuccess && (
-          <div className="absolute inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-app-card p-6 rounded-3xl max-w-sm w-full border border-app-border text-center shadow-2xl flex flex-col items-center"
-            >
-              <div className="p-3.5 bg-emerald-500/15 text-emerald-500 rounded-full mb-3.5">
-                <CheckCircle2 size={32} />
-              </div>
-              <h3 className="text-sm font-semibold font-display text-app-text">
-                Sale saved
-              </h3>
-              <p className="text-[11px] text-app-text-muted mt-1 max-w-xs leading-relaxed font-medium">
-                <span className="text-emerald-500 font-bold">
-                  {isOnline ? 'Saved online.' : 'Saved here. Goes online when internet returns.'}
-                </span>
-              </p>
-
-              <div className="w-full bg-app-bg border border-app-border rounded-2xl p-3 my-4 text-[10.5px] text-left font-mono space-y-0.5">
-                <span className="text-app-text-muted block">
-                  RECEIPT NO: {formatReceiptNumber(lastTxId)}
-                </span>
-                <span className="text-app-text-muted block">
-                  DATE: {new Date().toLocaleDateString()}
-                </span>
-                <span className="text-app-text block font-bold text-amber-500 text-xs border-t border-app-border/40 pt-1 mt-1.5">
-                  Total: {formatCurrency(lastTx?.finalTotal ?? finalTotal)}
-                </span>
-              </div>
-
-              {lastTx?.paymentRef && (
-                <p className="text-[11px] text-app-text-muted mb-2">Paid with code {lastTx.paymentRef}</p>
-              )}
-              <div className="w-full flex gap-2">
-                <button
-                  onClick={() => {
-                    setCheckoutSuccess(false);
-                    setReceiptAutoPrint(false);
-                    setReceiptTx(lastTx);
-                  }}
-                  disabled={!lastTx}
-                  className="flex-1 py-2 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl text-xs transition cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
-                >
-                  <ReceiptText size={14} /> Receipt
-                  <kbd className="hidden md:inline px-1 rounded border border-current/30 text-[10px] font-mono opacity-70">R</kbd>
-                </button>
-                <button
-                  onClick={() => setCheckoutSuccess(false)}
-                  className="flex-1 py-2 bg-app-text text-app-bg font-bold rounded-xl text-xs transition cursor-pointer"
-                >
-                  Done
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-      </SheetLayer>
       <CardChargeSheet
         open={cardSheetOpen}
         amount={due}

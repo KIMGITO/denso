@@ -42,14 +42,34 @@ export default function SettingsScreen({ businessId, canEdit }: { businessId: st
   const set = <K extends keyof EmailSettings>(key: K, value: EmailSettings[K]) => setS((x) => ({ ...x, [key]: value }));
   const platform = businessId === null;
 
+  // Checked here first so the person sees which box is wrong; the server checks the same
+  // (email_admin_save_settings, 20261231065).
+  const problem = (): string | null => {
+    const email = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+    const plain = /[<>]/;
+    if (s.replyTo?.trim() && !email.test(s.replyTo.trim())) return 'Replies go to: enter a full email address, like help@yourshop.co.ke.';
+    if (plain.test(s.senderName ?? '')) return 'Sender name: use plain text, the signs < and > aren\'t allowed.';
+    if (plain.test(s.footerNote ?? '')) return 'Footer line: use plain text, the signs < and > aren\'t allowed.';
+    if (platform) {
+      if (s.supportEmail?.trim() && !email.test(s.supportEmail.trim())) return 'Support email: enter a full email address, like support@denso.co.ke.';
+      const links: [string, string | null | undefined][] = [['Android', s.downloadAndroid], ['Windows', s.downloadWindows], ['Linux', s.downloadLinux]];
+      for (const [name, link] of links) {
+        if (link?.trim() && !link.trim().startsWith('https://')) return `${name} download link: it must start with https (secure link).`;
+      }
+    }
+    return null;
+  };
+
   const save = async () => {
+    const wrong = problem();
+    if (wrong) { showToast('Email', wrong, undefined, 'error'); return; }
     setSaving(true);
     try {
       await saveEmailSettings(businessId, s);
       showToast('Email', 'Email settings saved.', undefined, 'success');
       loaded.reload();
     } catch (e) {
-      showToast('Email', toUserMessage(e, 'Could not save.'), undefined, 'error');
+      showToast('Email', toUserMessage(e, 'Could not save the email settings. Check your connection and try again.'), undefined, 'error');
     } finally {
       setSaving(false);
     }
@@ -82,13 +102,13 @@ export default function SettingsScreen({ businessId, canEdit }: { businessId: st
 
       <section className={`${cardClass} space-y-3`}>
         <h3 className="text-sm font-semibold text-app-text">Sender</h3>
-        <Field label="Sender name" hint={platform ? 'Shown as who platform emails are from.' : `Shown as the sender. Empty: "${shop?.name ?? 'your business name'}".`}>
+        <Field label="Sender name" hint={platform ? 'The name people see in their inbox, e.g. "Denso". Empty: the platform name.' : `Shown as the sender. Empty: "${shop?.name ?? 'your business name'}".`}>
           <TextInput value={s.senderName ?? ''} maxLength={NAME_MAX} disabled={!canEdit} onChange={(e) => set('senderName', e.target.value)} placeholder={platform ? loaded.data.platformName ?? 'Denso' : shop?.name} />
         </Field>
-        <Field label="Replies go to" hint={platform ? 'Where replies to platform emails arrive.' : `Empty: your business email${shop?.email ? ` (${shop.email})` : ''}.`}>
+        <Field label="Replies go to" hint={platform ? 'When someone presses Reply, it goes here. Use an inbox you read, e.g. help@denso.co.ke.' : `Empty: your business email${shop?.email ? ` (${shop.email})` : ''}.`}>
           <TextInput type="email" value={s.replyTo ?? ''} disabled={!canEdit} onChange={(e) => set('replyTo', e.target.value)} placeholder={shop?.email ?? 'support@example.com'} />
         </Field>
-        <Field label="Footer line" hint="One short line under every email.">
+        <Field label="Footer line" hint={platform ? 'One short line at the bottom, e.g. "Denso, Nairobi, Kenya". Optional.' : 'One short line under every email.'}>
           <textarea className={inputClass} rows={FOOTER_ROWS} maxLength={FOOTER_MAX} disabled={!canEdit} value={s.footerNote ?? ''} onChange={(e) => set('footerNote', e.target.value)} />
         </Field>
         {!platform && (
@@ -97,7 +117,7 @@ export default function SettingsScreen({ businessId, canEdit }: { businessId: st
         )}
         {platform && (
           <>
-            <Field label="Support email" hint="Shown in every platform email: 'Questions? Write to ...'">
+            <Field label="Support email" hint="Shown in every platform email as 'Questions? Write to ...'. Can be the same as Replies go to.">
               <TextInput type="email" value={s.supportEmail ?? ''} disabled={!canEdit} onChange={(e) => set('supportEmail', e.target.value)} />
             </Field>
             <p className="pt-1 text-xs text-app-text-muted">Invitation download links. Empty: newest release.</p>
