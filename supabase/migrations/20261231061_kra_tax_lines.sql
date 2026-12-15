@@ -181,6 +181,9 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
     v_m date;
 BEGIN
+    -- Waits while a month of this business is being submitted, so a line can't slip into a month
+    -- after its figures were taken (kra_submit_month holds the same lock, exclusive).
+    PERFORM pg_advisory_xact_lock_shared(hashtextextended('kra_month:' || NEW.business_id::text, 0));
     NEW.tax_month := public.fn_kra_month(NEW.occurred_at);
     v_m := NEW.tax_month;
     WHILE EXISTS (SELECT 1 FROM public.kra_tax_months
@@ -198,11 +201,12 @@ CREATE TRIGGER trg_kra_tax_line_months BEFORE INSERT ON public.kra_tax_lines
     FOR EACH ROW EXECUTE FUNCTION public.fn_kra_tax_line_months();
 
 -- The type of an invoice or credit line that has only a rate: its product's type when the rate
--- matches it, else by rate (16 B, 8 E), else no VAT (D).
+-- matches it (so zero-rated C and exempt A stay themselves), else by rate (16 B, 8 E), else no VAT (D).
+-- Callers use D for every line of a business that is not VAT registered.
 CREATE OR REPLACE FUNCTION public.fn_kra_type_for_rate(p_product_id uuid, p_rate numeric) RETURNS text
 LANGUAGE sql STABLE SET search_path = public AS $$
     SELECT CASE
-        WHEN COALESCE(p_rate, 0) > 0 AND p.vat_type IS NOT NULL AND public.fn_vat_rate(p.vat_type) = p_rate THEN p.vat_type
+        WHEN p.vat_type IS NOT NULL AND public.fn_vat_rate(p.vat_type) = COALESCE(p_rate, 0) THEN p.vat_type
         WHEN p_rate = 16 THEN 'B'
         WHEN p_rate = 8 THEN 'E'
         ELSE 'D' END
@@ -250,7 +254,8 @@ BEGIN
         v_n := v_n + 1;
     END IF;
 
-    FOR r IN SELECT * FROM public.transaction_items WHERE transaction_id = p_tx ORDER BY created_at, id LOOP
+    -- In id order, as the provider is sent (kra-etims/conn.ts readSale), so the same line takes the rounding.
+    FOR r IN SELECT * FROM public.transaction_items WHERE transaction_id = p_tx ORDER BY id LOOP
         v_i := v_i + 1;
         v_type := CASE WHEN v_vat_charged AND COALESCE(r.vat_type, 'B') IN ('A', 'B', 'C', 'E')
                        THEN COALESCE(r.vat_type, 'B') ELSE 'D' END;
@@ -315,6 +320,7 @@ DECLARE
     v_sign numeric := CASE WHEN p_void THEN -1 ELSE 1 END;
     v_pin text;
     v_at timestamptz;
+    v_vat boolean;
 BEGIN
     SELECT * INTO i FROM public.sales_invoices WHERE id = p_inv;
     IF NOT FOUND OR EXISTS (SELECT 1 FROM public.kra_tax_lines WHERE kind = v_kind AND source_id = p_inv)
@@ -325,25 +331,26 @@ BEGIN
         RETURN;  -- never reported, nothing to take back
     END IF;
     SELECT kra_pin INTO v_pin FROM public.customers WHERE id = i.customer_id;
+    v_vat := public.vat_allowed(i.business_id);
     v_at := CASE WHEN p_void THEN COALESCE(i.voided_at, now()) ELSE i.created_at END;
     INSERT INTO public.kra_tax_lines (business_id, kind, source_id, line_key, doc_number, occurred_at,
         tax_month, reported_month, customer_name, customer_pin, product_id, item_name, quantity, unit_price,
         vat_type, taxable, vat, total, orig_doc_number, orig_date)
     SELECT i.business_id, v_kind, p_inv, l.id::text, i.number, v_at, public.fn_kra_month(v_at), public.fn_kra_month(v_at),
            i.customer_name, v_pin, l.product_id, l.name, round(l.quantity, 1), l.unit_price,
-           CASE WHEN COALESCE(l.line_vat, 0) = 0 AND COALESCE(l.vat_rate, 0) > 0 THEN 'D'
+           CASE WHEN NOT v_vat OR (COALESCE(l.line_vat, 0) = 0 AND COALESCE(l.vat_rate, 0) > 0) THEN 'D'
                 ELSE public.fn_kra_type_for_rate(l.product_id, l.vat_rate) END,
            v_sign * l.line_net, v_sign * l.line_vat, v_sign * l.line_total,
-           CASE WHEN p_void THEN i.number END, CASE WHEN p_void THEN public.fn_kra_month(i.created_at) + 0 END
+           CASE WHEN p_void THEN i.number END, CASE WHEN p_void THEN i.issue_date END
     FROM public.sales_invoice_lines l WHERE l.invoice_id = p_inv
     ON CONFLICT (kind, source_id, line_key) DO NOTHING;
     IF COALESCE(i.delivery_fee, 0) > 0 THEN
         INSERT INTO public.kra_tax_lines (business_id, kind, source_id, line_key, doc_number, occurred_at,
             tax_month, reported_month, customer_name, customer_pin, item_name, quantity, unit_price,
-            vat_type, taxable, vat, total, orig_doc_number)
+            vat_type, taxable, vat, total, orig_doc_number, orig_date)
         VALUES (i.business_id, v_kind, p_inv, 'delivery', i.number, v_at, public.fn_kra_month(v_at), public.fn_kra_month(v_at),
             i.customer_name, v_pin, 'Delivery', 1, i.delivery_fee, 'D',
-            v_sign * i.delivery_fee, 0, v_sign * i.delivery_fee, CASE WHEN p_void THEN i.number END)
+            v_sign * i.delivery_fee, 0, v_sign * i.delivery_fee, CASE WHEN p_void THEN i.number END, CASE WHEN p_void THEN i.issue_date END)
         ON CONFLICT (kind, source_id, line_key) DO NOTHING;
     END IF;
 END;
@@ -397,13 +404,13 @@ BEGIN
            public.fn_kra_month(c.created_at), public.fn_kra_month(c.created_at), c.customer_name, v_pin,
            l.product_id, l.name, round(l.quantity, 1),
            CASE WHEN l.quantity > 0 THEN round(l.line_total / l.quantity, 2) ELSE 0 END,
-           CASE WHEN COALESCE(l.line_vat, 0) = 0 THEN COALESCE(
-                    (SELECT x.vat_type FROM public.kra_tax_lines x
-                     WHERE x.kind = 'sale' AND x.line_key = l.transaction_item_id::text AND x.vat_type IN ('A', 'C', 'D')), 'D')
-                ELSE COALESCE(
-                    (SELECT x.vat_type FROM public.kra_tax_lines x WHERE x.kind = 'sale' AND x.line_key = l.transaction_item_id::text),
-                    (SELECT public.fn_kra_type_for_rate(il.product_id, il.vat_rate) FROM public.sales_invoice_lines il WHERE il.id = l.invoice_line_id),
-                    'B') END,
+           -- The type the item was reported with (its sale's line, found through the sale's id).
+           COALESCE(
+               (SELECT x.vat_type FROM public.kra_tax_lines x
+                WHERE x.kind = 'sale' AND x.source_id = c.transaction_id AND x.line_key = l.transaction_item_id::text),
+               (SELECT x.vat_type FROM public.kra_tax_lines x
+                WHERE x.kind = 'invoice' AND x.source_id = c.invoice_id AND x.line_key = l.invoice_line_id::text),
+               CASE WHEN COALESCE(l.line_vat, 0) = 0 THEN 'D' ELSE 'B' END),
            -l.line_net, -l.line_vat, -l.line_total, v_orig, v_orig_date
     FROM public.credit_note_lines l WHERE l.credit_note_id = p_cn
     ON CONFLICT (kind, source_id, line_key) DO NOTHING;
@@ -479,11 +486,16 @@ BEGIN
     IF p_month >= public.fn_kra_month(now()) THEN
         RAISE EXCEPTION 'This month has not ended yet.';
     END IF;
+    -- The file is kept in this business's own folder only (the KRA screen reads it back with the server key).
+    IF p_file_path IS NOT NULL AND p_file_path NOT LIKE p_business_id::text || '/kra/%' THEN
+        RAISE EXCEPTION 'The KRA file must be kept in this business''s own folder.';
+    END IF;
+    -- One submit at a time per business, and no new line while the figures are taken: lines take the
+    -- same lock, shared (fn_kra_tax_line_months). Checked after the lock, so two submits can't both pass.
+    PERFORM pg_advisory_xact_lock(hashtextextended('kra_month:' || p_business_id::text, 0));
     IF EXISTS (SELECT 1 FROM public.kra_tax_months WHERE business_id = p_business_id AND tax_month = p_month AND status = 'submitted') THEN
         RAISE EXCEPTION 'This month is already marked as submitted.';
     END IF;
-    -- One submit at a time per business, so a late line can't slip between the figures and the lock.
-    PERFORM pg_advisory_xact_lock(hashtextextended('kra_month:' || p_business_id::text, 0));
     v_totals := public.kra_month_totals(p_business_id, p_month);
     INSERT INTO public.kra_tax_months (business_id, tax_month, status, submitted_by, submitted_at, file_path, totals)
     VALUES (p_business_id, p_month, 'submitted', auth.uid(), now(), p_file_path, v_totals)

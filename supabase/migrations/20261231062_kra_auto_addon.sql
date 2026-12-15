@@ -19,8 +19,14 @@ INSERT INTO public.plan_modules (key, name, tier, addable, sort) VALUES
 ON CONFLICT (key) DO UPDATE SET name = EXCLUDED.name, tier = EXCLUDED.tier, addable = EXCLUDED.addable;
 
 -- ── Direct KRA removed ───────────────────────────────────────────────────────────────────────
-DELETE FROM public.kra_etims_credit_notes WHERE provider = 'kra' AND status <> 'signed';
-DELETE FROM public.kra_etims_receipts WHERE provider = 'kra' AND status <> 'signed';
+-- Rows of a DigiTax shop that DigiTax has not taken yet still say 'kra' (the column's old default,
+-- 060), so the queue is cleared by the shop's connection, not by that column, and the rest relabelled.
+DELETE FROM public.kra_etims_credit_notes WHERE status <> 'signed'
+    AND business_id IN (SELECT business_id FROM public.kra_etims_settings WHERE provider = 'kra');
+DELETE FROM public.kra_etims_receipts WHERE status <> 'signed'
+    AND business_id IN (SELECT business_id FROM public.kra_etims_settings WHERE provider = 'kra');
+UPDATE public.kra_etims_credit_notes SET provider = 'digitax' WHERE provider = 'kra' AND status <> 'signed';
+UPDATE public.kra_etims_receipts SET provider = 'digitax' WHERE provider = 'kra' AND status <> 'signed';
 DELETE FROM public.kra_etims_secrets WHERE business_id IN (SELECT business_id FROM public.kra_etims_settings WHERE provider = 'kra');
 DELETE FROM public.kra_etims_settings WHERE provider = 'kra';
 

@@ -197,11 +197,21 @@ export function useKraStatus(businessId: string | null | undefined): { status: K
 
 // ── Tax status ───────────────────────────────────────────────────────────────────────────────
 const profileCache = new Map<string, TaxProfile>();
+/** Kept on the device, so a till that starts offline still knows the business is VAT registered. */
+const PROFILE_KEY = "kra_tax_profile_";
+function savedProfile(businessId: string): TaxProfile | undefined {
+  try {
+    const raw = localStorage.getItem(PROFILE_KEY + businessId);
+    return raw ? (JSON.parse(raw) as TaxProfile) : undefined;
+  } catch {
+    return undefined;
+  }
+}
 const profileListeners = new Set<(businessId: string, profile: TaxProfile) => void>();
 
 export const taxProfileService = {
   cached(businessId: string): TaxProfile | undefined {
-    return profileCache.get(businessId);
+    return profileCache.get(businessId) ?? savedProfile(businessId);
   },
 
   async load(businessId: string, force = false): Promise<TaxProfile> {
@@ -214,6 +224,9 @@ export const taxProfileService = {
       ? { vatRegistered: data.vat_registered === true, kraPin: data.kra_pin, totRate: Number(data.tot_rate) }
       : none;
     profileCache.set(businessId, profile);
+    try {
+      localStorage.setItem(PROFILE_KEY + businessId, JSON.stringify(profile));
+    } catch { /* storage full or private mode: the next load asks again */ }
     profileListeners.forEach((l) => l(businessId, profile));
     return profile;
   },

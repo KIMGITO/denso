@@ -123,6 +123,8 @@ function summarySheet(wb: ExcelJS.Workbook, input: KraMonthInput, filed: TaxLine
   if (business.vatRegistered) {
     moneyRow(ws, ["Net (Ksh)", net], SUMMARY_AMOUNT_COL).font = { bold: true };
     ws.addRow(["Sales without a buyer KRA PIN", byDocument(sales.filter((l) => !l.customer_pin)).length]);
+    // A VAT-registered shop's sales that carried no VAT (website orders, or a till that did not know the tax status): check them.
+    ws.addRow(["Sales filed as not charged VAT (check these)", byDocument(sales.filter((l) => l.vat_type === "D" && !/^Delivery$/.test(l.item_name))).length]);
   } else {
     moneyRow(ws, ["Gross turnover (Ksh)", net], SUMMARY_AMOUNT_COL).font = { bold: true };
     ws.addRow(["Turnover Tax rate (%)", business.totRate]);
