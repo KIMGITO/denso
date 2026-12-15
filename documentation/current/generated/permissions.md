@@ -7,12 +7,12 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 
 | Role | Description | Permissions at default |
 |---|---|---|
-| Owner | Owns the business. Can do everything | 194 of 194 |
-| Admin | Can do everything | 194 of 194 |
-| Manager | Runs the shop day to day | 113 of 194 |
-| Cashier | Sells at the till | 33 of 194 |
-| Rider | Delivers orders | 10 of 194 |
-| Supplier | A supplier. Sees only their orders and payments. | 6 of 194 |
+| Owner | Owns the business. Can do everything | 196 of 196 |
+| Admin | Can do everything | 196 of 196 |
+| Manager | Runs the shop day to day | 114 of 196 |
+| Cashier | Sells at the till | 33 of 196 |
+| Rider | Delivers orders | 10 of 196 |
+| Supplier | A supplier. Sees only their orders and payments. | 6 of 196 |
 
 ## Every permission
 
@@ -192,6 +192,8 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 | `reports.sales` | Reports & AI | View sales trends charts | Owner, Admin, Manager |
 | `reports.inventory` | Reports & AI | Analyze weekly velocity counts | Owner, Admin, Manager |
 | `stock_report.view` | Reports & AI | Open the daily and monthly stock report | Owner, Admin, Manager |
+| `kra.view` | Reports & AI | See the KRA months and download the monthly KRA file | Owner, Admin, Manager |
+| `kra.manage` | Reports & AI | Set the KRA tax status and mark months as submitted | Owner, Admin |
 | `reports.customers` | Reports & AI | Analyze customer cohorts | Owner, Admin, Manager |
 | `reports.profit` | Reports & AI | Review gross profitability | Owner, Admin, Manager |
 | `reports.expenses` | Reports & AI | Review operational cost categories | Owner, Admin |

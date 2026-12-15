@@ -6,6 +6,19 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## KRA: monthly file for every plan, DigiTax as the add-on (2026-12-15)
+
+Branch `kra-etims` (worktree `../ISMS-kra`), commits after `f3810bd`, not on test yet. Migrations `20261231061_kra_tax_lines.sql` (tax status, `vat_allowed` follows it, `kra_tax_lines` for every sale/invoice/credit note, months, `kra.view` / `kra.manage`) and `20261231062_kra_auto_addon.sql` (add-on `kra_auto`, direct KRA removed). New edge function `kra-month-file`; `kra-etims` changed. App: Settings → KRA (tax status), Finance & Accounting → KRA → KRA monthly file, KRA PIN on Edit customer. Design `docs/superpowers/specs/2026-12-15-kra-manual-file-design.md`. Tests: `kra_tax_profile_test.sh` 13/13, `kra_tax_lines_test.sh` 28/28, `kra_queue_test.sh` 34/34, `kra_month_file_local.sh` 12/12, `digitax_end_to_end.sh` 31/31 (real DigiTax test calls), deno 23/23, `npm test` 276/276, build clean. The screens have not been looked at in a browser.
+
+1. **You:** download the current VAT return (VAT3) Excel template from iTax (Returns → File Return → VAT) and send it to the developer. Its sales sheets' headers go into `supabase/functions/kra-month-file/itax_columns.ts` (set `ITAX_COLUMNS_CHECKED = true`) and `supabase/tests/functions/kra_month_file_test.ts`. Until then the file says "Check the sales sheets' columns against the current iTax template".
+2. Merge `kra-etims` into `test` and push. CI applies `20261231061` and `20261231062` and deploys `kra-month-file` and `kra-etims` to the test project; the run goes green. Then `bash scripts/check-live-grants.sh` on test prints no problems.
+3. **You:** on Denso Test, Settings → KRA: choose VAT registered, type the KRA PIN, Save. Sell one item: the receipt shows VAT. Choose Turnover Tax, Save, sell again: no VAT.
+4. **You:** on Denso Test, Finance & Accounting → KRA → KRA monthly file: this month shows the two sales. Refund one: the credit notes count goes up. Download: the Excel opens with five sheets.
+5. **You:** on Denso Test, give the test company the add-on (Console → company → add-ons, `kra_auto`), then Settings → KRA shows the DigiTax steps; connect with the key in `~/denso-secrets/test/digitax.txt` (the DigiTax entry below, steps 2-3).
+6. **You:** set the price of **KRA eTIMS automatic** on the Pricing maths screen once DigiTax has quoted (DigiTax entry below, step 4).
+7. After the first full month on test: Mark as submitted on last month; then a backdated sale for that month shows on this month's Corrections sheet.
+8. `npm run promote`. On live, check one VAT-registered company's VAT and one download.
+
 ## Live keys: release blocked, no live backups (2026-12-14)
 
 Live release of `0fbbd96` (run 49319679149) stopped at "Link the live project" because Supabase refused the old live token. No migration, function, app or website from it reached live. The owner made a new token on 2026-12-14; it opens live, and live's secrets were listed with it. Every value also goes in `~/denso-secrets/live/`.
@@ -45,6 +58,8 @@ Checked in a browser with a pretend camera and shop: handwriting 24/24 in six ha
 
 ## KRA eTIMS through DigiTax (2026-12-14)
 
+> 2026-12-15: connecting now needs the **KRA eTIMS automatic** add-on, and Settings → KRA eTIMS is now Settings → KRA (see the entry at the top). "Directly with KRA" is gone.
+
 Branch `kra-etims`, pushed to test 2026-12-14 together with the entry below. Migration `20261231060_kra_digitax.sql`, edge function `kra-etims` (`conn.ts`, `digitax.ts`, `digitax_send.ts`), Settings → KRA eTIMS now offers **Through DigiTax** or **Directly with KRA**. Sales, refunds and the shop's stock go to DigiTax, which reports to KRA under the shop's PIN. Proven with real calls to DigiTax's test system from a local database: `supabase/tests/kra/digitax_end_to_end.sh` 29/29. Also `kra_queue_test.sh` 31/31, `digitax_test.ts` 9/9, permissions 38/38, type check clean. The screen has not been looked at in a browser, and no live key has been used.
 
 The migration also gives the server (`service_role`) the rights the function needs on the KRA tables; a database built from the migrations lacked them, so no shop could have connected either way.
@@ -58,6 +73,8 @@ The migration also gives the server (`service_role`) the rights the function nee
 7. Still to build: the customer's KRA PIN on a sale (DigiTax takes it), and a class code per product instead of one per shop.
 
 ## KRA eTIMS: every sale and every credit note reaches KRA (2026-12-14)
+
+> Superseded 2026-12-15: direct KRA (OSCU) was removed in `20261231062`; steps 1-4 below no longer apply. The queue itself stays, for DigiTax.
 
 Branch `kra-etims` (worktree `../ISMS-kra`), pushed to test 2026-12-14 with the DigiTax entry above. Migration `20261231059_kra_every_sale.sql`, edge function `kra-etims` (new `etims.ts`, action `drain`, `verify_jwt = false` in `config.toml`), receipt screen wording, docs. Tests: `supabase/tests/kra/kra_queue_test.sh` 18/18, `supabase/tests/functions/kra_etims_test.ts` 8/8, fix-sale carry 48/48, type check clean. The direct way has never been run against KRA.
 

@@ -1,6 +1,6 @@
 # Denso Glossary (GL)
 
-Release v1.26.0 · Updated 2026-12-14 · Terms as the app and the other documents use them.
+Release v1.26.0 · Updated 2026-12-15 · Terms as the app and the other documents use them.
 
 | Term | Meaning |
 |---|---|
@@ -20,9 +20,11 @@ Release v1.26.0 · Updated 2026-12-14 · Terms as the app and the other document
 | Denso | The staff app's name for live releases |
 | Denso Test | The test build of the app, used to try a release before it reaches the shops |
 | Delivery mode | How a delivery is paid at the till: On our bill, Pay the rider, or Free |
-| DigiTax | A KRA-approved eTIMS integrator. A shop can report to KRA through it with its own DigiTax key (not yet in a release) |
+| DigiTax | A KRA-approved eTIMS integrator. With the KRA eTIMS automatic add-on a shop sends each sale to KRA through it, with its own DigiTax key (not yet in a release) |
 | Edge function | Server code run by Supabase (Deno). Used where a secret or an outside callback is involved |
-| eTIMS (KRA) | Kenya Revenue Authority's electronic tax system. VAT is charged only when connected |
+| eTIMS (KRA) | Kenya Revenue Authority's electronic tax system. Sales reach it as they happen only with the KRA eTIMS automatic add-on; every plan has the KRA monthly file instead |
+| KRA monthly file | The month's sales, credit notes and corrections as an Excel file for filing on iTax (Finance & Accounting → KRA). A month marked submitted no longer changes |
+| Turnover Tax (TOT) | Tax on gross sales for small businesses that are not VAT registered; the monthly file works out what is due at the business's rate |
 | Expense | Money spent by the business. Rider pay and petty cash are kinds of spending |
 | Lock date | The date up to which the books are locked. Nothing dated on or before it changes |
 | Module | A group of features a plan includes, for example buying or online store. A locked module hides its screens |
@@ -54,7 +56,7 @@ Release v1.26.0 · Updated 2026-12-14 · Terms as the app and the other document
 | Trial | The one free trial each person gets to try a plan |
 | Transfer | Stock moved between two branches of one company. Not a sale. Shows as *on the way* until received |
 | Unclaimed payment | A payment that reached the company's M-Pesa till or paybill and is not yet matched |
-| VAT | Value-added tax. Only shown and charged when the company is connected to eTIMS |
+| VAT | Value-added tax. Shown and charged only when the company is VAT registered (Settings → KRA) |
 | Void | Cancels a sale and reverses its money and books. The record stays |
 | Wallet | A customer's prepaid balance, topped up and used for purchases and debts |
 | Workspace | The company and branch a person has open. Changing it is a full change of context |

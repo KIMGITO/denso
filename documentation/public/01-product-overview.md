@@ -1,6 +1,6 @@
 # Product overview
 
-Release v1.26.0 · Updated 2026-12-11 · For business owners, clients and partners
+Release v1.26.0 · Updated 2026-12-15 · For business owners, clients and partners
 
 ## The problem
 
@@ -41,7 +41,7 @@ Manager, Cashier, Supplier and Rider. Shoppers have their own logins on the webs
    or free. Riders have trips and pay is recorded the day it is owed.
 5. **Buying.** Purchases, supplier bills and returns, with approvals, go into stock and the books.
 6. **Evening.** The shift report and Petty Cash account for the till.
-7. **Reports.** The books are posted as money moves. Profit, VAT (only after KRA eTIMS is connected)
+7. **Reports.** The books are posted as money moves. Profit, VAT (for VAT-registered businesses), a monthly KRA file for iTax
    and statements are on Finance and Accounting.
 
 ## Plans

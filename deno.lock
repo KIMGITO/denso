@@ -4319,6 +4319,7 @@
         "npm:jsqr@1.4.0",
         "npm:lucide-react@0.546",
         "npm:motion@^12.23.24",
+        "npm:onnxruntime-web@1.31.0-dev.20260914-8d85527a0",
         "npm:qrcode@^1.5.4",
         "npm:react-dom@^19.0.1",
         "npm:react@^19.0.1",
@@ -4327,7 +4328,8 @@
         "npm:tsx@^4.21.0",
         "npm:typescript@~5.8.2",
         "npm:vite@^6.2.3",
-        "npm:zustand@^5.0.14"
+        "npm:zustand@^5.0.14",
+        "npm:zxing-wasm@3.1.9"
       ],
       "overrides": {
         "tar": "8.0.5",

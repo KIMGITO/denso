@@ -1,6 +1,6 @@
 # Denso System Administration Guide (AG)
 
-Release v1.26.0 · Updated 2026-12-14 from the source code · For: business owners and administrators, and the platform operator
+Release v1.26.0 · Updated 2026-12-15 from the source code · For: business owners and administrators, and the platform operator
 
 > **Important:** Some settings need the owner's own logins (database, hosting, payment providers).
 > Those steps are in [docs/operations/owner-setup.md](../../docs/operations/owner-setup.md) and are
@@ -291,56 +291,75 @@ After connecting:
 > **Note:** Whether M-Pesa and Airtel must be switched on for each Paystack account, and whether tax is
 > added to Paystack's fees, can't be shown from code. Ask Paystack.
 
-### 14. KRA eTIMS
+### 14. KRA: tax status, monthly file and automatic sending
 
-**Settings → KRA eTIMS** offers two ways to report to KRA, with a button for each at the top
-(`src/features/settings/connections/KraSetup.tsx`, migration `20261231060`, not yet in a release):
+Not yet in a release (migrations `20261231061` and `20261231062`; branch `kra-etims`). Every plan
+keeps a KRA record of every sale and gets a monthly file for iTax. Sending each sale to KRA as it
+happens is the paid add-on **KRA eTIMS automatic** (module `kra_auto`), through DigiTax only. The
+direct KRA (OSCU) connection was removed (`20261231062`).
 
-- **Through DigiTax** (chosen first). DigiTax is a KRA-approved eTIMS integrator. The shop registers with
-  DigiTax under its own KRA PIN, makes a key there, and pastes it in Denso.
-- **Directly with KRA**. Needs KRA to approve an Online Sales Control Unit (OSCU) and give a device serial.
+**Settings → KRA** (`src/features/settings/connections/KraSetup.tsx`; needs `kra.manage` or
+`settings.integrations`):
 
-Under the buttons, **How to connect to KRA eTIMS** lists numbered steps for the way picked (open until the
-company is connected). Both end the same: set each product's VAT in Inventory, switch on **Charge VAT** in
-Business → Settings → VAT, and check the QR code on one receipt. The steps on KRA's portal and on DigiTax's
-site describe their own process and can't be shown from code.
+1. **Tax status.** Choose **Turnover Tax** or **VAT registered**. A VAT-registered business must give its
+   KRA PIN (it looks like `P051234567X`; the server refuses any other shape, `kra_save_tax_profile`). A
+   Turnover Tax business sets its rate (1.50% unless changed). Saving needs `kra.manage`.
+2. **VAT follows the tax status.** Sales, quotes and orders charge VAT only while the business is VAT
+   registered (`vat_allowed`), at each product's VAT type (16%, 8%, zero-rated, exempt). A KRA
+   connection is no longer needed for VAT. Business → Settings shows the result and links here.
+3. **Sending sales to KRA.** Without the add-on the screen says how to add it. With it, the DigiTax steps
+   and form below appear.
 
-**Connecting through DigiTax** (`DigitaxForm.tsx`):
+**The monthly file: Finance & Accounting → KRA → KRA monthly file**
+(`src/features/finance/KraMonthsTab.tsx`; needs `kra.view`, which Owners, Admins and Managers have by
+default):
+
+- Every sale, sales invoice, credit note (refunds, cancelled and fixed sales) and voided invoice writes
+  its lines to `kra_tax_lines` when it is saved, offline sales when they sync. Rows are never changed.
+- One row per month, this month first, with its sales, credit notes, VAT (or Turnover Tax due) and
+  how many late lines it holds. This month updates as sales come in.
+- **Download** saves the month's Excel file (`kra-month-file`). It has five sheets: Summary, Sales to
+  registered buyers (one row per invoice to a customer with a KRA PIN), Sales to unregistered buyers
+  (totals per tax type), Credit notes, and Corrections.
+- **Mark as submitted** (needs `kra.manage`; only once the month has ended) keeps that month's file in
+  the business's files under `kra/` and freezes its figures. A sale that reaches a submitted month later
+  (for example an offline sale) keeps its own date and is listed on the next open month's Corrections
+  sheet. **Reopen** needs a reason, which goes in the audit log.
+- A customer's **KRA PIN** is optional, on Edit customer. With it, that customer's purchases are listed
+  by name in the monthly file.
+
+> **Note:** The column headers of the two sales sheets follow iTax's VAT return as far as the code
+> knows (`supabase/functions/kra-month-file/itax_columns.ts`). They have not been checked against the
+> current iTax template yet, and the file's Summary sheet says so. Check them before uploading to iTax.
+
+> **Note:** The monthly file helps file the return. It is not an eTIMS invoice. A customer who needs one
+> can get it from KRA's eTIMS app, or the business can use the automatic add-on.
+
+**Automatic sending through DigiTax** (add-on **KRA eTIMS automatic**; `DigitaxForm.tsx`):
 
 1. Paste the shop's **DigiTax key**. It is checked with DigiTax and kept on the server; the app never shows
-   it again. The KRA PIN and branch come from DigiTax.
+   it again. The KRA PIN and branch come from DigiTax. Without the add-on, connecting is refused
+   (`KRA_ADDON_REQUIRED`).
 2. **What you mostly sell** sets the classification code sent with products. Exempt and zero-rated products
    get DigiTax's own codes for those when **Goods in general** is chosen.
 3. Press **Connect**. The form shows **Connected**, then how many products' stock has been sent.
 
 DigiTax refuses a sale of goods it has no stock for, so Denso keeps DigiTax's stock equal to the shop's: every
 product with stock is sent on connecting, and every later change (restock, damage, count, transfer,
-production) within a minute or two. If a sale is for more than DigiTax holds, the stock is sent first and then
-the sale. DigiTax charges the shop for its service; the price is between the shop and DigiTax.
+production) within a minute or two. Every sale is then sent by the server, offline sales when they sync,
+website and regular orders too. A credit note on a sale DigiTax has is sent as a KRA credit note after the
+sale is signed. Anything not accepted is tried again, waiting longer each time (at most 6 hours), and the
+platform's Telegram alert names it once it has waited 2 hours. If the add-on ends, new sales stay in the
+monthly file only; sales already queued, and credit notes on sales KRA already has, are still sent.
+DigiTax charges the shop for its service; the price is between the shop and DigiTax.
 
-> **Note:** The DigiTax way was run with real calls against DigiTax's test system on 2026-12-14
-> (`supabase/tests/kra/digitax_end_to_end.sh`): sales, a refund and stock. It has not been used with a live key.
-
-VAT is charged only when the company is connected to KRA eTIMS. **Settings → KRA eTIMS** (needs
-`settings.integrations`; before the four-group Settings, not in a release yet, this was a tab in Receipts & printing) holds the connection: the DigiTax key, or the PIN, branch and device serial verified with KRA. Until it is connected, the
-app shows no VAT and charges none. With VAT on, the rate comes from each product's VAT type (16%,
-8%, zero-rated, exempt), not from one company rate; the Rate % box is gone (migration `20261231058`,
-not yet released).
-
-Once connected (not yet in a release, migration `20261231059`), every sale is sent to KRA by the
-server, not only the ones whose receipt was opened: offline sales when they sync, website and regular
-orders too. A refund, a cancelled sale or a fixed sale (a credit note on a sale KRA has) is sent as a
-KRA credit note naming that sale's KRA invoice, after the sale itself is signed. Anything KRA does not
-accept is tried again, waiting longer each time (at most 6 hours), and the platform's Telegram alert
-names it once it has waited 2 hours. Sales made before connecting are not sent.
-
-> **Note:** The direct way has not been run against KRA's test system yet. Field names and the refund reason
-> code follow the OSCU specification as written in `supabase/functions/kra-etims/etims.ts`; KRA must be
-> asked to confirm them in its sandbox before any shop connects on live.
+> **Note:** The DigiTax way was run with real calls against DigiTax's test system on 2026-12-14 and again on
+> 2026-12-15 with the add-on check (`supabase/tests/kra/digitax_end_to_end.sh`). It has not been used with a
+> live key. The add-on's price is not set yet.
 
 > **Note:** Test keys work only on **Denso Test** (not yet in a release). On the live Denso app the
 > M-Pesa sandbox choice, the **Send a test payment** button, Airtel's test (staging) mode, Paystack
-> `sk_test_` keys, KRA's test system and the keys of DigiTax test businesses are not shown or not taken, and the server refuses them, so a pretend payment
+> `sk_test_` keys and the keys of DigiTax test businesses are not shown or not taken, and the server refuses them, so a pretend payment
 > never becomes real money and no receipt is marked "TEST - NOT VALID". Keys saved earlier in a test mode
 > count as not connected on live; enter the real (live) keys. Checked in `supabase/functions/shared/system.ts`
 > and `src/config/system.ts`.
@@ -619,6 +638,6 @@ its own AI assistant on or off, per use. The AI reads each company's figures wit
 | A person cannot change a record | The database refused it, usually a permission or a locked period | Check the role; check whether the books are locked |
 | Two screens show different money | Report it. Do not correct by hand | Problem report from the support message |
 | Invitation email not received | Spam, or the address was mistyped | Revoke and invite again with the right address |
-| VAT not showing | eTIMS not connected | Settings → KRA eTIMS |
+| VAT not showing | The business is not marked VAT registered | Settings → KRA → Tax status |
 
 For developer-level problems, see Section 14 of the [Technical Documentation](04-technical-documentation.md).

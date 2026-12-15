@@ -1,6 +1,6 @@
 # Denso System User Guide (UG)
 
-Release v1.26.0 · Updated 2026-12-14 from the source code · For: owners, managers, cashiers, riders and suppliers
+Release v1.26.0 · Updated 2026-12-15 from the source code · For: owners, managers, cashiers, riders and suppliers
 
 > **Note:** You see only the screens your role allows. If a screen in this guide is missing from
 > your menu, your role does not include it, or your company's plan does not include it. Ask the
@@ -592,8 +592,20 @@ Profit and loss, cash, who owes the company, what the company owes, VAT, and the
 Figures in Finance are read from the same records as the rest of the app. If the figures on Home
 and Finance differ, report it.
 
-VAT figures appear only when the company is connected to KRA eTIMS. Without it, no VAT is charged
-or shown.
+VAT figures appear only when the company is VAT registered (Settings → KRA → Tax status). A company on
+Turnover Tax charges and shows no VAT. Before `20261231061` (not yet in a release) VAT needed a KRA
+eTIMS connection instead.
+
+**KRA monthly file** (not yet in a release, migrations `20261231061` and `20261231062`). Finance &
+Accounting → **KRA** → **KRA monthly file** (needs `kra.view`) lists the last 12 months. Every sale, sales
+invoice and refund is added the moment it is saved, offline sales when they sync. Each month shows its
+sales, credit notes, and the VAT (or Turnover Tax due), and updates while the month runs. **Download**
+saves the month's Excel file for filing on iTax: a summary, sales to buyers with a KRA PIN one by one,
+the rest as totals per tax type, credit notes, and corrections from earlier months. Once a month has
+ended, someone with `kra.manage` can **Mark as submitted**: its file is kept and its figures stop
+changing; a sale that arrives later for it is filed in the next month's Corrections. Add a customer's
+**KRA PIN** on Edit customer to have their purchases listed by name. The file is not an eTIMS invoice.
+Its column headers have not yet been checked against the current iTax template; the file says so.
 
 **VAT per product** (not yet in a release, migration `20261231058`). Add product and Edit product have
 a **VAT** choice: VAT 16%, VAT 8%, Zero-rated or Exempt (`src/components/inventory/ProductVatFields.tsx`).
@@ -864,7 +876,7 @@ not see Settings at all. Other screens have a **Settings** link that opens the r
 | Payments & connections | M-Pesa (Daraja) | Daraja keys, till number, registering the till with Safaricom | `settings.integrations` |
 | Payments & connections | Airtel Money | Airtel Africa developer keys | `settings.integrations` |
 | Payments & connections | Paystack (cards and mobile money) | Connect a Paystack account in six steps; cards online, M-Pesa and Airtel prompts without your own Daraja, where Paystack pays you, card reader | `settings.integrations` |
-| Payments & connections | KRA eTIMS | Connect to KRA, through DigiTax or directly (DigiTax: not yet in a release); VAT is charged only when connected | `settings.integrations` |
+| Payments & connections | KRA | Tax status (VAT registered with KRA PIN, or Turnover Tax and its rate), which decides VAT; with the KRA eTIMS automatic add-on, sending each sale to KRA through DigiTax (not yet in a release) | `kra.manage` or `settings.integrations` |
 | Payments & connections | AI assistant | Whether the business uses AI, and for what (on or off per use) | `settings.integrations`, AI in the plan |
 | Payments & connections | Canva | Connect or disconnect Canva for advert designs | `marketing.manage`, online store in the plan |
 | Documents | Receipts & printing | Paper, shop details, messages, codes and printers | `settings.tax` |

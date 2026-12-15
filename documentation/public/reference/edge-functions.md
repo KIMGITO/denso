@@ -29,7 +29,8 @@ gateways, the scheduler) or by signed-out shoppers. Each of those checks its own
 | `email-unsubscribe` | no | The "Unsubscribe from offers" link in advert emails (and mail apps' one-click unsubscribe). |
 | `email-webhook` | no | Resend's delivery reports: delivered, delayed, bounced, marked as spam, opened, clicked; mail received for the inbox (email.received, inbound.ts); and sending-domain changes (domain.updated, domain.deleted: a business's own domain verified or stopped working, 20261226001). |
 | `export-company` | no | Builds full company exports (20261231027). |
-| `kra-etims` | no | Reports sales and refunds to KRA eTIMS, directly or through DigiTax, as each shop is connected. |
+| `kra-etims` | no | Reports sales and refunds to KRA eTIMS through a KRA-approved provider, for shops with the "KRA eTIMS automatic" add-on (module kra_auto, 20261231062). |
+| `kra-month-file` | no | The monthly KRA file (Finance > KRA). |
 | `mpesa-payments` | yes | Staff side of M-Pesa (Daraja). |
 | `mpesa-webhook` | no | Receives Safaricom's STK callback, for online orders and for prompts sent from the app. |
 | `ops-alert` | no | Tells the developer when something goes wrong, in Telegram (TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID). |
