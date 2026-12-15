@@ -96,6 +96,7 @@ export default function CheckoutStep({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, tenantId, plan.code, cycle, addonKey]);
 
+  const [showAll, setShowAll] = useState(false);
   const toggle = (key: string) => onAddonsChange(addons.includes(key) ? addons.filter((a) => a !== key) : [...addons, key]);
   const onWaitingChange = useCallback((w: boolean) => setWaiting(w), []);
 
@@ -117,7 +118,6 @@ export default function CheckoutStep({
           <h3 className="text-sm font-semibold">Checkout</h3>
           <p className="text-[11px] text-app-text-muted">
             {plan.name}, paid {cycle === 'annual' ? 'yearly' : 'monthly'}
-            {mode === 'new' ? '. Your business details come next.' : ''}
           </p>
         </div>
       </div>
@@ -128,7 +128,7 @@ export default function CheckoutStep({
             <h4 className="text-xs font-bold">Add-ons</h4>
             {waiting ? <span className="text-[11px] text-app-text-muted">Locked while a payment is on the way</span> : null}
           </div>
-          {addable.map((m) => {
+          {(showAll ? addable : addable.slice(0, 3)).map((m) => {
             const price = cycle === 'annual' ? m.addon_annual_price : m.addon_monthly_price;
             return (
               <div key={m.key} className="flex items-start gap-2 text-[11px]">
@@ -137,15 +137,17 @@ export default function CheckoutStep({
               </div>
             );
           })}
+          {addable.length > 3 ? (
+            <button type="button" onClick={() => setShowAll(!showAll)} className="self-start text-[11px] font-semibold text-amber-600 hover:underline cursor-pointer">
+              {showAll ? 'Hide' : `See ${addable.length - 3} more`}
+            </button>
+          ) : null}
         </section>
       ) : null}
 
       {noCharge ? (
         <section className="rounded-2xl ring-1 ring-app-border bg-app-card p-4 flex flex-col gap-2 text-xs">
           <p className="font-semibold text-sm">Nothing to pay now</p>
-          <p className="text-app-text-muted">
-            It starts on your due date. Undo until then.
-          </p>
           {sendError ? <p className="font-semibold text-red-600">{sendError}</p> : null}
           <button
             type="button"

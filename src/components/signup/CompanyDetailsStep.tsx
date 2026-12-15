@@ -69,7 +69,7 @@ export default function CompanyDetailsStep({ planCode, planName, cycle, addons, 
         <div className="min-w-0">
           <h3 className="text-sm font-semibold">Your business</h3>
           <p className="text-[11px] text-app-text-muted">
-            {planName}, paid {cycle === 'annual' ? 'yearly' : 'monthly'}. Pay on the next screen.
+            {planName}, paid {cycle === 'annual' ? 'yearly' : 'monthly'}
           </p>
         </div>
       </div>
@@ -99,9 +99,6 @@ export default function CompanyDetailsStep({ planCode, planName, cycle, addons, 
         <Building size={15} aria-hidden />
         {busy ? 'Creating…' : 'Create and go to checkout'}
       </button>
-      <p className="text-[11px] text-app-text-muted leading-relaxed">
-        Opens on payment. Unpaid after 30 days: deleted.
-      </p>
     </form>
   );
 }

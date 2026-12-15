@@ -59,7 +59,7 @@ jobs:
           deno-version: v2.x
       # --no-config: edge functions run without the app's package.json (CI has no node_modules).
       # Read-only access to the migrations: the email render test checks templates against them.
-      - run: deno test --allow-env --allow-read=supabase/migrations --no-config supabase/tests/functions/
+      - run: deno test --allow-env --allow-read=supabase/migrations --allow-sys=umask --no-config supabase/tests/functions/
 
   alert:
     name: Tell Telegram

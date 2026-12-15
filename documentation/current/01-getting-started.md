@@ -1,6 +1,6 @@
 # Denso Getting Started and Access (GS)
 
-Release v1.26.0 · Updated 2026-12-13 from the source code · For: anyone starting from nothing
+Release v1.26.0 · Updated 2026-12-15 from the source code · For: anyone starting from nothing
 
 > **Important:** This guide covers how to get in and set up a company for the first time. How each
 > screen works is in the [User Guide](02-user-guide.md). What an administrator must set up is in
@@ -83,8 +83,11 @@ see the create-company screen.
    The plan decides what is switched on. The plans and their limits are in Section 4.4 of the
    [Technical Documentation](04-technical-documentation.md).
 2. Free trial: enter the business name, kind, country and currency, then **Create my business**.
-3. Paid plan (create, then pay; released in v1.19.0): tick any add-ons, tap **Continue**, enter the
-   business name, kind, country and currency, then **Create and go to checkout**. The company is
+3. Paid plan (create, then pay; released in v1.19.0): the plan page shows **What you will pay**
+   (plan, set-up, VAT, **Due now** and the price after that; `PlanChooser.tsx`). Accept the terms,
+   tap **Continue**, enter the business name, kind, country and currency, then **Create and go to
+   checkout**. Add-ons are ticked at checkout: the first three show, with **See more** for the rest
+   (`CheckoutStep.tsx`; not in a release yet). The company is
    created at once but stays locked on its checkout until it is paid (`CompanyDetailsStep.tsx`,
    `CompanyCheckoutGate.tsx`, migration `20261231016`). At checkout you can still change the plan,
    monthly or yearly, and add-ons; the server works out the total each time. Pay by M-Pesa (a

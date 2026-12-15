@@ -586,7 +586,7 @@ paying first (red edge) and those due within 7 days next (amber edge).
 | Help desk | Messages, Problem reports, Support access | Reply to companies, resend alerts, open a branch whose owner has allowed it |
 | Companies | | Plans, add-ons, limits, trials, suspend or delete |
 | Money | Received & owed, Platform books, Our running costs | Payments received, who owes, what the platform costs and the break-even point |
-| Plans & pricing | Plans, Add-ons, Free trial & unpaid, Paying, Costs to others | Plan prices, add-on prices, the free trial, grace and read-only days, VAT and how to pay, estimates of charges paid to others |
+| Plans & pricing | Plans, Add-ons, Free trial & unpaid, Paying, Costs to others | Plan prices, add-on prices, the free trial, grace and read-only days, VAT and how to pay, estimates of charges paid to others (no longer shown on the plan page; not in a release yet) |
 | Email | | Platform emails, sending and logs |
 | AI | | Provider and model for every company, and use today |
 | System | Maintenance, Backups, Activity | Plan read-only windows (not in a release yet), database backups, restores and health, what administrators changed |

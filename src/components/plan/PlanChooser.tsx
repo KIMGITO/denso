@@ -1,24 +1,22 @@
 // src/components/plan/PlanChooser.tsx
-// Choosing a plan, then the plan page: what is paid to us, what other companies charge
-// (estimates), the terms, and the request. Used by the start screen (a new company) and by
+// Choosing a plan, then the plan page: the breakdown of what is paid, the terms, and Continue.
+// Add-ons are picked at checkout (CheckoutStep), after the business details. Used by the start screen (a new company) and by
 // Business > Plan (changing the plan of this company).
 //
-// Prices, set-up fees, add-on prices, VAT, payment details and the other companies' charges all
-// come from the database (plans, plan_modules, platform_settings, provider_cost_estimates;
-// 20261204003). Nothing here is a tariff.
+// Prices, set-up fees, add-on prices, VAT and payment details all come from the database
+// (plans, plan_modules, platform_settings; 20261204003). Nothing here is a tariff.
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Infinity as InfinityIcon, Sparkles } from 'lucide-react';
 import { getSupabase } from '../../services/supabaseClient';
 import { usePlanStore, type PlanRow, type PlanModule } from '../../stores/planStore';
 import { formatMoney, roundMoney, roundShillings } from '../../utils/money';
 import { toUserMessage } from '../../utils/userError';
 import { Segmented } from '../shared/Choice';
-import { Field, NumberInput, TextInput } from '../shared/Input';
+import { Field, TextInput } from '../shared/Input';
 import { Checkbox } from '../shared/Checkbox';
 import CheckoutStep from '../checkout/CheckoutStep';
 import CompanyDetailsStep from '../signup/CompanyDetailsStep';
-import { estimateMonthly, type CostEstimate } from '../../utils/planCosts';
 import { useOverlay } from '../../hooks/useOverlay';
 import { InfoFold } from '../shared/InfoFold';
 import { addableModules } from '../../utils/addonPricing';
@@ -70,24 +68,6 @@ export interface PlanChooserProps {
 
 const num = (v: unknown) => Number(v) || 0;
 
-function basisText(row: CostEstimate): string {
-  const a = num(row.amount);
-  switch (row.basis) {
-    case 'percent_mpesa':
-      return `${a}% of M-Pesa payments${row.max_amount != null ? `, up to ${formatMoney(row.max_amount)} each` : ''}`;
-    case 'percent_card':
-      return `${a}% of card payments${row.max_amount != null ? `, up to ${formatMoney(row.max_amount)} each` : ''}`;
-    case 'per_sms':
-      return `${formatMoney(a)} per SMS`;
-    case 'per_month':
-      return `${formatMoney(a)} a month`;
-    case 'per_year':
-      return `${formatMoney(a)} a year`;
-    default:
-      return 'Free';
-  }
-}
-
 function priceOf(plan: PlanRow, cycle: Cycle): number | null {
   const v = cycle === 'annual' ? plan.annual_price : plan.monthly_price;
   return v == null ? null : num(v);
@@ -98,13 +78,6 @@ function addonPrice(m: PlanModule, cycle: Cycle): number | null {
   return v == null ? null : num(v);
 }
 
-/** What happens after the plan page. */
-const NEXT_TEXT: Readonly<Record<'ask' | 'new' | 'change', string>> = {
-  ask: 'We send a price, then you set up here.',
-  new: 'Tell us about your business, then pay. It opens on payment.',
-  change: 'Pay and it switches on. Nothing is deleted.',
-};
-
 const per = (cycle: Cycle) => (cycle === 'annual' ? 'a year' : 'a month');
 
 export default function PlanChooser(props: PlanChooserProps) {
@@ -112,7 +85,6 @@ export default function PlanChooser(props: PlanChooserProps) {
   const catalogue = usePlanStore((s) => s.catalogue);
   const modules = usePlanStore((s) => s.modules);
   const [settings, setSettings] = useState<PageSettings | null>(null);
-  const [costs, setCosts] = useState<CostEstimate[]>([]);
   const [cycle, setCycle] = useState<Cycle>(props.initialCycle ?? 'monthly');
   // The free trial isn't a plan to buy: its card shows on the list instead.
   const [chosen, setChosen] = useState<string | null>(
@@ -127,14 +99,6 @@ export default function PlanChooser(props: PlanChooserProps) {
     supabase.rpc('get_plan_page_settings').then(({ data }) => {
       if (data) setSettings(data as PageSettings);
     });
-    supabase
-      .from('provider_cost_estimates')
-      .select('*')
-      .eq('active', true)
-      .order('sort')
-      .then(({ data }) => {
-        if (data) setCosts(data as CostEstimate[]);
-      });
   }, []);
 
   const subscriptions = catalogue.filter((p) => p.active && p.is_public && p.kind === 'subscription');
@@ -149,7 +113,6 @@ export default function PlanChooser(props: PlanChooserProps) {
         cycle={plan.kind === 'perpetual' ? 'monthly' : cycle}
         modules={modules}
         settings={settings}
-        costs={costs}
         onBack={() => setChosen(null)}
       />
     );
@@ -210,8 +173,8 @@ export default function PlanChooser(props: PlanChooserProps) {
         value={cycle}
         onChange={setCycle}
         options={[
-          { id: 'monthly', label: 'Monthly' },
-          { id: 'annual', label: 'Yearly' },
+          { id: 'monthly', label: 'Monthly', selectedClass: 'bg-amber-500 text-slate-950 shadow-sm' },
+          { id: 'annual', label: 'Yearly', selectedClass: 'bg-amber-500 text-slate-950 shadow-sm' },
         ]}
       />
 
@@ -307,7 +270,6 @@ function PlanSummary({
   cycle,
   modules,
   settings,
-  costs,
   onBack,
   onSent,
 }: PlanChooserProps & {
@@ -315,7 +277,6 @@ function PlanSummary({
   cycle: Cycle;
   modules: PlanModule[];
   settings: PageSettings | null;
-  costs: CostEstimate[];
   onBack: () => void;
 }) {
   const perpetual = plan.kind === 'perpetual';
@@ -327,9 +288,6 @@ function PlanSummary({
     if (plan.code === currentPlanCode && plan.kind === 'subscription') return [...(currentAddons ?? [])];
     return plan.code === initialPlan ? [...(initialAddons ?? [])] : [];
   });
-  const [mpesa, setMpesa] = useState<number | null>(100000);
-  const [card, setCard] = useState<number | null>(0);
-  const [sms, setSms] = useState<number | null>(0);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [message, setMessage] = useState('');
@@ -355,14 +313,6 @@ function PlanSummary({
   const vatOn = (n: number) => roundShillings((n * vat) / 100);
   const today = roundMoney(recurring + setup + vatOn(recurring + setup));
   const then = roundMoney(recurring + vatOn(recurring));
-
-  const has = (key: string | null) => !key || plan.modules.includes(key) || addons.includes(key);
-  const others = useMemo(
-    () => costs.filter((c) => has(c.needs)).map((c) => ({ ...c, monthly: estimateMonthly(c, num(mpesa), num(card), num(sms)) })),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [costs, plan.code, addons, mpesa, card, sms],
-  );
-  const othersTotal = roundMoney(others.reduce((t, c) => t + c.monthly, 0));
 
   // A smaller plan or fewer add-ons is booked for the paid-up date (20261231037); nothing is
   // refunded. A price agreed with us still goes to us as a request.
@@ -465,29 +415,8 @@ function PlanSummary({
         </h3>
       </div>
 
-      {addable.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h4 className="text-xs font-bold">Add-ons</h4>
-          {addable.map((m) => {
-            const price = addonPrice(m, cycle);
-            const on = addons.includes(m.key);
-            return (
-              <div key={m.key} className="flex items-start gap-2 text-[11px]">
-                <Checkbox
-                  className="flex-1"
-                  checked={on}
-                  onChange={() => setAddons(on ? addons.filter((a) => a !== m.key) : [...addons, m.key])}
-                  label={m.name}
-                />
-                <span className="text-app-text-muted pt-0.5">{price == null ? 'Ask us' : `${formatMoney(price)} ${per(cycle)}`}</span>
-              </div>
-            );
-          })}
-        </section>
-      )}
-
-      <section className="rounded-2xl border border-app-border bg-app-card p-4 flex flex-col gap-1.5">
-        <h4 className="text-xs font-bold mb-1">Paid to us</h4>
+      <section className="rounded-2xl border-2 border-amber-500 bg-app-card p-5 flex flex-col gap-2 shadow-sm">
+        <h4 className="text-sm font-bold">What you will pay</h4>
         {perpetual ? (
           <Row label={`${plan.name}, paid once`} value={plan.one_time_price != null ? formatMoney(plan.one_time_price) : 'We send you a price'} />
         ) : (
@@ -501,56 +430,16 @@ function PlanSummary({
           <>
             {vat > 0 && <Row label={`VAT ${vat}%`} value={formatMoney(vatOn(recurring + setup))} />}
             <div className="border-t border-app-border my-1" />
-            <Row strong label="Due now" value={unknownPrice ? 'We confirm it' : formatMoney(today)} />
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-sm font-bold">Due now</span>
+              <span className="text-2xl font-extrabold tabular-nums text-amber-600">{unknownPrice ? 'We confirm it' : formatMoney(today)}</span>
+            </div>
             <Row label={`Then ${per(cycle)}`} value={unknownPrice ? 'We confirm it' : formatMoney(then)} />
-            {vat === 0 && <span className="text-[11px] text-app-text-muted">No VAT is charged on our prices.</span>}
           </>
         )}
       </section>
 
-      <section className="rounded-2xl border border-app-border bg-app-card p-4 flex flex-col gap-3">
-        <div>
-          <h4 className="text-xs font-bold">Paid to others (estimates)</h4>
-          <p className="text-[11px] text-app-text-muted leading-relaxed mt-0.5">
-            They bill you directly. Check their prices first.
-          </p>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <Field label="M-Pesa sales a month">
-            <NumberInput size="sm" prefix="KSh" decimals={2} value={mpesa} onChange={setMpesa} min={0} />
-          </Field>
-          <Field label="Card sales a month">
-            <NumberInput size="sm" prefix="KSh" decimals={2} value={card} onChange={setCard} min={0} />
-          </Field>
-          <Field label="SMS a month">
-            <NumberInput size="sm" decimals={0} value={sms} onChange={setSms} min={0} />
-          </Field>
-        </div>
-        <div className="flex flex-col gap-2">
-          {others.map((c) => (
-            <div key={c.id} className="flex items-start justify-between gap-3 text-[11px]">
-              <div className="min-w-0">
-                <span className="font-semibold">{c.provider}</span>: {c.item}
-                <span className="block text-app-text-muted">
-                  {basisText(c)}
-                  {c.note ? `. ${c.note}` : ''}
-                  {c.checked_on ? ` Checked ${new Date(c.checked_on).toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' })}.` : ''}
-                </span>
-              </div>
-              <span className="shrink-0 tabular-nums">{c.basis === 'free' ? 'Free' : `${formatMoney(c.monthly)} a month`}</span>
-            </div>
-          ))}
-          {others.length === 0 && <span className="text-[11px] text-app-text-muted">No other charges listed.</span>}
-          {others.length > 0 && (
-            <>
-              <div className="border-t border-app-border" />
-              <Row strong label="About, a month" value={formatMoney(othersTotal)} />
-            </>
-          )}
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-3">
+      <section className="rounded-2xl border-2 border-amber-500 bg-amber-500/10 p-4 flex flex-col gap-3">
         {perpetual && mode === 'new' && (
           <>
             <Field label="Business name *">
@@ -598,12 +487,11 @@ function PlanSummary({
           <button
             type="button"
             onClick={next}
-            className="w-full h-12 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+            className="w-full h-14 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-base font-extrabold shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
           >
             {mode === 'new' ? 'Continue' : 'Continue to checkout'} <ArrowRight size={15} aria-hidden />
           </button>
         )}
-        <p className="text-[11px] text-app-text-muted leading-relaxed">{NEXT_TEXT[perpetual ? 'ask' : mode]}</p>
       </section>
     </div>
   );
