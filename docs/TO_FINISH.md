@@ -6,6 +6,13 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Plan page breakdown, add-ons at checkout; KRA tables guarded (2026-12-15)
+
+Commit `cfdc8cd` on test, CI green, released as test-v1.30.0-270. Migration `20261231064_kra_tax_guards.sql` (read-only and maintenance triggers on the three `kra_tax_*` tables) is on the test database.
+
+1. **You:** in Denso Test, Start a business, pick a paid plan: "What you will pay" shows first with Due now large, no "Paid to others", Monthly/Yearly tab amber. Accept terms, Continue, enter details, Create: checkout shows 3 add-ons and "See N more".
+2. Promote to live: `npm run promote`, then `bash scripts/check-live-grants.sh`. The same steps on the live app should look the same.
+
 ## KRA: monthly file for every plan, DigiTax as the add-on (2026-12-15)
 
 Branch `kra-etims` (worktree `../ISMS-kra`), commits after `f3810bd`, not on test yet. Migrations `20261231063_refund_vat_per_line.sql` (a refund gives back each item's own VAT), `20261231061_kra_tax_lines.sql` (tax status, `vat_allowed` follows it, `kra_tax_lines` for every sale/invoice/credit note, months, `kra.view` / `kra.manage`) and `20261231062_kra_auto_addon.sql` (add-on `kra_auto`, direct KRA removed). New edge function `kra-month-file`; `kra-etims` changed. App: Settings → KRA (tax status), Finance & Accounting → KRA → KRA monthly file, KRA PIN on Edit customer. Design `docs/superpowers/specs/2026-12-15-kra-manual-file-design.md`. Tests: `kra_tax_profile_test.sh` 13/13, `kra_tax_lines_test.sh` 28/28, `kra_queue_test.sh` 34/34, `kra_month_file_local.sh` 12/12, `digitax_end_to_end.sh` 31/31 (real DigiTax test calls), deno 23/23, `npm test` 276/276, build clean. The screens have not been looked at in a browser.
