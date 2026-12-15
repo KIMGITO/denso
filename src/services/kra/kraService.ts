@@ -1,29 +1,31 @@
-// Client side of KRA eTIMS. All KRA calls go through the kra-etims edge function,
-// which holds the communication key; the app only ever sees what KRA returned.
+// Client side of KRA: the tax status (VAT registered or Turnover Tax), the monthly KRA file
+// (kra-month-file, every plan) and, with the "KRA eTIMS automatic" add-on, sending sales through
+// DigiTax (kra-etims, which holds the key; the app only sees what came back).
 import { useEffect, useState } from "react";
 import { getSupabase } from "../supabaseClient";
 import { SupabaseService } from "../supabaseService";
 import type { KraSignature } from "../receipt/types";
+import { DEFAULT_TOT_RATE, type TaxProfile, vatPercentFromProfile } from "./kraMonths";
+import { hasModule } from "../../stores/planStore";
+
+/** The add-on that sends each sale to KRA as it happens (20261231062). */
+export const KRA_AUTO_MODULE = "kra_auto";
+
+export type { TaxProfile } from "./kraMonths";
 
 export interface KraSettings {
-  /** kra: Denso reports to KRA itself. digitax: through DigiTax, with the shop's DigiTax key. */
-  provider: "kra" | "digitax";
+  /** The provider sales go through (DigiTax, the only one since 20261231062). */
+  provider: "digitax";
   environment: "sandbox" | "production";
   pin: string;
   branchId: string;
-  /** Only for a direct connection. */
-  deviceSerial: string | null;
   taxpayerName?: string | null;
-  sdcId?: string | null;
   itemClassCode: string;
   noVatTaxType: "A" | "C" | "D";
   status: "connected" | "disconnected" | "error";
   lastError?: string | null;
   connectedAt?: string | null;
 }
-
-/** What a direct connection to KRA asks for. */
-export type KraDirectDetails = Pick<KraSettings, "environment" | "pin" | "branchId" | "itemClassCode" | "noVatTaxType"> & { deviceSerial: string };
 
 /** How far a DigiTax shop's stock has got. */
 export interface KraStockProgress {
@@ -86,16 +88,15 @@ export const kraService = {
     const { data, error } = await getSupabase().from("kra_etims_settings").select("*").eq("business_id", businessId).maybeSingle();
     if (error) throw error;
     const status: KraStatus = {
-      connected: data?.status === "connected",
+      // Without the add-on nothing new goes to KRA (the server refuses too), so receipts don't try.
+      connected: data?.status === "connected" && hasModule(KRA_AUTO_MODULE),
       settings: data
         ? {
-            provider: data.provider ?? "kra",
+            provider: "digitax",
             environment: data.environment,
             pin: data.kra_pin,
             branchId: data.branch_id,
-            deviceSerial: data.device_serial,
             taxpayerName: data.taxpayer_name,
-            sdcId: data.sdc_id,
             itemClassCode: data.item_class_code,
             noVatTaxType: data.no_vat_tax_type,
             status: data.status,
@@ -106,10 +107,6 @@ export const kraService = {
     };
     publish(businessId, status);
     return status;
-  },
-
-  async connect(businessId: string, details: KraDirectDetails): Promise<KraStatus> {
-    return this.sendConnect(businessId, { provider: "kra", ...details });
   },
 
   /** Connects through DigiTax. A blank key keeps the one already saved (to change the other choices). */
@@ -198,24 +195,127 @@ export function useKraStatus(businessId: string | null | undefined): { status: K
   };
 }
 
-/**
- * VAT a sale may charge, as a percent (16 = 16%). VAT is only allowed while KRA eTIMS is
- * connected: without signed receipts no sale, quote or order may carry VAT, even with the
- * business tax switch on. Unknown status (still loading, offline) counts as not connected.
- * The database applies the same rule (vat_allowed), so an old app can't get VAT past it.
- */
-export function vatPercentFor(
-  business: { isTaxEnabled?: boolean; taxPercentage?: number } | null | undefined,
-  kra: KraStatus | undefined,
-): number {
-  if (!business?.isTaxEnabled || kra?.connected !== true) return 0;
-  return typeof business.taxPercentage === "number" ? business.taxPercentage : 16;
+// ── Tax status ───────────────────────────────────────────────────────────────────────────────
+const profileCache = new Map<string, TaxProfile>();
+const profileListeners = new Set<(businessId: string, profile: TaxProfile) => void>();
+
+export const taxProfileService = {
+  cached(businessId: string): TaxProfile | undefined {
+    return profileCache.get(businessId);
+  },
+
+  async load(businessId: string, force = false): Promise<TaxProfile> {
+    if (!force && profileCache.has(businessId)) return profileCache.get(businessId)!;
+    const none: TaxProfile = { vatRegistered: false, kraPin: null, totRate: DEFAULT_TOT_RATE };
+    if (!UUID.test(businessId)) return none;
+    const { data, error } = await getSupabase().from("kra_tax_profile").select("vat_registered, kra_pin, tot_rate").eq("business_id", businessId).maybeSingle();
+    if (error) throw error;
+    const profile: TaxProfile = data
+      ? { vatRegistered: data.vat_registered === true, kraPin: data.kra_pin, totRate: Number(data.tot_rate) }
+      : none;
+    profileCache.set(businessId, profile);
+    profileListeners.forEach((l) => l(businessId, profile));
+    return profile;
+  },
+
+  /** Saves the tax status (kra.manage); the server checks the PIN and keeps VAT in step. */
+  async save(businessId: string, profile: TaxProfile): Promise<TaxProfile> {
+    const { error } = await getSupabase().rpc("kra_save_tax_profile", {
+      p_business_id: businessId,
+      p_vat_registered: profile.vatRegistered,
+      p_kra_pin: profile.kraPin ?? null,
+      p_tot_rate: profile.totRate ?? DEFAULT_TOT_RATE,
+    });
+    if (error) throw error;
+    return this.load(businessId, true);
+  },
+
+  subscribe(listener: (businessId: string, profile: TaxProfile) => void): () => void {
+    profileListeners.add(listener);
+    return () => profileListeners.delete(listener);
+  },
+};
+
+export function useTaxProfile(businessId: string | null | undefined): TaxProfile | undefined {
+  const [profile, setProfile] = useState<TaxProfile | undefined>(() => (businessId ? taxProfileService.cached(businessId) : undefined));
+  useEffect(() => {
+    if (!businessId) return;
+    setProfile(taxProfileService.cached(businessId));
+    taxProfileService.load(businessId).then(setProfile).catch(() => setProfile(undefined));
+    return taxProfileService.subscribe((id, p) => {
+      if (id === businessId) setProfile(p);
+    });
+  }, [businessId]);
+  return profile;
 }
 
-/** vatPercentFor for the given business, kept up to date with its eTIMS connection. */
+/** VAT a sale may charge, as a percent, kept up to date with the business's tax status. */
 export function useVatPercent(
-  business: { id?: string; isTaxEnabled?: boolean; taxPercentage?: number } | null | undefined,
+  business: { id?: string; taxPercentage?: number } | null | undefined,
 ): number {
-  const { status } = useKraStatus(business?.id);
-  return vatPercentFor(business, status);
+  return vatPercentFromProfile(business, useTaxProfile(business?.id));
+}
+
+// ── The monthly KRA file ─────────────────────────────────────────────────────────────────────
+export interface KraMonthTotals {
+  by_type: Record<string, { taxable: number; vat: number; total: number }>;
+  sales_count: number;
+  sales_total: number;
+  credit_notes_count: number;
+  credit_notes_total: number;
+  taxable_total: number;
+  vat_total: number;
+  net_total: number;
+  missing_pin_count: number;
+  late_count: number;
+  vat_registered: boolean;
+  tot_rate: number;
+  tot_due: number;
+}
+
+export interface KraMonthStatus {
+  month: string;
+  status: "open" | "submitted";
+  submittedAt: string | null;
+  submittedBy: string | null;
+}
+
+export const kraMonthService = {
+  async totals(businessId: string, month: string): Promise<KraMonthTotals> {
+    const { data, error } = await getSupabase().rpc("kra_month_totals", { p_business_id: businessId, p_month: `${month}-01` });
+    if (error) throw error;
+    return data as KraMonthTotals;
+  },
+
+  /** Submitted months, by YYYY-MM. */
+  async statuses(businessId: string): Promise<Record<string, KraMonthStatus>> {
+    const { data, error } = await getSupabase().from("kra_tax_months").select("tax_month, status, submitted_at, submitted_by").eq("business_id", businessId);
+    if (error) throw error;
+    return Object.fromEntries((data ?? []).map((r) => {
+      const month = String(r.tax_month).slice(0, 7);
+      return [month, { month, status: r.status, submittedAt: r.submitted_at, submittedBy: r.submitted_by }];
+    }));
+  },
+
+  /** The month's file, ready to save. */
+  async download(businessId: string, month: string): Promise<{ name: string; blob: Blob }> {
+    const res = await SupabaseService.callEdgeFunction("kra-month-file", { businessId, month });
+    return { name: res.name, blob: base64ToBlob(res.file, res.type) };
+  },
+
+  /** Marks an ended month as submitted (kra.manage); returns its file, as kept. */
+  async submit(businessId: string, month: string): Promise<{ name: string; blob: Blob }> {
+    const res = await SupabaseService.callEdgeFunction("kra-month-file", { businessId, month, submit: true });
+    return { name: res.name, blob: base64ToBlob(res.file, res.type) };
+  },
+
+  async reopen(businessId: string, month: string, reason: string): Promise<void> {
+    const { error } = await getSupabase().rpc("kra_reopen_month", { p_business_id: businessId, p_month: `${month}-01`, p_reason: reason });
+    if (error) throw error;
+  },
+};
+
+function base64ToBlob(b64: string, type: string): Blob {
+  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  return new Blob([bytes], { type });
 }

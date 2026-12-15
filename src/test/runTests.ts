@@ -4,7 +4,6 @@ import { formatClock, minutesFromNow, toClock, toDateKey } from "../utils/timeFo
 import { readFileSync, readdirSync } from "node:fs";
 import { respond, UssdContext } from "../../supabase/functions/ussd/menu";
 import "./setupTests";
-import { vatPercentFor } from "../services/kra/kraService";
 import { formatReceiptNumber, formatCustomerNumber, getShortId, newUuid, toUuid } from "../utils/idUtils";
 import { EscPosGenerator, toPrinterText } from "../services/printer/EscPosGenerator";
 import { CODE128_PATTERNS, code128Codes } from "../services/receipt/code128";
@@ -104,6 +103,7 @@ import { runOrderSearchTests } from "./orderSearchTests";
 import { runSignupPrefillTests } from "./signupPrefillTests";
 import { runSettingsSectionsTests } from "./settingsSectionsTests";
 import { runVatTests } from "./vatTests";
+import { runKraTaxTests } from "./kraTaxTests";
 import "./paystackGuideTests";
 import { runSubscriptionTests } from "./subscriptionTests";
 import { runPayReturnTests } from "./payReturnTests";
@@ -162,6 +162,7 @@ runOrderSearchTests(runTest);
 runSignupPrefillTests(runTest);
 runSettingsSectionsTests(runTest);
 runVatTests(runTest);
+runKraTaxTests(runTest);
 runSubscriptionTests(runTest);
 runPayReturnTests(runTest);
 runEmailUiTests(runTest);
@@ -1776,17 +1777,10 @@ runTest("Airtel numbers, networks and answers are read correctly", () => {
   if (!callback.includes("refreshPrompt(admin, row)") || /p_success:\s*true/.test(callback)) throw new Error("callback must not trust the body for a success");
 });
 
-runTest("No VAT at all unless KRA eTIMS is connected, even with the tax switch on", () => {
-  const on = { isTaxEnabled: true, taxPercentage: 16 };
-  const connected = { connected: true, settings: null };
-  const off = { connected: false, settings: null };
-  if (vatPercentFor(on, connected) !== 16) throw new Error("switch on + eTIMS connected charges VAT");
-  if (vatPercentFor(on, off) !== 0) throw new Error("eTIMS not connected must mean no VAT");
-  if (vatPercentFor(on, undefined) !== 0) throw new Error("unknown eTIMS status (loading, offline) must mean no VAT");
-  if (vatPercentFor({ isTaxEnabled: false, taxPercentage: 16 }, connected) !== 0) throw new Error("switch off means no VAT");
-  if (vatPercentFor({}, connected) !== 0) throw new Error("a missing switch means off");
-  const sql = readFileSync("supabase/migrations_archive/20261124001_vat_needs_etims.sql", "utf8");
-  for (const need of ["vat_allowed", "trg_tax_needs_etims", "trg_0_sale_vat_needs_etims", "IF NOT v_vat_ok THEN", "SET DEFAULT false"]) {
+runTest("VAT needs the business to be VAT registered, and the database says the same", () => {
+  // The app's rule is in src/test/kraTaxTests.ts (vatPercentFromProfile); here, the server's.
+  const sql = readFileSync("supabase/migrations/20261231061_kra_tax_lines.sql", "utf8");
+  for (const need of ["CREATE OR REPLACE FUNCTION public.vat_allowed", "SELECT vat_registered FROM public.kra_tax_profile", "fn_tax_needs_etims"]) {
     if (!sql.includes(need)) throw new Error(`database must enforce it too: ${need}`);
   }
 });

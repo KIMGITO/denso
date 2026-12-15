@@ -16,6 +16,7 @@ import { useNotificationStore } from '../stores/notificationStore';
 import { toUserMessage } from '../utils/userError';
 import { GroupedTabs, type TabGroup } from '../components/TabOptions';
 import FinanceView from './FinanceView';
+import KraMonthsTab from './finance/KraMonthsTab';
 import AreaAdvisor from '../components/assistant/AreaAdvisor';
 import SearchableDropdown from '../components/SearchableDropdown';
 import { Checkbox } from '../components/shared/Checkbox';
@@ -38,7 +39,7 @@ import { recordBillPayment } from '../services/buying';
 import { NumberInput } from '../components/shared/Input';
 import { Loader } from '@/src/components/shared/Loader';
 
-type Tab = 'summary' | 'overview' | 'pnl' | 'balance' | 'trial' | 'journal' | 'accounts' | 'receivables' | 'payables' | 'checks' | 'vat' | 'settings';
+type Tab = 'kra' | 'summary' | 'overview' | 'pnl' | 'balance' | 'trial' | 'journal' | 'accounts' | 'receivables' | 'payables' | 'checks' | 'vat' | 'settings';
 
 const RANGES: RangeKey[] = ['today', 'yesterday', 'last7', 'month', 'last30', 'quarter', 'year', 'custom'];
 const TYPES: AccountType[] = ['asset', 'liability', 'equity', 'income', 'expense'];
@@ -140,6 +141,7 @@ export default function AccountingView() {
   const role = useAuthStore((s) => s.currentEmployee?.role) || 'Guest';
   const seesSummary = hasRolePermission(role, 'finance.view' as any);
   const seesBooks = hasRolePermission(role, 'accounting.view' as any);
+  const seesKra = hasRolePermission(role, 'kra.view');
 
   const [tab, setTab] = useState<Tab>(seesSummary ? 'summary' : 'overview');
   // Opened as "accounting" (old screen id, search): start on the books.
@@ -226,6 +228,7 @@ export default function AccountingView() {
       { id: 'receivables', label: 'Customers owe us', shortcut: 'acc-receivables' },
       { id: 'payables', label: 'We owe suppliers', shortcut: 'acc-payables' },
     ] : [] },
+    { id: 'kra', label: 'KRA', tabs: seesKra ? [{ id: 'kra', label: 'KRA monthly file' }] : [] },
     { id: 'checks', label: 'Checks', tabs: seesBooks ? [
       { id: 'checks', label: 'Count money & stock', shortcut: 'acc-checks' },
       { id: 'vat', label: 'VAT', shortcut: 'acc-vat' },
@@ -244,7 +247,7 @@ export default function AccountingView() {
         </div>
 
 
-        {tab !== 'accounts' && tab !== 'receivables' && tab !== 'payables' && tab !== 'checks' && tab !== 'settings' && (
+        {tab !== 'accounts' && tab !== 'receivables' && tab !== 'payables' && tab !== 'checks' && tab !== 'settings' && tab !== 'kra' && (
           <div className="flex items-center gap-2 flex-wrap">
             <div className="flex gap-1.5 overflow-x-auto scrollbar-none min-w-0 max-w-full">
               {RANGES.map((k) => (
@@ -271,16 +274,18 @@ export default function AccountingView() {
           </div>
         )}
 
-        {tab !== 'summary' && error && (
+        {tab !== 'summary' && tab !== 'kra' && error && (
           <div className="bg-app-card rounded-2xl p-4 text-sm text-red-600 dark:text-red-400 flex items-center justify-between gap-3">
             {error}
             <button onClick={() => void load()} className="text-app-text underline cursor-pointer">Try again</button>
           </div>
         )}
+        {tab === 'kra' && seesKra && <KraMonthsTab />}
+
         {tab === 'summary' && seesSummary && (
           <FinanceView embedded period={{ rangeKey, customStart, customEnd }} reloadKey={summaryReload} />
         )}
-        {tab !== 'summary' && !report && loading && <p className="text-sm text-app-text-muted text-center py-10">Opening the books…</p>}
+        {tab !== 'summary' && tab !== 'kra' && !report && loading && <p className="text-sm text-app-text-muted text-center py-10">Opening the books…</p>}
 
         {report && tab === 'overview' && (
           <div className="space-y-4">

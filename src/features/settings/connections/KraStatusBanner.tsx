@@ -20,11 +20,10 @@ export function KraStatusBanner({ status }: { status: KraStatus | undefined }) {
           <>
             <p className="font-medium">
               Connected to KRA {s?.environment === 'sandbox' ? 'test system (receipts are marked as not valid)' : 'eTIMS'}
-              {s?.provider === 'digitax' ? ' through DigiTax' : ''}
+              {' '}through DigiTax
             </p>
             <p className="text-xs mt-0.5">
               {s?.taxpayerName ? `${s.taxpayerName}   ` : ''}PIN {s?.pin} branch {s?.branchId}
-              {s?.sdcId ? `   CU ${s.sdcId}` : ''}
             </p>
           </>
         )}

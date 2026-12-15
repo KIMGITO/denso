@@ -168,7 +168,7 @@ export default function PlanChooser(props: PlanChooserProps) {
         <li key={n} className="flex gap-1.5"><Check size={12} className="text-emerald-500 mt-0.5 shrink-0" aria-hidden />{n}</li>
       ))}
       {p.modules.length === 0 && (
-        <li className="flex gap-1.5"><Check size={12} className="text-emerald-500 mt-0.5 shrink-0" aria-hidden />Selling, stock, customers, money, staff and KRA eTIMS</li>
+        <li className="flex gap-1.5"><Check size={12} className="text-emerald-500 mt-0.5 shrink-0" aria-hidden />Selling, stock, customers, money, staff and the monthly KRA file</li>
       )}
       {p.kind === 'subscription' && (
         <li className="text-app-text-muted">You can add single modules on top.</li>
