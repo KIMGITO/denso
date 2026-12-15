@@ -18,6 +18,9 @@ export type PermissionCode =
   // Add-ons with their own permission (20261231021)
   | 'website.manage'
   | 'stock_report.view'
+  // KRA monthly file (20261231061)
+  | 'kra.view'
+  | 'kra.manage'
   | 'complaints.reply'
   | 'staff.schedule'
   // Business
@@ -448,6 +451,9 @@ export const ALL_PERMISSIONS: PermissionDetails[] = [
   { code: 'reports.inventory', category: 'Reports & AI', description: 'Analyze weekly velocity counts' },
   // Stock report add-on (module stock_report, 20261231021).
   { code: 'stock_report.view', category: 'Reports & AI', description: 'Open the daily and monthly stock report' },
+  // KRA monthly file and tax status (20261231061).
+  { code: 'kra.view', category: 'Reports & AI', description: 'See the KRA months and download the monthly KRA file' },
+  { code: 'kra.manage', category: 'Reports & AI', description: 'Set the KRA tax status and mark months as submitted' },
   { code: 'reports.customers', category: 'Reports & AI', description: 'Analyze customer cohorts' },
   { code: 'reports.profit', category: 'Reports & AI', description: 'Review gross profitability' },
   { code: 'reports.expenses', category: 'Reports & AI', description: 'Review operational cost categories' },
@@ -513,7 +519,7 @@ export const SYSTEM_ROLES: Record<string, RoleConfig> = {
       'expenses.view', 'expenses.create', 'expenses.update', 'pettycash.record', 'finance.view', 'accounting.view',
       'quotes.view', 'quotes.manage', 'sales_orders.view', 'sales_orders.manage', 'invoices.view', 'invoices.manage', 'refunds.create',
       'payments.view', 'payments.verify', 'payments.cash', 'payments.card', 'payments.prompt_debt', 'payments.approve_code',
-      'reports.view', 'reports.sales', 'reports.inventory', 'reports.customers', 'reports.profit', 'reports.deliveries', 'stock_report.view',
+      'reports.view', 'reports.sales', 'reports.inventory', 'reports.customers', 'reports.profit', 'reports.deliveries', 'stock_report.view', 'kra.view',
       'notifications.view', 'notifications.send', 'communication.view', 'communication.send', 'email.inbox', 'email.reply',
       'ai.use', 'ai.insights',
       'files.view', 'assets.view'
