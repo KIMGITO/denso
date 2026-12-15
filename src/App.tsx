@@ -386,7 +386,7 @@ export default function App() {
             <Loader size="page" />
           ) : currentUser && currentUser.isVerified && currentEmployee && !showBranchChooser && openPlan?.status === 'awaiting_payment' ? (
             <motion.div key="company-checkout" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex-1 min-h-0 flex flex-col">
-              <CompanyCheckoutGate plan={openPlan} />
+              <CompanyCheckoutGate plan={openPlan} isPlatformAdmin={isPlatformAdmin} />
             </motion.div>
           ) : !currentUser ||
             !currentUser.isVerified ||

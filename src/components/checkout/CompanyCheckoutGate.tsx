@@ -6,7 +6,7 @@
 // 7 days, the company and the owner's unused sign-in are deleted (run_unpaid_company_cleanup).
 
 import { useEffect, useMemo, useState } from 'react';
-import { LogOut } from 'lucide-react';
+import { LogOut, ShieldCheck } from 'lucide-react';
 import SearchableDropdown from '../SearchableDropdown';
 import { Segmented } from '../shared/Choice';
 import { Loader } from '../shared/Loader';
@@ -17,6 +17,7 @@ import { useBusinessStore } from '../../stores/businessStore';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { addableModules } from '../../utils/addonPricing';
 import { formatMoney } from '../../utils/money';
+import { setConsoleOpen } from '../../utils/platformConsole';
 
 type Cycle = 'monthly' | 'annual';
 
@@ -33,7 +34,7 @@ function deleteNote(lastDay: string | null | undefined): string {
   return `Unpaid: deleted after ${when} (${days}). ${tail}`;
 }
 
-export default function CompanyCheckoutGate({ plan }: { plan: PlanUsage }) {
+export default function CompanyCheckoutGate({ plan, isPlatformAdmin = false }: { plan: PlanUsage; isPlatformAdmin?: boolean }) {
   const catalogue = usePlanStore((s) => s.catalogue);
   const modules = usePlanStore((s) => s.modules);
   const businesses = useBusinessStore((s) => s.businesses);
@@ -124,6 +125,16 @@ export default function CompanyCheckoutGate({ plan }: { plan: PlanUsage }) {
         )}
 
         <div className="flex flex-col items-center gap-2 pt-2">
+          {/* A platform admin with an unpaid company of their own is never locked out of the console. */}
+          {isPlatformAdmin && (
+            <button
+              type="button"
+              onClick={() => setConsoleOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 px-4 py-2 text-xs font-bold text-amber-700 hover:bg-amber-500/10 cursor-pointer"
+            >
+              <ShieldCheck size={13} aria-hidden /> Go to admin console
+            </button>
+          )}
           {others.map((b) => (
             <button
               key={b.id}

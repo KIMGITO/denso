@@ -6,6 +6,14 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Admin console from an unpaid company's checkout (2026-12-15)
+
+App only, no migration. A platform admin who created a company and did not pay sees **Go to admin console** on its checkout screen (`CompanyCheckoutGate.tsx`).
+
+1. Commit and push to `test`; CI goes green and releases a new Denso Test.
+2. **You:** in Denso Test, signed in as the platform admin, open the unpaid company: **Go to admin console** shows under the checkout and opens the console. Signed in as anyone else, it does not show.
+3. Promote to live: `npm run promote`, then `bash scripts/check-live-grants.sh`.
+
 ## Plan page breakdown, add-ons at checkout; KRA tables guarded (2026-12-15)
 
 Commit `cfdc8cd` on test, CI green, released as test-v1.30.0-270. Migration `20261231064_kra_tax_guards.sql` (read-only and maintenance triggers on the three `kra_tax_*` tables) is on the test database.

@@ -97,7 +97,8 @@ see the create-company screen.
    at once and **Cancel** (red) stops the payment and goes back to the ways to pay; a prompt
    cancelled on the phone does the same within seconds, with the reason shown. A company not paid
    for within 7 days of being created is deleted, with the owner's sign-in unless it is used
-   elsewhere. A card is paid on Paystack's page, and you come back to Denso by yourself after paying or
+   elsewhere. A platform admin sees **Go to admin console** on this screen, so an unpaid company of
+   their own never locks them out of the console (`CompanyCheckoutGate.tsx`; not in a release yet). A card is paid on Paystack's page, and you come back to Denso by yourself after paying or
    pressing Cancel there, with the result shown (not yet released; see User Guide, Business). The owner is emailed on day 2, day 5 and the last day (day 7), and paying before then
    keeps it. A company that started on a free trial is never deleted this way (migration
    `20261231033`, not yet released).
