@@ -2,7 +2,8 @@
 import { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { FormSheet, primaryBtn } from '../../../components/shared/FormSheet';
-import { Field, NumberInput, TextArea } from '../../../components/shared/Input';
+import { Field, NumberInput, TextArea, TextInput } from '../../../components/shared/Input';
+import { isValidKraPin } from '../../../services/kra/kraMonths';
 import SearchableDropdown from '../../../components/SearchableDropdown';
 import CustomerDetailsFields, {
   checkDetails,
@@ -49,12 +50,14 @@ export function EditCustomerSheet({ customer, onClose }: Props) {
   const [tier, setTier] = useState<CustomerTier>(customer.tier);
   const [points, setPoints] = useState(customer.loyaltyPoints || 0);
   const [notes, setNotes] = useState(customer.description || '');
+  const [kraPin, setKraPin] = useState(customer.kraPin || '');
+  const pinBad = !!kraPin.trim() && !isValidKraPin(kraPin.trim().toUpperCase());
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
     const errs = checkDetails(details, groups.customerType);
     setErrors(errs);
-    if (Object.keys(errs).length) return;
+    if (Object.keys(errs).length || pinBad) return;
     setSaving(true);
     try {
       await updateCustomer({
@@ -63,6 +66,7 @@ export function EditCustomerSheet({ customer, onClose }: Props) {
         tier,
         loyaltyPoints: points,
         description: notes,
+        kraPin: kraPin.trim() ? kraPin.trim().toUpperCase() : null,
         ...groups,
       });
       showToast('Saved', draftName(details), undefined, 'success');
@@ -101,6 +105,9 @@ export function EditCustomerSheet({ customer, onClose }: Props) {
           <SearchableDropdown items={TIERS} selectedValue={tier} onChange={(v) => setTier(v as CustomerTier)} placeholder="Choose a tier" />
         </Field>
       </div>
+      <Field label="KRA PIN" hint="Optional. With it, this customer's purchases are listed by name in the monthly KRA file." error={pinBad ? 'A KRA PIN looks like P051234567X.' : undefined}>
+        <TextInput value={kraPin} onChange={(e) => setKraPin(e.target.value)} placeholder="P051234567X" invalid={pinBad} />
+      </Field>
       <Field label="Notes">
         <TextArea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Anything to remember about this customer" />
       </Field>

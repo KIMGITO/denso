@@ -121,6 +121,8 @@ export interface Customer {
   businessId?: string;
   description?: string;
   customerType?: CustomerType;
+  /** The buyer's KRA PIN, for the monthly KRA file (sales to registered buyers). */
+  kraPin?: string | null;
   paymentTerms?: PaymentTerms;
   deliveryFrequency?: DeliveryFrequency;
   notifyService?: boolean;

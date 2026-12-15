@@ -1,6 +1,6 @@
 # Features
 
-Release v1.26.0 · Updated 2026-12-14 · Screen names are the ones in the app (from `src/utils/screens.ts`).
+Release v1.26.0 · Updated 2026-12-15 · Screen names are the ones in the app (from `src/utils/screens.ts`).
 
 ## Selling
 
@@ -62,7 +62,7 @@ holds money in a wallet.
 | Payments and Expenses | Payments, expenses and methods |
 | Unclaimed Payments | Till payments waiting to be linked to a sale or a customer's account |
 | Petty Cash | Money taken from the till |
-| Finance and Accounting | Profit, books and VAT |
+| Finance and Accounting | Profit, books, VAT and the KRA monthly file |
 
 ## Team and administration
 
@@ -74,7 +74,7 @@ holds money in a wallet.
 | Email | Inbox, templates, automatic emails and delivery logs; write styled emails to chosen workers (not in a release yet) |
 | Audit Log | Who changed what; undo a change to a product, customer, supplier or category, or bring back a removed one (not in a release yet) |
 | Business | Plan, add-ons, payments, branches and support |
-| Settings | Payment methods and connections (M-Pesa Daraja, Airtel Money, Paystack, KRA eTIMS, AI, Canva), receipts and invoices, selling online, and exports: a period as a spreadsheet, or everything as one ZIP of every record and file. The four-group layout and the ZIP are not in a release yet; people see only the sections their role can change |
+| Settings | Payment methods and connections (M-Pesa Daraja, Airtel Money, Paystack, KRA tax status and eTIMS, AI, Canva), receipts and invoices, selling online, and exports: a period as a spreadsheet, or everything as one ZIP of every record and file. The four-group layout and the ZIP are not in a release yet; people see only the sections their role can change |
 
 ## Assistant
 
@@ -123,7 +123,7 @@ card, with a platform ledger and admin approval.
 | M-Pesa (Daraja) | Prompts, till payments, callbacks, a scheduled check of stuck prompts | Not provable from code. Confirm per deployment |
 | Airtel Money | Prompts and callbacks | Not provable from code. Confirm per deployment |
 | Paystack | Cards, payment links with QR and, not yet in a release, M-Pesa and Airtel Money prompts for a shop without its own keys. The amount is confirmed with Paystack; its fees and payouts are recorded by themselves | Not provable from code. Confirm per deployment |
-| KRA eTIMS | Connection and invoicing, directly or through DigiTax, a KRA-approved integrator (through DigiTax: not in a release yet). VAT is not offered until eTIMS is connected | Not provable from code. Confirm per deployment |
+| KRA | Every plan: tax status (VAT registered or Turnover Tax) and a monthly Excel file for iTax, built from every sale and refund as it happens. Add-on: each sale sent to KRA eTIMS as it happens through DigiTax, a KRA-approved integrator (not in a release yet). The file's columns are not yet checked against the current iTax template | Monthly file: built and tested in code. DigiTax: run against its test system only |
 | Email (Resend) | Sending, delivery reports, inbound mail for the inbox | Not provable from code |
 | USSD ordering (Africa's Talking) | Dial-code ordering for customers without a smartphone | Not provable from code |
 | Canva | Each person connects their own account | Not provable from code |

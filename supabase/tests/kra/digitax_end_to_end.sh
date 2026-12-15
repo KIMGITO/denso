@@ -58,6 +58,11 @@ done
 SODA=$(product "Test soda" 100 20 pcs B); MILK=$(product "Test milk" 60 10.5 litres C); VEG=$(product "Test kale" 33.33 8 kg A)
 
 echo "--- connecting"
+T=$(sql "select tenant_id from businesses where id='$B1'")
+addon(){ sql "update tenant_subscriptions set custom_limits = coalesce(custom_limits, '{}'::jsonb) || jsonb_build_object('modules', '$1'::jsonb) where tenant_id='$T'" >/dev/null; }
+addon '[]'
+has "without the automatic add-on, connecting is refused" "$(fn "$OWNER" "{\"action\":\"connect\",\"provider\":\"digitax\",\"businessId\":\"$B1\",\"apiKey\":\"$DIGITAX_TEST_API_KEY\"}")" "KRA_ADDON_REQUIRED"
+addon '["kra_auto"]'
 has "a live key is refused on the test system" "$(fn "$OWNER" "{\"action\":\"connect\",\"provider\":\"digitax\",\"businessId\":\"$B1\",\"apiKey\":\"ABC_LIVE_123\"}")" "only takes the key of a DigiTax test business"
 has "a made-up key is refused by DigiTax" "$(fn "$OWNER" "{\"action\":\"connect\",\"provider\":\"digitax\",\"businessId\":\"$B1\",\"apiKey\":\"ABC_TEST_123\"}")" "did not accept this shop"
 has "a cashier can't connect" "$(fn "$CASHIER" "{\"action\":\"connect\",\"provider\":\"digitax\",\"businessId\":\"$B1\",\"apiKey\":\"ABC_TEST_123\"}")" "role does not allow"
@@ -67,8 +72,9 @@ eq "the owner connects with the shop's key" "$(val connected <<<"$R")" "True"
 eq "the key never comes back to the app" "$(grep -cF "$DIGITAX_TEST_API_KEY" <<<"$R")" "0"
 eq "the shop's three stocked products wait to be sent" "$(sql "select count(*) from kra_etims_stock where status='queued'")" "3"
 
-# VAT can only be switched on once KRA is connected.
-ok "VAT is switched on" "$(sql "update businesses set is_tax_enabled=true, tax_percentage=16 where id='$B1'")"
+# VAT is on once the business is VAT registered (20261231061).
+ok "VAT is switched on" "$(as owner "select kra_save_tax_profile('$B1', true, 'P051234567X', 1.5)")"
+ok "at 16%" "$(sql "update businesses set tax_percentage=16 where id='$B1'")"
 
 echo "--- a sale before DigiTax has any stock, signed at the till"
 S1=$(sale 293.33 10 14.40 297.73 "$(line $SODA 'Test soda' 1 100 10),$(line $MILK 'Test milk' 1.5 60),$(line $VEG 'Test kale' 1 33.33),$(line $MILK 'Test milk' 0.5 60),$(line $VEG 'Test kale' 1.2 33.33)" )

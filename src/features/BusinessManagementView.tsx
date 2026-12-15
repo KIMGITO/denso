@@ -28,7 +28,7 @@ import { useUiStore } from "../stores/uiStore";
 import type { MoneyMethod } from "../types";
 import { Switch } from '../components/shared/Switch';
 import { ColourField } from '../components/shared/ColourField';
-import { useKraStatus } from '../services/kra/kraService';
+import { useTaxProfile } from '../services/kra/kraService';
 import { NumberInput, TextInput, Field } from '../components/shared/Input';
 import CompanyNameCard from './business/CompanyNameCard';
 import { useBranchNaming, branchNamePreview } from './business/useBranchNaming';
@@ -89,9 +89,9 @@ export default function BusinessManagementView({ section = "business" }: { secti
   }, [naming]);
   /** The name sent on save: company + place, or the branch's own name while it has the add-on. */
   const nameToSave = () => (naming && !naming.own_name_active ? branchNamePreview(naming.company_name, place) : name.trim());
-  // VAT can only be charged once KRA eTIMS is connected (the receipts must be signed)
-  const { status: kraStatus } = useKraStatus(activeBusinessId);
-  const kraConnected = kraStatus?.connected === true;
+  // VAT follows the tax status in Settings → KRA (VAT registered or Turnover Tax, 20261231061).
+  const taxProfile = useTaxProfile(activeBusinessId);
+  const vatRegistered = taxProfile?.vatRegistered === true;
 
   // Creation States
   const [isCreating, setIsCreating] = useState(false);
@@ -116,7 +116,6 @@ export default function BusinessManagementView({ section = "business" }: { secti
   const [currency, setCurrency] = useState("Ksh");
   const [contactEmail, setContactEmail] = useState("");
   const [contactPhone, setContactPhone] = useState("");
-  const [isTaxEnabled, setIsTaxEnabled] = useState(false);
   const [taxPercentage, setTaxPercentage] = useState(16.0);
   
   // Custom theme colors
@@ -356,7 +355,6 @@ export default function BusinessManagementView({ section = "business" }: { secti
       setContactPhone(activeBiz.contactPhone || "");
       setPrimaryColor(activeBiz.primaryColor || "#f59e0b");
       setSecondaryColor(activeBiz.secondaryColor || "#1e293b");
-      setIsTaxEnabled(activeBiz.isTaxEnabled === true);
       setTaxPercentage(typeof activeBiz.taxPercentage === 'number' ? activeBiz.taxPercentage : 16.0);
       
     }
@@ -423,7 +421,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
         normalizedPhone,
         primaryColor,
         secondaryColor,
-        isTaxEnabled,
+        vatRegistered,
         taxPercentage
       );
 
@@ -1060,27 +1058,17 @@ export default function BusinessManagementView({ section = "business" }: { secti
                               Charge VAT
                             </span>
                             <span className="text-[11px] text-app-text-muted block mt-0.5 leading-tight">
-                              {kraConnected
-                                ? 'Added line by line, at each product\'s VAT type.'
-                                : kraStatus === undefined
-                                ? 'Checking KRA eTIMS…'
-                                : 'Needs KRA eTIMS.'}
+                              {taxProfile === undefined
+                                ? 'Checking the tax status…'
+                                : vatRegistered
+                                ? 'Yes: VAT registered. Added line by line, at each product\'s VAT type.'
+                                : 'No: on Turnover Tax.'}
                             </span>
                           </div>
-                          <Switch
-                            // Shows what sales really do: without eTIMS it is off, whatever was saved.
-                            checked={isTaxEnabled && kraConnected}
-                            disabled={!kraConnected}
-                            onChange={() => setIsTaxEnabled(!isTaxEnabled)}
-                            ariaLabel="Charge VAT"
-                          />
+                          <button type="button" onClick={() => openSettings('kra')} className="shrink-0 text-xs font-semibold text-amber-600 hover:underline cursor-pointer">
+                            Tax status
+                          </button>
                         </div>
-
-                        {isTaxEnabled && kraConnected && (
-                          <p className="text-[11px] text-app-text-muted px-1">
-                            Each product's VAT type sets its rate (16%, 8%, zero-rated or exempt). Set it in Inventory when adding or editing a product.
-                          </p>
-                        )}
                       </div>
                     </div>
                   </div>

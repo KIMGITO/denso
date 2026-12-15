@@ -15,7 +15,7 @@ import { buildReceiptContent } from '../../services/receipt/ReceiptGenerator';
 import { buildReceiptLines, columnsFor } from '../../services/receipt/layout';
 import { printerService } from '../../services/printer/PrinterService';
 import { DevicePrinterPrefs, PrinterTarget } from '../../services/printer/types';
-import { kraService, KraDirectDetails, useKraStatus, useVatPercent } from '../../services/kra/kraService';
+import { useVatPercent } from '../../services/kra/kraService';
 import { ReceiptPaper } from './ReceiptPaper';
 import { PrinterPicker } from './PrinterPicker';
 import { InvoicePaper } from '../invoices/InvoicePaper';
@@ -31,7 +31,7 @@ import { isTestSystem } from '@/src/config/system';
 import { KraStatusBanner } from '@/src/features/settings/connections/KraStatusBanner';
 import { openSettings } from '../../features/settings/openSettings';
 
-// KRA eTIMS moved to Settings → KRA eTIMS (2026-12-12); KraTab below is shown there by KraSetup.
+// KRA (tax status, monthly file, automatic add-on) is in Settings → KRA (KraSetup).
 type Tab = 'layout' | 'shop' | 'messages' | 'codes' | 'printers';
 
 const TABS: { id: Tab; label: string }[] = [
@@ -234,9 +234,9 @@ export default function ReceiptSettingsPanel() {
                 </Field>
               </div>
               <p className="text-xs text-app-text-muted">
-                {vatPct > 0 ? `VAT ${vatPct}% (eTIMS connected).` : 'No VAT: KRA eTIMS is not connected.'}
+                {vatPct > 0 ? `VAT ${vatPct}% (VAT registered).` : 'No VAT: the business is not marked VAT registered.'}
                 {canConnectKra && (
-                  <>{' '}<button type="button" onClick={() => openSettings('kra')} className="font-semibold text-amber-600 hover:underline cursor-pointer">{vatPct > 0 ? 'KRA settings' : 'Connect in Settings'}</button></>
+                  <>{' '}<button type="button" onClick={() => openSettings('kra')} className="font-semibold text-amber-600 hover:underline cursor-pointer">'KRA settings'</button></>
                 )}
               </p>
             </>
@@ -479,196 +479,6 @@ function PrintersTab({ settings, update }: { settings: BusinessReceiptSettings; 
       </div>
 
       <PrinterPicker open={testing} actionLabel="Print test page" onCancel={() => setTesting(false)} onConfirm={runTest} />
-    </div>
-  );
-}
-
-export function KraTab({ businessId, canConnect }: { businessId: string; canConnect: boolean }) {
-  const { showToast } = useAppStore();
-  const { status, refresh } = useKraStatus(businessId);
-  // Only the details of a direct connection belong in this form (DigiTax has its own, DigitaxForm).
-  const current = status?.settings?.provider === 'digitax' ? null : status?.settings;
-  // KRA's test system exists on Denso Test only; live always connects to KRA's live system.
-  const testSystem = isTestSystem();
-  const [form, setForm] = useState<KraDirectDetails>({
-    environment: testSystem ? 'sandbox' : 'production',
-    pin: '',
-    branchId: '00',
-    deviceSerial: '',
-    itemClassCode: '',
-    noVatTaxType: 'D',
-  });
-  const [busy, setBusy] = useState<null | 'connect' | 'disconnect'>(null);
-
-  useEffect(() => {
-    if (current) {
-      setForm({
-        environment: testSystem ? current.environment : 'production',
-        pin: current.pin,
-        branchId: current.branchId,
-        deviceSerial: current.deviceSerial ?? '',
-        itemClassCode: current.itemClassCode,
-        noVatTaxType: current.noVatTaxType,
-      });
-    }
-  }, [current?.pin, current?.deviceSerial, current?.environment]);
-
-  const connect = async () => {
-    setBusy('connect');
-    try {
-      await kraService.connect(businessId, { ...form, pin: form.pin.trim().toUpperCase(), deviceSerial: form.deviceSerial.trim(), itemClassCode: form.itemClassCode.trim() });
-      showToast('KRA eTIMS', 'Connected. New sales go to KRA.', undefined, 'success');
-    } catch (err) {
-      showToast('KRA eTIMS', toUserMessage(err, 'KRA did not accept these details.'), undefined, 'error');
-      await refresh().catch(() => undefined);
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const disconnect = async () => {
-    setBusy('disconnect');
-    try {
-      await kraService.disconnect(businessId);
-      showToast('KRA eTIMS', 'Disconnected.', undefined, 'success');
-    } catch (err) {
-      showToast('KRA eTIMS', toUserMessage(err, 'Could not disconnect.'), undefined, 'error');
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const connected = !!status?.connected && !!current;
-  const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
-
-  return (
-    <div className="space-y-4">
-      <KraStatusBanner status={status} />
-
-      <p className="text-xs text-app-text-muted">
-        Register for eTIMS on the KRA portal first.
-      </p>
-
-      <fieldset
-        disabled={!canConnect || busy !== null}
-        className="grid sm:grid-cols-2 gap-3 disabled:opacity-70"
-      >
-        {testSystem && (
-          <Field title="System">
-            <Pick
-              value={form.environment}
-              onChange={(v) =>
-                set({ environment: v as 'sandbox' | 'production' })
-              }
-              options={[
-                { id: 'sandbox', label: 'KRA test system (sandbox)' },
-                { id: 'production', label: 'KRA live system' },
-              ]}
-            />
-          </Field>
-        )}
-        <Field title="KRA PIN">
-          <input
-            className={`${input} uppercase font-mono`}
-            value={form.pin}
-            onChange={(e) => set({ pin: e.target.value.toUpperCase() })}
-            placeholder="P051234567X"
-          />
-        </Field>
-        <Field title="Branch ID" hint="00 for the head office.">
-          <input
-            className={`${input} font-mono`}
-            value={form.branchId}
-            onChange={(e) =>
-              set({ branchId: e.target.value.replace(/\D/g, '').slice(0, 2) })
-            }
-            inputMode="numeric"
-          />
-        </Field>
-        <Field
-          title="Device serial number"
-          hint="From your eTIMS OSCU approval."
-        >
-          <input
-            className={`${input} font-mono`}
-            value={form.deviceSerial}
-            onChange={(e) => set({ deviceSerial: e.target.value })}
-          />
-        </Field>
-        <Field
-          title="Item classification code"
-          hint="KRA's code for what you sell."
-        >
-          <input
-            className={`${input} font-mono`}
-            value={form.itemClassCode}
-            onChange={(e) =>
-              set({
-                itemClassCode: e.target.value.replace(/\D/g, '').slice(0, 10),
-              })
-            }
-            inputMode="numeric"
-          />
-        </Field>
-        <Field
-          title="Sales without VAT are"
-          hint="Used for delivery fees, or when tax off."
-        >
-          <Pick
-            value={form.noVatTaxType}
-            onChange={(v) => set({ noVatTaxType: v as 'A' | 'C' | 'D' })}
-            options={[
-              { id: 'D', label: 'Non-VAT (D)' },
-              { id: 'A', label: 'Exempt (A)' },
-              { id: 'C', label: 'Zero-rated (C)' },
-            ]}
-          />
-        </Field>
-      </fieldset>
-
-      {!canConnect && (
-        <p className="text-xs text-app-text-muted">
-          Only integration managers can change KRA.
-        </p>
-      )}
-
-      {canConnect && (
-        <div className="flex flex-col sm:flex-row gap-2">
-          <button
-            type="button"
-            onClick={connect}
-            disabled={
-              busy !== null ||
-              !form.pin ||
-              !form.deviceSerial ||
-              !form.itemClassCode
-            }
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-sm font-semibold disabled:opacity-50 cursor-pointer"
-          >
-            {busy === 'connect' ? (
-              <Loader size="inline" px={15} />
-            ) : (
-              <ShieldCheck size={15} />
-            )}
-            {connected ? 'Save and check with KRA' : 'Connect to KRA'}
-          </button>
-          {connected && (
-            <button
-              type="button"
-              onClick={disconnect}
-              disabled={busy !== null}
-              className="flex items-center justify-center gap-2 px-4 py-2.5 bg-app-bg text-red-600 rounded-xl text-sm font-semibold disabled:opacity-50 cursor-pointer"
-            >
-              {busy === 'disconnect' ? (
-                <Loader size="inline" px={15} />
-              ) : (
-                <Unplug size={15} />
-              )}{' '}
-              Disconnect
-            </button>
-          )}
-        </div>
-      )}
     </div>
   );
 }

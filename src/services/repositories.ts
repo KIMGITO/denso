@@ -525,6 +525,7 @@ function rowToCustomer(c: any): SQLiteRow<Customer> {
     businessId: c.business_id,
     description: c.description || "",
     customerType: c.customer_type,
+    kraPin: c.kra_pin ?? null,
     paymentTerms: c.payment_terms,
     deliveryFrequency: c.delivery_frequency,
     notifyService: c.notify_service,
@@ -683,6 +684,7 @@ export class CustomerRepository {
     if (updates.debtBalance !== undefined) payload.debt_balance = updates.debtBalance;
     if (updates.walletBalance !== undefined) payload.wallet_balance = updates.walletBalance;
     if (updates.customerType !== undefined) payload.customer_type = updates.customerType;
+    if (updates.kraPin !== undefined) payload.kra_pin = updates.kraPin ? updates.kraPin.trim().toUpperCase() : null;
     if (updates.paymentTerms !== undefined) payload.payment_terms = updates.paymentTerms;
     if (updates.deliveryFrequency !== undefined) payload.delivery_frequency = updates.deliveryFrequency;
     if (updates.notifyService !== undefined) payload.notify_service = updates.notifyService;
