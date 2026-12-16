@@ -36,24 +36,27 @@ branches: watch every branch from the phone; kitchens: recipe cost and stock use
 - Free trial (14 days) plus free set-up by the owner (load products, train one worker).
 - Budget KSh 0.
 
-## What gets produced
+## What gets produced (changed 2026-12-16 by the owner)
 
-1. **30-day plan document**: week-by-week and day-by-day actions, daily targets (visits, demos,
-   trials started, follow-ups, paid), a simple tracking sheet, area choice guidance.
-2. **Scripts**: 60-second walk-in pitch per shop type, objection answers (price, "I use a book",
-   no smartphone, internet), WhatsApp follow-up messages for day 2, 7, 12 and trial end,
-   referral message.
-3. **Set-up checklist**: what the owner does in the first visit and the set-up visit.
-4. **Ads, round 2** (after the plan): short vertical clips per shop type for WhatsApp Status and
-   TikTok/Facebook, applying the 2026-12-11 feedback (hook in first 2 s, more motion, domain read
-   letter by letter), plus a one-page leaflet image to show or send.
+The owner asked for the brand words and still pictures first. **No videos for now.**
+
+1. **Brand words.** The name stays **Denso**. Write: a one-line "what Denso is" (category plus
+   who it is for), 5-10 tagline options with a recommended one, a short description (2-3 lines)
+   and a longer one (one paragraph), a short line per shop type, and the main selling points. Every
+   claim is checked against the app code.
+2. **Device pictures** of the app on screen: tilted phone, tablet, laptop, and all three together.
+   Screens to show: online store, books and finance, sales and receipts, Home, the till, stock, and
+   others where they help. Each picture carries a tagline or selling point where it fits. Exported
+   as PNG for WhatsApp Status, Facebook/Instagram posts, the website and leaflets. Screens come from
+   the demo shop on TEST (no real customer data).
+3. **30-day plan, scripts, set-up checklist** (as approved: visits + WhatsApp, free trial and free
+   set-up), using the brand words from step 1.
 
 ## Constraints
 
 - Prices and plan names come from the live plans page, not from the draft commercialisation document.
 - Features named in scripts must be checked against the app code.
 - Ads keep using the demo shop on TEST; no real customer data.
-- Voice-over via edge-tts for drafts (Azure free tier before anything is boosted).
 
 ## Left to the builder
 
