@@ -268,6 +268,11 @@ Typical work:
 4. Check the preview and the SEO checks.
 5. Publish. Publishing puts a saved draft live. Until then, customers see the last published version.
 
+After the website's address is set or changed (Website > Publishing > Website name, or your own domain),
+Google sign-in on that address waits for the platform admin to approve it. Website > Publishing says
+"Google sign-in on <address> will work within 12 hours, once the admin approves the change" until then;
+customers can sign in with email meanwhile (not in a release yet).
+
 Every Website screen has a small floating bar that holds **Save to draft** (with Undo changes),
 Preview and Publish, so saving stays in reach while the screen scrolls. Most screens also save to
 the draft by themselves a moment after typing stops (`src/features/website/ui.tsx`). A box that is

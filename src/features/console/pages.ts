@@ -7,7 +7,7 @@ import {
 import type { ElementType } from 'react';
 
 export type Section =
-  | 'home' | 'requests' | 'modules' | 'approvals' | 'messages' | 'problems' | 'support' | 'companies'
+  | 'home' | 'requests' | 'modules' | 'approvals' | 'signin' | 'messages' | 'problems' | 'support' | 'companies'
   | 'money' | 'ledger' | 'running_costs' | 'plans' | 'addons' | 'trial' | 'pay' | 'costs' | 'email' | 'ai'
   | 'maintenance' | 'backups' | 'activity' | 'settings' | 'find' | 'admins' | 'profile' | 'about';
 
@@ -26,11 +26,12 @@ export interface ConsolePage {
 export const PAGES: ConsolePage[] = [
   { id: 'home', group: 'Today', label: 'Home', description: 'Money, growth, break-even, use', icon: Home,
     tabs: [{ id: 'home', label: 'Home', keywords: 'overview charts statistics' }] },
-  { id: 'approve', group: 'Today', label: 'Approvals', description: 'Sign-ups, modules and payments to approve', icon: CheckCircle2,
+  { id: 'approve', group: 'Today', label: 'Approvals', description: 'Sign-ups, modules, payments, Google sign-in addresses', icon: CheckCircle2,
     tabs: [
       { id: 'requests', label: 'Sign-ups & plans', keywords: 'requests approve signup plan change payment' },
       { id: 'modules', label: 'Modules', keywords: 'module requests addon approve' },
       { id: 'approvals', label: 'Payments', keywords: 'payments to approve paystack unlinked link mpesa card maintenance due' },
+      { id: 'signin', label: 'Google sign-in', keywords: 'google sign in login website address domain origin redirect url oauth' },
     ] },
   { id: 'help', group: 'Today', label: 'Help desk', description: 'Messages, problem reports, support access', icon: LifeBuoy,
     tabs: [

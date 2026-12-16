@@ -1,6 +1,6 @@
 # Denso System Administration Guide (AG)
 
-Release v1.26.0 · Updated 2026-12-15 from the source code · For: business owners and administrators, and the platform operator
+Release v1.26.0 · Updated 2026-12-16 from the source code · For: business owners and administrators, and the platform operator
 
 > **Important:** Some settings need the owner's own logins (database, hosting, payment providers).
 > Those steps are in [docs/operations/owner-setup.md](../../docs/operations/owner-setup.md) and are
@@ -582,7 +582,7 @@ paying first (red edge) and those due within 7 days next (amber edge).
 | Page | Tabs | Use it to |
 |---|---|---|
 | Home | | Money, growth, break-even and use |
-| Approvals | Sign-ups & plans, Modules, Payments | Approve sign-ups, plan changes, requested modules and online payments |
+| Approvals | Sign-ups & plans, Modules, Payments, Google sign-in | Approve sign-ups, plan changes, requested modules and online payments; website addresses to add to or remove from Google sign-in |
 | Help desk | Messages, Problem reports, Support access | Reply to companies, resend alerts, open a branch whose owner has allowed it |
 | Companies | | Plans, add-ons, limits, trials, suspend or delete |
 | Money | Received & owed, Platform books, Our running costs | Payments received, who owes, what the platform costs and the break-even point |
@@ -593,6 +593,19 @@ paying first (red edge) and those due within 7 days next (amber edge).
 | Platform settings | Name & addresses, Get found | Name, domain, addresses, search engines |
 | Admins & profile | Platform admins, My profile | Invite or remove platform administrators (see below), your own details |
 | About this app | | Version and updates |
+
+**Approvals > Google sign-in** (not in a release yet; `src/features/console/ConsoleSigninAddresses.tsx`,
+migration `20261231067_signin_address_tasks.sql`) lists website addresses to update by hand, because Google
+gives no way for the app to do it. A task is written by the database when a company's website address is
+set or renamed, its own domain is connected, changed or removed, or the company is deleted or brought back
+(the platform address `<name>.<platform domain>` and active own domains of the main branch). For **Add**, put
+`https://<address>` in Google Cloud > Credentials > the Web client > Authorised JavaScript origins and
+`https://<address>/**` in Supabase > Authentication > URL Configuration > Redirect URLs; for **Remove**, take
+them out. Then press **Done**. Open tasks are also sent to Telegram by the watchdog (check
+`signin:addresses`), again each re-alert period while any is open, with a "fixed" message once all are done.
+When the migration is first applied, every company's current addresses appear once as **Add** tasks
+("Already live: check it is listed"). While an Add task is open, the shop owner sees on Website >
+Publishing: "Google sign-in on <address> will work within 12 hours, once the admin approves the change."
 
 In **Plans**, a switch on each subscription plan, **Suggested on the plans page**, marks the plan denso.co.ke
 highlights with the main button; one plan at most, or none (`platform_set_suggested_plan`, migration

@@ -59,6 +59,27 @@ function WebsiteName({ businessId, onSaved }: { businessId: string; onSaved: () 
   );
 }
 
+/**
+ * Google sign-in on a new or changed website address waits for the platform admin to list it with
+ * Google (website_signin_status, 20261231067). Says so while it waits; nothing once it is done.
+ */
+function SigninNotice({ businessId, reloadKey }: { businessId: string; reloadKey: number }) {
+  const [waiting, setWaiting] = useState<{ host: string }[]>([]);
+  useEffect(() => {
+    let live = true;
+    getSupabase().rpc('website_signin_status', { p_business_id: businessId })
+      .then(({ data }) => { if (live) setWaiting(Array.isArray(data) ? data as { host: string }[] : []); });
+    return () => { live = false; };
+  }, [businessId, reloadKey]);
+  if (waiting.length === 0) return null;
+  return (
+    <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+      Google sign-in on {waiting.map((w) => w.host).join(', ')} will work within 12 hours, once the admin approves the change.
+      Customers can sign in with email until then.
+    </p>
+  );
+}
+
 function VersionHistory({ businessId }: { businessId: string }) {
   const putBack = useWebsiteDraft((s) => s.putBack);
   const busy = useWebsiteDraft((s) => s.busy);
@@ -193,6 +214,7 @@ export default function PublishingScreen() {
         <div className="space-y-4">
           <WebsiteName businessId={businessId} onSaved={() => setAddressKey((k) => k + 1)} />
           <WebAddressCard businessId={businessId} reloadKey={addressKey} />
+          <SigninNotice businessId={businessId} reloadKey={addressKey} />
           <EmailDomainCard businessId={businessId} />
         </div>
         <VersionHistory businessId={businessId} />

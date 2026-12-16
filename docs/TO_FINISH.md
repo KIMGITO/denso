@@ -6,6 +6,17 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Admin told which addresses to add to Google sign-in (2026-12-16)
+
+Migration `20261231067_signin_address_tasks.sql`: a task per website address set, renamed, own domain connected/removed, or company deleted (`platform_signin_addresses`); Console > Approvals > **Google sign-in** with Done; watchdog check `signin:addresses` sends them to Telegram; Website > Publishing tells the owner sign-in works within 12 hours.
+
+1. [ ] Apply on test: `npx supabase db push` (test project), then `bash scripts/check-live-grants.sh`.
+2. [ ] On test, Console > Approvals > Google sign-in: every current company address shows as **Add** ("Already live: check it is listed"). Tick each one that is already in Google Cloud and Supabase with **Done**.
+3. [ ] On test, change a shop's Website name (Website > Publishing). Console should show **Add** for the new address and **Remove** for the old one; the shop's Publishing screen should show "Google sign-in on ... will work within 12 hours".
+4. [ ] Run `SELECT public.run_ops_watchdog(true);` in the test SQL editor. The Telegram message should include "Google sign-in: ... website address(es) to update".
+5. [ ] **You:** for each open task, add or remove the address in Google Cloud (Web client > Authorised JavaScript origins) and Supabase (Authentication > URL Configuration), then press Done. The owner's note should go away.
+6. [ ] Promote to live (`npm run promote`), then `bash scripts/check-live-grants.sh`, then repeat step 2 on live.
+
 ## Shop location on Google Maps (2026-12-16)
 
 Migration `20261231066_shop_map_location.sql` adds `website_settings.map_url` (checked by `fn_valid_map_url`) and carries it through the draft, preview and live website. Website > Brand > Opening hours and contact has **Location on Google Maps**; the website's "Open in maps" goes there (`website/src/mapLink.ts`).

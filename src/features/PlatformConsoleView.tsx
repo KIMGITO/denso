@@ -33,6 +33,7 @@ import { EmailWorkspace } from './email/EmailView';
 import { AiSection, CompanyAi } from './console/ConsoleAi';
 import { ModuleRequests, SupportMessages } from './console/ConsoleInbox';
 import ProblemReports from './console/ConsoleProblems';
+import ConsoleSigninAddresses from './console/ConsoleSigninAddresses';
 import PlatformGetFound from './console/PlatformGetFound';
 import { AdminsSection, ConsoleProfile } from './console/ConsoleTeam';
 import ConsoleBackups from './console/ConsoleBackups';
@@ -1378,13 +1379,14 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose,
   const [waiting, setWaiting] = useState<Partial<Record<Section, number>>>({});
   const loadWaiting = useCallback(async () => {
     const sb = getSupabase();
-    const [r, m, w, msg, probs, mail] = await Promise.allSettled([
+    const [r, m, w, msg, probs, mail, signin] = await Promise.allSettled([
       sb.rpc('platform_requests', { p_include_decided: false }),
       sb.from('module_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       sb.rpc('platform_waiting'),
       sb.from('support_messages').select('id', { count: 'exact', head: true }).eq('from_platform', false).is('read_at', null),
       sb.rpc('get_problem_reports', { p_business_id: null, p_status: 'open' }),
       loadUnreadCount(null),
+      sb.from('platform_signin_addresses').select('id', { count: 'exact', head: true }).is('done_at', null),
     ]);
     const ok = <T,>(x: PromiseSettledResult<T>) => (x.status === 'fulfilled' ? x.value : null);
     const req = ok(r)?.data as Array<{ status: string }> | null;
@@ -1397,6 +1399,7 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose,
       messages: ok(msg)?.count ?? 0,
       problems: Array.isArray(reports) ? reports.length : 0,
       email: Number(ok(mail)) || 0,
+      signin: ok(signin)?.count ?? 0,
     });
   }, []);
   useEffect(() => {
@@ -1484,6 +1487,7 @@ export default function PlatformConsoleView({ themeMode, onToggleTheme, onClose,
       case 'approvals': return <ApprovalsSection focusId={target?.payment} />;
       case 'ledger': return <LedgerSection />;
       case 'modules': return <ModuleRequests />;
+      case 'signin': return <ConsoleSigninAddresses />;
       case 'messages': return <SupportMessages />;
       case 'problems': return <ProblemReports />;
       case 'companies': return <CompaniesSection plans={plans} modules={modules} openId={companyOpenId} onOpened={() => setCompanyOpenId(null)} />;
