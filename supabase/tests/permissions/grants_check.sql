@@ -78,7 +78,11 @@ SELECT problem FROM (
                             'platform_charges',
                             -- Full exports (20261231027): written only by server functions, and a company
                             -- whose plan ended must still be able to take its data away.
-                            'data_exports')
+                            'data_exports',
+                            -- Google sign-in to-do list (20261231067): the platform admin's, written by
+                            -- triggers and the admin; a closing or ended company must still get its
+                            -- "remove" tasks. business_id is only a label.
+                            'platform_signin_addresses')
       AND NOT EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgrelid = c.oid AND t.tgname = 'trg_zz_plan_read_only')
 ) problems
 ORDER BY 1;
