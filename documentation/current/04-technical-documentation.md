@@ -1,6 +1,6 @@
 # Denso Technical Documentation (TD)
 
-Release v1.26.0 · Updated 2026-12-15 from the source code · For: developers and technical staff
+Release v1.26.0 · Updated 2026-12-16 from the source code · For: developers and technical staff
 
 > **Note:** The exact lists (every permission, every screen, every server function and every
 > scheduled job) are generated from the code into [generated/](generated/). This document explains
@@ -243,6 +243,12 @@ Paying the rider later is one `expenses` row with `rider_payment = true`. It mov
 debt, and it is never counted as spending a second time. Profit figures read `fn_spending()` on the server
 or `spendingWithRiderPay()` in the app. Cash figures (shift report, petty cash, Payments balances) read the
 raw expenses. Reference: migration `20261130004_rider_pay_bills.sql`.
+
+Stock lost or found (counts and write-offs, source `stock_adj`) posts to the *Stock losses & count
+differences* account (`system_key = 'stock_loss'`). Profit on the Finance summary (`get_finance_report`,
+field `profit.stockLost`) and on Home (`get_stock_losses`, `src/features/home/metrics.ts`) reads that
+account, so both agree with Profit & loss. Reference: migration `20261231069_profit_counts_stock_loss.sql`
+(not yet in a release); test `supabase/tests/sales/profit_stock_loss_test.sh`.
 
 ### 6.5 Money integrity
 

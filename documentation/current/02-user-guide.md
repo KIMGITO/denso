@@ -603,6 +603,11 @@ Profit and loss, cash, who owes the company, what the company owes, VAT, and the
 - **Lock the books**: after a month is closed or VAT is filed, lock it up to a date. Nothing dated on or before the lock date can change; later corrections are booked after it.
 - **Reconcile** compares the books with the money accounts and the supplier and customer statements.
 
+- **Stock lost or found.** When a stock count finds less than expected (or goods are written off as
+  damaged), the cost of the missing goods comes off profit as **Stock lost**. A count that finds more
+  adds it back as **Stock found**. Home, the Finance summary and Profit & loss all count it the same
+  way (migration `20261231069`, not yet in a release).
+
 Figures in Finance are read from the same records as the rest of the app. If the figures on Home
 and Finance differ, report it.
 

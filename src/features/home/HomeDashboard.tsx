@@ -120,6 +120,24 @@ export default function HomeDashboard() {
   }, [activeBusinessId]);
 
   // Refunds of till sales: they come off sales, cost and money in on the day they are made.
+  // Stock lost or found in counts and write-offs, from the books, so Home's profit agrees with
+  // Finance and Books (20261231069). Before that migration the function is missing: none counted.
+  const [stockLosses, setStockLosses] = useState<{ date: string; value: number }[]>([]);
+  useEffect(() => {
+    if (!activeBusinessId) return;
+    let live = true;
+    import("../../services/supabaseClient")
+      .then(({ getSupabase }) => getSupabase().rpc("get_stock_losses", { p_business_id: toUuid(activeBusinessId) }))
+      .then(({ data, error }) => {
+        if (!live || error) return;
+        setStockLosses(((data as { at: string; value: number | string }[]) || []).map((r) => ({ date: r.at, value: Number(r.value) || 0 })));
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [activeBusinessId]);
+
   const [refunds, setRefunds] = useState<TillRefund[]>([]);
   useEffect(() => {
     if (!activeBusinessId) return;
@@ -152,8 +170,8 @@ export default function HomeDashboard() {
   const playback = usePlayback(buckets, range.start);
 
   const data = useMemo(
-    () => analyse({ transactions: Array.isArray(transactions) ? transactions : [], expenses: spendingRows, debtPayments: Array.isArray(debtPayments) ? debtPayments : [], payments, pointsToDebt, pointsDiscounts, refunds }, range, buckets),
-    [transactions, spendingRows, debtPayments, payments, pointsToDebt, pointsDiscounts, refunds, range, buckets],
+    () => analyse({ transactions: Array.isArray(transactions) ? transactions : [], expenses: spendingRows, debtPayments: Array.isArray(debtPayments) ? debtPayments : [], payments, pointsToDebt, pointsDiscounts, refunds, stockLosses }, range, buckets),
+    [transactions, spendingRows, debtPayments, payments, pointsToDebt, pointsDiscounts, refunds, stockLosses, range, buckets],
   );
   const { total, previous, series, cumulative } = data;
   const at = (frame: number | null) => (frame === null ? total : cumulative[frame] || total);

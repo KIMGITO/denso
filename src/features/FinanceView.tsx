@@ -42,7 +42,9 @@ interface Report {
   products: { name: string; qty: number; revenue: number; cost: number; profit: number }[];
   daily: { day: string; sales: number; cost: number; expenses: number; points: number; profit: number }[];
   activity: { at: string; kind: string; amount: number; wallet: number; method: string | null; customer: string | null; by: string | null; detail: string | null }[];
-  profit: { sales: number; costOfGoods: number; gross: number; expenses: number; pointsToDebt: number; net: number; invoiced?: number };
+  profit: { sales: number; costOfGoods: number; gross: number; expenses: number; pointsToDebt: number; net: number; invoiced?: number;
+    /** Stock lost (+) or found (-) in counts and write-offs, from the books (20261231069). */
+    stockLost?: number };
   /** Quotes & Invoices in the period, from the books (20261119001). */
   invoices?: { count: number; income: number; cost: number; owed: number };
 }
@@ -362,6 +364,8 @@ export default function FinanceView({ embedded, period, reloadKey = 0 }: {
                   <Line label="Cost of the goods sold" value={r.profit.costOfGoods} minus />
                   <Line label="Gross profit" value={r.profit.gross} strong />
                   <Line label="Expenses" value={r.profit.expenses} minus note={r.expenses.pettyCash > 0 ? `Includes ${formatKsh(r.expenses.pettyCash)} petty cash` : undefined} />
+                  {(r.profit.stockLost ?? 0) > 0 && <Line label="Stock lost" value={r.profit.stockLost!} minus note="Counts and damaged goods" />}
+                  {(r.profit.stockLost ?? 0) < 0 && <Line label="Stock found" value={-r.profit.stockLost!} note="Counts found more than expected" />}
                   {r.profit.pointsToDebt > 0 && <Line label="Debt paid with points" value={r.profit.pointsToDebt} minus note="No money came in for it" />}
                   <Line label={net < 0 ? 'Net loss' : 'Net profit'} value={net} strong />
                 </div>

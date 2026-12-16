@@ -239,6 +239,8 @@ export interface Snapshot {
   expenses: number;
   /** Debt paid off with loyalty points: no money came in, so it is a cost. */
   pointsCost: number;
+  /** Stock lost (+) or found (-) in counts and write-offs, from the books (20261231069). Off profit. */
+  stockLost: number;
   /** Points taken off the price at the till or online. Already off sales, so not off profit again. */
   pointsDiscounts: number;
   /** Refunds made in the slot (not edits). Already taken off sales, cost and money in. */
@@ -258,6 +260,7 @@ function emptySnapshot(): Snapshot {
     cost: 0,
     expenses: 0,
     pointsCost: 0,
+    stockLost: 0,
     pointsDiscounts: 0,
     refunds: 0,
     profit: 0,
@@ -295,6 +298,8 @@ export interface DashboardInput {
   pointsDiscounts?: { date: string; value: number }[];
   /** Refunds of till sales, counted on the day they were made (as the books do). */
   refunds?: DashboardRefund[];
+  /** Stock lost (+) or found (-), per books entry (get_stock_losses). */
+  stockLosses?: { date: string; value: number }[];
 }
 
 /** A till refund as the dashboard needs it (see TillRefund in services/salesDocs). */
@@ -408,6 +413,15 @@ export function analyse(input: DashboardInput, range: DateRange, buckets: Bucket
     } else if (inRange(ts, prev)) previous.pointsCost += r.value || 0;
   }
 
+  for (const r of input.stockLosses || []) {
+    const ts = kenyaTime(r.date);
+    if (!Number.isFinite(ts)) continue;
+    if (inRange(ts, range)) {
+      const i = bucketIndex(ts, buckets);
+      if (i >= 0) perSlot[i].stockLost += r.value || 0;
+    } else if (inRange(ts, prev)) previous.stockLost += r.value || 0;
+  }
+
   for (const r of input.pointsDiscounts || []) {
     const ts = kenyaTime(r.date);
     if (!Number.isFinite(ts)) continue;
@@ -453,7 +467,7 @@ export function analyse(input: DashboardInput, range: DateRange, buckets: Bucket
     }
   }
 
-  for (const s of [...perSlot, previous]) s.profit = s.sales - s.cost - s.expenses - s.pointsCost;
+  for (const s of [...perSlot, previous]) s.profit = s.sales - s.cost - s.expenses - s.pointsCost - s.stockLost;
 
   const series: SeriesPoint[] = buckets.map((b, i) => ({
     label: b.label,
@@ -465,7 +479,7 @@ export function analyse(input: DashboardInput, range: DateRange, buckets: Bucket
     profit: perSlot[i].profit,
     prevSales: prevSlotSales[i],
     received: moneyReceived(perSlot[i]),
-    spending: perSlot[i].cost + perSlot[i].expenses + perSlot[i].pointsCost,
+    spending: perSlot[i].cost + perSlot[i].expenses + perSlot[i].pointsCost + perSlot[i].stockLost,
   }));
 
   const cumulative: Snapshot[] = [];
@@ -482,6 +496,7 @@ function mergeSnapshots(a: Snapshot, b: Snapshot): Snapshot {
   out.cost = a.cost + b.cost;
   out.expenses = a.expenses + b.expenses;
   out.pointsCost = a.pointsCost + b.pointsCost;
+  out.stockLost = a.stockLost + b.stockLost;
   out.pointsDiscounts = a.pointsDiscounts + b.pointsDiscounts;
   out.refunds = a.refunds + b.refunds;
   out.profit = a.profit + b.profit;
