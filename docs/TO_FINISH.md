@@ -8,9 +8,9 @@ All the owner's account settings (Supabase passwords and MFA, backups, GitHub sa
 
 ## Profit counts stock lost or found (2026-12-16)
 
-Branch `fix-profit-stock-loss` (84b189b), not merged to test. Migration `20261231069_profit_counts_stock_loss.sql`: Finance summary (`get_finance_report`, `profit.stockLost`) and Home (`get_stock_losses`) take stock lost in counts and write-offs off profit, from the books' Stock losses account, so they agree with Profit & loss. Before, a count that found goods missing lowered profit only in Books.
+On test (198bdf1), not pushed yet. Migration `20261231069_profit_counts_stock_loss.sql`: Finance summary (`get_finance_report`, `profit.stockLost`) and Home (`get_stock_losses`) take stock lost in counts and write-offs off profit, from the books' Stock losses account, so they agree with Profit & loss. Before, a count that found goods missing lowered profit only in Books.
 
-1. [ ] Merge `fix-profit-stock-loss` into `test`, then apply on test: `npx supabase db push` (test project), then `bash scripts/check-live-grants.sh`.
+1. [ ] Push test (`git push origin test`; CI applies the migration on test), then on the test project `npx supabase db push` (test project), then `bash scripts/check-live-grants.sh`.
 2. [ ] On test, Inventory: count a product lower than its stock (Reconciliation). Finance > Summary should show a **Stock lost** line and the same Net profit as Finance > Books > Profit & loss for the month; Home's profit should drop by the same amount.
 3. [ ] Promote to live (`npm run promote`).
 
