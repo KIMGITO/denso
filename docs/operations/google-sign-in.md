@@ -75,7 +75,7 @@ The staff app (app.denso.co.ke, the Android app, the Windows/Linux app) shows **
 
 Use the same Google Cloud project as the website for that environment.
 
-1. **Web client** (the one the website already uses): add `https://app.denso.co.ke` (live) or the test app's address (test) to **Authorised JavaScript origins**. No redirect URI is needed for the app.
+1. **Web client** (the one the website already uses): add `https://app.denso.co.ke` (live) or the test app's address (test) to **Authorised JavaScript origins**. Also add the same address with a slash at the end (`https://app.denso.co.ke/`, or the test app's address plus `/`) to **Authorised redirect URIs**: when Google's script can't load in a browser, the app's own Continue with Google button goes to Google's sign-in page and comes back there (`startGoogleRedirect` in `src/services/googleSignIn.ts`).
 2. **Android clients**: Credentials → Create → OAuth client ID → **Android**. One per installed app and signing key:
    - live: package `com.kaykays.app`, SHA-1 of the release signing key (`keytool -list -v -keystore <release keystore>`);
    - test: package `com.kaykays.app.test`, same SHA-1 if it is signed with the same key;

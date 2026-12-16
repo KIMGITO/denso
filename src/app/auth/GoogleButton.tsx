@@ -1,15 +1,18 @@
 // "Continue with Google" on the sign-in screens (web, Android, desktop), with an "or" line under
-// it. Hidden when this build has no Google client. Rules: docs/adr/0001-google-sign-in-staff-app.md.
+// it. Always shown on web: Google's own button when its script loads, else ours, which goes to
+// Google's sign-in page and back. Hidden only when this build has no Google client. Rules: docs/adr/0001-google-sign-in-staff-app.md.
 import React, { useEffect, useRef, useState } from 'react';
 import { useAppStore } from '../../stores/appStore';
 import { useAuthStore } from '../../stores/authStore';
 import { fitsEmailHint } from '../../services/joinCodes';
 import {
   cancelGoogleDesktop,
+  finishGoogleRedirect,
   googleAvailable,
   googlePlatform,
   renderGoogleWebButton,
   signInWithGoogleNative,
+  startGoogleRedirect,
   type GoogleOutcome,
 } from '../../services/googleSignIn';
 import { Loader } from '../../components/shared/Loader';
@@ -57,7 +60,8 @@ export function GoogleButton({
   const platform = googlePlatform();
   const webSlot = useRef<HTMLDivElement>(null);
   const [waitingForBrowser, setWaitingForBrowser] = useState(false);
-  const [webProblem, setWebProblem] = useState('');
+  // Google's own button drew itself; until then (or if its script never loads) ours shows.
+  const [webDrawn, setWebDrawn] = useState(false);
   // The web button keeps its first callback: read the newest props through a ref.
   const latest = useRef({ onSignedIn, onError, emailHint });
   latest.current = { onSignedIn, onError, emailHint };
@@ -100,7 +104,7 @@ export function GoogleButton({
           if (live) void finish(o);
         },
       );
-      if (live && problem) setWebProblem(problem);
+      if (live && !problem) setWebDrawn(true);
     })();
     return () => {
       live = false;
@@ -108,7 +112,28 @@ export function GoogleButton({
     // Drawn once per screen; the callback reads the newest props through `latest`.
   }, [platform]);
 
+  // Back from Google's sign-in page (the fallback below): finish signing in here.
+  useEffect(() => {
+    if (platform !== 'web') return;
+    void finishGoogleRedirect().then((o) => {
+      if (!o) return;
+      setBusy(true);
+      void finish(o);
+    });
+    // Once per page load; finishGoogleRedirect itself only answers once.
+  }, [platform]);
+
   if (!googleAvailable()) return null;
+
+  const startRedirect = async (): Promise<void> => {
+    onError('');
+    setBusy(true);
+    const problem = await startGoogleRedirect();
+    if (problem) {
+      setBusy(false);
+      onError(problem);
+    }
+  };
 
   const startNative = async (): Promise<void> => {
     onError('');
@@ -121,8 +146,14 @@ export function GoogleButton({
 
   return (
     <div className="flex flex-col gap-4">
-      {platform === 'web' && !webProblem && (
-        <div className="relative flex min-h-[44px] justify-center">
+      {platform === 'web' && !webDrawn && (
+        <OutlineButton onClick={() => void startRedirect()} disabled={busy}>
+          {busy ? <Loader size="inline" px={18} /> : <GoogleMark />}
+          Continue with Google
+        </OutlineButton>
+      )}
+      {platform === 'web' && (
+        <div className={`relative justify-center ${webDrawn ? 'flex min-h-[44px]' : 'hidden'}`}>
           <div ref={webSlot} className={`flex w-full justify-center ${busy ? 'pointer-events-none opacity-50' : ''}`} />
           {busy && (
             <span className="absolute inset-0 flex items-center justify-center">
@@ -140,7 +171,7 @@ export function GoogleButton({
           {waitingForBrowser && <TextButton onClick={() => void cancelGoogleDesktop()}>Cancel</TextButton>}
         </div>
       )}
-      {!(platform === 'web' && webProblem) && <OrLine />}
+      <OrLine />
     </div>
   );
 }

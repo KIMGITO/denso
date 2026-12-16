@@ -6,6 +6,14 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Continue with Google always shown on the web (2026-12-16)
+
+Code only (`src/app/auth/GoogleButton.tsx`, `src/services/googleSignIn.ts`). When Google's script can't load, the app's own button goes to Google's sign-in page and back (ID token to staff-auth, same checks as before).
+
+1. [ ] **You:** Google Cloud > Credentials > the Web client > **Authorised redirect URIs**: add the test app's address with `/` at the end; later `https://app.denso.co.ke/` for live (docs/operations/google-sign-in.md).
+2. [ ] On test, open the sign-in screen in a browser that blocks Google's script (Brave with shields up, or an ad blocker blocking accounts.google.com/gsi): **Continue with Google** still shows. Press it, pick an account: you should land back signed in. In a normal browser, Google's own button shows as before.
+3. [ ] Promote to live (`npm run promote`) after step 1 is done for the live address.
+
 ## Admin told which addresses to add to Google sign-in (2026-12-16)
 
 Migration `20261231067_signin_address_tasks.sql`: a task per website address set, renamed, own domain connected/removed, or company deleted (`platform_signin_addresses`); Console > Approvals > **Google sign-in** with Done; watchdog check `signin:addresses` sends them to Telegram; Website > Publishing tells the owner sign-in works within 12 hours.

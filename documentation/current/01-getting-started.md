@@ -1,6 +1,6 @@
 # Denso Getting Started and Access (GS)
 
-Release v1.26.0 · Updated 2026-12-15 from the source code · For: anyone starting from nothing
+Release v1.26.0 · Updated 2026-12-16 from the source code · For: anyone starting from nothing
 
 > **Important:** This guide covers how to get in and set up a company for the first time. How each
 > screen works is in the [User Guide](02-user-guide.md). What an administrator must set up is in
@@ -56,7 +56,9 @@ Use a different number, or sign in to that account. The database refuses it too
 ### 3.1 Continue with Google (not yet in a release)
 
 The Sign in, New account and Join screens also show **Continue with Google** when the build has a
-Google client set up. On the web it is Google's own button; on Android the phone's Google account
+Google client set up. On the web it is always there: Google's own button when Google's script loads,
+otherwise the app's own button, which opens Google's sign-in page and comes back to the app (for example
+when the browser blocks Google's script). On Android the phone's Google account
 sheet opens; on the Windows and Linux app your browser opens Google, and the tab says you can close
 it when you are done. Google is used for sign-in only: the app gets your name and email, nothing else.
 

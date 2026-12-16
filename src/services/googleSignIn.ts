@@ -2,7 +2,9 @@
 // asked for name and email (openid email profile), nothing else. Every route ends at the
 // staff-auth edge function, which checks Google's token and decides the account
 // (docs/adr/0001-google-sign-in-staff-app.md):
-//   web      Google's own button (Google Identity Services) -> ID token
+//   web      Google's own button (Google Identity Services) -> ID token; when Google's script
+//            can't load (blocked, no Google in the browser), our own button sends the page to
+//            Google and back (response_type=id_token) -> the same ID token
 //   android  the phone's Google account sheet (GoogleSignInPlugin.java) -> ID token
 //   desktop  the computer's browser -> back to 127.0.0.1 (google_loopback.rs) -> code,
 //            which the server swaps for the token (the desktop secret never ships in the app)
@@ -187,6 +189,55 @@ async function signInDesktop(invoke: TauriInvoke): Promise<GoogleOutcome> {
     // The listener is closed by the wait; this also covers a failure before it started waiting.
     await invoke("google_loopback_cancel").catch(() => undefined);
   }
+}
+
+// ── Web without Google's script: to Google and back ──────────────────────────────────────────
+// Google returns to the app's own address ("/", listed under Authorised redirect URIs of the Web
+// client) with #id_token=...&state=... . The raw nonce and state wait in sessionStorage.
+const REDIRECT_KEY = "denso.googleRedirect";
+const redirectUri = (): string => `${window.location.origin}/`;
+
+/** What Google sent back, read and wiped from the address bar as soon as this file loads. */
+const returned: URLSearchParams | null = (() => {
+  if (typeof window === "undefined" || !window.location.hash.includes("state=")) return null;
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  if (!params.get("id_token") && !params.get("error")) return null;
+  window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+  return params;
+})();
+
+/** Sends the page to Google's sign-in. It comes back to the app, where finishGoogleRedirect ends it. */
+export async function startGoogleRedirect(): Promise<string | null> {
+  if (!WEB_CLIENT_ID) return GOOGLE_FAILED;
+  const offline = await offlineBlock("sign in with Google");
+  if (offline) return offline;
+  const nonce = await makeNonce();
+  const state = randomText();
+  const back = `${window.location.pathname}${window.location.search}`;
+  sessionStorage.setItem(REDIRECT_KEY, JSON.stringify({ raw: nonce.raw, state, back }));
+  const url = new URL(AUTH_URL);
+  url.search = new URLSearchParams({
+    client_id: WEB_CLIENT_ID, redirect_uri: redirectUri(), response_type: "id_token", scope: SCOPES,
+    nonce: nonce.hashed, state, prompt: "select_account",
+  }).toString();
+  window.location.assign(url.toString());
+  return null;
+}
+
+/** After coming back from Google: signs in once (null when this page load wasn't a return). */
+let redirectTaken = false;
+export async function finishGoogleRedirect(): Promise<GoogleOutcome | null> {
+  if (!returned || redirectTaken) return null;
+  redirectTaken = true;
+  const saved = sessionStorage.getItem(REDIRECT_KEY);
+  sessionStorage.removeItem(REDIRECT_KEY);
+  let wait: { raw?: string; state?: string; back?: string } = {};
+  try { wait = saved ? JSON.parse(saved) : {}; } catch { /* nothing waiting */ }
+  if (!wait.raw || wait.state !== returned.get("state")) return { ok: false, error: GOOGLE_FAILED };
+  if (wait.back && wait.back !== "/") window.history.replaceState(null, "", wait.back);
+  const err = returned.get("error");
+  if (err) return err === "access_denied" ? { ok: false, error: "", cancelled: true } : { ok: false, error: GOOGLE_FAILED };
+  return callStaffAuth({ action: "google", credential: returned.get("id_token"), nonce: wait.raw });
 }
 
 /** Android and desktop: run the whole Google sign-in. (Web uses renderGoogleWebButton.) */
