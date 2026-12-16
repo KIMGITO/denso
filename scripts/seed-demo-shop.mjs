@@ -19,7 +19,7 @@ const env = Object.fromEntries(
     .filter((l) => /^[A-Z_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).replace(/^["']|["']$/g, '')]));
 if (!env.SUPABASE_URL?.includes(TEST_REF)) throw new Error('Refusing: .env.test does not point at the test project.');
 
-const EMAIL = 'delivered+denso-demo@resend.dev'; // Resend's test inbox: mail to it is accepted and dropped
+const EMAIL = 'test@denso.co.ke'; // the demo login on TEST (owner's choice 2026-12-16); password in demo-shop-login.txt
 const OWNER = { first_name: 'Njeri', last_name: 'Wambui' };
 const SHOP = 'Mama Njeri Mini Mart';
 const secretFile = `${homedir()}/denso-secrets/test/demo-shop-login.txt`;

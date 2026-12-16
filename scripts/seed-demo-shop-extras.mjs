@@ -15,7 +15,7 @@ if (!env.SUPABASE_URL?.includes(TEST_REF)) throw new Error('Refusing: .env.test 
 const password = readFileSync(`${homedir()}/denso-secrets/test/demo-shop-login.txt`, 'utf8').match(/^password: (.+)$/m)[1];
 const must = ({ data, error }, what) => { if (error) throw new Error(`${what}: ${error.message}`); return data; };
 const db = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, { auth: { persistSession: false } });
-must(await db.auth.signInWithPassword({ email: 'delivered+denso-demo@resend.dev', password }), 'sign in');
+must(await db.auth.signInWithPassword({ email: 'test@denso.co.ke', password }), 'sign in');
 const owner = 'Njeri Wambui';
 
 const biz = must(await db.from('businesses').select('id,name').is('deleted_at', null).order('created_at'), 'businesses')[0];
