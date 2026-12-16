@@ -45,6 +45,9 @@ const db = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, { auth: { persi
 must(await db.auth.signInWithPassword({ email: EMAIL, password }), 'sign in');
 
 // 2. Company on the free trial
+// A re-seed after the demo company was purged: the demo email's earlier trial would refuse a new
+// one (one trial per email), so clear the demo login's own claim. TEST only (checked above).
+must(await admin.from('trial_claims').delete().eq('email', EMAIL), 'clear demo trial claim');
 const mine = must(await db.from('businesses').select('id').is('deleted_at', null), 'list businesses');
 const biz = mine[0]?.id ?? must(await db.rpc('create_business_with_owner', {
   p_name: SHOP, p_type: 'Mini mart', p_country: 'Kenya', p_currency: 'KES', p_logo_url: '',
@@ -52,8 +55,10 @@ const biz = mine[0]?.id ?? must(await db.rpc('create_business_with_owner', {
 }), 'create company');
 console.log('company', biz);
 
-// 3. Products: [name, category, unit, price, cost, stock at the end, min]. Everything is bought in
-// through Restock from supplier (books + money), then a stock count sets the end figure.
+// 3. Products: [name, category, unit, price, cost, stock at the end, min]. Each product is bought in
+// once through Restock from supplier (books + money): exactly what the planned sales use plus the end
+// figure, so no stock count is needed and nothing shows as lost (a count down to the end figure
+// booked the unsold extra as stock lost, KSh 347,697.00 on 2026-12-16).
 const P = [
   ['Unga wa Ngano 2kg', 'Flour', 'pkt', 210, 175, 48, 10],
   ['Maize Flour 2kg', 'Flour', 'pkt', 185, 150, 6, 15],
@@ -76,16 +81,6 @@ if (missing.length) must(await db.from('products').insert(missing.map(([name, ca
   business_id: biz, name, category, unit, price, cost, stock: 0, min_stock,
 }))), 'add products');
 const products = must(await db.from('products').select('id,name,price,cost,stock').eq('business_id', biz), 'list products');
-for (const p of products) {
-  if (Number(p.stock) >= 120) continue;
-  must(await db.rpc('restock_from_supplier', {
-    p_product_id: p.id, p_quantity: 200 - Number(p.stock), p_unit_cost: Number(p.cost), p_supplier_id: null,
-    // Not paid yet (owed to the supplier): the app has no "owner puts money in" record, so paying
-    // cash here would push Cash below zero.
-    p_supplier_name: 'Nyeri Wholesalers', p_paid_method: null, p_reference: null, p_note: 'Opening stock', p_update_cost: false,
-  }), `restock ${p.name}`);
-}
-
 // 4. Customers: [first, last, phone, terms]
 const C = [
   ['Grace', 'Muthoni', '0712345601', 'pay_now'], ['Peter', 'Otieno', '0712345602', 'pay_now'],
@@ -111,7 +106,8 @@ const cart = () => {
   return { lines, total: lines.reduce((s, l) => s + l.unit_price * l.quantity, 0) };
 };
 const owner = `${OWNER.first_name} ${OWNER.last_name}`;
-let n = 0;
+// Plan every sale first, so the restock below buys exactly what they use.
+const paid = [];
 for (let day = 6; day >= 0; day--) {
   const count = day === 0 ? 9 : 7 + Math.floor(rnd() * 6);
   for (let i = 0; i < count; i++) {
@@ -120,10 +116,30 @@ for (let day = 6; day >= 0; day--) {
     const { lines, total } = cart();
     const method = rnd() < 0.65 ? 'M-Pesa' : 'Cash';
     const cust = rnd() < 0.4 ? pick(customers.filter((c) => c.payment_terms === 'pay_now')) : null;
+    paid.push({ day, i, at, lines, total, method, cust, ref: method === 'M-Pesa' ? code() : null });
+  }
+}
+const credit = customers.filter((c) => c.payment_terms !== 'pay_now').map((c) => ({ c, ...cart() }));
+const sold = new Map();
+for (const { lines } of [...paid, ...credit]) for (const l of lines) sold.set(l.product_id, (sold.get(l.product_id) || 0) + l.quantity);
+for (const [name, , , , , end] of P) {
+  const p = products.find((x) => x.name === name);
+  const buy = end + (sold.get(p.id) || 0) - Number(p.stock);
+  if (buy <= 0) continue;
+  must(await db.rpc('restock_from_supplier', {
+    p_product_id: p.id, p_quantity: buy, p_unit_cost: Number(p.cost), p_supplier_id: null,
+    // Not paid yet (owed to the supplier): the app has no "owner puts money in" record, so paying
+    // cash here would push Cash below zero.
+    p_supplier_name: 'Nyeri Wholesalers', p_paid_method: null, p_reference: null, p_note: 'Opening stock', p_update_cost: false,
+  }), `restock ${name}`);
+}
+let n = 0;
+for (const { day, i, at, lines, total, method, cust, ref } of paid) {
+  {
     must(await db.rpc('record_till_sale', {
       p_sale: { business_id: biz, total, discount: 0, tax: 0, final_total: total, payment_method: method,
         customer_id: cust?.id ?? null, customer_name: cust?.name ?? null, staff_name: owner, timestamp: at.toISOString(),
-        reference_id: `demo-${day}-${i}`, payment_ref: method === 'M-Pesa' ? code() : null, is_delivery: false, delivery_fee: 0 },
+        reference_id: `demo-${day}-${i}`, payment_ref: ref, is_delivery: false, delivery_fee: 0 },
       p_items: lines,
     }), 'sale');
     n++;
@@ -132,8 +148,7 @@ for (let day = 6; day >= 0; day--) {
 console.log('paid sales', n);
 
 // 6. Credit sales for the weekly/monthly customers, and one part payment
-for (const [i, c] of customers.filter((c) => c.payment_terms !== 'pay_now').entries()) {
-  const { lines, total } = cart();
+for (const [i, { c, lines, total }] of credit.entries()) {
   must(await db.rpc('process_customer_transaction', {
     p_business_id: biz, p_customer_id: c.id, p_customer_name: c.name, p_staff_id: null, p_staff_name: owner,
     p_total: total, p_discount: 0, p_tax: 0, p_final_total: total, p_amount_paid: 0, p_payment_method: 'Credit',
@@ -147,11 +162,10 @@ must(await db.rpc('process_debt_payment', {
   p_note: 'Part payment', p_reference_id: 'demo-debt-1',
 }), 'debt payment');
 
-// 7. Stock count: the end figures, so a few items show as low
-for (const [name, , , , , stock] of P) {
-  const p = products.find((x) => x.name === name);
-  must(await db.rpc('adjust_stock_manually', {
-    p_product_id: p.id, p_employee_id: null, p_staff_name: owner, p_adj_type: 'Reconciliation', p_quantity: stock, p_reason: 'Stock count',
-  }), `count ${name}`);
+// 7. Check: every product ends on its planned figure, with no stock count (no stock lost).
+const after = must(await db.from('products').select('name,stock').eq('business_id', biz), 'list products');
+for (const [name, , , , , end] of P) {
+  const got = Number(after.find((x) => x.name === name)?.stock);
+  if (got !== end) console.log(`note: ${name} ends at ${got}, planned ${end}`);
 }
 console.log('done:', SHOP);
