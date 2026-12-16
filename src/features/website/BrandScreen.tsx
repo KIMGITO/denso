@@ -25,6 +25,10 @@ import { toUserMessage } from '../../utils/userError';
 import { BrandPreview, cardClass, hintClass, inputClass, labelClass, ScreenHeading, secondaryClass, iconButtonClass, useLocalPart, useSaveToDraft, SaveActions } from './ui';
 import { useWebsiteDraft } from './useWebsiteDraft';
 import { PreviewSwitcher } from '../../components/shared/PreviewSwitcher';
+import { TextInput } from '../../components/shared/Input';
+
+/** A WhatsApp number the website can link to: 7 to 20 digits, spaces and a leading + allowed. */
+const WHATSAPP_RULE = /^\+?[0-9 ]{7,20}$/;
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -199,9 +203,17 @@ export default function BrandScreen() {
   const dirty = brandPart.dirty || contactPart.dirty;
 
   const badSocial = SOCIAL_NETWORKS.find((n) => b.social_links[n.id] && !n.host.test(b.social_links[n.id]));
+  // The database's rule for the number (website_settings_hours_check): 7 to 20 digits.
+  const whatsapp = contactPart.value.whatsapp ?? '';
+  const badWhatsapp = whatsapp !== '' && !WHATSAPP_RULE.test(whatsapp);
+  const [whatsappLeft, setWhatsappLeft] = useState(false);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (badSocial) return;
+    if (badWhatsapp) {
+      setWhatsappLeft(true);
+      return;
+    }
     await save({ brand: b, contact: contactPart.value }, 'Brand');
   };
 
@@ -212,7 +224,7 @@ export default function BrandScreen() {
       >
         What your business is and how it speaks.
       </ScreenHeading>
-      {dirty && <SaveActions auto onUndo={() => { brandPart.reset(); contactPart.reset(); }} disabled={busy !== null || Boolean(badSocial)} />}
+      {dirty && <SaveActions auto onUndo={() => { brandPart.reset(); contactPart.reset(); setWhatsappLeft(false); }} disabled={busy !== null || Boolean(badSocial) || (badWhatsapp && whatsappLeft)} />}
 
       <PreviewSwitcher
         id="website-brand"
@@ -324,7 +336,18 @@ export default function BrandScreen() {
             <label className={labelClass}>
               WhatsApp number
               <span className={hintClass}>Empty uses the business phone.</span>
-              <input inputMode="tel" placeholder="254712345678" value={contactPart.value.whatsapp ?? ''} onChange={(e) => contactPart.setValue({ ...contactPart.value, whatsapp: e.target.value || null })} className={`${inputClass} mt-1`} />
+              <TextInput
+                inputMode="tel"
+                placeholder="254712345678"
+                value={whatsapp}
+                maxLength={21}
+                onChange={(e) => contactPart.setValue({ ...contactPart.value, whatsapp: e.target.value || null })}
+                onBlur={() => setWhatsappLeft(true)}
+                invalid={badWhatsapp && whatsappLeft}
+                className="mt-1"
+              />
+              {/* Red only once the person has left the box or pressed Save: not while still typing. */}
+              {badWhatsapp && whatsappLeft && <span className="text-xs text-red-600">Use 7 to 20 digits, e.g. 254712345678.</span>}
             </label>
           </section>
 

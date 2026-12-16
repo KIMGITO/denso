@@ -35,6 +35,9 @@ interface WebsiteDraftStore {
   busy: 'saving' | 'publishing' | 'discarding' | null;
   /** Parts with edits not yet saved to the draft, so leaving a screen can warn first. */
   dirtyParts: WebsitePart[];
+  /** Why the last automatic save didn't happen; shown quietly by the save chip, never as a pop-up. */
+  autoProblem: string | null;
+  setAutoProblem: (message: string | null) => void;
   setDirty: (part: WebsitePart, dirty: boolean) => void;
   load: (businessId: string) => Promise<void>;
   /** Puts parts of the document in the draft. Resolves false (with a message) when refused. */
@@ -58,6 +61,11 @@ export const useWebsiteDraft = create<WebsiteDraftStore>((set, get) => {
     conflict: false,
     busy: null,
     dirtyParts: [],
+    autoProblem: null,
+
+    setAutoProblem: (message) => {
+      if (get().autoProblem !== message) set({ autoProblem: message });
+    },
 
     setDirty: (part, dirty) => {
       const has = get().dirtyParts.includes(part);
@@ -94,6 +102,7 @@ export const useWebsiteDraft = create<WebsiteDraftStore>((set, get) => {
               changed: result.changed,
               savedAt: new Date().toISOString(),
             },
+            autoProblem: null,
           });
         }
         return { ok: true };

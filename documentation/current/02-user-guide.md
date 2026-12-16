@@ -1,6 +1,6 @@
 # Denso System User Guide (UG)
 
-Release v1.26.0 · Updated 2026-12-15 from the source code · For: owners, managers, cashiers, riders and suppliers
+Release v1.26.0 · Updated 2026-12-16 from the source code · For: owners, managers, cashiers, riders and suppliers
 
 > **Note:** You see only the screens your role allows. If a screen in this guide is missing from
 > your menu, your role does not include it, or your company's plan does not include it. Ask the
@@ -264,7 +264,11 @@ Typical work:
 5. Publish. Publishing puts a saved draft live. Until then, customers see the last published version.
 
 Every Website screen has a small floating bar that holds **Save to draft** (with Undo changes),
-Preview and Publish, so saving stays in reach while the screen scrolls. Drag it by its grip (the
+Preview and Publish, so saving stays in reach while the screen scrolls. Most screens also save to
+the draft by themselves a moment after typing stops (`src/features/website/ui.tsx`). A box that is
+not finished yet, such as a half-typed WhatsApp number, is not saved and shows no error: the bar
+says **Not saved yet** with the reason, and it saves once the box is right. Only pressing
+**Save to draft** shows an error message. Drag it by its grip (the
 dotted handle on its left) to anywhere on the screen; the spot is remembered on that device, and a
 double-click on the grip puts it back at the bottom middle. On a phone only the button you can
 press now (Save, or Publish once everything is saved) shows its words; the others show their

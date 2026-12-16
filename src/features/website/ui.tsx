@@ -67,21 +67,39 @@ export function SaveActions({ onUndo, onSave, disabled, saving, label = 'Save to
   const inBar = slot !== null;
   const busy = useWebsiteDraft((s) => s.busy);
   const savedAt = useWebsiteDraft((s) => s.draft?.savedAt);
+  const autoProblem = useWebsiteDraft((s) => s.autoProblem);
+  const setAutoProblem = useWebsiteDraft((s) => s.setAutoProblem);
   const words = saving ? 'Saving…' : label;
   // Runs after every render of the screen, so each edit starts the wait again; the screen's own
   // submit (its checks and clean-up) does the saving, and says so quietly in the chip below.
+  // A box that isn't finished yet (the browser's own checks) skips the save without a pop-up:
+  // the person may still be typing. Only pressing Save shows the browser's message.
   useEffect(() => {
     if (!auto || onSave || disabled || saving || busy) return undefined;
     const t = setTimeout(() => {
+      const form = anchor.current?.closest('form');
+      if (form && !form.checkValidity()) {
+        setAutoProblem('a box is not finished yet.');
+        return;
+      }
       quietNext = true;
       submit();
       setTimeout(() => { quietNext = false; }, 0);
     }, AUTO_SAVE_MS);
     return () => clearTimeout(t);
   });
+  // Leaving the screen forgets why its last automatic save waited.
+  useEffect(() => () => setAutoProblem(null), [setAutoProblem]);
+  const chipWords = saving || busy
+    ? 'Saving draft…'
+    : disabled
+      ? 'Not saved yet: fix the box marked in red.'
+      : autoProblem
+        ? <span className="truncate">Not saved yet: {autoProblem.replace(/\.$/, '')}</span>
+        : savedAt && !anchor.current ? <><Check size={12} /> Saved</> : 'Saves on its own…';
   const chip = auto && (
-    <span role="status" className={`inline-flex items-center gap-1 whitespace-nowrap px-1 text-xs ${inBar ? 'max-sm:hidden' : ''} text-app-text-muted`}>
-      {saving || busy ? 'Saving draft…' : disabled ? 'Fix the problem to save' : savedAt && !anchor.current ? <><Check size={12} /> Saved</> : 'Saves on its own…'}
+    <span role="status" title={autoProblem ?? undefined} className={`inline-flex min-w-0 max-w-[22rem] items-center gap-1 whitespace-nowrap px-1 text-xs ${inBar ? 'max-sm:hidden' : ''} ${autoProblem && !disabled && !saving && !busy ? 'text-amber-700 dark:text-amber-400' : 'text-app-text-muted'}`}>
+      {chipWords}
     </span>
   );
   const buttons = (
@@ -118,12 +136,16 @@ const takeQuiet = () => { const q = quietNext; quietNext = false; return q; };
 /** Saves parts into the draft and says so. Resolves true when saved. */
 export function useSaveToDraft() {
   const savePart = useWebsiteDraft((s) => s.savePart);
+  const setAutoProblem = useWebsiteDraft((s) => s.setAutoProblem);
   const showToast = useNotificationStore((s) => s.showToast);
   return async <K extends WebsitePart>(parts: Pick<WebsiteDocument, K>, what: string): Promise<boolean> => {
     const quiet = takeQuiet();
     const result = await savePart(parts);
     if (result.ok && quiet) return true;
     if (result.ok) showToast('Website', `${what} saved to draft. Publish to show.`, undefined, 'success');
+    // An automatic save the server refused (often a half-typed box) waits quietly in the chip;
+    // pressing Save shows the reason as a message.
+    else if (quiet) setAutoProblem(result.message ?? 'Could not save.');
     else showToast('Website', result.message ?? 'Could not save.', undefined, 'error');
     return result.ok;
   };
