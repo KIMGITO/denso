@@ -6,6 +6,21 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Shop location on Google Maps (2026-12-16)
+
+Migration `20261231066_shop_map_location.sql` adds `website_settings.map_url` (checked by `fn_valid_map_url`) and carries it through the draft, preview and live website. Website > Brand > Opening hours and contact has **Location on Google Maps**; the website's "Open in maps" goes there (`website/src/mapLink.ts`).
+
+1. [ ] Apply on test: `npx supabase db push` (test project), then `bash scripts/check-live-grants.sh`.
+2. [ ] On test, Website > Brand: paste a Google Maps Share link (`https://maps.app.goo.gl/...`), wait for "Saved", Publish. The website's Contact page **Open in Google Maps** should open that exact place. Paste `hello` and leave the box: it should turn red with "Paste the link from Google Maps Share", and no error pop-up while typing.
+3. [ ] Deploy the website (it reads `settings.mapUrl`), then promote to live (`npm run promote`) and `bash scripts/check-live-grants.sh`.
+
+## Website auto-save waits quietly on a half-typed box (2026-12-16)
+
+Code only (`src/features/website/ui.tsx`, `BrandScreen.tsx`). No database change.
+
+1. [ ] On test, Website > Brand: type `25` in WhatsApp number and wait. No error pop-up; the bar says "Not saved yet: ...". Leave the box: red "Use 7 to 20 digits". Finish the number: it saves by itself.
+2. [ ] Promote to live (`npm run promote`).
+
 ## Email settings save says what is wrong; POS sale shows a toast only (2026-12-15)
 
 Migration `20261231065_email_settings_save_fix.sql`: the platform save had no `WHERE`, which hosted Supabase refuses, so Console > Email > Settings only said "Could not save.". Each refusal now names the box (reply-to, support email, sender, footer, download link); the screen checks the same before sending (`src/features/email/SettingsScreen.tsx`). POS: the big "Sale saved" card is gone, the small toast shows receipt number and change; Alt+R opens the last sale's receipt (`src/features/POSView.tsx`). About 170 database messages written for people (raised with codes like 42501, 23505, 22023, P0002) were replaced by "You don't have permission" or "Could not save"; `src/utils/userError.ts` now shows them as written.

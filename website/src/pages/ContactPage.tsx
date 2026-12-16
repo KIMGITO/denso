@@ -5,6 +5,7 @@ import { useAuth, useStorefront } from '../store';
 import { ErrorText } from '../ui';
 import { PageHeader, pageClass } from '../ui';
 import Breadcrumbs from './Breadcrumbs';
+import { mapLink } from '../mapLink';
 
 function ContactTile({ icon: Icon, title, body, href, external = false }: {
   icon: typeof Phone;
@@ -34,8 +35,6 @@ function ContactTile({ icon: Icon, title, body, href, external = false }: {
   );
 }
 
-const mapUrl = (address: string) =>
-  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
 
 /**
  * Signed-in customers' messages go to Online Store > Messages, where staff reply in the account.
@@ -111,7 +110,15 @@ export default function ContactPage() {
   const { business, branches, settings } = useStorefront();
   const whatsapp = settings.whatsapp || business.contactPhone;
   const { address, contactEmail, contactPhone, name } = business;
-  const locations = branches.some((b) => b.address) ? branches.filter((b) => b.address) : address ? [{ name, address }] : [];
+  const ownMap = settings.mapUrl?.trim() || null;
+  // The shop's own Google Maps link is its one place; with several branches, each branch's map
+  // link searches its own address.
+  const branchPlaces = branches.filter((b) => b.address);
+  const locations: { name: string; address?: string | null; map: string | null }[] = branchPlaces.length > 1
+    ? branchPlaces.map((b) => ({ name: b.name, address: b.address, map: mapLink(null, b.address) }))
+    : branchPlaces.length === 1 || address || ownMap
+      ? [{ name: branchPlaces[0]?.name ?? name, address: branchPlaces[0]?.address ?? address, map: mapLink(ownMap, branchPlaces[0]?.address ?? address) }]
+      : [];
 
   return (
     <>
@@ -125,10 +132,12 @@ export default function ContactPage() {
           <li key={location.name} className="soft-panel rounded-xl p-4 sm:col-span-2 sm:p-5 lg:col-span-1 lg:row-span-2">
             <span className="grid size-11 place-items-center rounded-full bg-white text-ember shadow-soft"><MapPin size={20} aria-hidden /></span>
             <h2 className="mt-3 text-lg font-semibold">{location.name}</h2>
-            <p className="mt-1 text-muted">{location.address}</p>
-            <a href={mapUrl(location.address!)} target="_blank" rel="noopener noreferrer" className="btn btn-primary mt-4">
-              Open in Google Maps
-            </a>
+            {location.address && <p className="mt-1 text-muted">{location.address}</p>}
+            {location.map && (
+              <a href={location.map} target="_blank" rel="noopener noreferrer" className="btn btn-primary mt-4">
+                Open in Google Maps
+              </a>
+            )}
           </li>
         ))}
         {settings.openingHours && <ContactTile icon={Clock} title="Opening hours" body={settings.openingHours} />}

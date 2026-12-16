@@ -2,6 +2,7 @@
 // openings, category tiles and name buttons, the product grid, the brand story and "Visit us".
 // Each returns nothing when the shop has nothing to put in it, so no section is ever empty.
 import { ArrowRight, Clock, MapPin, Phone } from 'lucide-react';
+import { mapLink } from '../mapLink';
 import { Product } from '../api';
 import type { SpotPick } from '../engine/layout';
 import { hoursText } from '../engine/brand';
@@ -284,7 +285,7 @@ export function VisitSection({ title, gap }: { title: string; gap: string }) {
   const hours = hoursText(brand?.openingHours) ?? settings.openingHours?.trim() ?? null;
   const address = business.address?.trim();
   if (!address && !hours) return null;
-  const map = address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${business.name}, ${address}`)}` : null;
+  const map = address ? mapLink(settings.mapUrl, `${business.name}, ${address}`) : null;
   const phone = business.contactPhone;
   return (
     <section className={`site-gutter ${gap}`} aria-labelledby="visit-heading">

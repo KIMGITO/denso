@@ -151,6 +151,8 @@ export interface Storefront {
     /** Added in 20261110006, so older databases leave these out. */
     openingHours?: string | null;
     whatsapp?: string | null;
+    /** The shop's own Google Maps link (20261231066). Without it, map links search by address. */
+    mapUrl?: string | null;
   };
   /** Staff-written text for info pages, keyed by page id (about, terms…). Empty means use the default. */
   pages?: Partial<Record<string, string>>;

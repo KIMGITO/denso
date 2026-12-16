@@ -29,6 +29,8 @@ import { TextInput } from '../../components/shared/Input';
 
 /** A WhatsApp number the website can link to: 7 to 20 digits, spaces and a leading + allowed. */
 const WHATSAPP_RULE = /^\+?[0-9 ]{7,20}$/;
+/** A link from Google Maps > Share; the database checks the same (fn_valid_map_url, 20261231066). */
+const MAP_RULE = /^https:\/\/((www\.)?google\.[a-z.]{2,10}\/maps|maps\.google\.[a-z.]{2,10}|maps\.app\.goo\.gl|goo\.gl\/maps)([/?#]|$)\S*$/i;
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -207,11 +209,17 @@ export default function BrandScreen() {
   const whatsapp = contactPart.value.whatsapp ?? '';
   const badWhatsapp = whatsapp !== '' && !WHATSAPP_RULE.test(whatsapp);
   const [whatsappLeft, setWhatsappLeft] = useState(false);
+  const mapUrl = contactPart.value.mapUrl ?? '';
+  const badMap = mapUrl !== '' && (mapUrl.length > 500 || !MAP_RULE.test(mapUrl));
+  const [mapLeft, setMapLeft] = useState(false);
+  const address = useBusinessStore((s) => s.businesses.find((x) => x.id === s.activeBusinessId)?.address ?? '');
+  const findOnMaps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([name, address].filter(Boolean).join(', '))}`;
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (badSocial) return;
-    if (badWhatsapp) {
+    if (badWhatsapp || badMap) {
       setWhatsappLeft(true);
+      setMapLeft(true);
       return;
     }
     await save({ brand: b, contact: contactPart.value }, 'Brand');
@@ -224,7 +232,7 @@ export default function BrandScreen() {
       >
         What your business is and how it speaks.
       </ScreenHeading>
-      {dirty && <SaveActions auto onUndo={() => { brandPart.reset(); contactPart.reset(); setWhatsappLeft(false); }} disabled={busy !== null || Boolean(badSocial) || (badWhatsapp && whatsappLeft)} />}
+      {dirty && <SaveActions auto onUndo={() => { brandPart.reset(); contactPart.reset(); setWhatsappLeft(false); setMapLeft(false); }} disabled={busy !== null || Boolean(badSocial) || (badWhatsapp && whatsappLeft) || (badMap && mapLeft)} />}
 
       <PreviewSwitcher
         id="website-brand"
@@ -349,6 +357,25 @@ export default function BrandScreen() {
               {/* Red only once the person has left the box or pressed Save: not while still typing. */}
               {badWhatsapp && whatsappLeft && <span className="text-xs text-red-600">Use 7 to 20 digits, e.g. 254712345678.</span>}
             </label>
+            <label className={labelClass}>
+              Location on Google Maps
+              <span className={hintClass}>Open your shop in Google Maps, press Share, copy the link and paste it here. "Open in maps" on your website goes straight there.</span>
+              <TextInput
+                inputMode="url"
+                placeholder="https://maps.app.goo.gl/…"
+                value={mapUrl}
+                maxLength={500}
+                onChange={(e) => contactPart.setValue({ ...contactPart.value, mapUrl: e.target.value.trim() || null })}
+                onBlur={() => setMapLeft(true)}
+                invalid={badMap && mapLeft}
+                className="mt-1"
+              />
+              {badMap && mapLeft && <span className="text-xs text-red-600">Paste the link from Google Maps Share, e.g. https://maps.app.goo.gl/….</span>}
+            </label>
+            <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              <a href={findOnMaps} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-600 hover:underline">Find your shop on Google Maps</a>
+              <a href="https://business.google.com/create" target="_blank" rel="noopener noreferrer" className="font-medium text-brand-600 hover:underline">Not on Google Maps yet? Add it</a>
+            </p>
           </section>
 
           <CopyFromShop onCopy={(copied) => brandPart.setValue({ ...b, ...copied })} />

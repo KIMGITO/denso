@@ -26,7 +26,7 @@ export interface WebsiteDocument {
   navigation: { header: MenuLink[] } | null;
   /** Search engine settings (Website > Search engines; checked by fn_valid_seo, 20261226001). */
   seo: ShopSeo | null;
-  contact: { openingHours: string | null; whatsapp: string | null };
+  contact: { openingHours: string | null; whatsapp: string | null; mapUrl?: string | null };
 }
 
 export type WebsitePart = keyof WebsiteDocument;

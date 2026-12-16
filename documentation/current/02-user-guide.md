@@ -252,7 +252,12 @@ Brand, design, pages and publishing for the company's customer website. Only peo
 Typical work:
 
 1. Set the brand: logo, colours, fonts. Brand > Colour sets has 34 ready colour sets, the ones for your kind of
-   business first (`website/src/engine/palettes.ts`).
+   business first (`website/src/engine/palettes.ts`). Under **Opening hours and contact**, **Location on
+   Google Maps** takes the link from Google Maps > Share; the website's "Open in maps" buttons then go to
+   that exact place instead of searching by address (`website/src/mapLink.ts`). With several branches,
+   each branch's button still searches its own address. **Find your shop on Google Maps** helps find the
+   link; **Not on Google Maps yet? Add it** opens Google Business Profile, where the owner adds the shop
+   to Google Maps (done on Google's site, not in Denso). Saved to the draft, live on Publish.
 2. Choose the look. On **Design**, pick one of 20 design approaches (the ones that fit your industry are marked
    "Fits your shop"). Each card shows its own fonts, button shape and colours. Picking one sets fonts, shapes,
    spacing, picture style, header/footer/banner look (`PRESET_LOOKS` in `website/src/siteLook.ts`) and the home page
