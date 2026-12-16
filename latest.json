@@ -1,0 +1,31 @@
+{
+  "version": "1.31.0",
+  "notes": "### Features\n\n- admin told which website addresses to add to or remove from Google sign-in; owner told it works within 12 hours (fcc3511)\n- shop location on Google Maps; website Open in maps goes to the shop's own place (838a5f8)\n\n### Fixes and improvements\n\n- profit on Finance and Home counts stock lost or found, so it agrees with the books (198bdf1)\n- demo seed buys only what its sales use plus the end stock, so no stock shows as lost (cf4c861)\n- map link on a website's contact details saves and versions put back; Google sign-in to-do list exempt from plan and maintenance blocks (5bda9ab)\n- Continue with Google always shown on the web; without Google's script it goes to Google's sign-in page and back (ca23fa6)\n- website auto-save waits quietly on a half-typed box instead of showing an error; WhatsApp number checked in the box (3912e6f)\n\n**Full changelog:** https://github.com/KIMGITO/denso/compare/v1.30.0...v1.31.0",
+  "pub_date": "2026-12-16T12:04:33.963Z",
+  "platforms": {
+    "windows-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTS2RTZ1NOQzgyN0Fxc1Y4eDM5YzJsMFVUMHVQejZSSmdHM29NZDVCU1pmUEtxTmttUjZUOUwrYVJ4YkN6V1BBT3pIL2xtRlBJSDErMTVyOUxtOENQd0sydzNOckFXdFFrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NDIyMDQ4CWZpbGU6RGVuc29fMS4zMS4wX3g2NF9lbi1VUy5tc2kJdmVyc2lvbjoxLjMxLjAKeEcvVUQ0OXZVOSt0ZDZTV0t0NVRnSmVzU3N3MmYwN05maEhzeHI2TmJGZW1xSnpPRmJ1MmhWOUpIVlZldUw0WHB2MGg4b2diczhndkdSR1ptOXBsQkE9PQo=",
+      "url": "https://github.com/KIMGITO/denso-release/releases/download/v1.31.0/Denso-1.31.0-windows-x64-setup.msi"
+    },
+    "windows-x86_64-msi": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTS2RTZ1NOQzgyN0Fxc1Y4eDM5YzJsMFVUMHVQejZSSmdHM29NZDVCU1pmUEtxTmttUjZUOUwrYVJ4YkN6V1BBT3pIL2xtRlBJSDErMTVyOUxtOENQd0sydzNOckFXdFFrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NDIyMDQ4CWZpbGU6RGVuc29fMS4zMS4wX3g2NF9lbi1VUy5tc2kJdmVyc2lvbjoxLjMxLjAKeEcvVUQ0OXZVOSt0ZDZTV0t0NVRnSmVzU3N3MmYwN05maEhzeHI2TmJGZW1xSnpPRmJ1MmhWOUpIVlZldUw0WHB2MGg4b2diczhndkdSR1ptOXBsQkE9PQo=",
+      "url": "https://github.com/KIMGITO/denso-release/releases/download/v1.31.0/Denso-1.31.0-windows-x64-setup.msi"
+    },
+    "linux-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTS2RTZ1NOQzgyN0lSTEdwb01ySjBpbXg4TEdXbTdzc3lvWi9UT0hBZk9KZkJOOHBRVG1LVFZhWFQrTUMvL3AxSWVpdm4xK1BnVmlTMk1aVjhiVlNlODc5b2RpNE9QR0FvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NDIyMDIyCWZpbGU6RGVuc29fMS4zMS4wX2FtZDY0LkFwcEltYWdlCXZlcnNpb246MS4zMS4wCmlsaTVoTVpEbnNEQzR4bEEreWgrQnI3aVcvQkQrcnRQcHg4QlVEamc0U29MZFhpckZOTTFDeHBtdlUzMGFJc0svcU5Hcko4STdFckdQYW5Wakg4dkNRPT0K",
+      "url": "https://github.com/KIMGITO/denso-release/releases/download/v1.31.0/Denso-1.31.0-linux-x86_64.AppImage"
+    },
+    "linux-x86_64-appimage": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTS2RTZ1NOQzgyN0lSTEdwb01ySjBpbXg4TEdXbTdzc3lvWi9UT0hBZk9KZkJOOHBRVG1LVFZhWFQrTUMvL3AxSWVpdm4xK1BnVmlTMk1aVjhiVlNlODc5b2RpNE9QR0FvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NDIyMDIyCWZpbGU6RGVuc29fMS4zMS4wX2FtZDY0LkFwcEltYWdlCXZlcnNpb246MS4zMS4wCmlsaTVoTVpEbnNEQzR4bEEreWgrQnI3aVcvQkQrcnRQcHg4QlVEamc0U29MZFhpckZOTTFDeHBtdlUzMGFJc0svcU5Hcko4STdFckdQYW5Wakg4dkNRPT0K",
+      "url": "https://github.com/KIMGITO/denso-release/releases/download/v1.31.0/Denso-1.31.0-linux-x86_64.AppImage"
+    },
+    "linux-x86_64-deb": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTS2RTZ1NOQzgyN0ZDTUZ6c240SDd1S1AyWllwSm9VSDdtaHZvMVlwbXpoNUV4ZGFzbE1Cd2xCcXY3MkNNaTM0TjVNc2tnbC9Ua2J1VHNwSlg1dWRCSGNJL2Z3eGdyc1F3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NDIyMDIyCWZpbGU6RGVuc29fMS4zMS4wX2FtZDY0LmRlYgl2ZXJzaW9uOjEuMzEuMApSQkJuQlRTNHhsZHhOcDE2TDg0R2Q3SXI2VGxidng3NWg3VzR1SEN4U2lWYTdsT2pEY0x3UVlhL2hsRmo4NjhuYjc2OTE3U1BYVjhrUjJrbzQzMVNDUT09Cg==",
+      "url": "https://github.com/KIMGITO/denso-release/releases/download/v1.31.0/Denso-1.31.0-linux-amd64.deb"
+    }
+  },
+  "android": {
+    "url": "https://github.com/KIMGITO/denso-release/releases/download/v1.31.0/Denso-1.31.0-android.apk",
+    "sha256": "443865ada57fb34b07c63c53411f804b61cbac1e877aeb55768bc05797920c93"
+  }
+}
