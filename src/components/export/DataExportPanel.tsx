@@ -77,7 +77,7 @@ export default function DataExportPanel({ businessId }: { businessId: string }) 
           <FileSpreadsheet className="size-5 text-amber-600" />
         </div>
         <div className="min-w-0">
-          <h3 className="text-sm font-bold text-app-text">Export data</h3>
+          <h3 className="text-sm font-bold text-app-text">Excel file</h3>
           <p className="text-xs text-app-text-muted">One Excel file: summary, charts, each record kind.</p>
         </div>
       </div>

@@ -2,7 +2,7 @@
 // Settings → AI assistant: the platform runs the AI; the business switches each use on or off (20261205001).
 
 import { useEffect, useState } from 'react';
-import { MessageSquareText, Save } from 'lucide-react';
+import { Save } from 'lucide-react';
 import { useAppStore } from '../../stores/appStore';
 import { SupabaseService } from '../../services/supabaseService';
 import { toUserMessage } from '../../utils/userError';
@@ -49,10 +49,6 @@ export default function AiSettings() {
 
   return (
                 <div className="bg-app-card border border-app-border rounded-3xl p-5 flex flex-col gap-4 shadow-sm">
-                  <div className="flex items-center gap-2 border-b border-app-border/40 pb-2.5">
-                    <MessageSquareText size={16} className="text-amber-500 shrink-0" />
-                    <h3 className="text-xs font-bold text-app-text font-display truncate">AI</h3>
-                  </div>
                   <p className="text-[11px] text-app-text-muted leading-relaxed">
                     The AI is managed for you. Choose uses.
                   </p>

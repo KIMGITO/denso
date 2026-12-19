@@ -79,7 +79,7 @@ export default function StartCompanySheet({ onClose }: { onClose: () => void }) 
   const pending = state?.request?.status === 'pending';
   return (
     <FormSheet
-      title="Start another company"
+      title="Start a company"
       subtitle="Own name, plan, branches and website."
       onClose={onClose}
       wide={step.kind === 'plans'}

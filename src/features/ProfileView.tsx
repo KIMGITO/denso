@@ -4,10 +4,11 @@ import { useAppStore } from "../stores/appStore";
 import { 
   User, Mail, Phone, Lock, ShieldCheck, 
   CheckCircle2, AlertCircle,  Upload, 
-  LogOut, HelpCircle, RefreshCw, Users,
+  LogOut, HelpCircle, RefreshCw, Users, Building2,
 } from "lucide-react";
 import { FormSheet } from "../components/shared/FormSheet";
 import JoinWithCode from "../components/signup/JoinWithCode";
+import StartCompanySheet from "./business/StartCompanySheet";
 import { hasRolePermission, planPermissions } from "../utils/permissions";
 import { normalizePhone, validatePhone } from "../utils/phoneUtils";
 import UnifiedUploader from "../components/shared/UnifiedUploader";
@@ -31,6 +32,8 @@ export default function ProfileView({ onRestartTour, onOpenConsole }: ProfileVie
   const { currentEmployee, updateProfile, showToast, logout } = useAppStore();
   
   const [joinOpen, setJoinOpen] = useState(false);
+  // Anyone signed in may start a company of their own (trial, approved request or plan), whatever their role here.
+  const [startOpen, setStartOpen] = useState(false);
   const partsOf = (e: typeof currentEmployee): PersonName =>
     nameParts({ first_name: e?.firstName, last_name: e?.lastName, name: e?.name });
   const [person, setPerson] = useState<PersonName>(() => partsOf(currentEmployee));
@@ -203,6 +206,15 @@ export default function ProfileView({ onRestartTour, onOpenConsole }: ProfileVie
                 <JoinWithCode showTitle={false} onDone={(r) => { if (r.status === 'joined') setJoinOpen(false); }} />
               </FormSheet>
             )}
+            <button
+              type="button"
+              onClick={() => setStartOpen(true)}
+              className="w-full h-11 border border-app-border hover:bg-app-bg text-app-text rounded-xl text-sm font-medium flex items-center justify-center gap-2 transition duration-200 cursor-pointer"
+            >
+              <Building2 size={16} className="text-amber-600" aria-hidden />
+              <span>Start your own company</span>
+            </button>
+            {startOpen && <StartCompanySheet onClose={() => setStartOpen(false)} />}
             <button
               type="button"
               onClick={() => {

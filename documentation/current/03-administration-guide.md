@@ -1,6 +1,6 @@
 # Denso System Administration Guide (AG)
 
-Release v1.26.0 · Updated 2026-12-16 from the source code · For: business owners and administrators, and the platform operator
+Release v1.26.0 · Updated 2026-12-19 from the source code · For: business owners and administrators, and the platform operator
 
 > **Important:** Some settings need the owner's own logins (database, hosting, payment providers).
 > Those steps are in [docs/operations/owner-setup.md](../../docs/operations/owner-setup.md) and are
@@ -104,6 +104,12 @@ Check the change with a test user before you rely on it.
    person has not yet signed up with it.
 
 A person is not active until they accept. The plan's staff figures show pending invitations separately.
+
+To let someone already in the team work in other branches of the company, open them in **Workers** and
+tick **Branches they can work in** (not yet in a release). They get the same role there, take no extra team
+seat, and switch branches from the top bar without signing out. Unticking removes them from that branch
+only; their past records there stay. The database checks `staff.update` in every branch changed
+(`set_member_branches`, migration `20261231070`).
 
 ### 5. Removing a person
 

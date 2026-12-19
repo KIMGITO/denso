@@ -36,6 +36,8 @@ export function LoginScreen({
     setAuthLoading,
     setAuthError,
     setAuthSuccess,
+    pendingCode,
+    resumePendingCode,
   } = auth;
 
   // Say why they're back here, once.
@@ -82,9 +84,18 @@ export function LoginScreen({
 
   return (
     <form onSubmit={submit} className="flex flex-1 flex-col gap-5" noValidate>
-      <StepTitle title="Welcome back">Sign in with Google or your email.</StepTitle>
+      <StepTitle title="Welcome back">Sign in with your email or Google.</StepTitle>
 
-      <GoogleButton onSignedIn={afterSignIn} onError={setAuthError} busy={authLoading} setBusy={setAuthLoading} />
+      {/* A code was emailed and not used yet (e.g. the phone closed the app meanwhile). */}
+      {pendingCode && (
+        <div className="flex flex-col gap-1 rounded-xl border border-amber-500/30 bg-amber-50 px-3 py-2.5 text-sm text-slate-700">
+          <span>
+            {pendingCode.screen === 'verify' ? 'We emailed a code to confirm ' : 'We emailed a password reset code to '}
+            <span className="font-medium">{pendingCode.email}</span>.
+          </span>
+          <button type="button" onClick={resumePendingCode} className="self-start min-h-10 font-semibold text-amber-700 underline underline-offset-2">Enter the code</button>
+        </div>
+      )}
 
       <div className="flex flex-col gap-4">
         <Field label="Email">
@@ -115,6 +126,8 @@ export function LoginScreen({
 
       <Actions>
         <PrimaryButton busy={authLoading} busyText="Signing in…">Sign in</PrimaryButton>
+        {/* Email first, Google at the bottom (owner, 2026-12-19). */}
+        <GoogleButton divider="above" onSignedIn={afterSignIn} onError={setAuthError} busy={authLoading} setBusy={setAuthLoading} />
         <FinePrint>
           By signing in you agree to the{' '}
           <button type="button" onClick={() => setAuthTermsOpen(true)} className="font-medium text-amber-700 underline underline-offset-2">

@@ -7,6 +7,7 @@ export type UpdateStatus =
   | "idle"
   | "checking"
   | "up-to-date"
+  | "available"    // a newer version exists but isn't downloaded (a background try failed); About offers it
   | "downloading"
   | "ready"        // downloaded; desktop: waiting to restart, Android: waiting for a tap on Install
   | "installing"   // desktop: installing; Android: system installer is open

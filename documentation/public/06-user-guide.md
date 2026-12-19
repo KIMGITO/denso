@@ -8,27 +8,30 @@ Release v1.26.0 · Updated 2026-12-19 from the screen code · For staff
 
 ## Signing in and joining
 
-**Sign in** (`src/app/auth/LoginScreen.tsx`). Enter the email and password of your account. A wrong
+**Sign in** (`src/app/auth/LoginScreen.tsx`). Enter the email and password of your account. Continue with
+Google is under the form. A wrong
 pair shows "That email and password do not match." If your email is not confirmed yet, the app sends a
 code to it and asks you to confirm first.
 
 **Signed out after 12 hours unused** (not yet in a release). If nobody taps, clicks, types or scrolls in the
-app for 12 hours, that device is signed out. Sign in again to carry on. Sales saved offline are kept, and order
+app for 12 hours, that device is signed out and Sign in says "Session expired. Please sign in again." Sales saved offline are kept, and order
 alerts stop on that phone until then (`src/services/idleSignOut.ts`).
 
-**Create an account** (`RegisterScreen.tsx`). Enter your first name, last name (optional), email, phone and a password. Type the
-password again in **Type it again**; the account is not made until both are the same (the second box is not yet in
-a release). A 6-digit code is sent to the email; enter it to finish. Then you set up your business or join one. If another
+**Create an account** (`RegisterScreen.tsx`). Two short steps (not yet in a release): first name and email, then
+**Continue**; then phone and a password, typed again in **Type it again**. The account is not made until both are
+the same. A 6-digit code is sent to the email; enter it to finish. If the phone closes the app while you read the
+email, it opens on the code screen again with your email filled in. Then you set up your business or join one. If another
 account already has that phone, the app says "This phone number is already used by another account." and
 saves nothing.
 
-**Continue with Google** (`GoogleButton.tsx`; not yet in a release). On Sign in, Create an account and Join.
+**Continue with Google** (`GoogleButton.tsx`; not yet in a release). On Sign in, Create an account and Join, under the
+email form. While Google works, a full-screen panel says "Opening Google…" and then "Signing you in…".
 Google is used for sign-in only. A new email makes an account without an email code, then **Add your phone**
 (`AddPhoneScreen.tsx`) asks for a phone number before anything else. An email that already has an account signs
 in to that account. When joining by invitation, the Google account must have the invited email.
 
-**Set up your business** (`CreateBusinessScreen.tsx`). Only the person allowed to create a business sees
-this screen. Enter:
+**Set up your business** (`CreateBusinessScreen.tsx`). Shown to someone in no business yet. Someone who already
+works in one starts their own from My Profile → **Start your own company**. Enter:
 - the business name (required);
 - the business type (required; it can be typed);
 - the country: Kenya, Uganda or Tanzania;

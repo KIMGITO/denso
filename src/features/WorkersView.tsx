@@ -24,6 +24,7 @@ import { PersonNameFields } from "../components/shared/PersonNameFields";
 import { joinName, nameError, nameParts, type PersonName } from "../utils/personName";
 import { showCode } from "../services/joinCodes";
 import JoinCodePanel from "../components/staff/JoinCodePanel";
+import { MemberBranches } from "../components/staff/MemberBranches";
 import { Loader } from '@/src/components/shared/Loader';
 
 const PRESET_AVATARS = [
@@ -711,7 +712,10 @@ export default function WorkersView() {
                       </div>
                     </div>
 
-                   
+                    {/* Other branches of the company they may work in; switching needs no sign-out. */}
+                    {canEditEmployment && !editingSelf && currentBusinessId && editingOriginal?.role !== 'Owner' && (
+                      <MemberBranches businessId={currentBusinessId} userId={editingEmployeeId} name={name || 'They'} />
+                    )}
                   </>
                 )}
 

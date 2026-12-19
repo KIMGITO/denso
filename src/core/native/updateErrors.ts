@@ -21,6 +21,7 @@ export type UpdateErrorCode =
   | "NOT_DOWNLOADED"
   | "INSTALL_FAILED"
   | "SIGN_IN_NEEDED"
+  | "NO_RELEASE"
   | "UNKNOWN";
 
 export const UPDATE_MESSAGES: Record<UpdateErrorCode, string> = {
@@ -40,6 +41,8 @@ export const UPDATE_MESSAGES: Record<UpdateErrorCode, string> = {
   INSTALL_FAILED: "The update couldn't be installed. Tap Try again.",
   // Denso Test only: its builds are private (workers/test-downloads).
   SIGN_IN_NEEDED: 'Sign in to the test system for Denso Test updates.',
+  // The update file isn't published (yet): nothing to install, which is the same as up to date.
+  NO_RELEASE: "No new version has been published.",
   UNKNOWN: "Something went wrong while updating. Tap Try again.",
 };
 
@@ -73,7 +76,8 @@ export function codeForHttp(status: number, stage: UpdateStage): UpdateErrorCode
   if (status >= 500 || status === 429 || status === 408) return "SERVER_UNAVAILABLE";
   // The Denso Test download server refuses anyone not signed in as test staff.
   if (stage === "check" && (status === 401 || status === 403)) return "SIGN_IN_NEEDED";
-  if (stage === "check") return "BAD_MANIFEST"; // 404 etc: the file isn't there (yet)
+  if (stage === "check" && (status === 404 || status === 410)) return "NO_RELEASE"; // nothing published yet
+  if (stage === "check") return "BAD_MANIFEST";
   return "DOWNLOAD_FAILED";
 }
 

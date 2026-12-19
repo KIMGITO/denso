@@ -6,6 +6,19 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Sign-in, own company, staff branches, quiet updates, Settings headers (2026-12-19)
+
+Uncommitted on the `test` branch. Sign in and Join: email form first, Continue with Google at the bottom with a full-screen "Opening Google… / Signing you in…" panel (`GoogleButton.tsx`). Create account in two steps: first name + email, then phone + password (`RegisterScreen.tsx`). An emailed code survives the phone closing the app (`src/app/auth/pendingCode.ts`). Idle sign-out says "Session expired. Please sign in again." Anyone (a cashier too) can start their own company from My Profile or the branch list. Owners tick **Branches they can work in** on a worker's record (migration `20261231070_staff_branches.sql`, test `supabase/tests/saas/member_branches_test.sh`, 23 passed). Background update checks never show an error or a notification; About shows **Update available**. Settings sections show one header, not two. Docs and PDFs updated.
+
+1. [ ] Commit and push to test (`git push origin test`; CI applies `20261231070` on test), then `bash scripts/check-live-grants.sh`.
+2. [ ] On test, phone: **Create your account** asks only first name and email, then phone and password. On Sign in the email form is on top and Google at the bottom. Tap Google: the full-screen "Opening Google…" panel shows until signed in.
+3. [ ] **You:** on an Android phone, create an account, switch to Gmail to read the code, swipe the Denso Test app away, open it again: it should open on the code screen with your email filled in.
+4. [ ] On test, sign in as a cashier: My Profile shows **Start your own company**; it opens the plan or trial choice.
+5. [ ] On test, as the owner of a company with two branches: Workers → open the cashier → tick the second branch ("Branch added"). Sign in as the cashier: the branch name at the top has ▼; tap it and pick the other branch, with no sign-out.
+6. [ ] On the Denso Test app while signed out, wait for the background update check (about 15 s after start): no "Update failed" notification and no red error. About this app shows "Up to date" or "Update available (version)".
+7. [ ] On test, Settings → Receipts & printing (and any other section): one title and description at the top, not two.
+8. [ ] Promote to live (`npm run promote`), then `bash scripts/check-live-grants.sh`.
+
 ## Faster scanner, full-screen camera (2026-12-19)
 
 Code only, pushed to test 2026-12-19 (`src/components/products/CodeCamera.tsx`, `ScanProductsSheet.tsx`, `src/services/codeCamera.ts`, `src/services/codeReader/codeReader.worker.ts`). Bar code reader no longer tries turned and colour-swapped pictures (about 20 times faster, same codes read in the test set); handwriting runs in its own worker so it never holds up a bar code; a sure handwriting match shows at once; camera fills the screen with a clear box. Later the same day: QR and bar codes are read anywhere in the whole view (passing the phone over is enough) and lit up where found; continuous focus asked for; light button where the phone has one.

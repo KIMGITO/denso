@@ -1,6 +1,6 @@
 # Denso System User Guide (UG)
 
-Release v1.26.0 · Updated 2026-12-16 from the source code · For: owners, managers, cashiers, riders and suppliers
+Release v1.26.0 · Updated 2026-12-19 from the source code · For: owners, managers, cashiers, riders and suppliers
 
 > **Note:** You see only the screens your role allows. If a screen in this guide is missing from
 > your menu, your role does not include it, or your company's plan does not include it. Ask the
@@ -704,6 +704,12 @@ Clock in and out. The app keeps your hours from the clock records.
 Staff: invite people by email with a role, change a role, remove someone, and see their working hours
 and pay (`staff.pay`). A removed person keeps their past records.
 
+**Branches they can work in** (not yet in a release; `src/components/staff/MemberBranches.tsx`, migration
+`20261231070`). On a worker's record, when the company has more than one branch, tick each branch they may
+work in. Each tick saves at once. The worker gets the same role there and switches branches from the top
+bar without signing out. Needs `staff.update` in each branch changed; the owner's own branches are not
+changed here.
+
 ## Part IX: Admin
 
 ### 9.1 Roles
@@ -975,6 +981,11 @@ Your first and last name, phone, picture and PIN, your password, and sign out. T
 
 The version you are running and whether an update is ready. On Windows and Linux the app updates
 itself from the release site. On Android the update is installed from inside the app.
+
+Background update checks stay quiet (not yet in a release; `src/core/native/UpdateService.ts`): no error
+and no phone notification when the check fails, for example when nothing new is published or you are not
+signed in. When a newer version was found but not downloaded, this screen shows **Update available
+(version)** with **Download and install**. An error is shown only after you tap **Check for updates**.
 
 Under Legal, the **Terms of Use** and **Privacy Policy** open in the app with their version and
 date. When the Terms change, the app asks each device to read and accept the new version before

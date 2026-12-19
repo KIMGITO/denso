@@ -9,7 +9,6 @@ import { Capacitor, CapacitorHttp, registerPlugin, type PluginListenerHandle } f
 import { App } from "@capacitor/app";
 import { useUpdateStore } from "../../stores/updateStore";
 import { compareVersions } from "../../utils/semver";
-import { notificationService } from "./NotificationService";
 import { UpdateError, toUpdateError, withRetry, type UpdateStage } from "./updateErrors";
 import { RELEASES_REPO, TEST_DOWNLOADS_URL, UPDATE_CHANNEL, fetchManifest } from "./updateManifest";
 import { getSupabase } from "../../services/supabaseClient";
@@ -35,6 +34,8 @@ const RETRY_AFTER_FAILURE_MS = 6 * 60 * 60 * 1000;
 const RETRY_AFTER_TEMPORARY_FAILURE_MS = 30 * 60 * 1000;
 /** How long one request for latest.json may take. */
 const MANIFEST_TIMEOUT_MS = 15_000;
+/** A little past retryAfter, so the retried check isn't refused as "too soon". */
+const RETRY_MARGIN_MS = 1_000;
 const MEMORY_KEY = "kaykays.update";
 
 /**
@@ -160,24 +161,32 @@ class UpdateService {
       remember({ failedAt: undefined, retryAfter: undefined });
     } catch (err) {
       const error = toUpdateError(err, this.stage);
-      const version = store().availableVersion;
+      // Found a version before failing (download or install), or not even that far.
+      const version = this.stage === "check" ? null : store().availableVersion;
       if (error.permanent && version) {
         // Never download this version again on our own; a newer release is tried normally.
         remember({ blocked: { version, error: error.message } });
-        showFailure(error);
-      } else if (automatic && error.temporary) {
-        // GitHub or the connection had a bad moment. Nothing for the person to do, so
-        // no red banner and no notification: put things back and try again soon.
-        console.warn(`[UpdateService] Background check failed (${error.code}), retrying later:`, error.detail);
-        store().set({ ...before, status: before.status === "checking" ? "idle" : before.status, progress: null });
-        remember({ failedAt: new Date().toISOString(), retryAfter: new Date(Date.now() + RETRY_AFTER_TEMPORARY_FAILURE_MS).toISOString() });
-        setTimeout(() => this.checkAndUpdate(true), RETRY_AFTER_TEMPORARY_FAILURE_MS + 1_000);
-      } else {
-        showFailure(error);
-        if (automatic) {
-          remember({ failedAt: new Date().toISOString(), retryAfter: new Date(Date.now() + RETRY_AFTER_FAILURE_MS).toISOString() });
-          notificationService.sendLocalNotification("Update failed", "Open About this app to try again.").catch(() => {});
+      }
+      if (error.code === "NO_RELEASE") {
+        // Nothing published: the same as up to date, never an error.
+        store().set({ status: "up-to-date", availableVersion: null, error: null, errorCode: null, progress: null });
+        remember({ failedAt: undefined, retryAfter: undefined });
+      } else if (automatic) {
+        // Background checks never show an error or send a notification (owner, 2026-12-19):
+        // not signed in, server down, nothing published are not the person's problem. A version
+        // that was found but not downloaded shows as "Update available" in About this app.
+        console.warn(`[UpdateService] Background update failed (${error.code}), retrying later:`, error.detail);
+        if (version) {
+          store().set({ status: "available", availableVersion: version, error: null, errorCode: null, progress: null });
+        } else {
+          store().set({ ...before, status: before.status === "checking" || before.status === "failed" ? "idle" : before.status, progress: null });
         }
+        const wait = error.temporary ? RETRY_AFTER_TEMPORARY_FAILURE_MS : RETRY_AFTER_FAILURE_MS;
+        remember({ failedAt: new Date().toISOString(), retryAfter: new Date(Date.now() + wait).toISOString() });
+        if (error.temporary) setTimeout(() => this.checkAndUpdate(true), wait + RETRY_MARGIN_MS);
+      } else {
+        // Asked for in About this app: say what went wrong there.
+        showFailure(error);
       }
     } finally {
       store().set({ lastCheckedAt: new Date().toISOString() });
@@ -278,8 +287,9 @@ class UpdateService {
 
     const { blocked, prompted } = readMemory();
     if (automatic && blocked?.version === manifest.version) {
-      // Known not to install over this app; say so once per launch, don't download again.
-      store().set({ status: "failed", availableVersion: manifest.version, error: blocked.error });
+      // Known not to install over this app: don't download again on our own. About this app
+      // shows it as available; a tap there tries (and explains) again.
+      store().set({ status: "available", availableVersion: manifest.version, error: null, errorCode: null });
       return;
     }
 

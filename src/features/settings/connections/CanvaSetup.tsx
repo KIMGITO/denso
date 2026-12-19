@@ -2,7 +2,7 @@
 // Settings → Canva: connect or disconnect this business's Canva account (moved from Marketing →
 // Studio, 2026-12-12). Designing and importing stay in Studio.
 import { useState } from 'react';
-import { Link2, Link2Off, RefreshCw, Wand2 } from 'lucide-react';
+import { Link2, Link2Off, RefreshCw } from 'lucide-react';
 import { useBusinessStore } from '../../../stores/businessStore';
 import { useNotificationStore } from '../../../stores/notificationStore';
 import { toUserMessage } from '../../../utils/userError';
@@ -29,7 +29,6 @@ export default function CanvaSetup() {
 
   return (
     <section className={`${cardClass} space-y-3`} aria-label="Canva">
-      <h3 className="flex items-center gap-2 font-semibold text-app-text"><Wand2 size={16} /> Canva</h3>
       {!s.configured && (
         <p className="text-sm text-app-text-muted">Canva can't connect yet. Upload in Marketing.</p>
       )}

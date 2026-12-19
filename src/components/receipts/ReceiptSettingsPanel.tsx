@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ReceiptText, FileText, Save, Printer, Bluetooth, Wifi, Trash2, Star, RefreshCw, ShieldCheck, Unplug } from 'lucide-react';
+import { Save, Printer, Bluetooth, Wifi, Trash2, Star, RefreshCw, ShieldCheck, Unplug } from 'lucide-react';
 import { Tabs } from '../TabOptions';
 import { Switch } from '../shared/Switch';
 import { SwipeRow } from '../shared/SwipeRow';
@@ -166,8 +166,6 @@ export default function ReceiptSettingsPanel() {
   return (
     <div className="@container bg-app-card border border-app-border rounded-2xl p-4 sm:p-5 flex flex-col gap-4" id="receipt-engine-customization-settings">
       <div className="flex items-center gap-2">
-        <ReceiptText size={18} className="text-amber-500" />
-        <h3 className="text-sm font-semibold text-app-text">Receipts & printing</h3>
         <span className="ml-auto text-xs text-app-text-muted" aria-live="polite">
           {saving ? 'Saving…' : dirty ? 'Unsaved changes' : savedOnce ? 'Saved' : 'Changes save automatically'}
         </span>
@@ -636,8 +634,6 @@ export function InvoiceSettingsPanel() {
   return (
     <div className="bg-app-card border border-app-border rounded-2xl p-4 sm:p-5 flex flex-col gap-4" id="invoice-settings">
       <div className="flex items-center gap-2">
-        <FileText size={18} className="text-amber-500" />
-        <h3 className="text-sm font-semibold text-app-text">Invoices</h3>
         <span className="ml-auto text-xs text-app-text-muted">Changes save automatically</span>
       </div>
       <InvoicesTab businessId={activeBusinessId} receipt={receipt} />

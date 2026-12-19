@@ -16,6 +16,7 @@ import { AuthOtpService } from '../../services/authOtpService';
 import { toUserMessage } from '../../utils/userError';
 import { captureWantedPlan } from '../../utils/wantedPlan';
 import { applyPendingCode, codeFrom, savePendingCode, type CodeCheck } from '../../services/joinCodes';
+import { clearPendingCodeStep, readPendingCodeStep, savePendingCodeStep, type PendingCodeStep } from './pendingCode';
 
 export type AuthViewTab =
   | 'login'
@@ -49,6 +50,7 @@ const GUEST_TABS: readonly AuthViewTab[] = [
 /** Seconds before another email code can be asked for (the server allows one per 45 s). */
 export const RESEND_WAIT_SECONDS = 60;
 const TICK_MS = 1000;
+const MS_PER_SECOND = 1000;
 
 /** A ?invite= or ?join= link: the code it carries, removed from the address bar at once. */
 function codeFromAddress(): string | null {
@@ -80,8 +82,11 @@ export function useAuthFlow() {
 
   // A code in the link opens the Join tab with it filled in.
   const [linkCode] = useState(codeFromAddress);
+  // A code emailed before the app was closed: open its screen again, email filled in.
+  const [pendingAtStart] = useState(() => readPendingCodeStep());
   const [authViewTab, setAuthViewTab] = useState<AuthViewTab>(() => {
     if (linkCode) return 'join';
+    if (pendingAtStart) return pendingAtStart.screen;
     return new URLSearchParams(window.location.search).has('plan') ? 'register' : 'login';
   });
   /** Platform admin only: the plan a new company is created on (no payment). */
@@ -101,12 +106,12 @@ export function useAuthFlow() {
   const [joinCheck, setJoinCheck] = useState<CodeCheck | null>(null);
   const [joinMode, setJoinMode] = useState<'new' | 'signin'>('new');
 
-  const [verifyEmail, setVerifyEmail] = useState('');
+  const [verifyEmail, setVerifyEmail] = useState(pendingAtStart?.screen === 'verify' ? pendingAtStart.email : '');
   const [verifyCode, setVerifyCode] = useState('');
   const [verifyCountdown, setVerifyCountdown] = useCountdown(authViewTab === 'verify');
   const [isResending, setIsResending] = useState(false);
 
-  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotEmail, setForgotEmail] = useState(pendingAtStart?.screen === 'verify-reset-code' ? pendingAtStart.email : '');
   const [resetOtpCode, setResetOtpCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -120,6 +125,43 @@ export function useAuthFlow() {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
   const [authSuccess, setAuthSuccess] = useState('');
+
+  // The resend wait carries on from when the code was sent, not from zero.
+  useEffect(() => {
+    if (!pendingAtStart) return;
+    const left = RESEND_WAIT_SECONDS - Math.floor((Date.now() - pendingAtStart.sentAt) / MS_PER_SECOND);
+    if (left <= 0) return;
+    if (pendingAtStart.screen === 'verify') setVerifyCountdown(left);
+    else setResetCountdown(left);
+  }, []);
+
+  // Keep the code step while it is open; forget it once it is used (signed in, or on to a new password).
+  const [pendingCode, setPendingCode] = useState<PendingCodeStep | null>(pendingAtStart);
+  useEffect(() => {
+    if (currentUser?.isVerified || authViewTab === 'reset-password') {
+      clearPendingCodeStep();
+      setPendingCode(null);
+      return;
+    }
+    const email = authViewTab === 'verify' ? verifyEmail.trim() : authViewTab === 'verify-reset-code' ? forgotEmail.trim() : '';
+    if (!email) return;
+    savePendingCodeStep(authViewTab as PendingCodeStep['screen'], email);
+    setPendingCode(readPendingCodeStep());
+  }, [authViewTab, verifyEmail, forgotEmail, currentUser?.isVerified]);
+
+  /** Back to the code screen for the code still waiting (from Sign in). */
+  const resumePendingCode = (): void => {
+    const step = readPendingCodeStep();
+    if (!step) {
+      setPendingCode(null);
+      return;
+    }
+    if (step.screen === 'verify') setVerifyEmail(step.email);
+    else setForgotEmail(step.email);
+    setAuthError('');
+    setAuthSuccess('');
+    setAuthViewTab(step.screen);
+  };
 
   /** Moves to another screen with no message left over from this one. */
   const go = (tab: AuthViewTab): void => {
@@ -238,6 +280,8 @@ export function useAuthFlow() {
         setVerifyCode('');
         return;
       }
+      clearPendingCodeStep();
+      setPendingCode(null);
       setAuthSuccess('Email confirmed. Signing you in…');
       const login = regPassword ? await loginOnline(verifyEmail, regPassword) : { success: false };
       if (login.success) {
@@ -305,6 +349,8 @@ export function useAuthFlow() {
     setResetCountdown,
     handleResendCode,
     handleVerifyOtpSubmit,
+    pendingCode,
+    resumePendingCode,
     bizNameField,
     setBizNameField,
     bizCountryField,

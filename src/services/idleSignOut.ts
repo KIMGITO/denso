@@ -5,7 +5,7 @@
 export const IDLE_LIMIT_MS = 12 * 60 * 60 * 1000;
 export const LAST_ACTIVE_KEY = "kkm_last_active_v1";
 const NOTICE_KEY = "kkm_signed_out_idle";
-export const IDLE_NOTICE = "Signed out after 12 hours unused.";
+export const IDLE_NOTICE = "Session expired. Please sign in again.";
 
 const CHECK_EVERY_MS = 60_000;
 const REPORT_EVERY_MS = 5 * 60_000;

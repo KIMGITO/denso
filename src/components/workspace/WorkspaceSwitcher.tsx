@@ -5,7 +5,7 @@
 // Platform administration is its own entry, never a role in this list: the console checks
 // platform_admins on the server for every call.
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Building2, Check, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useAppStore } from '../../stores/appStore';
 import { fetchWorkspaces } from '../../services/team';
 import { WorkspaceLogo } from '../../app/WorkspaceLogo';
@@ -15,6 +15,7 @@ import { setConsoleOpen } from '../../utils/platformConsole';
 import { toUserMessage } from '../../utils/userError';
 import type { Workspace } from '../../types';
 import { Loader } from '@/src/components/shared/Loader';
+import StartCompanySheet from '../../features/business/StartCompanySheet';
 
 interface Props {
   /** After a successful switch (close the sheet). */
@@ -36,6 +37,7 @@ export function WorkspaceSwitcher({ onSwitched, renderExtra, showPlatformEntry =
   const [platformAdmin, setPlatformAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [leaving, setLeaving] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
 
   // The server's list (with each role and company); reloaded whenever my memberships change.
   useEffect(() => {
@@ -188,6 +190,15 @@ export function WorkspaceSwitcher({ onSwitched, renderExtra, showPlatformEntry =
           {loading ? 'Loading…' : 'Invitations from other businesses appear here.'}
         </p>
       )}
+      {/* Any role may start a company of their own; they own it and keep their place here. */}
+      <button
+        type="button"
+        onClick={() => setStarting(true)}
+        className="mt-2 w-full flex items-center gap-2 justify-center py-2.5 rounded-xl border border-dashed border-amber-500/50 text-amber-700 dark:text-amber-400 hover:bg-amber-500/10 text-xs font-semibold"
+      >
+        <Building2 size={14} aria-hidden /> Start your own company
+      </button>
+      {starting && <StartCompanySheet onClose={() => setStarting(false)} />}
       {showPlatformEntry && platformAdmin && (
         <button
           type="button"

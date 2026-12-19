@@ -114,11 +114,8 @@ export default function SettingsView() {
             phoneOpen={phoneOpen}
             onPhoneOpenChange={setPhoneOpen}
           >
+            {/* SectionNav shows the section's title and description: no second header here. */}
             <div className="flex flex-col gap-4 w-full min-w-0">
-              <header className="flex flex-col gap-0.5">
-                <h3 className="text-base font-semibold font-display text-app-text">{section.label}</h3>
-                <p className="text-sm text-app-text-muted">{section.description}</p>
-              </header>
               <Body />
             </div>
           </SectionNav>

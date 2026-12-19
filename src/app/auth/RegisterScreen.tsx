@@ -1,7 +1,9 @@
-// Create an account: name, email, phone, password (typed twice); then a 6-digit code is emailed. Used by the
-// "New account" tab (someone starting a business) and by the Join flow (someone with a code).
+// Create an account in two short steps (owner, 2026-12-19): first name and email (or Google), then
+// phone and password (typed twice); then a 6-digit code is emailed. Used by the "New account" tab
+// (someone starting a business) and by the Join flow (someone with a code). The last name is
+// optional and can be added later in My profile.
 import { LegalLink } from '../../components/legal/LegalLink';
-import React from 'react';
+import React, { useState } from 'react';
 import { Mail, Phone } from 'lucide-react';
 import { useAppStore } from '../../stores/appStore';
 import { confirmProblem, passwordProblem, passwordsDiffer, PASSWORD_HINT } from '../../utils/passwordRule';
@@ -12,7 +14,6 @@ import { GoogleButton } from './GoogleButton';
 import { applyPendingCode } from '../../services/joinCodes';
 import { RESEND_WAIT_SECONDS, type AuthFlow } from './useAuthFlow';
 import { fitsEmailHint } from '../../services/joinCodes';
-import { PersonNameFields } from '../../components/shared/PersonNameFields';
 
 /** The account fields and button. `emailHint`: an invitation's masked email the account must use. */
 export function NewAccountForm({
@@ -47,17 +48,33 @@ export function NewAccountForm({
     setAuthError,
     setAuthSuccess,
   } = auth;
+  const [step, setStep] = useState<'about' | 'secure'>('about');
   const wrongEmail = !!regEmail.trim() && regEmail.includes('@') && !fitsEmailHint(regEmail, emailHint);
   const mismatch = passwordsDiffer(regPassword, regPasswordAgain);
 
+  /** Step 1: a first name and an email that looks like one. */
+  const aboutProblem = (): string | null => {
+    if (!regName.firstName.trim()) return 'Enter your first name.';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(regEmail.trim())) return 'Enter your email address.';
+    if (wrongEmail) return `Use the invited email (${emailHint}).`;
+    return null;
+  };
+
   const submit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
-    if (!regName.firstName.trim() || !regEmail.trim() || !regPhone.trim() || !regPassword) {
-      setAuthError('Fill in your name, email, phone and password.');
+    const first = aboutProblem();
+    if (first) {
+      setStep('about');
+      setAuthError(first);
       return;
     }
-    if (wrongEmail) {
-      setAuthError(`Use the invited email (${emailHint}).`);
+    if (step === 'about') {
+      setAuthError('');
+      setStep('secure');
+      return;
+    }
+    if (!regPhone.trim() || !regPassword) {
+      setAuthError('Fill in your phone and password.');
       return;
     }
     const problem = passwordProblem(regPassword) ?? confirmProblem(regPassword, regPasswordAgain);
@@ -80,21 +97,57 @@ export function NewAccountForm({
     setAuthSuccess(`We sent a 6-digit code to ${regEmail.trim()}.`);
   };
 
+  const finePrint = (
+    <FinePrint>
+      By creating an account you agree to the{' '}
+      <button type="button" onClick={() => setAuthTermsOpen(true)} className="font-medium text-amber-700 underline underline-offset-2">
+        Terms of Use
+      </button>{' '}
+      and the <LegalLink page="privacy" />.
+    </FinePrint>
+  );
+
+  if (step === 'secure') {
+    return (
+      <form onSubmit={submit} className="flex flex-1 flex-col gap-5" noValidate>
+        <StepTitle title="Secure your account" onBack={() => { setAuthError(''); setStep('about'); }}>
+          {regEmail.trim()}
+        </StepTitle>
+        <div className="flex flex-col gap-4">
+          <Field label="Phone">
+            <TextInput type="tel" inputMode="tel" autoComplete="tel" autoFocus icon={<Phone aria-hidden />} placeholder="07XX XXX XXX" value={regPhone} onChange={(e) => setRegPhone(e.target.value)} />
+          </Field>
+          <PasswordInput label="Password" hint={PASSWORD_HINT} value={regPassword} onChange={setRegPassword} autoComplete="new-password" />
+          <PasswordInput
+            label="Type it again"
+            value={regPasswordAgain}
+            onChange={setRegPasswordAgain}
+            invalid={mismatch}
+            hint={mismatch ? 'Not the same as above.' : undefined}
+            autoComplete="new-password"
+          />
+        </div>
+        <Actions>
+          <PrimaryButton busy={authLoading} busyText="Creating your account…">{submitLabel}</PrimaryButton>
+          {finePrint}
+        </Actions>
+      </form>
+    );
+  }
+
   return (
     <form onSubmit={submit} className="flex flex-1 flex-col gap-5" noValidate>
       {beforeFields}
-      {/* Google proves the email, so no code is needed; a new Google account adds its phone next. */}
-      <GoogleButton
-        onSignedIn={async () => {
-          await applyPendingCode();
-        }}
-        onError={setAuthError}
-        busy={authLoading}
-        setBusy={setAuthLoading}
-        emailHint={emailHint}
-      />
       <div className="flex flex-col gap-4">
-        <PersonNameFields value={regName} onChange={setRegName} />
+        <Field label="First name">
+          <TextInput
+            autoComplete="given-name"
+            autoCapitalize="words"
+            maxLength={60}
+            value={regName.firstName}
+            onChange={(e) => setRegName({ ...regName, firstName: e.target.value })}
+          />
+        </Field>
         <Field
           label="Email"
           error={wrongEmail ? `The invitation was sent to ${emailHint}.` : undefined}
@@ -112,27 +165,21 @@ export function NewAccountForm({
             onChange={(e) => setRegEmail(e.target.value)}
           />
         </Field>
-        <Field label="Phone">
-          <TextInput type="tel" inputMode="tel" autoComplete="tel" icon={<Phone aria-hidden />} placeholder="07XX XXX XXX" value={regPhone} onChange={(e) => setRegPhone(e.target.value)} />
-        </Field>
-        <PasswordInput label="Password" hint={PASSWORD_HINT} value={regPassword} onChange={setRegPassword} />
-        <PasswordInput
-          label="Type it again"
-          value={regPasswordAgain}
-          onChange={setRegPasswordAgain}
-          invalid={mismatch}
-          hint={mismatch ? 'Not the same as above.' : undefined}
-        />
       </div>
       <Actions>
-        <PrimaryButton busy={authLoading} busyText="Creating your account…">{submitLabel}</PrimaryButton>
-        <FinePrint>
-          By creating an account you agree to the{' '}
-          <button type="button" onClick={() => setAuthTermsOpen(true)} className="font-medium text-amber-700 underline underline-offset-2">
-            Terms of Use
-          </button>{' '}
-          and the <LegalLink page="privacy" />.
-        </FinePrint>
+        <PrimaryButton>Continue</PrimaryButton>
+        {/* Google proves the email, so no code is needed; a new Google account adds its phone next. */}
+        <GoogleButton
+          divider="above"
+          onSignedIn={async () => {
+            await applyPendingCode();
+          }}
+          onError={setAuthError}
+          busy={authLoading}
+          setBusy={setAuthLoading}
+          emailHint={emailHint}
+        />
+        {finePrint}
       </Actions>
     </form>
   );

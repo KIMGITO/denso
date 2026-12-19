@@ -193,16 +193,6 @@ export function JoinAccountScreen({ auth }: { readonly auth: AuthFlow }): React.
   return (
     <form onSubmit={signIn} className="flex flex-1 flex-col gap-5" noValidate>
       {top}
-      <GoogleButton
-        onSignedIn={async () => {
-          await applyPendingCode();
-          if (!useAuthStore.getState().currentUser) go('login');
-        }}
-        onError={setAuthError}
-        busy={authLoading}
-        setBusy={setAuthLoading}
-        emailHint={hint}
-      />
       <div className="flex flex-col gap-4">
         <Field
           label="Email"
@@ -236,6 +226,17 @@ export function JoinAccountScreen({ auth }: { readonly auth: AuthFlow }): React.
       </div>
       <Actions>
         <PrimaryButton busy={authLoading} busyText="Signing in…">Sign in and join</PrimaryButton>
+        <GoogleButton
+          divider="above"
+          onSignedIn={async () => {
+            await applyPendingCode();
+            if (!useAuthStore.getState().currentUser) go('login');
+          }}
+          onError={setAuthError}
+          busy={authLoading}
+          setBusy={setAuthLoading}
+          emailHint={hint}
+        />
       </Actions>
     </form>
   );

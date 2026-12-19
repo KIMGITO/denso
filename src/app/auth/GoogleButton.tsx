@@ -1,5 +1,6 @@
-// "Continue with Google" on the sign-in screens (web, Android, desktop), with an "or" line under
-// it. Always shown on web: Google's own button when its script loads, else ours, which goes to
+// "Continue with Google" on the sign-in screens (web, Android, desktop), with an "or" line above
+// or under it. From the tap until signed in, a full-screen "Opening Google… / Signing you in…"
+// panel shows, so nobody taps again or gives up (owner, 2026-12-19). Always shown on web: Google's own button when its script loads, else ours, which goes to
 // Google's sign-in page and back. Hidden only when this build has no Google client. Rules: docs/adr/0001-google-sign-in-staff-app.md.
 import React, { useEffect, useRef, useState } from 'react';
 import { useAppStore } from '../../stores/appStore';
@@ -30,6 +31,26 @@ function GoogleMark(): React.JSX.Element {
   );
 }
 
+type GooglePhase = 'opening' | 'finishing' | null;
+
+/** Covers the sign-in screen while Google works: what is happening, and that it takes a moment. */
+function GoogleWaiting({ phase, inBrowser }: { readonly phase: Exclude<GooglePhase, null>; readonly inBrowser: boolean }): React.JSX.Element {
+  const title = phase === 'finishing' ? 'Signing you in…' : inBrowser ? 'Finish signing in in your browser' : 'Opening Google…';
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-white/95 px-6 text-center" role="status" aria-live="polite">
+      <span className="flex size-14 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <GoogleMark />
+      </span>
+      <Loader size="inline" px={28} />
+      <div className="flex flex-col gap-1">
+        <p className="text-base font-semibold text-slate-900">{title}</p>
+        <p className="text-sm text-slate-500">This can take a few seconds. Please don't close the app.</p>
+      </div>
+      {inBrowser && phase === 'opening' && <TextButton onClick={() => void cancelGoogleDesktop()}>Cancel</TextButton>}
+    </div>
+  );
+}
+
 /** "- or -" between the Google button and the email form. */
 export function OrLine(): React.JSX.Element {
   return (
@@ -47,6 +68,7 @@ export function GoogleButton({
   busy,
   setBusy,
   emailHint,
+  divider = 'below',
 }: {
   /** After the app has opened the session (e.g. use a join code, open the branch chooser). */
   readonly onSignedIn: () => Promise<void> | void;
@@ -55,11 +77,14 @@ export function GoogleButton({
   readonly setBusy: (v: boolean) => void;
   /** An invitation's masked email: the Google account must match it. */
   readonly emailHint?: string;
+  /** Where the "or" line goes: under the button (Google first) or above it (email form first). */
+  readonly divider?: 'above' | 'below';
 }): React.JSX.Element | null {
   const { loginWithGoogle, logout } = useAppStore();
   const platform = googlePlatform();
   const webSlot = useRef<HTMLDivElement>(null);
   const [waitingForBrowser, setWaitingForBrowser] = useState(false);
+  const [phase, setPhase] = useState<GooglePhase>(null);
   // Google's own button drew itself; until then (or if its script never loads) ours shows.
   const [webDrawn, setWebDrawn] = useState(false);
   // The web button keeps its first callback: read the newest props through a ref.
@@ -70,12 +95,15 @@ export function GoogleButton({
     const { onSignedIn: done, onError: fail, emailHint: hint } = latest.current;
     if (!o.ok) {
       setBusy(false);
+      setPhase(null);
       if (!o.cancelled) fail(o.error);
       return;
     }
+    setPhase('finishing');
     const res = await loginWithGoogle(o.session);
     if (!res.success) {
       setBusy(false);
+      setPhase(null);
       fail(res.error || 'Google sign-in failed. Please try again.');
       return;
     }
@@ -83,11 +111,13 @@ export function GoogleButton({
     if (hint && !fitsEmailHint(email, hint)) {
       await logout();
       setBusy(false);
+      setPhase(null);
       fail(`This Google account is ${email}. Use ${hint}, or email.`);
       return;
     }
     await done();
     setBusy(false);
+    setPhase(null);
   };
 
   useEffect(() => {
@@ -99,6 +129,7 @@ export function GoogleButton({
         () => {
           latest.current.onError('');
           setBusy(true);
+          setPhase('finishing');
         },
         (o) => {
           if (live) void finish(o);
@@ -118,6 +149,7 @@ export function GoogleButton({
     void finishGoogleRedirect().then((o) => {
       if (!o) return;
       setBusy(true);
+      setPhase('finishing');
       void finish(o);
     });
     // Once per page load; finishGoogleRedirect itself only answers once.
@@ -128,9 +160,11 @@ export function GoogleButton({
   const startRedirect = async (): Promise<void> => {
     onError('');
     setBusy(true);
+    setPhase('opening');
     const problem = await startGoogleRedirect();
     if (problem) {
       setBusy(false);
+      setPhase(null);
       onError(problem);
     }
   };
@@ -138,6 +172,7 @@ export function GoogleButton({
   const startNative = async (): Promise<void> => {
     onError('');
     setBusy(true);
+    setPhase('opening');
     if (platform === 'desktop') setWaitingForBrowser(true);
     const o = await signInWithGoogleNative();
     setWaitingForBrowser(false);
@@ -146,6 +181,8 @@ export function GoogleButton({
 
   return (
     <div className="flex flex-col gap-4">
+      {phase && <GoogleWaiting phase={phase} inBrowser={waitingForBrowser} />}
+      {divider === 'above' && <OrLine />}
       {platform === 'web' && !webDrawn && (
         <OutlineButton onClick={() => void startRedirect()} disabled={busy}>
           {busy ? <Loader size="inline" px={18} /> : <GoogleMark />}
@@ -171,7 +208,7 @@ export function GoogleButton({
           {waitingForBrowser && <TextButton onClick={() => void cancelGoogleDesktop()}>Cancel</TextButton>}
         </div>
       )}
-      <OrLine />
+      {divider === 'below' && <OrLine />}
     </div>
   );
 }

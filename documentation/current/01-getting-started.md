@@ -1,6 +1,6 @@
 # Denso Getting Started and Access (GS)
 
-Release v1.26.0 · Updated 2026-12-16 from the source code · For: anyone starting from nothing
+Release v1.26.0 · Updated 2026-12-19 from the source code · For: anyone starting from nothing
 
 > **Important:** This guide covers how to get in and set up a company for the first time. How each
 > screen works is in the [User Guide](02-user-guide.md). What an administrator must set up is in
@@ -40,10 +40,15 @@ Sign-in screens are always light. They have no theme switch.
 *Figure 1: Signing in to Denso (demo shop).*
 
 1. Open the app and choose **Create your account**.
-2. Enter your first name (the last name is optional), your email address, your phone and a password.
-3. The password must be at least 8 characters, with a capital letter, a small letter and a number. Type it
-   again in **Type it again**: the account is not made until both are the same (the second box is not yet in a release).
-4. Enter the code sent to your email. The code is checked on the server only.
+2. Enter your first name and your email address, then **Continue**. (Two short steps, not yet in a
+   release: `RegisterScreen.tsx`. The last name is optional and can be added later in My Profile.)
+3. Enter your phone and a password. The password must be at least 8 characters, with a capital letter,
+   a small letter and a number. Type it again in **Type it again**: the account is not made until both are
+   the same. **Back** returns to the name and email.
+4. Enter the code sent to your email. The code is checked on the server only. If the phone closes the app
+   while you read the email, opening it again goes back to the code screen with your email filled in, for
+   30 minutes; Sign in also shows **Enter the code** (not yet in a release; `src/app/auth/pendingCode.ts`).
+   Only the screen and the email are kept on the device, never the code or the password.
 5. Read and accept the Terms of Use. The app shows them the first time, and again when they change.
 
 **Check:** the app goes on to the business step. If it does not, check your spam folder for the code.
@@ -56,7 +61,9 @@ Use a different number, or sign in to that account. The database refuses it too
 ### 3.1 Continue with Google (not yet in a release)
 
 The Sign in, New account and Join screens also show **Continue with Google** when the build has a
-Google client set up. On the web it is always there: Google's own button when Google's script loads,
+Google client set up. It sits at the bottom, under the email form (not yet in a release). After a tap, a
+full-screen panel says **Opening Google…** and then **Signing you in…** until it is done, so there is no
+need to tap again (`GoogleButton.tsx`). On the web it is always there: Google's own button when Google's script loads,
 otherwise the app's own button, which opens Google's sign-in page and comes back to the app (for example
 when the browser blocks Google's script). On Android the phone's Google account
 sheet opens; on the Windows and Linux app your browser opens Google, and the tab says you can close
@@ -78,8 +85,12 @@ Part I, section 4 of the [Administration Guide](03-administration-guide.md)).
 
 ## 4. Start your company
 
-Only the person who creates a company can create one. People who are invited to a company never
-see the create-company screen.
+Anyone with a confirmed account can start a company of their own, with a free trial (one per person,
+if trials are on), an approved request or a paid plan. The database decides (`can_create_business`,
+`create_business_with_owner`). Someone who already works in a company, for example a cashier, starts one
+from **My Profile → Start your own company** or from the branch list (**Start your own company**); not yet
+in a release (`ProfileView.tsx`, `WorkspaceSwitcher.tsx`, `StartCompanySheet.tsx`). They own the new
+company and keep their role in the old one, and switch between the two from the branch list.
 
 1. Choose **Start a business**, then a plan. A new account gets one free trial, if trials are on.
    The plan decides what is switched on. The plans and their limits are in Section 4.4 of the
@@ -138,7 +149,7 @@ Use the same email and password on every device, or Continue with Google with th
 session at once; other devices stay signed in until they sign out or their session expires.
 
 **After 12 hours unused you are signed out** (not yet in a release). "Used" means a tap, click, key press or
-scroll in the app. The sign-in screen then says "Signed out after 12 hours unused." This applies to everyone who
+scroll in the app. The sign-in screen then says "Session expired. Please sign in again." This applies to everyone who
 signs in to the app, including owners, riders, suppliers and the Console, not to shoppers on your website.
 Sales saved offline and not yet sent stay on the device and are sent after you sign in again. A signed-out
 phone gets no order alerts until someone signs in on it.
@@ -153,6 +164,11 @@ phone gets no order alerts until someone signs in on it.
 
 A person can belong to more than one company. The company and branch you are in are shown on
 the screen, and you can switch between them. Switching changes everything on screen.
+
+The owner (or anyone with `staff.update`) can let a worker into more branches of the same company from
+the worker's record in **Workers** → **Branches they can work in** (not yet in a release; migration
+`20261231070`). The worker then taps the branch name at the top and picks a branch; there is no need to
+sign out. They keep the same role in each branch, and count once on the plan's team limit.
 
 ### 6.3 Offline use
 

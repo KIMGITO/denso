@@ -98,6 +98,7 @@ import { runPromptCustomerTests } from "./promptCustomerTests";
 import { runNavGroupTests } from "./navGroupTests";
 import { runPasswordRuleTests } from "./passwordRuleTests";
 import { runIdleSignOutTests } from "./idleSignOutTests";
+import { runPendingCodeTests } from "./pendingCodeTests";
 import { runTrackedOrdersTests } from "./trackedOrdersTests";
 import { runOrderSearchTests } from "./orderSearchTests";
 import { runSignupPrefillTests } from "./signupPrefillTests";
@@ -158,6 +159,7 @@ runPromptCustomerTests(runTest);
 runNavGroupTests(runTest);
 runPasswordRuleTests(runTest);
 runIdleSignOutTests(runTest);
+runPendingCodeTests(runTest);
 runTrackedOrdersTests(runTest);
 runOrderSearchTests(runTest);
 runSignupPrefillTests(runTest);
@@ -1592,7 +1594,9 @@ runTest("Update errors get one standard message each", () => {
     [{ message: "Download failed with HTTP 504" }, "download", "SERVER_UNAVAILABLE"],
     [{ message: "Download failed with HTTP 404", code: "HTTP" }, "download", "DOWNLOAD_FAILED"],
     [{ message: "Not found", code: "HTTP" }, "check", "NETWORK"],
-    [{ message: "HTTP 404" }, "check", "BAD_MANIFEST"],
+    [{ message: "HTTP 404" }, "check", "NO_RELEASE"],
+    [{ message: "HTTP 400" }, "check", "BAD_MANIFEST"],
+    [{ message: "HTTP 403" }, "check", "SIGN_IN_NEEDED"],
     [{ message: "Read timed out", code: "NETWORK_ERROR" }, "download", "NETWORK"],
     [{ message: "x", code: "SIGNATURE_MISMATCH" }, "install", "SIGNATURE_MISMATCH"],
     [{ message: "x", code: "NEEDS_PERMISSION" }, "install", "NEEDS_PERMISSION"],

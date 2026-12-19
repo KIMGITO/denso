@@ -90,6 +90,7 @@ export default function AboutView() {
     statusText = `Downloading ${availableVersion}${
       progress !== null ? `   ${progress}%` : '…'
     }`;
+  if (status === 'available') statusText = <span className="font-medium text-emerald-600">Update available ({availableVersion})</span>;
   if (status === 'ready') statusText = `Version ${availableVersion} is ready`;
   if (status === 'installing') statusText = platform === 'android' ? 'Finish the install in the window Android opened.' : `Installing ${availableVersion}…`;
   if (status === 'needs-permission') statusText = <span className="text-amber-600">{error}</span>;
@@ -110,7 +111,8 @@ export default function AboutView() {
     } else if (status === 'needs-permission' || (status === 'installing' && platform === 'android')) {
       action = { label: 'Install update', run: () => updateService.installAndroid() };
     } else {
-      action = { label: status === 'failed' ? 'Try again' : 'Check for updates', run: () => updateService.checkAndUpdate() };
+      const label = status === 'failed' ? 'Try again' : status === 'available' ? 'Download and install' : 'Check for updates';
+      action = { label, run: () => updateService.checkAndUpdate() };
     }
   }
 
