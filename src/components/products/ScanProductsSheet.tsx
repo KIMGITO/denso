@@ -1,9 +1,10 @@
 // src/components/products/ScanProductsSheet.tsx
-// Scan to sell. The camera shows what it found (QR code, bar code or handwriting); Add puts it on
-// the list and the camera looks for the next one, Scan again looks once more, Done opens the
-// checkout. A USB or Bluetooth scanner types into the box, whatever the camera is doing.
+// Scan to sell. The camera fills the screen with a clear box to hold the code in and shows what it
+// found (QR code, bar code or handwriting) in a panel below; Add puts it on the list and the
+// camera looks for the next one, Scan again looks once more, Done opens the checkout. Closing the
+// camera shows the list and the code box. A USB or Bluetooth scanner types into the box.
 import { useEffect, useRef, useState } from 'react';
-import { Barcode, Camera, Check, Plus, QrCode, RotateCcw, ScanLine, X } from 'lucide-react';
+import { Barcode, Camera, Check, Keyboard, Plus, QrCode, RotateCcw, ScanLine, X } from 'lucide-react';
 import type { Product } from '../../types';
 import type { Found } from '../../services/codeReader/found';
 import { readCode, readNumber, showCode, type CodeHit } from '../../utils/productCode';
@@ -11,6 +12,8 @@ import { QTY_DECIMALS, formatMoney, roundMoney, roundQty } from '../../utils/mon
 import { titleCase } from '../../utils/stringUtils';
 import { Segmented } from '../shared/Choice';
 import FormSheet, { primaryBtn, secondaryBtn } from '../shared/FormSheet';
+import SheetLayer from '../shared/SheetLayer';
+import { useOverlay } from '../../hooks/useOverlay';
 import { NumberInput, TextInput } from '../shared/Input';
 import CodeCamera, { type ScanShape } from './CodeCamera';
 
@@ -83,6 +86,8 @@ export default function ScanProductsSheet({ products, onDone, onClose }: {
   const box = useRef<HTMLInputElement>(null);
 
   useEffect(() => { if (!camera) box.current?.focus(); }, [camera]);
+  // The phone's back button closes the camera first, then the sheet.
+  useOverlay(camera, () => setCamera(false), 'screen');
 
   const lookAgain = (added: Line[]) => {
     skip.current = new Set(added.map((l) => l.product.id));
@@ -152,40 +157,101 @@ export default function ScanProductsSheet({ products, onDone, onClose }: {
 
   const nothingSure = found !== null && !found.length;
 
+  const foundButtons = (
+    <>
+      <button type="button" className={`${secondaryBtn} ${btn}`} onClick={() => lookAgain([])}>
+        <RotateCcw size={15} aria-hidden /> Scan again
+      </button>
+      <button type="button" className={`${primaryBtn} ${btn}`} disabled={!found?.length || !found.every(fine)} onClick={addFound}>
+        <Plus size={16} aria-hidden /> {found && found.length > 1 ? `Add ${found.length}` : 'Add'}
+      </button>
+    </>
+  );
+  const doneButton = (
+    <button type="button" className={`${primaryBtn} ${btn}`} disabled={!canFinish} onClick={() => onDone(lines)}>
+      <Check size={16} aria-hidden /> Done{lines.length ? `   ${formatMoney(worth(lines))}` : ''}
+    </button>
+  );
+  const foundSection = found && (
+    <section aria-label="Found" className="rounded-2xl border-2 border-amber-500 px-3 py-1 divide-y divide-app-border/60">
+      {found.map((l) => (
+        <LineRow
+          key={l.product.id}
+          line={l}
+          onQuantity={(q) => setFound((now) => now && withQuantity(l.product.id, q)(now))}
+          onRemove={() => setFound((now) => now && without(l.product.id)(now))}
+        />
+      ))}
+      {asks.map((ask, i) => (
+        <div key={`${ask.text} ${i}`} className="py-2 space-y-2">
+          <p className="text-xs font-semibold">
+            {ask.options.length ? `Read ${ask.text}. Which product is it?` : `Read ${ask.text}. No product has it.`}
+          </p>
+          {ask.options.map((hit) => (
+            <button key={hit.product.id} type="button" className={`${secondaryBtn} w-full`} onClick={() => choose(ask, hit)}>
+              <span className="min-w-0 flex-1 text-left truncate">{titleCase(hit.product.name)}</span>
+              <span className="shrink-0 font-mono text-xs">{showCode(hit.product.sku)}</span>
+            </button>
+          ))}
+          {!ask.options.length && (
+            <button type="button" className={`${secondaryBtn} whitespace-nowrap`} onClick={() => { setCamera(false); setCode(ask.text); setTimeout(() => box.current?.focus()); }}>Correct the code</button>
+          )}
+        </div>
+      ))}
+      {nothingSure && !asks.length && <p className="py-2 text-xs text-app-text-muted">Nothing left. Scan again.</p>}
+    </section>
+  );
+
   return (
     <FormSheet
       title="Scan products"
       subtitle="QR code, bar code or written code"
       onClose={onClose}
-      footer={found ? (
-        <>
-          <button type="button" className={`${secondaryBtn} ${btn}`} onClick={() => lookAgain([])}>
-            <RotateCcw size={15} aria-hidden /> Scan again
-          </button>
-          <button type="button" className={`${primaryBtn} ${btn}`} disabled={!found.length || !found.every(fine)} onClick={addFound}>
-            <Plus size={16} aria-hidden /> {found.length > 1 ? `Add ${found.length}` : 'Add'}
-          </button>
-        </>
-      ) : (
-        <button type="button" className={`${primaryBtn} ${btn}`} disabled={!canFinish} onClick={() => onDone(lines)}>
-          <Check size={16} aria-hidden /> Done{lines.length ? `   ${formatMoney(worth(lines))}` : ''}
-        </button>
-      )}
+      footer={found ? foundButtons : doneButton}
     >
-      {camera ? (
-        <>
-          <Segmented<ScanShape>
-            ariaLabel="What to scan"
-            value={shape}
-            onChange={switchShape}
-            options={[
-              { id: 'line', label: 'Code or bar code', icon: <Barcode aria-hidden />, disabled: found !== null },
-              { id: 'qr', label: 'QR code', icon: <QrCode aria-hidden />, disabled: found !== null },
-            ]}
-          />
-          <CodeCamera products={products} shape={shape} paused={found !== null} added={justAdded} skip={skip} onFound={show} onProblem={setNote} />
-        </>
-      ) : (
+      {camera && (
+        <SheetLayer top>
+          <div role="dialog" aria-modal="true" aria-label="Scan with the camera" className="fixed inset-0 bg-black text-app-text">
+            <CodeCamera products={products} shape={shape} paused={found !== null} added={justAdded} skip={skip} onFound={show} onProblem={setNote} />
+            <div className="absolute inset-x-0 top-0 pt-[calc(0.75rem+var(--inset-top))] px-3 flex items-center gap-2">
+              <button type="button" aria-label="Close the camera" onClick={() => setCamera(false)} className="shrink-0 p-2.5 rounded-full bg-black/60 text-white cursor-pointer">
+                <X size={20} aria-hidden />
+              </button>
+              <div className="min-w-0 flex-1 rounded-xl bg-app-card/95 p-0.5">
+                <Segmented<ScanShape>
+                  ariaLabel="What to scan"
+                  value={shape}
+                  onChange={switchShape}
+                  options={[
+                    { id: 'line', label: 'Code or bar code', icon: <Barcode aria-hidden />, disabled: found !== null },
+                    { id: 'qr', label: 'QR code', icon: <QrCode aria-hidden />, disabled: found !== null },
+                  ]}
+                />
+              </div>
+            </div>
+            <div className="absolute inset-x-0 bottom-0 max-h-[50dvh] overflow-y-auto overscroll-contain rounded-t-3xl bg-app-card px-4 pt-3 pb-[calc(0.75rem+var(--inset-bottom))] space-y-3">
+              {foundSection}
+              {note && <p role="alert" className="text-xs font-semibold text-red-600">{note}</p>}
+              {!found && (
+                <p className="text-xs text-app-text-muted">
+                  {lines.length ? `Added ${lines.length} ${lines.length === 1 ? 'product' : 'products'}.` : 'Quantity goes after the code: TRFR53310 is 10.'}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {found ? foundButtons : (
+                  <>
+                    <button type="button" className={`${secondaryBtn} ${btn}`} onClick={() => setCamera(false)}>
+                      <Keyboard size={15} aria-hidden /> Type a code
+                    </button>
+                    {doneButton}
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </SheetLayer>
+      )}
+      {!camera && (
         <div className="relative h-40 rounded-2xl border-2 border-dashed border-amber-500/60 bg-app-bg overflow-hidden flex flex-col items-center justify-center gap-2.5 text-center">
           {!found && <span className="scan-sweep" aria-hidden />}
           <Barcode size={30} className="relative text-amber-600" aria-hidden />
@@ -196,35 +262,7 @@ export default function ScanProductsSheet({ products, onDone, onClose }: {
         </div>
       )}
 
-      {found && (
-        <section aria-label="Found" className="rounded-2xl border-2 border-amber-500 px-3 py-1 divide-y divide-app-border/60">
-          {found.map((l) => (
-            <LineRow
-              key={l.product.id}
-              line={l}
-              onQuantity={(q) => setFound((now) => now && withQuantity(l.product.id, q)(now))}
-              onRemove={() => setFound((now) => now && without(l.product.id)(now))}
-            />
-          ))}
-          {asks.map((ask, i) => (
-            <div key={`${ask.text} ${i}`} className="py-2 space-y-2">
-              <p className="text-xs font-semibold">
-                {ask.options.length ? `Read ${ask.text}. Which product is it?` : `Read ${ask.text}. No product has it.`}
-              </p>
-              {ask.options.map((hit) => (
-                <button key={hit.product.id} type="button" className={`${secondaryBtn} w-full`} onClick={() => choose(ask, hit)}>
-                  <span className="min-w-0 flex-1 text-left truncate">{titleCase(hit.product.name)}</span>
-                  <span className="shrink-0 font-mono text-xs">{showCode(hit.product.sku)}</span>
-                </button>
-              ))}
-              {!ask.options.length && (
-                <button type="button" className={`${secondaryBtn} whitespace-nowrap`} onClick={() => { setCode(ask.text); box.current?.focus(); }}>Correct the code</button>
-              )}
-            </div>
-          ))}
-          {nothingSure && !asks.length && <p className="py-2 text-xs text-app-text-muted">Nothing left. Scan again.</p>}
-        </section>
-      )}
+      {!camera && foundSection}
 
       <TextInput
         ref={box}

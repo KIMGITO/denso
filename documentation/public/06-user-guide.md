@@ -1,6 +1,6 @@
 # User guide: screen by screen
 
-Release v1.26.0 · Updated 2026-12-14 from the screen code · For staff
+Release v1.26.0 · Updated 2026-12-19 from the screen code · For staff
 
 > **Scope of this version.** This guide covers the screens listed below, which were checked against
 > their source files. Screens not yet covered are listed in [Screens not yet covered](#screens-not-yet-covered).
@@ -105,11 +105,16 @@ The till. (Quick Sale was removed; not yet in a release. An old link to it opens
   A customer who pays weekly or monthly buys on Credit, and the screen picks Credit for them.
 - **Scan** (Alt+S; `src/components/products/ScanProductsSheet.tsx`, not yet in a release). Fills the cart from
   product codes: QR codes, bar codes and codes written by hand.
-  - *Phone, or **Open camera** on a computer:* hold the code inside the marked frame. A line moves over the frame while
-    it looks. When it finds something the picture stands still, the writing is boxed and the product shows below.
-  - *Space to scan in:* **Code or bar code** is a low strip for a written code or a bar code, and is what opens the first
-    time. **QR code** is a tall square; it reads QR and bar codes, not writing. The app opens on the one used last on
-    that device. The switch rests while something found is waiting for **Add** or **Scan again**.
+  - *Phone, or **Open camera** on a computer:* the camera fills the screen, slightly darkened, with a clear box.
+    QR and bar codes are read anywhere in the picture, many times a second, so passing the phone over a code is
+    enough; the code found is lit up where it is. Written codes are read only inside the box, and take a little longer:
+    hold them there a moment. The camera keeps focusing by itself where it can. On a phone with a light, the light
+    button switches it on for dim shelves. When something is found the picture stands still, what was read is boxed
+    and the product shows in the panel at the bottom. **X** or **Type a code** closes the camera and shows the typing
+    box and the Added list; the phone's back button does the same.
+  - *Box:* **Code or bar code** is a wide strip, for written codes, and is what opens the first time. **QR code** is a
+    square and reads no writing. Hold a bar code level: one turned on its side is not read. The app opens on the one
+    used last on that device. The switch rests while something found is waiting for **Add** or **Scan again**.
   - **Add** puts the product on the Added list and looks for the next code. **Scan again** drops what was found and looks
     once more. **Done** puts the list in the cart and opens the checkout.
   - *Computer:* a USB or Bluetooth scanner that types like a keyboard adds each product straight to the list.

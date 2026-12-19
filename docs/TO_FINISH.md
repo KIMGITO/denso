@@ -6,6 +6,14 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Faster scanner, full-screen camera (2026-12-19)
+
+Code only, pushed to test 2026-12-19 (`src/components/products/CodeCamera.tsx`, `ScanProductsSheet.tsx`, `src/services/codeCamera.ts`, `src/services/codeReader/codeReader.worker.ts`). Bar code reader no longer tries turned and colour-swapped pictures (about 20 times faster, same codes read in the test set); handwriting runs in its own worker so it never holds up a bar code; a sure handwriting match shows at once; camera fills the screen with a clear box. Later the same day: QR and bar codes are read anywhere in the whole view (passing the phone over is enough) and lit up where found; continuous focus asked for; light button where the phone has one.
+
+1. [x] Commit and push to test (`git push origin test`) (2026-12-19). [ ] Then install the Denso Test app on an Android phone once CI has built it.
+2. [ ] **You:** POS > Scan on the phone: pass the phone quickly over a product bar code, then a QR code, without stopping. Each should be found on the pass (within about 1 to 1.5 seconds) and lit up where it is. Then hold a written code in the box: it should show within about 1.5 seconds. Try the light button in a dim spot.
+3. [ ] Promote to live (`npm run promote`).
+
 ## Profit counts stock lost or found (2026-12-16)
 
 On test (198bdf1), not pushed yet. Migration `20261231069_profit_counts_stock_loss.sql`: Finance summary (`get_finance_report`, `profit.stockLost`) and Home (`get_stock_losses`) take stock lost in counts and write-offs off profit, from the books' Stock losses account, so they agree with Profit & loss. Before, a count that found goods missing lowered profit only in Books.
