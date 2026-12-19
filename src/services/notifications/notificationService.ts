@@ -5,6 +5,32 @@ import { NotificationPreferences } from "./notificationPreferences";
 import { AppNotification, NotificationType, NotificationPriority, NotificationActionTarget } from "../../types";
 import { moneyNumber } from '../../utils/money';
 
+export interface StockAlertItem { name: string; stock: number; minStock: number; unit: string; out: boolean }
+
+function joinNames(names: string[]): string {
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+/**
+ * The text of one stock alert for the products that just ran low (out = false) or out (out = true).
+ * One product keeps the single wording; several become one alert naming them all.
+ */
+export function stockAlertText(items: StockAlertItem[], out: boolean): { title: string; message: string } | null {
+  const picked = items.filter((i) => i.out === out);
+  if (picked.length === 0) return null;
+  if (picked.length === 1) {
+    const i = picked[0];
+    const r = out
+      ? NotificationTemplates.render("Out Of Stock", { productName: i.name })
+      : NotificationTemplates.render("Stock Almost Finished", { productName: i.name, currentStock: i.stock, minStock: i.minStock, unit: i.unit });
+    return { title: r.title, message: r.message };
+  }
+  const names = joinNames(picked.map((i) => i.name));
+  return out
+    ? { title: `${picked.length} products out of stock`, message: `${names} are out of stock.` }
+    : { title: `${picked.length} products running low`, message: `${names} are running low.` };
+}
+
 export class NotificationService {
   /**
    * Generates and registers a new notification. Stores in Supabase database, then pushes via FCM/APNs.
@@ -15,6 +41,8 @@ export class NotificationService {
     params: Record<string, string | number>,
     options?: {
       title?: string;
+      /** Finished text, used instead of the template's (grouped stock alerts). */
+      message?: string;
       priority?: NotificationPriority;
       actionTarget?: NotificationActionTarget;
       role?: string | null;
@@ -71,7 +99,7 @@ export class NotificationService {
       user_id: options?.userId || null,
       role: options?.role || "Owner",
       title: rendered.title,
-      message: rendered.message,
+      message: options?.message ?? rendered.message,
       type,
       priority: rendered.priority,
       action_type: rendered.actionTarget !== "none" ? "navigate" : "none",
@@ -93,7 +121,8 @@ export class NotificationService {
     const row = NotificationRepository.add(newNotif);
 
     // 5. Show local in-app banner only (FCM push handled exclusively by DB webhook)
-    if (NotificationPreferences.isTypeEnabled(type)) {
+    // Quiet ones only go in the list; off ones not even that (levels, 20261231071).
+    if (NotificationPreferences.levelFor(type) === "sound") {
       pushNotificationService.handleIncomingPush(row);
     }
 
@@ -132,29 +161,15 @@ export class NotificationService {
   /**
    * Helper to create inventory alert notifications
    */
-  public static createInventoryAlert(
-    productName: string,
-    currentStock: number,
-    minStock: number,
-    unit: string,
-    isOutOfStock = false
-  ): AppNotification | null {
-    if (isOutOfStock) {
-      return this.createNotification("Out Of Stock", {
-        productName
-      }, {
-        role: "Owner",
+  /** One alert for everything that ran out, and one for everything that ran low. */
+  public static createStockAlerts(items: StockAlertItem[]): void {
+    for (const out of [true, false]) {
+      const text = stockAlertText(items, out);
+      if (!text) continue;
+      this.createNotification(out ? "Out Of Stock" : "Stock Almost Finished", {}, {
+        role: "Owner", title: text.title, message: text.message,
       });
     }
-
-    return this.createNotification("Stock Almost Finished", {
-      productName,
-      currentStock,
-      minStock,
-      unit,
-    }, {
-      role: "Owner",
-    });
   }
 
   /**

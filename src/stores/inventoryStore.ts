@@ -13,7 +13,7 @@ import { normalizeForStorage } from "../utils/stringUtils";
 import { getSupabase } from "../services/supabaseClient";
 import { toUuid } from "../utils/idUtils";
 import { checkPermissionGate } from "../utils/permissions";
-import { NotificationService } from "../services/notifications/notificationService";
+import { NotificationService, stockAlertText, type StockAlertItem } from "../services/notifications/notificationService";
 
 interface InventoryState {
   products: Product[];
@@ -110,7 +110,7 @@ export const useInventoryStore = create<InventoryState>((set, get) => {
           prod.image || "",
           "error"
         );
-        NotificationService.createInventoryAlert(prod.name, newStock, prod.minStock, prod.unit || "units", true);
+        NotificationService.createStockAlerts([{ name: prod.name, stock: newStock, minStock: prod.minStock, unit: prod.unit || "units", out: true }]);
       } else if (newStock <= prod.minStock && previousStock > prod.minStock && newStock > 0) {
         useNotificationStore.getState().showToast(
           "Stock alert",
@@ -118,7 +118,7 @@ export const useInventoryStore = create<InventoryState>((set, get) => {
           prod.image || "",
           "info"
         );
-        NotificationService.createInventoryAlert(prod.name, newStock, prod.minStock, prod.unit || "units", false);
+        NotificationService.createStockAlerts([{ name: prod.name, stock: newStock, minStock: prod.minStock, unit: prod.unit || "units", out: false }]);
       }
 
       const supabase = getSupabase();
@@ -186,6 +186,8 @@ export const useInventoryStore = create<InventoryState>((set, get) => {
     },
 
     deductStock: async (items) => {
+      // One sale makes one alert for what ran out and one for what ran low, not one per product.
+      const alerts: StockAlertItem[] = [];
       for (const item of items) {
         const p = get().products.find(prod => prod.id === item.product.id);
         if (p) {
@@ -193,29 +195,22 @@ export const useInventoryStore = create<InventoryState>((set, get) => {
           const newStock = Math.max(0, p.stock - item.quantity);
 
           if (newStock === 0 && previousStock > 0) {
-            useNotificationStore.getState().showToast(
-              "Stock alert",
-              `${p.name} is out of stock.`,
-              p.image || "",
-              "error"
-            );
-            NotificationService.createInventoryAlert(p.name, newStock, p.minStock, p.unit || "units", true);
+            alerts.push({ name: p.name, stock: newStock, minStock: p.minStock, unit: p.unit || "units", out: true });
           } else if (newStock <= p.minStock && previousStock > p.minStock && newStock > 0) {
-            useNotificationStore.getState().showToast(
-              "Stock alert",
-              `${p.name} is low: ${newStock} left.`,
-              p.image || "",
-              "info"
-            );
-            NotificationService.createInventoryAlert(p.name, newStock, p.minStock, p.unit || "units", false);
+            alerts.push({ name: p.name, stock: newStock, minStock: p.minStock, unit: p.unit || "units", out: false });
           }
-          
+
           // Local optimistic memory state feedback
           set({
             products: get().products.map(prod => prod.id === p.id ? { ...prod, stock: newStock } : prod)
           });
         }
       }
+      for (const out of [true, false]) {
+        const text = stockAlertText(alerts, out);
+        if (text) useNotificationStore.getState().showToast(text.title, text.message, "", out ? "error" : "info");
+      }
+      if (alerts.length) NotificationService.createStockAlerts(alerts);
     },
 
     addCategory: async (category) => {

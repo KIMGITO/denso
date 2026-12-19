@@ -11,7 +11,22 @@ export interface NotificationCategorySetting {
   locked: boolean;
   followsRole: boolean;
   enabled: boolean;
+  /** This person's own choice; the business level caps it. */
+  level?: PersonLevel;
 }
+
+export type PersonLevel = "sound" | "quiet" | "off";
+export type BusinessLevel = "sound" | "quiet";
+export type NotificationLevel = "ring" | PersonLevel;
+
+export interface BusinessTypeLevel {
+  type: string;
+  level: BusinessLevel;
+  /** Can ring until accepted (fn_notification_type_rings): not changeable. */
+  rings: boolean;
+}
+
+const RANK: Record<PersonLevel, number> = { sound: 2, quiet: 1, off: 0 };
 
 export interface NotificationSettings {
   userId: string;
@@ -19,6 +34,8 @@ export interface NotificationSettings {
   paused: boolean;
   categories: NotificationCategorySetting[];
   hiddenTypes: string[];
+  businessLevels?: BusinessTypeLevel[];
+  canSetBusiness?: boolean;
 }
 
 const CACHE_KEY = "kkm_notification_settings_v2";
@@ -60,6 +77,11 @@ export class NotificationPreferences {
     }
   }
 
+  /** Tests only: set (or clear) the loaded settings. */
+  public static setForTest(value: NotificationSettings | null): void {
+    settings = value;
+  }
+
   public static async load(businessId: string): Promise<NotificationSettings | null> {
     const { data, error } = await getSupabase().rpc("get_my_notification_settings", {
       p_business_id: businessId,
@@ -92,14 +114,45 @@ export class NotificationPreferences {
     return settings?.categories.find((c) => c.types.includes(type));
   }
 
-  /** Before settings load, nothing is hidden, because a missed alert costs more than an extra one. */
-  public static isTypeEnabled(type: string, direct = false): boolean {
-    if (!settings) return true;
-    if (!direct && settings.hiddenTypes.includes(type)) return false;
+  public static async setMyLevel(businessId: string, category: string, level: PersonLevel): Promise<void> {
+    const { error } = await getSupabase().rpc("set_my_notification_level", {
+      p_business_id: businessId, p_category: category, p_level: level,
+    });
+    if (error) throw error;
+    await this.load(businessId);
+  }
+
+  public static async setBusinessLevel(businessId: string, type: string, level: BusinessLevel): Promise<void> {
+    const { error } = await getSupabase().rpc("set_business_notification_level", {
+      p_business_id: businessId, p_type: type, p_level: level,
+    });
+    if (error) throw error;
+    await this.load(businessId);
+  }
+
+  /** The person's own level for a category (old settings have only on/off). */
+  public static personLevel(category: NotificationCategorySetting): PersonLevel {
+    const own: PersonLevel = category.level ?? (category.enabled ? "sound" : "off");
+    return category.locked && own === "off" ? "quiet" : own;
+  }
+
+  /**
+   * Same rule as fn_notification_level, without the ringing titles: the quieter of the
+   * business level and the person's own. Before settings load everything sounds, because a
+   * missed alert costs more than an extra one.
+   */
+  public static levelFor(type: string, direct = false): NotificationLevel {
+    if (!settings) return "sound";
+    if (!direct && settings.hiddenTypes.includes(type)) return "off";
+    const business: PersonLevel = settings.businessLevels?.find((b) => b.type === type)?.level ?? "sound";
     const category = this.categoryFor(type, direct);
-    if (!category) return true;
-    if (category.locked) return true;
-    return !settings.paused && category.enabled;
+    let person: PersonLevel = category ? this.personLevel(category) : "sound";
+    if (settings.paused && !category?.locked) person = "off";
+    return RANK[person] < RANK[business] ? person : business;
+  }
+
+  public static isTypeEnabled(type: string, direct = false): boolean {
+    return this.levelFor(type, direct) !== "off";
   }
 
   public static shouldShow(notification: Pick<AppNotification, "type" | "user_id" | "role">): boolean {
