@@ -105,6 +105,7 @@ import { runOrderSearchTests } from "./orderSearchTests";
 import { runSignupPrefillTests } from "./signupPrefillTests";
 import { runSettingsSectionsTests } from "./settingsSectionsTests";
 import { runVatTests } from "./vatTests";
+import { runReceiptPrintTests } from "./receiptPrintTests";
 import { runHomeStockLossTests } from "./homeStockLossTests";
 import { runKraTaxTests } from "./kraTaxTests";
 import "./paystackGuideTests";
@@ -166,6 +167,7 @@ runOrderSearchTests(runTest);
 runSignupPrefillTests(runTest);
 runSettingsSectionsTests(runTest);
 runVatTests(runTest);
+runReceiptPrintTests(runTest);
 runHomeStockLossTests(runTest);
 runKraTaxTests(runTest);
 runSubscriptionTests(runTest);
@@ -260,15 +262,14 @@ runTest("Receipt layout keeps every line inside the paper width", () => {
   if (wrap("abcdefghij", 4).join("|") !== "abcd|efgh|ij") throw new Error("wrap() did not break a long word");
 });
 
-runTest("Receipt ends with the italic policy and the green thank-you; barcode can be switched off", () => {
+runTest("Receipt ends with the policy and the bold thank-you; barcode can be switched off", () => {
   const settings = { ...receiptSettings, returnPolicy: "Goods once sold are not returnable.", thankYouMessage: "Asante sana!", extraQr: "custom_url" as const, customQrUrl: "https://example.com" };
   const content = buildReceiptContent(sampleTx, settings);
   const lines = buildReceiptLines(content, settings);
   const last = lines[lines.length - 1];
   const before = lines[lines.length - 2];
-  if (last.t !== "text" || last.text.trim() !== "Asante sana!" || last.tone !== "green") throw new Error("Thank-you is not the last, green line");
-  const policy = lines.filter((l) => l.t === "text" && l.italic).map((l: any) => l.text.trim()).join(" ");
-  if (before.t !== "text" || !before.italic || policy !== "Goods once sold are not returnable.") throw new Error("Policy is not second-last in italics");
+  if (last.t !== "text" || last.text.trim() !== "Asante sana!" || !last.bold) throw new Error("Thank-you is not the last, bold line");
+  if (before.t !== "text" || before.bold || !"Goods once sold are not returnable.".endsWith(before.text.trim())) throw new Error("Policy is not just before the thank-you");
   if (!lines.some((l) => l.t === "barcode")) throw new Error("Barcode missing while switched on");
   if (buildReceiptLines(content, { ...settings, showBarcode: false }).some((l) => l.t === "barcode")) throw new Error("Barcode printed while switched off");
 });

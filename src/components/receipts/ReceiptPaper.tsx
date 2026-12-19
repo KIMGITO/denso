@@ -28,8 +28,9 @@ function Barcode({ data }: { data: string }) {
 }
 
 /**
- * The receipt as it comes out of the printer: same lines, same characters per line.
- * Paper is always black on white, in light and dark themes.
+ * The receipt as it comes out of the printer: same lines, same characters per line, bold and
+ * large print where the printer has them. Thermal paper has one colour and no italics, so
+ * neither does the preview. Paper is always black on white, in light and dark themes.
  */
 export function ReceiptPaper({ lines, columns, paperWidth }: { lines: ReceiptLine[]; columns: number; paperWidth: PaperWidth }) {
   return (
@@ -44,7 +45,7 @@ export function ReceiptPaper({ lines, columns, paperWidth }: { lines: ReceiptLin
             return (
               <div
                 key={i}
-                className={`whitespace-pre ${line.bold ? 'font-bold' : ''} ${line.italic ? 'italic' : ''} ${line.tone === 'green' ? 'text-green-700' : line.tone === 'red' ? 'text-red-700' : ''} ${line.big ? 'text-[2em] leading-[1.2]' : ''}`}
+                className={`whitespace-pre ${line.bold ? 'font-bold' : ''} ${line.big ? 'text-[2em] leading-[1.2]' : ''}`}
                 style={{ textAlign: line.align }}
               >
                 {line.text || ' '}

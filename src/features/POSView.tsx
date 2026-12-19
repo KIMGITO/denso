@@ -1989,6 +1989,7 @@ export default function POSView() {
       <ReceiptSheet
         transaction={receiptTx}
         startPrinting={receiptAutoPrint}
+        newSale={!!receiptTx && receiptTx.id === lastTx?.id}
         onClose={() => {
           setReceiptTx(null);
           setReceiptAutoPrint(false);

@@ -9,6 +9,8 @@ export interface NativeBluetoothDevice {
   inRange: boolean;
   isPrinter: boolean;
   connected: boolean;
+  /** Android's major device class (BluetoothClass.Device.Major), when the device reports one. */
+  majorClass?: number;
 }
 
 interface BluetoothSerialPlugin {

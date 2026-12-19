@@ -29,22 +29,12 @@ function save(map: Record<string, TillPoints>) {
   }
 }
 
-/** Points per KSh 1 on a paid sale (delivery excluded). The database applies the same rule. */
-export const POINTS_PER_KSH = 2;
 /** Points per KSh 1 paid towards a debt: half of a cash purchase. */
 export const DEBT_PAYMENT_POINTS_PER_KSH = 1;
 
-/**
- * Points earned on a sale. On a credit sale only the part paid from the customer's wallet
- * earns (it is paid); the rest earns as the debt is paid. Same as fn_sale_points in the database.
- */
-export function pointsEarned(finalTotal: number, deliveryFee = 0, paymentMethod?: string, walletApplied = 0): number {
-  const goods = (Number(finalTotal) || 0) - (Number(deliveryFee) || 0);
-  if (paymentMethod === "Credit" || paymentMethod === "Credit_Debt") {
-    return Math.max(0, Math.floor(Math.min(Number(walletApplied) || 0, goods) * POINTS_PER_KSH));
-  }
-  return Math.max(0, Math.floor(goods * POINTS_PER_KSH));
-}
+// Points per KSh 1 on a paid sale, and the points a sale earns (same as fn_sale_points in the
+// database), are shared with the receipt the email server draws.
+export { POINTS_PER_KSH, pointsEarned } from "../../../supabase/functions/shared/receipt/content.ts";
 
 /** Remembers the points on this device and links them to the sale in the database. */
 export async function recordTillPoints(transactionId: string, redemptionId: string, used: TillPoints): Promise<void> {

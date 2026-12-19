@@ -223,6 +223,49 @@ who made it. Use it to:
 - attach a customer to a walk-in sale;
 - see the quotes and invoices made from sales.
 
+### 2.2a Receipts and printing
+
+A sale's receipt opens from the till (after the sale, or Alt+R) or from the Sales Log
+(`src/components/receipts/ReceiptSheet.tsx`). One layout draws every copy: the printer, **Save PDF**, the
+emailed PDF, WhatsApp and the on-screen preview (`supabase/functions/shared/receipt/`), so they say the
+same thing in the same places. Thermal paper has one colour and no italics, so the preview and the PDF
+are black on white too; bold and large print show as they print.
+
+**Where it prints from** (Settings → Receipts & printing → Printers):
+
+| Device | Printers it can use |
+|---|---|
+| Android app | Bluetooth receipt printers (paired or not) and Wi-Fi/LAN printers (port 9100) |
+| Desktop app | Wi-Fi/LAN printers, and printers installed on the computer (USB or shared), sent through Windows' print queue or the computer's print system on Linux and Mac (not yet in a release) |
+| Web browser | None: use **Save PDF** |
+
+A USB printer must first be installed on the computer (its driver, or the system's printer settings). In
+the printer list, a computer printer whose name doesn't look like a receipt printer says so and is never
+chosen for you: an office printer would print pages of symbols.
+
+**Paper.** *Paper roll width* (58 mm or 80 mm) and *Characters per line* are set once for the business and
+used by the PDF and preview. A till with a different roll gives its printer its own roll in the Printers list
+(not yet in a release). *Characters per line* also picks the printer's letters: 58 mm prints 32 (standard)
+or 42 (small letters); 80 mm prints 48 (standard), 42 (for 512-dot printers) or 64 (small letters). Change
+it only when the test page's number line wraps or stops short.
+
+**Test print** prints the shop name, the paper and characters per line, a number line that should fill
+exactly one line, large print and a QR code that should scan.
+
+**Cutting and the cash drawer.** With *Cut the paper after printing* on, the printer feeds to its cutter
+once and cuts; off, it feeds past the tear bar. *Open the cash drawer on cash sales* opens the drawer only
+when the till's new cash sale is printed, on the first copy, once per sale (not yet in a release). A reprint
+from the Sales Log, or a second print of the same sale, never opens it.
+
+**Sending it.** *Send on WhatsApp* sends the receipt as text (about 32 characters wide, so it fits a
+phone) with its QR links after it. *Email* sends a saved sale from the server with the receipt attached as a
+PDF at your roll width, with your header, footer, returns policy, thank-you, points, REFUNDED stamp and
+KRA block (not yet in a release; before, the attachment was an A4 summary). An unsaved or offline sale
+opens the device's mail app instead. *Save PDF* saves the same PDF.
+
+Letters a receipt printer doesn't have are changed the same way on every copy: accents are dropped
+(é → e), curly quotes become straight ones, and anything else, such as an emoji, becomes "?".
+
 ### 2.3 Online orders
 
 <!-- fig -->

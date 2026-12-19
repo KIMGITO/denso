@@ -16,6 +16,7 @@ import { inboxReplyAddress, type MailAttachment, sendMail } from "../shared/mail
 import { makeUnsubscribeToken } from "../shared/unsubscribeToken.ts";
 import { type Override, renderEmail } from "../shared/email/render.ts";
 import { documentFilename, documentPdf } from "../shared/email/pdf.ts";
+import { receiptPaperPdf } from "./receiptPaper.ts";
 import { resolveDownloads } from "../shared/email/downloads.ts";
 import { TemplateError } from "../shared/email/variables.ts";
 import type { Doc, Downloads, Links, Payload, Platform, Shop } from "../shared/email/types.ts";
@@ -49,6 +50,7 @@ interface OutboxRow {
   to_name: string | null;
   customer_id: string | null;
   ref_type: string | null;
+  ref_id: string | null;
   payload: Payload;
 }
 
@@ -146,9 +148,12 @@ async function sendOne(run: Run, row: OutboxRow): Promise<void> {
     const doc = row.payload.doc as Doc | undefined;
     try {
       if (!doc) throw new Error("the document is missing");
-      const content = documentPdf(doc, ctx.identity === "business" ? (ctx.shop ?? row.payload.shop ?? {}) : { name: ctx.platform?.name }, ctx.identity);
+      // A sale's receipt goes as the paper receipt (the shop's layout and roll width); any other
+      // document, or a sale that can't be read, as the A4 page.
+      const paper = row.ref_type === "receipt" && row.ref_id ? await receiptPaperPdf(run.admin, row.ref_id) : null;
+      const content = paper?.content ?? documentPdf(doc, ctx.identity === "business" ? (ctx.shop ?? row.payload.shop ?? {}) : { name: ctx.platform?.name }, ctx.identity);
       if (content.length > MAX_ATTACHMENT_BYTES) throw new Error("the PDF is too large to attach");
-      attachments.push({ filename: documentFilename(doc), content });
+      attachments.push({ filename: paper?.filename ?? documentFilename(doc), content });
     } catch (err) {
       // Never send an email that says "attached" without the file.
       return finish(run, row.id, { status: "failed", subject: email.subject, error: `The PDF couldn't be made: ${(err as Error).message}`, retry: false });

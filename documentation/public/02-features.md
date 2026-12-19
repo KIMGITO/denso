@@ -1,6 +1,6 @@
 # Features
 
-Release v1.26.0 · Updated 2026-12-15 · Screen names are the ones in the app (from `src/utils/screens.ts`).
+Release v1.26.0 · Updated 2026-12-19 · Screen names are the ones in the app (from `src/utils/screens.ts`).
 
 ## Selling
 
@@ -19,7 +19,10 @@ Release v1.26.0 · Updated 2026-12-15 · Screen names are the ones in the app (f
 - **Offline:** when the connection is down, sales are queued on the device and sent later. Each
   carries a reference, and the database refuses a second sale with the same reference. Credit and
   other money movements are not queued.
-- **Receipts:** printed to ESC/POS printers over Bluetooth (Android) or Wi-Fi/LAN (Android and desktop).
+- **Receipts:** printed to ESC/POS printers over Bluetooth (Android) or Wi-Fi/LAN (Android and desktop),
+  on 58 mm or 80 mm rolls. In the next release the desktop app also prints to receipt printers installed
+  on the computer (USB), each printer can have its own roll, and the emailed receipt is the same
+  paper-width receipt as the printed one. One layout draws the printed, PDF, emailed and WhatsApp copies.
   Receipts can carry QR codes: an optional second QR can point to your website, a WhatsApp chat,
   a Google review page or a custom link.
 

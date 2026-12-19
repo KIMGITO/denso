@@ -1,5 +1,6 @@
 mod bg_removal;
 mod google_loopback;
+mod system_printer;
 
 /// A plain file name in the Downloads folder: no folders, no hidden files, nothing a shell reads.
 fn is_plain_name(name: &str) -> bool {
@@ -286,6 +287,8 @@ pub fn run() {
       network_printer::printer_scan_network,
       network_printer::printer_probe,
       network_printer::printer_send,
+      system_printer::printer_list_system,
+      system_printer::printer_send_system,
       bg_removal::bg_model_ready,
       bg_removal::bg_save_model,
       bg_removal::bg_remove,

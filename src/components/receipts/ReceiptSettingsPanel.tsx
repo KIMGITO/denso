@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Save, Printer, Bluetooth, Wifi, Trash2, Star, RefreshCw, ShieldCheck, Unplug } from 'lucide-react';
+import { Save, Printer, Bluetooth, Wifi, Usb, Trash2, Star, RefreshCw, ShieldCheck, Unplug } from 'lucide-react';
 import { Tabs } from '../TabOptions';
 import { Switch } from '../shared/Switch';
 import { SwipeRow } from '../shared/SwipeRow';
@@ -10,9 +10,9 @@ import { useBusinessStore } from '../../stores/businessStore';
 import { hasRolePermission } from '../../utils/permissions';
 import { toUserMessage } from '../../utils/userError';
 import { ReceiptService } from '../../services/receipt/ReceiptService';
-import { BusinessReceiptSettings, ExtraQrOption } from '../../services/receipt/types';
+import { BusinessReceiptSettings, ExtraQrOption, PaperWidth } from '../../services/receipt/types';
 import { buildReceiptContent } from '../../services/receipt/ReceiptGenerator';
-import { buildReceiptLines, columnsFor } from '../../services/receipt/layout';
+import { buildReceiptLines, columnsFor, PRINTER_PROFILES } from '../../services/receipt/layout';
 import { printerService } from '../../services/printer/PrinterService';
 import { DevicePrinterPrefs, PrinterTarget } from '../../services/printer/types';
 import { useVatPercent } from '../../services/kra/kraService';
@@ -25,7 +25,7 @@ import { InvoiceLookControls } from '../invoices/InvoiceLookControls';
 import { nextInvoiceNumber } from '../../services/invoice/invoiceData';
 import { addDays, PERIOD_LABELS, periodFor, todayIso } from '../../services/invoice/invoiceDraft';
 import type { Product, Transaction } from '../../types';
-import { NumberInput } from '../shared/Input';
+import { NumberInput, TextArea, TextInput } from '../shared/Input';
 import { Loader } from '@/src/components/shared/Loader';
 import { isTestSystem } from '@/src/config/system';
 import { KraStatusBanner } from '@/src/features/settings/connections/KraStatusBanner';
@@ -43,7 +43,6 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 const label = 'block text-xs font-medium text-app-text-muted mb-1';
-const input = 'w-full bg-app-bg text-app-text px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500';
 
 function Field({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   // A dropdown has its own search box; inside a <label> a click there would re-open the trigger.
@@ -84,6 +83,27 @@ function Pick({ value, options, onChange }: { value: string; options: { id: stri
       placeholder="Choose"
     />
   );
+}
+
+/** The characters-per-line choices a roll has; each picks the printer font and head width to match. */
+function charsOptions(paper: PaperWidth): { id: string; label: string; sublabel?: string }[] {
+  return PRINTER_PROFILES[paper].map((p, i) => ({
+    id: i === 0 ? '0' : String(p.columns),
+    label: i === 0 ? `Standard (${p.columns})` : String(p.columns),
+    sublabel: p.font === 'B' ? 'Small letters' : i === 0 ? undefined : `For ${p.dots}-dot printers`,
+  }));
+}
+
+/** A printer's own roll: "", or "<paper>:<chars>" (chars 0 = that roll's standard). */
+function printerPaperOptions(defaultPaper: PaperWidth): { id: string; label: string; sublabel?: string }[] {
+  const each = (Object.keys(PRINTER_PROFILES) as PaperWidth[]).flatMap((paper) =>
+    charsOptions(paper).map((o) => ({
+      id: `${paper}:${o.id}`,
+      label: `${paper.replace('mm', ' mm')}, ${o.id === '0' ? PRINTER_PROFILES[paper][0].columns : o.id} per line`,
+      sublabel: o.sublabel,
+    })),
+  );
+  return [{ id: '', label: `Same as receipt settings (${defaultPaper.replace('mm', ' mm')})` }, ...each];
 }
 
 export default function ReceiptSettingsPanel() {
@@ -181,27 +201,23 @@ export default function ReceiptSettingsPanel() {
                 <Field title="Paper roll width" hint="Used on the printer, PDF and preview.">
                   <Pick
                     value={settings.paperWidth}
-                    onChange={(v) => update({ paperWidth: v as BusinessReceiptSettings['paperWidth'] })}
+                    // Another roll has other choices: go back to its standard one.
+                    onChange={(v) => update({ paperWidth: v as BusinessReceiptSettings['paperWidth'], charsPerLine: 0 })}
                     options={[
                       { id: '58mm', label: '58 mm', sublabel: 'Small, most Bluetooth printers' },
                       { id: '80mm', label: '80 mm', sublabel: 'Wide, counter printers' },
                     ]}
                   />
                 </Field>
-                <Field title="Characters per line" hint="Change only if printed lines wrap.">
+                <Field title="Characters per line" hint="Change only if the test page's number line wraps or stops short.">
                   <Pick
                     value={String(settings.charsPerLine)}
                     onChange={(v) => update({ charsPerLine: Number(v) })}
-                    options={[
-                      { id: '0', label: `Standard (${settings.paperWidth === '80mm' ? 48 : 32})` },
-                      { id: '32', label: '32' },
-                      { id: '42', label: '42' },
-                      { id: '48', label: '48' },
-                    ]}
+                    options={charsOptions(settings.paperWidth)}
                   />
                 </Field>
                 <Field title="Currency on totals">
-                  <input className={input} value={settings.currencyFormat} onChange={(e) => update({ currencyFormat: e.target.value })} placeholder="KSh" />
+                  <TextInput value={settings.currencyFormat} onChange={(e) => update({ currencyFormat: e.target.value })} placeholder="KSh" />
                 </Field>
                 <Field title="Receipt number">
                   <p className="text-xs text-app-text-muted py-2">
@@ -243,7 +259,7 @@ export default function ReceiptSettingsPanel() {
           {tab === 'shop' && (
             <div className="grid @md:grid-cols-2 gap-3">
               <Field title="Name on receipt">
-                <input className={input} value={settings.businessName} onChange={(e) => update({ businessName: e.target.value })} />
+                <TextInput value={settings.businessName} onChange={(e) => update({ businessName: e.target.value })} />
               </Field>
               <BusinessValue title="Phone" value={business?.contactPhone} fallback={settings.phone} />
               <div className="@md:col-span-2">
@@ -251,13 +267,13 @@ export default function ReceiptSettingsPanel() {
               </div>
               <BusinessValue title="Email" value={business?.contactEmail} fallback={settings.email} />
               <Field title="Website">
-                <input className={input} value={settings.website} onChange={(e) => update({ website: e.target.value })} />
+                <TextInput value={settings.website} onChange={(e) => update({ website: e.target.value })} />
               </Field>
               <Field title="KRA PIN" hint="Printed as text.">
-                <input className={`${input} uppercase font-mono`} value={settings.pinNumber} onChange={(e) => update({ pinNumber: e.target.value.toUpperCase() })} placeholder="P051234567X" />
+                <TextInput inputClassName="uppercase font-mono" value={settings.pinNumber} onChange={(e) => update({ pinNumber: e.target.value.toUpperCase() })} placeholder="P051234567X" />
               </Field>
               <Field title="Business registration no.">
-                <input className={input} value={settings.registrationNumber} onChange={(e) => update({ registrationNumber: e.target.value })} />
+                <TextInput value={settings.registrationNumber} onChange={(e) => update({ registrationNumber: e.target.value })} />
               </Field>
               <p className="@md:col-span-2 text-xs text-app-text-muted">
                 Phone, address and email come from Business settings.
@@ -268,16 +284,16 @@ export default function ReceiptSettingsPanel() {
           {tab === 'messages' && (
             <div className="space-y-3">
               <Field title="Line under the shop name">
-                <input className={input} value={settings.headerMessage} onChange={(e) => update({ headerMessage: e.target.value })} />
+                <TextInput value={settings.headerMessage} onChange={(e) => update({ headerMessage: e.target.value })} />
               </Field>
               <Field title="Line after the totals" hint="Printed after the payment details, before the codes.">
-                <input className={input} value={settings.footerMessage} onChange={(e) => update({ footerMessage: e.target.value })} />
+                <TextInput value={settings.footerMessage} onChange={(e) => update({ footerMessage: e.target.value })} />
               </Field>
               <Field title="Returns policy" hint="Second-last on the receipt, in italics.">
-                <textarea rows={2} className={input} value={settings.returnPolicy} onChange={(e) => update({ returnPolicy: e.target.value })} />
+                <TextArea rows={2} value={settings.returnPolicy} onChange={(e) => update({ returnPolicy: e.target.value })} />
               </Field>
               <Field title="Thank-you line" hint="The last line, in green.">
-                <input className={input} value={settings.thankYouMessage} onChange={(e) => update({ thankYouMessage: e.target.value })} />
+                <TextInput value={settings.thankYouMessage} onChange={(e) => update({ thankYouMessage: e.target.value })} />
               </Field>
             </div>
           )}
@@ -305,7 +321,7 @@ export default function ReceiptSettingsPanel() {
               </Field>
               {settings.extraQr === 'custom_url' && (
                 <Field title="Link for the QR code">
-                  <input className={input} value={settings.customQrUrl} onChange={(e) => update({ customQrUrl: e.target.value })} placeholder="https://" />
+                  <TextInput value={settings.customQrUrl} onChange={(e) => update({ customQrUrl: e.target.value })} placeholder="https://" />
                 </Field>
               )}
             </div>
@@ -326,6 +342,13 @@ export default function ReceiptSettingsPanel() {
       </div>
     </div>
   );
+}
+
+/** Where a saved printer is: its IP and port, MAC address, or "On this computer". */
+function printerWhere(p: PrinterTarget): string {
+  if (p.kind === 'network') return `${p.address}:${p.port ?? 9100}`;
+  if (p.kind === 'system') return 'Installed on this computer';
+  return p.address;
 }
 
 function PrintersTab({ settings, update }: { settings: BusinessReceiptSettings; update: (p: Partial<BusinessReceiptSettings>) => void }) {
@@ -375,18 +398,15 @@ function PrintersTab({ settings, update }: { settings: BusinessReceiptSettings; 
         )}
         <ul className="space-y-1.5">
           {prefs.printers.map((p) => {
-            const Icon = p.kind === 'bluetooth' ? Bluetooth : Wifi;
+            const Icon = { bluetooth: Bluetooth, network: Wifi, system: Usb }[p.kind];
+            const paperId = p.paperWidth ? `${p.paperWidth}:${p.charsPerLine || 0}` : '';
             const isDefault = prefs.defaultId === p.id;
             return (
               <SwipeRow
                 key={p.id}
                 as="li"
                 title={p.name}
-                subtitle={
-                  p.kind === 'network'
-                    ? `${p.address}:${p.port ?? 9100}`
-                    : p.address
-                }
+                subtitle={printerWhere(p)}
                 surfaceClassName="bg-app-bg"
                 actions={[
                   {
@@ -420,10 +440,18 @@ function PrintersTab({ settings, update }: { settings: BusinessReceiptSettings; 
                     {p.name}
                   </span>
                   <span className="block text-xs text-app-text-muted truncate">
-                    {p.kind === 'network'
-                      ? `${p.address}:${p.port ?? 9100}`
-                      : p.address}
+                    {printerWhere(p)}
                     {isDefault ? '   chosen first' : ''}
+                  </span>
+                  <span className="block mt-1.5 max-w-xs" onClick={(e) => e.stopPropagation()}>
+                    <Pick
+                      value={paperId}
+                      onChange={(v) => {
+                        const [paper, chars] = v.split(':');
+                        printerService.setPaper(p.id, paper ? { paperWidth: paper as PaperWidth, charsPerLine: Number(chars) || 0 } : {});
+                      }}
+                      options={printerPaperOptions(settings.paperWidth)}
+                    />
                   </span>
                 </span>
                 {!isDefault && (
@@ -450,7 +478,7 @@ function PrintersTab({ settings, update }: { settings: BusinessReceiptSettings; 
             );
           })}
         </ul>
-        <p className="mt-2 text-xs text-app-text-muted">You confirm the printer each time.</p>
+        <p className="mt-2 text-xs text-app-text-muted">You confirm the printer each time. Give a printer its own roll when your tills use different paper.</p>
       </div>
 
       <div className="grid sm:grid-cols-2 gap-3">
@@ -546,11 +574,11 @@ function InvoicesTab({ businessId, receipt }: { businessId: string; receipt: Bus
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <div className="space-y-4 min-w-0">
         <div className="grid sm:grid-cols-2 gap-3">
-          <Field title="Title"><input className={input} value={texts.title} onChange={(e) => set({ title: e.target.value })} /></Field>
+          <Field title="Title"><TextInput value={texts.title} onChange={(e) => set({ title: e.target.value })} /></Field>
           <Field title="Number prefix" >
-            <input className={`${input} uppercase`} maxLength={8} value={texts.prefix} onChange={(e) => set({ prefix: e.target.value.toUpperCase() })} />
+            <TextInput inputClassName="uppercase" maxLength={8} value={texts.prefix} onChange={(e) => set({ prefix: e.target.value.toUpperCase() })} />
           </Field>
-          <Field title="Note under the title"><input className={input} value={texts.note} onChange={(e) => set({ note: e.target.value })} /></Field>
+          <Field title="Note under the title"><TextInput value={texts.note} onChange={(e) => set({ note: e.target.value })} /></Field>
           <Field title="Days to pay"><NumberInput min={0} max={365} value={texts.dueDays} onChange={(v) => set({ dueDays: Math.max(0, Math.min(365, (v ?? 0) || 0)) })} /></Field>
           <Field title="Start new invoices with">
             <Pick
@@ -559,18 +587,18 @@ function InvoicesTab({ businessId, receipt }: { businessId: string; receipt: Bus
               options={(['all', 'this_week', 'last_week', 'this_month', 'last_month'] as InvoicePeriodPreset[]).map((p) => ({ id: p, label: PERIOD_LABELS[p] }))}
             />
           </Field>
-          <Field title="Thank-you line"><input className={input} value={texts.thankYou} onChange={(e) => set({ thankYou: e.target.value })} /></Field>
+          <Field title="Thank-you line"><TextInput value={texts.thankYou} onChange={(e) => set({ thankYou: e.target.value })} /></Field>
         </div>
 
         <Switch checked={texts.showPaymentDetails} onChange={(v) => set({ showPaymentDetails: v })} label="Show how to pay" description="Payment methods and details, like your till." />
         {texts.showPaymentDetails && (
-          <Field title="How to pay"><textarea rows={1} className={input} value={texts.paymentInstructions} onChange={(e) => set({ paymentInstructions: e.target.value })} placeholder={'M-Pesa Till 123456\nBank: …'} /></Field>
+          <Field title="How to pay"><TextArea rows={1} value={texts.paymentInstructions} onChange={(e) => set({ paymentInstructions: e.target.value })} placeholder={'M-Pesa Till 123456\nBank: …'} /></Field>
         )}
 
         <Switch checked={texts.showStamp} onChange={(v) => set({ showStamp: v })} label="Business stamp" description="A stamp with your name and date." />
         {texts.showStamp && (
           <div className="grid sm:grid-cols-2 gap-3">
-            <Field title="Stamp wording"><input className={input} maxLength={18} value={texts.stampLabel} onChange={(e) => set({ stampLabel: e.target.value })} placeholder="Authorised" /></Field>
+            <Field title="Stamp wording"><TextInput maxLength={18} value={texts.stampLabel} onChange={(e) => set({ stampLabel: e.target.value })} placeholder="Authorised" /></Field>
             <Field title="Stamp colour">
               <div className="flex items-center gap-2">
                 {['#1D4ED8', '#B91C1C', '#15803D', '#7C3AED', '#111827'].map((c) => (
@@ -594,12 +622,12 @@ function InvoicesTab({ businessId, receipt }: { businessId: string; receipt: Bus
         <details className="rounded-xl bg-app-bg p-3">
           <summary className="text-sm font-medium cursor-pointer">Column and block labels</summary>
           <div className="grid grid-cols-2 gap-3 mt-3">
-            <Field title="From"><input className={input} value={texts.fromLabel} onChange={(e) => set({ fromLabel: e.target.value })} /></Field>
-            <Field title="To"><input className={input} value={texts.toLabel} onChange={(e) => set({ toLabel: e.target.value })} /></Field>
-            <Field title="Product column"><input className={input} value={texts.productHeader} onChange={(e) => set({ productHeader: e.target.value })} /></Field>
-            <Field title="Price column"><input className={input} value={texts.priceHeader} onChange={(e) => set({ priceHeader: e.target.value })} /></Field>
-            <Field title="Quantity column"><input className={input} value={texts.qtyHeader} onChange={(e) => set({ qtyHeader: e.target.value })} /></Field>
-            <Field title="Amount column"><input className={input} value={texts.amountHeader} onChange={(e) => set({ amountHeader: e.target.value })} /></Field>
+            <Field title="From"><TextInput value={texts.fromLabel} onChange={(e) => set({ fromLabel: e.target.value })} /></Field>
+            <Field title="To"><TextInput value={texts.toLabel} onChange={(e) => set({ toLabel: e.target.value })} /></Field>
+            <Field title="Product column"><TextInput value={texts.productHeader} onChange={(e) => set({ productHeader: e.target.value })} /></Field>
+            <Field title="Price column"><TextInput value={texts.priceHeader} onChange={(e) => set({ priceHeader: e.target.value })} /></Field>
+            <Field title="Quantity column"><TextInput value={texts.qtyHeader} onChange={(e) => set({ qtyHeader: e.target.value })} /></Field>
+            <Field title="Amount column"><TextInput value={texts.amountHeader} onChange={(e) => set({ amountHeader: e.target.value })} /></Field>
           </div>
         </details>
 

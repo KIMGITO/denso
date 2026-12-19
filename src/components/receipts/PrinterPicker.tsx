@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Bluetooth, Wifi, RefreshCw, Printer, X, Plus, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Bluetooth, Wifi, Usb, RefreshCw, Printer, X, Plus, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { TextInput } from '../shared/Input';
 import { printerService } from '../../services/printer/PrinterService';
 import { DiscoveredPrinter, PrinterTarget } from '../../services/printer/types';
 import { useOverlay } from '../../hooks/useOverlay';
@@ -20,6 +21,15 @@ const kbd = 'hidden sm:inline-block ml-1.5 px-1 rounded border border-current/30
  * Searches for printers every time it opens, then asks which one to use.
  * Only printers that answered the search can be chosen.
  */
+/** One line under a printer's name: where it is and whether it answered. */
+function printerStatus(p: DiscoveredPrinter): string {
+  const paper = p.paperWidth ? `, ${p.paperWidth.replace('mm', ' mm')} roll` : '';
+  if (!p.available) return `${p.kind === 'network' ? `${p.address}:${p.port ?? 9100}   ` : ''}Not found. Is it switched on?`;
+  if (p.kind === 'system') return p.isPrinter || p.saved ? `On this computer${paper}` : 'On this computer. Receipt printers only: others print symbols';
+  if (p.kind === 'network') return `${p.address}:${p.port ?? 9100}   Answering${paper}`;
+  return `${p.address}   ${p.paired ? 'Paired, nearby' : 'Nearby, will pair'}${paper}`;
+}
+
 export function PrinterPicker({ open, actionLabel, onCancel, onConfirm }: Props) {
   const support = printerService.support();
   const [searching, setSearching] = useState(false);
@@ -47,8 +57,11 @@ export function PrinterPicker({ open, actionLabel, onCancel, onConfirm }: Props)
       setProblems(result.problems);
       const usable = result.printers.filter((p) => p.available);
       const preferred = printerService.getPrefs().defaultId;
+      // An office printer installed on the computer is never picked for you: it would print
+      // pages of symbols. Saved and receipt printers are.
+      const likely = usable.filter((p) => p.saved || p.kind !== 'system' || p.isPrinter);
       setSelected((current) =>
-        usable.some((p) => p.id === current) ? current : usable.find((p) => p.id === preferred)?.id ?? usable[0]?.id ?? null,
+        usable.some((p) => p.id === current) ? current : usable.find((p) => p.id === preferred)?.id ?? likely[0]?.id ?? null,
       );
     } finally {
       if (run === searchRun.current) setSearching(false);
@@ -156,7 +169,7 @@ export function PrinterPicker({ open, actionLabel, onCancel, onConfirm }: Props)
             <div className="px-4 pb-2 flex items-center justify-between text-xs text-app-text-muted">
               <span>
                 {searching
-                  ? `Searching ${[support.bluetooth && 'Bluetooth', support.network && 'Wi-Fi'].filter(Boolean).join(' and ')}…`
+                  ? `Searching ${[support.bluetooth && 'Bluetooth', support.network && 'Wi-Fi', support.system && "this computer's printers"].filter(Boolean).join(' and ')}…`
                   : `${printers.filter((p) => p.available).length} printer(s) found`}
               </span>
               <button
@@ -171,7 +184,7 @@ export function PrinterPicker({ open, actionLabel, onCancel, onConfirm }: Props)
 
             <ul className="flex-1 min-h-0 overflow-y-auto px-2" role="listbox" aria-label="Printers">
               {printers.map((p) => {
-                const Icon = p.kind === 'bluetooth' ? Bluetooth : Wifi;
+                const Icon = { bluetooth: Bluetooth, network: Wifi, system: Usb }[p.kind];
                 const isSelected = p.id === selected && p.available;
                 return (
                   <li key={p.id}>
@@ -199,17 +212,7 @@ export function PrinterPicker({ open, actionLabel, onCancel, onConfirm }: Props)
                           {p.name}
                         </span>
                         <span className="block text-xs text-app-text-muted truncate">
-                          {p.kind === 'network'
-                            ? `${p.address}:${p.port ?? 9100}`
-                            : p.address}
-                          {'   '}
-                          {p.available
-                            ? p.kind === 'bluetooth'
-                              ? p.paired
-                                ? 'Paired, nearby'
-                                : 'Nearby, will pair'
-                              : 'Answering'
-                            : 'Not found. Is it switched on?'}
+                          {printerStatus(p)}
                         </span>
                       </span>
                       {isSelected && (
@@ -225,7 +228,8 @@ export function PrinterPicker({ open, actionLabel, onCancel, onConfirm }: Props)
               {!searching && printers.length === 0 && (
                 <li className="px-3 py-6 text-center text-sm text-app-text-muted">
                   No printers found. Switch the printer on{support.bluetooth ? ', keep it close to this phone' : ''}
-                  {support.network ? ', and use the same Wi-Fi' : ''}.
+                  {support.network ? ', and use the same Wi-Fi' : ''}
+                  {support.system ? '. A USB printer must be installed on this computer first (its driver, or the printer settings)' : ''}.
                 </li>
               )}
             </ul>
@@ -240,13 +244,13 @@ export function PrinterPicker({ open, actionLabel, onCancel, onConfirm }: Props)
 
             {support.network && (
               <div className="px-4 pt-3 flex gap-2">
-                <input
+                <TextInput
                   value={manualIp}
                   onChange={(e) => setManualIp(e.target.value)}
                   inputMode="decimal"
                   placeholder="Add Wi-Fi printer by IP, e.g. 192.168.1.50"
                   aria-label="Printer IP address"
-                  className="flex-1 min-w-0 bg-app-bg px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className="flex-1"
                 />
                 <button
                   type="button"

@@ -2,6 +2,7 @@
 // (kra-month-file, every plan) and, with the "KRA eTIMS automatic" add-on, sending sales through
 // DigiTax (kra-etims, which holds the key; the app only sees what came back).
 import { useEffect, useState } from "react";
+import { toSignature } from "../../../supabase/functions/shared/receipt/kra.ts";
 import { getSupabase } from "../supabaseClient";
 import { SupabaseService } from "../supabaseService";
 import type { KraSignature } from "../receipt/types";
@@ -48,24 +49,6 @@ const listeners = new Set<(businessId: string, status: KraStatus) => void>();
 function publish(businessId: string, status: KraStatus) {
   statusCache.set(businessId, status);
   listeners.forEach((l) => l(businessId, status));
-}
-
-function toSignature(row: any): KraSignature | null {
-  if (!row || row.status !== "signed" || !row.rcpt_signature) return null;
-  return {
-    pin: row.kra_pin,
-    branchId: row.branch_id,
-    invoiceNo: row.invoice_no,
-    sdcId: row.sdc_id,
-    mrcNo: row.mrc_no || undefined,
-    rcptNo: row.rcpt_no,
-    totRcptNo: row.tot_rcpt_no ?? undefined,
-    internalData: row.internal_data,
-    signature: row.rcpt_signature,
-    signedAt: row.signed_at_kra || undefined,
-    qrUrl: row.qr_url,
-    environment: row.environment,
-  };
 }
 
 export const kraService = {

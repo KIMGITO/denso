@@ -1,6 +1,6 @@
 # Denso Technical Documentation (TD)
 
-Release v1.26.0 · Updated 2026-12-16 from the source code · For: developers and technical staff
+Release v1.26.0 · Updated 2026-12-19 from the source code · For: developers and technical staff
 
 > **Note:** The exact lists (every permission, every screen, every server function and every
 > scheduled job) are generated from the code into [generated/](generated/). This document explains
@@ -128,6 +128,40 @@ versions) are not affected. `requirePermission` answers 401 `session_revoked`, a
 | Windows | Tauri `.msi` and `.exe` | Built in CI on Windows; background removal uses native ONNX Runtime |
 | Linux | Tauri `.deb` and `.AppImage` | Built in CI |
 | Android | Capacitor, `android/` | Alarms are native AlarmManager alarms, so reminders ring offline |
+
+### 3.6 Receipts and printing
+
+Not yet in a release (2026-12-19), except where it says otherwise.
+
+- **One layout.** `supabase/functions/shared/receipt/` holds the receipt code the app and the email server
+  share: `content.ts` (a sale to what the receipt says, in the business's time zone), `layout.ts` (the
+  lines, and `printerProfile`), `pdf.ts` (the PDF at the roll's width, black on white, QR drawn as squares;
+  jsPDF and the QR maker are passed in), `settings.ts` (the saved settings, `integration_configurations`
+  section `receipt`), `kra.ts`, `code128.ts`, `format.ts`. `format.ts` repeats the app's money, quantity,
+  receipt-code and name rules for Deno; `src/test/receiptPrintTests.ts` checks they agree.
+  `src/services/receipt/` re-exports them.
+- **Printer profile.** Paper and characters per line give the font and head width: 58 mm 32 (font A,
+  384 dots) or 42 (font B); 80 mm 48 (font A, 576), 42 (font A, 512) or 64 (font B, 576). Any other saved
+  value reads as the standard one. `EscPosGenerator.ts` sends `ESC M` for the font and draws QR codes as
+  `GS v 0` raster images the head's width across; with a cutter it ends with one `GS V 66 0` (feed to the
+  cutter and cut), without one with `ESC d 4`.
+- **Each printer's roll.** `PrinterTarget.paperWidth` / `charsPerLine` (kept on the device in
+  `kkm_receipt_printers_v2`); `ReceiptService.forPrinter` lays the receipt out for it. Unset: the receipt
+  settings' paper.
+- **Cash drawer.** `ReceiptService.print(..., { openDrawer })`: only `POSView` passes it (`newSale`, the
+  till's last sale), only for a cash sale with *Open the cash drawer* on, only on copy 1, and
+  `ReceiptSheet` remembers the sale so a second print doesn't open it.
+- **Transports** (`src/services/printer/PrinterService.ts`). Bluetooth (Android, `BluetoothSerialPlugin.java`):
+  a failed send reconnects and sends that copy once more (the phone keeps a dead link after the printer is
+  switched off); the search lists everything except devices whose Android class is computer, phone, audio,
+  wearable, toy or health. Network: port 9100 (`NetworkPrinterPlugin.java`, `printer_send` in
+  `src-tauri/src/lib.rs`). Installed printers (desktop): `src-tauri/src/system_printer.rs`,
+  `printer_list_system` / `printer_send_system`; Windows through the spooler with the `RAW` data type
+  (`windows-sys`), Linux and macOS through CUPS (`lpstat -e`, `lp -o raw`). Not yet built and run on
+  Windows.
+- **Emailed receipt.** `email-drain` attaches `receiptPaper.ts`'s PDF for an outbox row with `ref_type`
+  `receipt`, reading the sale with `fn_receipt_paper(uuid)` (migration `20261231071`, service_role only);
+  if that returns nothing it sends the A4 page from `shared/email/pdf.ts` as before.
 
 ## 4. Data
 

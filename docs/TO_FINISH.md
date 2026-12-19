@@ -6,11 +6,44 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Receipts and printing fixes (2026-12-19)
+
+Pushed to test 2026-12-19. One receipt layout shared by the app and the email server (`supabase/functions/shared/receipt/`).
+The cash drawer opens only on the first copy of the till's new cash sale, never on a reprint. Each printer can
+have its own roll. *Characters per line* now picks the printer font and QR width (58 mm 32/42, 80 mm 48/42/64).
+One paper feed before the cut. Bluetooth reconnects once after the printer was switched off, and unpaired printers
+that report no type are listed. The desktop app prints to printers installed on the computer (USB) through Windows'
+print queue or CUPS (`src-tauri/src/system_printer.rs`). The emailed receipt is the paper-width receipt
+(migration `20261231071_receipt_paper_email.sql`, `email-drain/receiptPaper.ts`). Preview and PDF are black on
+white like the paper; odd characters fold the same on every copy. Tests: `src/test/receiptPrintTests.ts`
+(`npm test`, all pass). Docs: user guide 2.2a, technical 3.6, public features; PDFs rebuilt.
+
+1. [x] Commit and push to test (2026-12-19). [ ] CI applies `20261231071` on test and deploys `email-drain`;
+   then `bash scripts/check-live-grants.sh`. `fn_receipt_paper` must be callable only by service_role.
+2. [ ] Check the CI Windows build passes. `system_printer.rs` was checked against the `windows-sys` 0.59 source,
+   but it was never compiled for Windows here.
+3. [ ] On test, Sales Log → open a sale → Email it to yourself. The attachment should be `receipt_TXN-….pdf`, a
+   58 mm or 80 mm strip with the shop's header, footer and thank-you, not an A4 page. Its QR codes should scan.
+4. [ ] **You:** Settings → Receipts & printing → Printers → **Test print** on your real printer. The number line
+   should fill exactly one line, the large print should look large, the QR should scan, and the paper should
+   cut once (or feed past the tear bar with *Cut* off). If the line wraps or stops short, change
+   *Characters per line* and print the test again.
+5. [ ] **You:** with *Open the cash drawer on cash sales* on, make a cash sale and print it: the drawer opens
+   once (with 2 copies, still once). Print it again, then reprint it from the Sales Log: the drawer stays shut.
+6. [ ] **You:** Android with a Bluetooth printer: print, switch the printer off and on, print again. It should
+   print on the first try. A new, unpaired printer should show in the search.
+7. [ ] **You:** Windows desktop app with a USB receipt printer installed (its driver): Choose a printer should
+   list it with the USB icon. Print a receipt. An office printer in the list says "Receipt printers only" and
+   is not chosen for you.
+8. [ ] **You:** two tills with different rolls: Printers → give the 80 mm printer "80 mm, 48 per line". The 58 mm
+   till still prints 32 per line.
+9. [ ] Promote to live (`npm run promote`), then `bash scripts/check-live-grants.sh`.
+
 ## Sign-in, own company, staff branches, quiet updates, Settings headers (2026-12-19)
 
-Uncommitted on the `test` branch. Sign in and Join: email form first, Continue with Google at the bottom with a full-screen "Opening Google… / Signing you in…" panel (`GoogleButton.tsx`). Create account in two steps: first name + email, then phone + password (`RegisterScreen.tsx`). An emailed code survives the phone closing the app (`src/app/auth/pendingCode.ts`). Idle sign-out says "Session expired. Please sign in again." Anyone (a cashier too) can start their own company from My Profile or the branch list. Owners tick **Branches they can work in** on a worker's record (migration `20261231070_staff_branches.sql`, test `supabase/tests/saas/member_branches_test.sh`, 23 passed). Background update checks never show an error or a notification; About shows **Update available**. Settings sections show one header, not two. Docs and PDFs updated.
+Committed d8cad91 and pushed to test 2026-12-19. Sign in and Join: email form first, Continue with Google at the bottom with a full-screen "Opening Google… / Signing you in…" panel (`GoogleButton.tsx`). Create account in two steps: first name + email, then phone + password (`RegisterScreen.tsx`). An emailed code survives the phone closing the app (`src/app/auth/pendingCode.ts`). Idle sign-out says "Session expired. Please sign in again." Anyone (a cashier too) can start their own company from My Profile or the branch list. Owners tick **Branches they can work in** on a worker's record (migration `20261231070_staff_branches.sql`, test `supabase/tests/saas/member_branches_test.sh`, 23 passed). Background update checks never show an error or a notification; About shows **Update available**. Settings sections show one header, not two. Docs and PDFs updated.
 
-1. [ ] Commit and push to test (`git push origin test`; CI applies `20261231070` on test), then `bash scripts/check-live-grants.sh`.
+1. [x] Commit and push to test (d8cad91, 2026-12-19). [ ] CI applies `20261231070` on test; then `bash scripts/check-live-grants.sh`.
 2. [ ] On test, phone: **Create your account** asks only first name and email, then phone and password. On Sign in the email form is on top and Google at the bottom. Tap Google: the full-screen "Opening Google…" panel shows until signed in.
 3. [ ] **You:** on an Android phone, create an account, switch to Gmail to read the code, swipe the Denso Test app away, open it again: it should open on the code screen with your email filled in.
 4. [ ] On test, sign in as a cashier: My Profile shows **Start your own company**; it opens the plan or trial choice.

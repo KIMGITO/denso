@@ -16,6 +16,7 @@ import { toUserMessage } from '../../utils/userError';
 import { ReceiptPaper } from './ReceiptPaper';
 import { PrinterPicker } from './PrinterPicker';
 import { Switch } from '../shared/Switch';
+import { TextInput } from '../shared/Input';
 import { SaleCustomerPicker } from '../SaleCustomerPicker';
 import { REFUND_EVENT } from '../../services/salesDocs';
 import { emailDocument } from '../../services/emailAdmin';
@@ -26,6 +27,11 @@ interface Props {
   onClose: () => void;
   /** Open the printer choice straight away (the "print after sale" setting). */
   startPrinting?: boolean;
+  /**
+   * The till's sale just made: its first print may open the cash drawer (cash sales, when the
+   * setting is on). Reprints from the Sales Log or a customer never do.
+   */
+  newSale?: boolean;
   /** Shown as a Refund button when the person may refund this sale. */
   onRefund?: () => void;
   /** Shown as an Edit button: take the sale back and redo it in the till. */
@@ -37,11 +43,14 @@ type KraState = 'off' | 'checking' | 'signing' | 'signed' | 'failed' | 'unsaved'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** Sales whose print already opened the drawer this session: a second print never opens it again. */
+const drawerOpenedFor = new Set<string>();
+
 function Kbd({ children }: { children: React.ReactNode }) {
   return <kbd className="hidden md:inline-block ml-auto px-1.5 rounded border border-current/25 text-[10px] font-mono opacity-60">{children}</kbd>;
 }
 
-export function ReceiptSheet({ transaction: given, onClose, startPrinting, onRefund, onEdit }: Props) {
+export function ReceiptSheet({ transaction: given, onClose, startPrinting, newSale, onRefund, onEdit }: Props) {
   // A customer added from this sheet shows on the receipt straight away.
   const [attached, setAttached] = useState<Transaction | null>(null);
   const transaction = given && attached?.id === given.id ? attached : given;
@@ -149,7 +158,10 @@ export function ReceiptSheet({ transaction: given, onClose, startPrinting, onRef
 
   const doPrint = async (printer: PrinterTarget) => {
     if (!receipt) return;
-    await ReceiptService.print(receipt.content, receipt.settings, printer);
+    const id = receipt.content.receiptId;
+    const openDrawer = !!newSale && !drawerOpenedFor.has(id);
+    await ReceiptService.print(receipt.content, receipt.settings, printer, { openDrawer });
+    if (openDrawer && receipt.settings.openCashDrawer && receipt.content.paymentMethodCode === 'Cash') drawerOpenedFor.add(id);
     setPickerOpen(false);
     showToast('Printed', `Receipt ${receipt.content.receiptNumber} sent to ${printer.name}.`, undefined, 'success');
   };
@@ -404,13 +416,12 @@ export function ReceiptSheet({ transaction: given, onClose, startPrinting, onRef
                         ? `(${customer.name})`
                         : ''}
                     </label>
-                    <input
+                    <TextInput
                       id="receipt-phone"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       inputMode="tel"
                       placeholder="0712 345 678 (or leave empty)"
-                      className="w-full bg-app-bg px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
                     />
                     <button
                       type="button"
@@ -438,14 +449,13 @@ export function ReceiptSheet({ transaction: given, onClose, startPrinting, onRef
                         ? `(${customer.name})`
                         : ''}
                     </label>
-                    <input
+                    <TextInput
                       id="receipt-email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       inputMode="email"
                       type="email"
                       placeholder="customer@example.com"
-                      className="w-full bg-app-bg px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
                     />
                     <button
                       type="button"

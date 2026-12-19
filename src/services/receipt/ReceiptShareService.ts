@@ -1,7 +1,7 @@
 import { Filesystem, Directory } from "@capacitor/filesystem";
 import type { jsPDF } from "jspdf";
 import { ReceiptContent, BusinessReceiptSettings } from "./types";
-import { buildReceiptLines, buildReceiptText, columnsFor, linesToText, splitStyledTail } from "./layout";
+import { buildReceiptLines, buildReceiptText, columnsFor, linesToText, narrowTo, splitStyledTail } from "./layout";
 import { buildReceiptPdf } from "./pdf";
 import { saveToDevice } from "../../core/native/FileService";
 import { nativePlatformService } from "../../core/native/NativePlatformService";
@@ -12,6 +12,11 @@ import { moneyNumber } from '../../utils/money';
 
 /** Phone chat bubbles fit about this many monospaced characters without wrapping. */
 const CHAT_COLUMNS = 32;
+/**
+ * Longest mailto: link sent whole. Windows refuses longer ones (its limit is about 2,000
+ * characters), so a long receipt's email says the PDF is attached instead of carrying the text.
+ */
+const MAILTO_MAX = 1900;
 
 function pdfFileName(content: ReceiptContent) {
   return `receipt_${content.receiptNumber.replace(/[^A-Za-z0-9_-]/g, "_")}.pdf`;
@@ -78,7 +83,7 @@ export class ReceiptShareService {
   /** The receipt as chat text: the paper layout in a monospaced block, then any links. */
   public static receiptChatText(content: ReceiptContent, settings: BusinessReceiptSettings): string {
     const width = Math.min(columnsFor(settings), CHAT_COLUMNS);
-    const { main, tail } = splitStyledTail(buildReceiptLines(content, { ...settings, charsPerLine: width }));
+    const { main, tail } = splitStyledTail(buildReceiptLines(content, { ...settings, ...narrowTo(settings, width) }), settings);
     const { body, links } = linesToText(main, width);
     let text = "```\n" + body + "\n```";
     for (const link of links) text += `\n${link.caption}: ${link.url}`;
@@ -138,8 +143,10 @@ export class ReceiptShareService {
     }
 
     await this.downloadPdf(content, settings);
-    const body = `${greeting}\n\nHere is your receipt:\n\n${this.receiptPlainText(content, settings)}${sign}`;
-    await this.shareTextViaEmail(to, subject, body);
+    const full = `${greeting}\n\nHere is your receipt:\n\n${this.receiptPlainText(content, settings)}${sign}`;
+    const short = `${greeting}\n\nYour receipt ${content.receiptNumber} for ${settings.currencyFormat} ${moneyNumber(content.grandTotal)} is attached.${sign}`;
+    const fits = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(full)}`.length <= MAILTO_MAX;
+    await this.shareTextViaEmail(to, subject, fits ? full : short);
     return "text_only";
   }
 

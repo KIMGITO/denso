@@ -110,6 +110,9 @@ public class BluetoothSerialPlugin extends Plugin {
         item.put("paired", device.getBondState() == BluetoothDevice.BOND_BONDED);
         item.put("inRange", inRange);
         item.put("isPrinter", looksLikePrinter(device));
+        // The app hides phones, headsets and the like by this; many cheap printers report none.
+        BluetoothClass btClass = device.getBluetoothClass();
+        if (btClass != null) item.put("majorClass", btClass.getMajorDeviceClass());
         item.put("connected", device.getAddress().equals(connectedAddress) && socket != null && socket.isConnected());
         return item;
     }
