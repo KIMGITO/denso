@@ -90,6 +90,7 @@ import { runMarketingTests } from "./marketingTests";
 import { runJoinCodeTests } from "./joinCodeTests";
 import { runSavedFileTests } from "./savedFileTests";
 import { runPayLockTests } from "./payLockTests";
+import { runPushPlanTests } from "./pushPlanTests";
 import { runCodeApprovalTests } from "./codeApprovalTests";
 import { runTestSystemTests } from "./testSystemTests";
 import { runCameraOrderTests } from "./cameraOrderTests";
@@ -758,6 +759,7 @@ runTest("Update manifest lists signed desktop installers and the Android APK", (
 }
 // The till lock is kept in localStorage too.
 runPayLockTests(runTest);
+runPushPlanTests(runTest);
 runCodeApprovalTests(runTest);
 
 runTest("Website page text: old pages read the same, new formatting and photos round-trip", () => {
