@@ -23,6 +23,8 @@ final class NotificationChannels {
     static final String SHIFTS = "shifts";
     static final String RING = RingService.CHANNEL_ID;
     static final String RING_FALLBACK = "ringing_alerts_fallback";
+    /** send-fcm uses this for repeats and alerts close to the last sound (quieter notifications). */
+    static final String QUIET = "quiet";
 
     private NotificationChannels() {}
 
@@ -62,6 +64,13 @@ final class NotificationChannels {
             new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
         fallback.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         nm.createNotificationChannel(fallback);
+
+        NotificationChannel quiet = new NotificationChannel(QUIET, "Quiet alerts",
+            NotificationManager.IMPORTANCE_LOW);
+        quiet.setDescription("Repeats that arrive within a short time, shown without a sound");
+        quiet.setSound(null, null);
+        quiet.enableVibration(false);
+        nm.createNotificationChannel(quiet);
     }
 
     /** Whether the person has switched a channel off in Android Settings. */
