@@ -92,7 +92,8 @@ BEGIN
         FROM public.notification_preferences p
         WHERE p.business_id = p_business_id AND p.user_id = p_user_id AND p.category = v_cat.category;
         v_person := COALESCE(v_person, 'sound');
-        IF EXISTS (SELECT 1 FROM public.notification_preferences p
+        -- Pausing everything leaves account and security alerts as they were.
+        IF NOT v_cat.locked AND EXISTS (SELECT 1 FROM public.notification_preferences p
                    WHERE p.business_id = p_business_id AND p.user_id = p_user_id
                      AND p.category = 'all' AND NOT p.enabled) THEN
             v_person := 'off';
@@ -117,7 +118,9 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
             WHERE o.business_id = n.business_id AND o.type = n.type AND o.id <> n.id
               AND o.deleted_at IS NULL
               AND o.created_at > n.created_at - interval '2 minutes'
-              AND o.created_at <= n.created_at
+              -- Only rows before this one. Rows saved together share a time: the lower id goes
+              -- first, so exactly one of them sounds.
+              AND (o.created_at < n.created_at OR (o.created_at = n.created_at AND o.id < n.id))
               AND (o.user_id = r.uid OR o.user_id IS NULL))
     FROM public.notifications n,
          unnest(public.fn_notification_recipients(n.business_id, n.user_id, n.role, n.type)) AS r(uid)

@@ -46,6 +46,14 @@ N3=$(sql "set client_min_messages = error; insert into notifications (business_i
 eq "3 minutes later counts nothing" "$(sql "select recent_same_type from fn_notification_push_plan('$N3') where user_id='$OWNER'")" "0"
 eq "plan carries the level" "$(sql "select level from fn_notification_push_plan('$N2') where user_id='$OWNER'")" "sound"
 
+echo "== review fixes"
+sql "set client_min_messages = error; insert into notifications (business_id, role, title, message, type) select '$B','Owner','Shift closed','x','Debt Due Reminder' from generate_series(1,3)" >/dev/null
+eq "same moment: exactly one sounds" "$(sql "select count(*) from notifications n, fn_notification_push_plan(n.id) p where n.business_id='$B' and n.type='Debt Due Reminder' and p.user_id='$OWNER' and p.recent_same_type=0")" "1"
+sql "insert into notification_preferences (business_id,user_id,category,enabled) values ('$B','$MGR','all',false)" >/dev/null
+eq "paused still gets account alerts with sound" "$(lvl $MGR 'Role Invitation' 'Invitation' false)" "sound"
+eq "paused: other alerts off" "$(lvl $MGR 'Debt Due Reminder' 'Due' false)" "off"
+sql "delete from notification_preferences where business_id='$B' and user_id='$MGR' and category='all'" >/dev/null
+
 echo "== reading"
 ok "cashier can read business levels" "$(as cash "select count(*) from notification_type_levels")"
 has "owner can set business levels" "$(as owner "select get_my_notification_settings('$B')")" '"canSetBusiness": true'
