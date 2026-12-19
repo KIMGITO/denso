@@ -1,5 +1,5 @@
 #!/bin/bash
-# Notification levels (ring / sound / quiet / off) for 20261231071_notification_levels.sql.
+# Notification levels (ring / sound / quiet / off) for 20261231072_notification_levels.sql.
 #   C=supabase_db_isms-seedtest bash supabase/tests/promotions/rebuild.sh
 #   C=supabase_db_isms-seedtest bash supabase/tests/notifications/levels_test.sh
 HERE=$(cd "$(dirname "$0")" && pwd)

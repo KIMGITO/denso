@@ -121,7 +121,7 @@ export class NotificationService {
     const row = NotificationRepository.add(newNotif);
 
     // 5. Show local in-app banner only (FCM push handled exclusively by DB webhook)
-    // Quiet ones only go in the list; off ones not even that (levels, 20261231071).
+    // Quiet ones only go in the list; off ones not even that (levels, 20261231072).
     if (NotificationPreferences.levelFor(type) === "sound") {
       pushNotificationService.handleIncomingPush(row);
     }

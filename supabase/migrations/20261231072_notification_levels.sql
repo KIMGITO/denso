@@ -1,4 +1,4 @@
--- 20261231071_notification_levels
+-- 20261231072_notification_levels
 -- Quieter notifications (docs/superpowers/specs/2026-12-19-quieter-notifications-design.md).
 --
 -- Every notification type has a level:
