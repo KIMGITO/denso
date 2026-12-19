@@ -14,12 +14,10 @@ sounds or is quiet; owners set Sound/Quiet for everyone, each person can go quie
 `20261231072_notification_levels.sql`, `send-fcm` (`pushPlan.ts`), Android channel `quiet`, settings panel.
 Tests pass: `supabase/tests/notifications/levels_test.sh` (23), `npm test`, permissions test (38).
 
-1. [ ] **You:** decide how to clear the duplicate migration number. 0606db1 was pushed to test with two files
-   numbered `20261231071` (receipts and notification levels); the test release stopped at "Check the migration
-   files", so neither reached the test database. The local fix renumbers mine to `20261231072` (commit
-   f7cffbf, not pushed), but the check refuses removing a pushed file unless it is archived in
-   `supabase/migrations_archive/` and named in `SQUASH`.
-2. [ ] Push to test. CI applies `20261231071` (receipts) and `20261231072` on test and deploys `send-fcm`;
+1. [x] Duplicate migration number cleared (2026-12-19, owner chose archive): mine renumbered to `20261231072`,
+   the old `20261231071_notification_levels.sql` kept in `supabase/migrations_archive/` and listed in
+   `SQUASH`. It never reached test or live.
+2. [ ] Pushed to test 2026-12-19; check the release run passes. CI applies `20261231071` (receipts) and `20261231072` on test and deploys `send-fcm`;
    then `bash scripts/check-live-grants.sh`.
 3. [ ] On test, Settings → Notifications as the owner: change Payment Received to Quiet, reload, it stays
    Quiet. As a cashier there is no "For everyone here" part.

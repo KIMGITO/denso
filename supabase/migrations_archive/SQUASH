@@ -4,3 +4,7 @@
 # merged files (npx supabase db reset --linked).
 20261121001_shop_features.sql
 20261204007_platform_payments_website.sql
+# 2026-12-19: 20261231071_notification_levels.sql was renumbered to 20261231072 (071 is the receipts
+# migration). It never reached test or live (the release stopped at the migration check), so
+# no reset is needed for it.
+20261231072_notification_levels.sql
