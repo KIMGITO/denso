@@ -6,6 +6,28 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Quieter notifications: Ring, Sound, Quiet (2026-12-19)
+
+Design `docs/superpowers/specs/2026-12-19-quieter-notifications-design.md`. Each notification type rings,
+sounds or is quiet; owners set Sound/Quiet for everyone, each person can go quieter or Off; repeats within
+2 minutes and sounds within 30 s of the last one arrive silently; one sale makes one stock alert. Migration
+`20261231072_notification_levels.sql`, `send-fcm` (`pushPlan.ts`), Android channel `quiet`, settings panel.
+Tests pass: `supabase/tests/notifications/levels_test.sh` (23), `npm test`, permissions test (38).
+
+1. [ ] **You:** decide how to clear the duplicate migration number. 0606db1 was pushed to test with two files
+   numbered `20261231071` (receipts and notification levels); the test release stopped at "Check the migration
+   files", so neither reached the test database. The local fix renumbers mine to `20261231072` (commit
+   f7cffbf, not pushed), but the check refuses removing a pushed file unless it is archived in
+   `supabase/migrations_archive/` and named in `SQUASH`.
+2. [ ] Push to test. CI applies `20261231071` (receipts) and `20261231072` on test and deploys `send-fcm`;
+   then `bash scripts/check-live-grants.sh`.
+3. [ ] On test, Settings → Notifications as the owner: change Payment Received to Quiet, reload, it stays
+   Quiet. As a cashier there is no "For everyone here" part.
+4. [ ] **You:** install the new test app on a phone. Two stock alerts 20 s apart: one sound, the second
+   replaces the first silently. Payment Received shows in the list with no sound. A new online order
+   still rings, and two at once ring one after the other.
+5. [ ] Promote to live with `npm run promote` once 2-4 pass.
+
 ## Receipts and printing fixes (2026-12-19)
 
 Pushed to test 2026-12-19. One receipt layout shared by the app and the email server (`supabase/functions/shared/receipt/`).

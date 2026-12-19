@@ -1006,6 +1006,24 @@ Not in a release yet (`src/features/NotificationsView.tsx`, `src/components/noti
 - **More options > Notification tone** has six tones: Default, Chime, Ding, Bell, Alert and Marimba. The choice
   is for this device. On an Android phone it also applies to notifications that arrive while the app is closed.
 
+How loud each notification is (not in a release yet, migration `20261231072`,
+`src/components/NotificationSettingsPanel.tsx`):
+
+- Every kind of notification is **Ring**, **Sound** or **Quiet**. Ring is loud until someone accepts it:
+  shift reminders, a rider's new delivery, a new online order, an online payment to check and a delivery not
+  done. Sound is a normal alert. Quiet goes in the list without a sound.
+- Quiet from the start: payment received, delivery completed, stock transfers, reorder ideas, sales reports,
+  AI tips, account activity and system updates. Everything else makes a sound.
+- **For me** sets Sound, Quiet or Off for each group. You can make a group quieter than the business, not
+  louder. Account and security can't be Off.
+- **For everyone here** (people allowed to change settings) sets Sound or Quiet for each kind for the
+  whole business. Kinds that ring show "Rings until accepted" and can't be changed.
+- A second alert of the same kind within 2 minutes arrives without a sound and replaces the first one on the
+  phone, titled "(+1 more)". A phone makes at most one sound every 30 seconds; others arrive silently
+  (`supabase/functions/send-fcm/pushPlan.ts`). Silent arrival on Android needs the newest app; older ones still sound.
+- One sale that leaves several products low makes one alert, for example "3 products running low".
+  Not tried on a phone yet.
+
 ### 10.3 My Profile
 
 <!-- fig -->

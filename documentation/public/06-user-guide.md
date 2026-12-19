@@ -333,6 +333,11 @@ Not in a release yet. Checked against `src/features/NotificationsView.tsx` and
   something to open), **Archive**, **Mark read** or **Mark unread**, and **Delete**.
 - Swipe a row for quick actions, or hold it to select several.
 - **More options > Notification tone** offers six tones for this device.
+- Each kind of notification rings (until someone accepts it), makes a sound, or is quiet (in the list, no
+  sound). In the notification settings, **For me** sets Sound, Quiet or Off for each group; owners also
+  set Sound or Quiet for everyone under **For everyone here**. Alerts that ring can't be changed.
+- Repeats of the same alert within 2 minutes, and alerts within 30 seconds of the last sound, arrive
+  without a sound. One sale that leaves several products low makes one alert.
 
 ## Screens not yet covered
 
