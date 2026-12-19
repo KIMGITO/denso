@@ -17,8 +17,10 @@ Tests pass: `supabase/tests/notifications/levels_test.sh` (23), `npm test`, perm
 1. [x] Duplicate migration number cleared (2026-12-19, owner chose archive): mine renumbered to `20261231072`,
    the old `20261231071_notification_levels.sql` kept in `supabase/migrations_archive/` and listed in
    `SQUASH`. It never reached test or live.
-2. [ ] Pushed to test 2026-12-19; check the release run passes. CI applies `20261231071` (receipts) and `20261231072` on test and deploys `send-fcm`;
-   then `bash scripts/check-live-grants.sh`.
+2. [x] Pushed to test 2026-12-19: release run 50492908481 applied `20261231072` on test and deployed
+   `send-fcm` (test app test-v1.32.0-284). [ ] **You:** link the CLI to test (`npx supabase login` with the test
+   account, then `npx supabase link --project-ref alydvbkyxylthxmwsibe`), run
+   `SUPABASE_TARGET=test bash scripts/check-live-grants.sh`, then link back to live. Exit 0 = no problems.
 3. [ ] On test, Settings → Notifications as the owner: change Payment Received to Quiet, reload, it stays
    Quiet. As a cashier there is no "For everyone here" part.
 4. [ ] **You:** install the new test app on a phone. Two stock alerts 20 s apart: one sound, the second
