@@ -36,7 +36,7 @@
   },
   "dependencies": {
     "@capacitor/android": "^8.6.0",
-    "@capacitor/app": "^8.1.0",
+    "@capacitor/app": "^9.0.2",
     "@capacitor/camera": "^8.2.0",
     "@capacitor/cli": "^8.4.1",
     "@capacitor/clipboard": "^8.0.1",
