@@ -1,6 +1,6 @@
 # Denso System User Guide (UG)
 
-Release v1.26.0 · Updated 2026-12-19 from the source code · For: owners, managers, cashiers, riders and suppliers
+Release v1.26.0 · Updated 2026-12-24 from the source code · For: owners, managers, cashiers, riders and suppliers
 
 > **Note:** You see only the screens your role allows. If a screen in this guide is missing from
 > your menu, your role does not include it, or your company's plan does not include it. Ask the
@@ -1093,8 +1093,13 @@ A customer can unsubscribe from offers at any time with the link in an advert em
 When a shop page is shared (WhatsApp, Facebook, X), the preview shows the page's picture: the
 product photo on a product page, else the shop's logo, else a product photo. Stored pictures are
 WebP, which WhatsApp does not show, so the link points at a 1200 x 630 JPEG copy the website makes
-(`website/worker/shareImage.ts`). The JPEG copy needs Cloudflare Image Transformations switched on;
-whether it is on for the live address has not been checked. This is in the code after release 1.15.0.
+(`website/worker/shareImage.ts`). The JPEG copy needs Cloudflare Image Transformations switched on.
+It was found off for denso.co.ke and switched on on 2026-12-24; the zone now turns pictures into
+JPEG. A shop's own product photo has not yet been tried through it, as no live shop had one. This is in the code after release 1.15.0.
+
+The staff app's address (app.denso.co.ke and each business's own app address) also shows a preview
+when shared: the title "Denso", a one-line description and the Denso picture. The tags are in the
+app's `index.html`, not yet in a release.
 
 ## Part XII: If something looks wrong
 

@@ -6,6 +6,25 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Link previews on WhatsApp for every Denso address (2026-12-24)
+
+Checked on 2026-12-24: denso.co.ke and /plans already send title, description and picture. app.denso.co.ke
+sent none (tags now in `index.html`). Shop and product pictures are WebP, and the JPEG copy
+(`website/worker/shareImage.ts`) needs Cloudflare Image Transformations, which is **off** on denso.co.ke
+(the API can't switch it on).
+
+1. [x] Image Transformations switched on for denso.co.ke through the API (2026-12-24, free up to 5,000
+   pictures a month). `https://denso.co.ke/cdn-cgi/image/format=jpeg,width=1200/og-image.png` answers
+   `content-type: image/jpeg`. [ ] Once a live shop has a product photo, `curl -sI
+   https://<shop>.denso.co.ke/share-image/product-images/<file>.webp` should answer `content-type: image/jpeg`.
+2. [ ] Release the app (`npm run ship`, then `npm run promote`). `curl -s https://app.denso.co.ke/ | grep og:title`
+   should print the Denso tag.
+3. [ ] **You:** WhatsApp keeps an old empty preview for a while. Open https://developers.facebook.com/tools/debug/,
+   paste each address (denso.co.ke, app.denso.co.ke, a shop, a product) and press *Scrape Again*. The page
+   should show the title, description and picture.
+4. [ ] **You:** in WhatsApp, Settings → Privacy → Advanced: *Disable link previews* must be off. Then paste a
+   product link in a chat: the card with picture should appear before you press send.
+
 ## Quieter notifications: Ring, Sound, Quiet (2026-12-19)
 
 Design `docs/superpowers/specs/2026-12-19-quieter-notifications-design.md`. Each notification type rings,
