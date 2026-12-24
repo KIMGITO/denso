@@ -17,8 +17,8 @@ sent none (tags now in `index.html`). Shop and product pictures are WebP, and th
    pictures a month). `https://denso.co.ke/cdn-cgi/image/format=jpeg,width=1200/og-image.png` answers
    `content-type: image/jpeg`. [ ] Once a live shop has a product photo, `curl -sI
    https://<shop>.denso.co.ke/share-image/product-images/<file>.webp` should answer `content-type: image/jpeg`.
-2. [ ] Release the app (`npm run ship`, then `npm run promote`). `curl -s https://app.denso.co.ke/ | grep og:title`
-   should print the Denso tag.
+2. [x] Released as Denso 1.32.0 (2026-12-24, run 51598484416). app.denso.co.ke now sends og:title "Denso" and
+   the og:image; live grants check: no problems.
 3. [ ] **You:** WhatsApp keeps an old empty preview for a while. Open https://developers.facebook.com/tools/debug/,
    paste each address (denso.co.ke, app.denso.co.ke, a shop, a product) and press *Scrape Again*. The page
    should show the title, description and picture.
@@ -45,7 +45,8 @@ Tests pass: `supabase/tests/notifications/levels_test.sh` (23), `npm test`, perm
 4. [ ] **You:** install the new test app on a phone. Two stock alerts 20 s apart: one sound, the second
    replaces the first silently. Payment Received shows in the list with no sound. A new online order
    still rings, and two at once ring one after the other.
-5. [ ] Promote to live with `npm run promote` once 2-4 pass.
+5. [x] Promoted to live as Denso 1.32.0 on 2026-12-24 at the owner's request, before 3-4 were tried; live
+   grants check: no problems. Steps 3-4 can now be tried on live.
 
 ## Receipts and printing fixes (2026-12-19)
 
