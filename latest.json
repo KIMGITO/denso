@@ -1,0 +1,31 @@
+{
+  "version": "1.32.0",
+  "notes": "### Features\n\n- quiet notification channel on Android (0bf4f73)\n- notification settings with sound, quiet and off (0606db1)\n- one stock alert per sale; on-screen alerts follow levels (6d27a5e)\n- receipts print right on every printer: drawer only on a new cash sale, each printer its own roll, characters per line picks font and QR width, USB printers on desktop, Bluetooth reconnects, emailed receipt is the paper receipt (ba77ea6)\n- pushes follow notification levels, repeats and close sounds go silent (1bac4d8)\n- notification levels (ring, sound, quiet) in the database (7d39936)\n- two-step sign-up, Google under the email form, code screen survives app restart, staff start own company, owner gives staff more branches, quiet update checks, one Settings header (d8cad91)\n- scanner reads codes anywhere in a full-screen camera view in one pass, bar codes about 20 times faster, handwriting no longer holds up bar codes, light button (caa80b3)\n\n### Fixes and improvements\n\n- release gate passes again: unused icon tool removed, es-toolkit updated (e3d5069)\n- app links show a preview on WhatsApp; picture conversion on for denso.co.ke (77ecc1f)\n- after a new password, leave the reset screen so sign-in moves on (ae4fca2)\n- alerts saved together let one sound; pausing keeps account alerts (a1bcf34)\n- notification levels migration is 20261231072 (071 was taken by receipts) (f7cffbf)\n\n**Full changelog:** https://github.com/KIMGITO/denso/compare/v1.31.0...v1.32.0",
+  "pub_date": "2026-12-24T14:06:00.683Z",
+  "platforms": {
+    "windows-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTS2RTZ1NOQzgyN0Vua25mOUlremxDZHlTVzZSRlgxazgrK3FqeGt2TWZEZ1dSMXZsOXlZMk92YnlLVkJDeWwrd2hSTFQzOEdZTXZOaXBZZVI2S0RTSm5wd0tlaVMvMEFBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTIwNTkxCWZpbGU6RGVuc29fMS4zMi4wX3g2NF9lbi1VUy5tc2kJdmVyc2lvbjoxLjMyLjAKV2p6RFc5Z3k2bGkwK1hDeGExdHhCQnF6OXRTbkZpRGJBVUVzRFVQS3BYUit3NWxncUNBckp5dVBKRWt2aEtPR2pDWkhGL0YwUVh6UGx3bS9MZ1FtQ2c9PQo=",
+      "url": "https://github.com/KIMGITO/denso-release/releases/download/v1.32.0/Denso-1.32.0-windows-x64-setup.msi"
+    },
+    "windows-x86_64-msi": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTS2RTZ1NOQzgyN0Vua25mOUlremxDZHlTVzZSRlgxazgrK3FqeGt2TWZEZ1dSMXZsOXlZMk92YnlLVkJDeWwrd2hSTFQzOEdZTXZOaXBZZVI2S0RTSm5wd0tlaVMvMEFBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTIwNTkxCWZpbGU6RGVuc29fMS4zMi4wX3g2NF9lbi1VUy5tc2kJdmVyc2lvbjoxLjMyLjAKV2p6RFc5Z3k2bGkwK1hDeGExdHhCQnF6OXRTbkZpRGJBVUVzRFVQS3BYUit3NWxncUNBckp5dVBKRWt2aEtPR2pDWkhGL0YwUVh6UGx3bS9MZ1FtQ2c9PQo=",
+      "url": "https://github.com/KIMGITO/denso-release/releases/download/v1.32.0/Denso-1.32.0-windows-x64-setup.msi"
+    },
+    "linux-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTS2RTZ1NOQzgyN0lRZ25xWW8xZUYzYkh0QkVxTk9GQkJmMlNyamcvYkp5eElqOXdmTy9xTWZBUmVadlZIMmw1bUsrUXcvVm1SUnl0ZVVSQVRabDBjNkI3MWJpaVhWamdVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTIwNjMzCWZpbGU6RGVuc29fMS4zMi4wX2FtZDY0LkFwcEltYWdlCXZlcnNpb246MS4zMi4wClhjaFhvWU01cUFGYk02SFdxN2dXeFg2R3hqbGVvWW9SQ3lzY2hPSG0wQk1XNWt0clU5K2FSc3VoOE1ac0puNDdYY3VocnRGOFMvbVI1dHZ4dW1zZUNnPT0K",
+      "url": "https://github.com/KIMGITO/denso-release/releases/download/v1.32.0/Denso-1.32.0-linux-x86_64.AppImage"
+    },
+    "linux-x86_64-appimage": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTS2RTZ1NOQzgyN0lRZ25xWW8xZUYzYkh0QkVxTk9GQkJmMlNyamcvYkp5eElqOXdmTy9xTWZBUmVadlZIMmw1bUsrUXcvVm1SUnl0ZVVSQVRabDBjNkI3MWJpaVhWamdVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTIwNjMzCWZpbGU6RGVuc29fMS4zMi4wX2FtZDY0LkFwcEltYWdlCXZlcnNpb246MS4zMi4wClhjaFhvWU01cUFGYk02SFdxN2dXeFg2R3hqbGVvWW9SQ3lzY2hPSG0wQk1XNWt0clU5K2FSc3VoOE1ac0puNDdYY3VocnRGOFMvbVI1dHZ4dW1zZUNnPT0K",
+      "url": "https://github.com/KIMGITO/denso-release/releases/download/v1.32.0/Denso-1.32.0-linux-x86_64.AppImage"
+    },
+    "linux-x86_64-deb": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTS2RTZ1NOQzgyN0wrdmFBWlNEaEhBQmwrOHlRbEM2b1dIMnVKaWdkYjRWT3FqOVc2WUZxL2Vuak03M2xXaGU0NVpPVHZITXRTa2thTWlCeUdGQ0cvclRqeU45b1lVOUFFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTIwNjM0CWZpbGU6RGVuc29fMS4zMi4wX2FtZDY0LmRlYgl2ZXJzaW9uOjEuMzIuMApEdy9YOUF1NnVhb2YvQS9KcElaMFRXQi83YWFwRkJDZ1g5R0p1aVdNNU5GYmFvdWxmVW8zTG1MbnRRU21GbVdORlF2RS9hbHQ1Wi9rYmh3bFNvQXZCUT09Cg==",
+      "url": "https://github.com/KIMGITO/denso-release/releases/download/v1.32.0/Denso-1.32.0-linux-amd64.deb"
+    }
+  },
+  "android": {
+    "url": "https://github.com/KIMGITO/denso-release/releases/download/v1.32.0/Denso-1.32.0-android.apk",
+    "sha256": "cf2c3a8e688a106253d4c3dc44634387237a3a3baa45243c2ba65f0a4d9a5f63"
+  }
+}
