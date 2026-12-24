@@ -157,17 +157,17 @@ export function ResetPasswordScreen({ auth }: { readonly auth: AuthFlow }): Reac
           return;
         }
         // Old sessions were signed out by the server; sign in fresh with the new password.
+        // Leave this screen first: the screen only follows the session once off 'reset-password',
+        // otherwise a successful sign-in stays stuck here.
         await logout();
+        setLoginEmail(forgotEmail);
+        setNewPassword('');
+        setConfirmPassword('');
+        go('login');
         const login = await loginOnline(forgotEmail, newPassword);
         if (login.success) await applyPendingCode();
         setAuthLoading(false);
-        setNewPassword('');
-        setConfirmPassword('');
-        if (!login.success) {
-          setLoginEmail(forgotEmail);
-          go('login');
-          setAuthSuccess('Password changed. Sign in with your new password.');
-        }
+        if (!login.success) setAuthSuccess('Password changed. Sign in with your new password.');
       }}
     >
       <StepTitle title="Choose a new password">Other devices are signed out.</StepTitle>
