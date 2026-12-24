@@ -196,6 +196,7 @@ Statuses: **Fixed (verified)**   **Fixed in code (deploy pending)**   **Open**  
 ## SEC-24   P3   Vulnerable build tools
 
 - `@capacitor/assets` 3.0.5 pulled in an old `@capacitor/cli` with `tar` 6 (critical) and `sharp` 0.32 (high). Upgraded to 4.0.0; `npm audit` reports 0. Not shipped code, so no release is needed.
+- 2026-12-24: new `domutils` advisories (high, no fix for `@capacitor/assets` 4) blocked the release gate. Nothing used `@capacitor/assets` (icons come from `generate.py`), so it was removed; `es-toolkit` (via `recharts`) updated to 1.54.0. `npm audit --audit-level=high` passes; 2 moderate (`uuid`) remain.
 
 ## SEC-25   P3   Protocol-relative links
 
