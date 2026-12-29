@@ -118,6 +118,7 @@ import { runBusinessEmailTests } from "./businessEmailTests";
 import { runRealtimeHubTests } from "./realtimeHubTests";
 import { runCustomerDetailTests } from "./customerDetailTests";
 import { runPlatformPagesTests } from "./platformPagesTests";
+import { runVideoTests } from "./videoTests";
 import { runUnitsTests } from "./unitsTests";
 import { consoleTests } from "./consoleTests";
 import { runAddonPricingTests } from "./addonPricingTests";
@@ -181,6 +182,7 @@ runAutoDraftTests().catch((e) => { console.error(e); process.exit(1); });
 runRealtimeHubTests(runTest);
 runCustomerDetailTests(runTest);
 runPlatformPagesTests(runTest);
+runVideoTests(runTest);
 runUnitsTests(runTest);
 runAddonPricingTests(runTest);
 

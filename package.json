@@ -32,7 +32,8 @@
     "website:deploy": "bash scripts/deploy-web.sh website",
     "website:deploy:test": "WEB_CHANNEL=test bash scripts/deploy-web.sh website",
     "app:deploy": "bash scripts/deploy-web.sh app",
-    "app:deploy:test": "WEB_CHANNEL=test bash scripts/deploy-web.sh app"
+    "app:deploy:test": "WEB_CHANNEL=test bash scripts/deploy-web.sh app",
+    "videos:catalogue": "tsx scripts/videoCatalogue.ts"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.0",

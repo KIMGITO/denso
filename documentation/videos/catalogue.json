@@ -1,0 +1,60 @@
+[
+  {
+    "number": 3,
+    "slug": "make-a-sale",
+    "title": "How to make a sale on the till | Denso how-to",
+    "description": "Ring up a sale on the Denso till: find products, build the cart, choose how the customer pays and complete the sale.",
+    "section": "2.1 POS (the till)",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open-till",
+        "shown": "The till with an empty cart",
+        "say": "To make a sale, open the Till from the menu. On a computer, you can also press G, then P.",
+        "chapter": "Opening the till"
+      },
+      {
+        "id": "search",
+        "shown": "Typing a product name in the search box",
+        "say": "Find a product by typing its name or code in the search box, or pick it from the list.",
+        "chapter": null
+      },
+      {
+        "id": "add-items",
+        "shown": "Products added to the cart",
+        "say": "Each tap adds one to the cart. Tap a product again to add another.",
+        "chapter": "Building the cart"
+      },
+      {
+        "id": "cart",
+        "shown": "The cart with its items and the total",
+        "say": "The cart shows every item and the total. Change a quantity, or remove an item, right in the cart.",
+        "chapter": null
+      },
+      {
+        "id": "customer",
+        "shown": "The customer box in the cart",
+        "say": "Choosing a customer is optional. Pick one when they collect points or buy on credit.",
+        "chapter": null
+      },
+      {
+        "id": "payment",
+        "shown": "The payment choices",
+        "say": "Choose how the customer pays: cash, M-Pesa, Airtel Money, card or bank. Only the methods your shop has switched on are shown.",
+        "chapter": "Paying"
+      },
+      {
+        "id": "complete",
+        "shown": "The Complete sale button with the total",
+        "say": "Press Complete sale. On a computer, F9 does the same.",
+        "chapter": null
+      },
+      {
+        "id": "receipt",
+        "shown": "The receipt after the sale",
+        "say": "The sale is saved, and the receipt is ready to print or share. The till is now clear for the next customer.",
+        "chapter": "The receipt"
+      }
+    ]
+  }
+]
