@@ -27,7 +27,7 @@ The menu has nine groups. Everyday work comes first.
 |---|---|
 | Selling | POS, Sales Log, Online orders, Website, Payment Prompts |
 | Customers | Customers, Marketing, Promotions & Points, Regular Orders, Feedback |
-| Stock | Inventory, Stock History, Stock Transfers, Recipes & ingredients |
+| Stock | Inventory, Stock History, Stock Transfers, Ingredients, Recipes |
 | Buying & deliveries | Buying, Deliveries |
 | Money | Unclaimed Payments, Payments & Expenses, Petty Cash, Finance & Accounting |
 | Reports | Home, Stock Report |
@@ -540,14 +540,48 @@ Moving stock between branches of one company:
 A transfer is not a sale. It is not counted as sales or profit. A branch that only needs stock can
 ask for it (`inventory.request_transfer`) without sending any.
 
-### 4.4 Recipes & ingredients
+### 4.4 Ingredients and Recipes
 
 <!-- fig -->
-![Recipes & ingredients](../images/screens/production.jpg)
+![Recipes](../images/screens/production.jpg)
 
-*Figure 17: Recipes & ingredients (demo shop).*
+*Figure 17: Recipes (demo shop). Picture taken before the screen was renamed from "Recipes & ingredients".*
 
-Recipes (bill of materials): what goes into a product, per batch. A production batch uses the
+**Ingredients screen** (Stock group; not yet in a release, on the test app since 2026-12-29: migrations
+`20261231081`-`082`, `src/features/InventoryView.tsx` with `kind="ingredients"`,
+`src/components/ingredients/`). Things you buy to cook with, such as rice, beans, flour and cooking
+oil, live here and not on the Products list. They never show on the till, Quick Sale, regular
+orders or the website, and a sale of one is refused.
+
+- **Add ingredient** asks only for: name, unit, cost, opening stock, low-stock level, reorder amount
+  and main supplier. There is no price, picture, category, barcode, VAT or website setting.
+  Opening stock is recorded as "Opening stock" and goes into the books like any product's.
+- Ingredients still get restocking, stock counts, wastage, low-stock alerts, reorder suggestions and
+  supplier orders, the same as products. In Buying their category shows as "Ingredients".
+- **A product you also cook with (milk):** the milk for sale stays on Products. Open Ingredients,
+  **Move from a product**, choose the milk and how much (for example 10 L). That amount leaves the
+  milk for sale and becomes kitchen milk, a separate ingredient shown "From Milk". Products shows
+  "Kitchen: 10 L" on the milk. **Move back to the product** returns kitchen milk. Recipes use only
+  the kitchen milk, and the till sells only the rest.
+- The move is at the product's cost, so the books' stock value doesn't change. Kitchen milk's cost
+  becomes the average of what it held and what came in. The cents rounding adds or loses are
+  posted to Stock loss, so the books always equal stock times cost (`move_to_ingredients`,
+  `move_from_ingredients`).
+- Example: 50 L of milk at KSh 100.00. Move 10 L: 40 L worth KSh 4,000.00 stay for sale and
+  10 L worth KSh 1,000.00 go to the kitchen. Make 10 L of mala from them: the mala costs
+  KSh 1,000.00. Sold at KSh 200.00 a litre, it brings KSh 2,000.00 in sales and KSh 1,000.00 cost
+  of goods. (This is a case in `supabase/tests/production/ingredients_section_test.sh`.)
+- Kitchen milk keeps the milk's name and unit. The milk's unit can't change, and the milk can't be
+  removed, while the kitchen still holds some. An ingredient that is in a recipe, or still has
+  stock, can't be removed.
+- **Permissions:** `ingredients.view`, `ingredients.create`, `ingredients.edit` (includes moving
+  stock) and `ingredients.delete`. Someone with only Ingredients access sees ingredients but never
+  a product for sale or its selling price (the database checks this too). Manager has all four.
+  Cashier, and any role that could see stock or recipes, has `ingredients.view`.
+
+**Recipes** (bill of materials): what goes into a product, per batch. A recipe's ingredients are
+picked from Ingredients only (not yet in a release: a product for sale is refused with "Move it to
+ingredients first"). A production batch uses the
 ingredients and adds the finished product to stock. (Since v1.33.0: migration
 `20261231074`, `src/utils/recipes.ts`.)
 
@@ -565,14 +599,12 @@ ingredients and adds the finished product to stock. (Since v1.33.0: migration
   keeps matching the shelf. While a batch is In progress, its ingredients are off the shelf but still
   counted in the books' Stock until it is completed or cancelled.
 
-**Ingredients and dishes made to order** (Inventory, product form; since v1.33.0: migration
-`20261231078`, `src/components/products/ProductSaleSwitches.tsx`). Every product has two switches:
+**Dishes made to order** (Inventory, product form; since v1.33.0: migration `20261231078`,
+`src/components/products/ProductSaleSwitches.tsx`). In v1.33.0 the product form also had a "Sold to
+customers" switch. On the test app (not yet in a release) it is gone: ingredients are added on the
+Ingredients screen instead.
 
-- **Sold to customers** (on by default). Turn it off for something you only buy to cook with, such as
-  raw rice, flour or oil. It disappears from the till, Quick Sale, regular orders and the website, and
-  a sale of it is refused. It stays in stock, buying, low-stock alerts, recipes and the books, and the
-  stock list marks it "Ingredient, not sold".
-- **Made to order** (only when sold). For a dish you don't count, such as a plate of pilau. The till
+- **Made to order**. For a dish you don't count, such as a plate of pilau. The till
   never says it is out of stock. Each sale takes the dish's recipe off its ingredients (the latest
   recipe for that dish, per batch, with its waste %), and the dish costs what those ingredients cost,
   so profit per plate is real. Removing the sale gives the ingredients back. A refund "back to stock"
@@ -582,8 +614,9 @@ ingredients and adds the finished product to stock. (Since v1.33.0: migration
   stock history row says how much was missing.
 - To switch on Made to order, the product's stock must be 0 first (count it to 0), so its value
   leaves the books. A made-to-order dish has no low-stock level and can't be made in batches.
-- The same product can be sold and be an ingredient: fresh milk is sold as it is and also goes into
-  a yoghurt recipe, from the same stock. Yoghurt is then made in batches as above.
+- A product for sale that also goes into a recipe (fresh milk into yoghurt) is moved to the kitchen
+  first (see the Ingredients screen above). Until then, in v1.33.0, recipes took it from the same
+  stock the till sells.
 - Ingredients are taken to one decimal per sale. Count small amounts in g or ml (oil in ml, not L),
   or a few millilitres a plate round to 0.
 

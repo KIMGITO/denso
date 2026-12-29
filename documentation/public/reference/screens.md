@@ -18,7 +18,8 @@ A permission listed as a constant (for example `MONEY_PERMISSIONS`) is shown by 
 | Stock | Inventory | `inventory` | Products and stock | `inventory.view` | - |
 | Stock | Stock History | `stock-history` | Every change to stock | `inventory.stock_history` | - |
 | Stock | Stock Transfers | `stock-transfers` | Stock between branches | `inventory.transfer_stock` or `inventory.receive_stock` or `inventory.request_transfer` | transfers |
-| Stock | Recipes & ingredients | `production` | Recipes and production batches | `bom.view` | production |
+| Stock | Ingredients | `ingredients` | Kitchen stock for recipes | `ingredients.view` | production |
+| Stock | Recipes | `production` | Recipes and production batches | `bom.view` | production |
 | Buying & deliveries | Buying | `buying` | Suppliers, purchases and bills | `suppliers.view` or `purchases.view` or `purchases.create` or `purchases.approve` or `supplier_bills.manage` | buying |
 | Buying & deliveries | Deliveries | `deliveries` | Riders, trips and areas | `deliveries.view` | deliveries |
 | Money | Unclaimed Payments | `unclaimed-payments` | Payments waiting for a sale or customer | `payments.verify` or `payments.mpesa` | - |

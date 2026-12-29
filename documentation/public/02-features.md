@@ -44,10 +44,11 @@ holds money in a wallet.
 
 | Screen | What it does |
 |---|---|
-| Inventory | Products and stock. A product can be kept as an ingredient only (never on the till or website), or be a dish made to order that each sale takes from its recipe |
+| Inventory | Products and stock. A product can be a dish made to order that each sale takes from its recipe |
 | Stock History | Every change to stock |
 | Stock Transfers | Move stock between branches. Shown at cost, and the receiving branch confirms what arrived |
-| Recipes and ingredients | Recipes and production batches |
+| Ingredients | Kitchen stock for recipes (rice, flour, oil), with a short form and its own permissions. Never on the till or website. Stock of a product for sale (milk) can be moved here for cooking and back, and the books stay equal to the shelf. Not yet in a release |
+| Recipes | Recipes and production batches. Recipes take ingredients only |
 | Stock Report | Daily and monthly report per product |
 
 ## Buying and deliveries

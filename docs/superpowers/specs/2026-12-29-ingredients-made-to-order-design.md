@@ -2,6 +2,11 @@
 
 29 December 2026. Approved by the owner in conversation ("now fix them").
 
+> **Changed the same day** by `2026-12-29-ingredients-section-design.md` (migrations 20261231081-082):
+> recipes now take ingredients only. Milk that is sold and also cooked is moved to its own kitchen
+> copy first; the "same stock" rule below no longer holds. The "Sold to customers" switch left the
+> product form: ingredients are added on the Ingredients screen.
+
 ## Why
 
 A restaurant buys raw rice and sells plates of rice; a milk bar sells fresh milk and also turns

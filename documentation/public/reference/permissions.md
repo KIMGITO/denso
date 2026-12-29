@@ -7,12 +7,12 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 
 | Role | Description | Permissions at default |
 |---|---|---|
-| Owner | Owns the business. Can do everything | 196 of 196 |
-| Admin | Can do everything | 196 of 196 |
-| Manager | Runs the shop day to day | 114 of 196 |
-| Cashier | Sells at the till | 33 of 196 |
-| Rider | Delivers orders | 10 of 196 |
-| Supplier | A supplier. Sees only their orders and payments. | 6 of 196 |
+| Owner | Owns the business. Can do everything | 200 of 200 |
+| Admin | Can do everything | 200 of 200 |
+| Manager | Runs the shop day to day | 118 of 200 |
+| Cashier | Sells at the till | 34 of 200 |
+| Rider | Delivers orders | 10 of 200 |
+| Supplier | A supplier. Sees only their orders and payments. | 6 of 200 |
 
 ## Every permission
 
@@ -146,6 +146,10 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 | `bom.update` | Production & Recipes | Edit product ingredients list | Owner, Admin, Manager |
 | `bom.delete` | Production & Recipes | Archive formula entries | Owner, Admin |
 | `bom.manage` | Production & Recipes | Manage pricing markup rules | Owner, Admin |
+| `ingredients.view` | Ingredients | See ingredients | Owner, Admin, Manager, Cashier |
+| `ingredients.create` | Ingredients | Add ingredients | Owner, Admin, Manager |
+| `ingredients.edit` | Ingredients | Edit ingredients and move stock to and from products | Owner, Admin, Manager |
+| `ingredients.delete` | Ingredients | Remove ingredients | Owner, Admin, Manager |
 | `expenses.view` | Expenses & Payments | View expenses entries | Owner, Admin, Manager |
 | `expenses.create` | Expenses & Payments | Log diesel, cooling costs | Owner, Admin, Manager |
 | `expenses.update` | Expenses & Payments | Edit petty cash details | Owner, Admin, Manager |
