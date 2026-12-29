@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Sends what you tested in Denso Test to the shops: npm run promote
+# Sends what you tested in Denso POS Test to the shops: npm run promote
 #
-#   1. Takes the commit at the top of "test" on GitHub, and stops unless its Denso Test build
+#   1. Takes the commit at the top of "test" on GitHub, and stops unless its Denso POS Test build
 #      passed (GitHub Actions) and main is behind it (nothing on main that test doesn't have).
 #   2. Shows what goes live and the version it goes live as (the same as the Test build's,
-#      without the build number: Denso Test 1.13.0-154 -> Denso 1.13.0).
+#      without the build number: Denso POS Test 1.13.0-154 -> Denso POS 1.13.0).
 #   3. Moves main to exactly that commit (fast-forward, no new commit). GitHub Actions then, in
 #      order: re-checks that the commit passed test (so main can't take anything else), builds
 #      it for live, applies its migrations to the LIVE database and deploys every edge function
@@ -36,9 +36,9 @@ git merge-base --is-ancestor origin/main origin/test \
 RUN=$(gh api "repos/$REPO/actions/workflows/release-and-deploy.yml/runs?head_sha=$SHA&branch=test&per_page=1" \
   --jq '.workflow_runs[0] | "\(.id) \(.status) \(.conclusion)"' 2>/dev/null)
 read -r RUN_ID RUN_STATUS RUN_CONCLUSION <<<"${RUN:-}"
-[ -n "${RUN_ID:-}" ] || stop "$SHORT has no Denso Test build. Push it with npm run ship first."
-[ "$RUN_STATUS" = completed ] || stop "the Denso Test build of $SHORT is still running ($RUN_STATUS). Wait for it, try it, then promote."
-[ "$RUN_CONCLUSION" = success ] || stop "the Denso Test build of $SHORT ended in '$RUN_CONCLUSION'. Fix it on test first."
+[ -n "${RUN_ID:-}" ] || stop "$SHORT has no Denso POS Test build. Push it with npm run ship first."
+[ "$RUN_STATUS" = completed ] || stop "the Denso POS Test build of $SHORT is still running ($RUN_STATUS). Wait for it, try it, then promote."
+[ "$RUN_CONCLUSION" = success ] || stop "the Denso POS Test build of $SHORT ended in '$RUN_CONCLUSION'. Fix it on test first."
 
 TEST_TAG=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" --jq '.jobs[].name' \
   | sed -nE 's/^Tag and publish test-v(.*)$/\1/p' | head -1)
@@ -49,7 +49,7 @@ echo
 echo "== Going live"
 git log --format='  %h %s' origin/main..origin/test
 echo
-echo "Tested as Denso Test ${TEST_TAG:-?}. Goes live as Denso ${LIVE_VERSION:-?} (if these commits call for a release)."
+echo "Tested as Denso POS Test ${TEST_TAG:-?}. Goes live as Denso POS ${LIVE_VERSION:-?} (if these commits call for a release)."
 
 NEW_SQL=$(git diff --name-only origin/main "$SHA" -- supabase/migrations | sed 's#^#  #')
 NEW_FNS=$(git diff --name-only origin/main "$SHA" -- supabase/functions | cut -d/ -f3 | sort -u | sed 's#^#  #')
@@ -77,5 +77,5 @@ echo; echo "!! LIVE: every shop gets this."
 git push -q origin "$SHA:refs/heads/main" || stop "GitHub refused to move main. Someone pushed to it; run npm run promote again."
 git fetch -q origin main
 echo
-echo "Done: main is now $SHORT. GitHub Actions is building Denso ${LIVE_VERSION:-} for live, then"
+echo "Done: main is now $SHORT. GitHub Actions is building Denso POS ${LIVE_VERSION:-} for live, then"
 echo "updates the live database and edge functions, then publishes (Actions tab, and Telegram)."

@@ -55,7 +55,7 @@ export function priceLine(p: PublicPlan, cycle: Cycle): string {
 /**
  * How the app works with KRA, as the code does it (20261231061, 20261231062): every plan keeps a
  * monthly KRA file; sending each sale as it happens is the KRA eTIMS automatic add-on, through
- * DigiTax. Denso has no KRA connection of its own. The add-on sentence shows only while it is sold.
+ * DigiTax. Denso POS has no KRA connection of its own. The add-on sentence shows only while it is sold.
  */
 export function kraText(data: PublicPlans): string {
   const auto = data.modules.find((m) => m.key === 'kra_auto' && m.addable && m.addon_monthly_price != null);

@@ -99,7 +99,7 @@ cap comes from the plan.
 
 ## Platform operator console
 
-For the party running Denso as a service. Related screens share one page, as tabs. A search box finds
+For the party running Denso POS as a service. Related screens share one page, as tabs. A search box finds
 screens, companies, requests, payments, problem reports and messages (tabs and search: not in a release
 yet). Pages in the console:
 

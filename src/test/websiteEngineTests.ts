@@ -417,7 +417,7 @@ export function runWebsiteEngineTests(runTest: Run) {
       const source = readFileSync(page.file, "utf8");
       const html = buildLegalPage(page.slug, source);
       ok(html.includes(`<link rel="canonical" href="${LEGAL_SITE}/${page.slug}">`), `${page.slug} has its canonical address`);
-      ok(!/kaykay/i.test(html), `${page.slug} names the app Denso, not KayKay's`);
+      ok(!/kaykay/i.test(html), `${page.slug} names the app Denso POS, not KayKay's`);
       ok(!/<script(?! type="application\/ld\+json")/i.test(html), `${page.slug} runs no scripts (structured data only)`);
       ok(html.includes("+254 743 952 173"), `${page.slug} shows the developer's phone`);
       ok((html.match(/<h2[ >]/g) ?? []).length >= 8, `${page.slug} keeps its sections`);
@@ -493,12 +493,12 @@ export function runWebsiteEngineTests(runTest: Run) {
     eq(robotsTxt(url, true, true), "User-agent: *\nAllow: /\n", "a hidden shop stays crawlable (noindex is read) but offers no sitemap");
 
     const template = '<html><head><title>x</title><meta name="robots" content="noindex"></head><body><div id="root"></div></body></html>';
-    const tag = { slug: "greenvalley", poweredBy: true, ordersOpen: true, platformName: "Denso", platformUrl: "https://denso.co.ke" };
+    const tag = { slug: "greenvalley", poweredBy: true, ordersOpen: true, platformName: "Denso POS", platformUrl: "https://denso.co.ke" };
     const page = renderRoute(template, shop, url, "/categories/milk-eggs", tag);
     eq(page.status, 200, "category page answers 200");
     ok(page.html.includes(`<link rel="canonical" href="${url}/categories/milk-eggs" />`), "canonical on the shop's own address");
     ok(page.html.includes('<a href="/products/fresh-milk">Fresh Milk</a>'), "the category page links its products in plain HTML");
-    ok(page.html.includes('<a href="https://denso.co.ke">Powered by Denso</a>'), "Powered by is a plain, crawlable link to the platform");
+    ok(page.html.includes('<a href="https://denso.co.ke">Powered by Denso POS</a>'), "Powered by is a plain, crawlable link to the platform");
     ok(page.html.includes('<meta name="google-site-verification" content="abcDEF123_-xyz" />'), "the shop's Search Console code is in the head");
     ok(page.html.includes('<meta property="og:title" content="Milk &amp; Eggs | Green Valley" />'), "sharing title on other pages is the page title");
     ok(footerHtml(shop, { ...tag, poweredBy: false }).includes("Powered by"), "Powered by shows whatever the plan");
@@ -507,8 +507,8 @@ export function runWebsiteEngineTests(runTest: Run) {
     eq(renderRoute(template, shop, url, "/categories/nothing", tag).status, 404, "an unknown category answers 404");
 
     ok(needsHttps(new URL("http://kitchen.co.ke/x")) && !needsHttps(new URL("https://kitchen.co.ke/x")) && !needsHttps(new URL("http://localhost:8787/")), "plain http is sent to https, except locally");
-    const plans = plansPageHtml({ platform_name: "Denso", app_url: null, trial_enabled: false, trial_days: 14, vat_percent: 0, terms_url: null, contact_text: null, plans: [], modules: [] }, "monthly", "https://denso.co.ke",
-      { name: "Denso", domain: "denso.co.ke", appUrl: null, googleVerification: "platformCode_123", bingVerification: null, directory: true });
+    const plans = plansPageHtml({ platform_name: "Denso POS", app_url: null, trial_enabled: false, trial_days: 14, vat_percent: 0, terms_url: null, contact_text: null, plans: [], modules: [] }, "monthly", "https://denso.co.ke",
+      { name: "Denso POS", domain: "denso.co.ke", appUrl: null, googleVerification: "platformCode_123", bingVerification: null, directory: true });
     ok(plans.includes('content="platformCode_123"') && plans.includes('"@type":"Organization"') && plans.includes('href="/shops"'), "the platform page has its verification code, who it is, and the directory link");
   });
 

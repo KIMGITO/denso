@@ -1,5 +1,5 @@
 #!/bin/bash
-# Console switches for how companies pay Denso (20261231039).
+# Console switches for how companies pay Denso POS (20261231039).
 #   C=supabase_db_isms-seedtest bash supabase/tests/promotions/rebuild.sh
 #   C=supabase_db_isms-seedtest bash supabase/tests/saas/pay_ways_test.sh
 HERE=$(cd "$(dirname "$0")" && pwd)

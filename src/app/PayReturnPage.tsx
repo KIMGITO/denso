@@ -17,14 +17,14 @@ export default function PayReturnPage() {
   return (
     <main className="min-h-dvh grid place-items-center bg-white px-6 text-slate-900">
       <div className="flex flex-col items-center gap-4 text-center">
-        <img src="/denso.svg" alt="Denso" className="size-16 rounded-2xl" />
-        <h1 className="text-lg font-semibold">Go back to Denso</h1>
+        <img src="/denso.svg" alt="Denso POS" className="size-16 rounded-2xl" />
+        <h1 className="text-lg font-semibold">Go back to Denso POS</h1>
         <p className="text-sm text-slate-600">
           {phone ? 'Your payment result is in the app.' : 'Your payment result is there. Close this tab.'}
         </p>
         {phone ? (
           <a href={link} className="inline-flex h-12 items-center gap-2 rounded-2xl bg-amber-500 px-6 text-[15px] font-bold text-slate-950">
-            Back to Denso <ArrowRight size={16} aria-hidden />
+            Back to Denso POS <ArrowRight size={16} aria-hidden />
           </a>
         ) : null}
       </div>

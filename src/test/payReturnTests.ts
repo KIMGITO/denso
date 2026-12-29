@@ -52,8 +52,8 @@ export function runPayReturnTests(runTest: Run) {
   });
 
   runTest("Paystack return: the return page opens the right app", () => {
-    eq(appLink("?to=android&pay_back=cancelled", false), "com.kaykays.app://pay?pay_back=cancelled", "Denso");
-    eq(appLink("?to=android&pay_back=done", true), "com.kaykays.app.test://pay?pay_back=done", "Denso Test");
+    eq(appLink("?to=android&pay_back=cancelled", false), "com.kaykays.app://pay?pay_back=cancelled", "Denso POS");
+    eq(appLink("?to=android&pay_back=done", true), "com.kaykays.app.test://pay?pay_back=done", "Denso POS Test");
     eq(appLink("?pay_back=javascript:x", false), "com.kaykays.app://pay?pay_back=done", "nothing from the address is copied");
   });
 

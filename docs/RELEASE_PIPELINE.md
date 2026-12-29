@@ -1,6 +1,6 @@
 # Release pipeline: test first, then live
 
-Set up 2026-12-01. Nothing reaches the shops without first being built and tried as Denso Test.
+Set up 2026-12-01. Nothing reaches the shops without first being built and tried as Denso POS Test.
 
 ## The three places
 
@@ -8,7 +8,7 @@ Set up 2026-12-01. Nothing reaches the shops without first being built and tried
 |---|---|---|
 | GitHub `KIMGITO/denso` (was ISMS) | **public** (owner's choice 2026-12-14, for now) | All source code. Branch `test` is where every change goes; `main` is what the shops run. |
 | GitHub `KIMGITO/denso-release` (was kaykays-releases) | public | Live installers, `latest.json` (branch `update-manifest`), README and licence. No code. Live apps update from here. |
-| Cloudflare R2 `denso-test-builds` + Worker `denso-test-downloads` | private | Denso Test installers. The Worker hands them out only to people signed in to the test system as platform admins or active staff (`public.can_download_test_app()`), with links that expire after 6 hours. |
+| Cloudflare R2 `denso-test-builds` + Worker `denso-test-downloads` | private | Denso POS Test installers. The Worker hands them out only to people signed in to the test system as platform admins or active staff (`public.can_download_test_app()`), with links that expire after 6 hours. |
 
 GitHub redirects the old repo names, so apps on 1.12.0 and older still find their updates. Never
 create a new repo called `ISMS` or `kaykays-releases`: that would break the redirect.
@@ -17,12 +17,12 @@ create a new repo called `ISMS` or `kaykays-releases`: that would break the redi
 
 1. Work on any branch, then `npm run ship`. It commits, merges into `test` and pushes. It never
    touches live.
-2. GitHub Actions, in order: checks and builds **Denso Test** version `X.Y.Z-N` (build N of what
+2. GitHub Actions, in order: checks and builds **Denso POS Test** version `X.Y.Z-N` (build N of what
    will go live as X.Y.Z, worked out from the commit messages: feat: = minor, fix: = patch);
    applies new migrations to the **test** database and deploys every edge function to the test
    project; uploads the build to the private bucket; deploys the test web app and website.
    Telegram says when it's ready.
-3. Try it: Denso Test updates itself (signed in), or install it from the test web app >
+3. Try it: Denso POS Test updates itself (signed in), or install it from the test web app >
    About > Updates.
 4. When it's good: `npm run promote`. It checks that the commit's test build passed, shows what
    goes live (commits, migrations, functions), asks you to type `live`, and moves `main` to

@@ -2,7 +2,7 @@
 # Exit on any error
 set -e
 
-APP_NAME="Denso"
+APP_NAME="Denso POS"
 RELEASE_DIR="release"
 
 echo "=================================================="

@@ -10,7 +10,7 @@ goes missing between them, debts are forgotten, and nobody can say what the prof
 
 ## The idea
 
-Denso keeps **one record per money movement** and builds everything from it. The same record moves
+Denso POS keeps **one record per money movement** and builds everything from it. The same record moves
 the account balance, posts a balanced entry to the books, and feeds the figures on Home, Finance and
 the shift report. There is no second source for those figures that can drift from the books.
 

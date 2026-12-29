@@ -1,5 +1,5 @@
 // supabase/functions/shared/system.ts
-// Which system this function runs on: the test project (Denso Test) or live (Denso).
+// Which system this function runs on: the test project (Denso POS Test) or live (Denso POS).
 // Test-only features (M-Pesa sandbox and test till payments, Airtel staging, Paystack sk_test_
 // keys, KRA eTIMS sandbox) work on test only. Live refuses them, so pretend payments never
 // become money or tax records in real data. Anything that is not clearly test counts as live.
@@ -26,7 +26,7 @@ export function isTestSystem(): boolean {
 }
 
 /** The words shown when live refuses a test-only feature. */
-export const TEST_ONLY_MESSAGE = "Test payments and test keys only work on Denso Test. This is the live system, so use your real (live) keys.";
+export const TEST_ONLY_MESSAGE = "Test payments and test keys only work on Denso POS Test. This is the live system, so use your real (live) keys.";
 
 /**
  * Whether a Paystack secret key may be used here: sk_live_ everywhere, sk_test_ on test only.

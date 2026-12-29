@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 // scripts/apply-channel.mjs
-// Turns this checkout into the Denso Test app, which installs next to the live Denso on the
+// Turns this checkout into the Denso POS Test app, which installs next to the live Denso POS on the
 // same phone or PC and never replaces it. CI only (release-and-deploy.yml on the "test"
 // branch), like stamp-version.mjs; the changed files are never committed.
 //   node scripts/apply-channel.mjs test
 //
 // What changes (live value -> test value):
-//   desktop  name Denso -> Denso Test, id com.isms.app -> com.isms.app.test, program denso ->
+//   desktop  name Denso POS -> Denso POS Test, id com.isms.app -> com.isms.app.test, program denso ->
 //            denso-test, its own Windows upgrade code, its own Linux files, update file from
 //            the private denso-test-downloads Worker, blue "TEST" icons (src-tauri/icons-test)
-//   Android  com.kaykays.app -> com.kaykays.app.test, name Denso Test, icons (android/test-res),
+//   Android  com.kaykays.app -> com.kaykays.app.test, name Denso POS Test, icons (android/test-res),
 //            google-services.json gets a client for the test id
 // The database the build talks to comes from the TEST_ secrets, set by the workflow.
 
@@ -22,12 +22,13 @@ import { pathToFileURL } from "node:url";
 export const TEST_ENDPOINTS = ["https://denso-test-downloads.kimanthidennis02.workers.dev/latest.json"];
 
 export const TEST = {
-  name: "Denso Test",
+  name: "Denso POS Test",
   desktopId: "com.isms.app.test",
   binary: "denso-test",
   androidId: "com.kaykays.app.test",
   // Fixed forever: Windows uses it to upgrade the Test app in place (never the live one).
   upgradeCode: "553043a0-d07a-4f2e-831d-1f08a701aa5b",
+  oldDebPackage: "denso-test",
 };
 
 const LIVE = { desktopId: "com.isms.app", androidId: "com.kaykays.app" };
@@ -51,6 +52,10 @@ function desktop() {
   conf.bundle.windows.wix.upgradeCode = TEST.upgradeCode;
   const metaFrom = `linux/${LIVE.desktopId}.metainfo.xml`;
   const metaTo = `linux/${TEST.desktopId}.metainfo.xml`;
+  // The package was called denso-test before the Denso POS rename (2026-12-29): replace that one,
+  // never the live app's package.
+  conf.bundle.linux.deb.conflicts = [TEST.oldDebPackage];
+  conf.bundle.linux.deb.replaces = [TEST.oldDebPackage];
   // Two .deb packages may not own the same file, so every path the live one installs moves.
   conf.bundle.linux.deb.files = {
     [`/usr/share/metainfo/${TEST.desktopId}.metainfo.xml`]: metaTo,
@@ -62,8 +67,8 @@ function desktop() {
 
   const meta = readFileSync(join("src-tauri", metaFrom), "utf8")
     .replace(`<id>${LIVE.desktopId}</id>`, `<id>${TEST.desktopId}</id>`)
-    .replace("<name>Denso</name>", `<name>${TEST.name}</name>`)
-    .replace("<launchable type=\"desktop-id\">Denso.desktop</launchable>", `<launchable type="desktop-id">${TEST.name}.desktop</launchable>`)
+    .replace("<name>Denso POS</name>", `<name>${TEST.name}</name>`)
+    .replace("<launchable type=\"desktop-id\">Denso POS.desktop</launchable>", `<launchable type="desktop-id">${TEST.name}.desktop</launchable>`)
     .replace("<binary>denso</binary>", `<binary>${TEST.binary}</binary>`);
   writeFileSync(join("src-tauri", metaTo), meta);
   console.log(`src-tauri/${metaTo}: written`);
@@ -74,13 +79,13 @@ function desktop() {
 
 function android() {
   edit("capacitor.config.ts", (s) =>
-    s.replace(`appId: '${LIVE.androidId}'`, `appId: '${TEST.androidId}'`).replace(`appName: "Denso"`, `appName: "${TEST.name}"`));
+    s.replace(`appId: '${LIVE.androidId}'`, `appId: '${TEST.androidId}'`).replace(`appName: "Denso POS"`, `appName: "${TEST.name}"`));
   // namespace stays com.kaykays.app: it is the Java package, not the installed app's id.
   edit("android/app/build.gradle", (s) => s.replace(`applicationId "${LIVE.androidId}"`, `applicationId "${TEST.androidId}"`));
   edit("android/app/src/main/res/values/strings.xml", (s) =>
     s
-      .replace(/<string name="app_name">Denso<\/string>/, `<string name="app_name">${TEST.name}</string>`)
-      .replace(/<string name="title_activity_main">Denso<\/string>/, `<string name="title_activity_main">${TEST.name}</string>`)
+      .replace(/<string name="app_name">Denso POS<\/string>/, `<string name="app_name">${TEST.name}</string>`)
+      .replace(/<string name="title_activity_main">Denso POS<\/string>/, `<string name="title_activity_main">${TEST.name}</string>`)
       .replaceAll(`>${LIVE.androidId}<`, `>${TEST.androidId}<`));
 
   const res = "android/app/src/main/res";
@@ -104,7 +109,7 @@ function android() {
   copy.client_info.android_client_info.package_name = TEST.androidId;
   json.client.push(copy);
   writeFileSync(gs, JSON.stringify(json, null, 2) + "\n");
-  console.log(`::warning::Firebase has no ${TEST.androidId} app yet, so Denso Test gets no push notifications. Add it in Firebase and update GOOGLE_SERVICES_JSON (docs/TO_FINISH.md).`);
+  console.log(`::warning::Firebase has no ${TEST.androidId} app yet, so Denso POS Test gets no push notifications. Add it in Firebase and update GOOGLE_SERVICES_JSON (docs/TO_FINISH.md).`);
 }
 
 function main() {

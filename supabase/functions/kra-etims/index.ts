@@ -122,7 +122,7 @@ async function drain(admin: SupabaseClient): Promise<Record<Result, number>> {
   if (error) throw error;
   const jobs = (data ?? []) as Job[];
   const conns = new Map<string, Conn | null>();
-  const actor: Actor = { id: "denso", name: "Denso" };
+  const actor: Actor = { id: "denso", name: "Denso POS" };
   const tally: Record<Result, number> = { sent: 0, waiting: 0, failed: 0, released: 0 };
   const waiting: { kind: "sale" | "credit_note"; id: string; conn: Conn }[] = [];
 
@@ -179,7 +179,7 @@ async function forgetGoods(admin: SupabaseClient, businessId: string): Promise<v
 
 /**
  * Checks the shop's DigiTax key and connects with it; the PIN and branch are the ones DigiTax holds
- * for that key. Returns what is wrong, or null once connected. The key decides the system: Denso
+ * for that key. Returns what is wrong, or null once connected. The key decides the system: Denso POS
  * Test only takes test keys, live only live ones. A blank key keeps the one already connected.
  */
 async function connectDigitax(admin: SupabaseClient, businessId: string, body: Record<string, unknown>, staff: string): Promise<string | null> {
@@ -187,7 +187,7 @@ async function connectDigitax(admin: SupabaseClient, businessId: string, body: R
   const { data: secret } = await admin.from("kra_etims_secrets").select("api_key").eq("business_id", businessId).maybeSingle();
   const key = String(body.apiKey ?? "").trim() || secret?.api_key;
   if (!key) return "Paste the key DigiTax gave you for this shop.";
-  if (isTestSystem() && !isTestKey(key)) return "Denso Test only takes the key of a DigiTax test business.";
+  if (isTestSystem() && !isTestKey(key)) return "Denso POS Test only takes the key of a DigiTax test business.";
   if (!isTestSystem() && isTestKey(key)) return "This key is for a DigiTax test business. Make a live key in DigiTax and paste that one.";
   const itemClassCode = String(body.itemClassCode ?? "").trim() || CLASS_GOODS;
   if (!DIGITAX_CLASS.test(itemClassCode)) return "A DigiTax classification code has 8 digits. Leave it blank for goods in general.";

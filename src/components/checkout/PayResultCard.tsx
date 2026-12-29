@@ -1,5 +1,5 @@
 // src/components/checkout/PayResultCard.tsx
-// How a payment to Denso ended, the same in the checkout and on the result sheet: green paid,
+// How a payment to Denso POS ended, the same in the checkout and on the result sheet: green paid,
 // red not paid, grey cancelled or not checked yet. The text carries Paystack's own reason.
 import type { ReactElement, ReactNode } from 'react';
 import { Ban, CheckCircle2, WifiOff, XCircle } from 'lucide-react';

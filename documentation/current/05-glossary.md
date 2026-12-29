@@ -1,6 +1,6 @@
-# Denso Glossary (GL)
+# Denso POS Glossary (GL)
 
-Release v1.26.0 · Updated 2026-12-15 · Terms as the app and the other documents use them.
+Release v1.26.0 · Updated 2026-12-29 · Terms as the app and the other documents use them.
 
 | Term | Meaning |
 |---|---|
@@ -17,8 +17,8 @@ Release v1.26.0 · Updated 2026-12-15 · Terms as the app and the other document
 | Customer tier | Bronze, Silver or Gold, earned through points |
 | Daraja | Safaricom's API for M-Pesa. Each company uses its own Daraja app |
 | Debt | Money a customer owes for credit sales, paid by debt payment |
-| Denso | The staff app's name for live releases |
-| Denso Test | The test build of the app, used to try a release before it reaches the shops |
+| Denso POS | The staff app's name for live releases |
+| Denso POS Test | The test build of the app, used to try a release before it reaches the shops |
 | Delivery mode | How a delivery is paid at the till: On our bill, Pay the rider, or Free |
 | DigiTax | A KRA-approved eTIMS integrator. With the KRA eTIMS automatic add-on a shop sends each sale to KRA through it, with its own DigiTax key (not yet in a release) |
 | Edge function | Server code run by Supabase (Deno). Used where a secret or an outside callback is involved |

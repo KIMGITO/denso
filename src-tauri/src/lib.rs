@@ -175,7 +175,7 @@ fn open_url(url: String) -> Result<(), String> {
   Ok(())
 }
 
-/// Brings the Denso window to the front: a payment made in the browser has its result.
+/// Brings the Denso POS window to the front: a payment made in the browser has its result.
 /// Some desktops only flash the taskbar icon instead.
 #[tauri::command]
 fn focus_window(window: tauri::Window) {

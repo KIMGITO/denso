@@ -4,7 +4,7 @@
 // "android" entry the app's own updater reads. Run by the release workflow.
 //   node scripts/update-manifest.mjs --version 1.2.3 --tag v1.2.3 --repo owner/name \
 //     --notes release-notes.md --dir out > out/latest.json
-// Denso Test: --base-url https://denso-test-downloads.../f/builds/1.2.3-4/ puts the files under
+// Denso POS Test: --base-url https://denso-test-downloads.../f/builds/1.2.3-4/ puts the files under
 // the private download Worker instead of a GitHub release (it signs these links per request).
 
 import { readFileSync, readdirSync } from "node:fs";

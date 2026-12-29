@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes the Denso Test icons from the live ones: hue turned from amber to blue, plus a
+"""Makes the Denso POS Test icons from the live ones: hue turned from amber to blue, plus a
 "TEST" band on icons that show it whole. Run again only when the live icons change:
 
     python3 scripts/make-test-icons.py && npx tauri icon src-tauri/icons-test/source.png -o src-tauri/icons-test

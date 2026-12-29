@@ -20,8 +20,8 @@ const BOLD_MARK = '**';
 const BULLET = '- ';
 const SUBHEADING = '## ';
 const TITLE = '# ';
-// Matches "**Denso**" (captures the bold run, marks included). Rejects "*Denso*" and "**" alone.
-// Tester (pre-filled): https://regex101.com/?regex=(%5C*%5C*%5B%5E*%5D%2B%5C*%5C*)&testString=a%20**Denso**%20b%20*c*
+// Matches "**Denso POS**" (captures the bold run, marks included). Rejects "*Denso POS*" and "**" alone.
+// Tester (pre-filled): https://regex101.com/?regex=(%5C*%5C*%5B%5E*%5D%2B%5C*%5C*)&testString=a%20**Denso POS**%20b%20*c*
 const BOLD_SPLIT = /(\*\*[^*]+\*\*)/g;
 
 /** Only **bold** is read inside a line. Everything else is plain text, so nothing in the file can inject markup. */

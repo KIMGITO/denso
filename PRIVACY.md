@@ -2,7 +2,7 @@
 
 Version 1.3, 13 December 2026
 
-This policy explains how the Denso apps handle personal data. The apps are the Windows, Linux and Android apps, the web app, the platform console and the business websites built with them. Together we call them "the app". The policy follows the Kenya Data Protection Act, 2019.
+This policy explains how the Denso POS apps handle personal data. The apps are the Windows, Linux and Android apps, the web app, the platform console and the business websites built with them. Together we call them "the app". The policy follows the Kenya Data Protection Act, 2019.
 
 ## 1. Who we are
 

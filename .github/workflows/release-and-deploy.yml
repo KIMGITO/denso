@@ -24,13 +24,13 @@ name: Release and Deploy
 #   NONE   🚧 wip:  📚 docs:  🎨 style:  ✅ test:  🔧 chore:  📦 build:  🤖 ci:  ⏪ revert:
 #
 # Nothing reaches shops untested (docs/RELEASE_PIPELINE.md):
-#   - every change is pushed to "test" (npm run ship) and builds the Denso Test app;
+#   - every change is pushed to "test" (npm run ship) and builds the Denso POS Test app;
 #   - "main" only moves by npm run promote, which fast-forwards it to a commit whose test run
 #     passed. A main run on any other commit stops at "Only tested commits go live".
 #
-# The "test" branch builds the Denso Test app instead (CHANNEL=test), on every push:
+# The "test" branch builds the Denso POS Test app instead (CHANNEL=test), on every push:
 #   - its own app id, name and blue icons (scripts/apply-channel.mjs), so it installs next to
-#     the live Denso and never replaces it;
+#     the live Denso POS and never replaces it;
 #   - the test database only (TEST_SUPABASE_URL, TEST_SUPABASE_ANON_KEY; the run stops if they
 #     are missing or point at the live project);
 #   - version <coming live version>-<run number>, e.g. 1.13.0-154 is build 154 of what goes live
@@ -74,7 +74,7 @@ env:
   DEB_GLOB: "src-tauri/target/release/bundle/deb/*.deb"
   RELEASE_NAME_PREFIX: ${{ github.ref_name == 'test' && 'Denso-Test' || 'Denso' }}
   # ────────────────────────────────────────────────────────────────────────────
-  # live = shops' app (main); test = the Denso Test app (test branch), see the top of this file.
+  # live = shops' app (main); test = the Denso POS Test app (test branch), see the top of this file.
   CHANNEL: ${{ github.ref_name == 'test' && 'test' || 'live' }}
   VITE_UPDATE_CHANNEL: ${{ github.ref_name == 'test' && 'test' || 'live' }}
   BIN_NAME: ${{ github.ref_name == 'test' && 'denso-test' || 'denso' }}
@@ -118,7 +118,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      # main only takes commits that already passed as a Denso Test build (npm run promote).
+      # main only takes commits that already passed as a Denso POS Test build (npm run promote).
       - name: Only tested commits go live
         if: env.CHANNEL == 'live'
         env:
@@ -126,10 +126,10 @@ jobs:
         run: |
           passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release-and-deploy.yml/runs?head_sha=$GITHUB_SHA&branch=test&status=success&per_page=1" --jq .total_count)
           if [ "${passed:-0}" -lt 1 ]; then
-            echo "::error::Commit ${GITHUB_SHA::7} has no successful Denso Test build. Push it to test (npm run ship), try it in Denso Test, then npm run promote."
+            echo "::error::Commit ${GITHUB_SHA::7} has no successful Denso POS Test build. Push it to test (npm run ship), try it in Denso POS Test, then npm run promote."
             exit 1
           fi
-          echo "Commit ${GITHUB_SHA::7} passed as a Denso Test build; going live."
+          echo "Commit ${GITHUB_SHA::7} passed as a Denso POS Test build; going live."
 
       - name: Read commits since the last tag
         id: calc
@@ -160,7 +160,7 @@ jobs:
           VERSION: ${{ steps.test.outputs.version || steps.calc.outputs.version }}
         run: |
           if [ "$CHANNEL" = test ]; then
-            # Denso Test is its own Android app, so its codes only have to grow among themselves.
+            # Denso POS Test is its own Android app, so its codes only have to grow among themselves.
             echo "android_code=$((30000000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -271,7 +271,7 @@ jobs:
       - name: Stamp version ${{ env.VERSION }}
         run: node scripts/stamp-version.mjs "$VERSION"
 
-      - name: Make it the Denso Test app
+      - name: Make it the Denso POS Test app
         if: env.CHANNEL == 'test'
         run: node scripts/apply-channel.mjs test desktop
 
@@ -369,7 +369,7 @@ jobs:
         with:
           name: release-notes
       - run: node scripts/stamp-version.mjs "$VERSION"
-      - name: Make it the Denso Test app
+      - name: Make it the Denso POS Test app
         if: env.CHANNEL == 'test'
         run: node scripts/apply-channel.mjs test desktop
       # The Rust cache restores src-tauri/target, including the last release's installers.
@@ -474,7 +474,7 @@ jobs:
           node -e "const j=JSON.parse(require('fs').readFileSync('android/app/google-services.json','utf8')); if(!j.client.some(c=>c.client_info.android_client_info.package_name==='com.kaykays.app')){console.error('::error::google-services.json has no com.kaykays.app client');process.exit(1)}"
 
       # After the Firebase file, so the Test app's id can be added to it if Firebase lacks it.
-      - name: Make it the Denso Test app
+      - name: Make it the Denso POS Test app
         if: env.CHANNEL == 'test'
         run: node scripts/apply-channel.mjs test android
 
@@ -685,7 +685,7 @@ jobs:
       # (e.g. KIMGITO/denso-release) to move releases out of this repo; see docs/GOING_PRIVATE.md.
       PUBLIC_REPO: ${{ vars.RELEASES_REPO || github.repository }}
       HAS_RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN != '' }}
-      # Denso Test's private download Worker (workers/test-downloads); same as TEST_DOWNLOADS_URL
+      # Denso POS Test's private download Worker (workers/test-downloads); same as TEST_DOWNLOADS_URL
       # in src/core/native/updateManifest.ts.
       TEST_DOWNLOADS_URL: https://denso-test-downloads.kimanthidennis02.workers.dev
       TEST_BUCKET: denso-test-builds
@@ -839,7 +839,7 @@ jobs:
           [ "$code" = 401 ] || { echo "::error::latest.json without sign-in answered $code, expected 401."; exit 1; }
           code=$(curl -s -o /dev/null -w '%{http_code}' "$TEST_DOWNLOADS_URL/f/builds/$VERSION/latest.json?e=9999999999&s=forged")
           [ "$code" = 403 ] || { echo "::error::A forged download link answered $code, expected 403."; exit 1; }
-          echo "Denso Test $VERSION is published and private." >> "$GITHUB_STEP_SUMMARY"
+          echo "Denso POS Test $VERSION is published and private." >> "$GITHUB_STEP_SUMMARY"
 
       # Apps read this branch first (MANIFEST_SOURCES in src/core/native/updateManifest.ts).
       # A one-commit branch with no history, so it stays tiny. It also carries logo.png,
@@ -977,11 +977,11 @@ jobs:
           if [ "$CHANNEL" = test ]; then
             if [ -n "$failed" ]; then
               echo "status=failure" >> "$GITHUB_OUTPUT"
-              echo "title=Denso Test build failed: $failed" >> "$GITHUB_OUTPUT"
+              echo "title=Denso POS Test build failed: $failed" >> "$GITHUB_OUTPUT"
               echo "details=Only the Test app and test website are affected. Shops are not." >> "$GITHUB_OUTPUT"
             else
               echo "status=success" >> "$GITHUB_OUTPUT"
-              echo "title=Denso Test ${TAG#test-v} is ready" >> "$GITHUB_OUTPUT"
+              echo "title=Denso POS Test ${TAG#test-v} is ready" >> "$GITHUB_OUTPUT"
               echo "details=Test apps are updating; test web app and website switched. Test database only." >> "$GITHUB_OUTPUT"
             fi
             exit 0

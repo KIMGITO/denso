@@ -1714,7 +1714,7 @@ function Footer() {
             >
               Powered by{' '}
               <span className="font-bold">
-                {site.site?.platformName || 'Denso'}
+                {site.site?.platformName || 'Denso POS'}
               </span>
             </a>
             <button

@@ -45,7 +45,7 @@ export function SupplierAccessSheet({ supplier, businessName, canManage, onClose
   };
 
   const shareText = (code: string) =>
-    `${businessName} invites you to see your orders and payments in the Denso app. Open the app, tap Join and enter the code ${showCode(code)}. It works once.`;
+    `${businessName} invites you to see your orders and payments in the Denso POS app. Open the app, tap Join and enter the code ${showCode(code)}. It works once.`;
 
   const sendNewCode = async (i: SupplierAccess['invitations'][number]) => {
     try {

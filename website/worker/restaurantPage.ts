@@ -20,7 +20,7 @@ const PAGE_CSS = `.r-sect{max-width:44rem;padding-block:40px 0}.r-sect h2{margin
 .r-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}`;
 
 export function restaurantPageHtml(plans: PublicPlans, siteUrl: string, site: PlatformSite | null): string {
-  const name = brandName(plans.platform_name || site?.name || 'Denso');
+  const name = brandName(plans.platform_name || site?.name || 'Denso POS');
   const cheap = cheapestPlan(plans);
   const price = cheap?.monthly_price != null ? money(Number(cheap.monthly_price)) : null;
   const days = plans.trial_enabled ? plans.trial_days : 0;

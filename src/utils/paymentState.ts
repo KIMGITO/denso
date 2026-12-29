@@ -1,5 +1,5 @@
 // src/utils/paymentState.ts
-// The colour and words for where a company stands with paying Denso, the same on every screen:
+// The colour and words for where a company stands with paying Denso POS, the same on every screen:
 // green paid, amber due soon or in the grace days, red unpaid or locked, blue trial, grey closed.
 
 export type PaymentTone = 'green' | 'amber' | 'red' | 'blue' | 'grey';

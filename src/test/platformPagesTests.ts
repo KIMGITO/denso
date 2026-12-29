@@ -22,7 +22,7 @@ const ok = (cond: unknown, what: string) => {
 };
 
 export const PLANS: PublicPlans = {
-  platform_name: "Denso", app_url: "https://app.denso.co.ke", trial_enabled: true, trial_days: 14, vat_percent: 0,
+  platform_name: "Denso POS", app_url: "https://app.denso.co.ke", trial_enabled: true, trial_days: 14, vat_percent: 0,
   terms_url: null, contact_text: "Call 0700 000 000", modules: [],
   plans: [
     { code: "starter", name: "Starter", kind: "subscription", description: "One shop", monthly_price: 3000, annual_price: 30000, one_time_price: null, setup_fee: null, max_branches: 1, max_staff: 3, storage_mb: 100, ai_daily_cap: 0, addons_allowed: false, show_powered_by: true, modules: [] },
@@ -30,7 +30,7 @@ export const PLANS: PublicPlans = {
     { code: "pro_plus", name: "Pro Plus", kind: "subscription", description: "Chains", monthly_price: 12000, annual_price: 120000, one_time_price: null, setup_fee: null, max_branches: 10, max_staff: 40, storage_mb: 2000, ai_daily_cap: 100, addons_allowed: true, show_powered_by: false, modules: ["own_domain"] },
   ],
 };
-export const SITE = { name: "Denso", domain: "denso.co.ke", appUrl: "https://app.denso.co.ke", googleVerification: null, bingVerification: null, directory: true };
+export const SITE = { name: "Denso POS", domain: "denso.co.ke", appUrl: "https://app.denso.co.ke", googleVerification: null, bingVerification: null, directory: true };
 
 /** Plans as the Console sets them after 20261231011/20261231017: Pro suggested, add-ons on every plan, a one-off plan. */
 const MOD = (key: string, name: string, monthly: number | null) => ({ key, name, tier: "advanced", addable: true, addon_monthly_price: monthly, addon_annual_price: monthly == null ? null : monthly * 10 });

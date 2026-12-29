@@ -61,7 +61,7 @@ export function dateTime(value: unknown): string {
 // agent, e.g. "Edg/120" (Edge), "Firefox/121", "Android 14"; "Chrome/120" alone is Chrome.
 // https://regex101.com/?regex=Edg%5C%2F&testString=Mozilla%2F5.0%20Chrome%2F120%20Edg%2F120
 const APPS: ReadonlyArray<[RegExp, string]> = [
-  [/Denso|ISMS|Capacitor/i, "The app"],
+  [/Denso(?: POS)?|ISMS|Capacitor/i, "The app"],
   [/Edg\//, "Edge"],
   [/OPR\//, "Opera"],
   [/Firefox\//, "Firefox"],

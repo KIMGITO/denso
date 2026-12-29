@@ -1,6 +1,6 @@
 # Screenshots
 
-Taken 2026-12-11 from Denso v1.26.0 (test build) with the demo shop "Mama Njeri Mini Mart" on the test project. All names, phone numbers and amounts are demo data; no real customer appears.
+Taken 2026-12-11 from Denso POS v1.26.0 (test build) with the demo shop "Mama Njeri Mini Mart" on the test project. All names, phone numbers and amounts are demo data; no real customer appears.
 
 Retake after a screen changes:
 

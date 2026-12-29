@@ -10,7 +10,7 @@ const PAGE_CSS = `.c-list{list-style:none;padding:0;margin:24px 0 0;display:grid
 .c-about{max-width:44rem;padding-top:48px}`;
 
 export function contactPageHtml(plans: PublicPlans | null, siteUrl: string, site: PlatformSite | null): string {
-  const name = brandName(plans?.platform_name || site?.name || 'Denso');
+  const name = brandName(plans?.platform_name || site?.name || 'Denso POS');
   const wa = whatsappHref(site, `Hello, I have a question about ${name}.`);
   const items = [
     wa && site?.whatsapp ? ['WhatsApp', `<a href="${escapeHtml(wa)}">${escapeHtml(site.whatsapp)}</a>`] : null,

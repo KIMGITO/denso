@@ -14,7 +14,7 @@ export interface Brand {
   logo?: string;
   contacts: ReadonlyArray<string>;
   footerNote?: string;
-  /** "Powered by Denso" under every business email. */
+  /** "Powered by Denso POS" under every business email. */
   poweredBy?: string;
   supportEmail?: string;
   termsUrl?: string;

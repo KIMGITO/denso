@@ -32,7 +32,7 @@ export default function AirtelSetup() {
   const [editing, setEditing] = useState(false);
   const [clientId, setClientId] = useState('');
   const [clientSecret, setClientSecret] = useState('');
-  // Staging (test) keys exist on Denso Test only; live always uses real keys.
+  // Staging (test) keys exist on Denso POS Test only; live always uses real keys.
   const testSystem = isTestSystem();
   const [environment, setEnvironment] = useState<'staging' | 'production'>(testSystem ? 'staging' : 'production');
   const [merchantCode, setMerchantCode] = useState('');

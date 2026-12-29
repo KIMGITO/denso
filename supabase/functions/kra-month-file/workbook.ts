@@ -187,7 +187,7 @@ function correctionsSheet(wb: ExcelJS.Workbook, late: TaxLine[]) {
 /** The month's KRA file as xlsx bytes. */
 export async function buildKraWorkbook(input: KraMonthInput): Promise<Uint8Array> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Denso";
+  wb.creator = "Denso POS";
   wb.created = new Date();
   const late = input.lines.filter((l) => l.late);
   const filed = input.lines.filter((l) => !l.late);

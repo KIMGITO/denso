@@ -174,7 +174,7 @@ export function demoStorefront(): Storefront {
       createdAt: new Date(Date.now() - (i * 9 + 3) * 86_400_000).toISOString(),
     })),
     promotions: [{ code: 'TEST10', description: '10% off your first order', kind: 'percent', value: 10, minOrder: 500, endsAt: null }],
-    site: { ordersOpen: true, poweredBy: true, platformName: 'Denso', platformUrl: null, host: null },
+    site: { ordersOpen: true, poweredBy: true, platformName: 'Denso POS', platformUrl: null, host: null },
     deliveryZones: [{ id: 'z1', name: 'Westlands', fee: 150 }, { id: 'z2', name: 'Kilimani', fee: 200 }],
     branches: [{ name: 'Moi Avenue', address: 'Moi Avenue, Nairobi' }],
     products,

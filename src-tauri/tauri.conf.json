@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Denso",
+  "productName": "Denso POS",
   "version": "0.1.0",
   "mainBinaryName": "denso",
   "identifier": "com.isms.app",
@@ -14,7 +14,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "Denso",
+        "title": "Denso POS",
         "width": 1280,
         "height": 800,
         "minWidth": 960,
@@ -45,13 +45,13 @@
     "active": true,
     "targets": "all",
     "category": "Business",
-    "copyright": "2026 Denso",
-    "publisher": "Denso",
+    "copyright": "2026 Denso POS",
+    "publisher": "Denso POS",
     "license": "Proprietary",
     "licenseFile": "../LICENSE",
     "homepage": "https://github.com/KIMGITO/denso-release",
     "shortDescription": "Business management: sales, stock, money and staff",
-    "longDescription": "Denso runs a shop or small chain: point of sale, stock across branches, debts, expenses, payments, workers and reports, with every figure matching the books. Commercial software by Codensons; downloading is free, use needs a paid plan.",
+    "longDescription": "Denso POS runs a shop or small chain: point of sale, stock across branches, debts, expenses, payments, workers and reports, with every figure matching the books. Commercial software by Codensons; downloading is free, use needs a paid plan.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -71,6 +71,8 @@
     "linux": {
       "deb": {
         "section": "misc",
+        "conflicts": ["denso"],
+        "replaces": ["denso"],
         "files": {
           "/usr/share/metainfo/com.isms.app.metainfo.xml": "linux/com.isms.app.metainfo.xml",
           "/usr/share/doc/denso/copyright": "../LICENSE"

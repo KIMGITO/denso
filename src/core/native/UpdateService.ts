@@ -16,7 +16,7 @@ import { getSupabase } from "../../services/supabaseClient";
 export const RELEASES_PAGE = `https://github.com/${RELEASES_REPO}/releases`;
 
 /**
- * Denso Test only: its builds are private, so every check carries the person's sign-in token
+ * Denso POS Test only: its builds are private, so every check carries the person's sign-in token
  * (workers/test-downloads asks the test database whether they may have it). Live: no header.
  */
 async function channelHeaders(): Promise<Record<string, string>> {

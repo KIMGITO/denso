@@ -2,7 +2,7 @@
 // Opens Paystack's page where the app is running, and brings the person back when it is settled.
 //   web      the same tab; Paystack sends it back to the address it left (platform-pay)
 //   phone    a browser sheet over the app (PayPagePlugin.java), closed by comeBack()
-//   computer the normal browser; comeBack() brings the Denso window to the front
+//   computer the normal browser; comeBack() brings the Denso POS window to the front
 import { registerPlugin } from '@capacitor/core';
 import { payPlace } from '../../utils/payReturn';
 
@@ -25,7 +25,7 @@ export async function openPayPage(url: string): Promise<void> {
   else window.location.assign(url);
 }
 
-/** The payment is settled: back to Denso. On the web the person is already here. */
+/** The payment is settled: back to Denso POS. On the web the person is already here. */
 export function comeBack(): void {
   const place = payPlace();
   if (place === 'desktop') invoke('focus_window').catch(() => {});

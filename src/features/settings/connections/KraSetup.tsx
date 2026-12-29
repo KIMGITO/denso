@@ -37,7 +37,7 @@ const DIGITAX_STEPS: Step[] = [
   },
   {
     title: 'Connect here',
-    body: 'Paste the key below, choose what you mostly sell, and press Connect. The form shows Connected with your KRA PIN. Denso then sends your stock, because DigiTax only takes sales of goods it has stock for.',
+    body: 'Paste the key below, choose what you mostly sell, and press Connect. The form shows Connected with your KRA PIN. Denso POS then sends your stock, because DigiTax only takes sales of goods it has stock for.',
   },
   {
     title: 'Check one sale',

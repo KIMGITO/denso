@@ -1,4 +1,4 @@
-# Denso System Administration Guide (AG)
+# Denso POS System Administration Guide (AG)
 
 Release v1.26.0 · Updated 2026-12-29 from the source code · For: business owners and administrators, and the platform operator
 
@@ -350,7 +350,7 @@ default):
    get DigiTax's own codes for those when **Goods in general** is chosen.
 3. Press **Connect**. The form shows **Connected**, then how many products' stock has been sent.
 
-DigiTax refuses a sale of goods it has no stock for, so Denso keeps DigiTax's stock equal to the shop's: every
+DigiTax refuses a sale of goods it has no stock for, so Denso POS keeps DigiTax's stock equal to the shop's: every
 product with stock is sent on connecting, and every later change (restock, damage, count, transfer,
 production) within a minute or two. Every sale is then sent by the server, offline sales when they sync,
 website and regular orders too. A credit note on a sale DigiTax has is sent as a KRA credit note after the
@@ -363,7 +363,7 @@ DigiTax charges the shop for its service; the price is between the shop and Digi
 > 2026-12-15 with the add-on check (`supabase/tests/kra/digitax_end_to_end.sh`). It has not been used with a
 > live key. The add-on's price is not set yet.
 
-> **Note:** Test keys work only on **Denso Test** (not yet in a release). On the live Denso app the
+> **Note:** Test keys work only on **Denso POS Test** (not yet in a release). On the live Denso POS app the
 > M-Pesa sandbox choice, the **Send a test payment** button, Airtel's test (staging) mode, Paystack
 > `sk_test_` keys and the keys of DigiTax test businesses are not shown or not taken, and the server refuses them, so a pretend payment
 > never becomes real money and no receipt is marked "TEST - NOT VALID". Keys saved earlier in a test mode

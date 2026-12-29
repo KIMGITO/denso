@@ -6,7 +6,7 @@ import { hasRolePermission } from '../utils/permissions';
 // Each step with a tab is only shown to roles that can open that screen (see utils/screens.ts).
 const tourSteps: TourStep[] = [
   {
-    title: "Welcome to Denso",
+    title: "Welcome to Denso POS",
     content: 'A quick tour of your screens.',
     placement: 'bottom',
   },

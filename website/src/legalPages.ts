@@ -13,9 +13,9 @@ export const LEGAL_SITE = CHANNEL === 'test' ? 'https://interlockingblockbuilder
 export type LegalSlug = 'terms' | 'privacy' | 'license';
 
 export const LEGAL_PAGES: { slug: LegalSlug; title: string; file: string; description: string }[] = [
-  { slug: 'terms', title: 'Terms of Use', file: 'TERMS.md', description: 'The terms for using the Denso apps.' },
-  { slug: 'privacy', title: 'Privacy Policy', file: 'PRIVACY.md', description: 'How the Denso apps collect, use and protect personal data.' },
-  { slug: 'license', title: 'License Agreement', file: 'LICENSE', description: 'The commercial software license for the Denso apps.' },
+  { slug: 'terms', title: 'Terms of Use', file: 'TERMS.md', description: 'The terms for using the Denso POS apps.' },
+  { slug: 'privacy', title: 'Privacy Policy', file: 'PRIVACY.md', description: 'How the Denso POS apps collect, use and protect personal data.' },
+  { slug: 'license', title: 'License Agreement', file: 'LICENSE', description: 'The commercial software license for the Denso POS apps.' },
 ];
 
 export function isLegalSlug(value: string): value is LegalSlug {
@@ -235,7 +235,7 @@ ${sectioned}
 </article>
 </div>`;
   return platformPage({
-    title: `${page.title} | Denso`, description: page.description, path: `/${slug}`, siteUrl: LEGAL_SITE,
+    title: `${page.title} | Denso POS`, description: page.description, path: `/${slug}`, siteUrl: LEGAL_SITE,
     site: frame.site, plans: frame.plans, body, extraHead: `<style>${LEGAL_CSS}</style>`, linkBase: LEGAL_SITE,
   });
 }

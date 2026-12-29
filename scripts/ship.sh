@@ -4,10 +4,10 @@
 #   1. Commits everything that changed (asks for the message).
 #   2. Merges your branch into "test" and pushes it. GitHub Actions then does the rest, in order:
 #      checks and builds, the test database's migrations and every edge function on the test
-#      project (destructive migrations refused), the private Denso Test release, and the test
+#      project (destructive migrations refused), the private Denso POS Test release, and the test
 #      web app and website. Telegram says when it's done.
 #
-# It never sends anything to live. Once you've tried it in Denso Test: npm run promote, which
+# It never sends anything to live. Once you've tried it in Denso POS Test: npm run promote, which
 # moves main to exactly the tested commit (docs/RELEASE_PIPELINE.md).
 #
 # Takes no options on purpose: no --reset, no --include-all, nothing destructive. Do those by
@@ -79,5 +79,5 @@ ship_code() {
 # ---------- 2. Test ----------
 ship_code test || stop "code not pushed to test."
 echo
-echo "Done: sent to TEST. Try it in Denso Test once the build finishes (Telegram tells you)."
+echo "Done: sent to TEST. Try it in Denso POS Test once the build finishes (Telegram tells you)."
 echo "When it's good: npm run promote"

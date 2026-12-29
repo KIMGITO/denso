@@ -1,4 +1,4 @@
-# Denso (ISMS): Integrated Shop Management System
+# Denso POS (ISMS): Integrated Shop Management System
 
 One system to run a shop, a dairy, a bakery or a small producer: selling at the till, customers and
 their debts, mobile money, stock, buying from suppliers, deliveries, staff, the books, and an online
@@ -8,7 +8,7 @@ Built by **Codensons**. Latest release: **v1.15.0**. Commercial software (see [L
 
 | | |
 |---|---|
-| Apps | Windows, Linux, Android, web (product name "Denso") |
+| Apps | Windows, Linux, Android, web (product name "Denso POS") |
 | Customer website | Included. Each company gets its own storefront |
 | Built for | Small and medium retail and food businesses with one or several branches |
 | Market focus | Kenya first. Businesses choose Kenya, Uganda or Tanzania at set-up; the payment and tax integrations are Kenyan (M-Pesa, Airtel Money, KRA eTIMS). See [Where does it work today](05-faq.md#where-does-it-work-today) |

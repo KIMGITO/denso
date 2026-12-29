@@ -1,4 +1,4 @@
-# Denso Technical Documentation (TD)
+# Denso POS Technical Documentation (TD)
 
 Release v1.26.0 · Updated 2026-12-29 from the source code · For: developers and technical staff
 
@@ -8,7 +8,7 @@ Release v1.26.0 · Updated 2026-12-29 from the source code · For: developers an
 
 ## 1. System overview
 
-Denso (project name ISMS) is one system with several front ends over one database.
+Denso POS (project name ISMS) is one system with several front ends over one database.
 
 ```
  Staff app (React)  ──┐                    ┌── Payment providers (Daraja, Airtel, Paystack, KRA eTIMS)
@@ -363,7 +363,7 @@ counts as live. On live:
   `platform-pay`, `platform-webhook` and `payment-sweep`. Plan checkout says payment is not set up until
   `PLATFORM_PAYSTACK_SECRET_KEY` on live is an `sk_live_` key.
 - `kra-etims` refuses the key of a DigiTax test business on live (DigiTax writes `TEST` into those keys).
-  Denso Test takes only such keys, so a test sale can't reach the real KRA.
+  Denso POS Test takes only such keys, so a test sale can't reach the real KRA.
 
 The app hides the same choices with `isTestSystem()` in `src/config/system.ts` (from the Supabase
 address the build uses).
@@ -497,9 +497,9 @@ database. The money tests must pass before a money change is released (Section 6
 Read [docs/RELEASE_PIPELINE.md](../../docs/RELEASE_PIPELINE.md) for the full steps. In short:
 
 1. **Work and ship to test.** `npm run ship` commits, merges into the `test` branch and pushes. CI builds
-   **Denso Test** version `X.Y.Z-N`, applies migrations and deploys the functions to the **test** project,
+   **Denso POS Test** version `X.Y.Z-N`, applies migrations and deploys the functions to the **test** project,
    publishes the private test build and deploys the test web app and website. It never touches live.
-2. **Try it** in Denso Test.
+2. **Try it** in Denso POS Test.
 3. **Promote to live.** `npm run promote` moves `main` to exactly the tested commit and asks you to type
    `live`. CI rebuilds it with the live settings, applies migrations to the live database, deploys every
    function, publishes the release, and deploys the web.

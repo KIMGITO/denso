@@ -2,7 +2,7 @@
 
 Version 1.3, 8 December 2026
 
-These terms apply to everyone who uses the Denso apps: the Windows, Linux and Android apps, the web app, the business websites built with them, and the platform console, together called "the app". They sit alongside the Commercial Software License Agreement (https://denso.co.ke/license), which covers the licence to use the software, and the Privacy Policy (https://denso.co.ke/privacy), which explains how personal data is handled. If these terms and the License Agreement disagree, the License Agreement wins.
+These terms apply to everyone who uses the Denso POS apps: the Windows, Linux and Android apps, the web app, the business websites built with them, and the platform console, together called "the app". They sit alongside the Commercial Software License Agreement (https://denso.co.ke/license), which covers the licence to use the software, and the Privacy Policy (https://denso.co.ke/privacy), which explains how personal data is handled. If these terms and the License Agreement disagree, the License Agreement wins.
 
 Your business's customers who shop on its website are covered by that website's own terms and privacy policy, shown at /terms and /privacy on the website.
 
@@ -97,7 +97,7 @@ The assistant and other AI features give suggestions based on your business's da
 
 ## 14. Our software, your content and your feedback
 
-- We own the app, its design, its code and the Denso name. These terms do not give you any of those rights beyond using the app as allowed.
+- We own the app, its design, its code and the Denso POS name. These terms do not give you any of those rights beyond using the app as allowed.
 - Content your business uploads, such as product photos, website pictures, text and reviews, remains yours. You give us the permission we need to store it and show it in the app and on your business website. You must have the right to use anything you upload.
 - If you send us ideas or feedback, we may use them freely without paying you.
 

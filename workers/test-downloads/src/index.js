@@ -1,4 +1,4 @@
-// denso-test-downloads: the only way to get the Denso Test app.
+// denso-test-downloads: the only way to get the Denso POS Test app.
 //
 // Test builds sit in a private R2 bucket (BUILDS). Nothing in it is public. This Worker hands
 // them out only to people the TEST database says may have them (public.can_download_test_app():
@@ -97,17 +97,17 @@ async function signManifest(env, origin, manifest) {
 async function latest(request, env, url) {
   const auth = request.headers.get("Authorization") ?? "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-  if (!token) return json(401, { error: "Sign in to Denso Test to get its updates." });
+  if (!token) return json(401, { error: "Sign in to Denso POS Test to get its updates." });
   let ok;
   try {
     ok = await allowed(env, token);
   } catch (e) {
     return json(503, { error: "Couldn't check your account. Try again in a minute." });
   }
-  if (!ok) return json(403, { error: "This account can't download the Denso Test app. Ask the owner to add you to a business on the test system." });
+  if (!ok) return json(403, { error: "This account can't download the Denso POS Test app. Ask the owner to add you to a business on the test system." });
 
   const obj = await env.BUILDS.get("latest.json");
-  if (!obj) return json(404, { error: "No Denso Test build has been published yet." });
+  if (!obj) return json(404, { error: "No Denso POS Test build has been published yet." });
   const manifest = await signManifest(env, url.origin, await obj.json());
   return json(200, manifest);
 }

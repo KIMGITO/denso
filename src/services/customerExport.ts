@@ -28,7 +28,7 @@ export async function exportCustomerData(customerId: string, customerName: strin
   if (error) throw error;
   const out = data as { customer: Row; records: Record<string, Row[]>; exported_at: string };
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'Denso';
+  wb.creator = 'Denso POS';
   const profile = wb.addWorksheet('Profile');
   profile.addRow(['Data held about', customerName]).font = { bold: true };
   profile.addRow(['Exported', new Date(out.exported_at).toLocaleString('en-KE')]);

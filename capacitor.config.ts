@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.kaykays.app',
-  appName: "Denso",
+  appName: "Denso POS",
   webDir: 'dist',
   server: {
     androidScheme: 'https'

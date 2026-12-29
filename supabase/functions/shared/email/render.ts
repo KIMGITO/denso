@@ -56,7 +56,7 @@ export interface Rendered {
   replyTo?: string;
 }
 
-const DEFAULT_PLATFORM = "Denso";
+const DEFAULT_PLATFORM = "Denso POS";
 // Whitespace runs: matches the gap in "Mary  Wanjiru" and the line break in "A\nB".
 // https://regex101.com/?regex=%5Cs%2B&testString=Mary%20%20Wanjiru
 const SPACES = /\s+/;

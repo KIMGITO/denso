@@ -1,5 +1,5 @@
 // src/features/settings/payments/MpesaSetup.tsx (was src/components/MpesaPaymentsPanel.tsx)
-// Settings → M-Pesa: connect this branch's own Daraja app, save and register its till, and (Denso
+// Settings → M-Pesa: connect this branch's own Daraja app, save and register its till, and (Denso POS
 // Test only) send a test payment. Prompts are sent from Payment Prompts; till money shows on
 // Payments and Unclaimed. A till payment carries no account number, so it can't be matched automatically.
 
@@ -34,7 +34,7 @@ export default function MpesaSetup() {
   const [statusError, setStatusError] = useState('');
   const [tillInput, setTillInput] = useState('');
   const [keysOpen, setKeysOpen] = useState(false);
-  // Sandbox and test payments exist on Denso Test only; live always uses real (production) keys.
+  // Sandbox and test payments exist on Denso POS Test only; live always uses real (production) keys.
   const testSystem = isTestSystem();
   const [env, setEnv] = useState<'sandbox' | 'production'>(testSystem ? 'sandbox' : 'production');
   const [txType, setTxType] = useState<'CustomerBuyGoodsOnline' | 'CustomerPayBillOnline'>('CustomerBuyGoodsOnline');

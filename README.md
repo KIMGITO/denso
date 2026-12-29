@@ -2,7 +2,7 @@
 
 ISMS runs a shop from one system: selling at the till, customers and their debts, wallets and
 points, money in and out, stock, buying from suppliers, deliveries, staff shifts and the books.
-It ships as the Denso staff app (Windows, Linux, Android and the web) and a customer website.
+It ships as the Denso POS staff app (Windows, Linux, Android and the web) and a customer website.
 
 Developed by **Dennis Kimanthi Gitonga**, **Codensons**.
 

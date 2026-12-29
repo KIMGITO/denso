@@ -1,5 +1,5 @@
 // deno test -A supabase/tests/functions/platform_settle_test.ts
-// What Paystack's verify answer means for a payment to Denso. Paystack says "abandoned" for a card
+// What Paystack's verify answer means for a payment to Denso POS. Paystack says "abandoned" for a card
 // page that is still open (or whose first card was declined), so that is waiting, not failed.
 import { assertEquals } from "jsr:@std/assert@1";
 import { settlePlatformReference, verifyOutcome } from "../../functions/platform-pay/settle.ts";

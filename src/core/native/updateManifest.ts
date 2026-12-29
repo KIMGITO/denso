@@ -23,7 +23,7 @@ export const LIVE_MANIFEST_SOURCES = [
   `https://github.com/${RELEASES_REPO}/releases/latest/download/latest.json`,
 ] as const;
 
-// The Denso Test app never reads GitHub: its builds are private, in an R2 bucket behind the
+// The Denso POS Test app never reads GitHub: its builds are private, in an R2 bucket behind the
 // denso-test-downloads Worker (workers/test-downloads), which only answers people signed in
 // to the test system as staff. A test build never reaches shops and a live release never
 // replaces the Test app. Must match scripts/apply-channel.mjs (a test checks).
@@ -43,7 +43,7 @@ export interface ReleaseManifest {
   android?: { url: string; sha256?: string };
 }
 
-// X.Y.Z for live; X.Y.Z-N for Denso Test (build N of the coming X.Y.Z release).
+// X.Y.Z for live; X.Y.Z-N for Denso POS Test (build N of the coming X.Y.Z release).
 const VERSION = /^\d+\.\d+\.\d+(-\d+)?$/;
 const SHA256 = /^[0-9a-f]{64}$/i;
 

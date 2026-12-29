@@ -94,11 +94,11 @@ async function collect(c: Conn, t: Tracker, saleId: string, waitMs: number): Pro
   }
 }
 
-/** The key belongs to the other system (a test key on live, or a live key on Denso Test): stop the connection. */
+/** The key belongs to the other system (a test key on live, or a live key on Denso POS Test): stop the connection. */
 async function wrongSystem(c: Conn, t: Tracker): Promise<Outcome> {
   const message = c.settings.environment === "production"
     ? "This DigiTax key is for a test business, so KRA did not get this sale. Connect with the live key."
-    : "This DigiTax key is a live key. Denso Test only takes the key of a DigiTax test business.";
+    : "This DigiTax key is a live key. Denso POS Test only takes the key of a DigiTax test business.";
   await c.admin.from("kra_etims_settings").update({ status: "error", last_error: message, updated_at: now() }).eq("business_id", c.settings.business_id);
   return t.fail(message, "KRA_WRONG_SYSTEM", HTTP_CONFLICT, { provider_sale_id: null });
 }

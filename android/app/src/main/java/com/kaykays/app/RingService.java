@@ -66,7 +66,7 @@ public class RingService extends Service {
     private static final String PREF_TONE = "tone";
     private static final String PREF_ALERTS = "alerts";
 
-    static final String APP_NAME = "Denso";
+    static final String APP_NAME = "Denso POS";
 
     public static final class Alert {
         /** "sched:<schedule id>:<day>" for reminders, otherwise the notification id. */
@@ -490,7 +490,7 @@ public class RingService extends Service {
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    /** "Reminder from Denso" / "You have a reminder: Open the shop". */
+    /** "Reminder from Denso POS" / "You have a reminder: Open the shop". */
     static String heading(Alert alert) {
         return alert.isReminder() ? "Reminder from " + APP_NAME : (alert.title.isEmpty() ? APP_NAME : alert.title);
     }

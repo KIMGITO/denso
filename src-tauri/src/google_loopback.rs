@@ -25,9 +25,9 @@ const POLL: Duration = Duration::from_millis(100);
 const READ_TIMEOUT: Duration = Duration::from_secs(5);
 const REQUEST_MAX: usize = 8192;
 
-const PAGE: &str = "<!doctype html><html><head><meta charset=\"utf-8\"><title>Denso</title></head>\
+const PAGE: &str = "<!doctype html><html><head><meta charset=\"utf-8\"><title>Denso POS</title></head>\
 <body style=\"font-family:system-ui,sans-serif;text-align:center;padding:48px;color:#1f2937\">\
-<h2>You can close this tab</h2><p>Go back to the Denso app to carry on.</p></body></html>";
+<h2>You can close this tab</h2><p>Go back to the Denso POS app to carry on.</p></body></html>";
 
 #[tauri::command]
 pub fn google_loopback_start() -> Result<u16, String> {

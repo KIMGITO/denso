@@ -22,7 +22,7 @@ A key that works on both systems is a mistake, even if nothing has broken yet.
 | Shops | `<shop>.interlockingblockbuilders.co.ke` | `<shop>.denso.co.ke` |
 | Cloudflare Workers | `kaykays-app-test`, `kaykays-website-test` (`wrangler.test.jsonc`) | `kaykays-app`, `kaykays-website` (`wrangler.jsonc`) |
 | Built from branch | `test` | `main` (only via `npm run promote`) |
-| Installed app | Denso Test (`scripts/apply-channel.mjs`) | Denso |
+| Installed app | Denso POS Test (`scripts/apply-channel.mjs`) | Denso POS |
 
 ## Server secrets (Supabase, Edge Functions)
 
@@ -85,7 +85,7 @@ The `test` branch builds with the `TEST_` names; `main` builds with the plain na
 
 `npm run check:envs` matches each saved key to its project, then asks each Resend account for its
 domains and webhooks. It flags a domain or webhook of the other system, or both keys opening one account.
-A Resend domain can sit in one account only, so both Denso domains are deleted from the old account
+A Resend domain can sit in one account only, so both Denso POS domains are deleted from the old account
 before they are added to the new ones (their DKIM records in Cloudflare are edited to the new values).
 
 Shared on purpose (one each, not per system): `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`,

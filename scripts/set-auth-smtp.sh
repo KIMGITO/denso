@@ -10,7 +10,7 @@ set -euo pipefail
 
 PROJECT_REF="${PROJECT_REF:-eotlehntswllsvzhtioy}"
 SENDER="${AUTH_SENDER_EMAIL:-accounts@interlockingblockbuilders.co.ke}"
-SENDER_NAME="${AUTH_SENDER_NAME:-Denso}"
+SENDER_NAME="${AUTH_SENDER_NAME:-Denso POS}"
 EMAILS_PER_HOUR="${AUTH_EMAILS_PER_HOUR:-100}"
 API="https://api.supabase.com/v1/projects/${PROJECT_REF}/config/auth"
 

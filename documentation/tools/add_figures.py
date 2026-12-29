@@ -10,7 +10,7 @@ from pathlib import Path
 
 D = Path(__file__).resolve().parents[1]
 CAP = {
- "sign-in": "Signing in to Denso", "home": "Home", "phone-home": "Home on a phone", "quick-sale": "Quick Sale", "pos": "POS with items in the cart",
+ "sign-in": "Signing in to Denso POS", "home": "Home", "phone-home": "Home on a phone", "quick-sale": "Quick Sale", "pos": "POS with items in the cart",
  "sales-log": "Sales Log", "online-orders": "Online orders", "website": "Website workspace", "payment-prompts": "Payment Prompts",
  "customers": "A customer's page", "marketing": "Marketing", "promotions": "Promotions & Points", "regular-orders": "Regular Orders",
  "feedback": "Feedback", "inventory": "Inventory", "stock-history": "Stock History", "stock-transfers": "Stock Transfers",

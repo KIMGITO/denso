@@ -46,9 +46,9 @@ checks again straight away; **Cancel** (red) stops the payment and takes you bac
 pay. If you cancel the prompt on your phone, the screen shows it within a few seconds.
 
 Coming with the next release (`PaymentResultSheet.tsx`): a card is paid on Paystack's page, which brings
-you back to Denso after you pay or press Cancel there. A sheet then says **Payment received**, **Not
+you back to Denso POS after you pay or press Cancel there. A sheet then says **Payment received**, **Not
 paid** with the reason, or **Payment cancelled**, with **Try again** when nothing was taken. If the page
-was closed, the same sheet shows the next time you open Denso.
+was closed, the same sheet shows the next time you open Denso POS.
 
 A business
 not paid for within 7 days of being created is deleted, and your sign-in with it unless you use it

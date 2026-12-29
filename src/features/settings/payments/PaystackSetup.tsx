@@ -51,7 +51,7 @@ export default function PaystackSetup() {
   const { showToast, currentEmployee } = useAppStore();
   const canConfigure = hasRolePermission(currentEmployee?.role || 'Guest', 'settings.integrations');
   const testSystem = isTestSystem();
-  // Denso Test uses Paystack's test side, whose boxes are named Test.
+  // Denso POS Test uses Paystack's test side, whose boxes are named Test.
   const mode = testSystem ? 'Test' : 'Live';
 
   const [status, setStatus] = useState<CardStatus | null | undefined>(undefined);

@@ -122,7 +122,7 @@ export function AuthPortal({
       >
         <header className="flex items-center gap-2.5">
           <img src="/denso.svg" alt="" className="h-9 w-9 rounded-xl border border-amber-500/30 object-cover" />
-          <span className="font-display text-lg font-semibold tracking-tight text-app-text">Denso</span>
+          <span className="font-display text-lg font-semibold tracking-tight text-app-text">Denso POS</span>
         </header>
 
         {!currentUser && isEntryTab(authViewTab) && (

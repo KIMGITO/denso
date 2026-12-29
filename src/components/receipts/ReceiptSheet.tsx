@@ -351,7 +351,7 @@ export function ReceiptSheet({ transaction: given, onClose, startPrinting, newSa
                         {kraState === 'failed' && (
                           <>
                             <p>
-                              Not signed by KRA yet, so no KRA section. Denso keeps sending it until KRA signs.
+                              Not signed by KRA yet, so no KRA section. Denso POS keeps sending it until KRA signs.
                             </p>
                             {kraError && (
                               <p className="mt-0.5 opacity-80">{kraError}</p>

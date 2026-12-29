@@ -1,5 +1,5 @@
 // src/config/system.ts
-// Which system this app talks to: the test project (Denso Test, `npm run dev`) or live (Denso).
+// Which system this app talks to: the test project (Denso POS Test, `npm run dev`) or live (Denso POS).
 // Test-only features (M-Pesa sandbox and test till payments, Airtel staging, Paystack sk_test_
 // keys, KRA eTIMS sandbox) are shown on test only. The server refuses them on live as well
 // (supabase/functions/shared/system.ts), so this only hides choices live would reject.

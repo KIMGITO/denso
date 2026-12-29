@@ -1,7 +1,7 @@
 # Phase 6: security updates. GitHub opens a PR when a dependency has a known vulnerability
 # (needs "Dependabot security updates" on in Settings → Code security), plus one grouped PR
 # a week for routine updates. PRs go to "test" (nothing reaches main untested): merge one when
-# its checks pass, try it in Denso Test, then npm run promote.
+# its checks pass, try it in Denso POS Test, then npm run promote.
 version: 2
 updates:
   - package-ecosystem: npm

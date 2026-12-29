@@ -65,7 +65,7 @@ Deno.test("each template fills exactly the variables the database lists", () => 
     const own = Object.keys(t.vars?.({
       kind, p: samples[kind].payload, doc: (samples[kind].payload.doc ?? null) as Doc | null,
       brand: { identity: "business", name: "X", accent: accentFor(null), contacts: [] },
-      businessName: "X", platformName: "Denso", recipient: { name: "A", first: "A" }, links: LINKS,
+      businessName: "X", platformName: "Denso POS", recipient: { name: "A", first: "A" }, links: LINKS,
     }) ?? {});
     assertEquals(own.sort(), [...vars].sort(), kind);
   });
@@ -85,20 +85,20 @@ Deno.test("every kind renders HTML and plain text with nothing left unfilled", (
 });
 
 Deno.test("platform emails carry the platform, business emails the business", () => {
-  const code = renderEmail(input("password_changed", { platform: { name: "Denso" } }));
-  assertEquals(code.fromName, "Denso");
+  const code = renderEmail(input("password_changed", { platform: { name: "Denso POS" } }));
+  assertEquals(code.fromName, "Denso POS");
   assert(!code.html.includes("Powered by"));
   // The DS logo from the web app, unless the platform set its own; never on a business email.
   assertStringIncludes(code.html, 'src="https://app.example/email-logo.png"');
-  const own = renderEmail(input("password_changed", { platform: { name: "Denso", logoUrl: "https://cdn.example/l.png" } }));
+  const own = renderEmail(input("password_changed", { platform: { name: "Denso POS", logoUrl: "https://cdn.example/l.png" } }));
   assertStringIncludes(own.html, 'src="https://cdn.example/l.png"');
-  const receipt = renderEmail(input("sale_receipt", { platform: { name: "Denso" } }));
+  const receipt = renderEmail(input("sale_receipt", { platform: { name: "Denso POS" } }));
   assertEquals(receipt.fromName, "Example Dairy");
-  assertStringIncludes(receipt.html, "Powered by Denso");
+  assertStringIncludes(receipt.html, "Powered by Denso POS");
   assertStringIncludes(receipt.html, "#0f766e");
   // Shown on every business email, whatever the plan (owner's rule, 2026-12-03).
   const noBadge = renderEmail(input("sale_receipt", { shop: { ...samples.sale_receipt.payload.shop, poweredBy: false } }));
-  assertStringIncludes(noBadge.html, "Powered by Denso");
+  assertStringIncludes(noBadge.html, "Powered by Denso POS");
   // A business can't restyle a security email: its colour is never used there.
   const role = renderEmail(input("role_changed"));
   assert(!role.html.includes("#0f766e"));
@@ -163,7 +163,7 @@ Deno.test("a business colour too light for text is darkened until it reads", () 
 Deno.test("document PDFs are made from the payload, named by the document number", () => {
   ["sale_receipt", "quote_sent", "sales_invoice_sent", "customer_statement", "purchase_order", "subscription_payment_received", "credit_note_sent"].forEach((kind) => {
     const p = samples[kind].payload;
-    const bytes = documentPdf(p.doc as Doc, p.shop ?? { name: "Denso" }, kind.startsWith("subscription") ? "platform" : "business");
+    const bytes = documentPdf(p.doc as Doc, p.shop ?? { name: "Denso POS" }, kind.startsWith("subscription") ? "platform" : "business");
     assertEquals(new TextDecoder().decode(bytes.slice(0, PDF_MAGIC_LENGTH)), "%PDF-", kind);
     assert(bytes.length > MIN_PDF_BYTES, kind);
   });
@@ -177,7 +177,7 @@ Deno.test("document PDFs are made from the payload, named by the document number
 Deno.test("receipts for plans and add-ons carry the platform's logo; a shop's documents don't", () => {
   const { doc } = samples.subscription_payment_received.payload;
   const images = (b: Uint8Array) => new TextDecoder("latin1").decode(b).includes("/Subtype /Image");
-  assert(images(documentPdf(doc as Doc, { name: "Denso" }, "platform")), "platform receipt has the logo");
+  assert(images(documentPdf(doc as Doc, { name: "Denso POS" }, "platform")), "platform receipt has the logo");
   assert(!images(documentPdf(doc as Doc, { name: "Shop" }, "business")), "shop document has none of ours");
 });
 

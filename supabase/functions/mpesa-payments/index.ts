@@ -7,7 +7,7 @@
 //   register  tell Safaricom where to send till payments   (settings.integrations)
 //   request   send a payment prompt to a customer's phone  (payments.mpesa)
 //   check     ask Safaricom about a prompt with no answer  (payments.mpesa)
-//   test_till sandbox, Denso Test only: a test till payment with the amount, name and account typed in, either
+//   test_till sandbox, Denso POS Test only: a test till payment with the amount, name and account typed in, either
 //             straight into the app or through Safaricom's simulator (settings.integrations)
 // The prompt's result arrives at mpesa-webhook and is recorded by the database. A business without its
 // own Daraja keys sends prompts through its Paystack account instead (paystackPrompt.ts); that result

@@ -76,7 +76,7 @@ export interface PlatformSite {
 }
 
 /**
- * The name the public pages use: "Denso POS", never "Denso" alone, which search engines mix up
+ * The name the public pages use: "Denso POS", never "Denso POS" alone, which search engines mix up
  * with the car-parts maker (website review 2026-12-29). A name that already says POS is kept.
  */
 export function brandName(name: string): string {
@@ -230,7 +230,7 @@ export interface PlatformPageOptions {
 
 /** WhatsApp, phone, email and place for the footer, each on its own line; '' when none is set. */
 export function contactLines(site: PlatformSite | null): string {
-  const wa = whatsappHref(site, `Hello, I have a question about ${brandName(site?.name || 'Denso')}.`);
+  const wa = whatsappHref(site, `Hello, I have a question about ${brandName(site?.name || 'Denso POS')}.`);
   return [
     wa && site?.whatsapp ? `<a href="${escapeHtml(wa)}">WhatsApp ${escapeHtml(site.whatsapp)}</a>` : '',
     site?.phone ? `<a href="${escapeHtml(telHref(site.phone))}">Call ${escapeHtml(site.phone)}</a>` : '',
@@ -241,7 +241,7 @@ export function contactLines(site: PlatformSite | null): string {
 
 /** One whole platform page: head, header, body, footer. */
 export function platformPage(o: PlatformPageOptions): string {
-  const name = brandName(o.plans?.platform_name || o.site?.name || 'Denso');
+  const name = brandName(o.plans?.platform_name || o.site?.name || 'Denso POS');
   const canonical = `${o.siteUrl}${o.path}`;
   const signIn = o.plans?.app_url && /^https:\/\//.test(o.plans.app_url) ? o.plans.app_url : null;
   const base = o.linkBase ?? '';

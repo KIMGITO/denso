@@ -1,6 +1,10 @@
-# Denso Documentation (current)
+# Denso POS Documentation (current)
 
-Release v1.26.0 (Denso) · Updated 2026-12-12 from the source code in this repository.
+Release v1.26.0 (Denso POS) · Updated 2026-12-29 from the source code in this repository.
+
+Name: the app is called **Denso POS** from 2026-12-29 (owner's decision, so it is not mixed up with
+the car-parts maker). The new name, logo words and app label are in the code but not yet in a
+release: v1.26.0 and older installs still show "Denso". Web addresses (denso.co.ke) do not change.
 
 This set replaces the earlier PDF and Word set in `documentation/final/`, which is out of date and
 kept only for reference. The Markdown files here are the master copies. Nothing in this set depends
@@ -40,8 +44,8 @@ Run: `python3 documentation/tools/generate_reference.py`
 | Delivery modes at the till | `src/features/POSView.tsx` | Verified from code |
 | Server functions, JWT setting, scheduled jobs | `supabase/config.toml`, migrations | Verified from code (generated) |
 | Release and deploy path | `scripts/ship.sh`, `scripts/promote.sh`, `docs/RELEASE_PIPELINE.md` | Verified from code |
-| Step-by-step screen behaviour in the User Guide | Screen names, descriptions and permissions | Partly verified. Each screen's steps still need a run-through on Denso Test; the guide says where the detail is still to be confirmed. |
-| Screenshots | none | Removed. The old screenshots show earlier screens. New ones are to be taken on Denso Test and added. |
+| Step-by-step screen behaviour in the User Guide | Screen names, descriptions and permissions | Partly verified. Each screen's steps still need a run-through on Denso POS Test; the guide says where the detail is still to be confirmed. |
+| Screenshots | none | Removed. The old screenshots show earlier screens. New ones are to be taken on Denso POS Test and added. |
 
 ## Not yet written or verified
 
@@ -49,8 +53,8 @@ These are the gaps this set does not close. They are listed here so nobody mista
 complete.
 
 1. Step-by-step detail for every screen. The User Guide gives each screen's purpose and access
-   rules; the walk-through steps for POS, Payments and Accounting need a run on Denso Test.
-2. Screenshots for all screens (to retake on Denso Test).
+   rules; the walk-through steps for POS, Payments and Accounting need a run on Denso POS Test.
+2. Screenshots for all screens (to retake on Denso POS Test).
 3. The database schema reference, column by column. The table list is in the Technical
    Documentation; column detail should be generated from the live schema
    (`npx supabase db dump`) when it is next needed.

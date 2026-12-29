@@ -19,7 +19,7 @@ const PLANS_CSS = `.intro{max-width:44rem}
 
 /** The whole page. */
 export function plansPageHtml(data: PublicPlans, cycle: Cycle, siteUrl: string, site: PlatformSite | null = null): string {
-  const name = brandName(data.platform_name || site?.name || 'Denso');
+  const name = brandName(data.platform_name || site?.name || 'Denso POS');
   const cheap = cheapestPlan(data);
   const subs = data.plans.filter((p) => p.kind !== 'perpetual');
   const store = planWith(data, 'online_store');

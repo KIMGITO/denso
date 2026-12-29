@@ -53,7 +53,7 @@ const HOME_CSS = `.band{background:var(--band);color:var(--band-text);box-shadow
 .qs details p{margin:8px 0 0;color:var(--muted)}`;
 
 export function homePageHtml(plans: PublicPlans, siteUrl: string, site: PlatformSite | null): string {
-  const name = brandName(plans.platform_name || site?.name || 'Denso');
+  const name = brandName(plans.platform_name || site?.name || 'Denso POS');
   const subs = plans.plans.filter((p) => p.kind !== 'perpetual');
   const days = plans.trial_enabled ? plans.trial_days : 0;
   const cheap = cheapestPlan(plans);

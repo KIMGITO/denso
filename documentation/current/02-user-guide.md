@@ -1,4 +1,4 @@
-# Denso System User Guide (UG)
+# Denso POS System User Guide (UG)
 
 Release v1.26.0 · Updated 2026-12-29 from the source code · For: owners, managers, cashiers, riders and suppliers
 
@@ -300,7 +300,7 @@ Typical work:
    that exact place instead of searching by address (`website/src/mapLink.ts`). With several branches,
    each branch's button still searches its own address. **Find your shop on Google Maps** helps find the
    link; **Not on Google Maps yet? Add it** opens Google Business Profile, where the owner adds the shop
-   to Google Maps (done on Google's site, not in Denso). Saved to the draft, live on Publish.
+   to Google Maps (done on Google's site, not in Denso POS). Saved to the draft, live on Publish.
 2. Choose the look. On **Design**, pick one of 20 design approaches (the ones that fit your industry are marked
    "Fits your shop"). Each card shows its own fonts, button shape and colours. Picking one sets fonts, shapes,
    spacing, picture style, header/footer/banner look (`PRESET_LOOKS` in `website/src/siteLook.ts`) and the home page
@@ -919,7 +919,7 @@ released; the picture shows the older single page). The tab row scrolls sideways
 
 **Paying by card or Google Pay / Apple Pay** (not yet released; `PaymentResultSheet.tsx`). **Pay** opens
 Paystack's page: in the same tab on the web, over the app on the phone, in the browser on the computer.
-After you pay, or press Cancel there, you are back in Denso on the tab you left, with the result:
+After you pay, or press Cancel there, you are back in Denso POS on the tab you left, with the result:
 
 | Result | What it shows |
 |---|---|
@@ -930,7 +930,7 @@ After you pay, or press Cancel there, you are back in Denso on the tab you left,
 | **Can't check yet** (grey) | No internet; **Refresh payment** |
 
 When a card is refused, Paystack keeps its page open so you can try another card. If you close the page
-instead, the result shows the next time you open Denso (kept for 24 hours). On some computers the Denso
+instead, the result shows the next time you open Denso POS (kept for 24 hours). On some computers the Denso POS
 icon flashes instead of the window coming forward.
 
 The colour beside the plan says where the company stands: green paid, amber due within 7 days or in the
@@ -1135,7 +1135,7 @@ It was found off for denso.co.ke and switched on on 2026-12-24; the zone now tur
 JPEG. A shop's own product photo has not yet been tried through it, as no live shop had one. This is in the code after release 1.15.0.
 
 The staff app's address (app.denso.co.ke and each business's own app address) also shows a preview
-when shared: the title "Denso", a one-line description and the Denso picture. The tags are in the
+when shared: the title "Denso POS", a one-line description and the Denso POS picture. The tags are in the
 app's `index.html`, not yet in a release.
 
 ## Part XII: If something looks wrong

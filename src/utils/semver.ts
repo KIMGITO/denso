@@ -5,7 +5,7 @@ const PARTS = 3;
 
 interface Parsed {
   nums: number[];
-  /** The build number of a Denso Test version ("1.2.3-154" -> 154), null for a release. */
+  /** The build number of a Denso POS Test version ("1.2.3-154" -> 154), null for a release. */
   pre: number | null;
 }
 
@@ -18,7 +18,7 @@ function parse(v: string): Parsed {
 
 /**
  * Compares "1.2.3" style versions. Returns 1 if a is newer, -1 if older, 0 if the same.
- * Denso Test builds are "1.2.3-N" (build N of the coming 1.2.3): a higher N is newer, and
+ * Denso POS Test builds are "1.2.3-N" (build N of the coming 1.2.3): a higher N is newer, and
  * 1.2.3 itself (the live release) is newer than any 1.2.3-N.
  */
 export function compareVersions(a: string, b: string): number {

@@ -1,11 +1,11 @@
 # FAQ
 
-Release v1.26.0 · Updated 2026-12-12
+Release v1.26.0 · Updated 2026-12-29
 
 ## What is it?
 
-Denso is a shop management system: selling, customers, mobile money, stock, buying, deliveries,
-staff, accounting and an online store in one product. "ISMS" is the project name and "Denso" is the app name.
+Denso POS is a shop management system: selling, customers, mobile money, stock, buying, deliveries,
+staff, accounting and an online store in one product. "ISMS" is the project name and "Denso POS" is the app name.
 
 ## Who is it for?
 

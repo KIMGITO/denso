@@ -245,7 +245,7 @@ export default function AboutView() {
         <header className="flex flex-col sm:flex-row items-center sm:justify-center text-center sm:text-left gap-2 sm:gap-4">
           <img src="/denso.svg" alt="" className="w-20 h-20 sm:w-14 sm:h-14 rounded-2xl object-cover bg-app-card shadow-sm" />
           <div>
-            <h1 className="text-xl font-bold font-display">Denso</h1>
+            <h1 className="text-xl font-bold font-display">Denso POS</h1>
             <p className="text-sm text-app-text-muted">Version {currentVersion}</p>
           </div>
         </header>
@@ -293,7 +293,7 @@ export default function AboutView() {
         <PrivacyDialog open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
 
         <p className="text-center text-xs text-app-text-muted">
-          © 2026 Denso. All rights reserved.
+          © 2026 Denso POS. All rights reserved.
           <br />
           Licensed software: use needs a paid licence. Copying or sharing the app is not allowed.
         </p>

@@ -135,7 +135,7 @@ export default function App() {
     businesses.find((b) => b.id === activeBusinessId) ||
     businesses[0] || {
       id: 'biz-1',
-      name: "Denso",
+      name: "Denso POS",
       logoUrl: '/icon.png',
     };
 
@@ -329,7 +329,7 @@ export default function App() {
             <div className="flex-1 flex flex-col justify-center items-center bg-slate-950 text-slate-100 min-h-dvh">
               <div className="text-center space-y-4">
                 <div className="flex justify-center mt-4">
-                  <img src="/denso-animated-dark.svg" width={240} height={164} alt="Denso" />
+                  <img src="/denso-animated-dark.svg" width={240} height={164} alt="Denso POS" />
                 </div>
               </div>
             </div>

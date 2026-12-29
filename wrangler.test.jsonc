@@ -1,4 +1,4 @@
-// The Denso Test staff web app: same build as wrangler.jsonc, test database, on the test domain
+// The Denso POS Test staff web app: same build as wrangler.jsonc, test database, on the test domain
 // interlockingblockbuilders.co.ke (live is denso.co.ke).
 // Deployed from the "test" branch (release-and-deploy.yml, WEB_CHANNEL=test scripts/deploy-web.sh app).
 // Addresses: app.interlockingblockbuilders.co.ke, <business>-app.interlockingblockbuilders.co.ke

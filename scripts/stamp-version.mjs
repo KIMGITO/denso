@@ -7,7 +7,7 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 
 const version = process.argv[2];
-// X.Y.Z, or X.Y.Z-N for a Denso Test build (MSI accepts a numeric pre-release up to 65535).
+// X.Y.Z, or X.Y.Z-N for a Denso POS Test build (MSI accepts a numeric pre-release up to 65535).
 if (!/^\d+\.\d+\.\d+(-\d{1,5})?$/.test(version || "")) {
   console.error(`Usage: stamp-version.mjs X.Y.Z[-N] (got "${version}")`);
   process.exit(1);

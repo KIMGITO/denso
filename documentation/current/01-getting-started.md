@@ -1,6 +1,6 @@
-# Denso Getting Started and Access (GS)
+# Denso POS Getting Started and Access (GS)
 
-Release v1.26.0 · Updated 2026-12-19 from the source code · For: anyone starting from nothing
+Release v1.26.0 · Updated 2026-12-29 from the source code · For: anyone starting from nothing
 
 > **Important:** This guide covers how to get in and set up a company for the first time. How each
 > screen works is in the [User Guide](02-user-guide.md). What an administrator must set up is in
@@ -35,9 +35,9 @@ Sign-in screens are always light. They have no theme switch.
 ## 3. Create your account
 
 <!-- fig -->
-![Signing in to Denso](../images/screens/sign-in.jpg)
+![Signing in to Denso POS](../images/screens/sign-in.jpg)
 
-*Figure 1: Signing in to Denso (demo shop).*
+*Figure 1: Signing in to Denso POS (demo shop).*
 
 1. Open the app and choose **Create your account**.
 2. Enter your first name and your email address, then **Continue**. (Two short steps, not yet in a
@@ -111,7 +111,7 @@ company and keep their role in the old one, and switch between the two from the 
    cancelled on the phone does the same within seconds, with the reason shown. A company not paid
    for within 7 days of being created is deleted, with the owner's sign-in unless it is used
    elsewhere. A platform admin sees **Go to admin console** on this screen, so an unpaid company of
-   their own never locks them out of the console (`CompanyCheckoutGate.tsx`; not in a release yet). A card is paid on Paystack's page, and you come back to Denso by yourself after paying or
+   their own never locks them out of the console (`CompanyCheckoutGate.tsx`; not in a release yet). A card is paid on Paystack's page, and you come back to Denso POS by yourself after paying or
    pressing Cancel there, with the result shown (not yet released; see User Guide, Business). The owner is emailed on day 2, day 5 and the last day (day 7), and paying before then
    keeps it. A company that started on a free trial is never deleted this way (migration
    `20261231033`, not yet released).
@@ -185,11 +185,11 @@ A customer account is separate for each company, even when the email is the same
 ## 8. Test system
 
 A separate test system exists for trying new versions before they reach the shops. It uses its
-own database, and its app is called **Denso Test**. Test data is not live data. Do not enter real
+own database, and its app is called **Denso POS Test**. Test data is not live data. Do not enter real
 sales into the test system. Use it only if you are asked to test a new release.
 
 Test payments (M-Pesa sandbox, **Send a test payment**, Airtel test mode, Paystack test keys, KRA's
-test system) exist only in Denso Test. The live Denso app does not offer them (not yet in a release).
+test system) exist only in Denso POS Test. The live Denso POS app does not offer them (not yet in a release).
 
 ## 9. If something goes wrong on the first day
 

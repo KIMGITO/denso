@@ -102,13 +102,13 @@ export default function SettingsScreen({ businessId, canEdit }: { businessId: st
 
       <section className={`${cardClass} space-y-3`}>
         <h3 className="text-sm font-semibold text-app-text">Sender</h3>
-        <Field label="Sender name" hint={platform ? 'The name people see in their inbox, e.g. "Denso". Empty: the platform name.' : `Shown as the sender. Empty: "${shop?.name ?? 'your business name'}".`}>
-          <TextInput value={s.senderName ?? ''} maxLength={NAME_MAX} disabled={!canEdit} onChange={(e) => set('senderName', e.target.value)} placeholder={platform ? loaded.data.platformName ?? 'Denso' : shop?.name} />
+        <Field label="Sender name" hint={platform ? 'The name people see in their inbox, e.g. "Denso POS". Empty: the platform name.' : `Shown as the sender. Empty: "${shop?.name ?? 'your business name'}".`}>
+          <TextInput value={s.senderName ?? ''} maxLength={NAME_MAX} disabled={!canEdit} onChange={(e) => set('senderName', e.target.value)} placeholder={platform ? loaded.data.platformName ?? 'Denso POS' : shop?.name} />
         </Field>
         <Field label="Replies go to" hint={platform ? 'When someone presses Reply, it goes here. Use an inbox you read, e.g. help@denso.co.ke.' : `Empty: your business email${shop?.email ? ` (${shop.email})` : ''}.`}>
           <TextInput type="email" value={s.replyTo ?? ''} disabled={!canEdit} onChange={(e) => set('replyTo', e.target.value)} placeholder={shop?.email ?? 'support@example.com'} />
         </Field>
-        <Field label="Footer line" hint={platform ? 'One short line at the bottom, e.g. "Denso, Nairobi, Kenya". Optional.' : 'One short line under every email.'}>
+        <Field label="Footer line" hint={platform ? 'One short line at the bottom, e.g. "Denso POS, Nairobi, Kenya". Optional.' : 'One short line under every email.'}>
           <textarea className={inputClass} rows={FOOTER_ROWS} maxLength={FOOTER_MAX} disabled={!canEdit} value={s.footerNote ?? ''} onChange={(e) => set('footerNote', e.target.value)} />
         </Field>
         {!platform && (

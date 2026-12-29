@@ -1,4 +1,4 @@
-// Denso Test only, in the test web app's About screen: where testers get the Test app the first
+// Denso POS Test only, in the test web app's About screen: where testers get the Test app the first
 // time. The builds are private (workers/test-downloads); this asks for links with the person's
 // sign-in token, and the Worker gives them only to staff of the test system. Links last 6 hours.
 import { useEffect, useState } from 'react';
@@ -29,7 +29,7 @@ const CHOICES: { label: string; pick: (m: Manifest) => string | undefined }[] = 
 async function loadLinks(): Promise<Links> {
   const { data } = await getSupabase().auth.getSession();
   const token = data.session?.access_token;
-  if (!token) throw new Error('Sign in to get the Denso Test app.');
+  if (!token) throw new Error('Sign in to get the Denso POS Test app.');
   const res = await fetch(TEST_MANIFEST_SOURCES[0], { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
   const body = (await res.json().catch(() => ({}))) as Manifest & { error?: string };
   if (!res.ok) throw new Error(body.error || 'The download list could not be loaded.');

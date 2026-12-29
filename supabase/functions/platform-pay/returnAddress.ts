@@ -3,7 +3,7 @@
 // its page (metadata.cancel_action).
 //   web      the same address they left, on the same site only
 //   android  <app_url>/pay-return, which opens the phone app
-//   desktop  <app_url>/pay-return, which says to go back to Denso
+//   desktop  <app_url>/pay-return, which says to go back to Denso POS
 // pay_back only says how they left the page. Paid or not is always asked from Paystack.
 
 // http or https only. Matches "https:"; rejects "javascript:" and "tauri:".

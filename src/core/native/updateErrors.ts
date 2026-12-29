@@ -33,14 +33,14 @@ export const UPDATE_MESSAGES: Record<UpdateErrorCode, string> = {
   CORRUPT_DOWNLOAD: "The download was damaged. Tap Try again.",
   BAD_SIGNATURE: "Update couldn't be verified, so not installed.",
   SIGNATURE_MISMATCH:
-    'Signed with a different key. Uninstall Denso, then install the latest.',
+    'Signed with a different key. Uninstall Denso POS, then install the latest.',
   NOT_NEWER: "The downloaded update isn't newer than this app.",
-  BAD_APK: "The downloaded file isn't a valid Denso app.",
-  NEEDS_PERMISSION: 'Allow Denso to install updates, then tap Install.',
+  BAD_APK: "The downloaded file isn't a valid Denso POS app.",
+  NEEDS_PERMISSION: 'Allow Denso POS to install updates, then tap Install.',
   NOT_DOWNLOADED: "The update hasn't been downloaded yet.",
   INSTALL_FAILED: "The update couldn't be installed. Tap Try again.",
-  // Denso Test only: its builds are private (workers/test-downloads).
-  SIGN_IN_NEEDED: 'Sign in to the test system for Denso Test updates.',
+  // Denso POS Test only: its builds are private (workers/test-downloads).
+  SIGN_IN_NEEDED: 'Sign in to the test system for Denso POS Test updates.',
   // The update file isn't published (yet): nothing to install, which is the same as up to date.
   NO_RELEASE: "No new version has been published.",
   UNKNOWN: "Something went wrong while updating. Tap Try again.",
@@ -74,7 +74,7 @@ export type UpdateStage = "check" | "download" | "install";
 /** Maps an HTTP status to a code. */
 export function codeForHttp(status: number, stage: UpdateStage): UpdateErrorCode {
   if (status >= 500 || status === 429 || status === 408) return "SERVER_UNAVAILABLE";
-  // The Denso Test download server refuses anyone not signed in as test staff.
+  // The Denso POS Test download server refuses anyone not signed in as test staff.
   if (stage === "check" && (status === 401 || status === 403)) return "SIGN_IN_NEEDED";
   if (stage === "check" && (status === 404 || status === 410)) return "NO_RELEASE"; // nothing published yet
   if (stage === "check") return "BAD_MANIFEST";

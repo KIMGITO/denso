@@ -139,7 +139,7 @@ Deno.serve(async (req) => {
       (p: any) => (p.stock ?? 0) <= (p.min_stock_level ?? 5) && (p.stock ?? 0) >= 0
     );
 
-    const bizName = biz?.name || "Denso";
+    const bizName = biz?.name || "Denso POS";
     const currency = biz?.currency || "KSh";
     const aiName = Deno.env.get("VITE_AI_NAME") || "Kim";
     // No role found means the least access, never the most.

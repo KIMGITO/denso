@@ -1,5 +1,5 @@
 // deno test -A supabase/tests/functions/pay_return_test.ts
-// Where Paystack sends a person after paying Denso or pressing Cancel on its page.
+// Where Paystack sends a person after paying Denso POS or pressing Cancel on its page.
 import { assertEquals } from "jsr:@std/assert@1";
 import { returnAddresses } from "../../functions/platform-pay/returnAddress.ts";
 
