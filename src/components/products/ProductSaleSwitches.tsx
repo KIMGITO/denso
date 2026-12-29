@@ -1,5 +1,6 @@
-// How a product is sold (20261231078): sold as it is, kept only as an ingredient, or a dish
-// made to order. Any product, sold or not, can be an ingredient in a recipe.
+// How a product for sale is sold (20261231078): counted, or a dish made to order. Ingredients
+// (not sold to customers) are added on the Ingredients screen (20261231082), so this form no
+// longer offers "Sold to customers".
 import { Switch } from '../shared/Switch';
 
 interface Props {
@@ -11,29 +12,19 @@ interface Props {
   onChange: (next: { soldToCustomers: boolean; madeToOrder: boolean }) => void;
 }
 
-export function ProductSaleSwitches({ soldToCustomers, madeToOrder, stock, unit, onChange }: Props) {
+export function ProductSaleSwitches({ madeToOrder, stock, unit, onChange }: Props) {
   const blockMto = !madeToOrder && stock > 0;
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-app-border p-3">
       <Switch
-        checked={soldToCustomers}
-        onChange={(on) => onChange({ soldToCustomers: on, madeToOrder: on ? madeToOrder : false })}
-        label="Sold to customers"
-        description={soldToCustomers
-          ? 'Shows on the till and, if chosen, the website.'
-          : 'Ingredient only (raw rice, flour). Hidden from the till and website, still in stock and recipes.'}
+        checked={madeToOrder}
+        disabled={blockMto}
+        onChange={(on) => onChange({ soldToCustomers: true, madeToOrder: on })}
+        label="Made to order"
+        description={blockMto
+          ? `Count its stock to 0 first (${stock} ${unit ?? ''} now), then switch this on.`
+          : 'A dish (plate of pilau). Not counted: each sale takes its recipe off the ingredients.'}
       />
-      {soldToCustomers && (
-        <Switch
-          checked={madeToOrder}
-          disabled={blockMto}
-          onChange={(on) => onChange({ soldToCustomers, madeToOrder: on })}
-          label="Made to order"
-          description={blockMto
-            ? `Count its stock to 0 first (${stock} ${unit ?? ''} now), then switch this on.`
-            : 'A dish (plate of pilau). Not counted: each sale takes its recipe off the ingredients.'}
-        />
-      )}
     </div>
   );
 }

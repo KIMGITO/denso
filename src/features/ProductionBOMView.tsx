@@ -44,6 +44,7 @@ import { NumberInput } from '../components/shared/Input';
 import { QTY_DECIMALS, roundQty } from '../utils/money';
 import UnitInput from '../components/shared/UnitInput';
 import { batchNeed } from '../utils/recipes';
+import { isIngredient } from '../utils/sellable';
 import { Loader } from '@/src/components/shared/Loader';
 
 type ViewMode = 'list' | 'create-bom' | 'create-batch' | 'bom-detail';
@@ -436,7 +437,7 @@ export default function ProductionBOMView() {
         <div className="text-center space-y-3">
           <Ban size={40} className="text-slate-600 mx-auto" />
           <h3 className="text-sm font-semibold text-slate-400">Access Denied</h3>
-          <p className="text-xs text-slate-500">You don't have permission to view Recipes & ingredients.</p>
+          <p className="text-xs text-slate-500">You don't have permission to view Recipes.</p>
         </div>
       </div>
     );
@@ -452,7 +453,7 @@ export default function ProductionBOMView() {
       <FlaskConical size={16} className="text-amber-500" />
     </div>
     <div className="min-w-0">
-      <h2 className="text-xs sm:text-sm font-bold text-app-text truncate">Recipes & ingredients</h2>
+      <h2 className="text-xs sm:text-sm font-bold text-app-text truncate">Recipes</h2>
       <p className="text-[10px] text-app-text-muted truncate hidden xs:block">
         Recipes and batches
       </p>
@@ -683,7 +684,7 @@ export default function ProductionBOMView() {
               <div className="space-y-1">
                 <label className="text-[10px] text-slate-400 font-bold">Finished Good Product *</label>
                 <SearchableDropdown
-                  items={products.map(p => ({
+                  items={products.filter(p => !isIngredient(p)).map(p => ({
                     id: p.id,
                     label: p.name,
                     sublabel: showCode(p.sku) || p.category
@@ -748,15 +749,17 @@ export default function ProductionBOMView() {
                       <div className="space-y-1">
                         <label className="text-[11px] text-slate-500 font-bold">Product *</label>
                         <SearchableDropdown
-                          items={products.map(p => ({
+                          // Recipes take ingredients only (20261231082): milk for sale is moved
+                          // to Ingredients first, so the till's milk is never cooked.
+                          items={products.filter(isIngredient).map(p => ({
                             id: p.id,
                             label: p.name,
-                            sublabel: p.unit
+                            sublabel: p.ingredientOf ? `${p.unit}, kitchen stock` : p.unit
                           }))}
                           selectedValue={ing.productId}
                           onChange={(value) => updateIngredient(idx, 'productId', value)}
                           placeholder="Select ingredient..."
-                          searchPlaceholder="Search products..."
+                          searchPlaceholder="Search ingredients..."
                           className="text-[10px]"
                         />
                       </div>

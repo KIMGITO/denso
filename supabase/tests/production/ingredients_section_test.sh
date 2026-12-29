@@ -91,6 +91,10 @@ has "kitchen staff can't add without ingredients.create" "$(as rider "insert int
 has "kitchen staff can't move without ingredients.edit" "$(as rider "select move_to_ingredients('$MILK', 1)")" "ERROR"
 sql "insert into role_permissions (business_id, role, permission, granted) values ('$B1','Rider','ingredients.create',true) on conflict (business_id, role, permission) do update set granted=true" >/dev/null
 eq "with ingredients.create they add rice, made an ingredient" "$(as rider "insert into products (business_id, name, category, price, unit, sold_to_customers, show_on_website) values ('$B1','Rice $R','Food',50,'kg',false,true) returning category||'|'||price||'|'||show_on_website")" "Ingredients|0.00|false"
+rebase
+ok "kitchen staff add beans with 5 kg opening stock at 120" "$(as rider "insert into products (business_id, name, category, cost, stock, unit, sold_to_customers) values ('$B1','Beans $R','x',120,5,'kg',false) returning id")"
+eq "it is recorded as opening stock" "$(sql "select type||' '||reason||' '||quantity_adjusted from inventory_adjustments where product_name='Beans $R'")" "Restock Opening stock 5.0"
+same "after an ingredient's opening stock"
 has "but not a product for sale" "$(as rider "insert into products (business_id, name, category, unit) values ('$B1','Soda $R','x','pc')")" "row-level security"
 eq "the cashier doesn't get ingredients.create" "$(as cash "select has_permission('$B1','ingredients.create')")" "f"
 eq "the manager has ingredients.edit" "$(as mgr "select has_permission('$B1','ingredients.edit')")" "t"

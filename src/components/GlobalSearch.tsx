@@ -147,6 +147,8 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
       case "Inventory":
       case "Inventory Transactions":
         return hasRolePermission(currentEmployee.role, "inventory.view");
+      case "Ingredients":
+        return hasRolePermission(currentEmployee.role, "ingredients.view");
       case "Stock History":
         return canOpenScreen(currentEmployee.role, "stock-history");
       case "Customers":
@@ -446,6 +448,8 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
 
     // 2. Search Products
     products.forEach(p => {
+      // Ingredients aren't sold: they show under Ingredients below, never with a price (20261231082).
+      if (p.soldToCustomers === false) return;
       const matchName = getRelevance(p.name, lower);
       const matchSku = getRelevance(p.sku, lower);
       const matchCategory = getRelevance(p.category, lower);
@@ -498,15 +502,15 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
       if (score > 0) {
         matched.push({
           id: `inv-${p.id}`,
-          title: `Stock of ${p.name}`,
+          title: `${p.soldToCustomers === false ? "Ingredient" : "Stock of"} ${p.name}`,
           subtitle: `Current stock: ${p.stock} ${p.unit} (restock at ${p.minStock})`,
-          category: "Inventory",
+          category: p.soldToCustomers === false ? "Ingredients" : "Inventory",
           businessName: activeBizName,
           status: isLow ? "Low Stock" : "Healthy",
           relevance: score + (isLow ? 10 : 0),
           spot: { text: p.name },
           action: () => {
-            onNavigateTab("inventory");
+            onNavigateTab(p.soldToCustomers === false ? "ingredients" : "inventory");
             setIsOpen(false);
             setQuery("");
           }

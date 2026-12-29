@@ -52,6 +52,12 @@ import { useBusinessStore } from '../stores/businessStore';
 import type { MoneyMethod } from '../types';
 import { Loader } from '@/src/components/shared/Loader';
 import UnitInput from '../components/shared/UnitInput';
+import IngredientSheet from '../components/ingredients/IngredientSheet';
+import MoveStockSheet from '../components/ingredients/MoveStockSheet';
+import { isIngredient, kitchenStockOf, listFor } from '../utils/sellable';
+import { ProductRepository } from '../services/repositories';
+import { SearchInput } from '../components/shared/Input';
+import { ArrowLeftRight } from 'lucide-react';
 
 // Restock: who supplied it ('__new' = someone without a supplier record) and how it was paid.
 const NEW_SUPPLIER = '__new';
@@ -155,12 +161,15 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
   );
 
   // Centralized permission validations
-  const canCreateProduct = currentEmployee
-    ? hasRolePermission(currentEmployee.role, 'products.create')
-    : false;
-  const canDeleteProduct = currentEmployee
-    ? hasRolePermission(currentEmployee.role, 'products.delete')
-    : false;
+  // The Ingredients screen (kind 'ingredients') checks ingredients.*; stock actions stay inventory.*.
+  const ingredientsMode = kind === 'ingredients';
+  const can = (code: Parameters<typeof hasRolePermission>[1]) =>
+    currentEmployee ? hasRolePermission(currentEmployee.role, code) : false;
+  const canCreateProduct = can(ingredientsMode ? 'ingredients.create' : 'products.create');
+  const canDeleteProduct = can(ingredientsMode ? 'ingredients.delete' : 'products.delete');
+  const canMoveKitchen = can('ingredients.edit');
+  const [ingredientSheet, setIngredientSheet] = useState<{ ingredient: Product | null } | null>(null);
+  const [moveSheet, setMoveSheet] = useState<{ direction: 'in' | 'out'; product?: Product; ingredient?: Product } | null>(null);
   const canAdjustStock = currentEmployee
     ? hasRolePermission(currentEmployee.role, 'inventory.adjust_stock')
     : false;
@@ -177,9 +186,7 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
   const canManageCategories = currentEmployee
     ? hasRolePermission(currentEmployee.role, 'products.manage_categories')
     : false;
-  const canEditProduct = currentEmployee
-    ? hasRolePermission(currentEmployee.role, 'products.update')
-    : false;
+  const canEditProduct = can(ingredientsMode ? 'ingredients.edit' : 'products.update');
 
   // Safe Store Array Guards
   const safeProducts = useMemo(
@@ -195,12 +202,13 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
     [categories],
   );
 
+  // Products lists what is for sale; Ingredients lists what is kept for recipes (20261231082).
   const filteredProducts = useMemo(() => {
-    return safeProducts.filter(
+    return listFor(kind, safeProducts).filter(
       (p) =>
         searchMatch(p.name, searchQuery) || searchMatch(p.sku, searchQuery),
     );
-  }, [safeProducts, searchQuery]);
+  }, [safeProducts, searchQuery, kind]);
 
 
   const {
@@ -538,24 +546,34 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
     <div className="flex-1 flex flex-col h-full bg-app-bg text-app-text relative overflow-hidden font-sans">
       {/* SEARCH & ACTIONS RESPONSIVE WRAPPING HEADER */}
       <div className="bg-app-card border-b border-app-border p-3 shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shadow-xs">
-        <input
-          type="text"
-          placeholder="Search inventory items or SKUs..."
+        <SearchInput
+          size="sm"
+          placeholder={ingredientsMode ? 'Search ingredients' : 'Search products or codes'}
           value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="flex-1 bg-app-bg text-xs px-4 py-2.5 rounded-xl border border-app-border focus:border-amber-500 focus:outline-none text-app-text transition"
+          onChange={setSearchQuery}
+          className="flex-1"
         />
 
         <div className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
-          <button
+          {!ingredientsMode && (<button
             onClick={() => setShowingCodes(true)}
             className={`${headerBtn} bg-app-card hover:bg-app-bg text-app-text border border-app-border`}
             title="Product names and codes to look up or download"
           >
             <QrCode size={14} className="shrink-0" aria-hidden />
             <span>Codes</span>
-          </button>
-          {canManageCategories && (
+          </button>)}
+          {ingredientsMode && canMoveKitchen && (
+            <button
+              onClick={() => setMoveSheet({ direction: 'in' })}
+              className={`${headerBtn} bg-app-card hover:bg-app-bg text-app-text border border-app-border`}
+              title="Move stock of a product for sale into the kitchen"
+            >
+              <ArrowLeftRight size={14} className="shrink-0" aria-hidden />
+              <span>Move from a product</span>
+            </button>
+          )}
+          {!ingredientsMode && canManageCategories && (
             <button
               onClick={() => {
                 setNewCategoryName('');
@@ -572,6 +590,7 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
           {canCreateProduct && (
             <button
               onClick={() => {
+                if (ingredientsMode) { setIngredientSheet({ ingredient: null }); return; }
                 resetForm();
                 setProductImage(
                   'https://images.unsplash.com/photo-1561715276-a2d087060f1d?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NHx8c2hvcHBpbmclMjBiYWd8ZW58MHx8MHx8fDA%3D',
@@ -586,7 +605,7 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
               className={`${headerBtn} bg-amber-500 hover:bg-amber-600 text-slate-950`}
             >
               <Plus size={14} className="shrink-0" aria-hidden />
-              <span>Add Product</span>
+              <span>{ingredientsMode ? 'Add ingredient' : 'Add Product'}</span>
             </button>
           )}
         </div>
@@ -597,13 +616,19 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
         {/* CURRENT STOCK LIST SECTION */}
         <div className="flex flex-col gap-2.5">
           <h2 className="text-[10px] font-semibold text-app-text-muted px-1">
-            Current Stock Levels
+            {ingredientsMode ? 'Ingredients' : 'Current Stock Levels'}
           </h2>
+          {filteredProducts.length === 0 && (
+            <p className="px-1 py-6 text-center text-sm text-app-text-muted">
+              {searchQuery ? 'Nothing matches that search.' : ingredientsMode ? 'No ingredients yet. Add rice, flour or oil, or move stock from a product you sell.' : 'No products yet.'}
+            </p>
+          )}
           {filteredProducts.map((p) => {
             const isLow = !p.madeToOrder && p.stock <= p.minStock;
             const percentage = Math.min(100, (p.stock / 100) * 100);
 
             const startEditProduct = (p: (typeof filteredProducts)[number]) => {
+              if (ingredientsMode) { setIngredientSheet({ ingredient: p }); return; }
               setEditingProduct(p);
               setEditValues({
                 name: p.name,
@@ -637,9 +662,10 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
               ) {
                 setIsDeletingProduct(true);
                 try {
-                  await deleteProduct(p.id);
+                  if (isIngredient(p)) await ProductRepository.delete(p.id);
+                  else await deleteProduct(p.id);
                   showToast(
-                    'Product deleted',
+                    isIngredient(p) ? 'Ingredient removed' : 'Product deleted',
                     `"${p.name}" deleted.`,
                     undefined,
                     'success',
@@ -660,13 +686,16 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
               setSelectedProduct(p);
               setIsAdjusting(true);
             };
+            const kitchen = ingredientsMode ? undefined : kitchenStockOf(p.id, safeProducts);
+            const source = p.ingredientOf ? safeProducts.find((x) => x.id === p.ingredientOf) : undefined;
+            const canMoveThis = canMoveKitchen && (ingredientsMode ? !!p.ingredientOf : !p.madeToOrder);
 
             return (
               <SwipeRow
                 key={p.id}
                 searchId={`inv-${p.id}`}
                 title={titleCase(p.name)}
-                subtitle={`${p.stock} ${titleCase(p.unit)} in stock   ${showCode(p.sku)}`}
+                subtitle={`${p.stock} ${titleCase(p.unit)} in stock${ingredientsMode ? '' : `   ${showCode(p.sku)}`}`}
                 actions={[
                   {
                     label: 'Delete',
@@ -685,13 +714,19 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                     onClick: () => startAdjust(p),
                   },
                   {
-                    label: 'Edit product',
+                    label: ingredientsMode ? 'Move back to the product' : 'Move to ingredients',
+                    icon: <ArrowLeftRight size={16} />,
+                    hidden: !canMoveThis,
+                    onClick: () => setMoveSheet(ingredientsMode ? { direction: 'out', ingredient: p } : { direction: 'in', product: p }),
+                  },
+                  {
+                    label: ingredientsMode ? 'Edit ingredient' : 'Edit product',
                     icon: <Pencil size={16} />,
                     hidden: !canEditProduct,
                     onClick: () => startEditProduct(p),
                   },
                   {
-                    label: 'Delete product',
+                    label: ingredientsMode ? 'Remove ingredient' : 'Delete product',
                     icon: <Trash2 size={16} />,
                     tone: 'red',
                     hidden: !canDeleteProduct,
@@ -704,12 +739,24 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
               >
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
+                    {!ingredientsMode && (<>
                     <span className="text-[11px] font-mono font-bold text-app-text-muted">
                       {showCode(p.sku)}
                     </span>
                     <span className="text-[11px] px-1.5 py-0.5 bg-app-bg rounded-md font-bold text-app-text border border-app-border truncate max-w-[120px]">
                       {titleCase(p.category)}
                     </span>
+                    </>)}
+                    {source && (
+                      <span className="text-[11px] px-1.5 py-0.5 rounded-md font-semibold bg-orange-500/10 text-orange-700 dark:text-orange-400 truncate max-w-[160px]">
+                        From {titleCase(source.name)}
+                      </span>
+                    )}
+                    {kitchen && (
+                      <span className="text-[11px] px-1.5 py-0.5 rounded-md font-semibold bg-orange-500/10 text-orange-700 dark:text-orange-400">
+                        Kitchen: {kitchen.stock} {titleCase(kitchen.unit)}
+                      </span>
+                    )}
                     {/* Only a product change still waiting to send is marked; sent ones need no badge. */}
                     {(p as any).sync_status &&
                       (p as any).sync_status !== 'synced' && (
@@ -723,7 +770,7 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                     {titleCase(p.name)}
                   </h3>
                   <span className="text-[10px] text-app-text-muted mt-0.5 block">
-                    Unit size: {titleCase(p.unit)}
+                    {ingredientsMode ? `${formatMoney(p.cost)} per ${p.unit}` : `Unit size: ${titleCase(p.unit)}`}
                   </span>
 
                   <div className="w-full h-1.5 bg-app-bg border border-app-border rounded-full mt-2.5 overflow-hidden">
@@ -758,9 +805,6 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                     </span>
                   </div>
                   )}
-                  {p.soldToCustomers === false && (
-                    <span className="text-[10px] font-semibold text-app-text-muted">Ingredient, not sold</span>
-                  )}
 
                   <div className="flex items-center gap-1.5">
                     {canEditProduct && (
@@ -780,6 +824,15 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                         title="Delete Product"
                       >
                         <Trash2 size={13} />
+                      </button>
+                    )}
+                    {canMoveThis && (
+                      <button
+                        onClick={() => setMoveSheet(ingredientsMode ? { direction: 'out', ingredient: p } : { direction: 'in', product: p })}
+                        className="p-1.5 hover:bg-orange-500/10 text-slate-400 hover:text-orange-600 border border-transparent hover:border-orange-500/20 rounded-lg transition shrink-0 cursor-pointer"
+                        title={ingredientsMode ? 'Move back to the product' : 'Move to ingredients'}
+                      >
+                        <ArrowLeftRight size={13} />
                       </button>
                     )}
                     {canAdjustStock && (
@@ -819,6 +872,26 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
           </button>
         )}
       </div>
+
+      {ingredientSheet && (
+        <IngredientSheet
+          ingredient={ingredientSheet.ingredient}
+          from={ingredientSheet.ingredient?.ingredientOf ? safeProducts.find((x) => x.id === ingredientSheet.ingredient!.ingredientOf) : null}
+          businessId={activeBusinessId}
+          onClose={() => setIngredientSheet(null)}
+          onSaved={(msg) => { setIngredientSheet(null); showToast('Saved', msg, undefined, 'success'); }}
+        />
+      )}
+      {moveSheet && (
+        <MoveStockSheet
+          direction={moveSheet.direction}
+          product={moveSheet.product}
+          ingredient={moveSheet.ingredient}
+          products={safeProducts}
+          onClose={() => setMoveSheet(null)}
+          onDone={(msg) => { setMoveSheet(null); showToast('Stock moved', msg, undefined, 'success'); }}
+        />
+      )}
 
       {/* ADJUST STOCK: bottom sheet on phones, centred card on computers */}
       {isAdjusting && selectedProduct && (

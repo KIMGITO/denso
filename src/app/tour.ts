@@ -189,8 +189,15 @@ const tourSteps: TourStep[] = [
     tab: 'permissions',
   },
   {
+    targetSelector: '#sidebar-tab-ingredients',
+    title: 'Ingredients',
+    content: 'Kitchen stock for recipes: rice, flour, oil, and milk moved from the shelf.',
+    placement: 'right',
+    tab: 'ingredients',
+  },
+  {
     targetSelector: '#sidebar-tab-production',
-    title: 'Recipes & ingredients',
+    title: 'Recipes',
     content: 'Recipes and production batches.',
     placement: 'right',
     tab: 'production',
