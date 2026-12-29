@@ -99,6 +99,14 @@ eq  "a removed member loses access within the same request" "$(in_one "SELECT ha
 RESET role; UPDATE business_memberships SET status='Suspended' WHERE business_id='$B' AND user_id='$CASH_USER'; SET LOCAL role authenticated;
 SELECT has_permission('$B','pos.create_sale'), '$B' = ANY(get_user_business_ids());" | tr '\n' ' ')" "t|t f|f "
 eq  "the next request asks again (nothing kept)" "$(as cash "select current_setting('isms_hp.gen', true) is null or current_setting('isms_hp.gen', true) = ''")" "t"
+echo "-- bring back from an export ZIP (20261231079): export.data and the kind's edit permission"
+ok  "admin previews products" "$(as admin "select restore_from_export('$B','products','[]',false)")"
+has "a manager without export.data can't" "$(as mgr "select restore_from_export('$B','products','[]',false)")" "does not allow"
+grant Manager export.data
+grant Manager products.update false
+has "export.data alone isn't enough" "$(as mgr "select restore_from_export('$B','products','[]',false)")" "does not allow"
+grant Manager products.update
+ok  "with both, the manager can" "$(as mgr "select restore_from_export('$B','products','[]',false)")"
 
 sql "DELETE FROM role_permissions WHERE business_id='$B'; DELETE FROM invitations WHERE business_id='$B'" >/dev/null
 echo; echo "passed $PASS, failed $FAIL"; [ $FAIL -eq 0 ]
