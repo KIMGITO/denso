@@ -75,6 +75,16 @@ console.log('done');
 // 5b. The website address, as Website > Address & publishing sets it (the order below needs it)
 await step('website address', async () => must(await db.from('businesses').update({ website_slug: 'mama-njeri' }).eq('id', biz.id), 'website address'));
 
+// 5c. Feedback from website visitors, through the function the website's feedback form calls
+await step('feedback', async () => {
+  const anon = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+  const send = async (p_name, p_contact, p_rating, p_comment, p_type) =>
+    must(await anon.rpc('submit_website_feedback', { p_slug: 'mama-njeri', p_name, p_contact, p_rating, p_comment, p_type, p_product_id: null }), 'feedback');
+  await send('Grace Muthoni', '0712345601', 5, 'Fresh milk every morning and the staff are so friendly. Thank you!', 'feedback');
+  await send('Peter Otieno', '0712345602', 2, 'My delivery came an hour late and the bread was squashed.', 'complaint');
+  await send('Mercy Wanjiku', '0712345607', 3, 'Please stock brown bread and maize flour in 1 kg packets.', 'suggestion');
+});
+
 // 6. A website order from a shopper (a real shopper login, ordering through the same function the website uses)
 const SHOPPER = 'delivered+denso-shopper@resend.dev';
 const shopperFile = `${homedir()}/denso-secrets/test/demo-shopper-login.txt`;
