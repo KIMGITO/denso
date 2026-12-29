@@ -196,6 +196,7 @@ If no prompts are available, "No payment prompts available" is shown. Ask the ow
 - **Online orders** lists orders and messages from the company's website, and customer reviews. A review
   waits here until staff approve it. Only approved reviews show on the website.
 - **Website** has the brand, design, pages and menu. Changes are kept as a draft until you publish them.
+  To put the website on your own domain, follow [Connect your own web address](07-own-domain-guide.md).
   Picking a design sets the fonts, buttons, header, footer and home page together (twenty designs, thirty-four colour sets,
   in the app since v1.24.0); you can still change any single choice afterwards.
   Opening it needs the website permission (`website.manage`), which the owner gives on the Roles

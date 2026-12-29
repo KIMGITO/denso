@@ -6,6 +6,21 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Own domain made easier, plus a guide for businesses (2026-12-29)
+
+Website > Publishing > Your own domains: each DNS record also shows its short name ("or just `www`",
+`shortName` in `src/utils/domains.ts`), a bare domain gets a **Use www.<domain>** button with a plain
+reason, the next step says to delete an old record with the same name, and Cloudflare users are told
+DNS only. New guide [documentation/public/07-own-domain-guide.md](../documentation/public/07-own-domain-guide.md)
+(+ PDF), linked from the public README, public and current user guides. App only, no migration.
+`tsc` clean, `npm test` passes. Not tried in a browser. Own domains have never been
+connected end to end with a real domain (test zone step 4 in "Test and live keys kept apart" is open).
+
+1. [ ] Ship to test (`npm run ship`). On the test app, Website > Publishing, type a bare domain: the **Use www.** button shows and fills the box.
+2. [ ] **You:** finish step 4 of "Test and live keys kept apart" (test fallback origin and `CF_SAAS_ZONE_ID`), so own domains can be registered on test.
+3. [ ] **You:** connect a real domain you own (a spare `.co.ke` or a subdomain such as `shop.<your domain>`) on the test app by following the guide word for word. It should reach **Working** and open the test shop over https. Note any step that confused you, so the guide can be fixed.
+4. [ ] Promote to live (`npm run promote`), then remove "Not in a release yet" from the guide and the user guide, and rebuild the PDFs (`python3 documentation/tools/build_public_pdf.py`, `python3 documentation/tools/build_current_pdf.py`).
+
 ## Website review fixes: Denso POS, contact, Mama Ciku's day, restaurants (2026-12-29)
 
 Code done on branch `test`, uncommitted: titles with POS/M-Pesa/eTIMS, "Denso POS" name, contact page and

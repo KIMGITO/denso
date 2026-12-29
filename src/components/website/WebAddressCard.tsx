@@ -13,7 +13,7 @@ import { getSupabase } from '../../services/supabaseClient';
 import { SupabaseService } from '../../services/supabaseService';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { toUserMessage } from '../../utils/userError';
-import { branchLink, isApexHost, partnerHost } from '../../utils/domains';
+import { branchLink, isApexHost, partnerHost, registeredDomain, shortName } from '../../utils/domains';
 import { TextInput } from '../shared/Input';
 
 interface DnsRecord {
@@ -108,12 +108,16 @@ function nextStep(d: OwnAddress): string | null {
   if (d.hostname_status === 'moved') return 'CNAME points elsewhere. Point it back, then check.';
   if (d.hostname_status === 'blocked') return 'This address was blocked. Contact us.';
   if (d.ssl_status && d.ssl_status !== 'active' && d.hostname_status === 'active') return 'Address found. The https certificate takes minutes.';
-  return 'Add the records at your domain company.';
+  return 'Add the records at your domain company. Delete any old record with the same name first.';
 }
 
 const buttonClass = 'inline-flex min-h-9 items-center gap-1 rounded-lg border border-app-border px-3 py-1.5 text-sm font-semibold text-app-text hover:bg-app-bg disabled:opacity-60';
 
-export function DnsTable({ records, onCopy }: { records: DnsRecord[]; onCopy: (text: string) => void }) {
+/**
+ * The records to add at the domain company. With `domain`, each name also shows its short form
+ * ("www"), which most domain companies want: they add the domain themselves.
+ */
+export function DnsTable({ records, onCopy, domain }: { records: DnsRecord[]; onCopy: (text: string) => void; domain?: string }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-xs">
@@ -132,6 +136,12 @@ export function DnsTable({ records, onCopy }: { records: DnsRecord[]; onCopy: (t
               <td className="py-1.5 pr-2 font-mono break-all">
                 {r.name}{' '}
                 <button type="button" onClick={() => onCopy(r.name)} aria-label={`Copy name ${r.name}`} className="inline-flex align-middle text-app-text-muted hover:text-app-text"><Copy size={12} /></button>
+                {domain && shortName(r.name, domain) !== r.name && (
+                  <span className="block text-app-text-muted">
+                    or just <span className="text-app-text">{shortName(r.name, domain)}</span>{' '}
+                    <button type="button" onClick={() => onCopy(shortName(r.name, domain))} aria-label={`Copy short name ${shortName(r.name, domain)}`} className="inline-flex align-middle hover:text-app-text"><Copy size={12} /></button>
+                  </span>
+                )}
               </td>
               <td className="py-1.5 pr-2 font-mono break-all">
                 {r.value}{' '}
@@ -186,13 +196,16 @@ function AddressRow({ d, target, busy, onCheck, onPrimary, onRemove, onCopy }: {
           </button></div>
           {open && (
             <div className="mt-2 space-y-2">
-              <p className="text-xs text-app-text-muted">Add these at your domain company.</p>
+              <p className="text-xs text-app-text-muted">
+                Add these at your domain company, under DNS. On Cloudflare, set each to DNS only (grey cloud).
+              </p>
               {apex && target && (
                 <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-app-text">
-                  {d.hostname} is a bare domain. Use CNAME flattening.
+                  {d.hostname} is a bare domain. Many domain companies can't point it with a CNAME. If yours can't,
+                  remove it here, connect www.{d.hostname} instead, and forward {d.hostname} to it at your domain company.
                 </p>
               )}
-              <DnsTable records={d.dns_records} onCopy={onCopy} />
+              <DnsTable records={d.dns_records} onCopy={onCopy} domain={registeredDomain(d.hostname)} />
             </div>
           )}
         </div>
@@ -381,8 +394,11 @@ export default function WebAddressCard({ businessId, reloadKey }: { businessId: 
                   </button>
                 </div>
                 {typed && isApexHost(typed) && (
-                  <p className="text-xs text-app-text-muted">
-                    Bare domains need CNAME flattening. www works anywhere.
+                  <p className="flex flex-wrap items-center gap-2 text-xs text-app-text-muted">
+                    <span>Easiest: connect www, it works with every domain company.</span>
+                    <button type="button" onClick={() => setHostname(`www.${registeredDomain(typed)}`)} className={buttonClass}>
+                      Use www.{registeredDomain(typed)}
+                    </button>
                   </p>
                 )}
                 {suggestion && typed && !isApexHost(typed) && (
@@ -394,7 +410,8 @@ export default function WebAddressCard({ businessId, reloadKey }: { businessId: 
             )}
             {info.domain_target && domains.length === 0 && (
               <p className="text-xs text-app-text-muted">
-                Point <span className="font-mono">{info.domain_target}</span> with a CNAME record.
+                Type your address and press Connect. You then add one CNAME record pointing to{' '}
+                <span className="font-mono">{info.domain_target}</span> at your domain company, and press Check now.
               </p>
             )}
           </>

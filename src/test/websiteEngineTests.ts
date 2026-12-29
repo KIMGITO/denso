@@ -23,7 +23,7 @@ import { categoryPath, metaForRoute } from "../../website/src/seo";
 import { plansPageHtml } from "../../website/worker/plansPage";
 import { buildLegalPage, LEGAL_PAGES, LEGAL_SITE, licenseDoc, markdownDoc } from "../../website/src/legalPages";
 import { LEGAL_LINKS } from "../utils/legalLinks";
-import { cleanHostname, isApexHost, partnerHost, registeredDomain } from "../utils/domains";
+import { cleanHostname, isApexHost, partnerHost, registeredDomain, shortName } from "../utils/domains";
 
 type Run = (name: string, fn: () => void) => void;
 
@@ -521,5 +521,9 @@ export function runWebsiteEngineTests(runTest: Run) {
     eq(partnerHost("kitchen.co.ke"), "www.kitchen.co.ke", "a bare domain pairs with www");
     eq(partnerHost("www.kitchen.com"), "kitchen.com", "www pairs with the bare domain");
     eq(partnerHost("shop.kitchen.com"), null, "other names have no pair");
+    eq(shortName("www.kitchen.co.ke", "kitchen.co.ke"), "www", "a DNS name without the domain");
+    eq(shortName("_cf-custom-hostname.www.kitchen.co.ke", "kitchen.co.ke"), "_cf-custom-hostname.www", "a check record's short name");
+    eq(shortName("kitchen.co.ke", "kitchen.co.ke"), "@", "the domain itself is @");
+    eq(shortName("other.com", "kitchen.co.ke"), "other.com", "a name outside the domain stays whole");
   });
 }

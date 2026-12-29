@@ -23,6 +23,8 @@ Built by **Codensons**. Latest release: **v1.15.0**. Commercial software (see [L
 | [03 Architecture](03-architecture.md) | A developer or technical reviewer |
 | [04 Security and data integrity](04-security-and-data-integrity.md) | Asking whether you can trust it with money and customer data |
 | [05 FAQ](05-faq.md) | Anyone with a quick question |
+| [06 User guide](06-user-guide.md) | Staff using the screens |
+| [07 Connect your own web address](07-own-domain-guide.md) | An owner putting the shop website on their own domain |
 
 Each document is in this folder as Markdown and as PDF (`pdf/`).
 

@@ -47,6 +47,17 @@ export function partnerHost(hostname: string): string | null {
 }
 
 /**
+ * A DNS name as most domain companies want it typed: without the domain, which they add themselves.
+ * "www.kitchen.co.ke" in kitchen.co.ke → "www"; the domain itself → "@"; a name outside it stays whole.
+ */
+export function shortName(name: string, domain: string): string {
+  const n = cleanHostname(name);
+  const d = cleanHostname(domain);
+  if (!d || n === d) return '@';
+  return n.endsWith(`.${d}`) ? n.slice(0, -(d.length + 1)) : n;
+}
+
+/**
  * A non-main branch lives inside the company's website (20261231001). Its link is the company
  * address with the branch picked; null for the main branch (it is the address itself) or when the
  * branch has no store key or the company has no address yet.

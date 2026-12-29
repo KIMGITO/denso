@@ -311,6 +311,13 @@ Typical work:
 4. Check the preview and the SEO checks.
 5. Publish. Publishing puts a saved draft live. Until then, customers see the last published version.
 
+**Your own domain** (Website > Publishing > Web addresses, `src/components/website/WebAddressCard.tsx`): type
+the address, press **Connect domain**, add the records shown at the domain company, press **Check now**,
+then **Make home**. Each record's name also shows its short form ("or just `www`"), which most domain
+companies want. A bare domain gets a **Use www.<domain>** button, because many domain companies can't
+point a bare domain with a CNAME. These three screen changes are not in a release yet. The full
+walk-through with problems and fixes is [Connect your own web address](../public/07-own-domain-guide.md).
+
 After the website's address is set or changed (Website > Publishing > Website name, or your own domain),
 Google sign-in on that address waits for the platform admin to approve it. Website > Publishing says
 "Google sign-in on <address> will work within 12 hours, once the admin approves the change" until then;
