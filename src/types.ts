@@ -23,6 +23,11 @@ export interface Product {
   soldToCustomers?: boolean;
   /** A dish sold without counting it: each sale takes its recipe off the ingredients (20261231078). */
   madeToOrder?: boolean;
+  /** An ingredient that is the kitchen copy of this product for sale (20261231082). */
+  ingredientOf?: string | null;
+  /** How much to order when it runs low, and who it is usually bought from (Buying, Ingredients). */
+  reorderQty?: number | null;
+  preferredSupplierId?: string | null;
 }
 
 export interface CartItem {
@@ -292,6 +297,8 @@ export type AdjustmentType =
   | 'Production Consumption'
   | 'Production Output'
   | 'Production Reversal'
+  | 'Moved to Ingredients'
+  | 'Moved from Product'
   | 'Production Waste'
   | 'Transfer Out'
   | 'Transfer In'

@@ -9,7 +9,7 @@ import { SETTINGS_PERMISSIONS } from "../features/settings/sections";
 export type ScreenId =
   | "home" | "dashboard" | "pos" | "inventory" | "sales" | "customers" | "feedback"
   | "online-store" | "website" | "deliveries" | "workers" | "permissions" | "ai" | "profile"
-  | "business-management" | "money" | "prompt" | "unclaimed-payments" | "petty-cash" | "finance" | "production" | "settings" | "notifications" | "about" | "stock-history" | "stock-transfers" | "stock-report"
+  | "business-management" | "money" | "prompt" | "unclaimed-payments" | "petty-cash" | "finance" | "production" | "ingredients" | "settings" | "notifications" | "about" | "stock-history" | "stock-transfers" | "stock-report"
   | "suppliers" | "audit" | "accounting" | "buying" | "promotions" | "regular-orders" | "marketing" | "email";
 
 // Grouped by what the business is doing, not by how the code is split (2026-11-23,
@@ -53,7 +53,8 @@ export const SCREENS: AppScreen[] = [
   { id: "inventory", group: "Stock", title: "Inventory", description: "Products and stock", keywords: ["stock", "products", "categories", "restock", "wastage"], permissions: ["inventory.view"] },
   { id: "stock-history", group: "Stock", title: "Stock History", description: "Every change to stock", keywords: ["audit", "adjustment", "log", "history", "restock", "damage", "wastage", "stock movement"], permissions: ["inventory.stock_history"] },
   { id: "stock-transfers", group: "Stock", title: "Stock Transfers", description: "Stock between branches", keywords: ["transfer", "branch", "send stock", "receive stock", "move stock", "supply", "main branch", "on the way", "ask for stock", "request stock", "shortage"], permissions: ["inventory.transfer_stock", "inventory.receive_stock", "inventory.request_transfer"], module: "transfers" },
-  { id: "production", group: "Stock", title: "Recipes & ingredients", description: "Recipes and production batches", keywords: ["bom", "recipe", "batch", "production", "ingredients"], permissions: ["bom.view"], module: "production" },
+  { id: "ingredients", group: "Stock", title: "Ingredients", description: "Kitchen stock for recipes", keywords: ["ingredients", "kitchen", "raw", "rice", "flour", "oil", "move to kitchen"], permissions: ["ingredients.view"], module: "production" },
+  { id: "production", group: "Stock", title: "Recipes", description: "Recipes and production batches", keywords: ["bom", "recipe", "batch", "production"], permissions: ["bom.view"], module: "production" },
   { id: "buying", group: "Buying & deliveries", title: "Buying", description: "Suppliers, purchases and bills", keywords: ["supplier", "suppliers", "purchase", "purchases", "purchase order", "order stock", "buy stock", "vendor", "receive", "delivery note", "lpo", "rfq", "quote", "grn", "reorder", "reorder level", "suggested orders", "low stock", "approval", "approve purchase", "limit", "supplier bill", "bill", "three-way", "return to supplier", "vat on purchases", "lead time"], permissions: ["suppliers.view", "purchases.view", "purchases.create", "purchases.approve", "supplier_bills.manage"], module: "buying" },
   { id: "deliveries", group: "Buying & deliveries", title: "Deliveries", description: "Riders, trips and areas", keywords: ["rider", "delivery", "dispatch", "route"], permissions: ["deliveries.view"], module: "deliveries" },
   { id: "money", group: "Money", title: "Payments & Expenses", description: "Payments, expenses and methods", keywords: ["payments", "expenses", "mpesa", "m-pesa", "airtel", "till", "void", "money", "cash", "payment methods", "switch off"], permissions: ["payments.view", "payments.cash", "payments.mpesa", "payments.airtel", "payments.verify", "payments.configure", "expenses.view", "expenses.create"] },

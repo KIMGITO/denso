@@ -167,6 +167,10 @@ export type PermissionCode =
   | 'bom.update'
   | 'bom.delete'
   | 'bom.manage'
+  | 'ingredients.view'
+  | 'ingredients.create'
+  | 'ingredients.edit'
+  | 'ingredients.delete'
   // Expenses & Payments
   | 'expenses.view'
   | 'expenses.create'
@@ -396,6 +400,10 @@ export const ALL_PERMISSIONS: PermissionDetails[] = [
   { code: 'bom.update', category: 'Production & Recipes', description: 'Edit product ingredients list' },
   { code: 'bom.delete', category: 'Production & Recipes', description: 'Archive formula entries' },
   { code: 'bom.manage', category: 'Production & Recipes', description: 'Manage pricing markup rules' },
+  { code: 'ingredients.view', category: 'Ingredients', description: 'See ingredients' },
+  { code: 'ingredients.create', category: 'Ingredients', description: 'Add ingredients' },
+  { code: 'ingredients.edit', category: 'Ingredients', description: 'Edit ingredients and move stock to and from products' },
+  { code: 'ingredients.delete', category: 'Ingredients', description: 'Remove ingredients' },
 
   // Expenses & Payments
   { code: 'expenses.view', category: 'Expenses & Payments', description: 'View expenses entries' },
@@ -516,6 +524,7 @@ export const SYSTEM_ROLES: Record<string, RoleConfig> = {
       'purchases.request_quote', 'supplier_bills.manage',
       'production.view', 'production.create', 'production.update', 'production.approve',
       'bom.view', 'bom.create', 'bom.update',
+      'ingredients.view', 'ingredients.create', 'ingredients.edit', 'ingredients.delete',
       'expenses.view', 'expenses.create', 'expenses.update', 'pettycash.record', 'finance.view', 'accounting.view',
       'quotes.view', 'quotes.manage', 'sales_orders.view', 'sales_orders.manage', 'invoices.view', 'invoices.manage', 'refunds.create',
       'payments.view', 'payments.verify', 'payments.cash', 'payments.card', 'payments.prompt_debt', 'payments.approve_code',
@@ -531,7 +540,7 @@ export const SYSTEM_ROLES: Record<string, RoleConfig> = {
     permissions: [
       'dashboard.view', 'complaints.view', 'online_store.view',
       'business.view', 'settings.theme',
-      'products.view', 'inventory.view',
+      'products.view', 'inventory.view', 'ingredients.view',
       'pos.open_shift', 'pos.close_shift', 'pos.create_sale', 'pos.cancel_sale', 'pos.discount', 'pos.walkin_customer', 'pos.apply_promotion',
       'customers.view', 'customers.create', 'customers.debts', 'customers.loyalty', 'customers.schedules',
       'orders.view', 'orders.create', 'orders.update', 'orders.assign_rider',

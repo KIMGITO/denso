@@ -128,6 +128,9 @@ function rowToProduct(p: any): SQLiteRow<Product> {
     priceIncludesVat: p.price_includes_vat === true,
     soldToCustomers: p.sold_to_customers !== false,
     madeToOrder: p.made_to_order === true,
+    ingredientOf: p.ingredient_of ?? null,
+    reorderQty: p.reorder_qty == null ? null : Number(p.reorder_qty),
+    preferredSupplierId: p.preferred_supplier_id ?? null,
     businessId: p.business_id,
     sync_status: "synced"
   };
@@ -196,6 +199,9 @@ export class ProductRepository {
       priceIncludesVat: data.price_includes_vat === true,
       soldToCustomers: data.sold_to_customers !== false,
       madeToOrder: data.made_to_order === true,
+      ingredientOf: data.ingredient_of ?? null,
+      reorderQty: data.reorder_qty == null ? null : Number(data.reorder_qty),
+      preferredSupplierId: data.preferred_supplier_id ?? null,
       businessId: data.business_id,
       sync_status: "synced"
     };
@@ -245,6 +251,8 @@ export class ProductRepository {
       price_includes_vat: product.priceIncludesVat === true,
       sold_to_customers: product.soldToCustomers !== false,
       made_to_order: product.madeToOrder === true,
+      ...(product.reorderQty !== undefined ? { reorder_qty: product.reorderQty } : {}),
+      ...(product.preferredSupplierId !== undefined ? { preferred_supplier_id: product.preferredSupplierId } : {}),
     };
 
     const { data, error } = await supabase.from("products").insert(payload).select().single();
@@ -268,6 +276,9 @@ export class ProductRepository {
       priceIncludesVat: data.price_includes_vat === true,
       soldToCustomers: data.sold_to_customers !== false,
       madeToOrder: data.made_to_order === true,
+      ingredientOf: data.ingredient_of ?? null,
+      reorderQty: data.reorder_qty == null ? null : Number(data.reorder_qty),
+      preferredSupplierId: data.preferred_supplier_id ?? null,
       businessId: data.business_id,
       sync_status: "synced",
     };
@@ -293,6 +304,8 @@ export class ProductRepository {
     if (updates.priceIncludesVat !== undefined) payload.price_includes_vat = updates.priceIncludesVat;
     if (updates.soldToCustomers !== undefined) payload.sold_to_customers = updates.soldToCustomers;
     if (updates.madeToOrder !== undefined) payload.made_to_order = updates.madeToOrder;
+    if (updates.reorderQty !== undefined) payload.reorder_qty = updates.reorderQty;
+    if (updates.preferredSupplierId !== undefined) payload.preferred_supplier_id = updates.preferredSupplierId;
 
     const { data, error } = await supabase.from("products").update(payload).eq("id", id).select().single();
     if (error) { triggerNetworkFailureEvent(); throw error; }
@@ -315,6 +328,9 @@ export class ProductRepository {
       priceIncludesVat: data.price_includes_vat === true,
       soldToCustomers: data.sold_to_customers !== false,
       madeToOrder: data.made_to_order === true,
+      ingredientOf: data.ingredient_of ?? null,
+      reorderQty: data.reorder_qty == null ? null : Number(data.reorder_qty),
+      preferredSupplierId: data.preferred_supplier_id ?? null,
       businessId: data.business_id,
       sync_status: "synced",
     };

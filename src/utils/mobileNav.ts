@@ -23,7 +23,7 @@ const ROLE_PRIORITY: Record<string, string[]> = {
 // Used for roles without their own list, and to order everything else.
 const DEFAULT_PRIORITY = [
   'home', 'dashboard', 'pos', 'sales', 'inventory', 'customers', 'regular-orders', 'deliveries',
-  'online-store', 'website', 'marketing', 'promotions', 'production', 'stock-history', 'stock-report', 'stock-transfers', 'buying', 'feedback', 'workers', 'ai', 'permissions',
+  'online-store', 'website', 'marketing', 'promotions', 'production', 'ingredients', 'stock-history', 'stock-report', 'stock-transfers', 'buying', 'feedback', 'workers', 'ai', 'permissions',
   'money', 'prompt', 'petty-cash', 'finance', 'email', 'audit', 'business-management', 'profile', 'settings', 'about',
 ];
 

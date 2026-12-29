@@ -77,7 +77,7 @@ function CodeBox({ sku }: { sku: string }) {
   );
 }
 
-export default function InventoryView() {
+export default function InventoryView({ kind = "products" }: { kind?: "products" | "ingredients" } = {}) {
   const {
     products,
     adjustments,

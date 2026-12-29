@@ -372,6 +372,17 @@ export function ScreenRouter({
               </SecurityGuard>
             </motion.div>
           )}
+          {activeTab === 'ingredients' && (
+            <motion.div
+              key="ingredients-view"
+              {...SCREEN_MOTION}
+              className="absolute inset-0 flex flex-col overflow-hidden"
+            >
+              <SecurityGuard permission="ingredients.view">
+                <InventoryView kind="ingredients" />
+              </SecurityGuard>
+            </motion.div>
+          )}
           {activeTab === 'production' && (
             <motion.div
               key="production-view"

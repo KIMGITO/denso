@@ -16,3 +16,22 @@ export function isSoldAtTill(p: Pick<Product, 'soldToCustomers'>): boolean {
 export function sellLimit(p: Pick<Product, 'stock' | 'madeToOrder'>): number {
   return p.madeToOrder ? Number.POSITIVE_INFINITY : Number(p.stock) || 0;
 }
+
+/**
+ * Ingredients section (20261231082): an ingredient is a row not sold to customers. It lives on the
+ * Ingredients screen, never on Products. A product for sale can have one kitchen copy
+ * (`ingredientOf` = its id) that stock is moved into for recipes.
+ */
+export function isIngredient(p: Pick<Product, 'soldToCustomers'>): boolean {
+  return p.soldToCustomers === false;
+}
+
+/** The kitchen copy of a product for sale, if it has one. */
+export function kitchenStockOf(productId: string, products: Product[]): Product | undefined {
+  return products.find((p) => p.ingredientOf === productId);
+}
+
+/** What the Products screen or the Ingredients screen lists. */
+export function listFor<T extends Pick<Product, 'soldToCustomers'>>(kind: 'products' | 'ingredients', products: T[]): T[] {
+  return products.filter((p) => (kind === 'ingredients') === isIngredient(p));
+}

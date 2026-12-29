@@ -53,6 +53,7 @@ export const GO_TO_KEYS: Partial<Record<ScreenId, string>> = {
   "stock-report": "g", // report: the only free letter left
   buying: "b",
   production: "j", // Jobs (production batches)
+  ingredients: "q", // every letter of the name is taken; q is the last free one
   money: "e", // payments & Expenses
   prompt: "m", // M-Pesa prompt
   "unclaimed-payments": "$", // money waiting to be matched (every letter is taken)

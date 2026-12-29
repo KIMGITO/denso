@@ -35,6 +35,8 @@ const TYPE_LABEL: Record<AdjustmentType, string> = {
   'Transfer Out': 'Sent to branch',
   'Transfer In': 'From branch',
   'Transfer Return': 'Transfer cancelled',
+  'Moved to Ingredients': 'Kitchen move (product)',
+  'Moved from Product': 'Kitchen move (ingredient)',
 };
 
 const TYPE_TONE: Record<AdjustmentType, string> = {
@@ -48,6 +50,8 @@ const TYPE_TONE: Record<AdjustmentType, string> = {
   'Transfer Out': 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
   'Transfer In': 'bg-teal-500/10 text-teal-600 dark:text-teal-400',
   'Transfer Return': 'bg-slate-500/10 text-slate-600 dark:text-slate-300',
+  'Moved to Ingredients': 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
+  'Moved from Product': 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
 };
 
 const FILTERS: { id: Filter; label: string }[] = [

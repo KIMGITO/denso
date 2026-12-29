@@ -89,7 +89,7 @@ const DEFAULT_PATTERNS: Array<[string, string]> = [
   ["promotions.%", "promotions"], ["referrals.%", "promotions"], ["loyalty.%", "promotions"],
   ["customers.loyalty", "promotions"], ["pos.apply_promotion", "promotions"],
   ["customers.schedules", "regular_orders"],
-  ["bom.%", "production"], ["production.%", "production"],
+  ["bom.%", "production"], ["production.%", "production"], ["ingredients.%", "production"],
   ["quotes.%", "quotes"], ["sales_orders.%", "quotes"],
   ["communication.%", "messaging"],
   ["online_store.%", "online_store"], ["marketing.%", "online_store"], ["website.%", "online_store"],
