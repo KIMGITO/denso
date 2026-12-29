@@ -105,14 +105,15 @@ scripts/db-backup.sh list daily      # only the daily copies
 
 Use this when records were deleted or changed by mistake, or to see what the data looked like at a time. Live keeps running.
 
-**Needs:** Docker, `age`, `zstd`, the R2 read key in `~/.config/kaykays-backup/env`, and `AGE_KEY_FILE` pointing at `owner.key` fetched from the secrets folder.
+**Needs:** Docker, `age`, `zstd`, the R2 read key in `~/.config/kaykays-backup/env`, and `AGE_KEY_FILE` pointing at `owner.key` fetched from the secrets folder. `psql` is not needed: without it the tool uses the one in the `postgres:17` Docker image (2026-12-29).
 
 1. Find the backup from **before** the problem: `scripts/db-backup.sh list`
 2. Load it into a private local copy:
    ```bash
    scripts/db-backup.sh restore isms-db-backup-2026-12-03-0807Z
    ```
-   It asks for the private key, checks the checksum, opens the file, loads it into a local Supabase, removes scheduled jobs and Vault keys from the copy (so it cannot touch live services), and checks every table's row count. The local copy's scheduler is off from the start. The first run downloads a 1 GB database image. A few load errors about things that "already exist" are normal (8 on 2026-12-14).
+   Or open an offline copy saved with `get` (section 6a): `scripts/db-backup.sh restore ~/denso-offline/live/isms-db-backup-....tar.zst.age`. R2 is not needed then; the `.sha256` next to it is checked.
+   It asks for the private key, checks the checksum, opens the file, loads it into a local Supabase, removes scheduled jobs and Vault keys from the copy (so it cannot touch live services), and checks every table's row count. The local copy's scheduler is off from the start. The first run downloads a 1.2 GB database image (the tool shows the download; another image is used with `RESTORE_PG_IMAGE=...`). On a laptop the first start can take 4 minutes and loading 10 more (2026-12-29); the tool waits up to 10 minutes for the start. A few load errors about things that "already exist" are normal (8 on 2026-12-14).
 3. Check: the last line must say `Check passed: N tables, N rows, all match the backup.` If not, stop and try the backup before it.
 4. Look at the data: `scripts/db-backup.sh psql` (or any SQL tool on 127.0.0.1:55422, user `postgres`, password `restore`).
 5. Copy back only what is needed:
@@ -123,9 +124,25 @@ Use this when records were deleted or changed by mistake, or to see what the dat
      scripts/db-backup.sh restore-company <company id> products --apply  # bring back one kind
      scripts/db-backup.sh restore-company <company id> --apply           # bring back all those kinds
      ```
-     The company id is in Console > Companies. The backup must be at the same migration as live (the tool checks). With `--apply` it takes a safety backup of live, **closes only that company** (a restore window: its people see "Under maintenance", everyone else keeps working, the owner and staff are emailed), brings back missing records and puts changed ones back as they were in the backup, in one transaction, then opens the company again. Stock, balances, points, PINs and roles are never taken from the backup, and sales, payments, stock and books are never touched: those are corrected by removing and recording again. If anything fails, live is left as it was and the company is opened again.
+     The company id is in Console > Companies. The backup must be at the same migration as live (the tool checks). With `--apply` it takes a safety backup of live, **closes only that company** (a restore window: its people see "Under maintenance", everyone else keeps working, the owner and staff are emailed), brings back missing records and puts changed ones back as they were in the backup, in one transaction, then opens the company again. Kinds are brought back in a fixed order whatever order you type them (zones and suppliers before customers and products). A link to a record that is gone from live and not brought back (for example a product's supplier, or a staff member's open shift) is left empty instead of stopping the restore; the result line says how many (migration `20261231075`). Tested 2026-12-29 against the live backup's schema in a local copy, not yet on live or test. Stock, balances, points, PINs and roles are never taken from the backup, and sales, payments, stock and books are never touched: those are corrected by removing and recording again. If anything fails, live is left as it was and the company is opened again.
    - **Anything else:** an SQL script you review before running it on live.
 6. Finish: `scripts/db-backup.sh stop`, then delete the opened files in `~/kaykays-backups`.
+
+## 6a. Offline copy (keep one off R2)
+
+A backup file is locked with `age`; only `owner.key` opens it, so the file itself can be kept anywhere. Once a month (and before any big change), save the newest one:
+
+```bash
+scripts/db-backup.sh get latest                  # saves ~/denso-offline/live/<name>.tar.zst.age and <name>.sha256, checks them
+scripts/db-backup.sh --test get latest           # the same for test, into ~/denso-offline/test/
+scripts/db-backup.sh get <name> <folder>         # a particular backup, into a folder you choose
+```
+
+Put both files on Google Drive (or email them to yourself). They are useless without `owner.key`, which lives only in the secrets folder and its locked copy (`bash ~/denso-secrets/save-locked-copy.sh`). Keep the two apart: never put `owner.key` in the same place as the backups.
+
+To use one later, with or without R2: `scripts/db-backup.sh restore <path of the .tar.zst.age>`; then `restore-company`, `restore-project` and the rest work as above. The files copy (pictures and documents) is not part of this file: it stays in R2 (`files/current`).
+
+For one shop, its owner can also keep their own copy: **Settings → Export data → Everything** (a ZIP of Excel and CSV files and their pictures; Administration Guide section 24). That copy is for reading; it is not loaded back into the app.
 
 ## 7. Restore: roll back the live database
 
@@ -182,7 +199,7 @@ Use this when records were deleted or changed by mistake, or to see what the dat
 4. `scripts/db-backup.sh` new commands: `restore` (new format), `restore-production`, `restore-project`, `files-restore`, `cron-restore`, `maintenance`.
 5. Daily files copy; daily second copy (off while the repo is public); weekly restore test.
 6. Retire the old hourly `backup-database.yml` schedule; this runbook replaces BACKUP_AND_RECOVERY.md.
-7. One company's records: `scripts/db-backup.sh restore-company` (built 2026-12-10, migration `20261231028`, not run against a real backup yet). Maintenance windows replaced the single maintenance switch (`20261231026`).
+7. One company's records: `scripts/db-backup.sh restore-company` (built 2026-12-10, migration `20261231028`; 2026-12-29 run against the live backup in a local copy, fixed: kinds in link order, links to gone records left empty (`20261231075`), works without `psql`). Offline copy: `get` and `restore <file>` (2026-12-29). Maintenance windows replaced the single maintenance switch (`20261231026`).
 
 ## 10. One-time setup the owner does (after the build)
 

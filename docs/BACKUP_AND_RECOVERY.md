@@ -1,6 +1,6 @@
 # Backup and Recovery Plan
 
-> **Replaced for the database (2026-12-06).** The database backup now follows [BACKUP_AND_RESTORE_RUNBOOK.md](BACKUP_AND_RESTORE_RUNBOOK.md); `backup-database.yml` and `restore-drill.yml` are deleted. Sections 2 and 4.3 to 4.5 (keys, offline copy) still apply. Old note:  The approved new design, with step-by-step backup and restore instructions, is in [BACKUP_AND_RESTORE_RUNBOOK.md](BACKUP_AND_RESTORE_RUNBOOK.md). It is not built yet: until then no automatic backup is running (the hourly job below has never succeeded, its secrets were never set).
+> **Replaced for the database (2026-12-06).** The database backup now follows [BACKUP_AND_RESTORE_RUNBOOK.md](BACKUP_AND_RESTORE_RUNBOOK.md); `backup-database.yml` and `restore-drill.yml` are deleted. Sections 2 and 4.3 to 4.5 (keys, offline copy) still apply; 4.3 rewritten 2026-12-29. Section 5 is replaced by the runbook. Old note:  The approved new design, with step-by-step backup and restore instructions, is in [BACKUP_AND_RESTORE_RUNBOOK.md](BACKUP_AND_RESTORE_RUNBOOK.md). It is not built yet: until then no automatic backup is running (the hourly job below has never succeeded, its secrets were never set).
 
 What KayKay's backs up, where, how often, how long it is kept, and how to restore it. Deployment and alerts are in [ISMS-TD Ch 15 and 17](../documentation/final/ISMS-Technical-Documentation/ISMS-TD.md).
 
@@ -73,20 +73,16 @@ Owners and admins set this up in **Settings → Backup** with a Google Sheet and
 
 ### 4.3 Offline copy (L4), monthly
 
-```bash
-# 1. Latest Sunday backup
-scripts/db-backup.sh list weekly
-(cd ~/kaykays-offline/db && KAYKAYS_BACKUP_HOME=$PWD ../../Projects/ISMS/scripts/db-backup.sh get <name>)
-# or copy the encrypted file itself from R2 (dashboard → R2 → kaykays-backups → weekly/)
+Updated 2026-12-29: the old `get` command, weekly backups, `.gpg` files and the USB drive are gone. The owner
+has no USB or password manager, so the offline copy goes to Google Drive:
 
-# 2. Keys
-cp -r ~/.config/kaykays-signing ~/.tauri ~/kaykays-offline/keys/
+1. Database: `scripts/db-backup.sh get latest` saves the newest backup, still locked, with its checksum, in
+   `~/denso-offline/live/` (and `--test get latest` for test). Details: [BACKUP_AND_RESTORE_RUNBOOK.md](BACKUP_AND_RESTORE_RUNBOOK.md) section 6a.
+2. Keys and passwords: `bash ~/denso-secrets/save-locked-copy.sh` makes `~/denso-secrets-<date>.tar.age`.
+3. Code: `git bundle create ~/denso-offline/denso-$(date +%Y%m%d).bundle --all`.
 
-# 3. Code
-git bundle create ~/kaykays-offline/isms-$(date +%Y%m%d).bundle --all
-```
-
-Copy `~/kaykays-offline` to the encrypted USB drive, then delete the keys from the folder. Check the drive opens before putting it away.
+Upload the three to Google Drive, in a different folder from the keys file. A saved backup opens later with
+`scripts/db-backup.sh restore <file>`, even if R2 is gone.
 
 ### 4.4 Storage files
 

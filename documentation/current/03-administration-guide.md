@@ -530,7 +530,12 @@ database (at most one every 6 hours each; migration `20261231029`, not in a rele
 Most mistakes don't need a backup: undo them from the Audit Log (section 22). For one company's records the
 Audit Log can't cover, the operator brings them back from a backup with `scripts/db-backup.sh restore-company`
 (not in a release yet): only that company is closed while it runs, and only products, categories, customers,
-suppliers, staff details, assets, zones and recipes are brought back, never sales, money or stock.
+suppliers, staff details, assets, zones and recipes are brought back, never sales, money or stock. A link to a
+record that is gone (a product's supplier, a staff member's open shift) is left empty instead of stopping the
+restore (migration `20261231075`, not in a release yet). The operator also keeps an offline copy of the backups:
+`scripts/db-backup.sh get latest` saves the locked file for Google Drive, and `restore <file>` opens it without R2
+(runbook section 6a). A shop's own offline copy is **Settings → Export data → Everything** (section 24); it is for
+reading and is not loaded back into the app.
 
 ### 27a. Maintenance windows
 

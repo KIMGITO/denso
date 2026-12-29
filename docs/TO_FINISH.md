@@ -6,6 +6,25 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## One-shop restore fixed, offline backup copy (2026-12-29)
+
+`scripts/db-backup.sh restore-company` was run for the first time against a real (live) backup, in a local copy with
+a stand-in live database. Fixed: a product whose supplier was removed, or a staff member whose shift was removed,
+stopped the whole restore (now the link is left empty, migration `20261231075`); kinds now come back in link
+order; rows just brought back were also counted as put back; it needed a `psql` this computer doesn't have; an
+empty line in the settings file wiped a value given in the environment; the first database start (4 min here) was
+given up after 3. New: `get latest` saves a locked backup for an offline copy, `restore <file>` opens one without R2.
+Test: `supabase/tests/records/restore_company_links_test.sh` 8/8 (fails on the old version). Docs: runbook
+section 6 and new 6a, `BACKUP_AND_RECOVERY.md` 4.3, Administration Guide section 27, Technical Documentation
+(PDFs rebuilt). Not on test or live; `restore-company` has not been run against test or live itself.
+
+1. Ship to test: `npm run ship`. CI applies `20261231075`. Then on the local test database or test: `C=<db container> bash supabase/tests/records/restore_company_links_test.sh` should end "8 passed, 0 failed".
+2. **You:** fill in the Read-only R2 token in `~/.config/kaykays-backup/env.test` and the test admin `SUPABASE_DB_URL` (steps 7 and 12 of "Database backups for live AND test" below). Then do step 14 there: `scripts/db-backup.sh --test restore latest`, then `scripts/db-backup.sh --test restore-company <test company id>` (counts), then rename a product in the test app and run it again with `products --apply`. The old name should be back and the company open again.
+3. Promote: `npm run promote`, then `bash scripts/check-live-grants.sh` (no problems).
+4. **You:** first offline copy: `scripts/db-backup.sh get latest`, then upload `~/denso-offline/live/` to Google Drive, in a different folder from `~/denso-secrets-<date>.tar.age`. Repeat monthly (`BACKUP_AND_RECOVERY.md` 4.3).
+
+(The local copy of live used for this check was removed the same day: container stopped, opened files deleted.)
+
 ## Product stickers on A4 (2026-12-29)
 
 Inventory > Codes > **Stickers**: type how many stickers of each product, pick Small (40 a page),

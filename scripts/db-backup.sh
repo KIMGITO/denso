@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Denso database backups, owner's side: list, look at an old copy, roll live back, restore into a new project.
+# Denso POS database backups, owner's side: list, look at an old copy, roll live back, restore into a new project.
 # Live by default. Put --test first to work on the TEST project's backups instead:
 #   scripts/db-backup.sh --test list        (settings ~/.config/kaykays-backup/env.test, bucket denso-db-backups-test)
 # The backups are made by the runner repo (backup-runner/, run hourly by the Cloudflare Worker).
@@ -7,7 +7,9 @@
 #
 #   scripts/db-backup.sh list [daily|hourly]          every backup, newest first, with size and status
 #   scripts/db-backup.sh now                          take a backup right now (runs the runner workflow, waits)
-#   scripts/db-backup.sh restore NAME|latest          open a copy in a private local database (live untouched)
+#   scripts/db-backup.sh get NAME|latest [DIR]        offline copy: save the locked file to DIR (~/denso-offline/live)
+#   scripts/db-backup.sh restore NAME|latest|FILE     open a copy in a private local database (live untouched);
+#                                                     FILE = a .tar.zst.age saved with get
 #   scripts/db-backup.sh check                        local copy's row counts = the backup's?
 #   scripts/db-backup.sh psql                         SQL prompt on the local copy
 #   scripts/db-backup.sh stop                         stop and delete the local copy
@@ -41,8 +43,14 @@ if [ "$TARGET" = test ]; then
 else
   CONFIG_FILE="${KAYKAYS_BACKUP_CONFIG:-$HOME/.config/kaykays-backup/env}"
 fi
+# A value already set in the environment wins over the file (the file may hold an empty line for it).
+_env_keep=""
+for _k in R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY CLOUDFLARE_ACCOUNT_ID AGE_KEY_FILE SUPABASE_DB_URL BACKUP_BUCKET RUNNER_REPO; do
+  [ -n "${!_k:-}" ] && _env_keep+="$_k=$(printf '%q' "${!_k}")"$'\n'
+done
 # shellcheck disable=SC1090
 [ -f "$CONFIG_FILE" ] && . "$CONFIG_FILE"
+eval "$_env_keep"; unset _env_keep _k
 
 # Settings for one database must never point at the other one.
 if [ -n "${SUPABASE_DB_URL:-}" ]; then
@@ -62,6 +70,12 @@ LOCAL_CONTAINER="denso-restore"
 LOCAL_PORT=55422
 LOCAL_PW=restore
 STATE_FILE="$BACKUP_HOME/restore-production-$TARGET.state"
+
+# No psql on this computer (the owner's laptop has none, 2026-12-29): use the one in a Postgres image,
+# with the backup folder shared at the same path so \copy and -f files are found.
+if ! command -v psql >/dev/null 2>&1 && command -v docker >/dev/null 2>&1; then
+  psql() { docker run --rm -i --network host -v "$BACKUP_HOME:$BACKUP_HOME" "${PSQL_IMAGE:-postgres:17}" psql "$@"; }
+fi
 
 die() { echo "error: $*" >&2; exit 1; }
 say() { echo "==> $*" >&2; }
@@ -135,6 +149,35 @@ open_backup() { # NAME TIER
   echo "$dir"
 }
 
+# The same for a file on this computer (an offline copy saved with "get"). Prints the folder.
+open_backup_file() { # PATH.tar.zst.age
+  local file="$1" name; name="$(basename "$file" .tar.zst.age)"
+  local dir="$BACKUP_HOME/open/$name"
+  need age; need zstd
+  [ -n "${AGE_KEY_FILE:-}" ] && [ -f "$AGE_KEY_FILE" ] || die "Set AGE_KEY_FILE to the owner.key file."
+  mkdir -p "$dir"; chmod 700 "$BACKUP_HOME"
+  if [ -f "${file%.tar.zst.age}.sha256" ]; then
+    (cd "$(dirname "$file")" && sha256sum -c "$name.sha256" >&2) || die "$file does not match its checksum."
+  else
+    say "No $name.sha256 next to the file: the checksum is not checked"
+  fi
+  age -d -i "$AGE_KEY_FILE" "$file" | zstd -d -q | tar -x -C "$dir"
+  echo "$dir"
+}
+
+# Offline copy: save a backup, still locked, into a folder (for Google Drive or email). Nothing is opened.
+cmd_get() {
+  local line name tier out
+  line="$(resolve_name "${1:-latest}")"; name="$(cut -f1 <<<"$line")"; tier="$(cut -f2 <<<"$line")"
+  out="${2:-$HOME/denso-offline/$TARGET}"; mkdir -p "$out"
+  (cd "$out" \
+    && r2 s3 cp --only-show-errors "s3://$BACKUP_BUCKET/db/$tier/$name.tar.zst.age" . \
+    && r2 s3 cp --only-show-errors "s3://$BACKUP_BUCKET/db/$tier/$name.sha256" . \
+    && sha256sum -c "$name.sha256" >&2) || die "The downloaded file does not match its checksum."
+  say "Saved $out/$name.tar.zst.age (locked; only owner.key opens it) and its .sha256."
+  say "Put both on Google Drive. To use it later: scripts/db-backup.sh restore $out/$name.tar.zst.age"
+}
+
 # supabase_admin is the superuser of the local image; postgres there may not switch triggers off.
 LOCAL_PSQL=(docker exec -i -e "PGPASSWORD=$LOCAL_PW" "$LOCAL_CONTAINER" psql -h 127.0.0.1 -U supabase_admin -X -q)
 local_psql() { "${LOCAL_PSQL[@]}" "$@"; }
@@ -142,12 +185,20 @@ local_psql() { "${LOCAL_PSQL[@]}" "$@"; }
 start_local() {
   need docker
   docker rm -f "$LOCAL_CONTAINER" >/dev/null 2>&1 || true
+  # Fetch the image first, in the open: it is about 1.2 GB and a silent docker run looks hung.
+  docker image inspect "$PG_IMAGE" >/dev/null 2>&1 || { say "Downloading the database image $PG_IMAGE (about 1.2 GB, once)"; docker pull "$PG_IMAGE" >&2; }
   docker run -d --name "$LOCAL_CONTAINER" -e POSTGRES_PASSWORD="$LOCAL_PW" -p "127.0.0.1:$LOCAL_PORT:5432" "$PG_IMAGE" \
     postgres -D /etc/postgresql -c cron.launch_active_jobs=off >/dev/null   # live's scheduled jobs must never run here
   local _
   # Ask over TCP: while the image is still setting itself up it answers on the socket only.
-  for _ in $(seq 1 90); do docker exec "$LOCAL_CONTAINER" pg_isready -h 127.0.0.1 -U postgres -q && return 0; sleep 2; done
-  die "The local database did not start."
+  # The first start sets the image up and can take 4 minutes on a laptop (2026-12-29): wait up to 10.
+  for _ in $(seq 1 300); do
+    docker exec "$LOCAL_CONTAINER" pg_isready -h 127.0.0.1 -U postgres -q 2>/dev/null && return 0
+    [ "$(docker inspect -f '{{.State.Running}}' "$LOCAL_CONTAINER" 2>/dev/null)" = true ] || break
+    sleep 2
+  done
+  docker logs --tail 20 "$LOCAL_CONTAINER" >&2 2>&1 || true
+  die "The local database did not start (its last log lines are above)."
 }
 
 # Load an opened backup into the local database, take away anything that could reach live services.
@@ -185,9 +236,14 @@ compare_counts() { # DIR  PSQL_CMD...
 
 cmd_restore() {
   local line name tier dir
-  line="$(resolve_name "${1:-latest}")"; name="$(cut -f1 <<<"$line")"; tier="$(cut -f2 <<<"$line")"
-  say "Opening $name"
-  dir="$(open_backup "$name" "$tier")"
+  if [ -f "${1:-}" ]; then
+    name="$(basename "$1" .tar.zst.age)"; say "Opening $name from $1"
+    dir="$(open_backup_file "$1")"
+  else
+    line="$(resolve_name "${1:-latest}")"; name="$(cut -f1 <<<"$line")"; tier="$(cut -f2 <<<"$line")"
+    say "Opening $name"
+    dir="$(open_backup "$name" "$tier")"
+  fi
   echo "$name" > "$BACKUP_HOME/local-restore.txt"
   say "Starting a private local database and loading it (a few minutes)"
   start_local
@@ -362,7 +418,8 @@ cmd_files_restore() {
 # payments, stock or books. Missing rows come back, changed rows are put back as in the backup; stock,
 # balances, points, PINs and roles are never taken from the backup. Only that company is closed while
 # it runs. Without --apply nothing is written: it shows what would change.
-COMPANY_TABLES="products product_categories customers suppliers employees business_assets delivery_zones expense_categories petty_cash_categories recipes"
+# In this order: what others link to comes first (customers -> delivery_zones, products -> suppliers).
+COMPANY_TABLES="delivery_zones suppliers product_categories expense_categories petty_cash_categories business_assets products customers employees recipes"
 cmd_restore_company() {
   need psql; need docker
   local tenant="${1:?restore-company TENANT_ID [--apply] [TABLE...]}"; shift
@@ -371,6 +428,10 @@ cmd_restore_company() {
   for t in "$@"; do if [ "$t" = --apply ]; then apply=true; else tables+=("$t"); fi; done
   [ ${#tables[@]} -gt 0 ] || read -r -a tables <<<"$COMPANY_TABLES"
   for t in "${tables[@]}"; do [[ " $COMPANY_TABLES " == *" $t "* ]] || die "$t is not restored this way. Allowed: $COMPANY_TABLES"; done
+  # Whatever order they were typed in, bring them back parents first.
+  local ordered=() o
+  for o in $COMPANY_TABLES; do for t in "${tables[@]}"; do [ "$t" = "$o" ] && ordered+=("$o"); done; done
+  tables=("${ordered[@]}")
   local name; name="$(cat "$BACKUP_HOME/local-restore.txt" 2>/dev/null)" || die "Open the backup first: scripts/db-backup.sh restore NAME"
   docker exec "$LOCAL_CONTAINER" pg_isready -U postgres -q || die "The local copy is not running. Run: scripts/db-backup.sh restore $name"
 
@@ -409,7 +470,7 @@ cmd_restore_company() {
     [ "$apply" = true ] && live_psql -c "select public.backup_company_maintenance_set('$tenant', false)" >/dev/null
     die "Stopped and rolled back, live is as it was: $out"
   fi
-  echo "$out" | jq -r 'select(type == "object") | "\(.table): \(.missing) missing, \(.changed) changed" + (if .inserted + .updated > 0 then ", brought back \(.inserted) and put back \(.updated)" else "" end)' 2>/dev/null || echo "$out"
+  echo "$out" | jq -r 'select(type == "object") | "\(.table): \(.missing) missing, \(.changed) changed" + (if .inserted + .updated > 0 then ", brought back \(.inserted) and put back \(.updated)" else "" end) + (if (.links_cleared // 0) > 0 then " (\(.links_cleared) links to a record not on live: left empty unless it comes back above)" else "" end)' 2>/dev/null || echo "$out"
   if [ "$apply" = true ]; then
     live_psql -c "select public.backup_company_maintenance_set('$tenant', false)" >/dev/null
     say "Done. $company is open again; its owner and staff were emailed. Check a few records in the app."
@@ -422,6 +483,7 @@ cmd_restore_company() {
 case "${1:-}" in
   list) shift; cmd_list "$@" ;;
   now) cmd_now ;;
+  get) shift; cmd_get "$@" ;;
   restore) shift; cmd_restore "$@" ;;
   check) cmd_check ;;
   psql) shift; cmd_psql "$@" ;;
@@ -432,5 +494,5 @@ case "${1:-}" in
   cron-restore) shift; cmd_cron_restore "$@" ;;
   maintenance) shift; cmd_maintenance "$@" ;;
   restore-company) shift; cmd_restore_company "$@" ;;
-  *) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

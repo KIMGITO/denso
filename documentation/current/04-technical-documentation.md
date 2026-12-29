@@ -538,6 +538,10 @@ its manifest.
   `scripts/db-backup.sh` is the owner's tool: list, open a copy locally, roll live back, restore into a new project,
   and (not in a release yet) `restore-company TENANT_ID [--apply] [TABLE...]`, which brings back one company's
   editable records from the opened copy through `backup_restore_company_merge` while only that company is closed.
+  It brings kinds back in link order (`COMPANY_TABLES`) and, since `20261231075` (not in a release yet), empties
+  any single-column link whose target is on neither live nor the rows being brought back (`links_cleared` in the
+  result). `get NAME|latest [DIR]` saves a backup, still locked, for an offline copy, and `restore FILE` opens
+  such a file without R2. Without a local `psql` the tool runs the one in the `postgres:17` image.
   The same runner backs up both the live and the test project (`target` input; each has a GitHub Environment
   `live` / `test` with its own secrets and its own bucket, `denso-db-backups` / `denso-db-backups-test`);
   the Worker starts both every hour and Telegram messages start with `[LIVE]` or `[TEST]`. The owner's tool
