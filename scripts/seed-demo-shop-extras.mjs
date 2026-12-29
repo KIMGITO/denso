@@ -22,7 +22,9 @@ const biz = must(await db.from('businesses').select('id,name').is('deleted_at', 
 console.log('main', biz.name);
 const products = must(await db.from('products').select('id,name,price,cost,stock,min_stock').eq('business_id', biz.id).is('deleted_at', null), 'products');
 const prod = (n) => products.find((p) => p.name === n);
-const step = async (what, fn) => { try { const r = await fn(); console.log('ok  ', what); return r; } catch (e) { console.log('FAIL', what, '-', e.message); } };
+// node scripts/seed-demo-shop-extras.mjs "website order" runs only that step.
+const only = process.argv[2];
+const step = async (what, fn) => { if (only && what !== only) return null; try { const r = await fn(); console.log('ok  ', what); return r; } catch (e) { console.log('FAIL', what, '-', e.message); } };
 
 // 1. Supplier, preferred for the low items
 const sup = await step('supplier', async () => {
@@ -70,6 +72,9 @@ await step('delivery with rider', async () => {
 });
 console.log('done');
 
+// 5b. The website address, as Website > Address & publishing sets it (the order below needs it)
+await step('website address', async () => must(await db.from('businesses').update({ website_slug: 'mama-njeri' }).eq('id', biz.id), 'website address'));
+
 // 6. A website order from a shopper (a real shopper login, ordering through the same function the website uses)
 const SHOPPER = 'delivered+denso-shopper@resend.dev';
 const shopperFile = `${homedir()}/denso-secrets/test/demo-shopper-login.txt`;
@@ -78,9 +83,11 @@ const admin = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { au
 await step('website order', async () => {
   let spw;
   if (existsSync(shopperFile)) spw = readFileSync(shopperFile, 'utf8').match(/^password: (.+)$/m)[1];
-  else {
+  // After a TEST reset the saved password outlives the login: make the login again with it.
+  const gone = !(await admin.auth.admin.listUsers({ perPage: 1000 })).data.users.some((u) => u.email === SHOPPER);
+  if (!spw || gone) {
     const { randomBytes } = await import('node:crypto');
-    spw = randomBytes(12).toString('base64url');
+    spw = spw ?? randomBytes(12).toString('base64url');
     const u = must(await admin.auth.admin.createUser({ email: SHOPPER, password: spw, email_confirm: true }), 'shopper login');
     must(await admin.from('customer_accounts').insert({ id: u.user.id, business_id: biz.id, name: 'Wanjiru Kamau', phone: '0712345699', email: SHOPPER,
       delivery_address: 'Kimathi Estate, Nyeri' }), 'shopper account');
