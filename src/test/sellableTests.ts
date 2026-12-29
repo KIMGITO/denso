@@ -1,5 +1,5 @@
 // Ingredients and made-to-order dishes on the till (src/utils/sellable.ts, migration 20261231078).
-import { isSoldAtTill, sellLimit, isIngredient, kitchenStockOf, listFor } from "../utils/sellable";
+import { isSoldAtTill, sellLimit, isIngredient, kitchenStockOf, listFor, ingredientEdit } from "../utils/sellable";
 import type { Product } from "../types";
 
 type Run = (name: string, fn: () => void) => void;
@@ -27,5 +27,14 @@ export function runSellableTests(runTest: Run) {
     eq(kitchenStockOf("rice", all), undefined, "rice has no kitchen copy");
     eq(listFor("products", all).map((x) => x.id).join(","), "milk", "Products lists only what is for sale");
     eq(listFor("ingredients", all).map((x) => x.id).join(","), "k,rice", "Ingredients lists only ingredients");
+  });
+
+  runTest("Ingredients: cost can't be typed over stock on the shelf (books would drift)", () => {
+    const form = { cost: 80, minStock: 2, reorderQty: 10, preferredSupplierId: null, name: "Rice", unit: "kg" };
+    eq("cost" in ingredientEdit({ stock: 4, ingredientOf: null }, form), false, "4 kg on the shelf: cost is left alone");
+    eq(ingredientEdit({ stock: 0, ingredientOf: null }, form).cost, 80, "empty: the cost can be set");
+    eq(ingredientEdit({ stock: 0, ingredientOf: "milk" }, form).name, undefined, "a kitchen copy keeps the product's name");
+    eq(ingredientEdit({ stock: 0, ingredientOf: null }, form).unit, "kg", "a plain ingredient can change its unit when empty");
+    eq(ingredientEdit({ stock: 3, ingredientOf: null }, form).unit, undefined, "not with stock on the shelf");
   });
 }

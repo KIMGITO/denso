@@ -15,8 +15,8 @@ from a product** moves an amount to a kitchen copy, and recipes take ingredients
 to the shelf (rounding cents post to Stock loss). "Recipes & ingredients" is now "Recipes". Migrations
 `20261231081_ingredient_move_types.sql` and `20261231082_ingredients_section.sql`. Design:
 `docs/superpowers/specs/2026-12-29-ingredients-section-design.md`. Tests pass locally
-(`supabase/tests/production/ingredients_section_test.sh` 64/64, made_to_order 47/47, recipe_units 45/45,
-restock_from_supplier 52/52, permissions 42/42, `npm test`, `tsc`). Not tried in the browser yet.
+(`supabase/tests/production/ingredients_section_test.sh` 71/71, made_to_order 47/47, recipe_units 45/45,
+restock_from_supplier 52/52, permissions 42/42, `npm test`, `tsc`). Final review done: its 3 important findings fixed, 8 minor ones listed in the reply of 2026-12-30. Not tried in the browser yet.
 
 1. [ ] Ship to test: `npm run ship` (CI applies both migrations to the test database and deploys Denso Test). The Telegram message should say the run passed.
 2. [ ] On Denso Test as the owner: Stock → Ingredients → **Add ingredient** "Rice", kg, cost 100.00, opening stock 25. It should show on Ingredients and not on Products or the till.

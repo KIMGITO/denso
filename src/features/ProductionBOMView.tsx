@@ -684,7 +684,7 @@ export default function ProductionBOMView() {
               <div className="space-y-1">
                 <label className="text-[10px] text-slate-400 font-bold">Finished Good Product *</label>
                 <SearchableDropdown
-                  items={products.filter(p => !isIngredient(p)).map(p => ({
+                  items={products.map(p => ({
                     id: p.id,
                     label: p.name,
                     sublabel: showCode(p.sku) || p.category

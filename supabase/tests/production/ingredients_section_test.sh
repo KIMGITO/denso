@@ -83,6 +83,20 @@ has "a kitchen link to a made-to-order dish is refused" "$(sql "insert into prod
 ok "link soup" "$(as owner "select move_to_ingredients('$SOUP', 0.1)" 2>&1 | grep -q 'Only 0' && sql "select fn_kitchen_row('$SOUP')")"
 has "a dish with a kitchen copy can't become made to order" "$(sql "update products set made_to_order=true where id='$SOUP'")" "kitchen"
 
+echo "--- deleting a product with an empty kitchen copy unlinks it"
+SUGAR=$(product "Sugar $R" kg 150); buy $SUGAR 5 100
+ok "move 1 kg" "$(as owner "select move_to_ingredients('$SUGAR', 1)")"
+SK=$(one "select id from products where ingredient_of='$SUGAR'")
+ok "move it back" "$(as owner "select move_from_ingredients('$SK', 1)")"
+sql "update products set stock=0 where id='$SUGAR'" >/dev/null   # as a count to 0 would
+ok "delete sugar (kitchen empty)" "$(sql "update products set deleted_at=now() where id='$SUGAR' returning id")"
+eq "the kitchen copy is now a plain ingredient" "$(sql "select ingredient_of is null from products where id='$SK'")" "t"
+rebase
+buy $SK 2 60
+rebase
+has "nothing can be moved into the deleted product" "$(as owner "select move_from_ingredients('$SK', 1)")" "isn't linked"
+same "after refusing a move into a deleted product"
+
 echo "--- permissions"
 sql "insert into role_permissions (business_id, role, permission, granted) values ('$B1','Rider','ingredients.view',true) on conflict (business_id, role, permission) do update set granted=true" >/dev/null
 eq "kitchen staff see the ingredient" "$(as rider "select count(*) from products where id='$ING'")" "1"

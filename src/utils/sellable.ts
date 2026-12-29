@@ -35,3 +35,35 @@ export function kitchenStockOf(productId: string, products: Product[]): Product 
 export function listFor<T extends Pick<Product, 'soldToCustomers'>>(kind: 'products' | 'ingredients', products: T[]): T[] {
   return products.filter((p) => (kind === 'ingredients') === isIngredient(p));
 }
+
+export interface IngredientForm {
+  cost: number;
+  minStock: number;
+  reorderQty: number | null;
+  preferredSupplierId: string | null;
+  name: string;
+  unit: string;
+}
+
+/**
+ * What an ingredient edit may send. Cost and unit change only while nothing is on the shelf:
+ * typing a new cost over stock would change the shelf value with no books entry (restocking and
+ * moves set the cost instead). A kitchen copy's name and unit come from its product.
+ */
+export function ingredientEdit(
+  current: Pick<Product, 'stock' | 'ingredientOf'>,
+  form: IngredientForm,
+): Partial<Product> {
+  const empty = !(Number(current.stock) > 0);
+  const out: Partial<Product> = {
+    minStock: form.minStock,
+    reorderQty: form.reorderQty,
+    preferredSupplierId: form.preferredSupplierId,
+  };
+  if (empty) out.cost = form.cost;
+  if (!current.ingredientOf) {
+    out.name = form.name;
+    if (empty) out.unit = form.unit;
+  }
+  return out;
+}

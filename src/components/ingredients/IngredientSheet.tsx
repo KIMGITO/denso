@@ -11,6 +11,7 @@ import { ProductRepository } from '../../services/repositories';
 import { listSuppliers, type Supplier } from '../../services/operations';
 import { toUserMessage } from '../../utils/userError';
 import { QTY_DECIMALS, roundMoney, roundQty } from '../../utils/money';
+import { ingredientEdit } from '../../utils/sellable';
 
 interface Props {
   ingredient?: Product | null;
@@ -55,7 +56,7 @@ export default function IngredientSheet({ ingredient, from, businessId, onClose,
     };
     try {
       if (editing) {
-        await ProductRepository.update(ingredient!.id, linked ? common : { ...common, name: name.trim(), unit: unit.trim() });
+        await ProductRepository.update(ingredient!.id, ingredientEdit(ingredient!, { ...common, name: name.trim(), unit: unit.trim() }));
         onSaved(`${ingredient!.name} saved.`);
       } else {
         await ProductRepository.add({
@@ -74,6 +75,7 @@ export default function IngredientSheet({ ingredient, from, businessId, onClose,
   };
 
   const shownUnit = linked ? ingredient!.unit : unit;
+  const hasStock = editing && ingredient!.stock > 0;
   return (
     <FormSheet
       title={editing ? `Edit ${ingredient!.name}` : 'Add ingredient'}
@@ -87,13 +89,13 @@ export default function IngredientSheet({ ingredient, from, businessId, onClose,
             <Field label="Name">
               <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="Rice" autoFocus={!editing} />
             </Field>
-            <Field label="Unit" hint={editing && ingredient!.stock > 0 ? 'Change it with the stock count at 0, or from Products > unit' : undefined}>
-              <UnitInput value={unit} onChange={setUnit} disabled={editing && ingredient!.stock > 0} />
+            <Field label="Unit" hint={hasStock ? 'Can change when its stock is 0' : undefined}>
+              <UnitInput value={unit} onChange={setUnit} disabled={hasStock} />
             </Field>
           </>
         )}
-        <Field label={`Cost per ${shownUnit || 'unit'} (KSh)`} hint={editing ? 'Restocking updates it' : undefined}>
-          <NumberInput value={cost} onChange={setCost} min={0} />
+        <Field label={`Cost per ${shownUnit || 'unit'} (KSh)`} hint={hasStock ? 'Set by restocking while it has stock' : undefined}>
+          <NumberInput value={cost} onChange={setCost} min={0} disabled={hasStock} />
         </Field>
         {!editing && (
           <Field label={`Opening stock (${shownUnit || 'unit'})`} hint="What is on the shelf now">

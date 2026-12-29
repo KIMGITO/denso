@@ -103,7 +103,12 @@ LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public
 AS $$
 BEGIN
-    IF NEW.name IS DISTINCT FROM OLD.name OR NEW.unit IS DISTINCT FROM OLD.unit THEN
+    IF NEW.deleted_at IS NOT NULL AND OLD.deleted_at IS NULL THEN
+        -- The product is gone (its kitchen copy was empty, the guard checked): the copy stays as a
+        -- plain ingredient, so nothing can be moved back into a removed product.
+        UPDATE public.products SET ingredient_of = NULL, updated_at = now()
+        WHERE ingredient_of = NEW.id AND deleted_at IS NULL;
+    ELSIF NEW.name IS DISTINCT FROM OLD.name OR NEW.unit IS DISTINCT FROM OLD.unit THEN
         UPDATE public.products SET name = NEW.name, unit = NEW.unit, updated_at = now()
         WHERE ingredient_of = NEW.id AND deleted_at IS NULL;
     END IF;
@@ -112,7 +117,7 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.fn_kitchen_follows_product() FROM PUBLIC, anon, authenticated;
 DROP TRIGGER IF EXISTS trg_kitchen_follows_product ON public.products;
-CREATE TRIGGER trg_kitchen_follows_product AFTER UPDATE OF name, unit ON public.products
+CREATE TRIGGER trg_kitchen_follows_product AFTER UPDATE OF name, unit, deleted_at ON public.products
     FOR EACH ROW WHEN (NEW.sold_to_customers) EXECUTE FUNCTION public.fn_kitchen_follows_product();
 
 -- Ingredients made before this change: Ingredients category, no price.
@@ -223,7 +228,10 @@ BEGIN
     IF NOT FOUND THEN RAISE EXCEPTION 'That ingredient was not found.'; END IF;
     PERFORM public.assert_permission(k.business_id, 'ingredients.edit');
     PERFORM public.assert_business_member(k.business_id);
-    IF k.ingredient_of IS NULL THEN RAISE EXCEPTION '% isn''t linked to a product for sale.', k.name; END IF;
+    IF k.ingredient_of IS NULL OR NOT EXISTS (SELECT 1 FROM public.products p WHERE p.id = k.ingredient_of
+            AND p.deleted_at IS NULL AND p.sold_to_customers AND NOT p.made_to_order) THEN
+        RAISE EXCEPTION '% isn''t linked to a product for sale.', k.name;
+    END IF;
     RETURN public.fn_move_kitchen_stock(k.ingredient_of, k.id, p_qty, false);
 END;
 $$;

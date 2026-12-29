@@ -572,8 +572,11 @@ orders or the website, and a sale of one is refused.
   KSh 1,000.00. Sold at KSh 200.00 a litre, it brings KSh 2,000.00 in sales and KSh 1,000.00 cost
   of goods. (This is a case in `supabase/tests/production/ingredients_section_test.sh`.)
 - Kitchen milk keeps the milk's name and unit. The milk's unit can't change, and the milk can't be
-  removed, while the kitchen still holds some. An ingredient that is in a recipe, or still has
+  removed, while the kitchen still holds some. If the milk is removed while the kitchen is empty,
+  the kitchen milk stays as a plain ingredient. An ingredient that is in a recipe, or still has
   stock, can't be removed.
+- An ingredient's cost and unit can be typed only while its stock is 0. After that, restocking and
+  moves set the cost, so the books never disagree with the shelf.
 - **Permissions:** `ingredients.view`, `ingredients.create`, `ingredients.edit` (includes moving
   stock) and `ingredients.delete`. Someone with only Ingredients access sees ingredients but never
   a product for sale or its selling price (the database checks this too). Manager has all four.
