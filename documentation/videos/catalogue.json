@@ -1,5 +1,57 @@
 [
   {
+    "number": 1,
+    "slug": "getting-around",
+    "title": "Getting around the Denso app | Denso how-to",
+    "description": "How the Denso menu is arranged, how to find any screen, sale or customer with search, the keyboard shortcuts, and the rules the app keeps for your money.",
+    "section": "1.1-1.5 Before you start",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "menu",
+        "shown": "The side menu with its groups",
+        "say": "The menu groups every screen by the work it does: selling, customers, stock, buying, money, reports, team and admin. Everyday work comes first.",
+        "chapter": "The menu"
+      },
+      {
+        "id": "collapse",
+        "shown": "The button that folds the menu",
+        "say": "On a computer, the menu lists every screen you can open. The arrow at the top folds it to give the screen more room.",
+        "chapter": null
+      },
+      {
+        "id": "search",
+        "shown": "The search box in the top bar",
+        "say": "The search box at the top finds screens, and also sales, customers and products, by name, phone number or receipt number.",
+        "chapter": "Finding things"
+      },
+      {
+        "id": "search-results",
+        "shown": "Search results for a customer",
+        "say": "Type a few letters and pick a result to jump straight to it.",
+        "chapter": null
+      },
+      {
+        "id": "shortcuts",
+        "shown": "The keyboard shortcuts list",
+        "say": "On a computer, press G, then a screen's letter, to open it. The letters are shown in the menu. Press the question mark to see every shortcut.",
+        "chapter": null
+      },
+      {
+        "id": "theme",
+        "shown": "Reload and the light or dark theme buttons",
+        "say": "In the top bar, reload brings in the newest figures, and the moon switches between light and dark.",
+        "chapter": "Your screen"
+      },
+      {
+        "id": "rules",
+        "shown": "The Home screen",
+        "say": "The app keeps three rules. Every money movement is recorded. The figures on every screen agree. And records are never deleted: a mistake is put right by a new record.",
+        "chapter": "Three rules"
+      }
+    ]
+  },
+  {
     "number": 3,
     "slug": "make-a-sale",
     "title": "How to make a sale on the till | Denso how-to",
@@ -204,6 +256,150 @@
         "shown": "Settings, Receipts and printing",
         "say": "Set up your printer, paper width and what the receipt says under Settings, Receipts and printing. A test print checks that the paper width is right.",
         "chapter": "Printer settings"
+      }
+    ]
+  },
+  {
+    "number": 7,
+    "slug": "online-orders",
+    "title": "Handle orders from your website | Denso how-to",
+    "description": "Where orders and messages from your shop's website arrive in Denso, how to find an order, and what happens from payment to delivery.",
+    "section": "2.3 Online orders",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open",
+        "shown": "The Online orders screen",
+        "say": "Orders placed on your shop's website arrive in Online orders. Open it from the menu, or press G, then O.",
+        "chapter": "Your orders"
+      },
+      {
+        "id": "filters",
+        "shown": "The To do, Unpaid and All buttons",
+        "say": "To do holds paid orders that need work. Unpaid holds orders still waiting for the customer's payment, and All shows everything.",
+        "chapter": null
+      },
+      {
+        "id": "unpaid",
+        "shown": "An order waiting for payment",
+        "say": "Each order shows what was bought, the delivery and the customer's note. The payment is confirmed by the payment provider before the order counts as paid.",
+        "chapter": "One order"
+      },
+      {
+        "id": "flow",
+        "shown": "The order's buttons",
+        "say": "Once it is paid, the order moves to To do. Accept it, prepare it and deliver it. A delivered order becomes a sale. An order can also be cancelled.",
+        "chapter": null
+      },
+      {
+        "id": "find",
+        "shown": "Finding an order by number, phone or name",
+        "say": "To find one order, type its number, the customer's phone or their name.",
+        "chapter": null
+      },
+      {
+        "id": "messages",
+        "shown": "The Messages tab",
+        "say": "Messages customers send from the website arrive on the Messages tab, next to feedback, reviews and product ideas.",
+        "chapter": "Messages"
+      }
+    ]
+  },
+  {
+    "number": 8,
+    "slug": "shop-website",
+    "title": "Set up your shop's website | Denso how-to",
+    "description": "Build your Denso shop website: brand, design, pages and menu, check the preview and the search engine checks, then publish.",
+    "section": "2.4 Website",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open",
+        "shown": "The Website overview",
+        "say": "Your shop's website is built in Website. Open it from the menu, or press G, then the at sign. The overview shows its visits and what to do next.",
+        "chapter": "The Website screen"
+      },
+      {
+        "id": "brand",
+        "shown": "The Brand section",
+        "say": "Start with Brand: your logo, colours and fonts, opening hours and contact details.",
+        "chapter": "Brand and design"
+      },
+      {
+        "id": "design",
+        "shown": "The Design section with its design cards",
+        "say": "On Design, pick a look. The ones that fit your kind of shop are marked. Each card sets its own fonts, buttons and colours, and you can still change any single choice.",
+        "chapter": null
+      },
+      {
+        "id": "pages",
+        "shown": "The Home page section",
+        "say": "Then arrange the home page, edit your pages and the menu, and add adverts and banners.",
+        "chapter": "Pages and menu"
+      },
+      {
+        "id": "seo",
+        "shown": "The Search engines section",
+        "say": "Search engines checks your pages so people can find your shop on Google.",
+        "chapter": null
+      },
+      {
+        "id": "preview",
+        "shown": "The Preview and Publish buttons",
+        "say": "Check your changes with Preview. Nothing changes for customers until you press Publish; until then they see the last version you published.",
+        "chapter": "Publishing"
+      },
+      {
+        "id": "address",
+        "shown": "Address and publishing",
+        "say": "Under Address and publishing, set your web address, or connect your own domain.",
+        "chapter": null
+      }
+    ]
+  },
+  {
+    "number": 9,
+    "slug": "payment-prompts",
+    "title": "Ask a customer to pay a debt or deposit by phone | Denso how-to",
+    "description": "Send an M-Pesa or Airtel Money prompt to a customer's phone for a debt or a deposit from the Payment Prompts screen in Denso.",
+    "section": "2.5 Payment Prompts",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open",
+        "shown": "The Payment Prompts screen",
+        "say": "Payment Prompts is for money that isn't a sale, like a debt or a deposit. Open it from the menu, or press G, then M.",
+        "chapter": "Payment Prompts"
+      },
+      {
+        "id": "customer",
+        "shown": "Choosing the customer",
+        "say": "Choose the customer, so the payment is recorded against them.",
+        "chapter": "Sending a prompt"
+      },
+      {
+        "id": "phone",
+        "shown": "The phone number and amount boxes",
+        "say": "Check the phone number, and type the amount the customer agreed to pay, in whole shillings.",
+        "chapter": null
+      },
+      {
+        "id": "reason",
+        "shown": "The note box",
+        "say": "Add a short note, like December balance, so you both know what it was for.",
+        "chapter": null
+      },
+      {
+        "id": "send",
+        "shown": "The Send prompt button",
+        "say": "Press Send prompt. The customer gets a prompt on their phone and types their PIN.",
+        "chapter": null
+      },
+      {
+        "id": "recent",
+        "shown": "The list of recent prompts",
+        "say": "Recent prompts shows each one as waiting, paid, cancelled or failed. When the customer confirms, the payment is recorded and their balance updates. A prompt that is not confirmed is not money received.",
+        "chapter": "After sending"
       }
     ]
   }
