@@ -1009,7 +1009,7 @@ not see Settings at all. Other screens have a **Settings** link that opens the r
 | Documents | Receipts & printing | Paper, shop details, messages, codes and printers | `settings.tax` |
 | Documents | Invoices | Layout, texts, payment details and the stamp | `settings.tax` |
 | Online selling | Selling online | Delivery, delivery fee, minimum order, website assistant and website prices | `website.manage`, online store in the plan |
-| Data | Export data | Download your records for a period as a spreadsheet. **Everything** (needs `export.data`, not in a release yet) builds one ZIP of every record of every branch from the first day, plus uploaded files; you are emailed a link that works for 7 days, at most 3 a day | `settings.storage` or `export.data` |
+| Data | Export data | Download your records for a period as a spreadsheet. **Everything** (needs `export.data`, not in a release yet) builds one ZIP of every record of every branch from the first day, plus uploaded files; you are emailed a link that works for 7 days, at most 3 a day. **Bring back from a ZIP** (not in a release yet) loads such a ZIP back: tick products, customers, suppliers, staff details, recipes, categories, zones or assets, press **Check** to see what is missing or changed, then **Bring back**. Nothing is removed; sales, payments, stock, debts and points are never brought back; each change can be undone in the Audit Log | `settings.storage` or `export.data` (Bring back also needs the kind's edit permission) |
 | Data | Storage & old records | Storage used against the plan. Clear old crash and backup logs. Sales and money records are never cleared. | Owner or admin |
 
 Notifications, device permissions (camera, location, Bluetooth), the guided tour and signing out are on

@@ -1,6 +1,6 @@
 # Security and data integrity
 
-Release v1.26.0 · Updated 2026-12-14 · A description of the design from the code. It is not an audit or a certification.
+Release v1.33.0 · Updated 2026-12-29 · A description of the design from the code. It is not an audit or a certification.
 
 ## Principles
 
@@ -74,6 +74,10 @@ website editor. Other suites cover permissions, sales, payments and records.
   passwords, PINs and provider keys, and both are logged. Not in a release yet.
 - Logged changes to records people edit (products, customers, suppliers, categories and a few more) can be undone
   by someone who may edit them (`undo_audit_change`). Sales, payments, purchases and stock cannot. Not in a release yet.
+- The same kinds of records can be loaded back from a company's own full export (`restore_from_export`). It needs
+  the export permission and the edit permission for that kind in each branch, skips rows of other branches or
+  companies, changes only the columns in the file and never brings back sales, payments, stock, debts, points or
+  logins. Each change is logged and can be undone. Not in a release yet.
 
 ## Operations
 

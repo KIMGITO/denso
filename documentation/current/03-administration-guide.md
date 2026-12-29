@@ -503,6 +503,17 @@ asked is emailed a link valid 7 days; the last five exports are listed under the
 
 When a platform admin deletes a company, an export is made at once for its owner and kept until the delete day.
 
+**Bring back from a ZIP** (not in a release yet; migration `20261231079`, `src/components/export/RestoreFromZipPanel.tsx`).
+Someone with `export.data` picks an **Everything** ZIP on the device and ticks what to bring back: delivery zones,
+suppliers, product, expense and petty cash categories, assets, products, customers, staff details and recipes.
+**Check** shows, per kind, how many are missing and how many differ from the ZIP; **Bring back** adds the missing
+ones and puts the changed ones back as they were in the ZIP. Nothing now in the shop is removed. The database
+(`restore_from_export`) also needs that kind's edit permission (for example `products.update`) in each branch, and
+skips rows of branches the person isn't in or of another company. It never brings back sales, payments,
+purchases, stock, books, debts, points, balances, PINs, roles or logins, and it changes only the columns the file
+carries. Uploaded pictures are not put back. Each change is in the Audit Log and can be undone there. It doesn't
+run during a maintenance window.
+
 A customer's own data (Data Protection Act request): on the customer's page, **Export their data**
 (`customers.export`, `customer_data_export`). Logged in the audit log.
 
@@ -545,8 +556,9 @@ suppliers, staff details, assets, zones and recipes are brought back, never sale
 record that is gone (a product's supplier, a staff member's open shift) is left empty instead of stopping the
 restore (migration `20261231075`, since v1.33.0). The operator also keeps an offline copy of the backups:
 `scripts/db-backup.sh get latest` saves the locked file for Google Drive, and `restore <file>` opens it without R2
-(runbook section 6a). A shop's own offline copy is **Settings → Export data → Everything** (section 24); it is for
-reading and is not loaded back into the app.
+(runbook section 6a). A shop's own offline copy is **Settings → Export data → Everything** (section 24); the
+records people edit (products, customers, recipes and the like, not sales or money) can be loaded back from it with
+**Bring back from a ZIP** (section 24, not in a release yet).
 
 ### 27a. Maintenance windows
 

@@ -16,6 +16,7 @@ import PaymentMethodsPanel from '../components/payments/PaymentMethodsPanel';
 import ReceiptSettingsPanel, { InvoiceSettingsPanel } from '../components/receipts/ReceiptSettingsPanel';
 import DataExportPanel from '../components/export/DataExportPanel';
 import FullExportPanel from '../components/export/FullExportPanel';
+import RestoreFromZipPanel from '../components/export/RestoreFromZipPanel';
 import LogCleanupPanel from '../components/LogCleanupPanel';
 import { StorageUsage } from './console/common';
 import AiSettings from './settings/AiSettings';
@@ -34,6 +35,7 @@ function ExportSection() {
     <div className="flex flex-col gap-5">
       {hasRolePermission(role, 'settings.storage') && <DataExportPanel businessId={activeBusinessId} />}
       {hasRolePermission(role, 'export.data') && <FullExportPanel businessId={activeBusinessId} />}
+      {hasRolePermission(role, 'export.data') && <RestoreFromZipPanel businessId={activeBusinessId} />}
     </div>
   );
 }

@@ -580,7 +580,7 @@ Not in a release yet (migration `20261231026`).
 
 ### 14.2b Full export and bringing records back
 
-Not in a release yet (migrations `20261231027`, `20261231028`).
+Not in a release yet (migrations `20261231027`, `20261231028`, `20261231079`).
 
 - `request_company_export` (needs `export.data`) queues a `data_exports` row and wakes `export-company`, which
   reads every table in `export_company_tables()` for the company's branches, leaves out columns matching
@@ -591,6 +591,16 @@ Not in a release yet (migrations `20261231027`, `20261231028`).
 - `customer_data_export(customer)` (needs `customers.export`) returns every row naming one customer.
 - `undo_audit_change(audit id)` puts back the fields of one logged change, or inserts a removed record from
   `details.before`; `fn_undo_permissions` lists the tables and permissions, `fn_undo_protected` the columns never put back.
+- `restore_from_export(branch, table, rows jsonb, apply)` (migration `20261231079`, not in a release yet) takes one
+  batch (at most 1000) of one kind's rows from an export ZIP, as the app reads them
+  (`src/services/restoreFromExport.ts`, `src/components/export/RestoreFromZipPanel.tsx`). It needs `export.data` and
+  one of `fn_undo_permissions(table)`; rows of other branches where the caller lacks both, or of another company,
+  are counted (`other_branch`) and dropped. Cells are text: empty is null, JSON and list columns are read from their
+  JSON text, booleans in any case; a value that can't be read names its column. Only the columns in the file are
+  compared and written (`unknown_columns` lists keys that aren't columns). The rows go through
+  `fn_restore_merge`, now shared with the operator's `backup_restore_company_merge`: links to records that are
+  gone are emptied, changed rows are updated before missing ones are inserted, nothing is deleted. Unlike the
+  operator's merge it doesn't bypass maintenance windows. Tests: `supabase/tests/records/restore_from_export_test.sh`.
 
 ### 14.3 Runbooks
 

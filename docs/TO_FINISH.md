@@ -6,6 +6,20 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Bring back from a ZIP (2026-12-29)
+
+Settings → Export data → **Bring back from a ZIP**: an owner loads products, customers, suppliers, staff
+details, recipes, categories, zones and assets back from their own full export (never sales, money, stock,
+debts or points). Migration `20261231079_restore_from_export.sql`, `src/components/export/RestoreFromZipPanel.tsx`.
+Design: `docs/superpowers/specs/2026-12-29-restore-from-export-zip-design.md`. Tests pass locally
+(`supabase/tests/records/restore_from_export_test.sh` 22/22, permissions 42/42, `npm test`). Not tried in the browser yet.
+
+1. [ ] Ship to test: `npm run ship` (CI applies the migration to the test database and deploys Denso Test).
+2. [ ] On Denso Test as an owner: Settings → Export data → **Export everything**, open the emailed link and save the ZIP. Remove one product, then in **Bring back from a ZIP** choose the ZIP and press **Check**. "Products: 1 missing" should show. Press **Bring back**. The product should be back in Inventory and in the Audit Log.
+3. [ ] Same screen as a cashier: the card should not show.
+4. [ ] Promote: `npm run promote` (CI pushes the migration to live), then `bash scripts/check-live-grants.sh`. It should report no grant problems.
+5. [ ] On live, repeat step 2 on a demo product.
+
 ## How-to videos on YouTube (2026-12-29)
 
 37 how-to videos for shop staff, one per user-guide topic, made from the scripts in
