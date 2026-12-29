@@ -6,6 +6,21 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Website findability fixes (2026-12-29)
+
+Shop and platform addresses: `/plans/` and `/shop/` forward to `/plans` and `/shop` (301); the feedback
+form and the ideas votes are out of the sitemap (noindex); the contact page and business structured data
+list every branch; product offers name the seller and always have a picture; the directory says
+"Shops on Denso POS". Code only, no database change (`website/worker/index.ts`, `website/worker/hosts.ts`,
+`website/src/seo.ts`, `website/src/render.ts`, `website/worker/directoryPage.ts`).
+
+1. [ ] Ship to test: `npm run ship`. CI deploys the test website. Then `curl -sI https://<a test shop address>/shop/` should answer `301` with `location: .../shop`.
+2. [ ] On the test shop, open `/sitemap.xml`: `/feedback` and `/ideas` should be gone. Open `/contact` on a shop with two branches with addresses: "Our branches" lists both.
+3. [ ] Paste a test product page into https://search.google.com/test/rich-results (code view): Product with an offer, seller and image, no errors.
+4. [ ] Promote: `npm run promote`. Then `curl -sI https://denso.co.ke/plans/` should answer `301` to `/plans`.
+5. [ ] **You:** in Google Search Console and Bing Webmaster Tools for denso.co.ke and each shop with its own domain, resubmit `/sitemap.xml` (Website > Search engines > Send pages does Bing and others for a shop).
+6. [ ] Remove "not yet in a release" from Administration Guide section 16 and the Technical Documentation row, then `python3 documentation/tools/build_current_pdf.py`.
+
 ## Ingredients that aren't sold, dishes made to order (2026-12-29)
 
 Every product now has **Sold to customers** (off = ingredient only: raw rice, flour) and **Made to order**

@@ -117,7 +117,20 @@ export function businessJsonLd(site: Storefront, siteUrl: string) {
     email: contactEmail || undefined,
     address: address ? { '@type': 'PostalAddress', streetAddress: address, addressCountry: 'KE' } : undefined,
     currenciesAccepted: currencyCode(site.business.currency),
+    department: branchPlaces(site).length > 1 ? branchPlaces(site).map((b) => ({
+      '@type': SCHEMA_TYPE[brand?.industry ?? 'general_retail'] ?? 'Store',
+      name: b.name === name ? name : `${name} ${b.name}`,
+      address: { '@type': 'PostalAddress', streetAddress: b.address, addressCountry: 'KE' },
+      telephone: b.phone || undefined,
+    })) : undefined,
   };
+}
+
+/** Every branch with an address: the website's stores (with their phones), else the branch list. */
+export function branchPlaces(site: Storefront): { name: string; address: string; phone: string | null }[] {
+  const stores = (site.stores ?? []).filter((s) => s.address?.trim());
+  if (stores.length) return stores.map((s) => ({ name: s.name, address: (s.address as string).trim(), phone: s.phone }));
+  return (site.branches ?? []).filter((b) => b.address?.trim()).map((b) => ({ name: b.name, address: (b.address as string).trim(), phone: null }));
 }
 
 /** The site as a whole, so search engines show the shop's name rather than its address. */
@@ -211,7 +224,8 @@ export function productMeta(product: Product, path: string, site: Storefront, si
         name: product.name,
         description: product.description || undefined,
         category: product.category,
-        image: absolute(siteUrl, product.image),
+        // A product without its own photo shows the shop's logo rather than nothing.
+        image: absolute(siteUrl, product.image) ?? absolute(siteUrl, site.business.logoUrl || '/logo.png'),
         brand: { '@type': 'Brand', name: business },
         ...productRating(product.id, site),
         offers: {
@@ -220,6 +234,8 @@ export function productMeta(product: Product, path: string, site: Storefront, si
           price: Number(product.price),
           priceCurrency: currencyCode(currency),
           availability: `https://schema.org/${product.inStock ? 'InStock' : 'OutOfStock'}`,
+          itemCondition: 'https://schema.org/NewCondition',
+          seller: { '@type': 'Organization', name: business },
         },
       },
       breadcrumbs(siteUrl, [['Home', '/'], ['Shop', '/shop'], [product.name, path]]),
@@ -268,10 +284,12 @@ export const contactMeta = (site: Storefront, siteUrl: string): PageMeta => ({
   jsonLd: [businessJsonLd(site, siteUrl), breadcrumbs(siteUrl, [['Home', '/'], ['Contact', '/contact']])],
 });
 
+/** A form only (nothing to read until the page's scripts run), so it is kept out of search results. */
 export const feedbackMeta = (site: Storefront): PageMeta => ({
   title: `Share your feedback | ${site.business.name}`,
   description: clip(`Tell ${site.business.name} what you think, suggest an improvement or report a problem.`),
   path: '/feedback',
+  noindex: true,
 });
 
 export const privateMeta = (site: Storefront, title: string, path: string): PageMeta => ({
@@ -388,7 +406,8 @@ function autoMeta(parts: string[], site: Storefront, siteUrl: string, extras: Ro
         title: `Vote & suggest products | ${site.business.name}`,
         description: clip(`Vote for the products ${site.business.name} makes next, or suggest your own.`),
         path: '/ideas',
-        jsonLd: [breadcrumbs(siteUrl, [['Home', '/'], ['Vote & suggest', '/ideas']])],
+        // The votes are drawn by the page's scripts: the server page is a heading only, so it isn't listed.
+        noindex: true,
       };
     case 'track':
       return privateMeta(site, 'Track your order', path);

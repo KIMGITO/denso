@@ -17,7 +17,7 @@ import { homeMeta } from "../../website/src/seo";
 import { brokenLink, checkWebsite, hasPlaceholder, SITE_SECTIONS, type SiteFacts } from "../../website/src/engine/checks";
 import { isBot, VISIT_PAGES, VISIT_SOURCES, visitPage, visitSource } from "../../website/src/engine/visits";
 import { cookieText, readCookie } from "../../website/src/visitorCookies";
-import { needsHttps, rpcCacheKey, sitemapName } from "../../website/worker/hosts";
+import { needsHttps, rpcCacheKey, sitemapName, withoutTrailingSlash } from "../../website/worker/hosts";
 import { footerHtml, publicPaths, renderRoute, robotsTxt, sitemapFile, SITEMAP_PAGE_SIZE } from "../../website/src/render";
 import { categoryPath, metaForRoute } from "../../website/src/seo";
 import { plansPageHtml } from "../../website/worker/plansPage";
@@ -479,6 +479,25 @@ export function runWebsiteEngineTests(runTest: Run) {
     eq(entries.find((e) => e.path === "/articles/storing-milk")?.lastmod, "2026-11-30", "guides carry their real date");
     ok(!entries.find((e) => e.path === "/shop")?.lastmod, "no made-up date on other pages");
     eq(publicPaths({ ...shop, seo: { hideFromSearch: true } } as Storefront, url), [], "a hidden shop has an empty sitemap");
+    ok(!paths.includes("/feedback") && !paths.includes("/ideas"), "the feedback form and the ideas votes (script-only pages) are not in the sitemap");
+    ok(metaForRoute(["feedback"], shop, url).noindex === true && metaForRoute(["ideas"], shop, url).noindex === true, "and are noindex");
+    const twoBranches = { ...shop, stores: [
+      { slug: "town", name: "Town", address: "Moi Avenue", phone: "0712 000 001", logoUrl: null, openingHours: null },
+      { slug: "mall", name: "Mall", address: "Junction Mall", phone: null, logoUrl: null, openingHours: null },
+    ] } as Storefront;
+    const contact = renderRoute("<html><head><title>x</title></head><body><div id=\"root\"></div></body></html>", twoBranches, url, "/contact", { slug: "s", poweredBy: true, ordersOpen: true, platformName: null, platformUrl: null }).html;
+    ok(contact.includes("Our branches") && contact.includes("Junction Mall") && contact.includes("0712 000 001"), "the contact page lists every branch's address and phone");
+    const dept = (businessJsonLd(twoBranches, url) as { department?: { address: { streetAddress: string } }[] }).department ?? [];
+    eq(dept.map((d) => d.address.streetAddress), ["Moi Avenue", "Junction Mall"], "each branch is a place in the business's structured data");
+    ok(!(businessJsonLd(shop, url) as { department?: unknown }).department, "one place: no branch list");
+    const offerOf = (m: ReturnType<typeof metaForRoute>) => (m.jsonLd?.[0] as { image?: string; offers?: { seller?: { name: string } } });
+    const firstProduct = publicPaths(shop, url).find((e) => e.path.startsWith("/products/"))!.path;
+    const product = offerOf(metaForRoute(firstProduct.split("/").filter(Boolean), shop, url));
+    ok(!!product.offers?.seller?.name && !!product.image, "a product's offer names the seller and always has a picture");
+    eq(withoutTrailingSlash("/plans/"), "/plans", "a slash at the end is dropped");
+    eq(withoutTrailingSlash("/products/milk//"), "/products/milk", "every slash at the end");
+    eq(withoutTrailingSlash("/"), null, "the home page stays");
+    eq(withoutTrailingSlash("/shop"), null, "nothing to drop");
 
     const many = Array.from({ length: SITEMAP_PAGE_SIZE + 5 }, (_, i) => ({ path: `/p${i}` }));
     ok(sitemapFile(url, many, "sitemap.xml")!.includes("<sitemapindex") && sitemapFile(url, many, "sitemap.xml")!.includes(`${url}/sitemap-2.xml`), "a big shop gets a sitemap index");

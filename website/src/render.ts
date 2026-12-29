@@ -6,7 +6,7 @@ import { buildTokens, tokensCss } from './engine/tokens';
 import { hoursText } from './engine/brand';
 import type { Storefront } from './api';
 import { shopPictures } from './shopPictures';
-import { categoryPath, categoryPaths, LandingCampaign, metaForRoute, PageMeta, productPaths, RouteExtras } from './seo';
+import { branchPlaces, categoryPath, categoryPaths, LandingCampaign, metaForRoute, PageMeta, productPaths, RouteExtras } from './seo';
 import { INFO_PAGES, infoPageText } from './infoPages';
 import { Block, parseDocument, plainText } from './richFormat';
 import { formatPrice } from './numbers';
@@ -130,7 +130,14 @@ export function homeHtml(site: Storefront, productLinks: string, articleLinks: s
   const hours = hoursText(brand?.openingHours) ?? settings.openingHours;
   return `<h1>${escapeHtml(business.name)}</h1>${para(brand?.tagline)}${para(brand?.mission)}${para(brand?.story || business.description)}`
     + `<h2>Products</h2>${productLinks}${guidesHtml(articleLinks)}`
-    + (business.address || hours ? `<h2>Visit us</h2>${para(business.address)}${para(hours)}` : '');
+    + (business.address || hours ? `<h2>Visit us</h2>${para(business.address)}${para(hours)}` : '')
+    + branchesHtml(site);
+}
+/** Every branch's address and phone, when the shop has more than one place. */
+function branchesHtml(site: Storefront): string {
+  const places = branchPlaces(site);
+  if (places.length < 2) return '';
+  return `<h2>Our branches</h2>${list(places.map((b) => `<li><strong>${escapeHtml(b.name)}</strong>: ${escapeHtml(b.address)}${b.phone ? `, ${escapeHtml(b.phone)}` : ''}</li>`))}`;
 }
 const guidesHtml = (links: string) => (links === '<ul></ul>' ? '' : `<h2>Guides</h2>${links}`);
 
@@ -151,7 +158,7 @@ export function shopPages(site: Storefront): [string[], string][] {
       `<h1>${escapeHtml(name)}</h1>${list(products.filter((p) => p.category === name).map(productLink))}`,
     ]),
     [['articles'], `<h1>Guides</h1>${articleLinks}`],
-    [['contact'], `<h1>Contact ${escapeHtml(business.name)}</h1><p>${escapeHtml(business.address ?? '')}</p><p>${escapeHtml(business.contactPhone ?? '')}</p>`],
+    [['contact'], `<h1>Contact ${escapeHtml(business.name)}</h1>${para(business.address)}${para(business.contactPhone)}${branchesHtml(site)}`],
     [['feedback'], `<h1>Share your feedback</h1>`],
     [['ideas'], `<h1>Vote & suggest products</h1>`],
     [['reviews'], `<h1>Customer reviews</h1>${list((site.reviews ?? []).slice(0, 30).map((r) => `<li>${'★'.repeat(r.rating)} ${escapeHtml(r.name)}: ${escapeHtml(r.body)}</li>`))}`],

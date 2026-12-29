@@ -196,6 +196,7 @@ export function runPlatformPagesTests(runTest: Run) {
     ok(off.includes('content="noindex"') && off.includes("not open yet"), "a switched-off directory says so and is noindex");
     const full = directoryPageHtml(SITE, [{ name: 'Milk <Co>', url: "https://milk.denso.test", industry: "food_grocery", town: "Nairobi" }], "https://denso.test", PLANS);
     ok(full.includes("Milk &lt;Co&gt;") && full.includes('href="https://milk.denso.test"'), "shops are escaped and link to their own address");
+    ok(directoryPageHtml({ ...SITE, name: "Denso" }, [], "https://denso.test", PLANS).includes("<title>Shops on Denso POS</title>"), "the directory says Denso POS, never Denso alone");
     eq(platformPaths(SITE), ["/", "/plans", "/restaurants", "/contact", "/shops", "/terms", "/privacy", "/license"], "sitemap lists plans, restaurants, contact, shops and the legal pages");
     eq(platformPaths({ ...SITE, directory: false }), ["/", "/plans", "/restaurants", "/contact", "/terms", "/privacy", "/license"], "no /shops in the sitemap while the directory is off");
   });

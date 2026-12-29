@@ -80,3 +80,12 @@ export const needsHttps = (url: URL) =>
  * https://regex101.com/?flavor=javascript&regex=%5E%5C%2F(sitemap(-%5B1-9%5D%5Cd*)%3F%5C.xml)%24&flags=&testString=%2Fsitemap.xml%0A%2Fsitemap-2.xml%0A%2Fsitemap%0A%2Fa%2Fsitemap.xml
  */
 export const sitemapName = (pathname: string) => /^\/(sitemap(-[1-9]\d*)?\.xml)$/.exec(pathname)?.[1] ?? null;
+
+/**
+ * The path without its slashes at the end, or null when there are none to drop (or it is "/").
+ * "/plans/" -> "/plans", "/products/milk//" -> "/products/milk", "/" -> null, "/shop" -> null.
+ */
+export function withoutTrailingSlash(pathname: string): string | null {
+  if (pathname === '/' || !pathname.endsWith('/')) return null;
+  return pathname.replace(/\/+$/, '') || '/';
+}

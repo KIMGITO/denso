@@ -42,6 +42,7 @@ export function runVideoTests(runTest: Run) {
     eq(v.steps[1].say, "Tap each product to add it.", "second step says");
     eq(v.steps[1].chapter, null, "no chapter line is null");
     eq(parseVideoScript("03-make-a-sale.md", SCRIPT.replace("youtube:", "youtube: https://youtu.be/abc123")).youtube, "https://youtu.be/abc123", "youtube link kept");
+    eq(JSON.stringify(parseVideoScript("03-make-a-sale.md", SCRIPT.replace(/\n/g, "\r\n"))), JSON.stringify(v), "a Windows checkout (\\r\\n line ends) reads the same");
   });
 
   runTest("Video script: refuses bad files", () => {

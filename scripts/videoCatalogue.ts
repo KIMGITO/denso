@@ -40,7 +40,9 @@ const STEP_HEAD = /^## Step:\s*/m;
 const validId = (id: string) => ID_RULE.test(id) && id.length <= MAX_ID;
 
 /** One script file. Throws an Error naming the file and the problem. */
-export function parseVideoScript(fileName: string, markdown: string): VideoEntry {
+export function parseVideoScript(fileName: string, raw: string): VideoEntry {
+  // Windows checkouts have \r\n line ends (the Windows CI build); every rule below reads \n.
+  const markdown = raw.replace(/\r\n/g, "\n");
   const fail = (why: string): never => { throw new Error(`${fileName}: ${why}`); };
   const file = FILE_RULE.exec(fileName) ?? fail("name must be NN-<slug>.md");
   const slug = file[2];

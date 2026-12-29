@@ -14,7 +14,7 @@
 import type { Storefront } from '../src/api';
 import type { LandingCampaign } from '../src/seo';
 import { escapeHtml, publicPaths, renderRoute, robotsTxt, ShopTag, sitemapFile, sitemapXml } from '../src/render';
-import { cleanHost, HostAnswer, isAppHost, isFilePath, isSingleShopHost, needsHttps, redirectTo, rpcCacheKey, sitemapName } from './hosts';
+import { cleanHost, HostAnswer, isAppHost, isFilePath, isSingleShopHost, needsHttps, redirectTo, rpcCacheKey, sitemapName, withoutTrailingSlash } from './hosts';
 import { PlatformSite, plansPageHtml, PublicPlans } from './plansPage';
 import { platformKeyFile, platformPaths } from './platformLayout';
 import { homePageHtml } from './homePage';
@@ -222,6 +222,11 @@ async function serve(request: Request, env: Env, ctx: Ctx): Promise<Response> {
       if (own?.kind === 'platform') return Response.redirect(`https://${host}/${legalPath[1]}`, 301);
       return legalPage(url, env, ctx, legalPath[1]);
     }
+
+    // One address per page: "/plans/" and "/shop/" forward to "/plans" and "/shop" (the home
+    // page "/" stays). Files and the legal pages above are left alone.
+    const trimmed = withoutTrailingSlash(url.pathname);
+    if (trimmed && !isFilePath(url.pathname)) return Response.redirect(`https://${host}${trimmed}${url.search}`, 301);
 
     let answer: HostAnswer | null;
     try {

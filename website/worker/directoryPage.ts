@@ -2,7 +2,7 @@
 // said yes (Website > Search engines) and are open; each links to its own home address, so the
 // shops are found from here without depending on it. Built on the server, no scripts.
 import { escapeHtml } from '../src/render';
-import { platformPage, PlatformSite, PublicPlans } from './platformLayout';
+import { brandName, platformPage, PlatformSite, PublicPlans } from './platformLayout';
 
 export interface DirectoryShop {
   name: string;
@@ -19,10 +19,11 @@ const INDUSTRY: Record<string, string> = {
 };
 
 export function directoryPageHtml(site: PlatformSite, shops: DirectoryShop[], siteUrl: string, plans: PublicPlans | null = null): string {
-  const title = `Shops on ${site.name}`;
+  const name = brandName(site.name);
+  const title = `Shops on ${name}`;
   const description = shops.length
-    ? `${shops.length} shops with their own websites on ${site.name}: order online from each one.`
-    : `Shops with their own websites on ${site.name}.`;
+    ? `${shops.length} shops with their own websites on ${name}: order online from each one.`
+    : `Shops with their own websites on ${name}.`;
   const groups = new Map<string, DirectoryShop[]>();
   for (const shop of shops) {
     const label = INDUSTRY[shop.industry ?? 'other'] ?? 'Other';
@@ -34,7 +35,7 @@ export function directoryPageHtml(site: PlatformSite, shops: DirectoryShop[], si
   const empty = !site.directory
     ? '<p class="none">The list of shops is not open yet. Ask a shop for its website address.</p>'
     : '<p class="none">No shops are listed yet. A shop appears here when its owner chooses to be listed.</p>';
-  const body = `<section><h1>${escapeHtml(title)}</h1><p class="lead">Shops that run on ${escapeHtml(site.name)} and chose to be listed. Each name opens that shop's own website.</p></section>
+  const body = `<section><h1>${escapeHtml(title)}</h1><p class="lead">Shops that run on ${escapeHtml(name)} and chose to be listed. Each name opens that shop's own website.</p></section>
 ${site.directory && shops.length ? sections : empty}
 <style>.group{padding-top:40px}.group h2{font-size:1.3rem}.shops{list-style:none;padding:0;margin:0;columns:3 16rem;column-gap:40px}
 .shops li{break-inside:avoid;padding:6px 0}.shops a{font-weight:700;font-size:1.05rem}.shops p{margin:2px 0 0}.none{margin-top:32px;max-width:40rem}</style>`;

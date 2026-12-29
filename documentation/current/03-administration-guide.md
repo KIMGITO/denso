@@ -399,6 +399,17 @@ then published. Only a published version is visible to shoppers. Each publish is
 
 The site publishes a sitemap for search engines. Pages that should not be indexed are marked as such in the page's SEO settings.
 
+What search engines get on every shop address (built by the server, `website/src/render.ts` and
+`website/src/seo.ts`; not yet in a release, see `docs/TO_FINISH.md`):
+- each page's own title, description, canonical address and structured data; products carry their
+  price, stock, seller and a picture (the shop's logo when the product has no photo);
+- the contact page and the business details list every branch's address and phone when the shop has
+  more than one branch;
+- the feedback form and the product ideas votes are not offered to search engines (they are blank
+  until the page's scripts run), so they are not in the sitemap;
+- an address with a slash at the end (`/shop/`) forwards to the same address without it, on shop and
+  platform addresses alike (`website/worker/index.ts`), so each page has one address.
+
 ### 17. Marketing
 
 Campaigns, creatives, placements and schedules. Turn a campaign on, pause it or end it. Advert emails
