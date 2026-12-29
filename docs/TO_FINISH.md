@@ -6,6 +6,21 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Price with VAT included, stock starts at 0, dropdown search (2026-12-29)
+
+A price typed "includes VAT" is kept as typed (KSh 230.00 at 8% was saved as 212.96 and charged as
+212.96 without eTIMS). With VAT on, the till splits it so the customer pays exactly the shelf price.
+Add product starts with stock 0, not 20. `SearchableDropdown` searches only from 10 choices and doesn't
+pop the phone keyboard when opened. Migration `20261231080_price_includes_vat.sql`. Tests pass locally
+(`npm test` VAT tests, `supabase/tests/regular_orders/regular_orders_test.sh` 80/80, `tsc`). Not tried in the browser yet.
+Products saved "includes VAT" before this were stored at the lower price; edit them and type the shelf price again.
+
+1. [x] (2026-12-29, f8f79dd pushed to test; run 52580988834 passed, migration 20261231079 applied to test) Ship to test: `npm run ship` (CI applies the migration to the test database and deploys Denso Test).
+2. [ ] On Denso Test: Add product at KSh 230.00, VAT 8%, **The price I typed includes VAT** on. Stock should start at 0. Inventory and the till should show 230.00. Sell 2: the till should ask 460.00 (with VAT on, 425.92 + VAT 34.08).
+3. [ ] On a phone, open a short dropdown (under 10 choices): no search box. Open a long one (e.g. Category with 10+): the keyboard should stay down until the search box is tapped.
+4. [ ] **You:** edit any product you saved earlier with "includes VAT" on and type its shelf price again.
+5. [ ] Promote: `npm run promote`, then `bash scripts/check-live-grants.sh`. It should report no grant problems.
+
 ## Bring back from a ZIP (2026-12-29)
 
 Settings → Export data → **Bring back from a ZIP**: an owner loads products, customers, suppliers, staff
@@ -14,7 +29,7 @@ debts or points). Migration `20261231079_restore_from_export.sql`, `src/componen
 Design: `docs/superpowers/specs/2026-12-29-restore-from-export-zip-design.md`. Tests pass locally
 (`supabase/tests/records/restore_from_export_test.sh` 40/40, permissions 42/42, the backup tool's two restore tests, `npm test`). Reviewed; the review's critical and important findings are fixed. Not tried in the browser yet.
 
-1. [ ] Ship to test: `npm run ship` (CI applies the migration to the test database and deploys Denso Test).
+1. [x] (2026-12-29, f8f79dd pushed to test; run 52580988834 passed, migration 20261231079 applied to test) Ship to test: `npm run ship` (CI applies the migration to the test database and deploys Denso Test).
 2. [ ] On Denso Test as an owner: Settings → Export data → **Export everything**, open the emailed link and save the ZIP. Remove one product, then in **Bring back from a ZIP** choose the ZIP and press **Check**. "Products: 1 missing" should show. Press **Bring back**. The product should be back in Inventory and in the Audit Log.
 3. [ ] Same screen as a cashier: the card should not show.
 4. [ ] Promote: `npm run promote` (CI pushes the migration to live), then `bash scripts/check-live-grants.sh`. It should report no grant problems.
