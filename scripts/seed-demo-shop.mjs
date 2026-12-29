@@ -31,6 +31,12 @@ const must = ({ data, error }, what) => { if (error) throw new Error(`${what}: $
 let password;
 if (existsSync(secretFile)) {
   password = readFileSync(secretFile, 'utf8').match(/^password: (.+)$/m)?.[1];
+  // After a TEST reset the saved password outlives the login: make the login again with it.
+  const users = must(await admin.auth.admin.listUsers({ perPage: 1000 }), 'list logins').users;
+  if (!users.some((u) => u.email === EMAIL)) {
+    const u = must(await admin.auth.admin.createUser({ email: EMAIL, password, email_confirm: true, user_metadata: OWNER }), 'create login');
+    must(await admin.from('users').update({ is_verified: true }).eq('auth_user_id', u.user.id), 'mark verified');
+  }
 } else {
   password = randomBytes(12).toString('base64url');
   const u = must(await admin.auth.admin.createUser({ email: EMAIL, password, email_confirm: true, user_metadata: OWNER }), 'create login');
