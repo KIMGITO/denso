@@ -170,7 +170,7 @@ REVOKE ALL ON FUNCTION public.fn_give_back_recipe(uuid, text, text, text) FROM P
 
 -- Small changes inside existing functions, made on their current text; stops if a function
 -- isn't the one expected (the text must be there exactly p_count times).
-CREATE FUNCTION pg_temp.patch(p_fn regprocedure, p_old text, p_new text, p_count int DEFAULT 1) RETURNS void LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION pg_temp.mto_patch(p_fn regprocedure, p_old text, p_new text, p_count int DEFAULT 1) RETURNS void LANGUAGE plpgsql AS $$
 DECLARE v_def text := pg_get_functiondef(p_fn);
 BEGIN
     IF (length(v_def) - length(replace(v_def, p_old, ''))) <> length(p_old) * p_count THEN
@@ -183,7 +183,7 @@ $$;
 -- Selling ------------------------------------------------------------------------------------
 -- Before the line is saved: refuse an ingredient, and for a dish take its recipe and cost it.
 
-SELECT pg_temp.patch('public.fn_set_sale_line_cost()',
+SELECT pg_temp.mto_patch('public.fn_set_sale_line_cost()',
     $q$BEGIN
     IF NEW.unit_cost IS NULL THEN
         SELECT cost INTO NEW.unit_cost FROM public.products WHERE id = NEW.product_id;
@@ -206,7 +206,7 @@ BEGIN
     RETURN NEW;
 END;$q$);
 
-SELECT pg_temp.patch('public.fn_process_transaction_item()',
+SELECT pg_temp.mto_patch('public.fn_process_transaction_item()',
     $q$    v_staff_name  TEXT;
 BEGIN
 $q$,
@@ -233,10 +233,10 @@ CREATE TRIGGER trg_sale_line_flag_fixed BEFORE UPDATE ON public.transaction_item
 
 
 -- 3. Removing a sale gives a dish's ingredients back -------------------------------------
-SELECT pg_temp.patch('public.fn_sale_void_reverse()',
+SELECT pg_temp.mto_patch('public.fn_sale_void_reverse()',
     $q$WHERE transaction_id = NEW.id AND product_id IS NOT NULL LOOP$q$,
     $q$WHERE transaction_id = NEW.id AND product_id IS NOT NULL AND NOT made_to_order LOOP$q$);
-SELECT pg_temp.patch('public.fn_sale_void_reverse()',
+SELECT pg_temp.mto_patch('public.fn_sale_void_reverse()',
     $q$    END LOOP;
     RETURN NEW;$q$,
     $q$    END LOOP;
@@ -245,11 +245,11 @@ SELECT pg_temp.patch('public.fn_sale_void_reverse()',
     RETURN NEW;$q$);
 
 -- Quotes and orders: a dish takes its ingredients when delivered --------------------------
-SELECT pg_temp.patch('public.deliver_sales_order(uuid, jsonb, text)',
+SELECT pg_temp.mto_patch('public.deliver_sales_order(uuid, jsonb, text)',
     $q$    v_who   TEXT := public.acc_who();$q$,
     $q$    v_who   TEXT := public.acc_who();
     v_mto   BOOLEAN;$q$);
-SELECT pg_temp.patch('public.deliver_sales_order(uuid, jsonb, text)',
+SELECT pg_temp.mto_patch('public.deliver_sales_order(uuid, jsonb, text)',
     $q$        v_cost := 0;
         IF v_l.product_id IS NOT NULL THEN
 $q$,
@@ -264,17 +264,17 @@ $q$,
             v_cost := public.fn_take_recipe(v_o.business_id, v_l.product_id, v_qty, v_no, v_who) / v_qty;
         ELSIF v_l.product_id IS NOT NULL THEN
 $q$);
-SELECT pg_temp.patch('public.deliver_sales_order(uuid, jsonb, text)',
+SELECT pg_temp.mto_patch('public.deliver_sales_order(uuid, jsonb, text)',
     $q$INSERT INTO public.sales_delivery_lines (delivery_id, business_id, order_line_id, product_id, name, quantity, unit_cost)
         VALUES (v_id, v_o.business_id, v_l.id, v_l.product_id, v_l.name, v_qty, round(COALESCE(v_cost, 0), 2));$q$,
     $q$INSERT INTO public.sales_delivery_lines (delivery_id, business_id, order_line_id, product_id, name, quantity, unit_cost, made_to_order)
         VALUES (v_id, v_o.business_id, v_l.id, v_l.product_id, v_l.name, v_qty, round(COALESCE(v_cost, 0), 2), v_mto);$q$);
-SELECT pg_temp.patch('public.cancel_sales_delivery(uuid, text)',
+SELECT pg_temp.mto_patch('public.cancel_sales_delivery(uuid, text)',
     $q$        IF v_l.product_id IS NOT NULL THEN
 $q$,
     $q$        IF v_l.product_id IS NOT NULL AND NOT v_l.made_to_order THEN
 $q$);
-SELECT pg_temp.patch('public.cancel_sales_delivery(uuid, text)',
+SELECT pg_temp.mto_patch('public.cancel_sales_delivery(uuid, text)',
     $q$    END LOOP;
     UPDATE public.sales_deliveries$q$,
     $q$    END LOOP;
@@ -293,13 +293,13 @@ AS $$
                    WHERE il.id = p_invoice_line_id AND dl.made_to_order);
 $$;
 REVOKE ALL ON FUNCTION public.fn_credit_line_is_dish(uuid, uuid) FROM PUBLIC, anon, authenticated;
-SELECT pg_temp.patch('public.create_credit_note(uuid, jsonb)',
+SELECT pg_temp.mto_patch('public.create_credit_note(uuid, jsonb)',
     $q$CASE WHEN v_stock AND v_il.product_id IS NOT NULL THEN round(COALESCE(v_cost, 0), 2) ELSE 0 END$q$,
     $q$CASE WHEN v_stock AND v_il.product_id IS NOT NULL AND NOT public.fn_credit_line_is_dish(NULL, v_il.id) THEN round(COALESCE(v_cost, 0), 2) ELSE 0 END$q$);
-SELECT pg_temp.patch('public.create_credit_note(uuid, jsonb)',
+SELECT pg_temp.mto_patch('public.create_credit_note(uuid, jsonb)',
     $q$CASE WHEN v_stock THEN round(v_cost, 2) ELSE 0 END$q$,
     $q$CASE WHEN v_stock AND NOT v_ti.made_to_order THEN round(v_cost, 2) ELSE 0 END$q$);
-SELECT pg_temp.patch('public.create_credit_note(uuid, jsonb)',
+SELECT pg_temp.mto_patch('public.create_credit_note(uuid, jsonb)',
     $q$WHERE cl.credit_note_id = v_id AND cl.product_id IS NOT NULL
 $q$,
     $q$WHERE cl.credit_note_id = v_id AND cl.product_id IS NOT NULL
@@ -307,7 +307,7 @@ $q$,
 $q$);
 
 -- 4. Website: a dish is always in stock ---------------------------------------------------
-SELECT pg_temp.patch('public.fn_product_available(uuid, uuid)',
+SELECT pg_temp.mto_patch('public.fn_product_available(uuid, uuid)',
     $q$    SELECT GREATEST(0, p.stock - COALESCE((
         SELECT h.held FROM public.fn_held_quantities(p.business_id, p_exclude_order) h
         WHERE h.product_id = p.id), 0))
@@ -316,23 +316,23 @@ $q$,
         SELECT h.held FROM public.fn_held_quantities(p.business_id, p_exclude_order) h
         WHERE h.product_id = p.id), 0)) END
 $q$);
-SELECT pg_temp.patch('public.get_product_availability(text, uuid[])',
+SELECT pg_temp.mto_patch('public.get_product_availability(text, uuid[])',
     $q$trim_scale(LEAST(100, GREATEST(0, p.stock - COALESCE(h.held, 0))))$q$,
     $q$CASE WHEN p.made_to_order THEN 100 ELSE trim_scale(LEAST(100, GREATEST(0, p.stock - COALESCE(h.held, 0)))) END$q$);
-SELECT pg_temp.patch('public.get_product_availability(text, uuid[])',
+SELECT pg_temp.mto_patch('public.get_product_availability(text, uuid[])',
     $q$'inStock', p.stock - COALESCE(h.held, 0) > 0$q$,
     $q$'inStock', p.made_to_order OR p.stock - COALESCE(h.held, 0) > 0$q$);
-SELECT pg_temp.patch('public.fn_public_storefront_data(text)',
+SELECT pg_temp.mto_patch('public.fn_public_storefront_data(text)',
     $q$trim_scale(LEAST(100, GREATEST(0, p.stock - COALESCE(h.held, 0))))$q$,
     $q$CASE WHEN p.made_to_order THEN 100 ELSE trim_scale(LEAST(100, GREATEST(0, p.stock - COALESCE(h.held, 0)))) END$q$);
-SELECT pg_temp.patch('public.fn_public_storefront_data(text)',
+SELECT pg_temp.mto_patch('public.fn_public_storefront_data(text)',
     $q$'inStock', p.stock - COALESCE(h.held, 0) > 0$q$,
     $q$'inStock', p.made_to_order OR p.stock - COALESCE(h.held, 0) > 0$q$);
 
 -- Reports: a dish is never "out of stock" ---------------------------------------------------
-SELECT pg_temp.patch('public.fn_shift_report_text(uuid, timestamp with time zone, text)',
+SELECT pg_temp.mto_patch('public.fn_shift_report_text(uuid, timestamp with time zone, text)',
     $q$WHERE p.stock <= 0 OR (p.min_stock > 0 AND p.stock <= p.min_stock)$q$,
     $q$WHERE NOT p.made_to_order AND (p.stock <= 0 OR (p.min_stock > 0 AND p.stock <= p.min_stock))$q$);
-SELECT pg_temp.patch('public.run_email_schedules(timestamp with time zone)',
+SELECT pg_temp.mto_patch('public.run_email_schedules(timestamp with time zone)',
     $q$p.min_stock IS NOT NULL AND$q$,
     $q$p.min_stock IS NOT NULL AND NOT p.made_to_order AND$q$, 4);
