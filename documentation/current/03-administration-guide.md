@@ -1,6 +1,6 @@
 # Denso POS System Administration Guide (AG)
 
-Release v1.26.0 · Updated 2026-12-29 from the source code · For: business owners and administrators, and the platform operator
+Release v1.33.0 · Updated 2026-12-29 from the source code · For: business owners and administrators, and the platform operator
 
 > **Important:** Some settings need the owner's own logins (database, hosting, payment providers).
 > Those steps are in [docs/operations/owner-setup.md](../../docs/operations/owner-setup.md) and are
@@ -400,7 +400,7 @@ then published. Only a published version is visible to shoppers. Each publish is
 The site publishes a sitemap for search engines. Pages that should not be indexed are marked as such in the page's SEO settings.
 
 What search engines get on every shop address (built by the server, `website/src/render.ts` and
-`website/src/seo.ts`; not yet in a release, see `docs/TO_FINISH.md`):
+`website/src/seo.ts`; since v1.33.0):
 - each page's own title, description, canonical address and structured data; products carry their
   price, stock, seller and a picture (the shop's logo when the product has no photo);
 - the contact page and the business details list every branch's address and phone when the shop has
@@ -543,7 +543,7 @@ Audit Log can't cover, the operator brings them back from a backup with `scripts
 (not in a release yet): only that company is closed while it runs, and only products, categories, customers,
 suppliers, staff details, assets, zones and recipes are brought back, never sales, money or stock. A link to a
 record that is gone (a product's supplier, a staff member's open shift) is left empty instead of stopping the
-restore (migration `20261231075`, not in a release yet). The operator also keeps an offline copy of the backups:
+restore (migration `20261231075`, since v1.33.0). The operator also keeps an offline copy of the backups:
 `scripts/db-backup.sh get latest` saves the locked file for Google Drive, and `restore <file>` opens it without R2
 (runbook section 6a). A shop's own offline copy is **Settings → Export data → Everything** (section 24); it is for
 reading and is not loaded back into the app.
@@ -630,7 +630,7 @@ When the migration is first applied, every company's current addresses appear on
 Publishing: "Google sign-in on <address> will work within 12 hours, once the admin approves the change."
 
 In **Settings > Name and addresses**, **Contact on the public pages** holds a WhatsApp number, a phone
-number and a location (migration `20261231073`, not in a release yet; `src/features/PlatformConsoleView.tsx`).
+number and a location (migration `20261231073`, since v1.33.0; `src/features/PlatformConsoleView.tsx`).
 Numbers take digits, spaces and a leading `+` only. denso.co.ke shows them in the footer, on the contact page
 (`/contact`), as **Ask us on WhatsApp** buttons on the home page, the restaurant page (`/restaurants`) and any
 plan whose price is "Ask us", and as the business's details in the page data search engines read. The

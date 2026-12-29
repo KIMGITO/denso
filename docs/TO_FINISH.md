@@ -14,12 +14,12 @@ list every branch; product offers name the seller and always have a picture; the
 "Shops on Denso POS". Code only, no database change (`website/worker/index.ts`, `website/worker/hosts.ts`,
 `website/src/seo.ts`, `website/src/render.ts`, `website/worker/directoryPage.ts`).
 
-1. [ ] Ship to test: `npm run ship`. CI deploys the test website. Then `curl -sI https://<a test shop address>/shop/` should answer `301` with `location: .../shop`.
+1. [x] (2026-12-29, 39e1824: `/plans/` answers 301 to `/plans` on the test site) Ship to test: `npm run ship`. CI deploys the test website. Then `curl -sI https://<a test shop address>/shop/` should answer `301` with `location: .../shop`.
 2. [ ] On the test shop, open `/sitemap.xml`: `/feedback` and `/ideas` should be gone. Open `/contact` on a shop with two branches with addresses: "Our branches" lists both.
 3. [ ] Paste a test product page into https://search.google.com/test/rich-results (code view): Product with an offer, seller and image, no errors.
-4. [ ] Promote: `npm run promote`. Then `curl -sI https://denso.co.ke/plans/` should answer `301` to `/plans`.
+4. [x] (2026-12-29, v1.33.0: `/plans/` answers 301 on denso.co.ke, directory titled "Shops on Denso POS") Promote: `npm run promote`. Then `curl -sI https://denso.co.ke/plans/` should answer `301` to `/plans`.
 5. [ ] **You:** in Google Search Console and Bing Webmaster Tools for denso.co.ke and each shop with its own domain, resubmit `/sitemap.xml` (Website > Search engines > Send pages does Bing and others for a shop).
-6. [ ] Remove "not yet in a release" from Administration Guide section 16 and the Technical Documentation row, then `python3 documentation/tools/build_current_pdf.py`.
+6. [x] (2026-12-29) Remove "not yet in a release" from Administration Guide section 16 and the Technical Documentation row, then `python3 documentation/tools/build_current_pdf.py`.
 
 ## Ingredients that aren't sold, dishes made to order (2026-12-29)
 
@@ -33,11 +33,11 @@ website stock, saved sales, sale totals, restock, regular orders and number test
 `tsc` clean. Not tried in a browser. Docs: User
 Guide 4.4, Technical Documentation, public Features (PDFs rebuilt). Not on test or live.
 
-1. [ ] Ship to test: `npm run ship` (CI applies `20261231074` and `20261231078`). Then `C=<db container> bash supabase/tests/production/made_to_order_test.sh` on a rebuilt local DB should end "47 passed, 0 failed".
+1. [x] (2026-12-29, test-v1.33.0-298, CI database checks passed) Ship to test: `npm run ship` (CI applies `20261231074` and `20261231078`). Then `C=<db container> bash supabase/tests/production/made_to_order_test.sh` on a rebuilt local DB should end "47 passed, 0 failed".
 2. [ ] On the test app, Inventory: make "Rice" with **Sold to customers** off. It should vanish from the till and show "Ingredient, not sold" in the stock list.
 3. [ ] Make "Pilau" with **Made to order** on, give it a recipe (Recipes & ingredients: 1 pot makes 20 plates, 2 kg rice), sell 10 plates at the till with 0 counted. Rice should drop by 1 kg, and Stock History should show "Used for Pilau" with the receipt number.
 4. [ ] Remove that sale in Sales Log. Rice should go back up by 1 kg.
-5. [ ] Promote: `npm run promote`, then `bash scripts/check-live-grants.sh` (no problems). Then remove "not in a release yet" from the lines about this in `documentation/current/02-user-guide.md`, `04-technical-documentation.md` and `documentation/public/02-features.md`, and rebuild the PDFs.
+5. [x] (2026-12-29, v1.33.0 live; check-live-grants: no problems; doc labels now say since v1.33.0) Promote: `npm run promote`, then `bash scripts/check-live-grants.sh` (no problems). Then remove "not in a release yet" from the lines about this in `documentation/current/02-user-guide.md`, `04-technical-documentation.md` and `documentation/public/02-features.md`, and rebuild the PDFs.
 
 ## Renamed to Denso POS, new logo words (2026-12-29)
 

@@ -52,6 +52,46 @@
     ]
   },
   {
+    "number": 2,
+    "slug": "signing-in-and-joining",
+    "title": "Sign in, create an account and join a shop | Denso how-to",
+    "description": "Sign in to Denso with your email and password or with Google, create an account, and set up your business or join the one you were invited to.",
+    "section": "Signing in and joining (public user guide)",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "signin",
+        "shown": "The sign-in screen",
+        "say": "To sign in, type the email and password of your account.",
+        "chapter": "Signing in"
+      },
+      {
+        "id": "google",
+        "shown": "Continue with Google",
+        "say": "Or tap Continue with Google, and use your Google account.",
+        "chapter": null
+      },
+      {
+        "id": "register",
+        "shown": "Create an account",
+        "say": "New to Denso? Tap Create an account.",
+        "chapter": "A new account"
+      },
+      {
+        "id": "details",
+        "shown": "The first step of a new account",
+        "say": "Type your first name and email, then your phone and a password, twice. A six-digit code is sent to your email; type it to finish.",
+        "chapter": null
+      },
+      {
+        "id": "next",
+        "shown": "The sign-in screen",
+        "say": "Then set up your own business, or join the one that invited you. A device left unused for twelve hours signs itself out, and sales saved offline are kept.",
+        "chapter": "Your business"
+      }
+    ]
+  },
+  {
     "number": 3,
     "slug": "make-a-sale",
     "title": "How to make a sale on the till | Denso how-to",
@@ -1222,6 +1262,418 @@
         "shown": "A team member",
         "say": "Tap a worker to change their role, see their hours and pay, or remove them. A removed person keeps their past records.",
         "chapter": "Each worker"
+      }
+    ]
+  },
+  {
+    "number": 31,
+    "slug": "roles",
+    "title": "Roles: what each person can see and do | Denso how-to",
+    "description": "Use Denso Roles to set what owners, admins, managers, cashiers, suppliers and riders can see and do, screen by screen and permission by permission.",
+    "section": "9.1 Roles",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open",
+        "shown": "The Roles screen",
+        "say": "Roles decides what each person can see and do. Open it from the menu, or press G, then R.",
+        "chapter": "The roles"
+      },
+      {
+        "id": "tabs",
+        "shown": "The role tabs",
+        "say": "Each role has its own tab: owner, admin, manager, cashier, supplier and rider. Changing a role changes it for everyone who has that role.",
+        "chapter": null
+      },
+      {
+        "id": "screens",
+        "shown": "The screens a role can open",
+        "say": "Screens lists which screens the role can open.",
+        "chapter": "Permissions"
+      },
+      {
+        "id": "groups",
+        "shown": "The permission groups",
+        "say": "Below are the permissions, grouped by area, like checkout, customers, stock and money. Tick what the role may do.",
+        "chapter": null
+      },
+      {
+        "id": "quick",
+        "shown": "Allow all, View only and Remove all",
+        "say": "Allow all, View only and Remove all set a whole group at once, and Use standard puts back the usual settings.",
+        "chapter": null
+      },
+      {
+        "id": "save",
+        "shown": "Save Settings",
+        "say": "Tap Save Settings. The database enforces the same rules, so a role can't do more than you allowed, on any device.",
+        "chapter": "Saving"
+      }
+    ]
+  },
+  {
+    "number": 32,
+    "slug": "email",
+    "title": "Your shop's email: inbox, templates and automatic emails | Denso how-to",
+    "description": "Use Denso Email for your shop's inbox, writing to your team, mailboxes, the words of automatic emails, and whether each email arrived.",
+    "section": "9.2 Email",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open",
+        "shown": "The Email inbox",
+        "say": "Email holds your shop's mail. Open it from the menu, or press G, then the hash key. The inbox shows messages to your shop's addresses, and each person sees only the mailboxes their role allows.",
+        "chapter": "Inbox"
+      },
+      {
+        "id": "compose",
+        "shown": "Compose",
+        "say": "Compose writes an email to the people who work in your branch. Pick everyone, some roles, or names.",
+        "chapter": "Writing"
+      },
+      {
+        "id": "mailboxes",
+        "shown": "Mailboxes",
+        "say": "Mailboxes lists each address and which roles read it.",
+        "chapter": null
+      },
+      {
+        "id": "templates",
+        "shown": "Templates",
+        "say": "Templates holds the words of automatic emails, like receipts, invoices and reminders. Change the words, and press Use these words when you're happy.",
+        "chapter": "Automatic emails"
+      },
+      {
+        "id": "automation",
+        "shown": "Automation",
+        "say": "Automation chooses which emails go out on their own, and when.",
+        "chapter": null
+      },
+      {
+        "id": "logs",
+        "shown": "Logs",
+        "say": "Logs shows whether each email was sent, delivered, bounced or marked as spam.",
+        "chapter": "Did it arrive?"
+      }
+    ]
+  },
+  {
+    "number": 33,
+    "slug": "audit-log",
+    "title": "The Audit Log: who changed what | Denso how-to",
+    "description": "Read the Denso Audit Log to see who changed what and when, with old and new values, and undo a change to a product or customer.",
+    "section": "9.3 Audit Log",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open",
+        "shown": "The Audit Log",
+        "say": "The Audit Log records who changed what, and when. Open it from the menu, or press G, then X. It can't be edited or cleared.",
+        "chapter": "Who changed what"
+      },
+      {
+        "id": "entry",
+        "shown": "One entry",
+        "say": "Each entry says what happened, the record, the old and new values, the time and the person.",
+        "chapter": null
+      },
+      {
+        "id": "period",
+        "shown": "The period buttons",
+        "say": "Choose the period: today, or the last 7, 30 or 90 days.",
+        "chapter": null
+      },
+      {
+        "id": "details",
+        "shown": "An entry opened",
+        "say": "Tap an entry to see all its details.",
+        "chapter": "The details"
+      },
+      {
+        "id": "undo",
+        "shown": "The entry's details",
+        "say": "For a change to a product, a customer or a supplier, Undo this change puts the old values back. Sales, payments and stock are never undone here: remove the record and record it again.",
+        "chapter": "Undoing a change"
+      }
+    ]
+  },
+  {
+    "number": 34,
+    "slug": "business",
+    "title": "Your business: plan, branches and support | Denso how-to",
+    "description": "The Denso Business screen: your company's plan and status, add-ons, payments to the platform, branch details, and messages with support.",
+    "section": "9.4 Business",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open",
+        "shown": "The Business overview",
+        "say": "Business holds your company's account. Open it from the menu, or press G, then Z. The overview shows your plan and its status, add-ons, and how much of your branches, team and storage you use.",
+        "chapter": "Overview"
+      },
+      {
+        "id": "tabs",
+        "shown": "The tabs",
+        "say": "The owner also sees Plan, Add-ons and Payments, to renew, change the plan, and download receipts for what was paid.",
+        "chapter": null
+      },
+      {
+        "id": "settings",
+        "shown": "The Settings tab",
+        "say": "The Settings tab holds your branches, each branch's name and details, contacts, logo and colours.",
+        "chapter": "Branch details"
+      },
+      {
+        "id": "support",
+        "shown": "The Support tab",
+        "say": "Support is where you message the platform's support team. Allow support lets them into this branch to help, only when you say so.",
+        "chapter": "Support"
+      }
+    ]
+  },
+  {
+    "number": 35,
+    "slug": "settings",
+    "title": "Settings: payments, receipts and data | Denso how-to",
+    "description": "Denso Settings: switch payment methods on or off, connect M-Pesa, Airtel Money and cards, KRA tax, receipts and invoices, online selling, and export your data.",
+    "section": "9.5 Settings",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open",
+        "shown": "The Settings screen",
+        "say": "Settings holds how your shop works. Open it from the menu, or press G, then the comma key.",
+        "chapter": "Payments and connections"
+      },
+      {
+        "id": "methods",
+        "shown": "Payment methods",
+        "say": "Payment methods turns each way of paying on or off. A method that is off doesn't show at the till.",
+        "chapter": null
+      },
+      {
+        "id": "connect",
+        "shown": "M-Pesa, Airtel Money and Paystack",
+        "say": "Connect your M-Pesa till with Daraja, Airtel Money, or Paystack for cards and mobile money without your own Daraja keys.",
+        "chapter": null
+      },
+      {
+        "id": "kra",
+        "shown": "KRA",
+        "say": "KRA holds your tax status, VAT, and sending sales to KRA.",
+        "chapter": null
+      },
+      {
+        "id": "documents",
+        "shown": "Receipts and invoices",
+        "say": "Receipts and printing, and Invoices, set what your documents look like and say.",
+        "chapter": "Documents"
+      },
+      {
+        "id": "data",
+        "shown": "Online selling, Export data and Storage",
+        "say": "Online selling sets delivery and the minimum order for your website. Export data downloads your records as a spreadsheet or a ZIP file.",
+        "chapter": "Online selling and data"
+      }
+    ]
+  },
+  {
+    "number": 37,
+    "slug": "assistant",
+    "title": "Ask the assistant about your business | Denso how-to",
+    "description": "Ask the Denso assistant questions about your business in plain words. It reads only what you may see, and drafts messages, quotes and promotions for you to confirm.",
+    "section": "10.1 Assistant",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open",
+        "shown": "The Assistant screen",
+        "say": "Kim, the assistant, answers questions about your business in plain words. Open it from the menu, or press G, then A.",
+        "chapter": "The assistant"
+      },
+      {
+        "id": "ask",
+        "shown": "Typing a question",
+        "say": "Type a question, or tap an idea, like how did sales go this week. It reads your shop's figures with your own access, so it only shows what you may see.",
+        "chapter": null
+      },
+      {
+        "id": "drafts",
+        "shown": "The assistant screen",
+        "say": "It can draft a message, a quote or a promotion. A draft shows as a card in the chat, and nothing is sent or changed until you confirm it.",
+        "chapter": "Drafts"
+      },
+      {
+        "id": "switch",
+        "shown": "Settings, AI assistant",
+        "say": "The assistant is switched on or off for each use in Settings, AI assistant.",
+        "chapter": "On or off"
+      }
+    ]
+  },
+  {
+    "number": 38,
+    "slug": "notifications",
+    "title": "Notifications and alerts | Denso how-to",
+    "description": "Denso notifications: low stock, payments, deliveries and reminders, how to open and archive them, and how loud each kind should be.",
+    "section": "10.2 Notifications",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open",
+        "shown": "The bell in the top bar",
+        "say": "The bell in the top bar shows how many notifications you have. Tap it to open them.",
+        "chapter": "Your notifications"
+      },
+      {
+        "id": "list",
+        "shown": "The notifications list",
+        "say": "Each one shows two lines. An orange dot marks one you haven't read: low stock, a payment, a delivery, a reminder or an invitation.",
+        "chapter": null
+      },
+      {
+        "id": "one",
+        "shown": "A notification opened",
+        "say": "Tap one to open it. Its buttons sit at the bottom: open what it is about, archive it, mark it read or unread, or delete it.",
+        "chapter": "One notification"
+      },
+      {
+        "id": "loud",
+        "shown": "The notifications list",
+        "say": "Each kind of notification rings, makes a sound or stays quiet. Rings, like a new online order, keep ringing until someone accepts them on any device. Set how loud each group is for you in the notification settings.",
+        "chapter": "How loud"
+      }
+    ]
+  },
+  {
+    "number": 39,
+    "slug": "my-profile",
+    "title": "Your profile, emails and signing out | Denso how-to",
+    "description": "Change your name and phone in Denso My Profile, choose your work emails, see what your role allows, check the app version in About, and sign out.",
+    "section": "10.3 My Profile and 10.4 About this app",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open",
+        "shown": "My Profile",
+        "say": "My Profile holds your own details. Open it from the menu, or press G, then U.",
+        "chapter": "My Profile"
+      },
+      {
+        "id": "details",
+        "shown": "Your name and phone",
+        "say": "Change your first name, last name and phone here, then tap Save Profile Settings. The last name is optional, and the email can't be changed here.",
+        "chapter": null
+      },
+      {
+        "id": "emails",
+        "shown": "Work emails I get",
+        "say": "Work emails I get chooses which work emails you receive. Sign-in codes and security notices always come.",
+        "chapter": "Emails and security"
+      },
+      {
+        "id": "security",
+        "shown": "Device permissions and Digital security",
+        "say": "Further down, Device permissions shows what this device lets the app use, like the camera and notifications, and Digital security lists what your role lets you do.",
+        "chapter": null
+      },
+      {
+        "id": "signout",
+        "shown": "Sign out",
+        "say": "Sign out ends your session on this device. Join another business or start your own company from here too.",
+        "chapter": "Signing out"
+      },
+      {
+        "id": "about",
+        "shown": "About this app",
+        "say": "About this app shows your version and whether an update is ready. The terms and privacy policy are here too.",
+        "chapter": "About this app"
+      }
+    ]
+  },
+  {
+    "number": 40,
+    "slug": "customer-website",
+    "title": "What your customers see on your website | Denso how-to",
+    "description": "A tour of a Denso shop website from the shopper's side: products and offers, the basket, checkout by M-Pesa, Airtel Money or card, orders and reviews.",
+    "section": "Part XI Customer website",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "home",
+        "shown": "A shop's website home page",
+        "say": "This is your shop's website, as your customers see it. It shows your products, prices and offers, in your own colours.",
+        "chapter": "Your shop online"
+      },
+      {
+        "id": "search",
+        "shown": "The search box and categories",
+        "say": "Shoppers search for products or browse by category. Sale prices show with the price they replace.",
+        "chapter": null
+      },
+      {
+        "id": "product",
+        "shown": "A product with Add to cart",
+        "say": "They add products to the basket. At checkout, the stock is held for thirty minutes.",
+        "chapter": "Buying"
+      },
+      {
+        "id": "cart",
+        "shown": "The basket",
+        "say": "They pay by M-Pesa, Airtel Money or card, and the order arrives in your Online orders.",
+        "chapter": null
+      },
+      {
+        "id": "account",
+        "shown": "Sign in and Track order",
+        "say": "Shoppers sign in with Google or their email to see their orders, points and messages, or track an order without an account.",
+        "chapter": "Their account"
+      }
+    ]
+  },
+  {
+    "number": 41,
+    "slug": "something-looks-wrong",
+    "title": "When something looks wrong | Denso how-to",
+    "description": "What to do in Denso when money, a sale or a stock figure looks wrong, a payment is missing, or a screen is not there, and what read-only maintenance means.",
+    "section": "Part XII If something looks wrong, 9.6 Maintenance notices",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "money",
+        "shown": "Finance and Accounting",
+        "say": "If two screens show different money, note both screens and the time, and report it. Don't correct it by hand.",
+        "chapter": "Money and sales"
+      },
+      {
+        "id": "sale",
+        "shown": "A sale's receipt with Edit sale and Refund",
+        "say": "If a sale is wrong, fix it from the Sales Log with Edit sale or Refund, then sell it again if needed. Don't change the amounts.",
+        "chapter": null
+      },
+      {
+        "id": "stock",
+        "shown": "The Adjust stock box",
+        "say": "If a stock figure is wrong, adjust it with a reason. Stock History keeps both the old and the new.",
+        "chapter": "Stock and payments"
+      },
+      {
+        "id": "payment",
+        "shown": "Payments received",
+        "say": "If a payment is missing, look in Payments, and in Unclaimed Payments if you have an M-Pesa till. A sale waiting to send goes by itself when the connection is back.",
+        "chapter": null
+      },
+      {
+        "id": "support",
+        "shown": "Business, Support",
+        "say": "To report a problem, message support from Business, Support. If a screen is missing, your role or your plan doesn't include it: ask the owner.",
+        "chapter": "Getting help"
+      },
+      {
+        "id": "maintenance",
+        "shown": "The Home screen",
+        "say": "When the platform plans maintenance, a line at the top says when, a day ahead, and you get an email. During it the app is read-only: you can look at everything, but nothing can be saved.",
+        "chapter": "Maintenance"
       }
     ]
   }

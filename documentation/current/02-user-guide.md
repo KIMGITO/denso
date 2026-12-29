@@ -1,6 +1,6 @@
 # Denso POS System User Guide (UG)
 
-Release v1.26.0 · Updated 2026-12-29 from the source code · For: owners, managers, cashiers, riders and suppliers
+Release v1.33.0 · Updated 2026-12-29 from the source code · For: owners, managers, cashiers, riders and suppliers
 
 > **Note:** You see only the screens your role allows. If a screen in this guide is missing from
 > your menu, your role does not include it, or your company's plan does not include it. Ask the
@@ -548,7 +548,7 @@ ask for it (`inventory.request_transfer`) without sending any.
 *Figure 17: Recipes & ingredients (demo shop).*
 
 Recipes (bill of materials): what goes into a product, per batch. A production batch uses the
-ingredients and adds the finished product to stock. (Not in a release yet: migration
+ingredients and adds the finished product to stock. (Since v1.33.0: migration
 `20261231074`, `src/utils/recipes.ts`.)
 
 - **One batch makes**: the recipe is for one batch, for example one pot that makes 20 plates. Making
@@ -565,7 +565,7 @@ ingredients and adds the finished product to stock. (Not in a release yet: migra
   keeps matching the shelf. While a batch is In progress, its ingredients are off the shelf but still
   counted in the books' Stock until it is completed or cancelled.
 
-**Ingredients and dishes made to order** (Inventory, product form; not in a release yet: migration
+**Ingredients and dishes made to order** (Inventory, product form; since v1.33.0: migration
 `20261231078`, `src/components/products/ProductSaleSwitches.tsx`). Every product has two switches:
 
 - **Sold to customers** (on by default). Turn it off for something you only buy to cook with, such as
