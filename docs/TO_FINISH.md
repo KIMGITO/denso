@@ -6,6 +6,34 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## How-to videos on YouTube (2026-12-29)
+
+37 how-to videos for shop staff, one per user-guide topic, made from the scripts in
+`documentation/videos/` by the tool in `~/Projects/denso-ads/howto/` (design:
+`docs/superpowers/specs/2026-12-29-howto-videos-design.md`). Finished files and what to paste are in
+`~/Projects/denso-ads/howto/upload/` (`youtube-details.md`). Filmed on the TEST demo shop only.
+
+1. [ ] **You:** watch a few of the files in `~/Projects/denso-ads/howto/upload/` and say what to change.
+2. [ ] **You:** add what the four missing videos need on TEST, then ask for them to be filmed: a second
+   branch on the demo shop for **Stock transfers**, an M-Pesa till (Daraja sandbox) for **Unclaimed
+   payments**; **Recipes** waits for the made-to-order screens to settle. (Maintenance notices are covered
+   in "When something looks wrong".)
+3. [ ] **You:** choose the final voice: keep the free edge-tts voice, or set up the Azure Speech free tier
+   (same Andrew voice, clear licence for business use; key in `~/denso-secrets/shared/azure-speech.txt`)
+   and have the videos re-voiced before upload.
+4. [ ] **You:** in YouTube Studio, verify the channel by phone (allows custom thumbnails) and create the
+   playlist "Denso how-to videos".
+5. [ ] **You:** drag the `.mp4` files from `~/Projects/denso-ads/howto/upload/` into Studio, up to 15 at a
+   time; paste each title, description and tags from `youtube-details.md`, add the matching `.jpg` as the
+   thumbnail, set Public, add to the playlist. Each should play up to 1080p once YouTube has processed it.
+6. [ ] **You:** send the YouTube links (or the playlist link). Then they go into each script's `youtube:`
+   line (`npm run videos:catalogue`, `npm test`), a "Watch how" line under each topic in
+   `documentation/current/02-user-guide.md` and `documentation/public/06-user-guide.md`, and the PDFs are
+   rebuilt (`python3 documentation/tools/build_current_pdf.py`, `python3 documentation/tools/build_public_pdf.py`).
+7. [ ] **You:** to upload updates by computer later, follow
+   [operations/youtube-api-audit.md](operations/youtube-api-audit.md) (Google Cloud project and the
+   YouTube API audit; until it passes, computer uploads stay private).
+
 ## Website findability fixes (2026-12-29)
 
 Shop and platform addresses: `/plans/` and `/shop/` forward to `/plans` and `/shop` (301); the feedback
