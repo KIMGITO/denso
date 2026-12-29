@@ -1,6 +1,6 @@
 # Product overview
 
-Release v1.26.0 · Updated 2026-12-15 · For business owners, clients and partners
+Release v1.26.0 · Updated 2026-12-29 · For business owners, clients and partners
 
 ## The problem
 
@@ -48,7 +48,7 @@ Manager, Cashier, Supplier and Rider. Shoppers have their own logins on the webs
 
 Each company has a plan. A plan sets the number of branches and staff, storage, a daily AI cap, and
 which of these modules are on: Buying and suppliers, Stock report, Branch transfers, Deliveries and
-riders, Promotions and points, Regular orders, Production and BOM, Quotes and orders, Bulk messaging,
+riders, Promotions and points, Regular orders, Recipes and ingredients, Quotes and orders, Bulk messaging,
 Online store, Books and accounting, AI assistant and insights, and Own web address. The plan kinds are
 a free trial (one per person), subscriptions, and a perpetual licence. A module a plan does not
 include is hidden in the app and refused by the database.

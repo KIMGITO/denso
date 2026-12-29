@@ -6,6 +6,9 @@ import { escapeHtml } from '../src/render';
 import { formatPrice } from '../src/numbers';
 import { PublicPlan, PublicPlans, Cycle, signupLink, planWith, subsByPrice } from './platformLayout';
 
+/** Where an "Ask us" price leads (a WhatsApp chat), or null to keep the sign-up button. */
+export type AskHref = (plan: PublicPlan) => string | null;
+
 const money = (n: number) => formatPrice('KSh', Number(n) || 0);
 
 const TICK = '<svg class="mark" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -19,7 +22,7 @@ export const ADDON_TEXT: Record<string, string> = {
   deliveries: 'Give orders to riders and track what each is owed.',
   promotions: 'Promo codes, referrals and loyalty points.',
   regular_orders: 'Fixed weekly orders for regular customers.',
-  production: 'Recipes and batches that turn ingredients into stock.',
+  production: 'Recipes and batches: making a batch takes its ingredients off stock and adds what was made.',
   quotes: 'Quotes and orders that turn into sales.',
   messaging: 'Send SMS or email to groups of customers.',
   online_store: 'Your own website with your products, prices and online orders.',
@@ -27,6 +30,7 @@ export const ADDON_TEXT: Record<string, string> = {
   ai: 'Ask questions about your sales and stock in plain words.',
   own_domain: 'Use your own web address, such as yourshop.co.ke.',
   own_branch_name: 'Show a branch under its own name.',
+  kra_auto: 'Each sale goes to KRA eTIMS as it happens, through DigiTax. Without it, every plan keeps a monthly KRA file.',
 };
 
 /** What every plan has, before any part of the app is added (these are not modules). */
@@ -37,7 +41,7 @@ const BASE_ROWS = [
   'Cash, M-Pesa, Airtel Money, card and bank',
   'Expenses, petty cash and shift reports',
   'Staff, roles and clock-in',
-  'KRA eTIMS receipts (once you connect eTIMS)',
+  'Monthly KRA file of every sale, with VAT if registered',
 ];
 
 export function priceLine(p: PublicPlan, cycle: Cycle): string {
@@ -46,6 +50,17 @@ export function priceLine(p: PublicPlan, cycle: Cycle): string {
   }
   const v = cycle === 'annual' ? p.annual_price : p.monthly_price;
   return v != null ? `<b>${escapeHtml(money(v))}</b> <span>${cycle === 'annual' ? 'a year' : 'a month'}</span>` : '<b>Ask us</b>';
+}
+
+/**
+ * How the app works with KRA, as the code does it (20261231061, 20261231062): every plan keeps a
+ * monthly KRA file; sending each sale as it happens is the KRA eTIMS automatic add-on, through
+ * DigiTax. Denso has no KRA connection of its own. The add-on sentence shows only while it is sold.
+ */
+export function kraText(data: PublicPlans): string {
+  const auto = data.modules.find((m) => m.key === 'kra_auto' && m.addable && m.addon_monthly_price != null);
+  return 'Every plan keeps a monthly KRA file: each sale and refund, with VAT once your business is VAT registered, ready to file.'
+    + (auto ? ` To send each sale to KRA eTIMS as it happens, add ${auto.name} for ${money(auto.addon_monthly_price as number)} a month. Those sales go through DigiTax, an eTIMS provider; ${data.platform_name || 'the app'} does not connect to KRA itself.` : '');
 }
 
 /** The late-payment sentence, with the days set in the Console when the data has them. */
@@ -62,7 +77,7 @@ function cardLines(p: PublicPlan, data: PublicPlans, below: PublicPlan | null): 
   const extras = p.modules.filter((k) => k !== 'own_domain' && !below?.modules.includes(k)).map((k) => names.get(k) ?? k);
   return [
     `${p.max_branches} ${p.max_branches === 1 ? 'branch' : 'branches'}, ${p.max_staff} staff`,
-    ...(below ? [`Everything in ${below.name}, plus:`] : ['Till, stock, customers, payments, expenses, staff', 'KRA eTIMS receipts once you connect eTIMS']),
+    ...(below ? [`Everything in ${below.name}, plus:`] : ['Till, stock, customers, payments, expenses, staff', 'A monthly KRA file of every sale']),
     ...extras,
     p.modules.includes('own_domain') && !below?.modules.includes('own_domain') ? 'The shop website on your own domain' : '',
     p.ai_daily_cap > 0 && p.ai_daily_cap !== below?.ai_daily_cap ? `${p.ai_daily_cap} AI questions a day` : '',
@@ -70,10 +85,11 @@ function cardLines(p: PublicPlan, data: PublicPlans, below: PublicPlan | null): 
 }
 
 /** One plan as a bordered card. compact (the home page) leaves out the ticked list. */
-export function planCard(p: PublicPlan, data: PublicPlans, cycle: Cycle, below: PublicPlan | null, compact = false): string {
+export function planCard(p: PublicPlan, data: PublicPlans, cycle: Cycle, below: PublicPlan | null, compact = false, ask: AskHref | null = null): string {
   const link = signupLink(data.app_url, p.code, cycle);
+  const askLink = priceLine(p, cycle).includes('Ask us') ? ask?.(p) ?? null : null;
   const h = compact ? 'h3' : 'h2';
-  const setup = p.setup_fee && Number(p.setup_fee) > 0 ? `<p class="small">Plus ${escapeHtml(money(p.setup_fee))} to set up</p>` : '';
+  const setup = p.setup_fee && Number(p.setup_fee) > 0 ? `<p class="small">Plus ${escapeHtml(money(p.setup_fee))} to set up, paid once with the first payment</p>` : '';
   const lines = compact ? [] : cardLines(p, data, below);
   const ticks = lines.length
     ? `<ul class="ticks">${lines.map((l) => (l.endsWith('plus:') ? `<li class="plus">${escapeHtml(l)}</li>` : `<li>${TICK}<span>${escapeHtml(l)}</span></li>`)).join('')}</ul>`
@@ -85,18 +101,18 @@ export function planCard(p: PublicPlan, data: PublicPlans, cycle: Cycle, below: 
     ${p.description ? `<p class="desc">${escapeHtml(p.description)}</p>` : ''}
     <p class="price">${priceLine(p, cycle)}</p>
     ${setup}
-    <div class="act">${link ? `<a class="btn${p.suggested || p.kind === 'perpetual' ? '' : ' ghost'}" href="${escapeHtml(link)}">Choose ${escapeHtml(p.name)}</a>` : '<p class="small">Sign-up opens soon.</p>'}</div>
+    <div class="act">${askLink ? `<a class="btn" href="${escapeHtml(askLink)}">Ask us on WhatsApp</a>` : link ? `<a class="btn${p.suggested || p.kind === 'perpetual' ? '' : ' ghost'}" href="${escapeHtml(link)}">Choose ${escapeHtml(p.name)}</a>` : '<p class="small">Sign-up opens soon.</p>'}</div>
   </div>
   ${ticks}
 </article>`;
 }
 
 /** The subscription cards in a row, then any one-off plan straight below (left out when compact). */
-export function planGrid(data: PublicPlans, cycle: Cycle, compact = false): string {
+export function planGrid(data: PublicPlans, cycle: Cycle, compact = false, ask: AskHref | null = null): string {
   const subs = data.plans.filter((p) => p.kind !== 'perpetual');
   const once = compact ? [] : data.plans.filter((p) => p.kind === 'perpetual');
-  return `<div class="plan-grid${compact ? ' compact' : ''}">${subs.map((p, i) => planCard(p, data, cycle, subs[i - 1] ?? null, compact)).join('')}</div>${
-    once.length ? `<div class="plan-once"><h2 class="once-head">Or pay once</h2><p class="small once-lead">No monthly bill. One payment and the app is yours to use.</p>${once.map((p) => planCard(p, data, cycle, null)).join('')}</div>` : ''}`;
+  return `<div class="plan-grid${compact ? ' compact' : ''}">${subs.map((p, i) => planCard(p, data, cycle, subs[i - 1] ?? null, compact, ask)).join('')}</div>${
+    once.length ? `<div class="plan-once"><h2 class="once-head">Or pay once</h2><p class="small once-lead">No monthly bill. One payment and the app is yours to use.</p>${once.map((p) => planCard(p, data, cycle, null, false, ask)).join('')}</div>` : ''}`;
 }
 
 /** "Add one part to any plan", or the plans that may add parts when not all of them can. */
@@ -132,7 +148,11 @@ export function featureRows(data: PublicPlans): { label: string; cells: (boolean
   const modules = data.modules.map((m, i) => ({ m, i })).sort((a, b) => startsAt(a.m.key) - startsAt(b.m.key) || a.i - b.i);
   return [
     ...BASE_ROWS.map((label) => ({ label, cells: subs.map(() => true as boolean | string) })),
-    ...modules.map(({ m }) => ({ label: m.name, cells: subs.map((p) => p.modules.includes(m.key) as boolean | string) })),
+    // A part no plan includes but any plan can buy says "Add-on", not a row of crosses.
+    ...modules.map(({ m }) => {
+      const addOnOnly = m.addable && m.addon_monthly_price != null && !subs.some((p) => p.modules.includes(m.key));
+      return { label: m.name, cells: subs.map((p) => (addOnOnly ? (p.addons_allowed ? 'Add-on' : false) : p.modules.includes(m.key)) as boolean | string) };
+    }),
     { label: 'Branches', cells: subs.map((p) => String(p.max_branches)) },
     { label: 'Staff', cells: subs.map((p) => String(p.max_staff)) },
     { label: 'Storage', cells: subs.map((p) => storage(p.storage_mb)) },

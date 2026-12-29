@@ -6,6 +6,25 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Website review fixes: Denso POS, contact, Mama Ciku's day, restaurants (2026-12-29)
+
+Code done on branch `test`, uncommitted: titles with POS/M-Pesa/eTIMS, "Denso POS" name, contact page and
+WhatsApp buttons, Wanjiru's Groceries pictures, day story with screens, closing invitation, KRA wording,
+add-on rows, "Ask us" to WhatsApp, `/restaurants`, "Recipes and ingredients". Migration `20261231073`.
+The pages work before the migration too (no contact details shown until it is applied and filled in).
+
+1. [ ] Commit, then put it on test: `npx supabase db push` (test project), then `bash scripts/check-live-grants.sh`. Then `npm run website:deploy:test`.
+2. [ ] On the test website open `/`, `/plans`, `/restaurants`, `/contact`. The tab title should read "Denso POS: M-Pesa & eTIMS Till for Kenyan Shops", and `/sitemap.xml` should list `/restaurants` and `/contact`.
+3. [ ] **You:** in the Console, Settings > Name and addresses > Contact on the public pages, enter the WhatsApp number, phone and location, then Save. Set the support email in Email settings. Within 5 minutes `/contact` should list them and "Ask us on WhatsApp" should appear on the home page.
+4. [ ] Promote to live (`npm run promote`), then `bash scripts/check-live-grants.sh`. Repeat step 3 on live.
+5. [ ] **You:** set up Google Search Console for denso.co.ke (paste the code in Console > Name and addresses > Google verification code), then submit `https://denso.co.ke/sitemap.xml`. Search Console should show 8 pages found.
+6. [ ] **You:** get one real customer's photo, name, area and quote, with their written permission. Then ask for it to be added to the home page.
+7. [ ] **You:** record a 20 to 30 second phone video of one sale, from order to receipt. Also take real phone screenshots of the till, low-stock alert, offline sale and shift report, to replace the drawn screens.
+8. [ ] **You:** decide on yearly pricing (for example two months free) and set the yearly prices in Console > Plans.
+9. [ ] **You:** decide what the set-up fee covers and whether to promise "send your menu on WhatsApp and we load it". Then ask for that wording to be added to /plans.
+10. [ ] **You:** get trademark advice on the name "Denso" before spending heavily on the brand. Create a Google Business Profile if customers are met in person.
+11. [ ] Later: two guides a month (first: "How to match M-Pesa payments at closing"), a Swahili home page, and counting trial sign-ups, WhatsApp taps and paid trials.
+
 ## Link previews on WhatsApp for every Denso address (2026-12-24)
 
 Checked on 2026-12-24: denso.co.ke and /plans already send title, description and picture. app.denso.co.ke

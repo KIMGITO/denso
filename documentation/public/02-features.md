@@ -1,6 +1,6 @@
 # Features
 
-Release v1.26.0 · Updated 2026-12-19 · Screen names are the ones in the app (from `src/utils/screens.ts`).
+Release v1.26.0 · Updated 2026-12-29 · Screen names are the ones in the app (from `src/utils/screens.ts`).
 
 ## Selling
 
@@ -47,7 +47,7 @@ holds money in a wallet.
 | Inventory | Products and stock |
 | Stock History | Every change to stock |
 | Stock Transfers | Move stock between branches. Shown at cost, and the receiving branch confirms what arrived |
-| Production and BOM | Recipes and production batches |
+| Recipes and ingredients | Recipes and production batches |
 | Stock Report | Daily and monthly report per product |
 
 ## Buying and deliveries

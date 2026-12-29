@@ -1,4 +1,4 @@
-// "Test 1": a made-up shop for checking the website's design on a developer's machine, one for
+// "Test 1" (the grocery kit is "Wanjiru's Groceries"): a made-up shop for checking the website's design on a developer's machine, one for
 // each kind of business. Loaded only by the dev server when VITE_DEMO_SHOP=1 (api.ts
 // fetchStorefront); production builds never include it (import.meta.env.DEV is false there, so
 // the import is dropped).
@@ -14,6 +14,9 @@ import { PRESETS } from '../engine/presets';
 
 const local = (name: string) => `/hero/${name}.webp`;
 const stock = (seed: string) => `https://picsum.photos/seed/test1-${seed}/800/800`;
+
+/** A simple made-up logo for the grocery demo: a green leaf-round badge with a W. */
+const WANJIRU_LOGO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#1d7a3e"/><path d="M14 20l8 26 10-18 10 18 8-26" fill="none" stroke="#ffb020" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>')}`;
 
 type P = [name: string, category: string, price: number, unit: string, extra?: { was?: number; out?: boolean; img?: string | null }];
 
@@ -145,6 +148,7 @@ export function demoStorefront(): Storefront {
   const industry = choose<Industry>('demo', (v) => Object.hasOwn(KITS, v), 'food_grocery');
   const preset = choose<PresetId | ''>('preset', (v) => Object.hasOwn(PRESETS, v), '');
   const kit = KITS[industry] ?? KITS.food_grocery;
+  const grocery = industry === 'food_grocery';
   const products = kit.products.map(([name, category, price, unit, extra = {}], i) => ({
     id: `test1-${i + 1}`, name, category, price, unit,
     description: `${name}. ${kit.story.split('.')[0]}.`,
@@ -154,11 +158,12 @@ export function demoStorefront(): Storefront {
   }));
   return {
     business: {
-      name: 'Test 1', slug: 'test-1',
+      // The grocery kit is the one photographed for denso.co.ke's home page (capture-store-shots.sh).
+      name: grocery ? "Wanjiru's Groceries" : 'Test 1', slug: grocery ? 'wanjiru' : 'test-1',
       description: kit.story,
       address: 'Moi Avenue, Nairobi',
-      contactEmail: 'hello@test1.example', contactPhone: '0712 345 678',
-      logoUrl: null, coverImageUrl: null, primaryColor: null, currency: 'KSh',
+      contactEmail: grocery ? 'hello@wanjiru.example' : 'hello@test1.example', contactPhone: '0712 345 678',
+      logoUrl: grocery ? WANJIRU_LOGO : null, coverImageUrl: null, primaryColor: null, currency: 'KSh',
       paymentMethods: ['mpesa', 'cash', 'card'],
     },
     settings: { deliveryEnabled: industry !== 'professional_services', deliveryFee: 150, minOrder: 300, assistantEnabled: false, openingHours: 'Mon to Sat 7am to 7pm', whatsapp: '0712345678' },

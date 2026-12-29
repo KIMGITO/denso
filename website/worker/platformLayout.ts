@@ -68,6 +68,39 @@ export interface PlatformSite {
   directory: boolean;
   /** IndexNow's proof of ownership, served at /<key>.txt (20261231002). */
   indexnowKey?: string;
+  /** Public contact details, set in the Console (20261231073); missing in data cached before it. */
+  whatsapp?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  location?: string | null;
+}
+
+/**
+ * The name the public pages use: "Denso POS", never "Denso" alone, which search engines mix up
+ * with the car-parts maker (website review 2026-12-29). A name that already says POS is kept.
+ */
+export function brandName(name: string): string {
+  return /\bPOS\b/i.test(name) ? name : `${name} POS`;
+}
+
+/** A Kenyan number in the form WhatsApp links need: 0712 345 678 or +254 712... becomes 254712345678. */
+export function waNumber(phone: string | null | undefined): string | null {
+  const d = (phone ?? '').replace(/\D/g, '');
+  if (!d) return null;
+  if (d.startsWith('254')) return d;
+  if (d.startsWith('0')) return `254${d.slice(1)}`;
+  return d.length === 9 ? `254${d}` : d;
+}
+
+/** A WhatsApp chat link with an opening message, or null when no number is set. */
+export function whatsappHref(site: PlatformSite | null, text: string): string | null {
+  const n = waNumber(site?.whatsapp);
+  return n ? `https://wa.me/${n}?text=${encodeURIComponent(text)}` : null;
+}
+
+/** A phone number as a tel: link (+254...). */
+export function telHref(phone: string): string {
+  return `tel:+${waNumber(phone)}`;
 }
 
 /** JSON-LD sits inside a script tag, so "<" must not be able to close it. */
@@ -79,11 +112,17 @@ export function platformHead(site: PlatformSite | null, siteUrl: string, name: s
     site?.googleVerification && `<meta name="google-site-verification" content="${escapeHtml(site.googleVerification)}">`,
     site?.bingVerification && `<meta name="msvalidate.01" content="${escapeHtml(site.bingVerification)}">`,
     `<meta property="og:site_name" content="${escapeHtml(name)}">`,
-    ldJson({ '@context': 'https://schema.org', '@type': 'Organization', name, url: `${siteUrl}/`, logo: `${siteUrl}/favicon.png` }),
+    ldJson({
+      '@context': 'https://schema.org', '@type': 'Organization', name, url: `${siteUrl}/`, logo: `${siteUrl}/favicon.png`,
+      ...(site?.email ? { email: site.email } : {}),
+      ...(site?.phone || site?.whatsapp ? { telephone: `+${waNumber(site.phone || site.whatsapp)}` } : {}),
+      ...(site?.location ? { address: { '@type': 'PostalAddress', addressLocality: site.location, addressCountry: 'KE' } } : {}),
+    }),
     ldJson({ '@context': 'https://schema.org', '@type': 'WebSite', name, url: `${siteUrl}/` }),
     ldJson({
       '@context': 'https://schema.org', '@type': 'SoftwareApplication', name, description,
       applicationCategory: 'BusinessApplication', operatingSystem: 'Android, Windows, Linux, Web',
+      areaServed: 'KE',
     }),
   ].filter(Boolean).join('\n');
 }
@@ -97,7 +136,7 @@ export function trialHref(plans: PublicPlans | null): string {
 
 /** Every page of the platform's own sitemap (the legal slugs match LEGAL_PAGES in src/legalPages.ts; a test checks it). */
 export function platformPaths(site: PlatformSite | null): string[] {
-  return ['/', '/plans', ...(site?.directory ? ['/shops'] : []), '/terms', '/privacy', '/license'];
+  return ['/', '/plans', '/restaurants', '/contact', ...(site?.directory ? ['/shops'] : []), '/terms', '/privacy', '/license'];
 }
 
 /** The IndexNow key when the request is for its file (/<key>.txt), else null. */
@@ -183,9 +222,20 @@ export interface PlatformPageOptions {
   linkBase?: string;
 }
 
+/** WhatsApp, phone, email and place for the footer, each on its own line; '' when none is set. */
+export function contactLines(site: PlatformSite | null): string {
+  const wa = whatsappHref(site, `Hello, I have a question about ${brandName(site?.name || 'Denso')}.`);
+  return [
+    wa && site?.whatsapp ? `<a href="${escapeHtml(wa)}">WhatsApp ${escapeHtml(site.whatsapp)}</a>` : '',
+    site?.phone ? `<a href="${escapeHtml(telHref(site.phone))}">Call ${escapeHtml(site.phone)}</a>` : '',
+    site?.email ? `<a href="mailto:${escapeHtml(site.email)}">${escapeHtml(site.email)}</a>` : '',
+    site?.location ? escapeHtml(site.location) : '',
+  ].filter(Boolean).map((l) => `<br>${l}`).join('');
+}
+
 /** One whole platform page: head, header, body, footer. */
 export function platformPage(o: PlatformPageOptions): string {
-  const name = o.plans?.platform_name || o.site?.name || 'Denso';
+  const name = brandName(o.plans?.platform_name || o.site?.name || 'Denso');
   const canonical = `${o.siteUrl}${o.path}`;
   const signIn = o.plans?.app_url && /^https:\/\//.test(o.plans.app_url) ? o.plans.app_url : null;
   const base = o.linkBase ?? '';
@@ -219,7 +269,7 @@ ${o.extraHead ?? ''}
 <header class="top${o.onBand ? ' on-band' : ''}"><div class="wrap">
   <a class="brand" href="${escapeHtml(at('/'))}"><img src="${escapeHtml(at('/logo.png'))}" alt="" width="30" height="30">${escapeHtml(name)}</a>
   <nav aria-label="Main">
-    ${link('/plans', 'Plans')}${o.site?.directory ? link('/shops', 'Shops') : ''}${signIn ? `<a href="${escapeHtml(signIn)}">Sign in</a>` : ''}
+    ${link('/plans', 'Plans')}${link('/restaurants', 'Restaurants')}${o.site?.directory ? link('/shops', 'Shops') : ''}${link('/contact', 'Contact')}${signIn ? `<a href="${escapeHtml(signIn)}">Sign in</a>` : ''}
     <a class="btn small-btn" href="${escapeHtml(at(trialHref(o.plans)))}">${trialLabel(o.plans)}</a>
   </nav>
 </div></header>
@@ -227,8 +277,8 @@ ${o.extraHead ?? ''}
 ${o.body}
 </main>
 <footer class="foot"><div class="wrap">
-  <div><b>${escapeHtml(name)}</b>${o.plans?.contact_text ? `<br>${escapeHtml(o.plans.contact_text)}` : ''}</div>
-  <nav aria-label="Footer">${link('/plans', 'Plans')}${o.site?.directory ? link('/shops', 'Shops') : ''}${link('/terms', 'Terms of Use')}${link('/privacy', 'Privacy Policy')}${link('/license', 'License Agreement')}</nav>
+  <div><b>${escapeHtml(name)}</b>${o.plans?.contact_text ? `<br>${escapeHtml(o.plans.contact_text)}` : ''}${contactLines(o.site)}</div>
+  <nav aria-label="Footer">${link('/plans', 'Plans')}${link('/restaurants', 'Restaurants')}${link('/contact', 'Contact')}${o.site?.directory ? link('/shops', 'Shops') : ''}${link('/terms', 'Terms of Use')}${link('/privacy', 'Privacy Policy')}${link('/license', 'License Agreement')}</nav>
 </div></footer>
 </body>
 </html>`;

@@ -1,6 +1,6 @@
 # User guide: screen by screen
 
-Release v1.26.0 · Updated 2026-12-19 from the screen code · For staff
+Release v1.26.0 · Updated 2026-12-29 from the screen code · For staff
 
 > **Scope of this version.** This guide covers the screens listed below, which were checked against
 > their source files. Screens not yet covered are listed in [Screens not yet covered](#screens-not-yet-covered).
@@ -342,6 +342,6 @@ Not in a release yet. Checked against `src/features/NotificationsView.tsx` and
 ## Screens not yet covered
 
 These screens exist in the app and are listed in the [Screen reference](reference/screens.md), but their steps have not
-yet been read and written here: Home, Shift, Workers, Roles, Deliveries, Buying, Stock Transfers, Production and BOM,
+yet been read and written here: Home, Shift, Workers, Roles, Deliveries, Buying, Stock Transfers, Recipes and ingredients,
 Payments and Expenses, Finance and Accounting, Stock Report, Marketing, Email, Audit Log, Business,
 Settings, Assistant, Notifications, My Profile, About this app, and the platform console.

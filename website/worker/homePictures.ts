@@ -1,5 +1,5 @@
 // The two pictures on denso.co.ke's home page: a till receipt from a made-up Zimmerman restaurant
-// (what the app prints) and the demo grocery website in a laptop and a phone (real screenshots of
+// (what the app prints) and the demo grocery website, Wanjiru's Groceries, in a laptop and a phone (real screenshots of
 // website/src/dev/demoStorefront.ts, made by website/scripts/capture-store-shots.sh).
 import { escapeHtml } from '../src/render';
 import { formatPrice } from '../src/numbers';
@@ -12,7 +12,7 @@ const SALE_TEXT = `Beef pilau|1|350
 Chapati|4|30
 Chicken stew|1|400
 Chai|2|50`;
-const EXAMPLE_SALE = SALE_TEXT.split('\n').map((row) => {
+export const EXAMPLE_SALE = SALE_TEXT.split('\n').map((row) => {
   const [item, qty, price] = row.split('|');
   return { item, qty: Number(qty), price: Number(price) };
 });
@@ -38,7 +38,7 @@ export function storePicture(site: PlatformSite | null, name: string): string {
   const address = site?.domain ? `<span class="addr">wanjiru.${escapeHtml(site.domain)}</span>` : '';
   return `<figure class="store-pic">
   <div class="laptop"><div class="bar" aria-hidden="true"><i></i><i></i><i></i>${address}</div>
-    <img src="/platform/store-desktop.webp" width="1280" height="800" alt="An example shop website: Test 1 groceries with products, prices and a cart" loading="lazy">
+    <img src="/platform/store-desktop.webp" width="1280" height="800" alt="An example shop website: Wanjiru&#39;s Groceries with products, prices and a cart" loading="lazy">
   </div>
   <div class="phone"><img src="/platform/store-phone.webp" width="390" height="844" alt="The same shop website on a phone" loading="lazy"></div>
   <figcaption>An example shop website made with ${escapeHtml(name)}.</figcaption>

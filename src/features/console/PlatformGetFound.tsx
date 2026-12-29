@@ -21,7 +21,7 @@ interface Settings {
 }
 
 /** The pages the platform's sitemap lists, in the order to inspect them in Search Console. */
-const pagePaths = (directory: boolean) => ['/', '/plans', ...(directory ? ['/shops'] : []), '/terms', '/privacy', '/license'];
+const pagePaths = (directory: boolean) => ['/', '/plans', '/restaurants', '/contact', ...(directory ? ['/shops'] : []), '/terms', '/privacy', '/license'];
 
 export default function PlatformGetFound() {
   const [s, setS] = useState<Settings | null>(null);

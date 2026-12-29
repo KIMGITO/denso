@@ -1,6 +1,6 @@
 # Denso System User Guide (UG)
 
-Release v1.26.0 · Updated 2026-12-24 from the source code · For: owners, managers, cashiers, riders and suppliers
+Release v1.26.0 · Updated 2026-12-29 from the source code · For: owners, managers, cashiers, riders and suppliers
 
 > **Note:** You see only the screens your role allows. If a screen in this guide is missing from
 > your menu, your role does not include it, or your company's plan does not include it. Ask the
@@ -27,7 +27,7 @@ The menu has nine groups. Everyday work comes first.
 |---|---|
 | Selling | POS, Sales Log, Online orders, Website, Payment Prompts |
 | Customers | Customers, Marketing, Promotions & Points, Regular Orders, Feedback |
-| Stock | Inventory, Stock History, Stock Transfers, Production & BOM |
+| Stock | Inventory, Stock History, Stock Transfers, Recipes & ingredients |
 | Buying & deliveries | Buying, Deliveries |
 | Money | Unclaimed Payments, Payments & Expenses, Petty Cash, Finance & Accounting |
 | Reports | Home, Stock Report |
@@ -526,12 +526,12 @@ Moving stock between branches of one company:
 A transfer is not a sale. It is not counted as sales or profit. A branch that only needs stock can
 ask for it (`inventory.request_transfer`) without sending any.
 
-### 4.4 Production & BOM
+### 4.4 Recipes & ingredients
 
 <!-- fig -->
-![Production & BOM](../images/screens/production.jpg)
+![Recipes & ingredients](../images/screens/production.jpg)
 
-*Figure 17: Production & BOM (demo shop).*
+*Figure 17: Recipes & ingredients (demo shop).*
 
 Recipes (bill of materials): what goes into a product, per batch. A production batch uses the
 ingredients and adds the finished product to stock. Recipes state amounts per batch (the yield).

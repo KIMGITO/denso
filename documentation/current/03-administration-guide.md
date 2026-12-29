@@ -1,6 +1,6 @@
 # Denso System Administration Guide (AG)
 
-Release v1.26.0 · Updated 2026-12-19 from the source code · For: business owners and administrators, and the platform operator
+Release v1.26.0 · Updated 2026-12-29 from the source code · For: business owners and administrators, and the platform operator
 
 > **Important:** Some settings need the owner's own logins (database, hosting, payment providers).
 > Those steps are in [docs/operations/owner-setup.md](../../docs/operations/owner-setup.md) and are
@@ -612,6 +612,15 @@ them out. Then press **Done**. Open tasks are also sent to Telegram by the watch
 When the migration is first applied, every company's current addresses appear once as **Add** tasks
 ("Already live: check it is listed"). While an Add task is open, the shop owner sees on Website >
 Publishing: "Google sign-in on <address> will work within 12 hours, once the admin approves the change."
+
+In **Settings > Name and addresses**, **Contact on the public pages** holds a WhatsApp number, a phone
+number and a location (migration `20261231073`, not in a release yet; `src/features/PlatformConsoleView.tsx`).
+Numbers take digits, spaces and a leading `+` only. denso.co.ke shows them in the footer, on the contact page
+(`/contact`), as **Ask us on WhatsApp** buttons on the home page, the restaurant page (`/restaurants`) and any
+plan whose price is "Ask us", and as the business's details in the page data search engines read. The
+support email (Email settings) shows too. An empty field is simply left out; with no WhatsApp number there
+are no WhatsApp buttons. The public pages call the platform **Denso POS** (the platform name with "POS"
+added) so searches do not mix it up with the car-parts maker (`brandName`, `website/worker/platformLayout.ts`).
 
 In **Plans**, a switch on each subscription plan, **Suggested on the plans page**, marks the plan denso.co.ke
 highlights with the main button; one plan at most, or none (`platform_set_suggested_plan`, migration

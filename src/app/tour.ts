@@ -190,7 +190,7 @@ const tourSteps: TourStep[] = [
   },
   {
     targetSelector: '#sidebar-tab-production',
-    title: 'Production & BOM',
+    title: 'Recipes & ingredients',
     content: 'Recipes and production batches.',
     placement: 'right',
     tab: 'production',

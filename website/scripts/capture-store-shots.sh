@@ -1,5 +1,5 @@
 #!/bin/bash
-# The shop pictures on denso.co.ke's home page: the website's own demo grocery store ("Test 1",
+# The shop pictures on denso.co.ke's home page: the website's own demo grocery store ("Wanjiru's Groceries",
 # website/src/dev/demoStorefront.ts, which uses the site's own photos), photographed on a laptop
 # and a phone screen with headless Chrome (capture-store-shots.mjs), saved as WebP in website/public/platform/.
 #   bash website/scripts/capture-store-shots.sh

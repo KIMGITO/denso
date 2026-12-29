@@ -1132,6 +1132,10 @@ interface PlatformSettings {
   google_site_verification: string | null;
   bing_site_verification: string | null;
   directory_enabled: boolean;
+  /** Contact details on denso.co.ke's own pages (20261231073). */
+  support_whatsapp: string | null;
+  support_phone: string | null;
+  business_location: string | null;
 }
 
 function SettingsSection({ view }: { view: 'name' | 'trial' | 'pay' }) {
@@ -1153,6 +1157,7 @@ function SettingsSection({ view }: { view: 'name' | 'trial' | 'pay' }) {
         payment_instructions: s.payment_instructions ?? '', terms_url: s.terms_url ?? '', contact_text: s.contact_text ?? '',
         legacy_platform_domains: s.legacy_platform_domains ?? [], google_site_verification: s.google_site_verification ?? '',
         bing_site_verification: s.bing_site_verification ?? '', directory_enabled: !!s.directory_enabled,
+        support_whatsapp: s.support_whatsapp ?? '', support_phone: s.support_phone ?? '', business_location: s.business_location ?? '',
       },
     }, 'Settings saved.');
     if (r) setS(r);
@@ -1179,6 +1184,12 @@ function SettingsSection({ view }: { view: 'name' | 'trial' | 'pay' }) {
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Google verification code" hint="Search Console HTML tag: content value only."><TextInput {...text('google_site_verification')} /></Field>
           <Field label="Bing verification code" hint="Bing Webmaster Tools, msvalidate.01 content value"><TextInput {...text('bing_site_verification')} /></Field>
+        </div>
+        <h4 className="font-semibold text-sm pt-2">Contact on the public pages</h4>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label="WhatsApp number" hint="WhatsApp buttons and the contact page"><TextInput {...text('support_whatsapp')} placeholder="0712 345 678" /></Field>
+          <Field label="Phone number"><TextInput {...text('support_phone')} placeholder="0712 345 678" /></Field>
+          <Field label="Location" hint="Town or street"><TextInput {...text('business_location')} placeholder="Nairobi, Kenya" /></Field>
         </div>
         <Switch
           checked={!!s.directory_enabled}

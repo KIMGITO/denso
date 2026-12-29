@@ -429,7 +429,7 @@ export default function ProductionBOMView() {
         <div className="text-center space-y-3">
           <Ban size={40} className="text-slate-600 mx-auto" />
           <h3 className="text-sm font-semibold text-slate-400">Access Denied</h3>
-          <p className="text-xs text-slate-500">You don't have permission to view Production & BOM.</p>
+          <p className="text-xs text-slate-500">You don't have permission to view Recipes & ingredients.</p>
         </div>
       </div>
     );
@@ -445,7 +445,7 @@ export default function ProductionBOMView() {
       <FlaskConical size={16} className="text-amber-500" />
     </div>
     <div className="min-w-0">
-      <h2 className="text-xs sm:text-sm font-bold text-app-text truncate">Production & BOM</h2>
+      <h2 className="text-xs sm:text-sm font-bold text-app-text truncate">Recipes & ingredients</h2>
       <p className="text-[10px] text-app-text-muted truncate hidden xs:block">
         Recipes and batches
       </p>
