@@ -73,21 +73,21 @@
       },
       {
         "id": "register",
-        "shown": "Create an account",
-        "say": "New to Denso? Tap Create an account.",
+        "shown": "The New account tab",
+        "say": "New to Denso? Open the New account tab.",
         "chapter": "A new account"
       },
       {
         "id": "details",
         "shown": "The first step of a new account",
-        "say": "Type your first name and email, then your phone and a password, twice. A six-digit code is sent to your email; type it to finish.",
+        "say": "Type your first name and email, then your phone and a password, twice. A six-digit code is sent to your email; type it to finish. Then you set up your own business.",
         "chapter": null
       },
       {
-        "id": "next",
-        "shown": "The sign-in screen",
-        "say": "Then set up your own business, or join the one that invited you. A device left unused for twelve hours signs itself out, and sales saved offline are kept.",
-        "chapter": "Your business"
+        "id": "join",
+        "shown": "The Join tab",
+        "say": "Invited to work in a shop? Open Join, and use the invitation or the join code the owner gave you. A device left unused for twelve hours signs itself out, and sales saved offline are kept.",
+        "chapter": "Joining a shop"
       }
     ]
   },

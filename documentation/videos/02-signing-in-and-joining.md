@@ -16,14 +16,14 @@ Say: Or tap Continue with Google, and use your Google account.
 
 ## Step: register
 Chapter: A new account
-Shown: Create an account
-Say: New to Denso? Tap Create an account.
+Shown: The New account tab
+Say: New to Denso? Open the New account tab.
 
 ## Step: details
 Shown: The first step of a new account
-Say: Type your first name and email, then your phone and a password, twice. A six-digit code is sent to your email; type it to finish.
+Say: Type your first name and email, then your phone and a password, twice. A six-digit code is sent to your email; type it to finish. Then you set up your own business.
 
-## Step: next
-Chapter: Your business
-Shown: The sign-in screen
-Say: Then set up your own business, or join the one that invited you. A device left unused for twelve hours signs itself out, and sales saved offline are kept.
+## Step: join
+Chapter: Joining a shop
+Shown: The Join tab
+Say: Invited to work in a shop? Open Join, and use the invitation or the join code the owner gave you. A device left unused for twelve hours signs itself out, and sales saved offline are kept.
