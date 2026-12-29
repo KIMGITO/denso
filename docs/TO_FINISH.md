@@ -15,7 +15,7 @@ pop the phone keyboard when opened. Migration `20261231080_price_includes_vat.sq
 (`npm test` VAT tests, `supabase/tests/regular_orders/regular_orders_test.sh` 80/80, `tsc`). Not tried in the browser yet.
 Products saved "includes VAT" before this were stored at the lower price; edit them and type the shelf price again.
 
-1. [x] (2026-12-29, f8f79dd pushed to test; run 52580988834 passed, migration 20261231079 applied to test) Ship to test: `npm run ship` (CI applies the migration to the test database and deploys Denso Test).
+1. [ ] Ship to test: `npm run ship` (CI applies the migration to the test database and deploys Denso Test).
 2. [ ] On Denso Test: Add product at KSh 230.00, VAT 8%, **The price I typed includes VAT** on. Stock should start at 0. Inventory and the till should show 230.00. Sell 2: the till should ask 460.00 (with VAT on, 425.92 + VAT 34.08).
 3. [ ] On a phone, open a short dropdown (under 10 choices): no search box. Open a long one (e.g. Category with 10+): the keyboard should stay down until the search box is tapped.
 4. [ ] **You:** edit any product you saved earlier with "includes VAT" on and type its shelf price again.
