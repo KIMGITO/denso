@@ -402,5 +402,287 @@
         "chapter": "After sending"
       }
     ]
+  },
+  {
+    "number": 10,
+    "slug": "customers",
+    "title": "Your customers: details, debts, wallet and points | Denso how-to",
+    "description": "The Denso customer list and a customer's page: what they owe, their wallet, points and tier, their activity, and how to add a customer.",
+    "section": "3.1 Customers",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "list",
+        "shown": "The customer list",
+        "say": "Customers lists everyone you sell to, with what they owe or their points. Open it from the menu, or press G, then L.",
+        "chapter": "The customer list"
+      },
+      {
+        "id": "add",
+        "shown": "The Add button",
+        "say": "To add a customer, tap Add. A first name and a phone number are enough.",
+        "chapter": null
+      },
+      {
+        "id": "open",
+        "shown": "A customer's page",
+        "say": "Tap a customer to open their page. The top shows what they owe and their wallet.",
+        "chapter": "One customer"
+      },
+      {
+        "id": "tags",
+        "shown": "Their terms, tier and points",
+        "say": "Below their name are their payment terms, their tier and their points. Points are never cash.",
+        "chapter": null
+      },
+      {
+        "id": "actions",
+        "shown": "Call, Message, Pay and Invoice",
+        "say": "From here you can call them, send a message, take a payment, or make an invoice.",
+        "chapter": null
+      },
+      {
+        "id": "activity",
+        "shown": "Their activity list",
+        "say": "Activity lists their sales, debt payments and top-ups, newest first.",
+        "chapter": "Activity and details"
+      },
+      {
+        "id": "details",
+        "shown": "The Details panel",
+        "say": "Details holds their phone, terms and messages they agreed to. Tap Edit to change them.",
+        "chapter": null
+      }
+    ]
+  },
+  {
+    "number": 11,
+    "slug": "customer-pays-debt",
+    "title": "Take a debt payment or top up a wallet | Denso how-to",
+    "description": "Record a customer paying what they owe, top up their wallet, or ask for the payment by phone in Denso. Every payment moves your money balance and your books.",
+    "section": "3.1 Customers",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "owes",
+        "shown": "A customer who owes money",
+        "say": "Open the customer. What they owe shows at the top in red.",
+        "chapter": "What they owe"
+      },
+      {
+        "id": "pay",
+        "shown": "The Pay button",
+        "say": "Tap Pay to take money from them.",
+        "chapter": null
+      },
+      {
+        "id": "amount",
+        "shown": "The Pay debt tab with the amount",
+        "say": "On Pay debt, type the amount, or tap Pay all for the whole debt.",
+        "chapter": "Paying a debt"
+      },
+      {
+        "id": "method",
+        "shown": "How they paid",
+        "say": "Choose how they paid: cash, M-Pesa, card or bank. For M-Pesa, put the code in the note.",
+        "chapter": null
+      },
+      {
+        "id": "prompt",
+        "shown": "Send a payment prompt to their phone",
+        "say": "Or send a payment prompt to their phone, and the payment is recorded when they confirm it.",
+        "chapter": null
+      },
+      {
+        "id": "record",
+        "shown": "The Record payment button",
+        "say": "Tap Record payment. The debt goes down, and the money is added to your balance and your books.",
+        "chapter": null
+      },
+      {
+        "id": "wallet",
+        "shown": "The Top up tab",
+        "say": "Top up puts money in their wallet for later. A wallet can pay their debts, on the Use wallet tab.",
+        "chapter": "The wallet"
+      }
+    ]
+  },
+  {
+    "number": 12,
+    "slug": "marketing",
+    "title": "Run a campaign on your website | Denso how-to",
+    "description": "Plan Denso marketing campaigns with adverts on your shop's website: start from a ready idea, choose where it shows, and follow its results.",
+    "section": "3.2 Marketing",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "overview",
+        "shown": "The Marketing overview",
+        "say": "Marketing runs campaigns and adverts on your shop's website. The overview shows what is showing now, what is coming up and the dates worth planning for.",
+        "chapter": "Marketing overview"
+      },
+      {
+        "id": "ideas",
+        "shown": "The ready campaign ideas",
+        "say": "Start from a ready idea, like a discount, a flash sale or Christmas, or press New campaign.",
+        "chapter": "Starting a campaign"
+      },
+      {
+        "id": "campaigns",
+        "shown": "The Campaigns section",
+        "say": "Campaigns lists each one by status: showing, scheduled, drafts and finished.",
+        "chapter": null
+      },
+      {
+        "id": "studio",
+        "shown": "The Creative studio",
+        "say": "In the Creative studio, make the pictures or videos for a campaign, at the right size for each place.",
+        "chapter": "Pictures and places"
+      },
+      {
+        "id": "placements",
+        "shown": "Placements",
+        "say": "Placements are the spots on your website where adverts can show.",
+        "chapter": null
+      },
+      {
+        "id": "performance",
+        "shown": "Performance",
+        "say": "Performance shows how often each advert was seen, clicked, and turned into a sale.",
+        "chapter": "Results"
+      }
+    ]
+  },
+  {
+    "number": 13,
+    "slug": "promotions-and-points",
+    "title": "Promotion codes, referrals and points | Denso how-to",
+    "description": "Set up promotion codes for the till and website, reward referrals, and choose how customers earn and use points in Denso.",
+    "section": "3.3 Promotions & Points",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "overview",
+        "shown": "The Promotions and Points overview",
+        "say": "Promotions and Points shows which codes are used most, and which bring the best return. Open it from the menu, or press G, then the percent sign.",
+        "chapter": "Overview"
+      },
+      {
+        "id": "codes",
+        "shown": "The Codes tab",
+        "say": "On Codes, make a code customers type at the till or on your website.",
+        "chapter": "Promotion codes"
+      },
+      {
+        "id": "new-code",
+        "shown": "A new promotion code",
+        "say": "Give it a code and a name, its value, the dates it runs and how many times it can be used. Codes are switched off or archived, never deleted.",
+        "chapter": null
+      },
+      {
+        "id": "referrals",
+        "shown": "The Referrals tab",
+        "say": "Referrals reward a customer who brings a friend. Both of them can get a reward, and its cost shows in your books.",
+        "chapter": "Referrals"
+      },
+      {
+        "id": "points",
+        "shown": "The Points tab",
+        "say": "On Points, switch points on or off and set what a point is worth. Customers earn points on what they buy and the debts they pay, and use them against a sale.",
+        "chapter": "Points"
+      }
+    ]
+  },
+  {
+    "number": 14,
+    "slug": "regular-orders",
+    "title": "Regular orders for customers on fixed days | Denso how-to",
+    "description": "Set up Denso regular orders for customers who buy on fixed days, with an amount for each weekday, a ring time, and one sale per delivery.",
+    "section": "3.4 Regular Orders",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open",
+        "shown": "The Regular Orders screen with its days",
+        "say": "Regular Orders is for customers who order on fixed days. Pick a day to see what is due. Open it from the menu, or press G, then 7.",
+        "chapter": "The schedule"
+      },
+      {
+        "id": "add",
+        "shown": "The Add button",
+        "say": "To set one up, tap Add.",
+        "chapter": "A new regular order"
+      },
+      {
+        "id": "customer",
+        "shown": "Choosing the customer",
+        "say": "Choose the customer, then tap Next.",
+        "chapter": null
+      },
+      {
+        "id": "days",
+        "shown": "What they get on each weekday",
+        "say": "Pick the product and the amount for each day; each day can have its own amount. Then choose how often, and whether you deliver or they collect.",
+        "chapter": null
+      },
+      {
+        "id": "ring",
+        "shown": "The ring time on the schedule",
+        "say": "Below the schedule, set the ring time. From then, phones ring until that day's orders are done.",
+        "chapter": "How it works"
+      },
+      {
+        "id": "rules",
+        "shown": "The Regular Orders screen",
+        "say": "When a regular order is delivered, it becomes one sale. Orders can be paused and resumed, and the history is kept. A customer's own request for a regular order waits for the owner to approve it.",
+        "chapter": null
+      }
+    ]
+  },
+  {
+    "number": 15,
+    "slug": "feedback",
+    "title": "Read and answer customer feedback | Denso how-to",
+    "description": "See reviews, complaints and suggestions from your website and till in Denso, reply to them, and mark them resolved.",
+    "section": "3.5 Feedback",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open",
+        "shown": "The Feedback screen",
+        "say": "Feedback collects reviews, complaints and suggestions from your website and the till. Open it from the menu, or press G, then V.",
+        "chapter": "Your feedback"
+      },
+      {
+        "id": "filters",
+        "shown": "The filters for status, stars and mood",
+        "say": "Filter by what is not yet resolved, by stars, or by mood, or search for a customer or a word.",
+        "chapter": null
+      },
+      {
+        "id": "open-one",
+        "shown": "A complaint found by the customer's name",
+        "say": "Search for a customer, or scroll, to find one and read it.",
+        "chapter": "Answering"
+      },
+      {
+        "id": "reply",
+        "shown": "Writing a reply",
+        "say": "Write a reply to the customer. Draft reply lets the assistant suggest one for you to check first.",
+        "chapter": null
+      },
+      {
+        "id": "resolve",
+        "shown": "The Mark resolved button",
+        "say": "When it is dealt with, tap Mark resolved. Feedback is archived, never deleted.",
+        "chapter": null
+      },
+      {
+        "id": "summary",
+        "shown": "Ask Kim for a summary",
+        "say": "Ask Kim for a summary gives you one short summary of all the open feedback.",
+        "chapter": "A summary"
+      }
+    ]
   }
 ]
