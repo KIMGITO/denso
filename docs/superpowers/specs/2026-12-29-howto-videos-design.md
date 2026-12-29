@@ -1,122 +1,127 @@
 # How-to videos: design
 
-Date: 2026-12-29. Status: awaiting owner approval.
+Date: 2026-12-29 (revised the same day: YouTube instead of own streaming, all user-guide topics).
+Status: awaiting owner approval.
 
 ## Intent
 
 Shop owners and staff learn Denso tasks by watching short videos instead of reading the user guide.
 Each video has its own link (sent on WhatsApp, linked from the documents). Click it and it plays. The
-picture quality follows the viewer's internet automatically up to 1080p, and the viewer can also pick
-a quality by hand.
+picture quality follows the viewer's internet automatically up to 1080p, and the viewer can pick a
+quality by hand. YouTube's player does both for a 1080p upload.
 
 ## Decided by the owner
 
-- Audience: shop staff and owners already using Denso (not prospective buyers).
-- Format: screen videos of the app with voice and captions (not narrated slides).
-- Hosting: our own streaming on Cloudflare, links on `denso.co.ke` (not YouTube, not Cloudflare Stream).
-- First batch, 8 videos:
-  1. Signing in and joining a shop
-  2. Making a sale
-  3. Quick sale and payment methods
-  4. A customer pays their debt
-  5. Adding and receiving stock
-  6. Recording an expense and petty cash
-  7. The end-of-shift report
-  8. Notifications and reminders
+- Audience: shop staff and owners already using Denso.
+- Format: screen videos of the app with voice (not narrated slides).
+- Hosting: **YouTube, public** videos (revised from own streaming on Cloudflare).
+- Scope: **every topic of the staff user guide** (`documentation/current/02-user-guide.md`), about 40
+  videos (list below).
+- Upload: **by drag-and-drop in YouTube Studio now.** Each file is named with its title; one details
+  file holds every title, description and chapter list to paste. Uploading by computer comes later,
+  after Google's YouTube API audit (computer uploads from an unaudited project are locked private). The
+  audit request is prepared in this work.
+- Links: a "Watch how" link under each topic in the user guides and their PDFs.
+
+## The videos (slug: guide section)
+
+1. `getting-around`: 1.1-1.5 (menu, the three rules, numbers, finding a screen, downloads)
+2. `signing-in-and-joining`: public guide "Signing in and joining"
+3. `make-a-sale`: 2.1 POS
+4. `payment-methods`: 2.1 POS (cash, M-Pesa, Airtel, card, bank, credit, payment code)
+5. `sales-log`: 2.2
+6. `receipts-and-printing`: 2.2a
+7. `online-orders`: 2.3
+8. `shop-website`: 2.4
+9. `payment-prompts`: 2.5
+10. `customers`: 3.1
+11. `customer-pays-debt`: 3.1 (debts and wallet)
+12. `marketing`: 3.2
+13. `promotions-and-points`: 3.3
+14. `regular-orders`: 3.4
+15. `feedback`: 3.5
+16. `adding-products`: 4.1
+17. `receiving-stock`: 4.1 (restock, counts)
+18. `stock-history`: 4.2
+19. `stock-transfers`: 4.3
+20. `recipes`: 4.4
+21. `buying`: 5.1
+22. `deliveries`: 5.2
+23. `payments-and-expenses`: 6.1
+24. `unclaimed-payments`: 6.2
+25. `petty-cash`: 6.3
+26. `finance-and-accounting`: 6.4
+27. `home`: 7.1
+28. `stock-report`: 7.2
+29. `shift`: 8.1 (clock in, end-of-shift report)
+30. `workers`: 8.2
+31. `roles`: 9.1
+32. `email`: 9.2
+33. `audit-log`: 9.3 and 9.3a
+34. `business`: 9.4
+35. `settings`: 9.5
+36. `maintenance-notices`: 9.6
+37. `assistant`: 10.1
+38. `notifications`: 10.2
+39. `my-profile`: 10.3 and 10.4
+40. `customer-website`: Part XI (what shoppers see)
+41. `something-looks-wrong`: Part XII
 
 ## Goals
 
-- One task per video, 1 to 3 minutes, made from `documentation/public/06-user-guide.md` (detail checked
-  against `documentation/current/02-user-guide.md` and the app source).
-- Watch page per video at `https://denso.co.ke/help/videos/<slug>` and a list page at `/help/videos`.
-- Player: **Auto** (adaptive) plus a menu of 1080p, 720p, 480p, 360p. Auto starts low so playback starts
-  fast on slow mobile data, then climbs. The menu shows what Auto is playing ("Auto (720p)").
-- Captions on by default, can be switched off.
-- Link previews: each page has a title, description and poster picture, so a WhatsApp share shows a card.
-- Each document section that has a video gets a "Watch how" link to it.
+- One task per video, 1 to 3 minutes, 1920x1080, 30 fps, written from the guide and checked against
+  the app source for button and screen names.
+- Captions burned into the picture (my call: shop staff often watch with the sound off, and it saves
+  uploading 40 caption files by hand).
+- YouTube chapters in each description where the video has at least 3 parts of 10 s or more.
+- A thumbnail per video (1280x720) for when the channel allows custom thumbnails.
+- One playlist "Denso how-to videos", in guide order.
 
 ## Non-goals
 
-- No sign-in to watch; no view counts or analytics in this round.
-- No uploading of videos by shops; no Swahili versions yet.
-- No videos for buyers (sales tours) in this round.
+- No own streaming, player or video pages on `denso.co.ke` this round.
+- No uploading by computer until the audit passes; no Swahili versions; no buyer tours.
 
-## Anti-goals (failure even if it works)
+## Anti-goals
 
-- Real customer or shop data on screen. Only the fictional demo shop on the TEST database is filmed.
-- Prices, live internal URLs, secrets or personal phone numbers in a video (public documents rule).
-- A video that shows old behaviour after a screen changes and nobody notices.
-- Long buffering on slow phones.
+- Real customer or shop data on screen: only the fictional demo shop on the TEST database is filmed.
+- Plan prices, internal URLs, secrets or personal phone numbers in a video or its description.
+- A video that shows old behaviour after a screen changes and nobody notices: each script names its
+  guide section, so the documentation rule catches it.
 
 ## Approaches considered
 
-1. **Own streaming on Cloudflare (chosen).** HLS in four qualities stored in R2, served by the existing
-   `denso.co.ke` worker, played by our own page. Free to run (R2 has no egress charge), no outside
-   branding, Denso links. Costs about a day of building the player page.
-2. YouTube unlisted. Free, quickest, built-in quality switching; but YouTube branding, suggested videos,
-   possible ads, links leave Denso.
-3. Cloudflare Stream. Ready player and encoding; monthly bill per minutes stored and watched, one more
-   service to manage.
+1. Own streaming on Cloudflare (first choice, dropped): free to run, own branding, but a player and
+   pages to build and keep.
+2. **YouTube (chosen):** free, quality switching built in, people already know the player, public
+   videos can bring new shops; YouTube branding and suggested videos are accepted.
+3. Cloudflare Stream: ready player, monthly bill.
+
+Upload routes: drag-and-drop (chosen now), computer upload (after the audit), computer upload kept
+private (rejected: nobody could watch).
 
 ## How it is made
 
-### Production (outside the repo, beside the ad pipeline)
+- Scripts in the repo: `documentation/videos/<slug>.md` (title, description, guide section, steps:
+  what is shown, what is said, optional chapter name; and `youtube:` once uploaded). A small script
+  builds `documentation/videos/catalogue.json` from them.
+- Production in `~/Projects/denso-ads/howto/`, reusing the ad pipeline: Playwright capture of the demo
+  shop, edge-tts voice `en-US-AndrewNeural`, Remotion render (cursor glide, click ring, gentle zoom,
+  captions), ffmpeg check of the output.
+- Upload pack: `~/Projects/denso-ads/howto/upload/` with `NN Title.mp4`, `NN Title.jpg` and
+  `youtube-details.md`.
+- Links back: the owner pastes the YouTube links; they go into each script's `youtube:` line and the
+  "Watch how" lines in both user guides.
 
-- Lives in `~/Projects/denso-ads/howto/` and reuses that pipeline: Playwright capture
-  (`tools/capture.mjs` pattern, app on :5180 against TEST with the Mama Njeri demo shop), Remotion
-  (`video-studio`), edge-tts voice **en-US-AndrewNeural**.
-- Each video is a list of steps. Each step: a screenshot at 1920x1080, where the click happens, and the
-  narration line. Remotion animates a cursor to the spot, a click ring, and a gentle zoom on the area
-  that matters; captions come from the edge-tts subtitle timings.
-- Narration scripts are committed in the repo at `documentation/videos/<slug>.md` (title, steps,
-  narration text, the guide section it comes from), so the documentation rule keeps them in step with
-  the app. Rendered media are never committed.
-- One command per video builds, encodes and uploads it: e.g. `node howto/build.mjs make-a-sale`.
+## Constraints
 
-### Encoding
-
-- ffmpeg, H.264 + AAC 128k, HLS with ~4 s segments, one master playlist and four renditions:
-  360p ~0.8 Mbit/s, 480p ~1.4, 720p ~2.8, 1080p ~5. Plus `poster.jpg` and `captions.vtt`.
-- Layout in storage: `videos/<slug>/master.m3u8`, `videos/<slug>/<height>p/...`, `poster.jpg`,
-  `captions.vtt`.
-
-### Hosting
-
-- New R2 bucket `denso-videos`, bound read-only in `website/wrangler.jsonc` (and the test config).
-- The website worker serves `/help/videos/media/<slug>/...` from the bucket with the right content
-  types (`application/vnd.apple.mpegurl`, `video/mp2t` or fMP4, `text/vtt`, `image/jpeg`) and long cache
-  headers for segments, short for playlists.
-- `/help/videos` and `/help/videos/<slug>` are server-rendered in a new `website/worker/videosPage.ts`
-  using `platformLayout.ts` (same look as the plans and contact pages). The list of videos (slug, title,
-  description, length, guide section) is one JSON file the worker imports.
-- Pages added to the sitemap.
-
-### Player
-
-- hls.js, self-hosted (no CDN), loaded only on the watch page. Safari and iPhone use hls.js through
-  Managed Media Source where available, otherwise native HLS (on old iPhones the quality menu then
-  shows Auto only; this is a known limit).
-- Controls: play/pause, seek, captions on/off, quality menu (Auto + the four), full screen. Keyboard and
-  screen-reader friendly. Light look matching the platform pages.
-
-### Links
-
-- `documentation/public/06-user-guide.md` and `documentation/current/02-user-guide.md`: a "Watch how"
-  line under each section with a video; PDFs rebuilt.
-- A "Videos" link on the `denso.co.ke` footer.
-
-## Constraints from the project rules
-
-- Documentation rule: guide edits, version lines, PDF rebuilds in the same change.
-- Finishing rule: unfinished live steps (bucket creation, first upload, deploy) go in `docs/TO_FINISH.md`.
-- Secrets rule: if uploading needs a new R2 token, it is saved in `~/denso-secrets/live/`.
-- Money shown in the demo follows the 2-decimal rule (the app already does this).
-- The edge-tts voice is a grey area for commercial use; Azure Speech free tier (same voice) is the
-  suggested final audio, an owner step before the videos are promoted publicly.
-- No Claude credit in commits.
+- Documentation rule (guides, version lines, PDFs), finishing rule (`docs/TO_FINISH.md`), secrets rule
+  (Google Cloud OAuth files later in `~/denso-secrets/shared/`), no Claude credit in commits.
+- **Voice licence:** edge-tts is a grey area for commercial use, and public YouTube videos for a paid
+  product are commercial. Azure Speech free tier gives the same voice under a clear licence; it needs an
+  Azure account (owner step). Decide before the upload.
 
 ## Left to the builder
 
-- Exact Remotion composition and timings; whether segments are TS or fMP4.
-- Exact bitrates within the ranges above.
-- Whether the app gets an in-app "Watch how" link this round (only if a help area exists to put it in).
+- Exact Remotion look and timings (after the owner checks the first video).
+- How long topics are split into steps.
