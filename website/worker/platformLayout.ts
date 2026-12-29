@@ -169,10 +169,16 @@ export function planWith(plans: PublicPlans | null, module: string): string | nu
   return subsByPrice(plans).find((p) => p.modules.includes(module))?.name ?? null;
 }
 
-/** One typeface (Schibsted Grotesk) for everything; the system font stands in until it loads. */
-export const PLATFORM_FONTS = `<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">`;
+/** The typeface's file, served from the site itself (website/public/fonts, SIL Open Font License). */
+export const PLATFORM_FONT_FILE = '/fonts/schibsted-grotesk-latin.woff2';
+
+/**
+ * One typeface (Schibsted Grotesk, one variable file for every weight) for everything; the system
+ * font stands in until it loads. It is served from the site and declared inline, so no stylesheet
+ * from another server holds up the first screen (website review 2026-12-29: about 0.75 s).
+ */
+export const PLATFORM_FONTS = `<link rel="preload" href="${PLATFORM_FONT_FILE}" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"Schibsted Grotesk";font-style:normal;font-weight:400 800;font-display:swap;src:url(${PLATFORM_FONT_FILE}) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>`;
 
 // No cards and no boxes: sections are set apart by space and by bands of colour. Amber is the
 // brand (assets/brand: #FFA41B, ink #141414); it fills the top band and the main button only.

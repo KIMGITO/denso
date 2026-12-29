@@ -116,6 +116,8 @@ export function runPlatformPagesTests(runTest: Run) {
     ok(page.includes("WhatsApp 0712 345 678") && page.includes('href="tel:+254700111222"') && page.includes("mailto:help@denso.test") && page.includes("Nairobi"), "the footer shows every contact detail");
     ok(page.includes('"telephone":"+254700111222"') && page.includes('"addressCountry":"KE"'), "the business's contact details are structured data");
     ok(page.includes('href="/contact"') && page.includes('href="/restaurants"'), "the header and footer link to the new pages");
+    ok(page.includes('rel="preload" href="/fonts/schibsted-grotesk-latin.woff2"') && !page.includes("fonts.googleapis.com"), "the typeface comes from the site, no stylesheet from another server");
+    ok(readFileSync("website/public/fonts/schibsted-grotesk-latin.woff2").subarray(0, 4).toString() === "wOF2", "the font file is there");
   });
 
   runTest("Platform contact and restaurant pages", () => {
