@@ -6,6 +6,24 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Ingredients that aren't sold, dishes made to order (2026-12-29)
+
+Every product now has **Sold to customers** (off = ingredient only: raw rice, flour) and **Made to order**
+(a dish not counted: each sale takes its recipe off the ingredients and costs what they cost). Removing
+a sale gives the ingredients back; a refund back to stock puts no food back; short ingredients don't stop
+a sale. Migration `20261231078` (needs `20261231074` first), app `src/utils/sellable.ts`,
+`src/components/products/ProductSaleSwitches.tsx`. Tests: `supabase/tests/production/made_to_order_test.sh`
+47/47 (till sale, removal, refund, short stock, quote/order delivery and undo). Recipes, money integrity,
+website stock, saved sales, sale totals, restock, regular orders and number tests still pass; `npm test` and
+`tsc` clean. Not tried in a browser. Docs: User
+Guide 4.4, Technical Documentation, public Features (PDFs rebuilt). Not on test or live.
+
+1. [ ] Ship to test: `npm run ship` (CI applies `20261231074` and `20261231078`). Then `C=<db container> bash supabase/tests/production/made_to_order_test.sh` on a rebuilt local DB should end "47 passed, 0 failed".
+2. [ ] On the test app, Inventory: make "Rice" with **Sold to customers** off. It should vanish from the till and show "Ingredient, not sold" in the stock list.
+3. [ ] Make "Pilau" with **Made to order** on, give it a recipe (Recipes & ingredients: 1 pot makes 20 plates, 2 kg rice), sell 10 plates at the till with 0 counted. Rice should drop by 1 kg, and Stock History should show "Used for Pilau" with the receipt number.
+4. [ ] Remove that sale in Sales Log. Rice should go back up by 1 kg.
+5. [ ] Promote: `npm run promote`, then `bash scripts/check-live-grants.sh` (no problems). Then remove "not in a release yet" from the lines about this in `documentation/current/02-user-guide.md`, `04-technical-documentation.md` and `documentation/public/02-features.md`, and rebuild the PDFs.
+
 ## Renamed to Denso POS, new logo words (2026-12-29)
 
 Every name people see is now **Denso POS** (app label, installer, window title, About, Terms, emails, website,
@@ -77,7 +95,7 @@ per-batch amounts, kg/g and L/ml conversion, waste recorded as waste, made items
 ingredients, unit picker (pick or type), and changing kg to g converts stock, cost and price.
 
 1. [ ] Before it goes live, check whether any business on live already has recipes: in the live SQL editor run `SELECT b.name, count(*) FROM bill_of_materials m JOIN businesses b ON b.id = m.business_id GROUP BY 1;`. For any recipe with "makes" above 1, check its amounts are per batch, not per item. Otherwise batches will take less than before.
-2. [ ] Put it on test (CI applies the migration). In Denso POS Test, open Inventory, edit a product and change Sold by from kg to g. The stock should multiply by 1000 and a toast should say so.
+2. [ ] Put it on test (CI applies the migration). In Denso Test, open Inventory, edit a product and change Sold by from kg to g. The stock should multiply by 1000 and a toast should say so.
 3. [ ] In Recipes & ingredients, make a recipe "makes 20 plates" with 2 kg rice and 500 ml oil, then make 40. The preview should show 4 kg rice and 1 L oil, and stock should drop by exactly that.
 4. [ ] Promote to live (`npm run promote`), then `bash scripts/check-live-grants.sh`.
 
@@ -97,10 +115,10 @@ The pages work before the migration too (no contact details shown until it is ap
 7. [ ] **You:** record a 20 to 30 second phone video of one sale, from order to receipt. Also take real phone screenshots of the till, low-stock alert, offline sale and shift report, to replace the drawn screens.
 8. [ ] **You:** decide on yearly pricing (for example two months free) and set the yearly prices in Console > Plans.
 9. [ ] **You:** decide what the set-up fee covers and whether to promise "send your menu on WhatsApp and we load it". Then ask for that wording to be added to /plans.
-10. [ ] **You:** get trademark advice on the name "Denso POS" before spending heavily on the brand. Create a Google Business Profile if customers are met in person.
+10. [ ] **You:** get trademark advice on the name "Denso" before spending heavily on the brand. Create a Google Business Profile if customers are met in person.
 11. [ ] Later: two guides a month (first: "How to match M-Pesa payments at closing"), a Swahili home page, and counting trial sign-ups, WhatsApp taps and paid trials.
 
-## Link previews on WhatsApp for every Denso POS address (2026-12-24)
+## Link previews on WhatsApp for every Denso address (2026-12-24)
 
 Checked on 2026-12-24: denso.co.ke and /plans already send title, description and picture. app.denso.co.ke
 sent none (tags now in `index.html`). Shop and product pictures are WebP, and the JPEG copy
@@ -111,7 +129,7 @@ sent none (tags now in `index.html`). Shop and product pictures are WebP, and th
    pictures a month). `https://denso.co.ke/cdn-cgi/image/format=jpeg,width=1200/og-image.png` answers
    `content-type: image/jpeg`. [ ] Once a live shop has a product photo, `curl -sI
    https://<shop>.denso.co.ke/share-image/product-images/<file>.webp` should answer `content-type: image/jpeg`.
-2. [x] Released as Denso POS 1.32.0 (2026-12-24, run 51598484416). app.denso.co.ke now sends og:title "Denso POS" and
+2. [x] Released as Denso 1.32.0 (2026-12-24, run 51598484416). app.denso.co.ke now sends og:title "Denso" and
    the og:image; live grants check: no problems.
 3. [ ] **You:** WhatsApp keeps an old empty preview for a while. Open https://developers.facebook.com/tools/debug/,
    paste each address (denso.co.ke, app.denso.co.ke, a shop, a product) and press *Scrape Again*. The page
@@ -139,7 +157,7 @@ Tests pass: `supabase/tests/notifications/levels_test.sh` (23), `npm test`, perm
 4. [ ] **You:** install the new test app on a phone. Two stock alerts 20 s apart: one sound, the second
    replaces the first silently. Payment Received shows in the list with no sound. A new online order
    still rings, and two at once ring one after the other.
-5. [x] Promoted to live as Denso POS 1.32.0 on 2026-12-24 at the owner's request, before 3-4 were tried; live
+5. [x] Promoted to live as Denso 1.32.0 on 2026-12-24 at the owner's request, before 3-4 were tried; live
    grants check: no problems. Steps 3-4 can now be tried on live.
 
 ## Receipts and printing fixes (2026-12-19)
@@ -181,10 +199,10 @@ Committed d8cad91 and pushed to test 2026-12-19. Sign in and Join: email form fi
 
 1. [x] Commit and push to test (d8cad91, 2026-12-19). [ ] CI applies `20261231070` on test; then `bash scripts/check-live-grants.sh`.
 2. [ ] On test, phone: **Create your account** asks only first name and email, then phone and password. On Sign in the email form is on top and Google at the bottom. Tap Google: the full-screen "Opening Google…" panel shows until signed in.
-3. [ ] **You:** on an Android phone, create an account, switch to Gmail to read the code, swipe the Denso POS Test app away, open it again: it should open on the code screen with your email filled in.
+3. [ ] **You:** on an Android phone, create an account, switch to Gmail to read the code, swipe the Denso Test app away, open it again: it should open on the code screen with your email filled in.
 4. [ ] On test, sign in as a cashier: My Profile shows **Start your own company**; it opens the plan or trial choice.
 5. [ ] On test, as the owner of a company with two branches: Workers → open the cashier → tick the second branch ("Branch added"). Sign in as the cashier: the branch name at the top has ▼; tap it and pick the other branch, with no sign-out.
-6. [ ] On the Denso POS Test app while signed out, wait for the background update check (about 15 s after start): no "Update failed" notification and no red error. About this app shows "Up to date" or "Update available (version)".
+6. [ ] On the Denso Test app while signed out, wait for the background update check (about 15 s after start): no "Update failed" notification and no red error. About this app shows "Up to date" or "Update available (version)".
 7. [ ] On test, Settings → Receipts & printing (and any other section): one title and description at the top, not two.
 8. [ ] Promote to live (`npm run promote`), then `bash scripts/check-live-grants.sh`.
 
@@ -192,7 +210,7 @@ Committed d8cad91 and pushed to test 2026-12-19. Sign in and Join: email form fi
 
 Code only, pushed to test 2026-12-19 (`src/components/products/CodeCamera.tsx`, `ScanProductsSheet.tsx`, `src/services/codeCamera.ts`, `src/services/codeReader/codeReader.worker.ts`). Bar code reader no longer tries turned and colour-swapped pictures (about 20 times faster, same codes read in the test set); handwriting runs in its own worker so it never holds up a bar code; a sure handwriting match shows at once; camera fills the screen with a clear box. Later the same day: QR and bar codes are read anywhere in the whole view (passing the phone over is enough) and lit up where found; continuous focus asked for; light button where the phone has one.
 
-1. [x] Commit and push to test (`git push origin test`) (2026-12-19). [ ] Then install the Denso POS Test app on an Android phone once CI has built it.
+1. [x] Commit and push to test (`git push origin test`) (2026-12-19). [ ] Then install the Denso Test app on an Android phone once CI has built it.
 2. [ ] **You:** POS > Scan on the phone: pass the phone quickly over a product bar code, then a QR code, without stopping. Each should be found on the pass (within about 1 to 1.5 seconds) and lit up where it is. Then hold a written code in the box: it should show within about 1.5 seconds. Try the light button in a dim spot.
 3. [ ] Promote to live (`npm run promote`).
 
@@ -258,15 +276,15 @@ The project `.env` was removed. Live keys are read from `~/denso-secrets/live/ap
 
 App only, no migration. A platform admin who created a company and did not pay sees **Go to admin console** on its checkout screen (`CompanyCheckoutGate.tsx`).
 
-1. Commit and push to `test`; CI goes green and releases a new Denso POS Test.
-2. **You:** in Denso POS Test, signed in as the platform admin, open the unpaid company: **Go to admin console** shows under the checkout and opens the console. Signed in as anyone else, it does not show.
+1. Commit and push to `test`; CI goes green and releases a new Denso Test.
+2. **You:** in Denso Test, signed in as the platform admin, open the unpaid company: **Go to admin console** shows under the checkout and opens the console. Signed in as anyone else, it does not show.
 3. Promote to live: `npm run promote`, then `bash scripts/check-live-grants.sh`.
 
 ## Plan page breakdown, add-ons at checkout; KRA tables guarded (2026-12-15)
 
 Commit `cfdc8cd` on test, CI green, released as test-v1.30.0-270. Migration `20261231064_kra_tax_guards.sql` (read-only and maintenance triggers on the three `kra_tax_*` tables) is on the test database.
 
-1. **You:** in Denso POS Test, Start a business, pick a paid plan: "What you will pay" shows first with Due now large, no "Paid to others", Monthly/Yearly tab amber. Accept terms, Continue, enter details, Create: checkout shows 3 add-ons and "See N more".
+1. **You:** in Denso Test, Start a business, pick a paid plan: "What you will pay" shows first with Due now large, no "Paid to others", Monthly/Yearly tab amber. Accept terms, Continue, enter details, Create: checkout shows 3 add-ons and "See N more".
 2. Promote to live: `npm run promote`, then `bash scripts/check-live-grants.sh`. The same steps on the live app should look the same.
 
 ## KRA: monthly file for every plan, DigiTax as the add-on (2026-12-15)
@@ -275,9 +293,9 @@ Branch `kra-etims` (worktree `../ISMS-kra`), commits after `f3810bd`, not on tes
 
 1. **You:** download the current VAT return (VAT3) Excel template from iTax (Returns → File Return → VAT) and send it to the developer. Its sales sheets' headers go into `supabase/functions/kra-month-file/itax_columns.ts` (set `ITAX_COLUMNS_CHECKED = true`) and `supabase/tests/functions/kra_month_file_test.ts`. Until then the file says "Check the sales sheets' columns against the current iTax template".
 2. Merge `kra-etims` into `test` and push. CI applies `20261231061` and `20261231062` and deploys `kra-month-file` and `kra-etims` to the test project; the run goes green. Then `bash scripts/check-live-grants.sh` on test prints no problems.
-3. **You:** on Denso POS Test, Settings → KRA: choose VAT registered, type the KRA PIN, Save. Sell one item: the receipt shows VAT. Choose Turnover Tax, Save, sell again: no VAT.
-4. **You:** on Denso POS Test, Finance & Accounting → KRA → KRA monthly file: this month shows the two sales. Refund one: the credit notes count goes up. Download: the Excel opens with five sheets.
-5. **You:** on Denso POS Test, give the test company the add-on (Console → company → add-ons, `kra_auto`), then Settings → KRA shows the DigiTax steps; connect with the key in `~/denso-secrets/test/digitax.txt` (the DigiTax entry below, steps 2-3).
+3. **You:** on Denso Test, Settings → KRA: choose VAT registered, type the KRA PIN, Save. Sell one item: the receipt shows VAT. Choose Turnover Tax, Save, sell again: no VAT.
+4. **You:** on Denso Test, Finance & Accounting → KRA → KRA monthly file: this month shows the two sales. Refund one: the credit notes count goes up. Download: the Excel opens with five sheets.
+5. **You:** on Denso Test, give the test company the add-on (Console → company → add-ons, `kra_auto`), then Settings → KRA shows the DigiTax steps; connect with the key in `~/denso-secrets/test/digitax.txt` (the DigiTax entry below, steps 2-3).
 6. **You:** set the price of **KRA eTIMS automatic** on the Pricing maths screen once DigiTax has quoted (DigiTax entry below, step 4).
 7. After the first full month on test: Mark as submitted on last month; then a backdated sale for that month shows on this month's Corrections sheet.
 8. `npm run promote`. On live, check one VAT-registered company's VAT and one download.
@@ -302,7 +320,7 @@ The release that was blocked by an old Supabase token went out on 2026-12-14 as 
 Branch `scan-rework` (worktree `../ISMS-codes`), live in v1.29.0 2026-12-14. App only. POS > Scan opens on a low strip for written codes and bar codes; **QR code** switches to a tall square; the last one used opens next time on that device. Checked in a browser with a pretend camera, upright and sideways: handwriting 36/36 in six fonts, bar codes, QR, the switch and the remembering. Not checked on a real phone.
 
 1. ✅ 2026-12-14: test run 49327239610 is green.
-2. **You:** on Denso POS Test on a phone, POS > Scan: the strip shows. Scan a written code and a bar code. Tap **QR code**, scan a QR code, close, open Scan again: it opens on QR code.
+2. **You:** on Denso Test on a phone, POS > Scan: the strip shows. Scan a written code and a bar code. Tap **QR code**, scan a QR code, close, open Scan again: it opens on QR code.
 3. ✅ 2026-12-14: live in v1.29.0.
 
 ## Scanner that reads handwriting, and short codes (2026-12-14)
@@ -312,7 +330,7 @@ Branch `scan-rework` (worktree `../ISMS-codes`), live in v1.29.0 2026-12-14. App
 Checked in a browser with a pretend camera and shop: handwriting 24/24 in six handwriting fonts, usually under 1 second; QR, bar codes, Add, Scan again, Done to checkout; Inventory buttons at 320-768 px. Not yet checked: a real phone, real handwriting, a real USB scanner.
 
 1. Check the test run is green (Actions tab, Telegram). The Android build must pass without the ML Kit text library.
-2. **You:** install the new Denso POS Test app on an Android phone. A web update is not enough.
+2. **You:** install the new Denso Test app on an Android phone. A web update is not enough.
 3. **You:** Inventory > Codes > **Make codes**. Every old code becomes a short one like `TRFR533`. Print or download the sheet again: sheets with the old codes no longer match.
 4. **You:** write a real code with 10 after it (`TRFR53310`) on paper, POS > Scan, hold it in the frame. The product shows with 10. Press **Add**, scan a second one, then **Done**: the checkout opens with both.
 5. **You:** scan a QR code and a bar code from the sheet with the phone, and a bar code with the USB scanner on the computer.
@@ -328,9 +346,9 @@ Branch `kra-etims`, live in v1.29.0 2026-12-14 together with the entry below. Mi
 The migration also gives the server (`service_role`) the rights the function needs on the KRA tables; a database built from the migrations lacked them, so no shop could have connected either way.
 
 1. Check the test run is green (Actions tab, Telegram) and the test database lists `20261231059` and `20261231060`.
-2. **You:** on Denso POS Test, Settings → KRA eTIMS → Through DigiTax, paste the key from `~/denso-secrets/test/digitax.txt` and press Connect. It says Connected, and the Stock box counts up to all your products with stock.
+2. **You:** on Denso Test, Settings → KRA eTIMS → Through DigiTax, paste the key from `~/denso-secrets/test/digitax.txt` and press Connect. It says Connected, and the Stock box counts up to all your products with stock.
 3. **You:** sell one item and open its receipt: the KRA section and QR code show within about 15 seconds. Refund it. Both show in your DigiTax dashboard.
-4. **You:** email info@namiri.tech: the price per shop and who pays, whether Denso POS must be approved by KRA itself when shops use their own DigiTax keys, and whether a shop can sign up from inside Denso POS. Going live waits for this.
+4. **You:** email info@namiri.tech: the price per shop and who pays, whether Denso must be approved by KRA itself when shops use their own DigiTax keys, and whether a shop can sign up from inside Denso. Going live waits for this.
 5. Check that the server can read every table it uses on test and live. In each SQL editor run: `select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not has_table_privilege('service_role', oid, 'select');`. A database built from the migrations lists about 45, including `card_payment_secrets`, `card_payments` and `invoices`. If test or live lists those too, shops' card payments need the same grant in a new migration.
 6. After `npm run promote`, the first shop connects with its live key and one small sale is checked on KRA's site with the QR code.
 7. Still to build: the customer's KRA PIN on a sale (DigiTax takes it), and a class code per product instead of one per shop.
@@ -352,7 +370,7 @@ Branch `kra-etims` (worktree `../ISMS-kra`), live in v1.29.0 2026-12-14 with the
 Branch `vat-per-product` (split from `kra-etims`), live in v1.29.0 2026-12-14. Migration `20261231058_product_vat_type.sql`: `products.vat_type` (B 16%, E 8%, C zero-rated, A exempt; existing products B), sale lines keep the type (`trg_line_vat_type`), regular orders charge VAT per product. App: VAT choice and "price includes VAT" switch on Add/Edit product (`ProductVatFields.tsx`); till, cart and quotes work VAT out line by line (`src/services/kra/vat.ts`); Business → Settings → VAT loses Rate %. Tests: `product_vat_test.sh` 7/7, regular orders 66/66 and pauses 41/41, app tests (5 new VAT tests). Not looked at in a browser.
 
 1. Check the test run is green (Actions tab, Telegram) and the test database lists `20261231058`.
-2. **You:** on Denso POS Test, Add product with **The price I typed includes VAT** on, KSh 116: the form says it saves 100.00 and the customer pays 116.00.
+2. **You:** on Denso Test, Add product with **The price I typed includes VAT** on, KSh 116: the form says it saves 100.00 and the customer pays 116.00.
 3. **You:** VAT shows only with KRA connected, so first connect DigiTax (its entry above, step 2). Then: one product Zero-rated, one 16%, sell both, VAT on the 16% line only.
 4. `npm run promote` when 2 is right.
 
@@ -365,7 +383,7 @@ Codes and the first scanner are on test (branch `product-codes`). The scanner re
 Branch `business-screen-billing`, merged with the till lock and payment proof, pushed to test 2026-12-14, not live. Migration `20261231057_fix_sale_keeps_money.sql`, edge function `platform-pay`, app. Tests: `supabase/tests/sales/fix_sale_carry_test.sh` 48/48, payment proof 24/24, money integrity 120/120, renewals, checkout, create-then-pay and clear billing pass; type check clean. Not looked at in a browser.
 
 1. Check the test run is green (Actions tab, Telegram): CI applies the migration and deploys `platform-pay`.
-2. **You:** on Denso POS Test, sell KSh 10 by M-Pesa, Sales Log > Edit, keep **Use it for the fixed sale**, add a KSh 5 item. POS says Left to pay KSh 5.00, the prompt asks for 5 (reload while it waits: it still asks for 5), and the M-Pesa balance ends 15 higher than before the first sale.
+2. **You:** on Denso Test, sell KSh 10 by M-Pesa, Sales Log > Edit, keep **Use it for the fixed sale**, add a KSh 5 item. POS says Left to pay KSh 5.00, the prompt asks for 5 (reload while it waits: it still asks for 5), and the M-Pesa balance ends 15 higher than before the first sale.
 3. **You:** type a registered customer's number in the prompt box. **Link sale to** shows before sending.
 4. **You:** Business > Plan > Remove card. A warning shows first; then **Link ... again** brings the card back. Choosing a plan shows Card only.
 5. **You:** Business > Settings shows Colours (save one, reload, it stays). Settings > Storage & old records shows storage used.
@@ -378,23 +396,23 @@ Branch `business-screen-billing`, merged with the till lock and payment proof, p
 Audit: [audits/ADDON_GATING_AUDIT_2026-12-13.md](audits/ADDON_GATING_AUDIT_2026-12-13.md). Migrations `20261231045_restock_every_plan.sql` and `20261231055_addons_keep_finishing.sql`; Home "Still open" card, Add-ons Stop warning, Console warnings, docs. Tests: finishing 35/35, plans 107/107, restock 52/52, permissions 38/38, type check clean, app tests 260 pass. Pushed to test 2026-12-13 together with `paystack-return` and `sale-payment-lock` (branch `ship-three-2026-12-13`).
 
 1. Check the test run is green (Actions tab, Telegram) and the test database lists `20261231055`.
-2. **You:** on Denso POS Test, a company without Buying: Inventory > a product > Adjust stock > Restock from supplier, pay Cash. Stock goes up, Cash goes down by the total.
-3. **You:** on Denso POS Test, while a company has Buying, restock one item "Not paid yet", then move it to Starter in Console. A "Check this" note lists 1 unpaid supplier bill. Home shows **Still open** with the bill; **Pay** clears it and Cash goes down.
+2. **You:** on Denso Test, a company without Buying: Inventory > a product > Adjust stock > Restock from supplier, pay Cash. Stock goes up, Cash goes down by the total.
+3. **You:** on Denso Test, while a company has Buying, restock one item "Not paid yet", then move it to Starter in Console. A "Check this" note lists 1 unpaid supplier bill. Home shows **Still open** with the bill; **Pay** clears it and Cash goes down.
 4. **You:** on that Starter company, make a sale to a customer with points: no new points; **Use points** at the till still works.
 5. `npm run promote` when steps 2-4 are right.
-## Back to Denso POS after Paystack, Refresh payment, payment colours (2026-12-13)
+## Back to Denso after Paystack, Refresh payment, payment colours (2026-12-13)
 
 Branch `paystack-return`, pushed to test 2026-12-13 with the two other branches. Migration `20261231053_payment_return.sql`, edge functions `platform-pay`, `platform-webhook`, `payment-sweep`, the web app, new phone app (`PayPagePlugin.java`) and computer app (`focus_window`). Design `docs/superpowers/specs/2026-12-13-paystack-return-and-payment-colours-design.md`. Also fixes: an open card page was counted as "Not paid" seconds after it opened.
 
 1. Merge `paystack-return` into the branch being shipped. `npm run lint` and `npm test` stay clean. Migration numbers 050-052 belong to `sale-payment-lock`; 053 can go first.
 2. `npm run ship`. The run is green and the test database lists `20261231053`.
-3. Check that the test app address is right: in the test SQL editor, `select app_url from platform_settings;` gives `https://app.interlockingblockbuilders.co.ke`. Opening `<that>/pay-return?to=desktop` shows "Go back to Denso POS".
-4. **You:** on the Denso POS Test website, Business > Plan or Add-ons, pay by Card with a Paystack test card. The same tab goes to Paystack, comes back to the same screen, and says Payment received.
+3. Check that the test app address is right: in the test SQL editor, `select app_url from platform_settings;` gives `https://app.interlockingblockbuilders.co.ke`. Opening `<that>/pay-return?to=desktop` shows "Go back to Denso".
+4. **You:** on the Denso Test website, Business > Plan or Add-ons, pay by Card with a Paystack test card. The same tab goes to Paystack, comes back to the same screen, and says Payment received.
 5. **You:** again, press Cancel on Paystack's page. It comes back and says Payment cancelled.
-6. **You:** again, use a Paystack test card that is declined. Paystack stays open; open Denso POS by hand: it is waiting and shows the reason. Refresh payment and Cancel both work.
-7. **You:** steps 4 and 5 on the Android phone (new Denso POS Test). Paystack opens over the app and the app comes back by itself. If a "Back to Denso POS" button shows, tap it: the app opens with the result.
-8. **You:** steps 4 and 5 in the computer app. The browser opens, then the Denso POS window comes forward or its icon flashes, with the result.
-9. **You:** on any of them, pay and close Denso POS before it finishes. Open it again: the result shows once.
+6. **You:** again, use a Paystack test card that is declined. Paystack stays open; open Denso by hand: it is waiting and shows the reason. Refresh payment and Cancel both work.
+7. **You:** steps 4 and 5 on the Android phone (new Denso Test). Paystack opens over the app and the app comes back by itself. If a "Back to Denso" button shows, tap it: the app opens with the result.
+8. **You:** steps 4 and 5 in the computer app. The browser opens, then the Denso window comes forward or its icon flashes, with the result.
+9. **You:** on any of them, pay and close Denso before it finishes. Open it again: the result shows once.
 10. `npm run promote` when 4-9 are right, then `bash scripts/check-live-grants.sh`, and check the live `app_url` is `https://app.denso.co.ke`.
 ## Sale payment proof and lock (2026-12-13)
 
@@ -404,7 +422,7 @@ edge functions `mpesa-payments`, `airtel-payments`, `card-payments`. Design:
 `docs/superpowers/specs/2026-12-13-sale-payment-lock-design.md`.
 
 1. Check the test run is green (Actions tab, Telegram) and the test database lists `20261231050`, `051`, `052`, `054` and `056` (056 adds the maintenance-window guard to code approvals). The functions `mpesa-payments`, `airtel-payments` and `card-payments` are deployed.
-2. **You:** on Denso POS Test as a Cashier: the top bar has no **Prompt** button and Payment Prompts is not in the menu. As a Manager it is.
+2. **You:** on Denso Test as a Cashier: the top bar has no **Prompt** button and Payment Prompts is not in the menu. As a Manager it is.
 3. **You:** as a Cashier in POS, prompt a phone for an M-Pesa sale. While it waits, Hold, Empty the cart and the payment buttons do nothing. Reload the page: the sale comes back waiting. Pay on the phone: only **Complete sale** is left; press it twice: one sale in the Sales Log.
 4. **You:** as a Cashier, type a made-up M-Pesa code and press Complete: it says "Ask a manager". Tap **Ask a manager to approve**: the manager's phone rings and shows an approval card. Approve: the till says "A manager approved". Save: the sale shows **Not confirmed** in the Sales Log.
 5. **You:** in Sales Log, try to change a sale another way: there is none; Edit and Refund still work.
@@ -426,7 +444,7 @@ Sent to test on 2026-12-13 with branch `ship-finished-2026-12-13`, not live. App
 2. [x] `npm run ship`; it deploys the edge functions too. (2026-12-13)
 3. **You:** on the phone, download a receipt in Business > Payments. The sheet says it is in Downloads; WhatsApp attaches the PDF.
 4. **You:** on the computer app, download one. The sheet shows the full path; Show in folder selects the file.
-5. **You:** open the PDF: the Denso POS logo is top left.
+5. **You:** open the PDF: the Denso logo is top left.
 6. Look at Business > Plan: Renew, Change plan, Remove card (no wrap) and Start another company are on the right.
 7. [x] User guide section 1.5 and the PDFs. (2026-12-13)
 
@@ -436,7 +454,7 @@ Sent to test on 2026-12-13 with branch `ship-finished-2026-12-13`, not live. Bui
 
 1. [x] Merged. The migration was renumbered from 043 to 046, because the idle sign-out has 043. (2026-12-13)
 2. [x] `npm run ship`; it applies the migration and deploys both functions. (2026-12-13)
-3. **You:** on Denso POS Test, Email > Templates > open one: the buttons sit in one row on top. Email > Inbox: open an unread email; the number on Inbox and on the menu goes down.
+3. **You:** on Denso Test, Email > Templates > open one: the buttons sit in one row on top. Email > Inbox: open an unread email; the number on Inbox and on the menu goes down.
 4. **You:** Email > Compose > New email: write to one worker with First name in it, add a picture, press Send me a test, then Send. It arrives with the right name and the picture; answer it, and the answer shows in Email > Inbox (Team).
 5. **You:** Console > Email > Compose: send one to a single company. It arrives from the platform.
 6. Compose > set one for five minutes later. It moves to Sent by itself and arrives.
@@ -476,7 +494,7 @@ Built on branch `business-tabs`, sent to test with `ship-all-2026-12-13`, not li
 
 1. [x] Merged with the shortened texts and the Audit Log fix on branch `ship-all-2026-12-13`; the migration was renumbered from 040 to 042 because test already had 041. (2026-12-13)
 2. [x] On test: run 49039168809 green, `e506e7f`. (2026-12-13)
-3. **You:** on Denso POS Test, as a company owner, open Business. Overview, Plan, Add-ons, Payments, Settings and Support show, and the figures match the plan.
+3. **You:** on Denso Test, as a company owner, open Business. Overview, Plan, Add-ons, Payments, Settings and Support show, and the figures match the plan.
 4. **You:** Add-ons > Not in your plan: tick two, Pay (Paystack test number). Both switch on, and the due date does not move.
 5. **You:** Payments: open that payment, check From and To, and press Download receipt. Do it on the phone and on the computer. The PDF matches the emailed one.
 6. **You:** Plan: Renew is closed and shows the day it opens. In the test SQL editor run `update tenant_subscriptions set current_period_end = now() + interval '5 days' where tenant_id = '<that company>';`, reopen Business, press Renew, untick one add-on and pay. Payments shows the new dates, and Add-ons says when the unticked one stops.
@@ -486,14 +504,14 @@ Built on branch `business-tabs`, sent to test with `ship-all-2026-12-13`, not li
 
 ## 1.27.0 held back from live; live has no working backup (2026-12-12)
 
-**Update 2026-12-14:** Denso POS 1.27.0 is live (`e27f129`, run 49227784443): migrations 034-056 applied, every edge function deployed, apps published, web deployed. Live still has no working backup: step 2 is still open.
+**Update 2026-12-14:** Denso 1.27.0 is live (`e27f129`, run 49227784443): migrations 034-056 applied, every edge function deployed, apps published, web deployed. Live still has no working backup: step 2 is still open.
 
-`npm run promote` of `946d430` stopped at the live database step (run 48997052991): `scripts/ship-db-guard.mjs` blocks `20261231038_paystack_mpesa.sql` for `DELETE FROM pg_temp.payout_rows;`, which only empties a temporary list. Nothing was applied, deployed or published; live is on 1.26.1. GitHub's `main` branch did move to `946d430`. Owner's choice: stay on 1.26.1 and try it on Denso POS Test first. The guard is skipped on test, so check with `SUPABASE_TARGET=live node scripts/ship-db-guard.mjs <files>` before promoting.
+`npm run promote` of `946d430` stopped at the live database step (run 48997052991): `scripts/ship-db-guard.mjs` blocks `20261231038_paystack_mpesa.sql` for `DELETE FROM pg_temp.payout_rows;`, which only empties a temporary list. Nothing was applied, deployed or published; live is on 1.26.1. GitHub's `main` branch did move to `946d430`. Owner's choice: stay on 1.26.1 and try it on Denso Test first. The guard is skipped on test, so check with `SUPABASE_TARGET=live node scripts/ship-db-guard.mjs <files>` before promoting.
 
-1. **You:** do the Denso POS Test steps of the items below (Paystack, renewals, password, theme button).
+1. **You:** do the Denso Test steps of the items below (Paystack, renewals, password, theme button).
 2. **You:** give the live backup job its settings: `SUPABASE_DB_URL`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` in the `denso-backup-runner` repository (environment `live`), and `R2_READ_ACCESS_KEY_ID`, `R2_READ_SECRET_ACCESS_KEY` in the `denso` repository. Save each in `~/denso-secrets/live/` too. Steps: [BACKUP_AND_RESTORE_RUNBOOK.md](BACKUP_AND_RESTORE_RUNBOOK.md). Then `bash scripts/db-backup.sh now` ends green, and the "Backup second copy" workflow too.
 3. [x] Owner approved 2026-12-14 a different fix: `scripts/lib/destructive-sql.mjs` treats `pg_temp.` tables like `_` temp tables, and real deletes are still blocked. (2026-12-14)
-4. [x] `npm run ship`, wait for green, then `npm run promote` and type `live`. The run is green and Denso POS 1.27.0 is published. (2026-12-14)
+4. [x] `npm run ship`, wait for green, then `npm run promote` and type `live`. The run is green and Denso 1.27.0 is published. (2026-12-14)
 5. [x] `bash scripts/check-live-grants.sh` says no problems. (2026-12-14)
 
 ## Audit Log that says something (2026-12-13)
@@ -502,7 +520,7 @@ The log was almost only "Staff changed": migration `20261231028` started logging
 
 1. [x] On test: run 49036186056 green, migration applied, "access rules: no problems". (2026-12-13)
 2. [x] The billing migration was renumbered to `20261231042_clear_billing.sql`. (2026-12-13)
-3. **You:** on Denso POS Test, change a product's price, add an expense, change what a Cashier can do on Roles, then open Audit Log. Each is there with its details, and no "Staff changed" lines from being online.
+3. **You:** on Denso Test, change a product's price, add an expense, change what a Cashier can do on Roles, then open Audit Log. Each is there with its details, and no "Staff changed" lines from being online.
 4. **You:** after this is live, ask staff who changed their PIN since version 1.24 to change it again. The old entries hold those PINs (the app doesn't show them; the log can't be edited).
 5. Live: goes with the next `npm run promote`.
 
@@ -510,9 +528,9 @@ The log was almost only "Staff changed": migration `20261231028` started logging
 
 Built on branch `paystack-momo` (cut from `subscription-renewals`), merged, on test, not live. Migrations `20261231038_paystack_mpesa.sql` and `20261231039_platform_pay_ways.sql`; edge functions `mpesa-payments`, `airtel-payments`, `customer-checkout`, `card-payments`, `card-webhook`, `payment-sweep`, `platform-pay`; app and website screens. Design `docs/superpowers/specs/2026-12-12-paystack-mpesa-and-setup-design.md`. Paystack itself was never called: every check here used a pretend Paystack.
 
-1. ~~Done 2026-12-12~~ Merge `paystack-momo`, then ship to test: `npm run ship`, then `bash scripts/check-live-grants.sh` for test. CI should be green and no grants missing. (Denso POS Test 1.27.0-238)
+1. ~~Done 2026-12-12~~ Merge `paystack-momo`, then ship to test: `npm run ship`, then `bash scripts/check-live-grants.sh` for test. CI should be green and no grants missing. (Denso Test 1.27.0-238)
 2. In the test SQL editor: `select jobname, schedule from cron.job where jobname ilike '%paystack%';`. One row, `30 4 * * *`.
-3. **You:** on Denso POS Test, pick a branch without Daraja keys. Settings > Paystack: follow the six steps with Paystack's **test** secret key (save the key in `~/denso-secrets/test/` too) and paste the address into Test Webhook URL. It should say Connected (test), and Payment updates "Waiting for the first one".
+3. **You:** on Denso Test, pick a branch without Daraja keys. Settings > Paystack: follow the six steps with Paystack's **test** secret key (save the key in `~/denso-secrets/test/` too) and paste the address into Test Webhook URL. It should say Connected (test), and Payment updates "Waiting for the first one".
 4. **You:** pay one website order and one till sale by M-Pesa, one by Airtel, one by card, and one by **Pay with a link** (Paystack's test page lists the test numbers and cards). Each sale should be saved with the right method.
 5. Check Settings > Paystack: Payment updates says "Working, last ...". Payments: the **Paystack (not paid out yet)** balance went up by the amounts less the fees. Finance: "Payment fees" shows under spending.
 6. After Paystack's next test payout: Payments > Card payments lists it under **Paid out by Paystack**, and the Paystack balance went down and Bank up by the same sum.
@@ -525,9 +543,9 @@ Built on branch `paystack-momo` (cut from `subscription-renewals`), merged, on t
 
 Built, on test, not live. Migration `20261231037_subscription_renewals.sql`, edge functions `platform-pay` (new `renew.ts`), `platform-webhook`, `payment-sweep` (shares `settle.ts`), email templates. Spec `docs/superpowers/specs/2026-12-12-subscription-renewals-design.md`.
 
-1. ~~Done 2026-12-12~~ Commit (owner's say-so), then ship to test: `npm run ship`. CI pushes the migration and functions; then `bash scripts/check-live-grants.sh` for test. It should report no missing grants. (Denso POS Test 1.27.0-238)
+1. ~~Done 2026-12-12~~ Commit (owner's say-so), then ship to test: `npm run ship`. CI pushes the migration and functions; then `bash scripts/check-live-grants.sh` for test. It should report no missing grants. (Denso Test 1.27.0-238)
 2. Check the job is scheduled on test: `select jobname, schedule from cron.job where jobname = 'subscription-renewals';` in the SQL editor. One row, `0 5 * * *`.
-3. **You:** on Denso POS Test, as a company owner on a monthly plan, Plan > Pay now > card, leave **Renew automatically with this card** ticked, pay with Paystack's test card 4084 0840 8408 4081. The plan card should then show "Visa ending 4081" and **Renew automatically** on.
+3. **You:** on Denso Test, as a company owner on a monthly plan, Plan > Pay now > card, leave **Renew automatically with this card** ticked, pay with Paystack's test card 4084 0840 8408 4081. The plan card should then show "Visa ending 4081" and **Renew automatically** on.
 4. In the test SQL editor: `update tenant_subscriptions set current_period_end = now() where tenant_id = '<that company>'; select public.run_subscription_renewals();`. Within a minute the paid-up date should move one month, and a "Paid online" email reach the platform admins.
 5. **You:** repeat step 3 with Paystack's failing test card (see Paystack test cards, "declined"), then step 4. A "We couldn't charge your card (1 of 4)" email with **Pay now** should arrive, and the console Companies filter **Card failed** should list the company.
 6. **You:** on the plan card, Change plan > remove an add-on > **Book the change**. The card should show the booked plan with **Undo** and a lower next bill; then **Cancel subscription** shows "Cancelled: you can use it until ...".
@@ -537,16 +555,16 @@ Built, on test, not live. Migration `20261231037_subscription_renewals.sql`, edg
 
 Built, on test, not live. App code only. Types and unit tests pass; not looked at in a browser yet.
 
-1. ~~Done 2026-12-12~~ Ship to test: commit, then `npm run ship`. The CI run should be green. (Denso POS Test 1.27.0-238)
-2. On Denso POS Test on a laptop: the moon/sun button is in the top bar beside reload, switches the theme, and is gone from the side menu. On a phone it is still at the top of **More**, not in the top bar.
+1. ~~Done 2026-12-12~~ Ship to test: commit, then `npm run ship`. The CI run should be green. (Denso Test 1.27.0-238)
+2. On Denso Test on a laptop: the moon/sun button is in the top bar beside reload, switches the theme, and is gone from the side menu. On a phone it is still at the top of **More**, not in the top bar.
 3. Promote: `npm run promote`.
 
 ## Password typed twice when making an account (2026-12-12)
 
 Built, on test, not live. Staff app (New account, and Join a business > I'm new here), website sign-up, and website guest checkout with "Save my details". App and website code only, no migration or function.
 
-1. ~~Done 2026-12-12~~ Ship to test: commit, then `npm run ship`. The CI run should be green. (Denso POS Test 1.27.0-238)
-2. On Denso POS Test, New account: type two different passwords. The second box says "Not the same as above." and **Create account** is refused; with the same password twice, the 6-digit code is emailed.
+1. ~~Done 2026-12-12~~ Ship to test: commit, then `npm run ship`. The CI run should be green. (Denso Test 1.27.0-238)
+2. On Denso Test, New account: type two different passwords. The second box says "Not the same as above." and **Create account** is refused; with the same password twice, the 6-digit code is emailed.
 3. On the test website, Account > Create an account, and checkout as a guest with **Save my details for next time**: both show "Type your password again" and refuse a different one.
 4. Promote: `npm run promote`. The live sign-up shows the second box.
 
@@ -554,8 +572,8 @@ Built, on test, not live. Staff app (New account, and Join a business > I'm new 
 
 Built, on test, not live. App code only, no migration or function. Checked in a headless browser with fake server data, not on a real phone.
 
-1. ~~Done 2026-12-12~~ Ship to test: commit, then `npm run ship`. The CI run should be green. (Denso POS Test 1.27.0-235)
-2. **You:** on a Denso POS Test phone, open the console: the bar has Home, Approvals, Companies, Money, More; scroll **About this app** and the bar hides; pull down and "Up to date" shows; the magnifier finds a company by name.
+1. ~~Done 2026-12-12~~ Ship to test: commit, then `npm run ship`. The CI run should be green. (Denso Test 1.27.0-235)
+2. **You:** on a Denso Test phone, open the console: the bar has Home, Approvals, Companies, Money, More; scroll **About this app** and the bar hides; pull down and "Up to date" shows; the magnifier finds a company by name.
 3. On a laptop: the top bar reload button and F5 show "Up to date"; Ctrl+K opens Search all.
 4. Promote: `npm run promote`. Live console shows the same.
 
@@ -563,9 +581,9 @@ Built, on test, not live. App code only, no migration or function. Checked in a 
 
 Built, on test, not live. Migrations `20261231035_platform_admin_owner_invites.sql` and `20261231036_email_clean_addresses.sql`; edge functions `send-fcm` and `email-drain` (shared email templates) changed; six tones instead of twelve.
 
-1. ~~Done 2026-12-12~~ Ship to test: commit, then `npm run ship`. The CI run should be green, apply `20261231035` and `20261231036`, and deploy `send-fcm` and `email-drain`. (Denso POS Test 1.27.0-235)
+1. ~~Done 2026-12-12~~ Ship to test: commit, then `npm run ship`. The CI run should be green, apply `20261231035` and `20261231036`, and deploy `send-fcm` and `email-drain`. (Denso Test 1.27.0-235)
 2. On test, Console > Platform admins: invite a second email address. The invitation email arrives; signing in with it shows **Accept** and **Decline**. After Accept, that person sees no Invite or Remove buttons until the owner switches on **Can invite and remove admins**.
-3. **You:** on a Denso POS Test Android phone: Notifications > More options > Notification tone, pick **Marimba**, close the app, then cause a notification. It should play Marimba. Phone settings > Apps > Denso POS Test > Notifications lists "Notifications (Marimba)".
+3. **You:** on a Denso Test Android phone: Notifications > More options > Notification tone, pick **Marimba**, close the app, then cause a notification. It should play Marimba. Phone settings > Apps > Denso Test > Notifications lists "Notifications (Marimba)".
 4. **You:** on the phone, open a long notification: the text scrolls and the buttons stay above the bottom bar.
 5. On a test company with the Business email add-on: Email > Mailboxes shows `orders.<name>@<domain>` with no code; reply to a conversation and check the reply-to of the email received.
 6. Promote: `npm run promote`, then `bash scripts/check-live-grants.sh`. Check on live that Console > Platform admins shows **Owner** beside your own name; if it shows beside someone else, say so before anyone is removed.
@@ -577,8 +595,8 @@ Built, merged into `backup-maintenance-export`, on test, not yet checked there. 
 
 1. ~~Done 2026-12-12~~ Merge `settings-one-place` into the working branch: `git merge settings-one-place`. `src/features/NotificationsView.tsx` may conflict with the notifications work: keep both, and keep the "Notification settings" button opening Profile.
 2. ~~Done 2026-12-12~~ `npx tsc --noEmit` and `npm run test` after the merge: both should pass (221 tests).
-3. ~~Done 2026-12-12~~ Ship to test: `npm run ship`. The CI run should be green. (Denso POS Test 1.27.0-235)
-4. **You:** on Denso POS Test as Owner: Settings shows the four groups; Settings → M-Pesa (Daraja) shows the keys and till; switching branch reloads it. Payments shows Payments, Card payments and Expenses only. Payment Prompts' "Open payment settings" opens Settings → M-Pesa.
+3. ~~Done 2026-12-12~~ Ship to test: `npm run ship`. The CI run should be green. (Denso Test 1.27.0-235)
+4. **You:** on Denso Test as Owner: Settings shows the four groups; Settings → M-Pesa (Daraja) shows the keys and till; switching branch reloads it. Payments shows Payments, Card payments and Expenses only. Payment Prompts' "Open payment settings" opens Settings → M-Pesa.
 5. **You:** on a phone (or a narrow window), search "receipts": Settings → Receipts & printing opens directly, not the list. Receipts' "Connect in Settings", Studio's "Connect Canva in Settings" and Online orders' "Settings" each open their section.
 6. **You:** sign in as a Manager: Settings shows Receipts & printing and Invoices (and Canva under Payments & connections with the online store plan). As a Cashier: no Settings tab, and Profile shows Notifications and Device permissions. Payments → Payments shows "M-Pesa setup" and "Airtel Money setup" links for the owner.
 7. Older open steps in this file that say "Business > Payments > M-Pesa", "Payments → Airtel Money" or "Receipts & printing > KRA" mean Settings → M-Pesa (Daraja), Settings → Airtel Money and Settings → KRA eTIMS once this is shipped.
@@ -592,22 +610,22 @@ Built, on test, not live. Staff can sign up and sign in with Google on the web a
 1. **You:** Google Cloud, **test** project first: add the test app's address to the Web client's Authorised JavaScript origins; create an Android client for `com.kaykays.app.test` with the release key's SHA-1; create a "Desktop app" client and fill in `~/denso-secrets/test/google-desktop-client.txt`. (Desktop client done 2026-12-12; the origin and Android client are not confirmed.) Steps: operations/google-sign-in.md, "Setting it up".
 2. [x] Done 2026-12-12 (Google accepts the ID and secret as a pair; both are on the test project). Set the test function secrets from that file: `npx supabase secrets set GOOGLE_DESKTOP_CLIENT_ID=... GOOGLE_DESKTOP_CLIENT_SECRET=... --project-ref alydvbkyxylthxmwsibe` (`GOOGLE_CLIENT_ID` is already set for the website). `npx supabase secrets list --project-ref alydvbkyxylthxmwsibe` should show all three.
 3. [x] Done 2026-12-12. GitHub → Settings → Variables: `TEST_VITE_GOOGLE_DESKTOP_CLIENT_ID` (and check `TEST_VITE_GOOGLE_CLIENT_ID` is there). Without them the button stays hidden.
-4. ~~Done 2026-12-12~~ Ship to test: commit, then `npm run ship`. The CI run should be green and apply `20261231034`, deploy `staff-auth` and `auth-otp`. (Denso POS Test 1.27.0-235)
-5. On the test web app: Continue with Google with an account that has no Denso POS login. **Add your phone** should appear; a phone another account has should say "This phone number is already used by another account."; a new one goes on to the start screen. Sign out and in again with Google: same account, no phone step.
+4. ~~Done 2026-12-12~~ Ship to test: commit, then `npm run ship`. The CI run should be green and apply `20261231034`, deploy `staff-auth` and `auth-otp`. (Denso Test 1.27.0-235)
+5. On the test web app: Continue with Google with an account that has no Denso login. **Add your phone** should appear; a phone another account has should say "This phone number is already used by another account."; a new one goes on to the start screen. Sign out and in again with Google: same account, no phone step.
 6. On test, New account with email and a phone another account has: the same message, and `SELECT count(*) FROM auth.users WHERE email = '<that email>';` should be 0.
-7. **You:** on the Denso POS Test Android app: Continue with Google opens the phone's account sheet and signs in. If it says "Google sign-in failed", the Android client's package or SHA-1 doesn't match.
-8. **You:** on the Denso POS Test desktop app: the browser opens Google; after choosing the account the tab says "You can close this tab" and the app is signed in. Pressing **Cancel** instead brings the button back.
+7. **You:** on the Denso Test Android app: Continue with Google opens the phone's account sheet and signs in. If it says "Google sign-in failed", the Android client's package or SHA-1 doesn't match.
+8. **You:** on the Denso Test desktop app: the browser opens Google; after choosing the account the tab says "You can close this tab" and the app is signed in. Pressing **Cancel** instead brings the button back.
 9. **You:** repeat step 1 for **live** (origin `https://app.denso.co.ke`, Android `com.kaykays.app` with the release SHA-1 and the Play signing SHA-1 if the app is on Play, a live Desktop client into `~/denso-secrets/live/google-desktop-client.txt`); set the live secrets with `--project-ref eotlehntswllsvzhtioy`; add GitHub variable `VITE_GOOGLE_DESKTOP_CLIENT_ID`.
 10. Promote: `npm run promote`, then `bash scripts/check-live-grants.sh`. Then step 5 on app.denso.co.ke.
 11. **You:** `bash ~/denso-secrets/save-locked-copy.sh` and put the new `~/denso-secrets-<date>.tar.age` on Google Drive or email.
 12. Docs updated in this change (Markdown + PDFs): `documentation/current/01`, `03`, `04`, generated edge functions; `documentation/public/04`, `06`. Those files also hold another session's unfinished screenshot work (item 7 under "Payments show a cancel at once"): commit them together.
 
-## Test payments only on Denso POS Test (2026-12-12)
+## Test payments only on Denso Test (2026-12-12)
 
 Test-only features are hidden in the live app and refused by the server on live, and keep working on test: M-Pesa sandbox keys and **Send a test payment** (`test_till`), Airtel staging keys, Paystack `sk_test_` keys (shop cards and plan payments), KRA eTIMS sandbox. One check decides: `supabase/functions/shared/system.ts` (server) and `src/config/system.ts` (app), test = project `alydvbkyxylthxmwsibe` or local, everything else = live. Edge functions changed: `mpesa-payments`, `till-callback`, `customer-checkout` (daraja.ts), `ussd` and `payment-sweep` (share daraja.ts), `airtel-payments`, `airtel-callback` (shares settle.ts), `card-payments`, `card-webhook`, `platform-pay`, `platform-webhook`, `kra-etims`. No migration.
 
-1. ~~Done 2026-12-12~~ Ship to test: commit, then `npm run ship`. The CI run should be green and deploy the functions. (Denso POS Test 1.27.0-235)
-2. On Denso POS Test, open Business > Payments > M-Pesa: the Environment choice (Sandbox/Production) and **Send a test payment** should still be there. Send one: it should arrive in Unclaimed Payments as before.
+1. ~~Done 2026-12-12~~ Ship to test: commit, then `npm run ship`. The CI run should be green and deploy the functions. (Denso Test 1.27.0-235)
+2. On Denso Test, open Business > Payments > M-Pesa: the Environment choice (Sandbox/Production) and **Send a test payment** should still be there. Send one: it should arrive in Unclaimed Payments as before.
 3. Promote: `npm run promote`, then `bash scripts/check-live-grants.sh`.
 4. On live, open Business > Payments > M-Pesa and Airtel Money and Settings > Receipts & printing > KRA: there should be no Sandbox/Test (staging)/KRA test system choice and no **Send a test payment**. The Paystack key box should say `sk_live_…` only.
 5. On live, run in the SQL editor: `SELECT 'mpesa' AS what, business_id FROM mpesa_payment_secrets WHERE environment <> 'production' UNION ALL SELECT 'airtel', business_id FROM airtel_payment_settings WHERE environment <> 'production' UNION ALL SELECT 'card', business_id FROM card_payment_settings WHERE environment = 'test' UNION ALL SELECT 'kra', business_id FROM kra_etims_settings WHERE environment <> 'production';` No rows is right. Any row is a company with test keys saved on live: they now count as not connected, so that company must enter its real keys (or disconnect them).
@@ -620,7 +638,7 @@ Found: a cancelled Paystack M-Pesa prompt (or a closed card page) kept "Check yo
 Order matters: the migrations before the functions (the functions send `p_reason`, which the old `platform_attempt_failed` does not take). The CI pipeline applies migrations before it deploys functions.
 
 1. [x] 2026-12-11 Shipped to test as test-v1.26.1-233 (run 48850863233 green, test DB + functions deployed).
-2. On Denso POS Test, start a plan payment by M-Pesa and press Cancel on the phone. The checkout should go back to the ways to pay within about 5 s, saying it was cancelled. Then try again and press the red **Cancel** on screen: it goes back the same way.
+2. On Denso Test, start a plan payment by M-Pesa and press Cancel on the phone. The checkout should go back to the ways to pay within about 5 s, saying it was cancelled. Then try again and press the red **Cancel** on screen: it goes back the same way.
 3. [x] 2026-12-11 Promoted as v1.26.1 (run 48853064657 green; 20261231032 + 033 applied on live, functions deployed); `check-live-grants.sh`: no problems.
 4. On live, run `SELECT failed_at, failure_reason FROM platform_checkouts WHERE status = 'failed' ORDER BY created_at DESC LIMIT 5;` after a cancelled payment. `failed_at` should be within seconds of the cancel.
 5. Note: the first night after `20261231033` is live, unpaid companies already older than 7 days are deleted (they get the deleted email, not a last-day one).
@@ -819,7 +837,7 @@ Website workspace: the left menu folds to icons on wide screens (remembered per 
 
 1. [ ] **You:** Cloudflare dashboard > denso.co.ke > Images > Transformations > Enable for zone; do the same for interlockingblockbuilders.co.ke (test). Free up to 5,000 new pictures a month.
 2. [ ] Release to test (`npm run ship`). Open `https://testbistro.interlockingblockbuilders.co.ke/share-image/product-images/0076ed74-e09c-4565-aae8-83538cc1c630/1796756852917_IMG-20261208-WA5334.webp`: it should download as `image/jpeg`, 1200 x 630 (`curl -sI` shows `content-type: image/jpeg`).
-3. [ ] Share `https://testbistro.interlockingblockbuilders.co.ke/products/nyama-choma?v=2` in WhatsApp (the `?v=2` skips WhatsApp's saved preview): the nyama choma photo should show. Share `https://denso.co.ke/?v=2`: the Denso POS picture should show.
+3. [ ] Share `https://testbistro.interlockingblockbuilders.co.ke/products/nyama-choma?v=2` in WhatsApp (the `?v=2` skips WhatsApp's saved preview): the nyama choma photo should show. Share `https://denso.co.ke/?v=2`: the Denso picture should show.
 4. [ ] Open Website on a wide screen: the arrows beside "Website" fold the menu to icons; Content > Home banner, Adverts and Footer show Save to draft in the top bar only.
 5. [ ] Promote to live (`npm run promote`).
 
@@ -872,7 +890,7 @@ Rule (owner): what exists stays with test, live gets new ones. Click-by-click: [
 
 1. [ ] **You:** Part 2 "Test" of the guide: add the test shop addresses to the existing Google client's origins, then press "Continue with Google" on the test shop website. You should be signed in.
 2. [ ] Ship to test (`npm run ship`). The test website build then reads `TEST_VITE_GOOGLE_CLIENT_ID` and has the popup fallback. On a friend's fresh browser, tap Continue with Google: the Google popup should open. The CI run should be green.
-3. [ ] **You:** Part 2 "Live": new Google Cloud project `Denso POS` with its own Web client. Put its ID on live (`GOOGLE_CLIENT_ID` secret, Google provider) and in the GitHub variable `VITE_GOOGLE_CLIENT_ID`. `npm run check:envs` should then show no Google lines.
+3. [ ] **You:** Part 2 "Live": new Google Cloud project `Denso` with its own Web client. Put its ID on live (`GOOGLE_CLIENT_ID` secret, Google provider) and in the GitHub variable `VITE_GOOGLE_CLIENT_ID`. `npm run check:envs` should then show no Google lines.
 4. [ ] **You:** Part 3 "Test": add DNS `AAAA customers 100::` (proxied) on `interlockingblockbuilders.co.ke`, set its Fallback Origin to `customers.interlockingblockbuilders.co.ke`, set test `CF_SAAS_ZONE_ID` to that zone (it holds the denso.co.ke zone ID now), and make sure the token covers that zone. The test website's own-domain route (`website/wrangler.test.jsonc`) goes out with step 2.
 5. [ ] **You:** Part 3 "Live": new Cloudflare token for `denso.co.ke`; set live `CF_SAAS_API_TOKEN` and `CF_SAAS_ZONE_ID`.
 6. [ ] **You:** Part 4 "Step 0" and "Test": delete `denso.co.ke`, `interlockingblockbuilders.co.ke`, the old keys and webhook from the old Resend account; make a new Resend account for test with `interlockingblockbuilders.co.ke`, a full-access key and a webhook to the test project; set test `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `SENDER_EMAIL` and `.env` `RESEND_TEST_API_KEY`. A test email from the test app should arrive from `@interlockingblockbuilders.co.ke` and show Delivered.
@@ -884,7 +902,7 @@ Rule (owner): what exists stays with test, live gets new ones. Click-by-click: [
 
 ## Link preview picture 8-bit, no "kaykays" shop default (2026-12-08)
 
-`website/public/og-image.png` (the denso.co.ke link preview) and the brand kit social cards are now 8-bit PNGs (were 16-bit, which some apps such as WhatsApp drop); `scripts/denso-icon/generate.py` writes them with `-depth 8`. The website no longer falls back to the old `kaykays` shop when `VITE_WEBSITE_SLUG` is unset (`website/src/api.ts`, `website/scripts/prerender.ts`, both workflows); the prerender skips shop pages when no shop is named. Browser storage keys still start with `kaykays-` (renaming them would empty carts and sign customers out). `tsc` clean. Commit c239735, live with Denso POS 1.21.0.
+`website/public/og-image.png` (the denso.co.ke link preview) and the brand kit social cards are now 8-bit PNGs (were 16-bit, which some apps such as WhatsApp drop); `scripts/denso-icon/generate.py` writes them with `-depth 8`. The website no longer falls back to the old `kaykays` shop when `VITE_WEBSITE_SLUG` is unset (`website/src/api.ts`, `website/scripts/prerender.ts`, both workflows); the prerender skips shop pages when no shop is named. Browser storage keys still start with `kaykays-` (renaming them would empty carts and sign customers out). `tsc` clean. Commit c239735, live with Denso 1.21.0.
 
 1. [x] 2026-12-08 Shipped to test (run 48128172364 green).
 2. [x] 2026-12-08 Promoted to live (run 48131028965 green); `https://denso.co.ke/og-image.png` serves the 8-bit DS logo (26 KB).
@@ -899,19 +917,19 @@ Migration `20261231018_first_last_names.sql`: `users`, `customers`, `customer_ac
 3. [ ] On the test app: Workers → Invite with first and last name; the invitation should show the full name. My Profile should show both boxes filled.
 4. [ ] On the test shop website: sign up with first + last name; Account should say "Hello, <first name>".
 5. [ ] Later (not blocking): emails queued from the database still split `to_name` for `{{first_name}}`; add `to_first_name` to the SQL enqueue payloads.
-6. [x] 2026-12-08 Live with Denso POS 1.21.0; grants check: no problems. Promote to live with the rest (`npm run promote`), then `bash scripts/check-live-grants.sh` with `SUPABASE_ACCESS_TOKEN` = `NEW_SUPABASE_ACCESS_TOKEN`. It should report no problems.
+6. [x] 2026-12-08 Live with Denso 1.21.0; grants check: no problems. Promote to live with the rest (`npm run promote`), then `bash scripts/check-live-grants.sh` with `SUPABASE_ACCESS_TOKEN` = `NEW_SUPABASE_ACCESS_TOKEN`. It should report no problems.
 
-## Amber plan and add-on cards, one-off plan as a plan to choose, Denso POS in the License (2026-12-08)
+## Amber plan and add-on cards, one-off plan as a plan to choose, Denso in the License (2026-12-08)
 
-Plan cards (`website/worker/planCards.ts`, `PLAN_CSS`) use the brand amber: an amber top edge on every card, the suggested plan filled with a light amber and an amber button, and ticks in dark amber. On hover a card lifts, its background turns light amber and its border amber; an outlined button fills amber, a filled button turns dark. The one-off (perpetual) plan now sits under an "Or pay once" heading with a "Pay once, keep it" tag and a filled button, so it reads as a plan to choose. Add-on cards have an amber left edge, a "+" badge, the price under a dashed line and "Included in <plan>" as a pill; they lift and turn light amber on hover. `LICENSE` and `src-tauri/Cargo.toml` now say "Denso POS Business Management System" instead of ISMS (`TERMS.md` and `PRIVACY.md` already said Denso POS). `npm test` passes (186), `tsc` clean. Checked in a headless Chrome render in light and dark. Uncommitted, not on test or live.
+Plan cards (`website/worker/planCards.ts`, `PLAN_CSS`) use the brand amber: an amber top edge on every card, the suggested plan filled with a light amber and an amber button, and ticks in dark amber. On hover a card lifts, its background turns light amber and its border amber; an outlined button fills amber, a filled button turns dark. The one-off (perpetual) plan now sits under an "Or pay once" heading with a "Pay once, keep it" tag and a filled button, so it reads as a plan to choose. Add-on cards have an amber left edge, a "+" badge, the price under a dashed line and "Included in <plan>" as a pill; they lift and turn light amber on hover. `LICENSE` and `src-tauri/Cargo.toml` now say "Denso Business Management System" instead of ISMS (`TERMS.md` and `PRIVACY.md` already said Denso). `npm test` passes (186), `tsc` clean. Checked in a headless Chrome render in light and dark. Uncommitted, not on test or live.
 
 1. [ ] Commit, then ship to test with the website deploy. On the test site's `/plans`, hover each plan card: the card should lift and turn light amber, and its button should change colour. The "Or pay once" block should show the Lifetime card with an amber button.
-2. [ ] On the test site's `/license`, the second line should read "Denso POS Business Management System (the "Denso POS" apps)".
+2. [ ] On the test site's `/license`, the second line should read "Denso Business Management System (the "Denso" apps)".
 3. [ ] Promote to live with the rest (`npm run promote`).
 
 ## denso.co.ke home and plans pages: price first, shop website, plan cards (2026-12-08)
 
-Home page: hero leads with "Plans from <cheapest price> a month", a Zimmerman restaurant receipt, then "Your shop, open online" with real screenshots of the demo grocery website (`website/public/platform/`, made by `website/scripts/capture-store-shots.sh`), "A day with Denso POS" and 7 broader questions. Plans page: bordered cards (3 across on a laptop, the one-off plan straight below), the Console's suggested plan marked with a filled button, add-on cards "Add one part to any plan", and a tick-and-cross table whose rows start with what every plan has. Prices, trial, add-on prices and the late-payment days all come from `get_public_plans`. Migration `20261231017` (`plans.suggested`, `platform_set_suggested_plan`, grace and read-only days in the public data); Console > Plans and prices has the "Suggested on the plans page" switch. Tests: `supabase/tests/saas/public_plans_suggested_test.sh` (18 pass), console 37, permissions 38, `npm test`, `tsc`, website lint and build pass. Docs: AG and TD updated, their PDFs rebuilt. Committed on branch `landing-page-sell-online`, not on test or live.
+Home page: hero leads with "Plans from <cheapest price> a month", a Zimmerman restaurant receipt, then "Your shop, open online" with real screenshots of the demo grocery website (`website/public/platform/`, made by `website/scripts/capture-store-shots.sh`), "A day with Denso" and 7 broader questions. Plans page: bordered cards (3 across on a laptop, the one-off plan straight below), the Console's suggested plan marked with a filled button, add-on cards "Add one part to any plan", and a tick-and-cross table whose rows start with what every plan has. Prices, trial, add-on prices and the late-payment days all come from `get_public_plans`. Migration `20261231017` (`plans.suggested`, `platform_set_suggested_plan`, grace and read-only days in the public data); Console > Plans and prices has the "Suggested on the plans page" switch. Tests: `supabase/tests/saas/public_plans_suggested_test.sh` (18 pass), console 37, permissions 38, `npm test`, `tsc`, website lint and build pass. Docs: AG and TD updated, their PDFs rebuilt. Committed on branch `landing-page-sell-online`, not on test or live.
 
 1. [ ] Merge `landing-page-sell-online` and ship to test the same way as v1.19.0 (CI applies `20261231017` and deploys the website). Shipped 2026-12-08 (6aec536); the /plans check is still to do once CI finishes. On the test site's `/plans`, Pro should have the amber border, amber fill and the "Suggested" tag.
 2. [ ] **You:** in the test Console > Plans and prices, turn "Suggested on the plans page" on for Starter. Within 5 minutes (the Worker's cache), `/plans` and the home page should mark Starter instead. Turn Pro back on.
@@ -982,8 +1000,8 @@ Design: `docs/superpowers/specs/2026-12-07-checkout-before-setup-design.md`. Mig
 
 Home, plans, shops and legal pages (`website/worker/`, `website/src/legalPages.ts`) have no cards or boxes now. There is one amber band with a till receipt, the font is Schibsted Grotesk, and features are listed as a shop's day. A feature that needs a bigger plan names that plan, read from the plan data (`planWith`). Fixed: the page said every shop gets a website, but `fn_website_shop` only opens one on plans with `online_store`. The add-ons heading said "for Pro" although `20261231011` allows add-ons on every plan. Tests and both type checks pass. Not yet committed or deployed.
 
-1. [x] 2026-12-07 Deployed to test with Denso POS Test 1.18.0-202. Open the test platform address, `/plans` and `/shops` on a phone and a computer, in light and dark mode. Nothing should have a box around it, and no text should run off the screen.
-2. [x] 2026-12-07 Live with Denso POS 1.18.0 (`npm run promote`); `https://denso.co.ke/` serves the new page. It should open on the amber band with the receipt, and the button should read "Try it free for 14 days" (or "Choose a plan" when the trial is off).
+1. [x] 2026-12-07 Deployed to test with Denso Test 1.18.0-202. Open the test platform address, `/plans` and `/shops` on a phone and a computer, in light and dark mode. Nothing should have a box around it, and no text should run off the screen.
+2. [x] 2026-12-07 Live with Denso 1.18.0 (`npm run promote`); `https://denso.co.ke/` serves the new page. It should open on the amber band with the receipt, and the button should read "Try it free for 14 days" (or "Choose a plan" when the trial is off).
 
 ## Animated logo on every loading state (2026-12-07)
 
@@ -996,7 +1014,7 @@ Every loading state in the app now uses `src/components/shared/Loader.tsx`: the 
 
 The platform pages (`website/worker/platformLayout.ts`) now carry `og:image` (`website/public/og-image.png`, 1200x630 from `assets/brand/png/social/`), a `rel="icon"` favicon and an Organization logo at `/favicon.png`. Before this, the worker answered 404 for every file on the platform address (`website/worker/index.ts`), so even the header logo did not load there.
 
-1. [x] 2026-12-07 Live with Denso POS 1.18.0; both return 200 image/png. Then open `https://denso.co.ke/og-image.png` and `https://denso.co.ke/favicon.png`; both should show the DS logo.
+1. [x] 2026-12-07 Live with Denso 1.18.0; both return 200 image/png. Then open `https://denso.co.ke/og-image.png` and `https://denso.co.ke/favicon.png`; both should show the DS logo.
 2. [ ] Check the preview: paste `https://denso.co.ke` into https://www.opengraph.xyz. It should show the DS logo card.
 3. **You:** in Facebook's Sharing Debugger (https://developers.facebook.com/tools/debug/) enter `https://denso.co.ke` and press **Scrape Again**, so WhatsApp and Facebook drop the old picture-less preview. A new WhatsApp chat message with the link should show the picture.
 4. **You:** in Google Search Console, URL Inspection on `https://denso.co.ke/`, then **Request indexing**. The DS logo replaces the grey globe next to the result once Google re-crawls (days to a few weeks; Google decides).
@@ -1016,7 +1034,7 @@ Live (`eotlehntswllsvzhtioy`) was built fresh from migrations, and `20261204007`
 Laptops: the business side menu lists every screen under group headings (the group chips are gone; they stay on the phone's More page), and Recent never takes more than two rows. The console's side list shows all 21 screens, one line each; the five areas with sideways tabs are now phone-only. Console More button is three bars. Pricing maths rebuilt (verdict, one Save, each step up only). Payments to approve has one row of coloured buttons. Money sorts companies behind on paying first, with red/amber edges. Phone-width boxes that sat three across now stack. Changed: `src/app/Sidebar.tsx`, `src/components/shared/SectionNav.tsx` (`compact`), `src/hooks/useMediaQuery.ts` (new), `src/features/PlatformConsoleView.tsx`, `src/features/console/{ConsolePricingMaths,ConsoleMoney,ConsolePaystack,common}.tsx`; docs `documentation/current/02-user-guide.md`, `03-administration-guide.md`, `documentation/public/02-features.md` (PDFs rebuilt). Type-check and `npm test` pass; not yet run in a browser. Uncommitted.
 
 1. Ship to test: `npm run ship`, message `feat: laptop menus list every screen; clearer pricing maths and money screens`.
-2. **You:** on Denso POS Test on a laptop, open the business app. Every screen should show in the side menu under group headings, and Recent should be at most two rows.
+2. **You:** on Denso Test on a laptop, open the business app. Every screen should show in the side menu under group headings, and Recent should be at most two rows.
 3. **You:** open the console on a laptop. The side list should show every screen with no tabs. Then narrow the window under 768 px: it should switch to five areas with tabs, and the bottom bar's More should show three bars.
 4. **You:** open Plans and prices > Pricing maths. Change a percentage, press Save, and check that the green or red verdict at the top matches the step cards.
 5. **You:** open Payments to approve on a phone. Approve and Reject should sit on one row.
@@ -1028,17 +1046,17 @@ Shipped to test as 13d34f4. On laptops this is replaced by the entry above (full
 
 The platform console's list had 21 sections to scroll through. It now shows five areas (Today, Companies and money, Prices and costs, Setup, You and your team). Each area's screens are tabs across the top, and the tab row scrolls sideways when it is too wide. Same screens, same permissions; the phone bottom bar is unchanged. Changed: `src/features/PlatformConsoleView.tsx`; docs `documentation/current/03-administration-guide.md` and `documentation/public/02-features.md` (PDFs rebuilt). Type-check passes; not yet run in a browser or on a phone.
 
-1. **You:** open the console on Denso POS Test as a platform admin. Check that the list shows five areas, that Companies and money shows four tabs, and that Today's tabs scroll sideways when the window is narrow.
+1. **You:** open the console on Denso Test as a platform admin. Check that the list shows five areas, that Companies and money shows four tabs, and that Today's tabs scroll sideways when the window is narrow.
 2. On a phone (or a narrow browser window), check the bottom bar: Home, Requests, Companies, Money open their screens, and More returns to the list.
 3. Type "backup" in the console search. The Setup area should be the only one listed.
 4. Commit: `git add src/features/PlatformConsoleView.tsx documentation/current documentation/public docs/TO_FINISH.md && git commit -m "feat: console areas with tabs"`. No attribution lines.
-5. Ship to Denso POS Test, then live: `npm run promote`, type `live`.
+5. Ship to Denso Test, then live: `npm run promote`, type `live`.
 
 ## DS logo in emails, old logo files removed (2026-12-07)
 
-Platform emails (sign-in codes, invitations, subscriptions) show `email-logo.png` (the DS icon, made by `scripts/denso-icon/generate.py`) beside "Denso POS", loaded from the web app's https address. Old KayKays milk-glass and "D with bars" files removed from `assets/`, `resources/` and `public/`. Live as v1.16.0 (81692a5), 2026-12-07.
+Platform emails (sign-in codes, invitations, subscriptions) show `email-logo.png` (the DS icon, made by `scripts/denso-icon/generate.py`) beside "Denso", loaded from the web app's https address. Old KayKays milk-glass and "D with bars" files removed from `assets/`, `resources/` and `public/`. Live as v1.16.0 (81692a5), 2026-12-07.
 
-1. **You:** send yourself a sign-in code (Denso POS Test or live). The email header should show the dark DS tile beside "Denso POS".
+1. **You:** send yourself a sign-in code (Denso Test or live). The email header should show the dark DS tile beside "Denso".
 2. [x] 2026-12-07 `npm run promote` and type `live`. This also carries the switch to the new live project (93be287), so the live run deploys to `eotlehntswllsvzhtioy`.
 3. [x] 2026-12-07 `https://app.denso.co.ke/email-logo.png` loads (200, image/png).
 
@@ -1058,7 +1076,7 @@ Shareable pack for GitHub, clients and international readers: `documentation/pub
 2. Commit it: `git add documentation/public documentation/tools/build_public_pdf.py documentation/tools/build_current_pdf.py && git commit -m "docs: public documentation pack"`.
 3. After any edit to a `.md` file there, rebuild the PDFs: `python3 documentation/tools/build_public_pdf.py`. Six PDFs should appear in `documentation/public/pdf/`.
 4. To publish on GitHub, copy `documentation/public/` into the public repository (the ISMS repo is private). Open its `README.md`; the links between the files should work.
-5. **You:** before sharing with clients, add screenshots taken on Denso POS Test (none are included on purpose).
+5. **You:** before sharing with clients, add screenshots taken on Denso Test (none are included on purpose).
 
 ## Add-ons on any plan, Pricing maths, desktop group tabs (2026-12-07)
 
@@ -1067,8 +1085,8 @@ Any paid plan can buy any module as an add-on. Add-on price = a percentage of th
 1. Commit what is still uncommitted: `src/features/console/ConsolePricingMaths.tsx`, `src/stores/planStore.ts`, `src/app/Sidebar.tsx`, `src/components/InteractiveGuide.tsx`, `src/utils/navGroups.ts`, `src/test/navGroupTests.ts`, and the Pricing-maths lines in `src/features/PlatformConsoleView.tsx` (that file also holds the Paystack work).
 2. Apply the database change on test: `bash scripts/db-push.sh` (migration `20261231011_addon_percent_pricing.sql`), then `bash scripts/check-live-grants.sh`.
 3. Run `C=<container> DB=addon_test bash supabase/tests/promotions/rebuild.sh` then `bash supabase/tests/saas/addon_pricing_test.sh`. It should end "28 passed, 0 failed".
-4. **You:** on Denso POS Test open Console > Plans > Pricing maths. Every plan pair should show green; set a percentage for "Own branch name" (left unpriced on purpose) and tune the others.
-5. **You:** on Denso POS Test, on a computer, check the side menu: group tabs on top, Recent row, opening a screen from search moves the tab, the guided tour still points at each screen.
+4. **You:** on Denso Test open Console > Plans > Pricing maths. Every plan pair should show green; set a percentage for "Own branch name" (left unpriced on purpose) and tune the others.
+5. **You:** on Denso Test, on a computer, check the side menu: group tabs on top, Recent row, opening a screen from search moves the tab, the guided tour still points at each screen.
 6. Release to live with `npm run promote`.
 
 Companies pay subscriptions, add-ons and maintenance online (M-Pesa STK push or card), the customer pays Paystack's fee on top, every payment posts to the platform books and waits for an admin to approve it, and admins are emailed at once and every 12 hours until it is decided. Design: [docs/superpowers/specs/2026-12-07-platform-paystack-payments-design.md](superpowers/specs/2026-12-07-platform-paystack-payments-design.md). Built and tested on a throwaway database (59 checks). 2026-12-07: on the test project: test secret key + `PAYSTACK_ALLOWED_IPS` set, migration `20261231012` already applied, `platform-pay` and `platform-webhook` deployed (unsigned POST answers 401 "Invalid signature"). Steps 2-4 done for test, still to do for live. Not on live.
@@ -1090,8 +1108,8 @@ Not covered here: refunds (return the money from the Paystack dashboard, then Re
 
 New set in `documentation/current/` (Markdown masters): Getting Started, User Guide, Administration Guide, Technical Documentation, Glossary, and generated permission, screen and function tables from `documentation/tools/generate_reference.py`. The old PDF/Word set is superseded; its screenshots are removed until retaken.
 
-1. Read the new set once against the app on Denso POS Test. Note any screen step that is wrong. The User Guide says which screen walk-throughs are still unverified (POS, Payments, Accounting).
-2. Retake the screenshots on Denso POS Test (one per screen, dated, with the version), and add them to the guides.
+1. Read the new set once against the app on Denso Test. Note any screen step that is wrong. The User Guide says which screen walk-throughs are still unverified (POS, Payments, Accounting).
+2. Retake the screenshots on Denso Test (one per screen, dated, with the version), and add them to the guides.
 3. `python3 documentation/tools/generate_reference.py`, then commit `documentation/current/` together with `documentation/tools/generate_reference.py`.
 4. **You:** check the plan prices in the Administration Guide (Section 8) against the live `plans` table; they come from the seed and later migrations may have changed them.
 5. PDFs are built into `documentation/current/pdf/` by `python3 documentation/tools/build_current_pdf.py` (rebuild after every edit). Decide whether to retire the old PDF and Word folder `documentation/final/`.
@@ -1117,7 +1135,7 @@ The live release run refused `20261229002_order_codes.sql` (renames) and `202612
 
 ## New DS logo, splash and loader (2026-12-06)
 
-The Denso POS mark is now the DS monogram: an amber-gradient D (`#FFC83D` to `#FF7A00`) with a slanted S, black on light screens and white on dark ones. Every picture comes from `python3 scripts/denso-icon/generate.py` (app icons, Android launcher, notification and splash screens, desktop icons, favicon, website logo and loader). The app's opening screen plays the new splash: the D draws itself, the S slides in, "Denso POS" fills with amber while maths symbols tick through it, then the dashes draw out. The loader is the mark with three dots that light up in turn. Sent to test, not on live. Checked as still frames in Chrome only, not yet on a phone or a desktop build.
+The Denso mark is now the DS monogram: an amber-gradient D (`#FFC83D` to `#FF7A00`) with a slanted S, black on light screens and white on dark ones. Every picture comes from `python3 scripts/denso-icon/generate.py` (app icons, Android launcher, notification and splash screens, desktop icons, favicon, website logo and loader). The app's opening screen plays the new splash: the D draws itself, the S slides in, "Denso" fills with amber while maths symbols tick through it, then the dashes draw out. The loader is the mark with three dots that light up in turn. Sent to test, not on live. Checked as still frames in Chrome only, not yet on a phone or a desktop build.
 
 1. Open the app (`npm run dev`) and sign out, then back in. The splash should play once (about 2.6 s) and hold. The branch-plan loader should show the white-S mark with dots lighting up.
 2. Ship the app the usual way (test first, then `npm run promote`). After the update, the Windows, Linux and Android app icons should show the dark tile with the amber D and white S.
@@ -1168,7 +1186,7 @@ A company now has one website address: its main branch's name and own domains. A
 
 1. Live SQL (read only): `SELECT b.name, d.hostname FROM website_domains d JOIN businesses b ON b.id = d.business_id WHERE NOT b.is_main;` Each row listed is an address that moves to the main branch. Note them down.
 2. Push the database change to test: `bash scripts/db-push.sh`, then `npm run ship`. Open an old branch address: the company site should open with that branch already picked.
-3. **You:** on Denso POS Test, put 2 items in the cart, switch branch from the picker, and check the prices and the "Not at ..." list; switch back and check they return. Open the Rewards tab and check the points per branch and the total.
+3. **You:** on Denso Test, put 2 items in the cart, switch branch from the picker, and check the prices and the "Not at ..." list; switch back and check they return. Open the Rewards tab and check the points per branch and the total.
 4. Check a branch's website card in the app: it says the branch is part of the company website and gives a copyable branch link.
 5. `npm run promote`, then `bash scripts/check-live-grants.sh`.
 
@@ -1178,7 +1196,7 @@ Each shop can now choose the shape of its home banner (arrows, slide markers, co
 
 1. Apply the database change: `bash scripts/db-push.sh` (or `npx supabase db push`), then `bash scripts/check-live-grants.sh`. No missing grants should be reported.
 2. Deploy the website to test: `npm run website:deploy:test`. Open a shop with nothing styled: it shows one of the starting styles, and the footer bottom bar shows Powered by. Open the same shop twice: same style both times.
-3. **You:** in Denso POS Test, Website > Content: change the banner style (arrows, markers, fade) and a slide's picture to "Behind the words"; change card height and one card's picture place; open Footer, set Big name, hide Company, add an own column with two links. Save each, open Preview: the preview shows them. The live site must not change until you press Publish.
+3. **You:** in Denso Test, Website > Content: change the banner style (arrows, markers, fade) and a slide's picture to "Behind the words"; change card height and one card's picture place; open Footer, set Big name, hide Company, add an own column with two links. Save each, open Preview: the preview shows them. The live site must not change until you press Publish.
 4. **You:** look at the preview on a phone and a computer: words on pictures are readable, three cards in a row are the same height, nothing overlaps.
 5. **You:** release the app update that has the new editors (`npm run ship`, then `npm run promote` when the test app looks right).
 
@@ -1188,7 +1206,7 @@ Every branch is now "company + place" (Kaykays Westlands); the database sets the
 
 1. Before shipping, on live in the SQL editor, list branches whose name will change: `select b.name, t.name as company from businesses b join tenants t on t.id = b.tenant_id where b.deleted_at is null and b.name <> t.name and lower(b.name) not like lower(t.name) || ' %';` Each row will show as company + old name.
 2. Ship to test: `npm run ship` with a `feat:` message (carries the migration to the test DB).
-3. **You:** on Denso POS Test as Owner, Business & branches: the Company card shows the company name; Rename it, and every branch takes the new name; a third rename in a year is refused with a date.
+3. **You:** on Denso Test as Owner, Business & branches: the Company card shows the company name; Rename it, and every branch takes the new name; a third rename in a year is refused with a date.
 4. **You:** add a branch: the box shows the company name in front and asks only for the place; the new branch is named company + place.
 5. **You:** in the Console, set a monthly price for "Own branch name" (Plans > modules). Then as Owner, Add modules > Own branch name > Request for one branch; in the Console record the payment and approve; type a different name for that branch and save: it keeps it.
 6. **You:** Business & branches > Start another company: the plan chooser opens (no trial if you already used one); after the request is approved, the same button starts the company.
@@ -1202,7 +1220,7 @@ Supabase warned that log ingestion was almost used up. On live: about 10,000 API
 1. **You:** in Supabase, Logs & Analytics > Logs Explorer, run each source's count for the last 24 h to see which one fills the logs, e.g. `select count(*) from edge_logs where timestamp > timestamp_sub(current_timestamp(), interval 24 hour)`, then the same for `postgres_logs`, `realtime_logs`, `auth_logs`, `function_logs`. Send the numbers so the biggest one is fixed first.
 2. Ship to test: `npm run ship` with a `fix:` message (carries the migration to the test DB).
 3. On the test DB: `select jobname, schedule from cron.job order by 1;` The four jobs show `*/5 * * * *`; process-schedule-reminders and platform-pending-actions still `* * * * *`. Also `select tablename from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'users';` returns no rows.
-4. **You:** on Denso POS Test, open Sales, make a sale, then refund it: the sale shows its edit history. Open the till on a second device: a sale there appears on the first at once; move between Home, Sales, Expenses and back and the lists still update live. Switch branch: notifications and sales follow the new branch. Leave the app minimised 10 minutes, bring it back: ringing alerts, clock bar and online-store strip refresh at once.
+4. **You:** on Denso Test, open Sales, make a sale, then refund it: the sale shows its edit history. Open the till on a second device: a sale there appears on the first at once; move between Home, Sales, Expenses and back and the lists still update live. Switch branch: notifications and sales follow the new branch. Leave the app minimised 10 minutes, bring it back: ringing alerts, clock bar and online-store strip refresh at once.
 5. **You:** `npm run promote`, type `live`, then `bash scripts/check-live-grants.sh`.
 6. A day later, in the SQL editor: `select count(*) from cron.job_run_details where start_time > now() - interval '1 day';` should be about 2,000 (was about 6,700), and the log ingestion figure on the Usage page should be climbing more slowly. Realtime joins: `select calls from extensions.pg_stat_statements where query like 'with candidates as%';` should grow by a few hundred a day, not ~1,800.
 
@@ -1211,7 +1229,7 @@ Supabase warned that log ingestion was almost used up. On live: about 10,000 API
 Owner, Admin, Administrator and Manager phone bar is now Home, Books (Finance & Accounting), Customers, Inventory, More (Sales and Payments & Expenses moved into More). The More page has a sideways strip of group tabs (only groups the person can open; search still covers every group). The desktop sidebar's groups fold, the open screen's group unfolds itself, and a Recent row shows the last 4 screens (saved per device). New helpers in `src/utils/navGroups.ts`; design in `docs/superpowers/specs/2026-12-05-navigation-groups-design.md`. App only, no database change. `npm test` 138 pass, `tsc` passes. Not tested in a browser, not committed, not live.
 
 1. Ship to test: `npm run ship` with a `feat:` message.
-2. **You:** on Denso POS Test as Owner, on a phone (or a narrow window): the bar shows Home, Finance, Customers, Inventory, More. Open More: a strip of group names sits under the search box; tapping one shows only that group's screens; typing in search lists matches from every group.
+2. **You:** on Denso Test as Owner, on a phone (or a narrow window): the bar shows Home, Finance, Customers, Inventory, More. Open More: a strip of group names sits under the search box; tapping one shows only that group's screens; typing in search lists matches from every group.
 3. **You:** on a wide window: click a group name in the side menu and it folds and unfolds; open a screen from search and its group opens; a "Recent" row appears at the top after you visit a few screens and survives a reload.
 4. **You:** sign in as a Manager without Finance access: the bar shows Home, Customers, Inventory, Payments, More (no empty slot).
 5. **You:** `npm run promote`, type `live`.
@@ -1221,7 +1239,7 @@ Owner, Admin, Administrator and Manager phone bar is now Home, Books (Finance & 
 Website workspace: status, Undo changes, Save to draft, Preview, Throw away and Publish sit in one bar pinned to the top while the screen scrolls (`SaveActions` in `src/features/website/ui.tsx`); the marketing campaign editor pins its status and Publish/Pause/End the same way. Pages > a picture: photo and controls now stack unless the card itself is wide enough (they were squeezed on laptops). Search engines: sharing picture stacks on phones with two equal buttons; Description uses the new shared `TextArea` (`src/components/shared/Input.tsx`). Report a problem: "How bad is it?" choices are coloured (red / amber / grey), "What went wrong?" is a multi-line box; reports show coloured severity and status pills. Console > Problems: severity tabs with counts, worst first, coloured edge, coloured status buttons. App only, no database change. `tsc` passes. Not tested in a browser, not committed, not live.
 
 1. Ship to test: `npm run ship` with a `fix:` message.
-2. **You:** on Denso POS Test (laptop), Website > Pages > add a picture: Shape, Size, Place and Zoom sit under the photo, not squeezed beside it. Switch to Split view: same.
+2. **You:** on Denso Test (laptop), Website > Pages > add a picture: Shape, Size, Place and Zoom sit under the photo, not squeezed beside it. Switch to Split view: same.
 3. **You:** Website > Search engines, change the title and scroll down: Undo changes and Save to draft stay in the pinned bar at the top with the status; Save to draft saves. On a phone, the sharing picture's Upload and Remove are two equal buttons with no wrapped words.
 4. **You:** About this app > Report a problem: picking "We can't work" turns red; "What went wrong?" takes more than one line. Console > Problems: the report has a red edge and pill, the "We can't work" tab counts it, and "Being looked at" turns blue when picked.
 5. **You:** `npm run promote`, type `live`.
@@ -1239,7 +1257,7 @@ Website orders are now numbered with a 5-character code that mixes letters and d
 `src/features/PaymentPromptView.tsx`: Recent prompts shows only prompts sent in the last hour (older ones drop off the list by themselves; the records are kept). The screen now leaves room for the phone's bottom nav. App only, no database change. `tsc` passes. Not committed, not live.
 
 1. Ship to test: `npm run ship` with a `fix:` message.
-2. **You:** on Denso POS Test (phone), open Payment Prompts and scroll to the bottom: the last prompt in the list sits above the bottom nav, not behind it. A prompt older than an hour is gone from the list; "Paid today" still counts it.
+2. **You:** on Denso Test (phone), open Payment Prompts and scroll to the bottom: the last prompt in the list sits above the bottom nav, not behind it. A prompt older than an hour is gone from the list; "Paid today" still counts it.
 3. **You:** `npm run promote`, type `live`.
 
 ## Restock from supplier, no oversell, La Dicha milk repair (2026-12-05)
@@ -1247,8 +1265,8 @@ Website orders are now numbered with a 5-character code that mixes letters and d
 Audit: [audits/STOCK_BOOKS_AUDIT_2026-12-05.md](audits/STOCK_BOOKS_AUDIT_2026-12-05.md). Restock through Adjust stock raised the count but never reached the books, so La Dicha's books Stock fell to KSh -23,870.00 while KSh 11,130.00 was on the shelf. Migration `20261229001_restock_from_supplier.sql`: Inventory > Adjust stock > "Restock from supplier" asks who supplied it, the cost of one, and how it was paid or "Not paid yet", and records a purchase, goods received, a supplier bill and the payment (books Stock, We owe suppliers and the Payments balance all move). A plain Restock, damage above the stock and a sale above the stock are now refused. The AI assistant's restock asks the same. Repair script `supabase/repairs/2026-12-05_la_dicha_milk.sql`. Tests: `supabase/tests/buying/restock_from_supplier_test.sh` (41 pass), app `tsc` and `npm test` pass. Not committed, not live.
 
 1. Ship to test: `npm run ship` with a `fix:` message. CI pushes the migration and the `chat` function to the test project.
-2. **You:** on Denso POS Test, open Inventory, pick a product, Adjust stock > Restock from supplier: type a supplier, keep the cost, choose "Not paid yet", save. A toast says "KSh … owed to …". Suppliers > Buying shows the open bill; Finance shows Stock up by the same amount.
-3. **You:** on Denso POS Test, try Damage of more than the stock: it is refused with "Only … in stock".
+2. **You:** on Denso Test, open Inventory, pick a product, Adjust stock > Restock from supplier: type a supplier, keep the cost, choose "Not paid yet", save. A toast says "KSh … owed to …". Suppliers > Buying shows the open bill; Finance shows Stock up by the same amount.
+3. **You:** on Denso Test, try Damage of more than the stock: it is refused with "Only … in stock".
 4. **You:** `npm run promote`, type `live`. Then `bash scripts/check-live-grants.sh` should say "no problems".
 5. **You:** in the Supabase SQL editor of the live project, paste and run all of `supabase/repairs/2026-12-05_la_dicha_milk.sql` once. The last result should show `books_stock` = `shelf_value` (KSh 11,130.00 if nothing was sold since) and `debits_minus_credits` = 0.00.
 6. **You:** in the app, Suppliers > Buying: a bill from "Milk supplier" for KSh 17,500.00 dated 2 Dec, not paid. Pay it there when you pay the supplier (it then comes off the Payments balance you choose). Rename the supplier if you like.
@@ -1257,8 +1275,8 @@ Audit: [audits/STOCK_BOOKS_AUDIT_2026-12-05.md](audits/STOCK_BOOKS_AUDIT_2026-12
 
 Commit 65acd44 was "fix ' - ...'" (no colon), so the release read it as no version: test built 1.14.3-179 and main would have built and deployed nothing. Fixed by adfa8fb (`fix:`, goes live as 1.14.4). `npm run ship` now refuses untyped messages; `npm run promote` warns when nothing would deploy. Also in it: search category dropdown list no longer clipped, Company links in the All categories panel.
 
-1. Wait for the Denso POS Test build of adfa8fb to pass (GitHub Actions, branch test, tagged `test-v1.14.4-…`). Check the test website shows the Company links in "All categories".
-2. **You:** `npm run promote`, type `live`. It should say "Goes live as Denso POS 1.14.4" with no "NO new version" warning.
+1. Wait for the Denso Test build of adfa8fb to pass (GitHub Actions, branch test, tagged `test-v1.14.4-…`). Check the test website shows the Company links in "All categories".
+2. **You:** `npm run promote`, type `live`. It should say "Goes live as Denso 1.14.4" with no "NO new version" warning.
 3. When the main run's "Deploy web / Deploy website" is green, open the shop site and check the footer says v1.14.4 (hard refresh once).
 
 ## Website: cart decimals, no spin arrows/scroll bars, regular-order dropdowns, coloured order cards (2026-12-04)
@@ -1328,7 +1346,7 @@ Terms 1.2, Privacy 1.1 and the License updated for monthly plans: 14-day free tr
 
 ## Website: product card pictures, footer "Powered by", cookie banner (2026-12-03)
 
-Product cards use one 5:4 frame everywhere and the picture always fills it (no white edges). Footer: "Secure payments" and M-Pesa/Airtel badges removed; a white "Powered by Denso POS" pill links to the platform site (`platformUrl`, else https://denso.co.ke). Cookie banner: "This website uses cookies for your cart and a better experience", buttons **Accept all** / **Accept necessary** (same consent switch underneath). `tsc` clean. Not committed, not deployed.
+Product cards use one 5:4 frame everywhere and the picture always fills it (no white edges). Footer: "Secure payments" and M-Pesa/Airtel badges removed; a white "Powered by Denso" pill links to the platform site (`platformUrl`, else https://denso.co.ke). Cookie banner: "This website uses cookies for your cart and a better experience", buttons **Accept all** / **Accept necessary** (same consent switch underneath). `tsc` clean. Not committed, not deployed.
 
 1. Check locally: `cd website && npm run dev`, open the shop. Cards should be shorter with pictures edge to edge; the footer pill should open denso.co.ke.
 2. Deploy the website: `bash scripts/deploy-web.sh` (or push to test, then `npm run promote`). The live shop should show the new footer and banner.
@@ -1345,14 +1363,14 @@ Platform console > Companies > a company > **Delete company** (reason + type the
 6. `npm run promote` to live, then `bash scripts/check-live-grants.sh`.
 7. Later, not built: uploaded files (logos, product pictures, business files) of a deleted company stay in storage; a cleanup is a separate change.
 
-## No hosting names for users; "Powered by Denso POS" always (2026-12-03)
+## No hosting names for users; "Powered by Denso" always (2026-12-03)
 
-Text that shops and customers see no longer names Supabase, Cloudflare or Resend (email settings, logs, web address, upload and server errors, the website privacy page). Paystack and M-Pesa stay, because shops connect their own accounts. Every business email ends with "Powered by Denso POS" and every shop website shows it in the footer, whatever the plan. `tsc` (app + website) and `npm test` pass. Not committed, not on test or live.
+Text that shops and customers see no longer names Supabase, Cloudflare or Resend (email settings, logs, web address, upload and server errors, the website privacy page). Paystack and M-Pesa stay, because shops connect their own accounts. Every business email ends with "Powered by Denso" and every shop website shows it in the footer, whatever the plan. `tsc` (app + website) and `npm test` pass. Not committed, not on test or live.
 
-1. **You:** Supabase dashboard (test, then live) > Authentication > Emails > SMTP Settings: turn on custom SMTP with Resend (host `smtp.resend.com`, port 465, user `resend`, password = the Resend API key, sender `no-reply@denso.co.ke`, name `Denso POS`). Website sign-up, sign-in link and password-reset emails then come from Denso POS, not from Supabase.
-2. **You:** same place > Email Templates: in Confirm sign up, Magic link, Reset password and Change email, delete any Supabase wording and end each one with "Powered by Denso POS". Send a password reset to yourself from a shop website: it should show no Supabase name.
-3. Deploy the functions: `npx supabase functions deploy website-domain email-admin`, then `npx supabase functions deploy email-drain send-email email-webhook --no-verify-jwt`. Then send any test email from Email > Templates: its footer should say "Powered by Denso POS".
-4. Ship the app and website to test, then `npm run promote`. The shop website footer should show "Powered by Denso POS".
+1. **You:** Supabase dashboard (test, then live) > Authentication > Emails > SMTP Settings: turn on custom SMTP with Resend (host `smtp.resend.com`, port 465, user `resend`, password = the Resend API key, sender `no-reply@denso.co.ke`, name `Denso`). Website sign-up, sign-in link and password-reset emails then come from Denso, not from Supabase.
+2. **You:** same place > Email Templates: in Confirm sign up, Magic link, Reset password and Change email, delete any Supabase wording and end each one with "Powered by Denso". Send a password reset to yourself from a shop website: it should show no Supabase name.
+3. Deploy the functions: `npx supabase functions deploy website-domain email-admin`, then `npx supabase functions deploy email-drain send-email email-webhook --no-verify-jwt`. Then send any test email from Email > Templates: its footer should say "Powered by Denso".
+4. Ship the app and website to test, then `npm run promote`. The shop website footer should show "Powered by Denso".
 
 ## Email > Mailboxes: tabs and app roles (2026-12-03)
 
@@ -1370,7 +1388,7 @@ Swipe the shift bar left or right (or tap its X) to hide it; it comes back by it
 2. To check that it comes back, run `localStorage.setItem('clockbar.hiddenUntil', Date.now() + 60000)` in the browser console and reload. The bar should reappear within a minute.
 3. Ship with the next release to test, then `npm run promote`.
 
-## Denso POS domain, shop SEO, own domains, branded email (2026-12-03)
+## Denso domain, shop SEO, own domains, branded email (2026-12-03)
 
 Every shop is findable on its own: up to 5 own addresses with one home (others 301 there), old platform domain forwards to `denso.co.ke`, category and running-campaign pages listed, per-page titles, sharing text, verification codes, hide-from-search, opt-in shop directory at `/shops`, launch checks, IndexNow, Search Console steps and statuses, a crawlable "Powered by" link, http to https. Businesses on `own_domain` can send email from their own domain once Resend verifies it. Report with Cloudflare settings, costs and options: [DENSO_DOMAINS_SEO_EMAIL.md](DENSO_DOMAINS_SEO_EMAIL.md). Decisions: [DECISIONS-2026-12-03-denso-seo.md](DECISIONS-2026-12-03-denso-seo.md).
 
@@ -1410,7 +1428,7 @@ Migrations: `20261225001_shop_access_promo_pages.sql` (safe) and `20261225002_cu
 
 Home advisor is now a floating button (hidden by default). Camera works with one laptop webcam and stops cleanly. Report a problem was failing on every report (`service_role` had no rights on `problem_reports`); reports are now saved first, the alert result is kept, and failed alerts can be sent again (About → Your reports, and Console → Problem reports). Regular orders get Pause (date range, number of days, chosen days, until resumed), Resume, editing of the product and how often, a Manage list with filters and bulk pause/resume, and a history of every change. Migrations `20261224001` and `20261224002`; tested on a local DB (`pauses_test.sh` 41/41, `regular_orders_test.sh` same 58/7 as before, the 7 are an outdated refund test).
 
-1. Apply on test first: `npm run ship` (test). Then open Regular Orders → Manage orders in Denso POS Test, pause a customer from a date to a date, and check that those days show "paused" under By day and that Delivered is not offered.
+1. Apply on test first: `npm run ship` (test). Then open Regular Orders → Manage orders in Denso Test, pause a customer from a date to a date, and check that those days show "paused" under By day and that Delivered is not offered.
 2. Deploy the function: `npx supabase functions deploy ops-alert --no-verify-jwt` (test, then live).
 3. On test, About this app → Report a problem → send one. "Report saved" should appear with a PR- reference, and a Telegram message should arrive. With Telegram secrets missing, the report should show under Your reports as not sent, with Send again.
 4. Live: `bash scripts/db-push.sh`, then `bash scripts/check-live-grants.sh`.
@@ -1431,16 +1449,16 @@ Migration `20261224003_money_integrity.sql`. Tests: `supabase/tests/payments/mon
 
 1. Commit, then send to test: `npm run ship`. The run should show "Database and functions (test)" green.
 2. Check grants on the test project: `SUPABASE_TARGET=test bash scripts/check-live-grants.sh` (with the folder linked to the test project). It should print no problems.
-3. In Denso POS Test, M-Pesa sale saved first: turn the phone's data off, ring up an M-Pesa sale with a real code from a KSh 1 payment to the till, then turn data on. The red bar should say the sale synced. Unclaimed Payments > Till payments should show that code as **Matched**, not Unclaimed.
-4. In Denso POS Test, refused sale: offline, ring up M-Pesa with a code already used, then go back online. The red bar should say "1 sale refused by the server, tap to fix". Tap it, fix the code, and it should sync. Do it again and drop the sale instead: Reconcile should no longer list it.
-5. In Denso POS Test, refunds: refund part of an M-Pesa sale by M-Pesa with no code. The toast should say "Refund to pay". The Sales Log should show "Partly refunded … to pay out". Reconcile > "Refund agreed, not paid out yet" > Pay out: choose Bank, enter a reference, then Paid. The Bank balance on Payments should go down by that amount, and Finance > Books should show "Refund … paid (Bank)".
-6. In Denso POS Test, open Unclaimed Payments > Reconcile. Every item should have an action or an explanation. "Payments balance differs from the books" should not appear for a new test shop.
-7. When Denso POS Test is good: `npm run promote`, type `live`. Then run `bash scripts/check-live-grants.sh`. It should print no problems.
+3. In Denso Test, M-Pesa sale saved first: turn the phone's data off, ring up an M-Pesa sale with a real code from a KSh 1 payment to the till, then turn data on. The red bar should say the sale synced. Unclaimed Payments > Till payments should show that code as **Matched**, not Unclaimed.
+4. In Denso Test, refused sale: offline, ring up M-Pesa with a code already used, then go back online. The red bar should say "1 sale refused by the server, tap to fix". Tap it, fix the code, and it should sync. Do it again and drop the sale instead: Reconcile should no longer list it.
+5. In Denso Test, refunds: refund part of an M-Pesa sale by M-Pesa with no code. The toast should say "Refund to pay". The Sales Log should show "Partly refunded … to pay out". Reconcile > "Refund agreed, not paid out yet" > Pay out: choose Bank, enter a reference, then Paid. The Bank balance on Payments should go down by that amount, and Finance > Books should show "Refund … paid (Bank)".
+6. In Denso Test, open Unclaimed Payments > Reconcile. Every item should have an action or an explanation. "Payments balance differs from the books" should not appear for a new test shop.
+7. When Denso Test is good: `npm run promote`, type `live`. Then run `bash scripts/check-live-grants.sh`. It should print no problems.
 8. **You:** after it is live, open Reconcile on each real shop once. Any "Money received, its code is on a sale but not linked" rows are old double-count risks: tap **Link to sale** on each. Any "Payments balance differs from the books" rows come from sales removed before this fix: count the money and record the count in Finance > Books > Checks.
 
-## Test-first release pipeline, private Denso POS Test (2026-12-01)
+## Test-first release pipeline, private Denso Test (2026-12-01)
 
-Nothing reaches the shops untested. `npm run ship` sends to test only; `npm run promote` moves `main` to the exact tested commit, which then builds for live under the same version (Denso POS Test 1.13.0-N goes live as Denso POS 1.13.0). Denso POS Test installers are private: R2 bucket `denso-test-builds` behind the `denso-test-downloads` Worker, for test staff only. Details: `docs/RELEASE_PIPELINE.md`.
+Nothing reaches the shops untested. `npm run ship` sends to test only; `npm run promote` moves `main` to the exact tested commit, which then builds for live under the same version (Denso Test 1.13.0-N goes live as Denso 1.13.0). Denso Test installers are private: R2 bucket `denso-test-builds` behind the `denso-test-downloads` Worker, for test staff only. Details: `docs/RELEASE_PIPELINE.md`.
 
 Already done on GitHub (2026-12-01):
 - `ISMS` renamed to `denso` and made private.
@@ -1455,11 +1473,11 @@ The old links redirect, and 1.12.0 apps still update. GitHub Actions now applies
 2. [x] Done 2026-12-01. **You:** Cloudflare > My Profile > API Tokens > edit the token stored in the `CLOUDFLARE_API_TOKEN` secret > add **Account > Workers R2 Storage > Edit** > Save. The token value stays the same, so no GitHub change is needed.
 3. **You:** live Supabase account > Account > Access Tokens > generate one named `github-actions`. Then run `gh secret set SUPABASE_ACCESS_TOKEN -R KIMGITO/denso` and paste it. Then run `gh secret set SUPABASE_DB_PASSWORD -R KIMGITO/denso` and paste the live database password (Project Settings > Database).
 4. [x] Done 2026-12-01 (run 46663424709 linked and pushed to test). **You:** do the same on the test project's account (a different Supabase login): `gh secret set TEST_SUPABASE_ACCESS_TOKEN -R KIMGITO/denso` and `gh secret set TEST_SUPABASE_DB_PASSWORD -R KIMGITO/denso`. The test password is the one inside `DATABASE_URL` in `.env.test`. 2026-12-01: run 46654129682 failed at "Link the test project" with "Invalid access token format. Must be like `sbp_...`". The `TEST_SUPABASE_ACCESS_TOKEN` saved there is not a personal access token (probably an API key). Set it again with a token that starts with `sbp_`, then run `gh run rerun 46654129682 --failed`. "Link the test project" should turn green. Check that the live `SUPABASE_ACCESS_TOKEN` also starts with `sbp_`.
-5. [x] Done 2026-12-01: run 46663424709 applied 20261223003 + 004, deployed 30 functions, published test-v1.13.0-159. Send everything to test: `npm run ship`. The run should show "Database and functions (test)" green, with "30 edge functions deployed to test" in its summary, and end with "Denso POS Test 1.13.0-N is published and private".
-6. [x] Done 2026-12-01 (401, "Sign in to Denso POS Test to get its updates."). Check it is private: open https://denso-test-downloads.kimanthidennis02.workers.dev/latest.json in a browser. It should say "Sign in to Denso POS Test to get its updates."
-7. **You:** uninstall the old Denso POS Test on each device. It reads GitHub, which no longer has test builds. Then sign in to the test web app (kaykays-app-test...workers.dev) > About > Updates, and install from the links there. Denso POS Test then updates itself while you are signed in.
+5. [x] Done 2026-12-01: run 46663424709 applied 20261223003 + 004, deployed 30 functions, published test-v1.13.0-159. Send everything to test: `npm run ship`. The run should show "Database and functions (test)" green, with "30 edge functions deployed to test" in its summary, and end with "Denso Test 1.13.0-N is published and private".
+6. [x] Done 2026-12-01 (401, "Sign in to Denso Test to get its updates."). Check it is private: open https://denso-test-downloads.kimanthidennis02.workers.dev/latest.json in a browser. It should say "Sign in to Denso Test to get its updates."
+7. **You:** uninstall the old Denso Test on each device. It reads GitHub, which no longer has test builds. Then sign in to the test web app (kaykays-app-test...workers.dev) > About > Updates, and install from the links there. Denso Test then updates itself while you are signed in.
 8. Optional, test system invites: `npx supabase secrets set --project-ref alydvbkyxylthxmwsibe APP_MANIFEST_URL=https://denso-test-downloads.kimanthidennis02.workers.dev/latest.json APP_DOWNLOAD_URL=https://kaykays-app-test.kimanthidennis02.workers.dev`. Invites from the test system then send people to the test web app, not to live downloads.
-9. When Denso POS Test is good: `npm run promote` and type `live`. The main run should pass "Only tested commits go live", then "Database and functions (live)", and publish v1.13.0 to `denso-release`. A phone on 1.12.0 should update to 1.13.0 by itself.
+9. When Denso Test is good: `npm run promote` and type `live`. The main run should pass "Only tested commits go live", then "Database and functions (live)", and publish v1.13.0 to `denso-release`. A phone on 1.12.0 should update to 1.13.0 by itself.
 10. **You:** watch GitHub > Settings > Billing and plans > Actions minutes for the first month. The private repo gets 2,000 free minutes, about 25 to 30 changes.
 
 ## Email inbox: receive and answer emails, mailboxes by role (2026-12-01)
@@ -1511,12 +1529,12 @@ Migration `20261223001_email_system.sql` passes on the test DB (email test 55/55
 9. Release the app. Until then, old apps still call `send-email` for invitations. That call now only says "queued" without sending, so the database trigger sends the one email.
 10. **You:** turn on the emails you want in Admin > Email > Automation. Sale receipts, debt reminders, purchase orders and supplier payments are off by default.
 
-## Test environment: test database and the Denso POS Test app (2026-11-30)
+## Test environment: test database and the Denso Test app (2026-11-30)
 
 A separate test project (`alydvbkyxylthxmwsibe`, eu-west-1) and a separate app, so new features are tried without touching shops (fixes REL-01, WEB-03). Its keys are in `.env.test` (git-ignored). All migrations and `seed_quick.sql` are loaded (owner on the test DB: `Admin@123`; others in `supabase/SEED_LOGINS.md`).
 
 - `npm run dev` and `npm run website:dev` now use the test DB (`--mode test` reads `.env.test`); `npm run dev:live` / `website:dev:live` for live.
-- Push to the `test` branch builds **Denso POS Test** (Windows, Linux, Android) in `release-and-deploy.yml`: app id `com.isms.app.test` / `com.kaykays.app.test`, blue TEST icons, installs next to Denso POS. Published as a pre-release `test-vX.Y.Z` in `KIMGITO/kaykays-releases`; Test apps update from the `update-manifest-test` branch only. Web goes to Workers `kaykays-app-test` and `kaykays-website-test` (`wrangler.test.jsonc`, `website/wrangler.test.jsonc`). The run stops if the TEST_ secrets are missing or point at live.
+- Push to the `test` branch builds **Denso Test** (Windows, Linux, Android) in `release-and-deploy.yml`: app id `com.isms.app.test` / `com.kaykays.app.test`, blue TEST icons, installs next to Denso. Published as a pre-release `test-vX.Y.Z` in `KIMGITO/kaykays-releases`; Test apps update from the `update-manifest-test` branch only. Web goes to Workers `kaykays-app-test` and `kaykays-website-test` (`wrangler.test.jsonc`, `website/wrangler.test.jsonc`). The run stops if the TEST_ secrets are missing or point at live.
 - Made by `scripts/apply-channel.mjs test` in CI; icons from `scripts/make-test-icons.py`.
 
 1. [x] Load migrations and test data into the test DB. Done 2026-11-30.
@@ -1524,11 +1542,11 @@ A separate test project (`alydvbkyxylthxmwsibe`, eu-west-1) and a separate app, 
 3. [x] Service key in `.env.test`; test DB Vault has `project_url` + `service_role_key`; test function secrets copied from live: FIREBASE_SERVICE_ACCOUNT, RESEND_API_KEY, SMTP_*, VITE_AI_NAME (2026-12-01). Telegram not copied (keep test alerts out of the live chat). Was: copy the **secret** key into `.env.test` after `SUPABASE_SERVICE_ROLE_KEY=`.
 4. [x] (set 2026-12-01) add the two GitHub secrets for the Test app (values from `.env.test`): `gh secret set TEST_SUPABASE_URL --body "https://alydvbkyxylthxmwsibe.supabase.co"` and `gh secret set TEST_SUPABASE_ANON_KEY` (paste the publishable key when asked).
 5. [x] Commit and push this change to `main` (a normal live release follows; nothing in it changes the live app's behaviour).
-6. [x] (test-v1.13.154 built 2026-12-01) Create the test branch: `git checkout -b test && git push -u origin test`. In GitHub Actions, "Release and Deploy" should run on `test` and Telegram should say "Denso POS Test 1.12.N is ready".
-7. **You:** install Denso POS Test once by hand from the pre-release at https://github.com/KIMGITO/kaykays-releases/releases (the `test-v...` one). Sign in with `admin@kaykays.test` / `Test1234!`; it should show "KayKay's Milk". It updates itself after that.
+6. [x] (test-v1.13.154 built 2026-12-01) Create the test branch: `git checkout -b test && git push -u origin test`. In GitHub Actions, "Release and Deploy" should run on `test` and Telegram should say "Denso Test 1.12.N is ready".
+7. **You:** install Denso Test once by hand from the pre-release at https://github.com/KIMGITO/kaykays-releases/releases (the `test-v...` one). Sign in with `admin@kaykays.test` / `Test1234!`; it should show "KayKay's Milk". It updates itself after that.
 8. **You:** relink the CLI to live before any live push: `npx supabase login` (live account), then `npx supabase link --project-ref orhryivuocsjxkwbhfni`. Until then `db-push.sh`, `check-live-grants.sh` and `npm run ship` (live) stop with "not linked to the live project".
 8b. **You:** test project → Authentication → URL Configuration: add the test web addresses printed by step 6 (`https://kaykays-app-test.<subdomain>.workers.dev` and the website one) to Redirect URLs, so sign-in emails link back to the test site.
-9. **You (optional, for push notifications in Denso POS Test):** Firebase console → the same project → Add app → Android, package `com.kaykays.app.test`. Download the new `google-services.json` (it holds both apps) and run `gh secret set GOOGLE_SERVICES_JSON < google-services.json`. Until then the Test app builds without pushes (the run shows a warning).
+9. **You (optional, for push notifications in Denso Test):** Firebase console → the same project → Add app → Android, package `com.kaykays.app.test`. Download the new `google-services.json` (it holds both apps) and run `gh secret set GOOGLE_SERVICES_JSON < google-services.json`. Until then the Test app builds without pushes (the run shows a warning).
 
 ## Console AI: any provider, key in the console, Test, caps; console scroll fix (2026-11-30)
 
@@ -1656,7 +1674,7 @@ Website look: one spacing and width system for every page. Banners are calmer, p
 8. [ ] **You:** order on the website and pay with M-Pesa. "We got your order" and then "Payment received" emails should arrive. Mark the order Preparing, then Ready or Out for delivery, then Completed, in Online Store: an email should arrive for each step.
 9. [ ] **You:** order again and don't pay. After 30 minutes the order should show Cancelled, a "Your order was cancelled" email should arrive, and the items should be back on sale on the website.
 10. [ ] **You:** in Marketing, open a live campaign > Email customers > Send, with only your own test customer opted in to offers. The email should arrive with an "Unsubscribe from offers" link. Click it and press Unsubscribe: that customer's offers setting should turn off.
-11. [ ] **You:** send Supabase Auth's own emails (website sign-up confirmation, password reset) from accounts@interlockingblockbuilders.co.ke too: `SUPABASE_ACCESS_TOKEN=sbp_... bash scripts/set-auth-smtp.sh` (token from Supabase > Account > Access Tokens). It should print smtp_host: smtp.resend.com and smtp_pass: set. Then sign up with a new email: the confirmation should come from "Denso POS" accounts@interlockingblockbuilders.co.ke.
+11. [ ] **You:** send Supabase Auth's own emails (website sign-up confirmation, password reset) from accounts@interlockingblockbuilders.co.ke too: `SUPABASE_ACCESS_TOKEN=sbp_... bash scripts/set-auth-smtp.sh` (token from Supabase > Account > Access Tokens). It should print smtp_host: smtp.resend.com and smtp_pass: set. Then sign up with a new email: the confirmation should come from "Denso" accounts@interlockingblockbuilders.co.ke.
 
 ## Sandbox payments only from the app's test, join-code picture and QR scan, Unclaimed screen fixes (2026-11-29)
 
@@ -2019,7 +2037,7 @@ Linux: the .deb installed its program as `/usr/bin/app` with an `app.png` icon (
 2. [ ] Deploy the AI functions: `npx supabase functions deploy ai-config chat complaints customer-assistant bi-analyze area-advisor`. Settings > AI should show only switches and instructions; switching "Shop assistant on your website" off should make the website chat answer without the AI.
 3. [ ] **You:** in the console, open **Our running costs** and replace the estimates with your real bills (Supabase, email, domain, your time). Home's break-even uses them.
 4. [ ] **You:** check each paying company in Companies: how it pays and any agreed price. Paid-up dates typed before this change are kept (a "by hand" company with a date becomes Monthly; one with no date becomes Free). From now on record each payment under Money; its days start after the kept date.
-5. [ ] Release the app (`git push`). Install the new .deb on Debian with `sudo apt install ./Denso-<version>-linux-amd64.deb`: it should install, and Software should show the description, licence link and "What's new". The menu entry should start Denso POS.
+5. [ ] Release the app (`git push`). Install the new .deb on Debian with `sudo apt install ./Denso-<version>-linux-amd64.deb`: it should install, and Software should show the description, licence link and "What's new". The menu entry should start Denso.
 6. [ ] On a phone: the console shows the bottom bar (Home, Requests, Companies, Money, More); swiping a customer with debt and tapping Delete shows "Do this first" with Delete off; removing a worker who is clocked in, or closing a branch that still has stock, shows the same.
 7. [ ] **You:** decide whether to buy a Windows code-signing certificate (SmartScreen says "unknown publisher" until the installer is signed) and whether to host an apt repository so Debian updates through Software (needs a signing key). Both are listed under Other devices below.
 

@@ -44,7 +44,7 @@ holds money in a wallet.
 
 | Screen | What it does |
 |---|---|
-| Inventory | Products and stock |
+| Inventory | Products and stock. A product can be kept as an ingredient only (never on the till or website), or be a dish made to order that each sale takes from its recipe (not in a release yet) |
 | Stock History | Every change to stock |
 | Stock Transfers | Move stock between branches. Shown at cost, and the receiving branch confirms what arrived |
 | Recipes and ingredients | Recipes and production batches |

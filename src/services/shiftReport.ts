@@ -189,7 +189,8 @@ export function buildShiftReport(input: ShiftReportInput): ShiftReport {
   }
   for (const [id, row] of products) {
     const product = input.products.find((p) => p.id === id);
-    if (!product) continue;
+    // A made-to-order dish is never counted, so never "out of stock" (20261231078).
+    if (!product || product.madeToOrder) continue;
     const left = Number(product.stock) || 0;
     const min = Number(product.minStock) || 0;
     if (left <= 0 || (min > 0 && left <= min)) report.lowStock.push({ name: row.name, left: round(left), unit: row.unit, out: left <= 0 });

@@ -36,6 +36,7 @@ import { titleCase, searchMatch } from '../utils/stringUtils';
 import { useUiStore } from '../stores/uiStore';
 import UnifiedUploader from '../components/shared/UnifiedUploader';
 import { Switch } from '../components/shared/Switch';
+import { ProductSaleSwitches } from '../components/products/ProductSaleSwitches';
 import { NumberInput, TextInput } from '../components/shared/Input';
 import { Segmented } from '../components/shared/Choice';
 import { ProductVatFields } from '../components/inventory/ProductVatFields';
@@ -133,6 +134,8 @@ export default function InventoryView() {
     expiryDays: 7,
     vatType: DEFAULT_VAT_TYPE as VatType,
     priceIncludesVat: false,
+    soldToCustomers: true,
+    madeToOrder: false,
   });
   const [, setEditErrors] = useState<Record<string, string>>({});
 
@@ -224,15 +227,17 @@ export default function InventoryView() {
       expiryDays: 7,
       vatType: DEFAULT_VAT_TYPE as VatType,
       priceIncludesVat: false,
+      soldToCustomers: true,
+      madeToOrder: false,
     },
     validate: (vals) => {
       const errs: Record<string, string> = {};
       if (!vals.name.trim()) errs.name = 'Product name is required.';
       if (!vals.category) errs.category = 'Choose a category.';
-      if (vals.price <= 0) errs.price = 'Selling price must be > 0.';
+      if (vals.price <= 0 && vals.soldToCustomers) errs.price = 'Selling price must be > 0.';
       if (vals.cost < 0) errs.cost = 'Cost must be >= 0.';
       if (vals.stock < 0) errs.stock = 'Initial stock must be >= 0.';
-      if (vals.minStock < 1) errs.minStock = 'Min stock must be >= 1.';
+      if (vals.minStock < 1 && !vals.madeToOrder) errs.minStock = 'Min stock must be >= 1.';
       if (vals.perishable && (!vals.expiryDays || vals.expiryDays < 1)) {
         errs.expiryDays = 'Shelf life must be at least 1 day.';
       }
@@ -249,8 +254,11 @@ export default function InventoryView() {
           vatType: vals.vatType,
           cost: vals.cost,
           unit: vals.unit,
-          stock: vals.stock,
-          minStock: vals.minStock,
+          // A made-to-order dish is never counted (the database refuses stock on it).
+          stock: vals.madeToOrder ? 0 : vals.stock,
+          minStock: vals.madeToOrder ? 0 : vals.minStock,
+          soldToCustomers: vals.soldToCustomers,
+          madeToOrder: vals.soldToCustomers && vals.madeToOrder,
           image: productImage,
           description: vals.description || undefined,
           perishable: vals.perishable || undefined,
@@ -292,7 +300,7 @@ export default function InventoryView() {
     if (!editValues.name.trim()) errs.name = 'Product name is required.';
     if (editValues.price <= 0) errs.price = 'Selling price must be > 0.';
     if (editValues.cost < 0) errs.cost = 'Cost must be >= 0.';
-    if (editValues.minStock < 1) errs.minStock = 'Min stock must be >= 1.';
+    if (editValues.minStock < 1 && !editValues.madeToOrder) errs.minStock = 'Min stock must be >= 1.';
     if (
       editValues.perishable &&
       (!editValues.expiryDays || editValues.expiryDays < 1)
@@ -332,6 +340,8 @@ export default function InventoryView() {
         // number from when the form opened would undo sales made since. Use Adjust stock.
         stock: undefined as unknown as number,
         minStock: editValues.minStock,
+        soldToCustomers: editValues.soldToCustomers,
+        madeToOrder: editValues.soldToCustomers && editValues.madeToOrder,
         image: editProductImage,
         description: editValues.description || undefined,
         perishable: editValues.perishable,
@@ -586,7 +596,7 @@ export default function InventoryView() {
             Current Stock Levels
           </h2>
           {filteredProducts.map((p) => {
-            const isLow = p.stock <= p.minStock;
+            const isLow = !p.madeToOrder && p.stock <= p.minStock;
             const percentage = Math.min(100, (p.stock / 100) * 100);
 
             const startEditProduct = (p: (typeof filteredProducts)[number]) => {
@@ -605,6 +615,8 @@ export default function InventoryView() {
                 expiryDays: p.expiryDays || 7,
                 vatType: p.vatType ?? DEFAULT_VAT_TYPE,
                 priceIncludesVat: false,
+                soldToCustomers: p.soldToCustomers !== false,
+                madeToOrder: p.madeToOrder === true,
               });
               setEditProductImage(
                 p.image ||
@@ -725,6 +737,9 @@ export default function InventoryView() {
                 </div>
 
                 <div className="flex flex-col items-end shrink-0 gap-1.5">
+                  {p.madeToOrder ? (
+                    <div className="text-right text-sm font-semibold text-app-text">Made to order</div>
+                  ) : (
                   <div className="text-right">
                     <span
                       className={`text-sm font-semibold ${
@@ -738,6 +753,10 @@ export default function InventoryView() {
                       / {p.minStock} {titleCase(p.unit)} min
                     </span>
                   </div>
+                  )}
+                  {p.soldToCustomers === false && (
+                    <span className="text-[10px] font-semibold text-app-text-muted">Ingredient, not sold</span>
+                  )}
 
                   <div className="flex items-center gap-1.5">
                     {canEditProduct && (
@@ -1152,6 +1171,13 @@ export default function InventoryView() {
                     </div>
                   </div>
 
+                  <ProductSaleSwitches
+                    soldToCustomers={values.soldToCustomers}
+                    madeToOrder={values.madeToOrder}
+                    stock={0}
+                    onChange={(n) => setValues({ ...values, ...n })}
+                  />
+
                   <div className="grid grid-cols-2 gap-3">
                     <div className="flex items-center gap-3 mt-2">
                       {/* The Custom Switch Container */}
@@ -1549,6 +1575,14 @@ export default function InventoryView() {
                       />
                     </div>
                   </div>
+
+                  <ProductSaleSwitches
+                    soldToCustomers={editValues.soldToCustomers}
+                    madeToOrder={editValues.madeToOrder}
+                    stock={editingProduct?.madeToOrder ? 0 : Number(editingProduct?.stock) || 0}
+                    unit={editingProduct?.unit}
+                    onChange={(n) => setEditValues({ ...editValues, ...n })}
+                  />
 
                   <div className="grid grid-cols-2 gap-3">
                     <div className="flex items-center gap-3 mt-2">

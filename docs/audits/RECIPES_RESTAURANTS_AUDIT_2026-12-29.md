@@ -97,7 +97,7 @@ R1 to R5 are fixed in migration `20261231074` (not live yet). Small amounts foll
 of 2026-12-29: count bulk in g and ml, keep one decimal. The app refuses an amount that would round
 away and says so. Units are picked from a list or typed, and kg/g and L/ml convert by themselves; changing a
 product's unit converts its stock and prices. Tested in `supabase/tests/production/recipe_units_test.sh`.
-Steps 2 to 5 below are not started.
+Step 2 is half done in migration `20261231078` (not live yet): **Sold to customers** off keeps a product as an ingredient only, and **Made to order** sells a dish without counting it, taking its recipe at each sale. Kits (combos, milk in a can) and steps 3 to 5 are not started.
 
 ## Suggested order of work
 

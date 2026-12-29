@@ -491,7 +491,7 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
 
     // 4. Search Inventory Stock Level Alerts
     products.forEach(p => {
-      const isLow = p.stock <= p.minStock;
+      const isLow = !p.madeToOrder && p.stock <= p.minStock;
       const scoreName = getRelevance(p.name, lower);
       const scoreSku = getRelevance(p.sku, lower);
       const score = Math.max(scoreName, scoreSku);

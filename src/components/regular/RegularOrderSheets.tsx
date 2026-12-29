@@ -25,6 +25,7 @@ import {
   type CustomerDay, type DayChangeResult, type DeliverPayment, type Fulfilment, type RegularOrder,
 } from '../../services/regularOrders';
 import { QTY_DECIMALS } from '../../utils/money';
+import { isSoldAtTill, sellLimit } from '../../utils/sellable';
 
 const toast = (title: string, msg: string, kind: 'success' | 'error' | 'info' = 'success') =>
   useNotificationStore.getState().showToast(title, msg, undefined, kind);
@@ -169,7 +170,7 @@ export function RegularOrderSheet({ businessId, customerId, customerName, defaul
       {(!order || !fromCustomer) && (
         <Field label="Product">
           <SearchableDropdown
-            items={products.map((p) => ({ id: p.id, label: p.name, sublabel: `${formatCurrency(p.price)}${p.unit ? ` / ${p.unit}` : ''}   ${qtyText(p.stock)} in stock` }))}
+            items={products.filter(isSoldAtTill).map((p) => ({ id: p.id, label: p.name, sublabel: `${formatCurrency(p.price)}${p.unit ? ` / ${p.unit}` : ''}   ${p.madeToOrder ? 'made to order' : `${qtyText(p.stock)} in stock`}` }))}
             selectedValue={productId} onChange={setProductId} placeholder="Choose a product" searchPlaceholder="Search products"
           />
         </Field>

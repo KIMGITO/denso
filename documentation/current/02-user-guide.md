@@ -565,6 +565,28 @@ ingredients and adds the finished product to stock. (Not in a release yet: migra
   keeps matching the shelf. While a batch is In progress, its ingredients are off the shelf but still
   counted in the books' Stock until it is completed or cancelled.
 
+**Ingredients and dishes made to order** (Inventory, product form; not in a release yet: migration
+`20261231078`, `src/components/products/ProductSaleSwitches.tsx`). Every product has two switches:
+
+- **Sold to customers** (on by default). Turn it off for something you only buy to cook with, such as
+  raw rice, flour or oil. It disappears from the till, Quick Sale, regular orders and the website, and
+  a sale of it is refused. It stays in stock, buying, low-stock alerts, recipes and the books, and the
+  stock list marks it "Ingredient, not sold".
+- **Made to order** (only when sold). For a dish you don't count, such as a plate of pilau. The till
+  never says it is out of stock. Each sale takes the dish's recipe off its ingredients (the latest
+  recipe for that dish, per batch, with its waste %), and the dish costs what those ingredients cost,
+  so profit per plate is real. Removing the sale gives the ingredients back. A refund "back to stock"
+  puts nothing back, because cooked food can't be sold again. A dish with no recipe sells and takes
+  nothing.
+- If an ingredient runs short, the sale still goes through: it takes what is left down to 0 and the
+  stock history row says how much was missing.
+- To switch on Made to order, the product's stock must be 0 first (count it to 0), so its value
+  leaves the books. A made-to-order dish has no low-stock level and can't be made in batches.
+- The same product can be sold and be an ingredient: fresh milk is sold as it is and also goes into
+  a yoghurt recipe, from the same stock. Yoghurt is then made in batches as above.
+- Ingredients are taken to one decimal per sale. Count small amounts in g or ml (oil in ml, not L),
+  or a few millilitres a plate round to 0.
+
 **Units of measure** (Inventory, *Sold by*): pick a unit from the list, or type one that isn't
 there ("debe", "sachet"). kg and g, L and ml, metre and cm, and dozen and piece convert by
 themselves; any other unit only matches itself. Changing a product from kg to g (or L to ml) also

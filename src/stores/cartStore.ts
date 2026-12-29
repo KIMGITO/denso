@@ -26,6 +26,7 @@ import { moneyNumber, roundQty, roundMoney } from '../utils/money';
 import { needsPaymentCode, paymentCodeProblem, tidyPaymentCode } from '../utils/paymentProof';
 import { readPayLock, writePayLock, type PayLock } from '../utils/payLock';
 import { cartVat } from '../services/kra/vat';
+import { sellLimit, isSoldAtTill } from '../utils/sellable';
 
 /**
  * A cart put aside so the till can serve the next customer. It is not a sale: no money,
@@ -201,8 +202,8 @@ export const useCartStore = create<CartState>((set, get) => ({
     const cart: CartItem[] = [];
     for (const item of entry.cart) {
       const live = products.find((p) => p.id === item.product.id);
-      if (!live || live.stock <= 0) { changed++; continue; }
-      const quantity = roundQty(Math.min(item.quantity, live.stock));
+      if (!live || !isSoldAtTill(live) || sellLimit(live) <= 0) { changed++; continue; }
+      const quantity = roundQty(Math.min(item.quantity, sellLimit(live)));
       // A quote keeps its quoted price; a plain cart takes today's shelf price.
       const product = entry.quote || entry.carry ? { ...live, price: item.product.price } : live;
       if (quantity !== item.quantity || product.price !== item.product.price) changed++;
@@ -231,7 +232,7 @@ export const useCartStore = create<CartState>((set, get) => ({
     const existing = currentCart.find((item) => item.product.id === product.id);
 
     if (existing) {
-      if (existing.quantity >= product.stock) return; 
+      if (existing.quantity >= sellLimit(product)) return;
       set({
         cart: currentCart.map((item) =>
           item.product.id === product.id
@@ -240,7 +241,7 @@ export const useCartStore = create<CartState>((set, get) => ({
         ),
       });
     } else {
-      if (product.stock <= 0) return;
+      if (!isSoldAtTill(product) || sellLimit(product) <= 0) return;
       set({
         cart: [...currentCart, { product, quantity: 1, discountPercentage: 0 }],
       });
@@ -258,7 +259,7 @@ export const useCartStore = create<CartState>((set, get) => ({
     const item = currentCart.find((i) => i.product.id === productId);
     if (!item) return;
 
-    const safeQty = roundQty(Math.max(0, Math.min(quantity, item.product.stock)));
+    const safeQty = roundQty(Math.max(0, Math.min(quantity, sellLimit(item.product))));
     set({
       cart: currentCart.map((i) =>
         i.product.id === productId ? { ...i, quantity: safeQty } : i
@@ -345,7 +346,7 @@ export const useCartStore = create<CartState>((set, get) => ({
     const products = inventoryStore.products;
     for (const item of cart) {
       const liveProduct = products.find((p) => p.id === item.product.id);
-      if (!liveProduct || liveProduct.stock < item.quantity) {
+      if (!liveProduct || sellLimit(liveProduct) < item.quantity) {
         return {
           success: false,
           error: `Insufficient stock for ${item.product.name}.`,

@@ -61,6 +61,7 @@ import { NumberInput } from '../components/shared/Input';
 import { formatCurrency } from '../utils/helpers';
 import { formatMoney, roundMoney, roundQty } from '../utils/money';
 import { cartVat } from '../services/kra/vat';
+import { isSoldAtTill, sellLimit } from '../utils/sellable';
 import { Loader } from '@/src/components/shared/Loader';
 
 
@@ -118,7 +119,8 @@ export default function POSView() {
   );
   const showToast = useNotificationStore((s) => s.showToast);
   const products = useMemo(
-    () => (Array.isArray(allProducts) ? allProducts : []).filter((p) => p.businessId === activeBusinessId),
+    // Ingredients only (raw rice) never show on the till.
+    () => (Array.isArray(allProducts) ? allProducts : []).filter((p) => p.businessId === activeBusinessId && isSoldAtTill(p)),
     [allProducts, activeBusinessId],
   );
   const customers = useMemo(
@@ -335,7 +337,7 @@ export default function POSView() {
     if (!inCart()) addToCart(product);
     updateCartQty(product.id, want);
     if (inCart() >= want) return true;
-    if (!payLock) showToast('Not enough stock', `Only ${product.stock} ${titleCase(product.name)} in stock.`, undefined, 'info');
+    if (!payLock && !product.madeToOrder) showToast('Not enough stock', `Only ${product.stock} ${titleCase(product.name)} in stock.`, undefined, 'info');
     return false;
   };
 
@@ -936,7 +938,7 @@ export default function POSView() {
         if (k === 'Enter') {
           done();
           const product = filteredProducts[Math.max(0, highlight)];
-          if (product && product.stock > 0) {
+          if (product && sellLimit(product) > 0) {
             addToCart(product);
             setSearchQuery('');
           } else if (product) showToast('Out of stock', `${titleCase(product.name)} is out of stock.`, undefined, 'info');
@@ -2014,8 +2016,10 @@ const ProductCard = memo(function ProductCard({
   cartQty: number;
   onAdd: (product: Product) => void;
 }) {
-  const isLowStock = product.stock <= product.minStock;
-  const isOutOfStock = product.stock === 0;
+  // A made-to-order dish is never out of stock: each sale takes its ingredients.
+  const madeToOrder = product.madeToOrder === true;
+  const isLowStock = !madeToOrder && product.stock <= product.minStock;
+  const isOutOfStock = !madeToOrder && product.stock === 0;
   return (
     <div
       id={`pos-product-${index}`}
@@ -2087,7 +2091,7 @@ const ProductCard = memo(function ProductCard({
                 : 'bg-emerald-500/10 text-emerald-500'
             }`}
           >
-            {product.stock} left
+            {madeToOrder ? 'Made to order' : `${product.stock} left`}
           </span>
         </div>
       </div>

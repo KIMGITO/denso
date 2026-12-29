@@ -578,7 +578,7 @@ export function stockSummary(products: Product[], soldIds: Set<string>): StockSu
   return {
     value: products.reduce((s, p) => s + (p.price || 0) * Math.max(0, p.stock || 0), 0),
     costValue: products.reduce((s, p) => s + (p.cost || 0) * Math.max(0, p.stock || 0), 0),
-    outOfStock: products.filter((p) => (p.stock || 0) <= 0),
+    outOfStock: products.filter((p) => !p.madeToOrder && (p.stock || 0) <= 0),
     lowStock: products.filter((p) => p.stock > 0 && p.stock <= (p.minStock || 0)).sort((a, b) => a.stock / (a.minStock || 1) - b.stock / (b.minStock || 1)),
     slowMoving: products.filter((p) => !soldIds.has(p.id) && p.stock > 0).sort((a, b) => b.price * b.stock - a.price * a.stock),
   };

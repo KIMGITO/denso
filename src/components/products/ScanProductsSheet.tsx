@@ -16,6 +16,7 @@ import SheetLayer from '../shared/SheetLayer';
 import { useOverlay } from '../../hooks/useOverlay';
 import { NumberInput, TextInput } from '../shared/Input';
 import CodeCamera, { type ScanShape } from './CodeCamera';
+import { isSoldAtTill, sellLimit } from '../../utils/sellable';
 
 /** The space used last on this device; the low strip until someone switches. */
 const SHAPE_KEY = 'isms-scan-shape';
@@ -27,7 +28,7 @@ type Line = CodeHit<Product>;
 interface Ask { text: string; options: Line[] }
 
 const btn = 'flex-1 whitespace-nowrap';
-const tooMany = (l: Line) => l.quantity > l.product.stock;
+const tooMany = (l: Line) => l.quantity > sellLimit(l.product);
 const fine = (l: Line) => l.quantity > 0 && !tooMany(l);
 const worth = (lines: Line[]) => roundMoney(lines.reduce((sum, l) => sum + roundMoney(l.product.price * l.quantity), 0));
 const withQuantity = (id: string, quantity: number) => (now: Line[]) => now.map((l) => (l.product.id === id ? { ...l, quantity } : l));

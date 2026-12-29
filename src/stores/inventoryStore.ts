@@ -190,7 +190,8 @@ export const useInventoryStore = create<InventoryState>((set, get) => {
       const alerts: StockAlertItem[] = [];
       for (const item of items) {
         const p = get().products.find(prod => prod.id === item.product.id);
-        if (p) {
+        // A made-to-order dish has no stock to take; the database takes its ingredients.
+        if (p && !p.madeToOrder) {
           const previousStock = p.stock;
           const newStock = Math.max(0, p.stock - item.quantity);
 

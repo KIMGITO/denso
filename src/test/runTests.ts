@@ -120,6 +120,7 @@ import { runCustomerDetailTests } from "./customerDetailTests";
 import { runPlatformPagesTests } from "./platformPagesTests";
 import { runVideoTests } from "./videoTests";
 import { runUnitsTests } from "./unitsTests";
+import { runSellableTests } from "./sellableTests";
 import { consoleTests } from "./consoleTests";
 import { runAddonPricingTests } from "./addonPricingTests";
 import { runCompanyCartTests } from "./companyCartTests";
@@ -184,6 +185,7 @@ runCustomerDetailTests(runTest);
 runPlatformPagesTests(runTest);
 runVideoTests(runTest);
 runUnitsTests(runTest);
+runSellableTests(runTest);
 runAddonPricingTests(runTest);
 
 runTest("Alarm times read the same when set, listed and rung", () => {

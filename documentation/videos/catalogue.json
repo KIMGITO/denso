@@ -62,5 +62,149 @@
         "chapter": null
       }
     ]
+  },
+  {
+    "number": 4,
+    "slug": "payment-methods",
+    "title": "How customers pay: cash, M-Pesa, card, bank and credit | Denso how-to",
+    "description": "The payment choices on the Denso till: cash, M-Pesa with a code or a prompt to the customer's phone, card, bank and credit for customers who pay later.",
+    "section": "2.1 POS (the till)",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "methods",
+        "shown": "The payment buttons on the till",
+        "say": "Under Payment, the till shows each way your shop takes money. Only the methods switched on in Settings appear.",
+        "chapter": "The payment choices"
+      },
+      {
+        "id": "cash",
+        "shown": "Cash chosen",
+        "say": "Cash is recorded to your cash balance as soon as the sale is complete.",
+        "chapter": null
+      },
+      {
+        "id": "mpesa-code",
+        "shown": "The M-Pesa code box",
+        "say": "For M-Pesa, type the code from the customer's payment message. The sale is saved once the till has proof that the money arrived.",
+        "chapter": "M-Pesa"
+      },
+      {
+        "id": "mpesa-prompt",
+        "shown": "The Prompt the customer's phone button",
+        "say": "Or send a prompt to the customer's phone. They type their PIN, and the payment fills in by itself.",
+        "chapter": null
+      },
+      {
+        "id": "card",
+        "shown": "Card chosen",
+        "say": "Card is for a card machine in the shop, or for card payments online if your shop has connected them.",
+        "chapter": "Card and bank"
+      },
+      {
+        "id": "bank",
+        "shown": "Bank chosen with its reference box",
+        "say": "For a bank payment, type the bank's reference. It is recorded to your bank balance.",
+        "chapter": null
+      },
+      {
+        "id": "credit",
+        "shown": "A customer who pays weekly, with Credit",
+        "say": "Credit means the customer pays later. Choose a customer who pays weekly or monthly, and the sale goes on their account.",
+        "chapter": "Credit"
+      }
+    ]
+  },
+  {
+    "number": 5,
+    "slug": "sales-log",
+    "title": "Find a past sale in the Sales Log | Denso how-to",
+    "description": "Use the Denso Sales Log to find any sale by day or receipt number, open its receipt, and fix or refund it.",
+    "section": "2.2 Sales Log",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open",
+        "shown": "The Sales Log, grouped by day",
+        "say": "The Sales Log lists every sale, newest first, grouped by day with each day's total. Open it from the menu, or press G, then S.",
+        "chapter": "Every sale, by day"
+      },
+      {
+        "id": "search",
+        "shown": "Searching by receipt number",
+        "say": "To find one sale, type its receipt number, a product or a customer in the search box at the top.",
+        "chapter": null
+      },
+      {
+        "id": "open-sale",
+        "shown": "A sale's receipt opened from the list",
+        "say": "Tap a sale to open its receipt. From here you can print it again or send it to the customer.",
+        "chapter": "One sale"
+      },
+      {
+        "id": "add-customer",
+        "shown": "The Add customer button on a walk-in sale",
+        "say": "A walk-in sale has no customer. Tap Add customer to put it on a customer's record later.",
+        "chapter": null
+      },
+      {
+        "id": "fix",
+        "shown": "The Edit sale and Refund buttons",
+        "say": "A saved sale can't be changed quietly. To correct it, use Edit sale, or Refund to give money back. Both keep your money balances and books in step.",
+        "chapter": "Fixing a sale"
+      },
+      {
+        "id": "quotes",
+        "shown": "The Quotes tab",
+        "say": "Quotes made at the till are on the Quotes tab, ready to turn into a sale or an invoice.",
+        "chapter": null
+      }
+    ]
+  },
+  {
+    "number": 6,
+    "slug": "receipts-and-printing",
+    "title": "Print, share or email a receipt | Denso how-to",
+    "description": "Print a Denso receipt on a receipt printer, send it on WhatsApp or by email, or save it as a PDF.",
+    "section": "2.2a Receipts and printing",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open",
+        "shown": "A receipt in the Sales Log",
+        "say": "Open a receipt right after a sale with Alt and R, or any time from the Sales Log.",
+        "chapter": "Opening a receipt"
+      },
+      {
+        "id": "print",
+        "shown": "The Print button",
+        "say": "Print sends it to your receipt printer. The Android app prints to Bluetooth and Wi-Fi printers, and the desktop app also to printers installed on the computer.",
+        "chapter": "Printing"
+      },
+      {
+        "id": "whatsapp",
+        "shown": "The WhatsApp number box and Send on WhatsApp",
+        "say": "To send it on WhatsApp, type the customer's number and tap Send on WhatsApp.",
+        "chapter": "Sharing"
+      },
+      {
+        "id": "email",
+        "shown": "The email box and Email receipt",
+        "say": "Or type their email address and tap Email receipt. They get the receipt as a PDF.",
+        "chapter": null
+      },
+      {
+        "id": "pdf",
+        "shown": "The PDF and Copy buttons",
+        "say": "PDF saves the same receipt as a file, and Copy copies it as text.",
+        "chapter": null
+      },
+      {
+        "id": "settings",
+        "shown": "Settings, Receipts and printing",
+        "say": "Set up your printer, paper width and what the receipt says under Settings, Receipts and printing. A test print checks that the paper width is right.",
+        "chapter": "Printer settings"
+      }
+    ]
   }
 ]

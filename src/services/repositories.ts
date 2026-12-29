@@ -125,6 +125,8 @@ function rowToProduct(p: any): SQLiteRow<Product> {
     perishable: p.perishable,
     expiryDays: p.expiry_days,
     vatType: p.vat_type ?? "B",
+    soldToCustomers: p.sold_to_customers !== false,
+    madeToOrder: p.made_to_order === true,
     businessId: p.business_id,
     sync_status: "synced"
   };
@@ -190,6 +192,8 @@ export class ProductRepository {
       perishable: data.perishable,
       expiryDays: data.expiry_days,
       vatType: data.vat_type ?? "B",
+      soldToCustomers: data.sold_to_customers !== false,
+      madeToOrder: data.made_to_order === true,
       businessId: data.business_id,
       sync_status: "synced"
     };
@@ -236,6 +240,8 @@ export class ProductRepository {
       perishable: product.perishable,
       expiry_days: product.expiryDays,
       vat_type: product.vatType ?? "B",
+      sold_to_customers: product.soldToCustomers !== false,
+      made_to_order: product.madeToOrder === true,
     };
 
     const { data, error } = await supabase.from("products").insert(payload).select().single();
@@ -256,6 +262,8 @@ export class ProductRepository {
       perishable: data.perishable,
       expiryDays: data.expiry_days,
       vatType: data.vat_type ?? "B",
+      soldToCustomers: data.sold_to_customers !== false,
+      madeToOrder: data.made_to_order === true,
       businessId: data.business_id,
       sync_status: "synced",
     };
@@ -278,6 +286,8 @@ export class ProductRepository {
     if (updates.perishable !== undefined) payload.perishable = updates.perishable;
     if (updates.expiryDays !== undefined) payload.expiry_days = updates.expiryDays;
     if (updates.vatType !== undefined) payload.vat_type = updates.vatType;
+    if (updates.soldToCustomers !== undefined) payload.sold_to_customers = updates.soldToCustomers;
+    if (updates.madeToOrder !== undefined) payload.made_to_order = updates.madeToOrder;
 
     const { data, error } = await supabase.from("products").update(payload).eq("id", id).select().single();
     if (error) { triggerNetworkFailureEvent(); throw error; }
@@ -297,6 +307,8 @@ export class ProductRepository {
       perishable: data.perishable,
       expiryDays: data.expiry_days,
       vatType: data.vat_type ?? "B",
+      soldToCustomers: data.sold_to_customers !== false,
+      madeToOrder: data.made_to_order === true,
       businessId: data.business_id,
       sync_status: "synced",
     };

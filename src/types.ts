@@ -17,6 +17,10 @@ export interface Product {
   businessId?: string;
   /** KRA eTIMS tax type: B 16%, E 8%, C zero-rated, A exempt (src/services/kra/vat.ts). */
   vatType?: 'B' | 'E' | 'C' | 'A';
+  /** Off: an ingredient only (raw rice). Never on the till or website, still in stock and recipes. */
+  soldToCustomers?: boolean;
+  /** A dish sold without counting it: each sale takes its recipe off the ingredients (20261231078). */
+  madeToOrder?: boolean;
 }
 
 export interface CartItem {

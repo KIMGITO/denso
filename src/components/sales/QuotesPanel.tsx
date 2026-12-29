@@ -18,6 +18,7 @@ import { appDialog } from '../AppDialog';
 import { deleteQuote, loadSalesDocs, quoteState, setQuoteStatus, QUOTE_WORD, type Quote } from '../../services/salesDocs';
 import { saveQuotePdf, shareQuoteWhatsApp } from '../../services/quoteShare';
 import type { CartItem } from '../../types';
+import { isSoldAtTill, sellLimit } from '../../utils/sellable';
 import { EmailDocumentSheet } from '../EmailDocumentSheet';
 import { Loader } from '@/src/components/shared/Loader';
 
@@ -67,11 +68,11 @@ export function QuotesPanel() {
     const skipped: string[] = [];
     for (const line of q.lines) {
       const product = line.productId ? products.find((p) => p.id === line.productId) : undefined;
-      if (!product || product.stock <= 0) {
+      if (!product || !isSoldAtTill(product) || sellLimit(product) <= 0) {
         skipped.push(displayName(line.name));
         continue;
       }
-      const quantity = Math.min(line.quantity, product.stock);
+      const quantity = Math.min(line.quantity, sellLimit(product));
       if (quantity < line.quantity) skipped.push(`${displayName(line.name)} (only ${product.stock} in stock)`);
       // The quoted price is honoured even if the shelf price has changed since.
       items.push({ product: { ...product, price: line.unitPrice }, quantity, discountPercentage: line.discountPct || 0 });

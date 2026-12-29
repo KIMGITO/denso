@@ -169,7 +169,9 @@ export const evaluateValidation = (
       const qty = parseFloat(item.quantity) || 1;
       if (!prod) {
         errors.push(`"${item.productName || item.productId}" isn't in your products.`);
-      } else if (prod.stock < qty) {
+      } else if (prod.soldToCustomers === false) {
+        errors.push(`${prod.name} is not sold to customers: it is kept as an ingredient.`);
+      } else if (!prod.madeToOrder && prod.stock < qty) {
         hasStock = false;
         warnings.push(`Only ${prod.stock} ${prod.name} in stock (sale asks ${qty}).`);
       }
