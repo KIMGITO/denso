@@ -285,6 +285,13 @@ Products and stock levels. Search by name or SKU.
   products that have none or still have an old, longer one; print the sheet again afterwards. **Download picture** saves 30 products a
   picture, **PDF** saves them all, each with a QR code and a bar code. The **Saved** sheet then shows where the file
   is and offers WhatsApp, Share and Open. (Not yet in a release.)
+- **Codes**, then **Stickers**, makes product stickers to print on plain A4 paper and cut out. Type how many
+  stickers you need next to each product (up to 999 each; the numbers stay while you search for other products).
+  Choose a size (**Small** 40 a page, **Medium** 24, **Large** 10), what each sticker carries (**QR + bar code**,
+  **QR code** or **Bar code**) and whether to **Show price**. Every sticker has the product name and code.
+  **Download stickers** saves one PDF with thin grey cut lines; print it at actual size (100%, not "fit to page").
+  The till scanner reads the QR code and the bar code as the product code (`src/services/productStickers.ts`).
+  (Not yet in a release.)
 - **Adjust stock** changes the count and is logged in Stock History. Stock is never changed from the product
   form, so a stale number cannot undo sales made since the form opened.
 - **Restock from supplier (+)** records a purchase: the supplier (or a named one), and whether it is paid now or

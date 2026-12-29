@@ -506,6 +506,13 @@ adjustment, a wastage, or a stock count. Each one appears in Stock History with 
 
 Products can be imported and exported as spreadsheets (`products.import`, `products.export`).
 
+**Codes** lists every product's code; its **Stickers** tab prints product stickers on plain A4 to cut
+out. Type how many stickers of each product (up to 999), pick a size (Small 40 a page, Medium 24,
+Large 10), what each sticker carries (QR + bar code, QR code or bar code) and whether it shows the
+price. **Download stickers** saves one PDF with grey cut lines; print at actual size. Both marks hold
+the product code the till scanner reads (`src/components/products/ProductCodesSheet.tsx`,
+`src/services/productStickers.ts`). Not in a release yet.
+
 ### 4.2 Stock History
 
 <!-- fig -->

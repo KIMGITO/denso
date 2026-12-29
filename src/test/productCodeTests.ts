@@ -1,6 +1,7 @@
 // Product codes (src/utils/productCode.ts), and what the scanner makes of a picture
 // (src/utils/writtenCode.ts, src/services/codeReader/found.ts).
 import { understand } from "../services/codeReader/found";
+import { MAX_STICKERS, runsOf, stickerPages, stickersPerPage } from "../services/productStickers";
 import type { TextBox } from "../services/codeReader/textLines";
 import { categoryPart, companyInitials, looksLikeCode, makeSku, needsCode, readCode, readNumber, showCode, skuAfterEdit } from "../utils/productCode";
 import { CLASSES, matchCodes, plainText, type Reading } from "../utils/writtenCode";
@@ -87,5 +88,18 @@ export function runProductCodeTests(runTest: Run) {
     eq([printed.hits.map((h) => h.product.id), printed.questions.map((q) => q.text)], [["fish"], ["999"]], "QR codes");
     const twins = [p("a", "123456"), p("b", "123456")];
     eq(understand({ printed: [{ text: "123456", box }], written: [] }, twins).questions[0].options.length, 2, "two products, one code");
+  });
+  runTest("Stickers: counts fill A4 pages in order, nothing for 0 or no code", () => {
+    const fish = p("fish", "trfr533");
+    const pages = stickerPages([{ product: fish, count: 25 }, { product: p("milk", "trmi500"), count: 2 }, { product: p("none", ""), count: 5 }, { product: p("omena", "trfr534"), count: 0 }], "medium");
+    eq(stickersPerPage("medium"), 24, "medium is 3 x 8");
+    eq(pages.map((pg) => pg.length), [24, 3], "27 stickers on two pages");
+    eq(pages[1].map((x) => x.id), ["fish", "milk", "milk"], "order kept");
+    eq(stickerPages([{ product: fish, count: 5000 }], "small").flat().length, MAX_STICKERS, "capped");
+    eq(stickerPages([{ product: fish, count: 2.7 }], "large").flat().length, 2, "whole stickers only");
+  });
+  runTest("Stickers: bars and QR rows drawn as runs", () => {
+    eq(runsOf([false, true, true, false, true]), [[1, 2], [4, 1]], "two runs");
+    eq(runsOf([]), [], "empty");
   });
 }

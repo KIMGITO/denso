@@ -6,6 +6,18 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Product stickers on A4 (2026-12-29)
+
+Inventory > Codes > **Stickers**: type how many stickers of each product, pick Small (40 a page),
+Medium (24) or Large (10), QR + bar code / QR / bar code, and Show price; **Download stickers** saves
+one A4 PDF with grey cut lines (`src/services/productStickers.ts`, `src/components/products/ProductCodesSheet.tsx`).
+App only, no migration. `tsc` clean, `npm test` passes; sample PDFs rendered and every sticker's QR
+and bar code decoded with zxing at 300 dpi. Not tried in a browser, on a phone or on a real printer.
+
+1. [ ] Ship to test (`npm run ship`). On the test app, Inventory > Codes > Stickers, type 3 next to one product and 2 next to another: the title should say "5 stickers, 1 A4 page" and **Download stickers** should save a PDF.
+2. [ ] **You:** print one page at actual size (100%) on plain A4, cut one sticker of each size, and scan it at the till with the phone camera and a USB scanner: the right product should go into the cart.
+3. [ ] Promote to live (`npm run promote`), then remove "Not yet in a release" / "Not in a release yet" from the sticker lines in `documentation/public/06-user-guide.md` and `documentation/current/02-user-guide.md`, and rebuild the PDFs (`python3 documentation/tools/build_public_pdf.py`, `python3 documentation/tools/build_current_pdf.py`).
+
 ## Own domain made easier, plus a guide for businesses (2026-12-29)
 
 Website > Publishing > Your own domains: each DNS record also shows its short name ("or just `www`",
