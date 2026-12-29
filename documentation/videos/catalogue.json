@@ -684,5 +684,149 @@
         "chapter": "A summary"
       }
     ]
+  },
+  {
+    "number": 16,
+    "slug": "adding-products",
+    "title": "Add products and set prices | Denso how-to",
+    "description": "Add a product to Denso with its category, unit, cost and selling price, picture and reorder level, and see stock levels for every product.",
+    "section": "4.1 Inventory",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open",
+        "shown": "The Inventory screen with stock levels",
+        "say": "Inventory lists every product with its stock in this branch. Open it from the menu, or press G, then I.",
+        "chapter": "Your products"
+      },
+      {
+        "id": "levels",
+        "shown": "A product's stock and minimum",
+        "say": "Each product shows how many are left and its minimum. Below the minimum, it is marked low stock.",
+        "chapter": null
+      },
+      {
+        "id": "add",
+        "shown": "The Add Product button",
+        "say": "To add a product, tap Add Product. On a computer, the N key does the same.",
+        "chapter": "A new product"
+      },
+      {
+        "id": "name",
+        "shown": "The product name",
+        "say": "Type its name, the way you want it on the till and the receipt.",
+        "chapter": null
+      },
+      {
+        "id": "details",
+        "shown": "Category, unit, prices and picture",
+        "say": "Choose its category and the unit it is sold by, then its cost and selling price, its minimum stock and a picture.",
+        "chapter": null
+      },
+      {
+        "id": "save",
+        "shown": "The Add product button",
+        "say": "Tap Add product to save it. Stock is added afterwards, with Adjust, so every change is recorded.",
+        "chapter": null
+      },
+      {
+        "id": "codes",
+        "shown": "The Codes and Categories buttons",
+        "say": "Codes lists every product's code and prints stickers to stick on shelves. Categories keeps your groups tidy.",
+        "chapter": "Codes and categories"
+      }
+    ]
+  },
+  {
+    "number": 17,
+    "slug": "receiving-stock",
+    "title": "Receive stock from a supplier | Denso how-to",
+    "description": "Add stock you bought in Denso with Restock from supplier: how many, who supplied it, the cost and how it was paid. Damage takes stock off with a record.",
+    "section": "4.1 Inventory",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "adjust",
+        "shown": "The Adjust button on a product",
+        "say": "Stock only changes through a record. To add stock you bought, find the product in Inventory and tap Adjust.",
+        "chapter": "Restock"
+      },
+      {
+        "id": "restock",
+        "shown": "Restock from supplier",
+        "say": "Choose Restock from supplier.",
+        "chapter": null
+      },
+      {
+        "id": "how-many",
+        "shown": "How many, and the stock before and after",
+        "say": "Type how many arrived. The screen shows the stock now, the change, and the stock after.",
+        "chapter": null
+      },
+      {
+        "id": "supplier",
+        "shown": "The supplier and the cost of one",
+        "say": "Choose the supplier, or type their name, and check the cost of one.",
+        "chapter": "Supplier and cost"
+      },
+      {
+        "id": "paid",
+        "shown": "How it was paid",
+        "say": "Choose how you paid: cash, M-Pesa, card or bank. If you haven't paid yet, it is recorded as owed to the supplier.",
+        "chapter": null
+      },
+      {
+        "id": "save",
+        "shown": "The Save change button",
+        "say": "Tap Save change. The stock goes up, and the purchase, the supplier's bill and the payment are all recorded in your books.",
+        "chapter": null
+      },
+      {
+        "id": "damage",
+        "shown": "Damage chosen",
+        "say": "For broken or spoilt stock, choose Damage instead. It takes the stock off and records the loss.",
+        "chapter": "Damage"
+      }
+    ]
+  },
+  {
+    "number": 18,
+    "slug": "stock-history",
+    "title": "Check every stock change in Stock History | Denso how-to",
+    "description": "Use Denso Stock History to see every change to stock: what changed, by how much, why and who, with filters and search.",
+    "section": "4.2 Stock History",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open",
+        "shown": "Stock History",
+        "say": "Stock History is the timeline of every change to stock, newest first. Open it from the menu, or press G, then Y.",
+        "chapter": "Every change"
+      },
+      {
+        "id": "row",
+        "shown": "One stock change",
+        "say": "Each line shows the product, by how much it changed, why, and who made the change.",
+        "chapter": null
+      },
+      {
+        "id": "filters",
+        "shown": "The filters",
+        "say": "Filter by kind: stock in, stock out, restocks, damage, counts, production and transfers.",
+        "chapter": "Finding a change"
+      },
+      {
+        "id": "search",
+        "shown": "Searching stock history",
+        "say": "Or search for a product, a reason, a person or a reference number.",
+        "chapter": null
+      },
+      {
+        "id": "kept",
+        "shown": "Stock History",
+        "say": "Records here are never deleted. When a number looks wrong, this is where you check it.",
+        "chapter": "Kept for good"
+      }
+    ]
   }
 ]
