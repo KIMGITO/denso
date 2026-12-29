@@ -29,6 +29,8 @@ has "a typed unit only matches itself" "$(sql "select fn_convert_qty(1, 'Debe', 
 echo "--- ingredients bought into stock, books equal the shelf"
 RICE=$(product "Rice $R" kg); OIL=$(product "Oil $R" L 155); SALT=$(product "Salt $R" kg); PLATE=$(product "Pilau $R" plate 200)
 buy $RICE 25 100; buy $OIL 5 300; buy $SALT 2 50
+# Recipes take ingredients only (20261231082): rice, oil and salt are kept for cooking.
+sql "update products set sold_to_customers=false where id in ('$RICE','$OIL','$SALT')" >/dev/null
 eq "books Stock = shelf value" "$(books inventory)" "$(shelf)"
 
 echo "--- recipe units must convert"
@@ -78,7 +80,8 @@ echo "--- changing a unit converts everything with it"
 ok "rice from kg to g" "$(as owner "select change_product_unit('$RICE', 'grams')")"
 eq "18.4 kg is 18400 g" "$(sql "select unit||' '||stock||' '||cost from products where id='$RICE'")" "g 18400.0 0.10"
 eq "books Stock still = shelf value" "$(books inventory)" "$(shelf)"
-has "oil at 155.00 a litre can't be priced per ml to the cent" "$(as owner "select change_product_unit('$OIL', 'ml')")" "can't be written to the cent"
+JUICE=$(product "Juice $R" L 155)
+has "juice at 155.00 a litre can't be priced per ml to the cent" "$(as owner "select change_product_unit('$JUICE', 'ml')")" "can't be written to the cent"
 ok "a unit of another kind only changes the name" "$(as owner "select change_product_unit('$OIL', 'bottle')")"
 eq "oil is now bottles, same count" "$(sql "select unit||' '||stock from products where id='$OIL'")" "bottle 3.5"
 has "a cashier can't change units" "$(as cash "select change_product_unit('$SALT', 'g')")" "Your role does not allow this"
