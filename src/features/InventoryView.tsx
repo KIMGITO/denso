@@ -40,7 +40,7 @@ import { ProductSaleSwitches } from '../components/products/ProductSaleSwitches'
 import { NumberInput, TextInput } from '../components/shared/Input';
 import { Segmented } from '../components/shared/Choice';
 import { ProductVatFields } from '../components/inventory/ProductVatFields';
-import { DEFAULT_VAT_TYPE, priceBeforeVat, type VatType } from '../services/kra/vat';
+import { DEFAULT_VAT_TYPE, vatRateOf, type VatType } from '../services/kra/vat';
 import { QTY_DECIMALS, formatMoney, formatQty, roundMoney } from '../utils/money';
 import { unitLabel } from '../utils/units';
 import { getSupabase } from '../services/supabaseClient';
@@ -220,7 +220,8 @@ export default function InventoryView() {
       price: 100,
       cost: 50,
       unit: 'piece',
-      stock: 20,
+      // No stock until the owner types it: a made-up starting count would be sold as real.
+      stock: 0,
       minStock: 10,
       description: '',
       perishable: false,
@@ -250,8 +251,10 @@ export default function InventoryView() {
           name: vals.name,
           sku,
           category: vals.category,
-          price: vals.priceIncludesVat ? priceBeforeVat(vals.price, vals.vatType) : vals.price,
+          // Saved as typed; the till works VAT back out while VAT is on (services/kra/vat.ts).
+          price: vals.price,
           vatType: vals.vatType,
+          priceIncludesVat: vals.priceIncludesVat && vatRateOf(vals.vatType) > 0,
           cost: vals.cost,
           unit: vals.unit,
           // A made-to-order dish is never counted (the database refuses stock on it).
@@ -330,8 +333,9 @@ export default function InventoryView() {
         name: editValues.name,
         sku: editValues.sku,
         category: editValues.category as any,
-        price: editValues.priceIncludesVat ? priceBeforeVat(editValues.price, editValues.vatType) : editValues.price,
+        price: editValues.price,
         vatType: editValues.vatType,
+        priceIncludesVat: editValues.priceIncludesVat && vatRateOf(editValues.vatType) > 0,
         cost: editValues.cost,
         // A new unit is saved below by change_product_unit, which also turns the stock, cost and
         // prices into it (kg to g); this save keeps the old unit so nothing is converted twice.
@@ -614,7 +618,7 @@ export default function InventoryView() {
                 perishable: !!p.perishable,
                 expiryDays: p.expiryDays || 7,
                 vatType: p.vatType ?? DEFAULT_VAT_TYPE,
-                priceIncludesVat: false,
+                priceIncludesVat: p.priceIncludesVat === true,
                 soldToCustomers: p.soldToCustomers !== false,
                 madeToOrder: p.madeToOrder === true,
               });

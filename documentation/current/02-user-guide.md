@@ -733,11 +733,15 @@ a **VAT** choice: VAT 16%, VAT 8%, Zero-rated or Exempt (`src/components/invento
 Products that existed before default to VAT 16%. The till works VAT out line by line at each product's
 rate, so a basket of soda (KSh 100.00 + 16% VAT), plain milk (zero-rated, KSh 65.00) and vegetables
 (exempt, KSh 50.00) comes to KSh 231.00 with KSh 16.00 VAT. Cart discounts, points and promo codes
-lower each line's VAT in proportion (`cartVat` in `src/services/kra/vat.ts`). The product stores its
-price before VAT; switch on **The price I typed includes VAT** to type the shelf price instead, and
-the form shows what it saves and what the customer pays. Working a shelf price back can be off by one
-cent (KSh 65.00 at 16% saves 56.03, which comes back to 64.99). Quotes from the cart and regular
-orders use the same per-product rates. Each sale line keeps the VAT type it was sold with.
+lower each line's VAT in proportion (`cartVat` in `src/services/kra/vat.ts`). A price is saved as
+typed. Leave **The price I typed includes VAT** off and VAT is added on top. Switch it on for a shelf
+price: the customer pays exactly that price (not yet in a release, migration `20261231080`). With VAT
+on, the till splits it into price before VAT plus VAT: KSh 230.00 at VAT 8% is 212.96 + 17.04, and two
+are 425.92 + 34.08 = 460.00 (`cartForSale` in `src/services/kra/vat.ts`). With no VAT (not VAT
+registered, or **No VAT** at the till) the customer pays KSh 230.00. The form shows both. Quotes
+from the cart and regular orders work the same way. Each sale line keeps the VAT type it was sold with.
+
+**Add product** starts with a stock of 0. Type the stock you really have, or add it later with Adjust stock.
 
 ## Part VII: Reports
 

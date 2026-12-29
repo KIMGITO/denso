@@ -1,7 +1,8 @@
 // src/components/inventory/ProductVatFields.tsx
 // The VAT part of Add product and Edit product: the product's KRA tax type and whether the price
-// typed in already includes VAT. The product stores its price before VAT (the till adds VAT on
-// top), so a price that includes VAT is worked back on save (priceBeforeVat in services/kra/vat.ts).
+// typed in already includes VAT. The price is saved as typed (20261231080_price_includes_vat.sql).
+// With VAT on, a price that includes VAT is split at the till into price before VAT plus VAT, so the
+// customer pays exactly that price; without VAT (no KRA eTIMS) the customer pays it as typed.
 import { Segmented } from '../shared/Choice';
 import { Switch } from '../shared/Switch';
 import { formatMoney } from '../../utils/money';
@@ -38,9 +39,9 @@ export function ProductVatFields({ vatType, onVatType, includesVat, onIncludesVa
           {price > 0 && (
             <p className="text-[11px] text-app-text-muted">
               {includesVat
-                ? `Saved as ${formatMoney(priceBeforeVat(price, vatType))} before VAT; the customer pays ${formatMoney(priceWithVat(priceBeforeVat(price, vatType), vatType))}.`
-                : `The customer pays ${formatMoney(priceWithVat(price, vatType))} with VAT.`}{' '}
-              VAT is added only while KRA eTIMS is connected.
+                ? `The customer pays ${formatMoney(price)}. With VAT on, that is ${formatMoney(priceBeforeVat(price, vatType))} before VAT plus ${formatMoney(price - priceBeforeVat(price, vatType))} VAT.`
+                : `With VAT on, the customer pays ${formatMoney(priceWithVat(price, vatType))} (${formatMoney(price)} plus ${formatMoney(priceWithVat(price, vatType) - price)} VAT).`}{' '}
+              VAT is charged only while KRA eTIMS is connected; until then the customer pays {formatMoney(price)}.
             </p>
           )}
         </>

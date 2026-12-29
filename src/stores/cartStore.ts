@@ -25,7 +25,7 @@ import { formatCurrency } from '../utils/helpers';
 import { moneyNumber, roundQty, roundMoney } from '../utils/money';
 import { needsPaymentCode, paymentCodeProblem, tidyPaymentCode } from '../utils/paymentProof';
 import { readPayLock, writePayLock, type PayLock } from '../utils/payLock';
-import { cartVat } from '../services/kra/vat';
+import { cartForSale, cartVat, vatLines } from '../services/kra/vat';
 import { sellLimit, isSoldAtTill } from '../utils/sellable';
 
 /**
@@ -205,7 +205,7 @@ export const useCartStore = create<CartState>((set, get) => ({
       if (!live || !isSoldAtTill(live) || sellLimit(live) <= 0) { changed++; continue; }
       const quantity = roundQty(Math.min(item.quantity, sellLimit(live)));
       // A quote keeps its quoted price; a plain cart takes today's shelf price.
-      const product = entry.quote || entry.carry ? { ...live, price: item.product.price } : live;
+      const product = entry.quote || entry.carry ? { ...live, price: item.product.price, priceIncludesVat: item.product.priceIncludesVat === true } : live;
       if (quantity !== item.quantity || product.price !== item.product.price) changed++;
       cart.push({ ...item, product, quantity });
     }
@@ -295,8 +295,11 @@ export const useCartStore = create<CartState>((set, get) => ({
       return { success: false, error: "Permission Denied: pos.create_sale" };
     }
     
-    const { cart, selectedCustomer, carry } = get();
-    if (cart.length === 0) return { success: false, error: "Cart is empty." };
+    const { cart: shelfCart, selectedCustomer, carry } = get();
+    if (shelfCart.length === 0) return { success: false, error: "Cart is empty." };
+    // A price that includes VAT is sold at its price before VAT while VAT is on, so the sale's
+    // items, subtotal and VAT add back up to the shelf price (services/kra/vat.ts, cartForSale).
+    const cart = cartForSale(shelfCart, taxRate > 0);
     if (carry && !usesCarry) {
       return { success: false, error: `${formatCurrency(carry.amount)} is already paid on this sale. Finish it in POS.` };
     }
@@ -394,7 +397,7 @@ export const useCartStore = create<CartState>((set, get) => ({
       const subtotal = roundMoney(subtotalBeforeCartDiscount - cartDiscount);
       // VAT line by line at each product's rate; taxRate only says whether VAT is on for this sale.
       const tax = taxRate > 0
-        ? cartVat(cart.map((i) => ({ price: i.product.price, quantity: i.quantity, discountPercentage: i.discountPercentage, vatType: i.product.vatType })), subtotal)
+        ? cartVat(vatLines(cart), subtotal)
         : 0;
       const finalTotal = roundMoney(subtotal + tax + (isDelivery ? deliveryFee : 0));
       const totalDiscount = roundMoney(itemDiscountSum + cartDiscount);

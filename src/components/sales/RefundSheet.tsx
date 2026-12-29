@@ -132,7 +132,7 @@ export function RefundSheet({ transactionId, onClose, onDone, mode = 'refund' }:
       if (n <= 0) continue;
       const product = l.productId ? products.find((p) => p.id === l.productId) : undefined;
       if (!product) { skipped.push(displayName(l.name)); continue; }
-      items.push({ product: { ...product, price: Math.round(l.unitNet * 100) / 100 }, quantity: n, discountPercentage: 0 });
+      items.push({ product: { ...product, price: Math.round(l.unitNet * 100) / 100, priceIncludesVat: false }, quantity: n, discountPercentage: 0 });
     }
     const customer = sale.customerId ? useCustomerStore.getState().customers.find((c) => c.id === sale.customerId) ?? null : null;
     // A sale already on the till is put on hold, not lost.

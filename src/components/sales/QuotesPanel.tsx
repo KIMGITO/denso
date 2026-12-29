@@ -75,7 +75,7 @@ export function QuotesPanel() {
       const quantity = Math.min(line.quantity, sellLimit(product));
       if (quantity < line.quantity) skipped.push(`${displayName(line.name)} (only ${product.stock} in stock)`);
       // The quoted price is honoured even if the shelf price has changed since.
-      items.push({ product: { ...product, price: line.unitPrice }, quantity, discountPercentage: line.discountPct || 0 });
+      items.push({ product: { ...product, price: line.unitPrice, priceIncludesVat: false }, quantity, discountPercentage: line.discountPct || 0 });
     }
     if (items.length === 0) {
       showToast('Nothing to sell', 'None of the quoted items are in stock.', undefined, 'error');

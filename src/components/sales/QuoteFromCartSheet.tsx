@@ -12,7 +12,7 @@ import { toUserMessage } from '../../utils/userError';
 import { draftTotals, loadSalesDocs, saveQuote, type DraftLine, type Quote } from '../../services/salesDocs';
 import { saveQuotePdf, shareQuoteWhatsApp } from '../../services/quoteShare';
 import { useVatPercent } from '../../services/kra/kraService';
-import { vatRateOf } from '../../services/kra/vat';
+import { cartForSale, vatRateOf } from '../../services/kra/vat';
 
 const VALID_FOR = [7, 14, 30];
 const isoDay = (offset = 0) => {
@@ -39,8 +39,9 @@ export function QuoteFromCartSheet({ deliveryFee, onClose }: { deliveryFee: numb
   // Same prices and VAT as the till: VAT is added on top of the price.
   // No VAT unless KRA eTIMS is connected.
   // Each line at its product's VAT type (zero-rated and exempt: 0%).
+  // A price that includes VAT is quoted at its price before VAT, as the till sells it.
   const vatOn = useVatPercent(business) > 0;
-  const lines: DraftLine[] = cart.map((item) => ({
+  const lines: DraftLine[] = cartForSale(cart, vatOn).map((item) => ({
     productId: item.product.id,
     name: item.product.name,
     unit: item.product.unit || '',

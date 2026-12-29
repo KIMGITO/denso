@@ -4,6 +4,13 @@ import { useOverlay } from "../hooks/useOverlay";
 import { Search, ChevronDown, Check } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 
+/** From this many choices the list has a search box. */
+const SEARCH_FROM = 10;
+
+/** A mouse or trackpad and no touch-first screen: focusing a box shows no on-screen keyboard. */
+const hasMouse = () =>
+  typeof window !== "undefined" && !!window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
+
 interface DropdownItem {
   id: string;
   label: string;
@@ -45,7 +52,8 @@ export default function SearchableDropdown({
   const panelRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const showSearch = items.length > 6 || !!allowCustom;
+  // Lists under 10 choices are picked by eye; longer ones get a search box.
+  const showSearch = items.length >= SEARCH_FROM || !!allowCustom;
 
   const close = useCallback(() => {
     setIsOpen(false);
@@ -89,9 +97,10 @@ export default function SearchableDropdown({
 
   useEffect(() => {
     if (!isOpen) return;
-    // Focus the search box so typing starts straight away, and keep the list in view
-    // once the keyboard has finished opening.
-    const focusTimer = setTimeout(() => searchRef.current?.focus({ preventScroll: true }), 60);
+    // The search box waits for a tap on phones and tablets, so opening a list never pops the
+    // keyboard up and pushes the screen around. With a mouse there is no keyboard to pop, so
+    // typing starts straight away. Keep the list in view once a keyboard has finished opening.
+    const focusTimer = hasMouse() ? setTimeout(() => searchRef.current?.focus({ preventScroll: true }), 60) : undefined;
     const keepInView = () => {
       placePanel();
       dropdownRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });

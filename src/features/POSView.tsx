@@ -60,7 +60,7 @@ import { approvalState, askApproval, cancelApproval, getApproval, watchApprovals
 import { NumberInput } from '../components/shared/Input';
 import { formatCurrency } from '../utils/helpers';
 import { formatMoney, roundMoney, roundQty } from '../utils/money';
-import { cartVat } from '../services/kra/vat';
+import { cartForSale, cartVat, vatLines } from '../services/kra/vat';
 import { isSoldAtTill, sellLimit } from '../utils/sellable';
 import { Loader } from '@/src/components/shared/Loader';
 
@@ -353,10 +353,12 @@ export default function POSView() {
 
   const cartCount = cart.reduce((acc, item) => acc + item.quantity, 0);
 
-  // Calculate Totals
+  // Calculate Totals. A price that includes VAT is sold at its price before VAT while VAT is on
+  // (cartForSale), so the sale's subtotal and VAT add back up to the shelf price.
+  const saleCart = cartForSale(cart, taxRate > 0);
   let totalOriginal = 0;
   let totalItemDiscount = 0;
-  cart.forEach((item) => {
+  saleCart.forEach((item) => {
     const itemTotal = item.product.price * item.quantity;
     totalOriginal += itemTotal;
     totalItemDiscount += itemTotal * (item.discountPercentage / 100);
@@ -391,7 +393,7 @@ export default function POSView() {
   // Money is stored to the cent, so the till works to the cent: what it shows is what is saved.
   // VAT line by line at each product's rate (zero-rated and exempt lines add none); taxRate is on/off.
   const tax = taxRate > 0
-    ? cartVat(cart.map((i) => ({ price: i.product.price, quantity: i.quantity, discountPercentage: i.discountPercentage, vatType: i.product.vatType })), subtotal)
+    ? cartVat(vatLines(saleCart), subtotal)
     : 0;
   const finalTotal = roundMoney(subtotal + tax + (customerPaysDelivery ? deliveryFee : 0));
   const { due, back: changeBack } = dueOnCart(finalTotal, carry);
@@ -413,7 +415,7 @@ export default function POSView() {
     let stale = false;
     const t = setTimeout(async () => {
       try {
-        const r = await promoCheck(activeBusinessId, promoCode, selectedCustomer?.id ?? null, useCartStore.getState().cart, otherKey / 100);
+        const r = await promoCheck(activeBusinessId, promoCode, selectedCustomer?.id ?? null, cartForSale(useCartStore.getState().cart, taxRate > 0), otherKey / 100);
         if (!stale) setPromo(r);
       } catch (e) {
         if (!stale) setPromo({ ok: false, reason: toUserMessage(e, 'Could not check the code. Try again.') });
@@ -424,7 +426,7 @@ export default function POSView() {
       clearTimeout(t);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [promoCode, cartKey, selectedCustomer?.id, otherKey, activeBusinessId]);
+  }, [promoCode, cartKey, selectedCustomer?.id, otherKey, activeBusinessId, taxRate]);
 
   const applyPromo = async () => {
     const code = promoInput.trim();
@@ -436,7 +438,7 @@ export default function POSView() {
     }
     setPromoBusy(true);
     try {
-      const r = await promoCheck(activeBusinessId, code, selectedCustomer?.id ?? null, cart, otherDiscount);
+      const r = await promoCheck(activeBusinessId, code, selectedCustomer?.id ?? null, saleCart, otherDiscount);
       setPromo(r);
       setPromoCode(r.ok ? r.code ?? code : null);
       if (r.ok) setPromoInput('');
@@ -494,7 +496,7 @@ export default function POSView() {
     if (promoCode && activeBusinessId) {
       let held: PromoResult;
       try {
-        held = await promoReserve(activeBusinessId, promoCode, selectedCustomer?.id ?? null, cart, cartDiscount + (points?.value ?? 0));
+        held = await promoReserve(activeBusinessId, promoCode, selectedCustomer?.id ?? null, saleCart, cartDiscount + (points?.value ?? 0));
       } catch (e) {
         await refundPoints(points?.redemptionId ?? null);
         throw e;

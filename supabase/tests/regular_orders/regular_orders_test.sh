@@ -130,4 +130,24 @@ sql "update products set stock = 1 where id='$MILK'; delete from notifications w
 sql "select ring_regular_orders()" >/dev/null
 has "short notice" "$(sql "select message from notifications where business_id='$B' and payload->>'kind'='short'")" "Milk 1L: need about"
 
+echo "== a price that includes VAT (20261231080)"
+sql "update products set price = 230, vat_type = 'E', price_includes_vat = true, stock = 100 where id='$BREAD'" >/dev/null
+ok "VAT registered" "$(as owner "select kra_save_tax_profile('$B', true, 'P051234567X', 1.5)")"
+C0=$(cash)
+TX3=$(as cash "select deliver_regular_orders('$B', '$ALICE', '$TODAY'::date - 1, jsonb_build_array(jsonb_build_object('orderId','$R3','quantity',2)), 'Cash', null, 0, 'reg-vat-1', null)")
+ok "2 at 230.00 with 8% included, VAT on" "$TX3"
+eq "customer pays the shelf price" "$(sql "select final_total from transactions where id='$TX3'")" "460.00"
+eq "price before VAT" "$(sql "select unit_price from transaction_items where transaction_id='$TX3'")" "212.96"
+eq "items before VAT" "$(sql "select total from transactions where id='$TX3'")" "425.92"
+eq "VAT is the rest" "$(sql "select tax from transactions where id='$TX3'")" "34.08"
+eq "cash up by 460.00" "$(cash)" "$(sql "select ($C0 + 460)::numeric(14,2)")"
+eq "books balanced" "$(books)" "0.00"
+ok "VAT off (not VAT registered)" "$(as owner "select kra_save_tax_profile('$B', false, null, 1.5)")"
+TX4=$(as cash "select deliver_regular_orders('$B', '$ALICE', '$TODAY'::date - 2, jsonb_build_array(jsonb_build_object('orderId','$R3','quantity',2)), 'Cash', null, 0, 'reg-vat-2', null)")
+ok "same, VAT off" "$TX4"
+eq "customer pays the shelf price" "$(sql "select final_total from transactions where id='$TX4'")" "460.00"
+eq "price as typed" "$(sql "select unit_price from transaction_items where transaction_id='$TX4'")" "230.00"
+eq "no VAT" "$(sql "select tax from transactions where id='$TX4'")" "0.00"
+eq "books balanced" "$(books)" "0.00"
+
 echo; echo "$PASS passed, $FAIL failed"; [ $FAIL -eq 0 ]
