@@ -1058,5 +1058,171 @@
         "chapter": null
       }
     ]
+  },
+  {
+    "number": 27,
+    "slug": "home",
+    "title": "Your figures at a glance on Home | Denso how-to",
+    "description": "Read the Denso Home screen: sales, expenses and profit, how money came in, best sellers, busy hours and what needs attention, for any period.",
+    "section": "7.1 Home",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open",
+        "shown": "The Home screen",
+        "say": "Home shows your figures at a glance. Open it from the menu, or press G, then H.",
+        "chapter": "Home"
+      },
+      {
+        "id": "period",
+        "shown": "The period buttons",
+        "say": "Pick the period: today, yesterday, the last 7 or 30 days, this month, or your own dates.",
+        "chapter": null
+      },
+      {
+        "id": "chart",
+        "shown": "Sales, expenses and profit",
+        "say": "The chart shows sales, expenses and profit for each day. Tap Last period to compare.",
+        "chapter": "Sales and profit"
+      },
+      {
+        "id": "money",
+        "shown": "How money came in and best sellers",
+        "say": "How money came in splits it by cash, M-Pesa, card, bank and credit. Best sellers shows what sells most.",
+        "chapter": null
+      },
+      {
+        "id": "attention",
+        "shown": "Key figures and Needs attention",
+        "say": "Further down are your key figures, the busiest hours, and what needs attention, like low stock and customers to follow up.",
+        "chapter": "What needs attention"
+      },
+      {
+        "id": "agree",
+        "shown": "The Home screen",
+        "say": "Every figure here comes from the same records as your books, so Home and Finance always agree.",
+        "chapter": null
+      }
+    ]
+  },
+  {
+    "number": 28,
+    "slug": "stock-report",
+    "title": "The daily stock report | Denso how-to",
+    "description": "The Denso stock report for each product: opening stock, received, sold, moved, wasted and closing stock, and how to send it to the owner on WhatsApp.",
+    "section": "7.2 Stock Report",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open",
+        "shown": "The daily stock report",
+        "say": "The Stock Report shows each product's day: the stock it opened with, what was received, sold, moved and wasted, and what is left. Open it from the menu, or press G, then G.",
+        "chapter": "The report"
+      },
+      {
+        "id": "product",
+        "shown": "One product's line",
+        "say": "Each product has its own line, with the money it made.",
+        "chapter": null
+      },
+      {
+        "id": "send",
+        "shown": "Copy, WhatsApp and To owners",
+        "say": "Send it to the owner with WhatsApp, copy it as text, or tap To owners to send it to every owner in the app.",
+        "chapter": "Sending it"
+      },
+      {
+        "id": "bills",
+        "shown": "Pending bills",
+        "say": "At the end, pending bills shows what is still owed to suppliers.",
+        "chapter": null
+      }
+    ]
+  },
+  {
+    "number": 29,
+    "slug": "shift",
+    "title": "Clock in, clock out and your hours | Denso how-to",
+    "description": "Clock in and out in Denso, see who is on shift and the hours worked, and set reminders that ring as alarms on the phone.",
+    "section": "8.1 Shift",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open",
+        "shown": "The Shift screen",
+        "say": "Shift is where staff clock in and out. Open it from the menu, or press G, then K. The app keeps your hours from these records.",
+        "chapter": "Your shift"
+      },
+      {
+        "id": "on-shift",
+        "shown": "Who is on shift",
+        "say": "The list shows who is on shift now, and for how long.",
+        "chapter": null
+      },
+      {
+        "id": "hours",
+        "shown": "Hours worked",
+        "say": "Hours worked adds up each person's shifts, and the calendar shows them by day with the staff schedule.",
+        "chapter": "Hours and calendar"
+      },
+      {
+        "id": "still",
+        "shown": "The Stop button",
+        "say": "Tap Stop to clock out. If a shift runs past 15 hours, the app asks whether you are still working, and closes the shift if nobody answers.",
+        "chapter": null
+      },
+      {
+        "id": "reminder",
+        "shown": "Set a reminder",
+        "say": "Set a reminder for a task. On the phone, reminders ring as alarms, even without internet.",
+        "chapter": "Reminders"
+      }
+    ]
+  },
+  {
+    "number": 30,
+    "slug": "workers",
+    "title": "Invite staff and give them a role | Denso how-to",
+    "description": "Invite workers to Denso by email or phone with a role, or with a join code, see your team, and manage invitations.",
+    "section": "8.2 Workers",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open",
+        "shown": "The Workers screen",
+        "say": "Workers lists everyone on your team. Open it from the menu, or press G, then W.",
+        "chapter": "Your team"
+      },
+      {
+        "id": "invite",
+        "shown": "Invite someone",
+        "say": "To add someone, type their phone number or email under Invite someone.",
+        "chapter": "Inviting someone"
+      },
+      {
+        "id": "role",
+        "shown": "Choosing their role",
+        "say": "Choose their role, like cashier or manager. The role decides what they can see and do.",
+        "chapter": null
+      },
+      {
+        "id": "send",
+        "shown": "Send invitation",
+        "say": "Tap Send invitation. They sign in and join your shop.",
+        "chapter": null
+      },
+      {
+        "id": "code",
+        "shown": "The join code",
+        "say": "Or make a join code. Staff type it when they sign in, and wait for you to let them in.",
+        "chapter": null
+      },
+      {
+        "id": "member",
+        "shown": "A team member",
+        "say": "Tap a worker to change their role, see their hours and pay, or remove them. A removed person keeps their past records.",
+        "chapter": "Each worker"
+      }
+    ]
   }
 ]
