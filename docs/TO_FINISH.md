@@ -12,7 +12,7 @@ Settings → Export data → **Bring back from a ZIP**: an owner loads products,
 details, recipes, categories, zones and assets back from their own full export (never sales, money, stock,
 debts or points). Migration `20261231079_restore_from_export.sql`, `src/components/export/RestoreFromZipPanel.tsx`.
 Design: `docs/superpowers/specs/2026-12-29-restore-from-export-zip-design.md`. Tests pass locally
-(`supabase/tests/records/restore_from_export_test.sh` 22/22, permissions 42/42, `npm test`). Not tried in the browser yet.
+(`supabase/tests/records/restore_from_export_test.sh` 40/40, permissions 42/42, the backup tool's two restore tests, `npm test`). Reviewed; the review's critical and important findings are fixed. Not tried in the browser yet.
 
 1. [ ] Ship to test: `npm run ship` (CI applies the migration to the test database and deploys Denso Test).
 2. [ ] On Denso Test as an owner: Settings → Export data → **Export everything**, open the emailed link and save the ZIP. Remove one product, then in **Bring back from a ZIP** choose the ZIP and press **Check**. "Products: 1 missing" should show. Press **Bring back**. The product should be back in Inventory and in the Audit Log.

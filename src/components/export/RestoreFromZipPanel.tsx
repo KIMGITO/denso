@@ -17,8 +17,14 @@ type Results = Partial<Record<RestoreKind, RestoreCounts>>;
 const labelOf = (kind: RestoreKind) => RESTORE_KINDS.find((k) => k.kind === kind)?.label ?? kind;
 
 function checkLine(c: RestoreCounts): string {
-  const skipped = c.other_branch > 0 ? `, ${c.other_branch} from another branch or company, skipped` : '';
-  return `${c.missing} missing, ${c.changed} changed${skipped}`;
+  const cols = Object.entries(c.changed_columns).map(([col, n]) => `${col.split('_').join(' ')} ${n}`).join(', ');
+  const parts = [
+    `${c.missing} missing`,
+    `${c.changed} changed${cols ? ` (${cols})` : ''}`,
+    c.other_branch > 0 ? `${c.other_branch} from another branch or company, skipped` : '',
+    c.erased > 0 ? `${c.erased} erased, skipped` : '',
+  ];
+  return parts.filter(Boolean).join(', ');
 }
 const doneLine = (c: RestoreCounts) => `${c.inserted} added back, ${c.updated} put back`;
 

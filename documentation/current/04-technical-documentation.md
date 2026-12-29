@@ -594,13 +594,21 @@ Not in a release yet (migrations `20261231027`, `20261231028`, `20261231079`).
 - `restore_from_export(branch, table, rows jsonb, apply)` (migration `20261231079`, not in a release yet) takes one
   batch (at most 1000) of one kind's rows from an export ZIP, as the app reads them
   (`src/services/restoreFromExport.ts`, `src/components/export/RestoreFromZipPanel.tsx`). It needs `export.data` and
-  one of `fn_undo_permissions(table)`; rows of other branches where the caller lacks both, or of another company,
-  are counted (`other_branch`) and dropped. Cells are text: empty is null, JSON and list columns are read from their
-  JSON text, booleans in any case; a value that can't be read names its column. Only the columns in the file are
-  compared and written (`unknown_columns` lists keys that aren't columns). The rows go through
-  `fn_restore_merge`, now shared with the operator's `backup_restore_company_merge`: links to records that are
-  gone are emptied, changed rows are updated before missing ones are inserted, nothing is deleted. Unlike the
-  operator's merge it doesn't bypass maintenance windows. Tests: `supabase/tests/records/restore_from_export_test.sh`.
+  one of `fn_undo_permissions(table)`. A row is written only to a branch of the caller's company where the caller
+  has both; other rows, and rows whose id belongs to a record of another branch or company, are counted
+  (`other_branch`) and never compared, so nothing about other shops' records can be learnt. Every row needs `id` and
+  `business_id`; an id twice is refused. Cells are text: empty is null (empty text where the column can't be null,
+  or where the shop has empty text), JSON and list columns are read from their JSON text, booleans in any case. A
+  value that can't be read names its column; a long number Excel turned into `2.5E+11` or a date not written as
+  `2026-01-31` is refused. Only the columns in the file are compared and written (`unknown_columns` lists keys that
+  aren't columns). Never set from a file, besides `fn_undo_protected`: `fn_restore_skipped` (merges, `erased_at`,
+  account numbers, stamps); `tier` only with `loyalty.adjust`; `deleted_at` can be cleared (bringing a removed
+  record back) but not set, and for customers only with `customers.delete`. Erased customers are skipped
+  (`erased`). Links go only to records of the same company (or of the same file). The rows go through
+  `fn_restore_merge`, shared with the operator's `backup_restore_company_merge`: changed rows are updated before
+  missing ones are inserted, nothing is deleted. Check (`apply` false) runs the same writes and rolls them back, so
+  a clash (a used code, a missing required value) shows at Check; `changed_columns` says how many records change in
+  each column. It doesn't bypass maintenance windows. Tests: `supabase/tests/records/restore_from_export_test.sh`.
 
 ### 14.3 Runbooks
 

@@ -109,8 +109,23 @@ AS $$ SELECT public.fn_restore_merge(p_table, p_tenant_id, p_apply, NULL, true) 
 REVOKE ALL ON FUNCTION public.backup_restore_company_merge(text, uuid, boolean) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.backup_restore_company_merge(text, uuid, boolean) TO service_role;
 
+-- Columns a file never sets, even where fn_undo_protected allows them: merges (only the duplicates screen),
+-- erasure, account numbers, and stamps the app keeps itself (who/when, open shift, counters).
+CREATE OR REPLACE FUNCTION public.fn_restore_skipped(p_column text)
+RETURNS boolean
+LANGUAGE sql IMMUTABLE
+SET search_path = ''
+AS $$
+    SELECT p_column IN ('merged_into_id', 'erased_at', 'account_number', 'active_shift_id', 'last_seen_at',
+                        'last_modified_by', 'created_by', 'created_by_name', 'updated_by_name', 'purchases_count',
+                        'details_updated_by_supplier_at');
+$$;
+
 -- One batch of one kind from the export ZIP. Rows are objects of the CSV's text cells (column -> text).
--- Returns {table, missing, changed, inserted, updated, links_cleared, other_branch, unknown_columns}.
+-- Returns {table, missing, changed, inserted, updated, links_cleared, other_branch, erased, unknown_columns,
+-- changed_columns}. Check (p_apply false) runs the real writes and rolls them back, so whatever Bring back
+-- would refuse is found at Check. Runs as its owner, so the rules customer triggers apply only to signed-in
+-- callers (merges, account numbers, tiers, removing) are applied here instead.
 CREATE OR REPLACE FUNCTION public.restore_from_export(p_business_id uuid, p_table text, p_rows jsonb, p_apply boolean DEFAULT false)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -126,9 +141,16 @@ DECLARE
     v_unknown text[];
     v_rows jsonb;
     v_other bigint;
+    v_moved bigint := 0;
+    v_erased bigint := 0;
+    v_cleared bigint := 0;
+    v_n bigint;
     v_col record;
-    v_bad text;
+    v_bad record;
+    v_badtext text;
+    v_changed_cols jsonb := '{}';
     v_result jsonb;
+    fk record;
 BEGIN
     IF v_perms IS NULL THEN
         RAISE EXCEPTION '% is not restored this way (money, stock or not a record people edit).', p_table;
@@ -145,6 +167,14 @@ BEGIN
     IF NOT public.has_permission(p_business_id, 'export.data') OR NOT public.has_permission(p_business_id, VARIADIC v_perms) THEN
         RAISE EXCEPTION 'Your role does not allow bringing back these records.' USING ERRCODE = '42501';
     END IF;
+    IF EXISTS (SELECT 1 FROM jsonb_array_elements(p_rows) e
+               WHERE COALESCE(e->>'id', '') = '' OR COALESCE(e->>'business_id', '') = '') THEN
+        RAISE EXCEPTION '%: every record needs its id and business_id (the columns of the export).', p_table;
+    END IF;
+    SELECT e->>'id' INTO v_badtext FROM jsonb_array_elements(p_rows) e GROUP BY e->>'id' HAVING count(*) > 1 LIMIT 1;
+    IF v_badtext IS NOT NULL THEN
+        RAISE EXCEPTION '%: the same record is in the file twice (id %).', p_table, v_badtext;
+    END IF;
     SELECT tenant_id INTO v_tenant FROM public.businesses WHERE id = p_business_id;
 
     -- Branches of this company where the caller may do both.
@@ -159,15 +189,36 @@ BEGIN
     WHERE c.table_schema = 'public' AND c.table_name = p_table AND c.is_generated = 'NEVER'
       AND c.column_name = ANY (COALESCE(v_keys, '{}'));
     SELECT array_agg(k ORDER BY k) INTO v_unknown FROM unnest(COALESCE(v_keys, '{}')) k WHERE k <> ALL (COALESCE(v_cols, '{}'));
+    v_cols := ARRAY(SELECT x FROM unnest(v_cols) x WHERE NOT public.fn_restore_skipped(x));
+    -- A tier changes only with loyalty.adjust (fn_guard_customer_balances), in every branch written to.
+    IF p_table = 'customers' AND NOT COALESCE((SELECT bool_and(public.has_permission(b::uuid, 'loyalty.adjust')) FROM unnest(v_allowed) b), false) THEN
+        v_cols := array_remove(v_cols, 'tier');
+    END IF;
 
     SELECT count(*) INTO v_other FROM jsonb_array_elements(p_rows) e
-    WHERE COALESCE(e->>'business_id', '') <> ALL (COALESCE(v_allowed, '{}'));
+    WHERE e->>'business_id' <> ALL (COALESCE(v_allowed, '{}'));
 
-    -- CSV text to each column's type: an empty cell is null, JSON and lists from their JSON text,
-    -- booleans in any case. Everything else is cast by jsonb_populate_recordset below.
+    -- A file Excel has opened and saved: long numbers turned into 2.54711E+11, dates turned round.
+    SELECT kv.key AS col, kv.value #>> '{}' AS val, c.data_type INTO v_bad
+    FROM jsonb_array_elements(p_rows) e, jsonb_each(e) kv
+    JOIN information_schema.columns c ON c.table_schema = 'public' AND c.table_name = p_table AND c.column_name = kv.key
+    WHERE kv.key = ANY (v_cols) AND jsonb_typeof(kv.value) = 'string' AND kv.value <> '""'
+      AND ((c.data_type IN ('text', 'character varying') AND (kv.value #>> '{}') ~ '^[0-9](\.[0-9]+)?[eE]\+[0-9]+$')
+        OR ((c.data_type = 'date' OR c.data_type LIKE 'timestamp%') AND (kv.value #>> '{}') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}'))
+    LIMIT 1;
+    IF v_bad.col IS NOT NULL THEN
+        IF v_bad.data_type IN ('text', 'character varying') THEN
+            RAISE EXCEPTION '%: % looks changed by Excel (%). Use the ZIP as it was downloaded.', p_table, v_bad.col, left(v_bad.val, 40);
+        END IF;
+        RAISE EXCEPTION '%: % has a date that isn''t written as 2026-01-31 (%). Use the ZIP as it was downloaded.', p_table, v_bad.col, left(v_bad.val, 40);
+    END IF;
+
+    -- CSV text to each column's type: an empty cell is null (or empty text where the column can't be null),
+    -- JSON and lists from their JSON text, booleans in any case. The rest is cast by jsonb_populate_recordset.
     SELECT COALESCE(jsonb_agg(conv), '[]') INTO v_rows FROM (
         SELECT (SELECT COALESCE(jsonb_object_agg(kv.key,
-                    CASE WHEN kv.value = '""'::jsonb THEN 'null'::jsonb
+                    CASE WHEN kv.value = '""'::jsonb AND c.is_nullable = 'NO' AND c.data_type IN ('text', 'character varying') THEN kv.value
+                         WHEN kv.value = '""'::jsonb THEN 'null'::jsonb
                          WHEN jsonb_typeof(kv.value) = 'string' AND c.data_type IN ('json', 'jsonb', 'ARRAY')
                               AND (kv.value #>> '{}') ~ '^\s*[\[{]' THEN public.fn_try_jsonb(kv.value #>> '{}', kv.value)
                          WHEN jsonb_typeof(kv.value) = 'string' AND c.data_type = 'boolean' THEN to_jsonb(lower(kv.value #>> '{}'))
@@ -196,17 +247,80 @@ BEGIN
                 EXECUTE format('SELECT count(*) FROM jsonb_populate_recordset(NULL::public.%I, (SELECT jsonb_agg(jsonb_build_object(%L, r->%L)) FROM jsonb_array_elements($1) r))',
                                p_table, v_col.name, v_col.name) USING v_rows;
             EXCEPTION WHEN data_exception THEN
-                SELECT r->>v_col.name INTO v_bad FROM jsonb_array_elements(v_rows) r
+                SELECT r->>v_col.name INTO v_badtext FROM jsonb_array_elements(v_rows) r
                 WHERE NOT public.fn_casts_to(p_table, v_col.name, r->v_col.name) LIMIT 1;
-                RAISE EXCEPTION '%: % has a value that can''t be read (%)', p_table, v_col.name, left(COALESCE(v_bad, '?'), 60);
+                RAISE EXCEPTION '%: % has a value that can''t be read (%)', p_table, v_col.name, left(COALESCE(v_badtext, '?'), 60);
             END;
         END LOOP;
         RAISE;
     END;
 
-    v_result := public.fn_restore_merge(p_table, v_tenant, p_apply, v_cols, false);
+    -- A record whose id lives under another branch or company is never compared or written: nothing about it is told.
+    EXECUTE format('DELETE FROM pg_temp.restore_in b WHERE EXISTS (SELECT 1 FROM public.%I l WHERE l.id = b.id AND l.business_id <> b.business_id)', p_table);
+    GET DIAGNOSTICS v_moved = ROW_COUNT;
+    -- An erased customer stays erased (erase_customer).
+    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = p_table AND column_name = 'erased_at') THEN
+        EXECUTE format('DELETE FROM pg_temp.restore_in b WHERE EXISTS (SELECT 1 FROM public.%I l WHERE l.id = b.id AND l.erased_at IS NOT NULL)', p_table);
+        GET DIAGNOSTICS v_erased = ROW_COUNT;
+    END IF;
+    -- The export writes empty text and no value alike: where the shop has empty text, an empty cell means that.
+    FOR v_col IN SELECT c.column_name::text AS name FROM information_schema.columns c
+                 WHERE c.table_schema = 'public' AND c.table_name = p_table AND c.is_nullable = 'YES'
+                   AND c.data_type IN ('text', 'character varying') AND c.column_name = ANY (v_cols) LOOP
+        EXECUTE format('UPDATE pg_temp.restore_in b SET %1$I = '''' FROM public.%2$I l WHERE l.id = b.id AND b.%1$I IS NULL AND l.%1$I = ''''', v_col.name, p_table);
+    END LOOP;
+    -- A file can bring a removed record back, never remove one; customers need customers.delete either way.
+    IF 'deleted_at' = ANY (v_cols) THEN
+        EXECUTE format('UPDATE pg_temp.restore_in b SET deleted_at = l.deleted_at FROM public.%I l
+                        WHERE l.id = b.id AND (b.deleted_at IS NOT NULL OR (%L = ''customers'' AND NOT public.has_permission(b.business_id, ''customers.delete'')))',
+                       p_table, p_table);
+    END IF;
+    -- Links only to records of this company (or of this file, for links within one kind).
+    FOR fk IN
+        SELECT a.attname::text AS col, cf.relname::text AS ref_table, af.attname::text AS ref_col, (c.confrelid = c.conrelid) AS self_ref
+        FROM pg_constraint c
+        JOIN pg_class ct ON ct.oid = c.conrelid
+        JOIN pg_namespace n ON n.oid = ct.relnamespace AND n.nspname = 'public'
+        JOIN pg_class cf ON cf.oid = c.confrelid
+        JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+        JOIN pg_attribute af ON af.attrelid = c.confrelid AND af.attnum = c.confkey[1]
+        WHERE c.contype = 'f' AND ct.relname = p_table AND array_length(c.conkey, 1) = 1
+          AND a.attname::text = ANY (v_cols) AND a.attname::text <> 'business_id'
+          AND EXISTS (SELECT 1 FROM pg_attribute x WHERE x.attrelid = c.confrelid AND x.attname = 'business_id' AND NOT x.attisdropped)
+    LOOP
+        EXECUTE format(
+            'UPDATE pg_temp.restore_in b SET %1$I = NULL
+             WHERE b.%1$I IS NOT NULL
+               AND NOT EXISTS (SELECT 1 FROM public.%2$I r WHERE r.%3$I = b.%1$I
+                               AND r.business_id IN (SELECT id FROM public.businesses WHERE tenant_id = $1))'
+            || CASE WHEN fk.self_ref THEN ' AND NOT EXISTS (SELECT 1 FROM pg_temp.restore_in s WHERE s.%3$I = b.%1$I)' ELSE '' END,
+            fk.col, fk.ref_table, fk.ref_col) USING v_tenant;
+        GET DIAGNOSTICS v_n = ROW_COUNT;
+        v_cleared := v_cleared + v_n;
+    END LOOP;
+    -- Which columns would change, and in how many records.
+    FOR v_col IN SELECT x AS name FROM unnest(v_cols) x WHERE x NOT IN ('id', 'business_id') AND NOT public.fn_undo_protected(x) LOOP
+        EXECUTE format('SELECT count(*) FROM pg_temp.restore_in b JOIN public.%1$I l ON l.id = b.id WHERE b.%2$I IS DISTINCT FROM l.%2$I', p_table, v_col.name)
+        INTO v_n;
+        IF v_n > 0 THEN v_changed_cols := v_changed_cols || jsonb_build_object(v_col.name, v_n); END IF;
+    END LOOP;
+
+    BEGIN
+        v_result := public.fn_restore_merge(p_table, v_tenant, true, v_cols, false);
+        IF NOT p_apply THEN
+            RAISE EXCEPTION 'check only' USING ERRCODE = 'RS001';
+        END IF;
+    EXCEPTION
+        WHEN SQLSTATE 'RS001' THEN
+            v_result := v_result || '{"inserted": 0, "updated": 0}'::jsonb;
+        WHEN integrity_constraint_violation THEN
+            RAISE EXCEPTION '%: a record clashes with one already in the shop or breaks one of its rules (%)', p_table, SQLERRM;
+    END;
     DROP TABLE pg_temp.restore_in;
-    RETURN v_result || jsonb_build_object('other_branch', v_other, 'unknown_columns', to_jsonb(COALESCE(v_unknown, '{}')));
+    RETURN v_result || jsonb_build_object(
+        'links_cleared', (v_result->>'links_cleared')::bigint + v_cleared,
+        'other_branch', v_other + v_moved, 'erased', v_erased,
+        'unknown_columns', to_jsonb(COALESCE(v_unknown, '{}')), 'changed_columns', v_changed_cols);
 END;
 $$;
 REVOKE ALL ON FUNCTION public.restore_from_export(uuid, text, jsonb, boolean) FROM PUBLIC, anon;
@@ -239,7 +353,7 @@ EXCEPTION WHEN others THEN
     RETURN false;
 END;
 $$;
-REVOKE ALL ON FUNCTION public.fn_try_jsonb(text, jsonb) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.fn_try_jsonb(text, jsonb) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.fn_casts_to(text, text, jsonb) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.fn_try_jsonb(text, jsonb) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.fn_try_jsonb(text, jsonb) TO service_role;
 GRANT EXECUTE ON FUNCTION public.fn_casts_to(text, text, jsonb) TO service_role;

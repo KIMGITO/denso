@@ -506,11 +506,14 @@ When a platform admin deletes a company, an export is made at once for its owner
 **Bring back from a ZIP** (not in a release yet; migration `20261231079`, `src/components/export/RestoreFromZipPanel.tsx`).
 Someone with `export.data` picks an **Everything** ZIP on the device and ticks what to bring back: delivery zones,
 suppliers, product, expense and petty cash categories, assets, products, customers, staff details and recipes.
-**Check** shows, per kind, how many are missing and how many differ from the ZIP; **Bring back** adds the missing
+**Check** shows, per kind, how many are missing and how many differ from the ZIP, and in which columns (a file
+opened and saved in Excel shows up here; such a file is refused when Excel has turned phone numbers or dates
+round). Check also tries the writes, so anything Bring back would refuse shows now. **Bring back** adds the missing
 ones and puts the changed ones back as they were in the ZIP. Nothing now in the shop is removed. The database
 (`restore_from_export`) also needs that kind's edit permission (for example `products.update`) in each branch, and
 skips rows of branches the person isn't in or of another company. It never brings back sales, payments,
-purchases, stock, books, debts, points, balances, PINs, roles or logins, and it changes only the columns the file
+purchases, stock, books, debts, points, balances, PINs, roles or logins, never merges or removes a customer, never
+undoes an erased customer, changes a tier only with `loyalty.adjust`, and changes only the columns the file
 carries. Uploaded pictures are not put back. Each change is in the Audit Log and can be undone there. It doesn't
 run during a maintenance window.
 
