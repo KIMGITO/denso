@@ -828,5 +828,235 @@
         "chapter": "Kept for good"
       }
     ]
+  },
+  {
+    "number": 21,
+    "slug": "buying",
+    "title": "Buy from suppliers: reorder, orders and bills | Denso how-to",
+    "description": "Use Denso Buying to see what is running low, ask your supplier for stock, make purchase orders, and match and pay supplier bills.",
+    "section": "5.1 Buying",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open",
+        "shown": "Buying, with the products low on stock",
+        "say": "Buying starts with what is running low. Each product shows its stock, its level, how fast it sells, and its supplier. Open it from the menu, or press G, then B.",
+        "chapter": "What to reorder"
+      },
+      {
+        "id": "ask",
+        "shown": "The Ask supplier button",
+        "say": "Tap Ask to send that supplier a stock request. They are told on their phone.",
+        "chapter": null
+      },
+      {
+        "id": "draft",
+        "shown": "The Draft order button",
+        "say": "Or put the low items into a draft purchase order in one tap.",
+        "chapter": null
+      },
+      {
+        "id": "suppliers",
+        "shown": "The Suppliers tab",
+        "say": "Suppliers keeps each supplier's details, what they supply and their statement.",
+        "chapter": "Suppliers"
+      },
+      {
+        "id": "orders",
+        "shown": "The Orders tab",
+        "say": "On Orders, a purchase is made, approved if your rules ask for it, then received. Receiving puts the stock in the branch and posts it to the books.",
+        "chapter": "Orders and bills"
+      },
+      {
+        "id": "bills",
+        "shown": "The Bills tab",
+        "say": "Bills holds what suppliers charge you. Match each bill to what was received, then pay it. The payment is recorded with your money.",
+        "chapter": null
+      }
+    ]
+  },
+  {
+    "number": 22,
+    "slug": "deliveries",
+    "title": "Deliveries, riders, trips and areas | Denso how-to",
+    "description": "Manage deliveries in Denso: delivery requests for riders, trips that carry several deliveries, and delivery areas with their prices.",
+    "section": "5.2 Deliveries",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open",
+        "shown": "The Deliveries screen",
+        "say": "Deliveries is where riders pick up and complete deliveries. Open it from the menu, or press G, then D.",
+        "chapter": "Requests"
+      },
+      {
+        "id": "trips",
+        "shown": "The Trips tab",
+        "say": "A trip carries several deliveries. A rider is paid once for each round, not for each delivery.",
+        "chapter": "Trips"
+      },
+      {
+        "id": "areas",
+        "shown": "The Areas and prices tab",
+        "say": "Areas and prices sets where you deliver, and what each area costs.",
+        "chapter": "Areas and prices"
+      },
+      {
+        "id": "add-area",
+        "shown": "A new delivery area",
+        "say": "Tap Add area, and type the area's name and its price.",
+        "chapter": null
+      },
+      {
+        "id": "pay",
+        "shown": "The Areas and prices tab",
+        "say": "Rider pay is counted as spending on the day it is owed. You pay it later from Payments and Expenses, or from Petty Cash, and that one record clears what you owe the rider.",
+        "chapter": "Paying riders"
+      }
+    ]
+  },
+  {
+    "number": 23,
+    "slug": "payments-and-expenses",
+    "title": "Payments received and recording expenses | Denso how-to",
+    "description": "See every payment received in Denso, record a payment, and record expenses with their category, amount and how they were paid.",
+    "section": "6.1 Payments & Expenses",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open",
+        "shown": "Payments and Expenses, Payments tab",
+        "say": "Payments and Expenses is your money screen. Open it from the menu, or press G, then E.",
+        "chapter": "Payments"
+      },
+      {
+        "id": "received",
+        "shown": "The list of payments received",
+        "say": "Payments received lists money that came in, with the customer, the method and the amount. Every balance here is the sum of these records.",
+        "chapter": null
+      },
+      {
+        "id": "record",
+        "shown": "Record a payment",
+        "say": "Record a payment is for money taken outside the till, by cash, till, card or bank.",
+        "chapter": null
+      },
+      {
+        "id": "expenses",
+        "shown": "The Expenses tab",
+        "say": "The Expenses tab lists your spending, by month and category.",
+        "chapter": "Expenses"
+      },
+      {
+        "id": "new-expense",
+        "shown": "A new expense",
+        "say": "Tap Record expense. Choose its category, type the amount and what it was for.",
+        "chapter": null
+      },
+      {
+        "id": "method",
+        "shown": "How it was paid",
+        "say": "Choose how it was paid: cash, M-Pesa, card or bank, so the right balance goes down.",
+        "chapter": null
+      },
+      {
+        "id": "save",
+        "shown": "The Save button",
+        "say": "Tap Save. The expense goes into your books and your money balance at once.",
+        "chapter": null
+      }
+    ]
+  },
+  {
+    "number": 25,
+    "slug": "petty-cash",
+    "title": "Petty cash: money taken from the till | Denso how-to",
+    "description": "Record small spending from the till in Denso's petty cashbook: pick a category, type the amount and what it was for. Petty cash counts in your cash balance.",
+    "section": "6.3 Petty Cash",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open",
+        "shown": "The Petty Cash screen",
+        "say": "Petty Cash is for small spending paid with money from the till. Open it from the menu, or press G, then C.",
+        "chapter": "Petty cash"
+      },
+      {
+        "id": "category",
+        "shown": "The categories",
+        "say": "Pick what it was for: transport, cleaning, food and tea, repairs, supplies or airtime.",
+        "chapter": "Recording spending"
+      },
+      {
+        "id": "amount",
+        "shown": "The amount and what it was for",
+        "say": "Type the amount, and a few words, like boda to pick up stock.",
+        "chapter": null
+      },
+      {
+        "id": "save",
+        "shown": "The Record spending button",
+        "say": "Tap Record spending. It comes off your cash balance, so the till still adds up at the end of the shift.",
+        "chapter": null
+      },
+      {
+        "id": "book",
+        "shown": "The petty cashbook",
+        "say": "The petty cashbook lists every amount taken, for today, the last 7 days or 30 days. Pay a rider pays rider pay from the till too.",
+        "chapter": "The cashbook"
+      }
+    ]
+  },
+  {
+    "number": 26,
+    "slug": "finance-and-accounting",
+    "title": "Profit, books and who owes you | Denso how-to",
+    "description": "Read Denso Finance and Accounting: profit by day, money in, debts, spending, the double-entry books, who owes you, KRA files and the checks.",
+    "section": "6.4 Finance & Accounting",
+    "youtube": null,
+    "steps": [
+      {
+        "id": "open",
+        "shown": "Finance and Accounting, Summary",
+        "say": "Finance and Accounting shows how the business is doing. Open it from the menu, or press G, then F.",
+        "chapter": "The summary"
+      },
+      {
+        "id": "period",
+        "shown": "The period buttons",
+        "say": "Pick the period: today, this month, this year, or your own dates.",
+        "chapter": null
+      },
+      {
+        "id": "summary",
+        "shown": "Profit by day and money that came in",
+        "say": "The summary shows profit by day, the money that came in, credit sales, how old the debts are, and what was spent on what.",
+        "chapter": null
+      },
+      {
+        "id": "books",
+        "shown": "The Books tab",
+        "say": "Books holds the double-entry accounts. Every sale, expense and payment posts here by itself, and debits always equal credits.",
+        "chapter": "The books"
+      },
+      {
+        "id": "owes",
+        "shown": "The Who owes tab",
+        "say": "Who owes lists the customers who owe you, and what you owe your suppliers.",
+        "chapter": "Debts and tax"
+      },
+      {
+        "id": "kra",
+        "shown": "The KRA tab",
+        "say": "KRA has the monthly file for filing on iTax.",
+        "chapter": null
+      },
+      {
+        "id": "checks",
+        "shown": "The Checks tab",
+        "say": "Checks compares the books with your money balances. If two screens ever show different money, report it.",
+        "chapter": null
+      }
+    ]
   }
 ]
