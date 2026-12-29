@@ -40,7 +40,9 @@ import { NumberInput, TextInput } from '../components/shared/Input';
 import { Segmented } from '../components/shared/Choice';
 import { ProductVatFields } from '../components/inventory/ProductVatFields';
 import { DEFAULT_VAT_TYPE, priceBeforeVat, type VatType } from '../services/kra/vat';
-import { QTY_DECIMALS, formatMoney, roundMoney } from '../utils/money';
+import { QTY_DECIMALS, formatMoney, formatQty, roundMoney } from '../utils/money';
+import { unitLabel } from '../utils/units';
+import { getSupabase } from '../services/supabaseClient';
 import { listSuppliers, type Supplier } from '../services/operations';
 import { restockFromSupplier } from '../services/restock';
 import { useModule } from '../stores/planStore';
@@ -48,6 +50,7 @@ import { usePaymentMethods } from '../hooks/usePaymentMethods';
 import { useBusinessStore } from '../stores/businessStore';
 import type { MoneyMethod } from '../types';
 import { Loader } from '@/src/components/shared/Loader';
+import UnitInput from '../components/shared/UnitInput';
 
 // Restock: who supplied it ('__new' = someone without a supplier record) and how it was paid.
 const NEW_SUPPLIER = '__new';
@@ -213,7 +216,7 @@ export default function InventoryView() {
       category: 'General' as ProductCategory,
       price: 100,
       cost: 50,
-      unit: 'Litre',
+      unit: 'piece',
       stock: 20,
       minStock: 10,
       description: '',
@@ -322,7 +325,9 @@ export default function InventoryView() {
         price: editValues.priceIncludesVat ? priceBeforeVat(editValues.price, editValues.vatType) : editValues.price,
         vatType: editValues.vatType,
         cost: editValues.cost,
-        unit: editValues.unit,
+        // A new unit is saved below by change_product_unit, which also turns the stock, cost and
+        // prices into it (kg to g); this save keeps the old unit so nothing is converted twice.
+        unit: editingProduct.unit,
         // Stock is never saved from this form: a change here wasn't logged, and saving the
         // number from when the form opened would undo sales made since. Use Adjust stock.
         stock: undefined as unknown as number,
@@ -332,6 +337,15 @@ export default function InventoryView() {
         perishable: editValues.perishable,
         expiryDays: editValues.perishable ? editValues.expiryDays : undefined,
       });
+      const unitChanged = unitLabel(editValues.unit) !== unitLabel(editingProduct.unit);
+      if (unitChanged) {
+        const { data, error } = await getSupabase().rpc('change_product_unit', { p_product_id: editingProduct.id, p_unit: editValues.unit });
+        if (error) throw error;
+        const r = data as { unit: string; converted: boolean; stock: number };
+        if (r.converted) {
+          showToast('Unit changed', `${formatQty(editingProduct.stock)} ${unitLabel(editingProduct.unit)} is now ${formatQty(r.stock)} ${r.unit}. Cost and price changed with it.`, undefined, 'info');
+        }
+      }
       setIsEditingProduct(false);
       setSuccessMsg(true);
       setTimeout(() => setSuccessMsg(false), 2000);
@@ -1075,7 +1089,7 @@ export default function InventoryView() {
                     <CodeBox sku={values.sku} />
                     <label className="flex flex-col gap-1 text-[10px] font-bold text-app-text-muted">
                       Sold by *
-                      <TextInput size="sm" name="unit" placeholder="e.g. Kg, Litre, Packet" value={values.unit} onChange={handleChange} />
+                      <UnitInput value={values.unit} onChange={(unit) => handleCustomChange('unit', unit)} placeholder="kg, L, piece..." />
                     </label>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
@@ -1444,7 +1458,7 @@ export default function InventoryView() {
                     <CodeBox sku={editValues.sku} />
                     <label className="flex flex-col gap-1 text-[10px] font-bold text-app-text-muted">
                       Sold by *
-                      <TextInput size="sm" value={editValues.unit} onChange={(e) => setEditValues({ ...editValues, unit: e.target.value })} />
+                      <UnitInput value={editValues.unit} onChange={(unit) => setEditValues({ ...editValues, unit })} />
                     </label>
                   </div>
                   <div className="grid grid-cols-2 gap-3">

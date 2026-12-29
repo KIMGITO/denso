@@ -1,5 +1,6 @@
 // End-of-shift report: the figures (a pure function, so it can be tested), the text sent
 // to the owners and pasted into WhatsApp, and closing the shift.
+import { batchNeed } from '../utils/recipes';
 import { useAuthStore } from '../stores/authStore';
 import { useNotificationStore } from '../stores/notificationStore';
 import { NotificationService } from './notifications/notificationService';
@@ -203,7 +204,12 @@ export function buildShiftReport(input: ShiftReportInput): ShiftReport {
     if (batch.staffName !== employee.name || !during(time(batch.date))) continue;
     const bom = input.billOfMaterials.find((b) => b.id === batch.bomId);
     const used = (bom?.ingredients || [])
-      .map((ing) => `${round(ing.quantityRequired * (1 + (ing.wastePercentage || 0) / 100) * batch.quantityProduced)}${ing.unit} ${ing.productName}`)
+      .map((ing) => {
+        // The same sums as the database (src/utils/recipes.ts); the recipe's unit when it can't convert.
+        const stockUnit = input.products?.find((p) => p.id === ing.productId)?.unit || ing.unit;
+        const need = bom ? batchNeed(ing, bom, { quantity: batch.quantityProduced, unit: batch.unit }, stockUnit) : null;
+        return `${round(need?.total ?? 0)}${need ? stockUnit : ing.unit} ${ing.productName}`;
+      })
       .join(', ');
     report.production.push({ name: batch.recipeName, produced: batch.quantityProduced, unit: batch.unit || '', used });
     report.timeline.push({ at: time(batch.date), kind: 'production', text: `Made ${batch.quantityProduced}${batch.unit ? ` ${batch.unit}` : ''} ${batch.recipeName}` });

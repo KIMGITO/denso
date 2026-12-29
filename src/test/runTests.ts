@@ -118,6 +118,7 @@ import { runBusinessEmailTests } from "./businessEmailTests";
 import { runRealtimeHubTests } from "./realtimeHubTests";
 import { runCustomerDetailTests } from "./customerDetailTests";
 import { runPlatformPagesTests } from "./platformPagesTests";
+import { runUnitsTests } from "./unitsTests";
 import { consoleTests } from "./consoleTests";
 import { runAddonPricingTests } from "./addonPricingTests";
 import { runCompanyCartTests } from "./companyCartTests";
@@ -180,6 +181,7 @@ runAutoDraftTests().catch((e) => { console.error(e); process.exit(1); });
 runRealtimeHubTests(runTest);
 runCustomerDetailTests(runTest);
 runPlatformPagesTests(runTest);
+runUnitsTests(runTest);
 runAddonPricingTests(runTest);
 
 runTest("Alarm times read the same when set, listed and rung", () => {

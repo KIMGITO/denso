@@ -42,6 +42,8 @@ import { useOverlay } from '../hooks/useOverlay';
 import { Checkbox } from '../components/shared/Checkbox';
 import { NumberInput } from '../components/shared/Input';
 import { QTY_DECIMALS, roundQty } from '../utils/money';
+import UnitInput from '../components/shared/UnitInput';
+import { batchNeed } from '../utils/recipes';
 import { Loader } from '@/src/components/shared/Loader';
 
 type ViewMode = 'list' | 'create-bom' | 'create-batch' | 'bom-detail';
@@ -148,20 +150,24 @@ export default function ProductionBOMView() {
     if (!selectedBomForBatch || !selectedBomForBatch.ingredients) return [];
     return selectedBomForBatch.ingredients.map(ing => {
       const prod = products.find(p => p.id === ing.productId);
-      const requiredQty = roundQty(ing.quantityRequired * (1 + (ing.wastePercentage || 0) / 100) * batchQty);
+      // The same sums as the database (src/utils/recipes.ts): per batch, in the stock unit.
+      const stockUnit = prod?.unit || ing.unit;
+      const need = batchNeed(ing, selectedBomForBatch, { quantity: batchQty, unit: batchUnit }, stockUnit);
+      const requiredQty = need?.total ?? 0;
       const currentStock = prod ? Number(prod.stock) : 0;
-      const isSufficient = currentStock >= requiredQty;
+      const isSufficient = !!need && !need.tooSmall && currentStock >= requiredQty;
       return {
         productId: ing.productId,
         productName: ing.productName || prod?.name || 'Raw Material',
-        unit: ing.unit,
+        unit: stockUnit,
         requiredQty,
         currentStock,
         isSufficient,
+        unitProblem: !need ? `${ing.unit} can't be turned into ${stockUnit}` : need.tooSmall ? `Too small to take in ${stockUnit}: count it in g or ml` : '',
         shortage: Math.max(0, roundQty(requiredQty - currentStock)),
       };
     });
-  }, [selectedBomForBatch, batchQty, products]);
+  }, [selectedBomForBatch, batchQty, batchUnit, products]);
 
   const hasInsufficientIngredients = useMemo(() => {
     return ingredientAvailability.some(i => !i.isSufficient);
@@ -173,7 +179,7 @@ export default function ProductionBOMView() {
       productId: '',
       productName: '',
       quantityRequired: 1,
-      unit: 'Liters',
+      unit: '',
       wastePercentage: 0,
     }]);
   };
@@ -185,7 +191,7 @@ export default function ProductionBOMView() {
       if (field === 'productId') {
         const product = products.find(p => p.id === value);
         updated[index].productName = product?.name || '';
-        updated[index].unit = product?.unit || 'Liters';
+        updated[index].unit = product?.unit || 'piece';
       }
       return updated;
     });
@@ -203,7 +209,8 @@ export default function ProductionBOMView() {
     if (bom && bom.ingredients) {
       bom.ingredients.forEach(ing => {
         const prod = products.find(p => p.id === ing.productId);
-        const consumedQty = roundQty(ing.quantityRequired * (1 + (ing.wastePercentage || 0) / 100) * batch.quantityProduced);
+        // What was taken as used (the waste part is already recorded as waste).
+        const consumedQty = batchNeed(ing, bom, { quantity: batch.quantityProduced, unit: batch.unit }, prod?.unit || ing.unit)?.use ?? 0;
         items.push({
           productId: ing.productId,
           productName: ing.productName || prod?.name || 'Raw Material',
@@ -691,7 +698,7 @@ export default function ProductionBOMView() {
               {/* Yield */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[10px] text-slate-400 font-bold">Yield Quantity</label>
+                  <label className="text-[10px] text-slate-400 font-bold">One batch makes</label>
                   <NumberInput decimals={QTY_DECIMALS}
                     value={bomYieldQty}
                     onChange={(v) => handleNumberInput((v == null ? '' : String(v)), setBomYieldQty, 0.1)}
@@ -701,13 +708,11 @@ export default function ProductionBOMView() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] text-slate-400 font-bold">Yield Unit</label>
-                  <input
-                    type="text"
+                  <label className="text-[10px] text-slate-400 font-bold">Unit</label>
+                  <UnitInput
                     value={bomYieldUnit}
-                    onChange={(e) => setBomYieldUnit(e.target.value)}
-                    placeholder="Liters, Kg, Units"
-                    className="w-full bg-app-bg border border-app-border text-app-text px-3 py-2 rounded-lg text-xs focus:outline-none focus:border-amber-500/50"
+                    onChange={setBomYieldUnit}
+                    like={products.find(p => p.id === bomProductId)?.unit}
                   />
                 </div>
               </div>
@@ -756,7 +761,7 @@ export default function ProductionBOMView() {
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[11px] text-slate-500 font-bold">Qty Required *</label>
+                        <label className="text-[11px] text-slate-500 font-bold">Amount per batch *</label>
                         <NumberInput decimals={QTY_DECIMALS}
                           value={ing.quantityRequired}
                           onChange={(v) => handleNumberInput((v == null ? '' : String(v)), (val) => updateIngredient(idx, 'quantityRequired', val), 0.1)}
@@ -769,11 +774,12 @@ export default function ProductionBOMView() {
                     <div className="grid grid-cols-2 gap-2">
                       <div className="space-y-1">
                         <label className="text-[11px] text-slate-500 font-bold">Unit</label>
-                        <input
-                          type="text"
+                        {/* Only units that convert to how the ingredient is counted (flour in kg: kg or g). */}
+                        <UnitInput
                           value={ing.unit}
-                          onChange={(e) => updateIngredient(idx, 'unit', e.target.value)}
-                          className="w-full bg-app-card border border-app-border text-app-text px-2 py-1.5 rounded text-[10px] focus:outline-none focus:border-amber-500/50"
+                          onChange={(unit) => updateIngredient(idx, 'unit', unit)}
+                          like={products.find(p => p.id === ing.productId)?.unit}
+                          disabled={!ing.productId}
                         />
                       </div>
                       <div className="space-y-1">
@@ -864,7 +870,7 @@ export default function ProductionBOMView() {
               {/* Quantity & Unit */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[10px] text-slate-400 font-bold">Quantity Produced *</label>
+                  <label className="text-[10px] text-slate-400 font-bold">How much to make *</label>
                   <NumberInput decimals={QTY_DECIMALS}
                     value={batchQty}
                     onChange={(v) => handleNumberInput((v == null ? '' : String(v)), setBatchQty, 0.1)}
@@ -875,11 +881,10 @@ export default function ProductionBOMView() {
                 </div>
                 <div className="space-y-1">
                   <label className="text-[10px] text-slate-400 font-bold">Unit</label>
-                  <input
-                    type="text"
+                  <UnitInput
                     value={batchUnit}
-                    onChange={(e) => setBatchUnit(e.target.value)}
-                    className="w-full bg-app-bg border border-app-border text-app-text px-3 py-2 rounded-lg text-xs focus:outline-none focus:border-amber-500/50"
+                    onChange={setBatchUnit}
+                    like={selectedBomForBatch?.yieldUnit}
                   />
                 </div>
               </div>
@@ -917,7 +922,11 @@ export default function ProductionBOMView() {
                           </span>
                         </div>
                         <div className="shrink-0 text-right">
-                          {ing.isSufficient ? (
+                          {ing.unitProblem ? (
+                            <span className="text-[11px] font-semibold text-red-500 flex items-center gap-1">
+                              <AlertCircle size={11} /> {ing.unitProblem}
+                            </span>
+                          ) : ing.isSufficient ? (
                             <span className="text-[11px] font-semibold text-emerald-500 flex items-center gap-1">
                               <CheckCircle2 size={11} /> OK
                             </span>

@@ -18,6 +18,11 @@ interface SearchableDropdownProps {
   searchPlaceholder?: string;
   className?: string;
   disabled?: boolean;
+  /**
+   * Lets a value that is not in the list be typed and kept (a unit nobody listed). The search box
+   * then always shows, and "Use ..." picks what was typed. The words come from the caller.
+   */
+  allowCustom?: { useLabel: (typed: string) => string; maxLength?: number };
 }
 
 export default function SearchableDropdown({
@@ -27,7 +32,8 @@ export default function SearchableDropdown({
   placeholder,
   searchPlaceholder = "Search...",
   className = "",
-  disabled = false
+  disabled = false,
+  allowCustom,
 }: SearchableDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -39,7 +45,7 @@ export default function SearchableDropdown({
   const panelRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const showSearch = items.length > 6;
+  const showSearch = items.length > 6 || !!allowCustom;
 
   const close = useCallback(() => {
     setIsOpen(false);
@@ -109,12 +115,21 @@ export default function SearchableDropdown({
     };
   }, [isOpen, placePanel]);
 
-  const selectedItem = items.find(item => item.id === selectedValue);
+  const selectedItem = items.find(item => item.id === selectedValue)
+    ?? (allowCustom && selectedValue ? { id: selectedValue, label: selectedValue } : undefined);
 
   const filteredItems = items.filter(item =>
     item.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
     (item.sublabel && item.sublabel.toLowerCase().includes(searchQuery.toLowerCase()))
   );
+
+  // What was typed, when it is not already one of the items: offered as its own choice.
+  const typed = searchQuery.trim().slice(0, allowCustom?.maxLength ?? 40);
+  const customChoice = allowCustom && typed && !items.some((i) => i.label.toLowerCase() === typed.toLowerCase()) ? typed : null;
+  const pick = (value: string) => {
+    onChange(value);
+    close();
+  };
 
   useEffect(() => {
     function handleClickOutside(event: PointerEvent) {
@@ -192,10 +207,12 @@ export default function SearchableDropdown({
                 onKeyDown={(e) => {
                   if (e.key === "Escape") { e.preventDefault(); close(); }
                   // Enter picks the only match, so a quick search needs no extra tap.
-                  if (e.key === "Enter" && filteredItems.length === 1) {
+                  if (e.key === "Enter" && filteredItems.length === 1 && !customChoice) {
                     e.preventDefault();
-                    onChange(filteredItems[0].id);
-                    close();
+                    pick(filteredItems[0].id);
+                  } else if (e.key === "Enter" && customChoice) {
+                    e.preventDefault();
+                    pick(customChoice);
                   }
                 }}
                 placeholder={searchPlaceholder}
@@ -208,7 +225,19 @@ export default function SearchableDropdown({
 
             {/* Scrollable List */}
             <div ref={listRef} role="listbox" className="flex-1 min-h-0 overflow-y-auto py-1 overscroll-contain">
+              {customChoice && (
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={false}
+                  onClick={() => pick(customChoice)}
+                  className="w-full px-3 py-2 text-xs text-left font-bold text-amber-600 hover:bg-amber-500/10 cursor-pointer truncate"
+                >
+                  {allowCustom!.useLabel(customChoice)}
+                </button>
+              )}
               {filteredItems.length === 0 ? (
+                customChoice ? null : 
                 <div className="p-3 text-[11px] text-app-text-muted text-center font-medium">
                   No matches found
                 </div>

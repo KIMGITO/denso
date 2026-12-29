@@ -22,9 +22,9 @@ PO=$(one "insert into purchases (business_id, supplier_name, total_amount, statu
 sql "insert into purchase_items (purchase_id, name, quantity, unit, price, product_id) values ('$PO','Bread',10,'Unit',30,'$BR')" >/dev/null
 TR=$(as owner "select send_stock_transfer('$B1','$B2','[{\"product_id\":\"$BR\",\"quantity\":3}]')->>'id'" | last)
 TR2=$(as owner "select send_stock_transfer('$B1','$B2','[{\"product_id\":\"$BR\",\"quantity\":1}]')->>'id'" | last)
-BOM=$(one "insert into bill_of_materials (business_id, product_id, name, yield_quantity) values ('$B1','$MILK','Recipe',1) returning id")
-sql "insert into bom_ingredients (bom_id, product_id, quantity_required, unit) values ('$BOM','$BR',2,'Unit')" >/dev/null
-batch(){ as owner "select fn_create_production_batch('$B1','$BOM','Recipe',1,'Unit','In Progress','Olive')" >/dev/null; one "select id from production_batches where business_id='$B1' order by created_at desc limit 1"; }
+BOM=$(one "insert into bill_of_materials (business_id, product_id, name, yield_quantity, yield_unit) values ('$B1','$MILK','Recipe',1,'Litres') returning id")
+sql "insert into bom_ingredients (bom_id, product_id, quantity_required, unit) values ('$BOM','$BR',2,'Litres')" >/dev/null
+batch(){ as owner "select fn_create_production_batch('$B1','$BOM','Recipe',1,'Litres','In Progress','Olive')" >/dev/null; one "select id from production_batches where business_id='$B1' order by created_at desc limit 1"; }
 BA=$(batch); BA2=$(batch)
 RO=$(one "insert into regular_orders (business_id, customer_id, product_id, day_qty, status) values ('$B1','$CU','$MILK','{1,1,1,1,1,1,1}','active') returning id")
 WO=$(one "insert into online_orders (business_id, customer_name, customer_phone, status, fulfilment, subtotal, total) values ('$B1','Web Wendy','0711000009','paid','pickup',100,100) returning id")

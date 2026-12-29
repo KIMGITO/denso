@@ -33,6 +33,17 @@ connected end to end with a real domain (test zone step 4 in "Test and live keys
 3. [ ] **You:** connect a real domain you own (a spare `.co.ke` or a subdomain such as `shop.<your domain>`) on the test app by following the guide word for word. It should reach **Working** and open the test shop over https. Note any step that confused you, so the guide can be fixed.
 4. [ ] Promote to live (`npm run promote`), then remove "Not in a release yet" from the guide and the user guide, and rebuild the PDFs (`python3 documentation/tools/build_public_pdf.py`, `python3 documentation/tools/build_current_pdf.py`).
 
+## Recipes take the right amounts, units convert (2026-12-29)
+
+Audit `docs/audits/RECIPES_RESTAURANTS_AUDIT_2026-12-29.md` (bugs R1 to R5). Migration `20261231074`:
+per-batch amounts, kg/g and L/ml conversion, waste recorded as waste, made items cost their
+ingredients, unit picker (pick or type), and changing kg to g converts stock, cost and price.
+
+1. [ ] Before it goes live, check whether any business on live already has recipes: in the live SQL editor run `SELECT b.name, count(*) FROM bill_of_materials m JOIN businesses b ON b.id = m.business_id GROUP BY 1;`. For any recipe with "makes" above 1, check its amounts are per batch, not per item. Otherwise batches will take less than before.
+2. [ ] Put it on test (CI applies the migration). In Denso Test, open Inventory, edit a product and change Sold by from kg to g. The stock should multiply by 1000 and a toast should say so.
+3. [ ] In Recipes & ingredients, make a recipe "makes 20 plates" with 2 kg rice and 500 ml oil, then make 40. The preview should show 4 kg rice and 1 L oil, and stock should drop by exactly that.
+4. [ ] Promote to live (`npm run promote`), then `bash scripts/check-live-grants.sh`.
+
 ## Website review fixes: Denso POS, contact, Mama Ciku's day, restaurants (2026-12-29)
 
 Code done on branch `test`, uncommitted: titles with POS/M-Pesa/eTIMS, "Denso POS" name, contact page and

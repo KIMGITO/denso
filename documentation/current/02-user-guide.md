@@ -548,7 +548,30 @@ ask for it (`inventory.request_transfer`) without sending any.
 *Figure 17: Recipes & ingredients (demo shop).*
 
 Recipes (bill of materials): what goes into a product, per batch. A production batch uses the
-ingredients and adds the finished product to stock. Recipes state amounts per batch (the yield).
+ingredients and adds the finished product to stock. (Not in a release yet: migration
+`20261231074`, `src/utils/recipes.ts`.)
+
+- **One batch makes**: the recipe is for one batch, for example one pot that makes 20 plates. Making
+  40 plates takes every ingredient twice.
+- **Units**: each line can use any unit that converts with how the ingredient is counted. "500 g" of
+  flour counted in kg takes 0.5 kg; ml and L convert the same way. A unit that doesn't convert (kg
+  of flour as "pieces") is refused when the recipe is saved.
+- **Small amounts**: quantities have one decimal. If an amount can't be taken to one decimal (40 g of
+  salt counted in kg is 0.04 kg), the batch is refused and the screen says to count that ingredient
+  in g or ml (change its unit on the Inventory screen).
+- **Waste %**: the extra taken for waste is recorded as waste, so it shows as a stock loss in the books.
+- **Cost**: when a batch is completed, the cost of what was made becomes the average of what was on
+  the shelf and what the batch's ingredients cost. A sale then takes that cost, so the books' Stock
+  keeps matching the shelf. While a batch is In progress, its ingredients are off the shelf but still
+  counted in the books' Stock until it is completed or cancelled.
+
+**Units of measure** (Inventory, *Sold by*): pick a unit from the list, or type one that isn't
+there ("debe", "sachet"). kg and g, L and ml, metre and cm, and dozen and piece convert by
+themselves; any other unit only matches itself. Changing a product from kg to g (or L to ml) also
+turns its stock, minimum stock, reorder levels, cost and prices into the new unit
+(`change_product_unit`). It is refused when a price or cost can't be written to the cent in the new
+unit (KSh 155.00 a litre is KSh 0.155 a ml). Changing to a unit of another kind (Litres to piece, to
+fix a wrong unit) only changes the name.
 
 ## Part V: Buying and deliveries
 
