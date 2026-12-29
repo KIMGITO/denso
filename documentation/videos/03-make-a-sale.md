@@ -30,13 +30,17 @@ Say: Choosing a customer is optional. Pick one when they collect points or buy o
 ## Step: payment
 Chapter: Paying
 Shown: The payment choices
-Say: Choose how the customer pays: cash, M-Pesa, Airtel Money, card or bank. Only the methods your shop has switched on are shown.
+Say: Choose how the customer pays. M-Pesa is picked first; here the customer pays cash. Only the methods your shop has switched on are shown.
 
 ## Step: complete
 Shown: The Complete sale button with the total
 Say: Press Complete sale. On a computer, F9 does the same.
 
+## Step: saved
+Chapter: After the sale
+Shown: The Sale saved message and an empty till
+Say: The sale is saved, and the till is clear for the next customer.
+
 ## Step: receipt
-Chapter: The receipt
-Shown: The receipt after the sale
-Say: The sale is saved, and the receipt is ready to print or share. The till is now clear for the next customer.
+Shown: The receipt of the sale
+Say: To print or share the receipt, press Alt and R on a computer, or open the sale in the Sales Log.

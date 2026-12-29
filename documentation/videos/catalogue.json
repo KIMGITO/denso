@@ -40,7 +40,7 @@
       {
         "id": "payment",
         "shown": "The payment choices",
-        "say": "Choose how the customer pays: cash, M-Pesa, Airtel Money, card or bank. Only the methods your shop has switched on are shown.",
+        "say": "Choose how the customer pays. M-Pesa is picked first; here the customer pays cash. Only the methods your shop has switched on are shown.",
         "chapter": "Paying"
       },
       {
@@ -50,10 +50,16 @@
         "chapter": null
       },
       {
+        "id": "saved",
+        "shown": "The Sale saved message and an empty till",
+        "say": "The sale is saved, and the till is clear for the next customer.",
+        "chapter": "After the sale"
+      },
+      {
         "id": "receipt",
-        "shown": "The receipt after the sale",
-        "say": "The sale is saved, and the receipt is ready to print or share. The till is now clear for the next customer.",
-        "chapter": "The receipt"
+        "shown": "The receipt of the sale",
+        "say": "To print or share the receipt, press Alt and R on a computer, or open the sale in the Sales Log.",
+        "chapter": null
       }
     ]
   }
