@@ -16,7 +16,11 @@ const PATHS = {
   checkCircle: '<circle cx="12" cy="12" r="10"/><path d="m8 12.5 2.5 2.5L16 9.5"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   chevron: '<path d="m6 9 6 6 6-6"/>',
+  chevronUp: '<path d="m6 15 6-6 6 6"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
+  chevronRight: '<path d="m9 6 6 6-6 6"/>',
   store: '<path d="M3 9 4.5 4h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8M10 20v-5h4v5"/>',
+  star: '<path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
   zap: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
   building: '<rect x="4" y="2" width="16" height="20" rx="1"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/>',
   tag: '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
@@ -77,10 +81,74 @@ stall-vendor|380|408
 online-phone|640|860
 basket|640|669
 stall|640|681
-milk-bar|1000|562`;
+milk-bar|1000|562
+thumb-milk|52|54
+thumb-bread|51|39
+thumb-eggs|48|44
+leaf-right|121|235
+leaf-plans-l|260|744
+leaf-plans-r|216|854
+faq-bubble|142|142
+leaf-faq-l|160|470
+leaf-faq-r|196|520
+shop-phone|445|455
+scene-rider|555|355
+scene-stall|515|390
+os-pay|105|110
+os-match|104|102
+os-stock|103|102
+os-offline|104|102
+os-step1|53|73
+os-step2|85|75
+os-step3|79|70
+os-tab-scene|700|655
+os-tab-step1|81|94
+os-tab-step2|98|94
+os-tab-step3|85|92
+os-tab-pay|112|114
+os-tab-match|112|114
+os-tab-stock|113|114
+os-tab-offline|113|113
+os-m-scene|620|326
+r-kiosk|490|321
+r-chef|350|275
+r-waiter|405|291
+r-ic1|117|115
+r-ic2|116|115
+r-ic3|115|115
+r-ic4|115|115
+r-tab-scene|700|753
+r-tab-ic1|117|101
+r-tab-ic2|116|120
+r-tab-ic3|117|120
+r-tab-ic4|117|120
+r-m-scene|620|333
+duka-hero|1000|590
+milk-hero|900|536
+chem-hero|880|493
+duka-ic1|109|109
+duka-ic2|109|110
+duka-ic3|108|110
+duka-ic4|108|110
+milk-ic1|108|107
+milk-ic2|103|104
+milk-ic3|102|104
+milk-ic4|103|104
+chem-ic1|128|128
+chem-ic2|128|128
+chem-ic3|127|128
+chem-ic4|127|128
+milk-ill1|262|111
+milk-ill2|302|103
+milk-ill3|326|127
+milk-ill4|302|116
+chem-ill1|246|87
+chem-ill2|262|87
+chem-ill3|238|119
+chem-ill4|222|76`;
 const ART = new Map(ART_TEXT.split('\n').map((l) => l.split('|')).map(([n, w, h]) => [n, [Number(w), Number(h)]]));
-export type ArtName = 'type-duka' | 'type-milk' | 'type-restaurant' | 'type-chemist' | 'restaurant-kiosk' | 'chef' | 'waiter-table'
-  | 'waiter' | 'rider' | 'stall-vendor' | 'online-phone' | 'basket' | 'stall' | 'milk-bar';
+/** A picture's name: a line of ART_TEXT. */
+export type ArtName = string;
 
 /** One picture. eager for the first screen's picture, lazy for the rest. alt '' when it only decorates. */
 export function art(name: ArtName, alt: string, cls = '', eager = false): string {

@@ -45,12 +45,17 @@ const BASE_ROWS = [
   'Monthly KRA file of every sale, with VAT if registered',
 ];
 
+/** Characters from which an amount is drawn smaller (KSh 1,465.00 is 12). */
+const LONG_PRICE = 12;
+
 export function priceLine(p: PublicPlan, cycle: Cycle): string {
   if (p.kind === 'perpetual') {
     return p.one_time_price != null ? `<b>${escapeHtml(money(p.one_time_price))}</b> <span>once</span>` : '<b>Ask us</b>';
   }
   const v = cycle === 'annual' ? p.annual_price : p.monthly_price;
-  return v != null ? `<b>${escapeHtml(money(v))}</b> <span>${cycle === 'annual' ? 'a year' : 'a month'}</span>` : '<b>Ask us</b>';
+  // A long amount (KSh 1,465.00 and up) gets a smaller size so "per month" stays beside it.
+  const long = v != null && money(v).length >= LONG_PRICE ? ' class="long"' : '';
+  return v != null ? `<b${long}>${escapeHtml(money(v))}</b> <span>${cycle === 'annual' ? 'per year' : 'per month'}</span>` : '<b>Ask us</b>';
 }
 
 /**
@@ -78,36 +83,40 @@ function cardLines(p: PublicPlan, data: PublicPlans, below: PublicPlan | null): 
   const extras = p.modules.filter((k) => k !== 'own_domain' && !below?.modules.includes(k)).map((k) => names.get(k) ?? k);
   return [
     `${p.max_branches} ${p.max_branches === 1 ? 'branch' : 'branches'}, ${p.max_staff} staff`,
-    ...(below ? [`Everything in ${below.name}, plus:`] : ['Till, stock, customers, payments, expenses, staff', 'A monthly KRA file of every sale']),
+    ...(below ? [`Everything in ${below.name}`] : ['Till, stock, customers, payments, expenses, staff', 'A monthly KRA file of every sale']),
     ...extras,
     p.modules.includes('own_domain') && !below?.modules.includes('own_domain') ? 'The shop website on your own domain' : '',
     p.ai_daily_cap > 0 && p.ai_daily_cap !== below?.ai_daily_cap ? `${p.ai_daily_cap} AI questions a day` : '',
   ].filter(Boolean);
 }
 
-/** The card's icon by its place in the row: a stall, a bolt, a building; a tag for the one-off plan. */
-const CARD_ICONS: IconName[] = ['store', 'zap', 'building'];
+/** The card's icon by its place in the row, as each mock-up draws it: computer, tablet, phone. */
+const CARD_ICONS: IconName[][] = [['store', 'store', 'store'], ['zap', 'star', 'chart'], ['building', 'building', 'building']];
 
-/** One plan as a card: icon, name and description, price, what it has, then its button. compact (the home page) uses h3. */
+/**
+ * One plan as the pricing mock-ups draw it (images 4-6): icon, name and description, price, what it
+ * has, then its button: "Start free trial" while the trial is on, else "Choose <plan>".
+ */
 export function planCard(p: PublicPlan, data: PublicPlans, cycle: Cycle, below: PublicPlan | null, compact = false, ask: AskHref | null = null, place = 0): string {
-  const link = signupLink(data.app_url, p.code, cycle);
   const askLink = priceLine(p, cycle).includes('Ask us') ? ask?.(p) ?? null : null;
+  const trial = data.trial_enabled ? signupLink(data.app_url, 'trial', cycle) : null;
+  const link = trial ?? signupLink(data.app_url, p.code, cycle);
   const h = compact ? 'h3' : 'h2';
-  const setup = p.setup_fee && Number(p.setup_fee) > 0 ? `<p class="small">Plus ${escapeHtml(money(p.setup_fee))} to set up, paid once with the first payment</p>` : '';
-  const billed = p.kind === 'perpetual' ? '' : `<p class="billed">${cycle === 'annual' ? 'Billed yearly' : 'Billed monthly'}</p>`;
-  const lines = cardLines(p, data, below);
-  const ticks = `<ul class="ticks">${lines.map((l) => (l.endsWith('plus:') ? `<li class="plus">${escapeHtml(l)}</li>` : `<li>${TICK}<span>${escapeHtml(l)}</span></li>`)).join('')}</ul>`;
-  const glyph = p.kind === 'perpetual' ? 'tag' : CARD_ICONS[Math.min(place, CARD_ICONS.length - 1)];
+  const setup = p.setup_fee && Number(p.setup_fee) > 0 ? `<p class="setup">Plus ${escapeHtml(money(p.setup_fee))} to set up, paid once</p>` : '';
+  const billed = p.kind === 'perpetual' ? 'Paid once' : cycle === 'annual' ? 'Billed yearly' : 'Billed monthly';
+  const ticks = `<ul class="ticks">${cardLines(p, data, below).map((l) => `<li>${TICK}<span>${escapeHtml(l)}</span></li>`).join('')}</ul>`;
+  const glyphs: IconName[] = p.kind === 'perpetual' ? ['tag', 'tag', 'tag'] : CARD_ICONS[Math.min(place, CARD_ICONS.length - 1)];
+  const label = trial ? 'Start free trial' : `Choose ${escapeHtml(p.name)}`;
   const action = askLink ? `<a class="btn" href="${escapeHtml(askLink)}">Ask us on WhatsApp</a>`
-    : link ? `<a class="btn${p.suggested || p.kind === 'perpetual' ? '' : ' ghost'}" href="${escapeHtml(link)}">Choose ${escapeHtml(p.name)} ${icon('arrow', 'sm')}</a>`
+    : link ? `<a class="btn${p.suggested ? '' : ' ghost'}" href="${escapeHtml(link)}">${label} ${icon('arrow', 'md')}</a>`
     : '<p class="small">Sign-up opens soon.</p>';
   return `<article class="plan${p.suggested ? ' is-suggested' : ''}${p.kind === 'perpetual' ? ' once' : ''}">
-  <div class="head">
-    ${p.suggested ? '<p class="tag">Suggested</p>' : p.kind === 'perpetual' ? '<p class="tag tag-once">Pay once, keep it</p>' : ''}
-    <div class="name"><span class="chip-ic">${icon(glyph, 'lg')}</span><div><${h}>${escapeHtml(p.name)}</${h}>${p.description ? `<p class="desc">${escapeHtml(p.description)}</p>` : ''}</div></div>
-    <p class="price">${priceLine(p, cycle)}</p>
-    ${billed}${setup}
-  </div>
+  ${p.suggested ? '<p class="tag">Suggested</p>' : ''}
+  <span class="p-ic">${glyphs.map((g, i) => `<span class="v${i}">${icon(g, 'lg')}</span>`).join('')}</span>
+  <${h} class="p-name">${escapeHtml(p.name)}</${h}>
+  ${p.description ? `<p class="desc">${escapeHtml(p.description)}</p>` : '<p class="desc"></p>'}
+  <p class="price">${priceLine(p, cycle)}</p>
+  <p class="billed">${billed}</p>${setup}
   ${ticks}
   <div class="act">${action}</div>
 </article>`;
@@ -117,8 +126,8 @@ export function planCard(p: PublicPlan, data: PublicPlans, cycle: Cycle, below: 
 export function planGrid(data: PublicPlans, cycle: Cycle, compact = false, ask: AskHref | null = null): string {
   const subs = data.plans.filter((p) => p.kind !== 'perpetual');
   const once = compact ? [] : data.plans.filter((p) => p.kind === 'perpetual');
-  return `<div class="plan-grid${compact ? ' compact' : ''}">${subs.map((p, i) => planCard(p, data, cycle, subs[i - 1] ?? null, compact, ask, i)).join('')}</div>${
-    once.length ? `<div class="plan-once"><h2 class="once-head">Or pay once</h2><p class="small once-lead">No monthly bill. One payment and the app is yours to use.</p>${once.map((p) => planCard(p, data, cycle, null, false, ask)).join('')}</div>` : ''}`;
+  return `<div class="plan-grid">${subs.map((p, i) => planCard(p, data, cycle, subs[i - 1] ?? null, compact, ask, i)).join('')}</div>${
+    once.length ? `<div class="plan-once">${once.map((p) => planCard(p, data, cycle, null, false, ask)).join('')}</div>` : ''}`;
 }
 
 /** "Add one part to any plan", or the plans that may add parts when not all of them can. */
@@ -179,43 +188,46 @@ export function featureTable(data: PublicPlans): string {
     .map((r) => `<tr><th scope="row">${escapeHtml(r.label)}</th>${r.cells.map(cell).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
-/** Styles for the cards, add-ons and table, shared by the home and plans pages (mock-ups of 2026-12-30). */
-export const PLAN_CSS = `.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.plan-grid{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);margin-top:40px;align-items:stretch}
-@media (min-width:60rem){.plan-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.plan{position:relative;text-align:left;border:1px solid var(--line);border-radius:22px;padding:30px 28px 28px;display:flex;flex-direction:column;gap:18px;background:var(--card);box-shadow:var(--shadow)}
-.plan .head{display:flex;flex-direction:column}.plan .name{display:flex;gap:14px;align-items:center}
-.plan h2,.plan h3{margin:0;font-size:1.55rem;letter-spacing:-.015em}.plan .desc{color:var(--muted);margin:2px 0 0;font-size:16px;line-height:1.35}
-.plan .price{margin:22px 0 0;color:var(--muted);display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;font-size:1.1rem}.plan .price span{white-space:nowrap}
-.plan .price b{white-space:nowrap;font-size:clamp(2rem,3vw,2.5rem);font-weight:800;letter-spacing:-.025em;color:var(--head);line-height:1.1}
-.plan .billed{margin:2px 0 0;color:var(--muted);font-size:15px}
-.plan .small{margin:8px 0 0}
-.ticks{list-style:none;padding:18px 0 0;margin:0;font-size:16px;border-top:1px solid var(--line);flex:1}
-.ticks li{display:grid;grid-template-columns:1.7rem minmax(0,1fr);gap:6px;padding:5px 0}.ticks li .mark{color:#fff;background:var(--btn);border-radius:50%;padding:3px;width:20px;height:20px;margin-top:2px}
-.ticks li.plus{display:block;font-weight:700;padding-top:4px}
-.plan .act .btn{display:flex;width:100%}
-.plan.is-suggested{background:var(--green);border-color:var(--green);color:#fff;box-shadow:0 24px 50px -24px rgba(8,74,41,.8)}
-.plan.is-suggested h2,.plan.is-suggested h3,.plan.is-suggested .price b{color:#fff}.plan.is-suggested .desc,.plan.is-suggested .price,.plan.is-suggested .billed,.plan.is-suggested .small{color:#cfe7d6}
-.plan.is-suggested .ticks{border-color:rgba(255,255,255,.18)}.plan.is-suggested .chip-ic{background:rgba(255,255,255,.14);color:#fff}
-.plan.is-suggested .btn{background:var(--btn)}.plan.is-suggested .btn:hover{background:#25b257}
-@media (min-width:60rem){.plan-grid .plan.is-suggested{margin-block:-12px;padding-block:42px 40px}}
-.tag{position:absolute;top:-17px;left:50%;transform:translateX(-50%);background:var(--btn);color:#fff;font-size:15px;font-weight:700;border-radius:999px;padding:5px 18px;margin:0;white-space:nowrap;box-shadow:0 0 0 4px var(--bg)}
-.tag.tag-once{background:var(--green)}
-.plan-once{margin-top:56px}.plan-once .once-head{margin:0}.plan-once .once-lead{margin:2px 0 26px;font-size:16px}
-.plan.once{border:2px solid var(--mint-line)}
-@media (min-width:60rem){.plan.once{display:grid;grid-template-columns:20rem minmax(0,1fr);grid-template-rows:auto auto;gap:16px 48px;align-items:start}.plan.once .ticks{grid-row:1/3;grid-column:2;columns:2 14rem;column-gap:32px;border-top:0;padding-top:0}.plan.once .ticks li{break-inside:avoid}}
-.addon-grid{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))}
-.addon{border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:6px;background:var(--card);box-shadow:var(--shadow)}
-.addon h3{margin:0;font-size:1.15rem}.addon p{margin:0;color:var(--muted);font-size:16px}
-.addon-foot{margin-top:auto;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;align-items:flex-start;gap:8px}
-.addon .addon-price{color:var(--muted);white-space:nowrap}.addon .addon-price b{color:var(--head);font-size:1.3rem;font-weight:800}
-.addon .addon-in{font-size:14px;color:var(--green);background:var(--mint);border-radius:999px;padding:2px 10px}
-.tablewrap{position:relative;overflow-x:auto;margin-top:16px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:var(--shadow)}
-table.features{border-collapse:collapse;width:100%;min-width:28rem;font-size:16px}
-@media (max-width:40rem){.features th,.features td{padding:10px 10px}.features th[scope=row]{max-width:11rem}}
-.features th,.features td{padding:12px 16px;text-align:center;border-bottom:1px solid var(--line)}
-.features tbody tr:last-child th,.features tbody tr:last-child td{border-bottom:0}
-.features th[scope=row]{text-align:left;font-weight:500;background:var(--card);position:sticky;left:0}
-.features thead th{font-size:1.05rem;font-weight:800;background:var(--mint)}.features thead th.sug{background:var(--green);color:#fff}
-.features td.yes .mark{color:var(--ok)}.features td.no .mark{color:var(--no)}
-.features td{font-weight:700}`;
+/** Styles for the plan cards, to the pricing mock-ups (images 4 phone, 5 tablet, 6 computer). */
+export const PLAN_CSS = `.p-ic .v1,.p-ic .v2{display:none}@media (max-width:1199px){.p-ic .v0{display:none}.p-ic .v1{display:block}}@media (max-width:699px){.p-ic .v1{display:none}.p-ic .v2{display:block}}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.plan-grid{display:grid;grid-template-columns:340px 364px 342px;gap:14px;justify-content:center;align-items:center;margin-top:40px}
+.plan{position:relative;text-align:left;display:grid;grid-template-columns:44px 1fr;column-gap:13px;align-content:start;background:#fffdf9;border:1px solid #ece3d2;border-radius:14px;padding:20px 17px 14px 22px;box-shadow:0 8px 22px -18px rgba(40,40,20,.35);min-height:411px}
+.p-ic{grid-row:1/3;width:44px;height:44px;border-radius:10px;background:#e3efd8;color:#2a9a48;display:flex;align-items:center;justify-content:center;align-self:start;margin-top:1px}
+.p-name{font-size:20px;line-height:26px;font-weight:600;color:#15241b;margin:0}.desc{font-size:14px;line-height:20px;color:#46524a}
+.price{grid-column:1/-1;margin-top:20px;display:flex;align-items:baseline;gap:10px;color:#3f4a43;font-size:17px}.price span{white-space:nowrap}.price b.long{font-size:33px}.price:has(b.long) span{font-size:15px}.price b{font-size:41px;line-height:46px;font-weight:700;color:#121f17;letter-spacing:-.02em;white-space:nowrap}
+.billed{grid-column:1/-1;font-size:14px;color:#4c574f;margin-top:2px}.setup{grid-column:1/-1;font-size:13px;color:#4c574f}
+.ticks{grid-column:1/-1;list-style:none;padding:13px 0 0;margin:14px 0 0;border-top:1px solid #ece3d2;font-size:15px;color:#1d2a22}
+.ticks li{display:flex;align-items:flex-start;gap:12px;line-height:20px;padding:3.7px 0}.ticks .mark{flex:0 0 auto;width:19px;height:19px;color:#2a9a48;border:1.6px solid #36a24d;border-radius:50%;padding:2px}
+.act{grid-column:1/-1;margin-top:auto;padding-top:22px}
+.act .btn{display:flex;align-items:center;justify-content:center;gap:12px;height:45px;border-radius:10px;font-size:18px;font-weight:600;text-decoration:none;color:#fff;background:linear-gradient(#25a849,#16943f)}
+.act .btn.ghost{background:#fff;color:#11703a;border:1.6px solid #1f8f47}.act .btn.ghost:hover{background:#eef6ea}
+.plan.is-suggested{background:linear-gradient(160deg,#0d5a33,#0a4a2a);border-color:#0a4a2a;color:#fff;min-height:427px;padding-top:28px;box-shadow:0 26px 40px -26px rgba(6,60,30,.8)}
+.plan.is-suggested .p-name,.plan.is-suggested .price b{color:#fff}.plan.is-suggested .desc,.plan.is-suggested .billed,.plan.is-suggested .setup{color:#d3e6d8}.plan.is-suggested .price{color:#8fdc9f}
+.plan.is-suggested .ticks{border-color:rgba(255,255,255,.16);color:#f2f7f3}.plan.is-suggested .ticks .mark{background:#33ad55;border-color:#33ad55;color:#fff}
+.plan.is-suggested .p-ic{background:linear-gradient(145deg,#2d8f53,#145c35);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.tag{position:absolute;top:-17px;left:50%;transform:translateX(-50%);background:linear-gradient(#2fb257,#1d9a46);color:#fff;font-size:18px;font-weight:600;border-radius:999px;padding:4px 22px;white-space:nowrap;box-shadow:0 0 0 2px #fdf6ec}
+.plan-once{display:flex;justify-content:center;margin-top:24px}.plan-once .plan{width:min(100%,700px);min-height:0}
+@media (max-width:1199px){
+  .plan-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:24px;align-items:stretch}
+  .plan{grid-template-columns:1fr;padding:18px 18px 16px;min-height:363px;border-radius:12px}
+  .p-ic{grid-row:auto;margin:0 0 12px}.desc,.billed{display:none}.p-name{font-size:24px;line-height:30px}
+  .price{margin-top:2px;gap:8px;font-size:18px;flex-wrap:wrap}.price b{font-size:35px;line-height:42px}.price b.long{font-size:27px}
+  .ticks{margin-top:10px;padding-top:10px;font-size:14.5px}.ticks li{gap:10px;padding:2.5px 0}
+  .act{padding-top:18px}.act .btn{height:38px;font-size:17px;font-weight:600}.act .btn .ic{display:none}
+  .plan.is-suggested{min-height:371px;margin-top:-8px;padding-top:18px}.tag{top:-17px;font-size:18px;padding:3px 16px}}
+@media (max-width:699px){
+  .plan-grid{grid-template-columns:1fr;gap:10px;margin-top:14px}
+  .plan{grid-template-columns:1fr auto;padding:12px 14px 9px;min-height:0;border-radius:10px;box-shadow:none}
+  .p-ic{grid-column:2;grid-row:1/3;width:34px;height:34px;border-radius:50%;margin:6px 0 0}.p-ic .ic{width:19px;height:19px}
+  .p-name{grid-column:1;font-size:12.5px;line-height:16px;color:#0f3d24}.desc{display:block;grid-column:1/-1;grid-row:3;font-size:9.5px;line-height:13px}
+  .price{grid-column:1;grid-row:2;margin:0;font-size:10px;gap:5px}.price b,.price b.long{font-size:23px;line-height:28px}.price:has(b.long) span{font-size:10px}
+  .billed,.setup{display:none}
+  .ticks{grid-row:4;margin-top:8px;padding-top:8px;font-size:9.5px}.ticks li{gap:8px;padding:1.4px 0;line-height:13px}.ticks .mark{width:12px;height:12px;border:0;padding:0}
+  .act{grid-row:5;padding-top:7px}.act .btn,.act .btn.ghost{height:24px;font-size:11px;border-radius:5px;background:#1f9d48;color:#fff;border:0}.act .btn .ic{display:block;width:12px;height:12px}
+  .plan.is-suggested{background:#fffdf9;color:#15241b;border:2px solid #1f8f47;margin:0;padding-top:12px;box-shadow:none;min-height:0}
+  .plan.is-suggested .p-name{color:#0f3d24}.plan.is-suggested .price b{color:#121f17}.plan.is-suggested .price{color:#3f4a43}.plan.is-suggested .desc{color:#46524a}
+  .plan.is-suggested .ticks{color:#1d2a22;border-color:#ece3d2}.plan.is-suggested .ticks .mark{background:none;color:#2a9a48;border-color:#36a24d}
+  .plan.is-suggested .p-ic{background:#e3efd8;color:#2a9a48;box-shadow:none}
+  .tag{left:auto;right:6px;transform:none;top:-11px;font-size:9.5px;padding:2px 8px;box-shadow:none}}
+.addon-grid,.tablewrap{display:none}`;

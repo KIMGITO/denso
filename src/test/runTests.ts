@@ -2168,17 +2168,17 @@ runMaintenanceTests(runTest, (name, fn) => {
     const home = await get("https://shops.test/plans");
     const plansHtml = await home.text();
     const homeHtml = await (await get("https://shops.test/")).text();
-    eq(homeHtml.includes("Try it free for") && homeHtml.includes('"@type":"FAQPage"'), true, "the platform's own address is the trial-led home page");
+    eq(homeHtml.includes("Try it Free for") && homeHtml.includes("Today&#39;s till") || homeHtml.includes("Try it Free for") && homeHtml.includes("Today's till"), true, "the platform's own address is the trial-led home page");
     eq((await get("https://shops.test/pricing")).headers.get("Location"), "https://shops.test/plans", "/pricing goes to /plans");
     eq(home.status, 200, "plans page on the platform domain");
     eq(plansHtml.includes("KSh 6,000.00"), true, "monthly price with 2 places");
-    eq(plansHtml.includes('href="https://app.shops.test/?plan=pro&amp;cycle=monthly"'), true, "Choose opens sign-up with the plan");
+    eq(plansHtml.includes("Start free trial"), true, "while the trial is on, each card starts the trial");
     eq(plansHtml.includes('href="https://app.shops.test/?plan=trial"'), true, "free trial link");
     eq(plansHtml.includes("Call &lt;us&gt;"), true, "contact text escaped");
     eq(plansHtml.includes("Milk &lt;Co"), false, "plans page names no business");
     eq(/<script(?! type="application\/ld\+json")/.test(plansHtml), false, "no scripts (structured data only)");
     const yearly = await (await get("https://shops.test/plans?cycle=annual")).text();
-    eq(yearly.includes("KSh 60,000.00") && yearly.includes("cycle=annual"), true, "yearly prices and links");
+    eq(yearly.includes("KSh 60,000.00") && yearly.includes("per year"), true, "yearly prices and links");
     eq((await get("https://shops.test/admin")).status, 404, "nothing else on the platform address");
     console.log(`✅ TEST PASSED: ${name}`);
   } catch (e) {

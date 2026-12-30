@@ -6,17 +6,15 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
-## Public pages redesign: green and cream, four business pages (2026-12-30)
+## Public pages copied from the mock-ups (2026-12-30)
 
-denso.co.ke rebuilt from the owner's mock-ups: home, plans, contact and the new `/dukas`, `/milk-bars`,
-`/chemists` pages beside `/restaurants`, with pictures cut from the mock-ups (`website/public/platform/art/`).
-Code only, uncommitted; tests pass.
+denso.co.ke rebuilt as copies of the owner's 23 mock-ups, three sizes each: `/`, `/plans`, `/help`, `/online-shop`,
+`/dukas`, `/milk-bars`, `/restaurants`, `/chemists`. On test after the push; not live.
 
-1. **You:** save the four icon sheets (devices, payments, people, groceries) in `website/art-source/` so their icons can replace the drawn ones. Then ask for "cut the icon sheets".
-2. **You:** look at the screenshots sent with the change (phone, tablet, computer) and say what to change.
-3. Commit, then deploy the website to test as `deploy-web.yml` does, and open `/`, `/plans`, `/dukas`, `/milk-bars`, `/restaurants`, `/chemists`, `/contact` on a phone, a tablet and a computer. Each should show the green header and the pictures, with no sideways scrolling.
-4. Open `/sitemap.xml` on the test address: it should list `/dukas`, `/milk-bars`, `/restaurants` and `/chemists`.
-5. Promote to live (`npm run promote`), then repeat step 3 on https://denso.co.ke.
+1. **You:** open https://interlockingblockbuilders.co.ke on a phone, a tablet and a computer and compare each page with its mock-up. Say what still differs.
+2. **You:** decide about the chemist pictures: they show "Near expiry" labels from the mock-up, but the app has no expiry alerts yet (only a shelf life in days). Keep them, or have them painted out.
+3. **You:** decide whether `/plans` should get back the add-on prices, the comparison table and the KRA and late-payment notes (not in the mock-ups, so removed).
+4. Promote to live (`npm run promote`), then open https://denso.co.ke and https://denso.co.ke/sitemap.xml (it should list `/help` and `/online-shop`).
 
 ## Quick fixes: roles, plans, products, profile, stickers, votes, steps (2026-12-30)
 
@@ -62,6 +60,7 @@ to the shelf (rounding cents post to Stock loss). "Recipes & ingredients" is now
 restock_from_supplier 52/52, permissions 42/42, `npm test`, `tsc`). Final review done: its 3 important findings fixed, 8 minor ones listed in the reply of 2026-12-30. Not tried in the browser yet.
 
 1. [x] (2026-12-30, 16bd481 pushed to test; run 52729093883 passed, migrations 20261231081-082 applied to test, test-v1.34.0-308) Ship to test: `npm run ship` (CI applies both migrations to the test database and deploys Denso Test). The Telegram message should say the run passed. Two new dependency advisories had to be cleared first: tar 8.2.3 (1feed53), zbus 5.19.2 and zvariant 5.15.2 (16bd481).
+1a. [ ] (2026-12-30) The laptop/desktop sidebar had no Ingredients item (only the phone menu did); added in `src/app/Sidebar.tsx`, uncommitted. Commit it and run `npm run ship`. After the update, Ingredients should show under Stock, below Recipes, in the sidebar.
 2. [ ] On Denso Test as the owner: Stock → Ingredients → **Add ingredient** "Rice", kg, cost 100.00, opening stock 25. It should show on Ingredients and not on Products or the till.
 3. [ ] Add a product "Milk" for sale, restock 50 L at 100.00. On Ingredients press **Move from a product**, choose Milk, 10. Products should show Milk 40 with "Kitchen: 10 L"; Ingredients should show Milk 10 "From Milk".
 4. [ ] Recipes: make a recipe for "Mala" with 1 L of kitchen milk per L (the milk for sale should not be in the ingredient list). Make 10 L; sell 10 L at 200.00. Finance should show sales KSh 2,000.00 and cost of goods KSh 1,000.00.

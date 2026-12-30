@@ -6,6 +6,8 @@ import { homePageHtml } from "../../website/worker/homePage";
 import { plansPageHtml } from "../../website/worker/plansPage";
 import { featureRows } from "../../website/worker/planCards";
 import { businessPageHtml, BUSINESS_PATHS } from "../../website/worker/businessPages";
+import { helpPageHtml } from "../../website/worker/helpPage";
+import { onlineShopPageHtml } from "../../website/worker/onlineShopPage";
 import { cheapestPlan, platformKeyFile, platformPaths, suggestedPlan } from "../../website/worker/platformLayout";
 import { directoryPageHtml } from "../../website/worker/directoryPage";
 import { restaurantPageHtml } from "../../website/worker/restaurantPage";
@@ -49,7 +51,7 @@ export function runPlatformPagesTests(runTest: Run) {
   runTest("Platform layout: trial button, escaping, canonical", () => {
     const html = platformPage({ title: "T", description: "D", path: "/plans", siteUrl: "https://denso.test", site: SITE, plans: PLANS, body: "<p>x</p>" });
     ok(html.includes('<link rel="canonical" href="https://denso.test/plans">'), "canonical is the page's own address");
-    ok(html.includes("Try it free for 14 days") && html.includes("https://app.denso.co.ke/?plan=trial"), "the header leads to the free trial");
+    ok(html.includes("Try it Free for 14 Days") && html.includes("https://app.denso.co.ke/?plan=trial"), "the header leads to the free trial");
     ok(html.includes('href="/shops"') && html.includes('href="/terms"') && html.includes("Call 0700 000 000"), "footer links and contact text");
     const noTrial = { ...PLANS, trial_enabled: false };
     eq(trialHref(noTrial), "/plans", "no trial: the button goes to the plans");
@@ -69,56 +71,48 @@ export function runPlatformPagesTests(runTest: Run) {
     eq(cheapestPlan(null), null, "no data: none");
   });
 
-  runTest("Platform home page: Denso POS, search words, the mock-up sections in order, invitation", () => {
+  runTest("Platform home page: the mock-up's first screen, Denso POS, search words, example till", () => {
     const html = homePageHtml(P2, "https://denso.test", SITE);
     ok(html.includes('<link rel="canonical" href="https://denso.test/">'), "home canonical");
     ok(html.includes("<title>Denso POS: M-Pesa &amp; eTIMS Till for Kenyan Shops</title>"), "the title has POS, M-Pesa and eTIMS");
     ok(html.includes("From KSh 3,000.00 a month. Try it free for 14 days."), "the description has the price and trial");
-    ok(html.includes('class="brand"') && html.includes("Denso POS</a>") && html.includes('src="/logo.png"'), "the header says Denso POS with the platform's own logo");
-    ok(html.includes("Plans from KSh 3,000.00 a month"), "the cheapest plan's price, from the data");
-    const order = ["At closing time, you know exactly what you sold", "Today's till", 'class="types"', "A day in your restaurant", "Your shop, open online. Even after you close.", 'id="plans"', "Questions? Answered.", "Close today knowing your numbers."].map((t) => html.indexOf(t));
-    ok(order.every((v, i) => v > -1 && (i === 0 || v > order[i - 1])), `sections in order: ${order.join(",")}`);
-    ok(html.includes(">Example<") && html.includes("KSh 18,450.00") && html.includes("28 sales"), "the till is a labelled example whose ways of paying add up");
+    ok(html.includes('class="brand"') && html.includes('src="/logo.png"'), "the platform's own logo");
+    ok(html.includes("At closing time, you know exactly") && html.includes("Today's till") && html.includes('class="types"'), "the mock-up's three parts");
+    ok(html.includes(">EXAMPLE<") && html.includes("KSh 18,450.00") && html.includes("28 transactions"), "the till is a labelled example whose ways of paying add up");
     ok(html.includes("KSh 6,200.00") && html.includes("KSh 10,800.00") && html.includes("KSh 1,450.00"), "money with 2 decimals");
     for (const path of ["/dukas", "/milk-bars", "/restaurants", "/chemists"]) ok(html.includes(`href="${path}"`), `the home page links to ${path}`);
-    eq(count(html, /<li><span class="day-ic">/g), 4, "four moments of the day");
-    ok(count(html, /src="\/platform\/art\/[a-z-]+\.webp"/g) >= 10, "the pictures cut from the mock-ups");
-    ok(!html.includes("Most popular") && !html.includes("No card needed") && !html.includes("thousands"), "no claims the app cannot back");
-    ok(!/near expiry/i.test(html), "no expiry alerts");
-    ok(!html.includes("Test 1"), "no Test 1 on the page");
-    ok(!/double-entry/i.test(html), "no accounting words");
-    ok(!html.includes("Pro and up"), "no plan claims that disagree with add-ons on any plan");
-    const noDomain = homePageHtml(P2, "https://denso.test", { ...SITE, domain: null });
-    const site = noDomain.slice(noDomain.indexOf("Your shop, open online"), noDomain.indexOf('id="plans"'));
-    ok(!site.includes("yourshop.") && !site.includes("null"), "no platform domain: no made-up address");
-    eq(count(html.slice(html.indexOf('class="qs"')), /<li><span class="chip-ic">/g), 7, "seven questions");
-    ok(html.includes("monthly KRA file") && !html.includes("adds no VAT"), "the KRA answer matches the app");
-    ok(html.includes('"@type":"FAQPage"') && count(html, /"@type":"Question"/g) === 7, "the questions are also structured data");
-    ok(html.includes("7 days") && html.includes("30 more days"), "late payment days come from the settings");
-    eq(count(html, /class="plan[ "]/g), 3, "three plan cards, no one-off plan");
-    ok(!html.includes('class="plan-once"'), "no one-off plan on the home page");
-    ok(!html.includes("wa.me") && html.includes("Start free trial"), "no WhatsApp number: no WhatsApp buttons, the invitation still has the trial");
-    const wa = homePageHtml(P2, "https://denso.test", { ...SITE, whatsapp: "0712 345 678" });
-    ok(wa.includes("https://wa.me/254712345678?text=") && count(wa, /Ask us on WhatsApp/g) === 2, "a WhatsApp number: in the questions and the invitation");
+    ok(!html.includes("Most popular") && !html.includes("Made for Kenyan businesses"), "no badge and no unbacked claim");
+    ok(!html.includes("Test 1") && !/double-entry/i.test(html), "no test names, no accounting words");
+    ok(html.includes("No card needed"), "the trial needs no card");
     const none = homePageHtml({ ...P2, trial_enabled: false, app_url: null }, "https://denso.test", SITE);
-    ok(!none.includes("Try it free") && !none.includes("?plan=") && !none.includes("Start free trial") && !none.includes("Nothing to pay during the trial"), "no trial and no app address: no trial button, no trial promise, no broken link");
+    ok(!none.includes("Try it Free") && !none.includes("?plan=") && !none.includes("No card needed"), "no trial and no app address: no trial button, no trial promise, no broken link");
     ok(none.includes("Choose a plan"), "the button says Choose a plan");
   });
 
-  runTest("Platform business pages: dukas, milk bars, chemists say what the app does and does not do", () => {
+  runTest("Platform questions page: answers from the data, structured data", () => {
+    const html = helpPageHtml(P2, "https://denso.test", SITE);
+    ok(html.includes('<link rel="canonical" href="https://denso.test/help">') && html.includes("Questions? Answered."), "canonical and heading");
+    ok(html.includes("KSh 3,000.00") && html.includes("monthly KRA file") && html.includes("7 day grace"), "prices, KRA and grace days from the data");
+    ok(html.includes('"@type":"FAQPage"') && count(html, /"@type":"Question"/g) === 6, "six questions as structured data");
+    ok(!html.includes("wa.me"), "no WhatsApp number: no WhatsApp link");
+    ok(helpPageHtml(P2, "https://denso.test", { ...SITE, whatsapp: "0712 345 678" }).includes("wa.me/254712345678"), "a number: Chat on WhatsApp");
+  });
+
+  runTest("Platform online shop page", () => {
+    const html = onlineShopPageHtml(P2, "https://denso.test", SITE);
+    ok(html.includes('<link rel="canonical" href="https://denso.test/online-shop">') && html.includes("Your shop,") && html.includes("Even after you close."), "canonical and heading");
+    ok(html.includes("/platform/art/shop-phone.webp") && html.includes("Order lands in your till"), "the mock-up's pictures and steps");
+  });
+
+  runTest("Platform business pages: dukas, milk bars, restaurants, chemists", () => {
     for (const path of BUSINESS_PATHS) {
       const html = businessPageHtml(path, P2, "https://denso.test", SITE) ?? "";
       ok(html.includes(`<link rel="canonical" href="https://denso.test${path}">`) && html.includes("System in Kenya - Denso POS</title>"), `${path}: title and canonical`);
-      ok(html.includes('class="top light"') && html.includes("without the guessing.") && count(html, /<li><span class="day-ic">/g) === 4, `${path}: light header, headline, four moments`);
-      ok(html.includes("Plans start at KSh 3,000.00 a month") && html.includes("monthly KRA file"), `${path}: price and KRA from the data`);
+      ok(html.includes("without the guessing.") && html.includes('class="top white"'), `${path}: headline and white header`);
+      ok(html.includes("Try it Free for 14 Days") && html.includes('href="/plans"'), `${path}: trial and plans`);
     }
     eq(businessPageHtml("/salons", P2, "https://denso.test", SITE), null, "an unknown kind of business: no page");
-    const chem = businessPageHtml("/chemists", P2, "https://denso.test", SITE) ?? "";
-    ok(chem.includes("shelf life in days") && chem.includes("does not warn you before stock expires"), "chemists: shelf life is recorded, expiry alerts are said not to exist");
-    const milk = businessPageHtml("/milk-bars", P2, "https://denso.test", SITE) ?? "";
-    ok(milk.includes("litres and millilitres") && milk.includes("one decimal") && milk.includes("farmer is owed"), "milk bars: litres, one decimal, no farmer payouts");
-    const duka = businessPageHtml("/dukas", P2, "https://denso.test", SITE) ?? "";
-    ok(duka.includes("barcode") && duka.includes("credit"), "dukas: barcodes and credit");
+    ok((businessPageHtml("/milk-bars", P2, "https://denso.test", SITE) ?? "").includes("every litre"), "milk bars talk litres");
   });
 
   runTest("Platform brand, WhatsApp numbers and contact details", () => {
@@ -133,8 +127,8 @@ export function runPlatformPagesTests(runTest: Run) {
     ok(page.includes("WhatsApp 0712 345 678") && page.includes('href="tel:+254700111222"') && page.includes("mailto:help@denso.test") && page.includes("Nairobi"), "the footer shows every contact detail");
     ok(page.includes('"telephone":"+254700111222"') && page.includes('"addressCountry":"KE"'), "the business's contact details are structured data");
     ok(page.includes('href="/contact"') && page.includes('href="/restaurants"'), "the header and footer link to the new pages");
-    ok(page.includes('rel="preload" href="/fonts/schibsted-grotesk-latin.woff2"') && !page.includes("fonts.googleapis.com"), "the typeface comes from the site, no stylesheet from another server");
-    ok(readFileSync("website/public/fonts/schibsted-grotesk-latin.woff2").subarray(0, 4).toString() === "wOF2", "the font file is there");
+    ok(page.includes('rel="preload" href="/fonts/inter-regular.woff"') && !page.includes("fonts.googleapis.com"), "the typeface comes from the site, no stylesheet from another server");
+    ok(readFileSync("website/public/fonts/inter-regular.woff").subarray(0, 4).toString() === "wOFF", "the font file is there");
   });
 
   runTest("Platform contact and restaurant pages", () => {
@@ -145,77 +139,41 @@ export function runPlatformPagesTests(runTest: Run) {
     ok(full.includes("About Denso POS"), "an about section");
     const r = restaurantPageHtml(P2, "https://denso.test", SITE);
     ok(r.includes("<title>Restaurant POS System in Kenya - Denso POS</title>") && r.includes('<link rel="canonical" href="https://denso.test/restaurants">'), "restaurant title and canonical");
-    ok(r.includes("A day in your restaurant, without the guessing.") && r.includes("no table numbers") && r.includes("several orders can be held"), "says plainly what it does and does not do");
-    ok(r.includes("Included in Pro and up.") && r.includes("Included in Pro Plus and up."), "plan names come from the data");
-    ok(r.includes("Plans start at KSh 3,000.00 a month"), "price from the data");
+    ok(r.includes("A day in your") && r.includes("Lunch Rush"), "the mock-up's day");
   });
 
-  runTest("Platform plans page: cards, suggested plan, add-ons, staircase table", () => {
+  runTest("Platform plans page: the mock-up's cards, suggested plan, trial buttons", () => {
     const html = plansPageHtml(P2, "monthly", "https://denso.test", SITE);
-    ok(html.includes('<link rel="canonical" href="https://denso.test/plans">'), "plans canonical is /plans");
+    ok(html.includes('<link rel="canonical" href="https://denso.test/plans">') && html.includes("Simple pricing."), "canonical and heading");
     eq(count(html, /class="plan[ "]/g), 4, "three subscription cards and the one-off plan");
     eq(count(html, /class="plan is-suggested/g), 1, "one suggested card");
-    const at = html.indexOf('class="plan is-suggested');
-    const sug = html.slice(at, html.indexOf("</article>", at));
-    ok(sug.includes("Choose Pro") && !sug.includes("Choose Pro Plus"), "the suggested card is Pro, with its button");
-    eq(count(html, /class="tag"/g), 1, "one Suggested tag");
-    ok(html.includes(">Suggested<"), "the tag says Suggested");
-    ok(html.indexOf('class="plan-once"') > html.lastIndexOf("Choose Pro Plus"), "the one-off plan comes straight after the grid");
-    ok(html.indexOf('class="plan-once"') < html.indexOf("Add one part"), "and before the add-ons");
-    ok(html.includes("Add one part to any plan"), "add-ons are for any plan");
-    ok(!html.includes("Pro and up") && !/only on Pro/i.test(html) && !html.includes("Single parts of the app can be added"), "no Pro-only add-on claims");
-    eq(count(html, /class="addon"/g), 2, "an add-on without a price has no card");
-    const store = html.slice(html.indexOf('class="addon"'), html.indexOf("</li>", html.indexOf('class="addon"')));
-    ok(store.includes("Online store") && store.includes("Included in Pro Plus"), "the add-on says which plan includes it");
-    const rows = featureRows(P2);
-    const labels = rows.map((r) => r.label);
-    eq(labels.slice(0, 7).every((_, i) => rows[i].cells.every((c) => c === true)), true, "the first 7 rows are ticked on every plan");
-    ok(labels.indexOf("Deliveries and riders") > 6 && labels.indexOf("Deliveries and riders") < labels.indexOf("Online store"), "Pro's additions before Pro Plus's");
-    eq(rows.find((r) => r.label === "Deliveries and riders")?.cells, [false, true, true], "deliveries from Pro");
-    const own = labels.indexOf("Own branch name");
-    eq(rows[own].cells, [false, false, false], "a module no plan includes is crosses everywhere");
-    const kra = { ...P2, modules: [...P2.modules, MOD("kra_auto", "KRA eTIMS automatic", 500)] };
-    eq(featureRows(kra).find((r) => r.label === "KRA eTIMS automatic")?.cells, ["Add-on", "Add-on", "Add-on"], "a priced add-on in no plan says Add-on, not crosses");
-    const kraPage = plansPageHtml(kra, "monthly", "https://denso.test", SITE);
-    ok(kraPage.includes("<title>POS System Prices in Kenya from KSh 3,000.00 - Denso POS</title>"), "plans title has the search words and the brand");
-    ok(kraPage.includes("KRA and eTIMS") && kraPage.includes("monthly KRA file") && kraPage.includes("through DigiTax"), "the KRA position is stated");
-    ok(!plansPageHtml(P2, "monthly", "https://denso.test", SITE).includes("DigiTax"), "no KRA add-on sold: no add-on sentence");
-    ok(!kraPage.includes("once you connect eTIMS"), "no old eTIMS wording");
-    const askPlans = { ...P2, plans: P2.plans.map((p) => (p.code === "lifetime" ? { ...p, one_time_price: null } : p)) };
-    const ask = plansPageHtml(askPlans, "monthly", "https://denso.test", { ...SITE, whatsapp: "0712345678" });
-    ok(ask.includes("Ask us on WhatsApp") && ask.includes("wa.me/254712345678"), "an Ask us price leads to WhatsApp");
-    ok(!plansPageHtml(askPlans, "monthly", "https://denso.test", SITE).includes("Ask us on WhatsApp"), "no WhatsApp number: the sign-up button stays");
-    ok(own > labels.indexOf("Online store") && own < labels.indexOf("Branches"), "and is the last module row, before the limits");
-    ok(labels.indexOf("Branches") > labels.indexOf("Online store"), "limits after the modules");
-    ok(html.includes('class="yes"') && html.includes('class="no"') && html.includes(">Included<") && html.includes(">Not included<"), "ticks and crosses with words for screen readers");
-    ok(html.includes("keeps working for 7 days, then is read-only for 30 more days"), "late payment days come from the settings");
-    const none = plansPageHtml({ ...P2, plans: P2.plans.map((p) => ({ ...p, suggested: false })) }, "monthly", "https://denso.test", SITE);
-    ok(!none.includes('class="plan is-suggested') && !none.includes('class="tag"'), "no suggested plan: no marked card");
-    eq(count(none, /class="btn ghost"/g), 3, "every subscription button is outlined");
-    ok(none.includes('class="tag tag-once"') && none.includes("Or pay once"), "the one-off plan is marked as a plan to choose");
-    const noOnce = plansPageHtml({ ...P2, plans: P2.plans.filter((p) => p.kind !== "perpetual") }, "monthly", "https://denso.test", SITE);
-    ok(!noOnce.includes('class="plan-once"'), "no one-off plan: no empty block");
-    const old = plansPageHtml(PLANS, "monthly", "https://denso.test", SITE);
-    ok(!old.includes('class="plan is-suggested') && old.includes("Choose Starter"), "data cached before 20261231017 still renders");
-    const yearly = plansPageHtml(P2, "annual", "https://denso.test", SITE);
-    ok(yearly.includes("a year") && yearly.includes("cycle=annual"), "yearly prices and the switch");
-    const noApp = plansPageHtml({ ...P2, app_url: null }, "monthly", "https://denso.test", SITE);
+    ok(html.includes(">Suggested<") && !html.includes("Most popular"), "the tag says Suggested, never Most popular");
+    ok(html.includes("Start free trial") && html.includes("?plan=trial"), "while the trial is on, each card starts the trial");
+    ok(html.includes("KSh 3,000.00") && html.includes("per month") && html.includes("Billed monthly"), "prices with 2 decimals");
+    const off = plansPageHtml({ ...P2, trial_enabled: false }, "monthly", "https://denso.test", SITE);
+    ok(off.includes("Choose Pro") && off.includes("?plan=pro") && !off.includes("Start free trial"), "no trial: each card chooses its plan");
+    ok(plansPageHtml(P2, "annual", "https://denso.test", SITE).includes("per year"), "yearly prices");
+    const noApp = plansPageHtml({ ...P2, app_url: null, trial_enabled: false }, "monthly", "https://denso.test", SITE);
     ok(!noApp.includes("?plan=") && noApp.includes("Sign-up opens soon"), "no app address: no sign-up links");
     const odd = plansPageHtml({ ...PLANS, plans: [{ ...PLANS.plans[0], name: 'S<i>"x' }] }, "monthly", "https://denso.test", SITE);
     ok(!odd.includes("S<i>"), "plan names are escaped");
+    ok(html.includes("<title>POS System Prices in Kenya from KSh 3,000.00 - Denso POS</title>"), "plans title has the search words and the brand");
+    const rows = featureRows(P2);
+    eq(rows.slice(0, 7).every((r) => r.cells.every((c) => c === true)), true, "the first 7 rows are ticked on every plan");
+    eq(rows.find((r) => r.label === "Deliveries and riders")?.cells, [false, true, true], "deliveries from Pro");
   });
 
   runTest("Platform directory: never a 404, polite when empty, out of the sitemap when off", () => {
     const empty = directoryPageHtml(SITE, [], "https://denso.test", PLANS);
-    ok(empty.includes("No shops are listed yet") && empty.includes("Try it free for 14 days"), "an empty directory says so and still leads to the trial");
+    ok(empty.includes("No shops are listed yet") && empty.includes("Try it Free for 14 Days"), "an empty directory says so and still leads to the trial");
     ok(!empty.includes('content="noindex"'), "an open but empty directory may be listed");
     const off = directoryPageHtml({ ...SITE, directory: false }, [], "https://denso.test", PLANS);
     ok(off.includes('content="noindex"') && off.includes("not open yet"), "a switched-off directory says so and is noindex");
     const full = directoryPageHtml(SITE, [{ name: 'Milk <Co>', url: "https://milk.denso.test", industry: "food_grocery", town: "Nairobi" }], "https://denso.test", PLANS);
     ok(full.includes("Milk &lt;Co&gt;") && full.includes('href="https://milk.denso.test"'), "shops are escaped and link to their own address");
     ok(directoryPageHtml({ ...SITE, name: "Denso" }, [], "https://denso.test", PLANS).includes("<title>Shops on Denso POS</title>"), "the directory says Denso POS, never Denso alone");
-    eq(platformPaths(SITE), ["/", "/plans", "/dukas", "/milk-bars", "/restaurants", "/chemists", "/contact", "/shops", "/terms", "/privacy", "/license"], "sitemap lists plans, the business pages, contact, shops and the legal pages");
-    eq(platformPaths({ ...SITE, directory: false }), ["/", "/plans", "/dukas", "/milk-bars", "/restaurants", "/chemists", "/contact", "/terms", "/privacy", "/license"], "no /shops in the sitemap while the directory is off");
+    eq(platformPaths(SITE), ["/", "/plans", "/help", "/online-shop", "/dukas", "/milk-bars", "/restaurants", "/chemists", "/contact", "/shops", "/terms", "/privacy", "/license"], "sitemap lists plans, the business pages, contact, shops and the legal pages");
+    eq(platformPaths({ ...SITE, directory: false }), ["/", "/plans", "/help", "/online-shop", "/dukas", "/milk-bars", "/restaurants", "/chemists", "/contact", "/terms", "/privacy", "/license"], "no /shops in the sitemap while the directory is off");
   });
 
   runTest("Legal pages: shared frame, section list, absolute links", () => {

@@ -665,8 +665,7 @@ Publishing: "Google sign-in on <address> will work within 12 hours, once the adm
 In **Settings > Name and addresses**, **Contact on the public pages** holds a WhatsApp number, a phone
 number and a location (migration `20261231073`, since v1.33.0; `src/features/PlatformConsoleView.tsx`).
 Numbers take digits, spaces and a leading `+` only. denso.co.ke shows them in the footer, on the contact page
-(`/contact`), as **Ask us on WhatsApp** buttons on the home page (questions and closing band), the plans page,
-the four business pages (`/dukas`, `/milk-bars`, `/restaurants`, `/chemists`, not yet released) and any
+(`/contact`), as **Chat on WhatsApp** on the questions page (`/help`, not yet released) and on any
 plan whose price is "Ask us", and as the business's details in the page data search engines read. The
 support email (Email settings) shows too. An empty field is simply left out; with no WhatsApp number there
 are no WhatsApp buttons. The public pages call the platform **Denso POS** (the platform name with "POS"
