@@ -6,6 +6,23 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Google Search Console by computer (2026-12-30)
+
+`scripts/search-console.mjs` (no packages): `npm run seo:google` shows when Google last read the sitemap,
+pages found and which pages are indexed; `npm run seo:google:submit` resubmits. CI resubmits
+`https://denso.co.ke/sitemap.xml` after every live website deploy (`deploy-web.yml`, skipped until
+`GSC_SERVICE_ACCOUNT_JSON` is set). "Request indexing" has no API and stays manual. Set-up:
+[operations/search-console-api.md](operations/search-console-api.md). Docs: Technical Documentation section 13 (PDF rebuilt).
+Not committed; not tried against Google yet (no key).
+
+1. [x] (2026-12-30) **You:** make the service account key (`seo-service@my-seo-project-519315`), saved as `~/denso-secrets/shared/search-console-key.json`.
+2. [x] (2026-12-30) Add user refused the email ("email not found"), so the key verified the domain itself: TXT record in Cloudflare, `verify`; `sites` lists `sc-domain:denso.co.ke (siteOwner)`. Keep that TXT record.
+3. [x] (2026-12-30) Submitted; Google read the sitemap 2026-12-30 15:48 UTC, 12 pages found, 0 errors. Indexed: /, /plans, /terms, /privacy, /license; the other 7 not yet.
+3a. [ ] **You:** the key was pasted into a chat on 2026-12-30: on the service account's Keys tab make a new JSON key, leave it in Downloads, have it moved to `~/denso-secrets/shared/search-console-key.json`, then delete the old key (ID starting `0495142d`). `node scripts/search-console.mjs sites` should still list the site.
+3b. [ ] **You:** Search Console > URL Inspection > Request indexing for `/help`, `/online-shop`, `/restaurants`, `/contact` (the API can't). In a few days `npm run seo:google` should show them indexed.
+4. [ ] **You:** after 3a, `gh secret set GSC_SERVICE_ACCOUNT_JSON < ~/denso-secrets/shared/search-console-key.json`, then `bash ~/denso-secrets/save-locked-copy.sh` and put the new `~/denso-secrets-<date>.tar.age` off the computer.
+5. [ ] Commit, ship (`npm run ship`) and promote (`npm run promote`). The Deploy website job should show "Submitted https://denso.co.ke/sitemap.xml".
+
 ## Public pages: no long dashes, colour pictures, dark green footer; app sign-up colours and AI icons (2026-12-30)
 
 Every public page (home, plans, questions, online shop, the four business pages, contact, shops and the three

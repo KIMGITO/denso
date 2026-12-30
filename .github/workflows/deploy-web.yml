@@ -114,6 +114,20 @@ jobs:
         id: deploy
         run: bash scripts/deploy-web.sh ${{ matrix.target }}
 
+      # Tells Google the sitemap may have changed (scripts/search-console.mjs). Skipped until the
+      # GSC_SERVICE_ACCOUNT_JSON secret is set; a refusal never fails the deploy.
+      - name: Resubmit sitemap to Google
+        if: success() && matrix.target == 'website'
+        continue-on-error: true
+        env:
+          GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$GSC_SERVICE_ACCOUNT_JSON" ]; then
+            echo "GSC_SERVICE_ACCOUNT_JSON not set; skipped (docs/operations/search-console-api.md)."
+            exit 0
+          fi
+          node scripts/search-console.mjs submit denso.co.ke
+
       - name: Summary
         if: always()
         run: |

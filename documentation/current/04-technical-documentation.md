@@ -515,6 +515,14 @@ Read [docs/RELEASE_PIPELINE.md](../../docs/RELEASE_PIPELINE.md) for the full ste
 
 Web deploys use `scripts/deploy-web.sh`, blue-green on Cloudflare Workers.
 
+After a live website deploy, `deploy-web.yml` resubmits `https://denso.co.ke/sitemap.xml` to Google Search
+Console with `scripts/search-console.mjs` (a Google Cloud service account key in the `GSC_SERVICE_ACCOUNT_JSON`
+secret; the step is skipped while the secret is empty and never fails the deploy). `npm run seo:google` shows
+when Google last read the sitemap, how many pages it found and whether each page is indexed (URL Inspection
+API). "Request indexing" has no API and stays a manual step. Set-up:
+[docs/operations/search-console-api.md](../../docs/operations/search-console-api.md). Not yet released; whether
+the key is set up can't be shown from the code.
+
 **Rollback**
 
 | What went wrong | Roll back with |
