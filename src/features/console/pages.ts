@@ -2,7 +2,7 @@
 // short. A Section is one tab (also what deep links and buttons open); a Page is one entry in the
 // side list, the bottom bar or More.
 import {
-  Activity, Bot, Building2, CheckCircle2, Home, Info, LifeBuoy, Mail, Server, Settings2, ShieldCheck, Tags, Wallet,
+  Activity, MessagesSquare, Building2, CheckCircle2, Home, Info, LifeBuoy, Mail, Server, Settings2, ShieldCheck, Tags, Wallet,
 } from 'lucide-react';
 import type { ElementType } from 'react';
 
@@ -57,7 +57,7 @@ export const PAGES: ConsolePage[] = [
     ] },
   { id: 'email', group: 'Setup', label: 'Email', description: 'Platform emails, sending and logs', icon: Mail,
     tabs: [{ id: 'email', label: 'Email', keywords: 'email template invitation resend bounce log' }] },
-  { id: 'ai', group: 'Setup', label: 'AI', description: 'Provider, model and use for every company', icon: Bot,
+  { id: 'ai', group: 'Setup', label: 'AI', description: 'Provider, model and use for every company', icon: MessagesSquare,
     tabs: [{ id: 'ai', label: 'AI', keywords: 'provider model key limit kim' }] },
   { id: 'system', group: 'Setup', label: 'System', description: 'Maintenance, backups, admin activity', icon: Server,
     tabs: [

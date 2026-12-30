@@ -20,7 +20,7 @@ import {
   X,
   BellRing,
   Megaphone,
-  Lightbulb,
+  MessageSquareText,
   PenLine,
 } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
@@ -603,7 +603,7 @@ Feedback: "${comment.comment}"`,
               <div className={`${card} p-4 space-y-3`}>
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="flex items-center gap-2 text-sm font-semibold">
-                    <Lightbulb size={15} className="text-app-text-muted" /> What customers are saying
+                    <MessageSquareText size={15} className="text-app-text-muted" /> What customers are saying
                   </h2>
                   <button
                     type="button"
@@ -726,7 +726,7 @@ Feedback: "${comment.comment}"`,
                         },
                         {
                           label: `Ask ${aiName} about it`,
-                          icon: <Lightbulb size={16} />,
+                          icon: <MessageSquareText size={16} />,
                           hidden: !hasAiPermission,
                           onClick: () => handleAiAnalyze(comment),
                         },
@@ -792,7 +792,7 @@ Feedback: "${comment.comment}"`,
                         <div className="rounded-xl border border-violet-500/20 bg-violet-500/5 p-3 text-sm">
                           <div className="mb-1 flex items-center justify-between gap-2">
                             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-violet-600 dark:text-violet-400">
-                              <Lightbulb size={13} /> {aiName}'s view
+                              <MessageSquareText size={13} /> {aiName}'s view
                             </span>
                             <button
                               type="button"
@@ -888,7 +888,7 @@ Feedback: "${comment.comment}"`,
                                   disabled={!!state}
                                   className={`${chipBtn} text-violet-600 dark:text-violet-400 hover:bg-violet-500/10`}
                                 >
-                                  {state === 'analyze' ? <Loader size="inline" px={12} /> : <Lightbulb size={12} />}
+                                  {state === 'analyze' ? <Loader size="inline" px={12} /> : <MessageSquareText size={12} />}
                                   Ask {aiName}
                                 </button>
                               </>

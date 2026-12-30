@@ -4,7 +4,7 @@
 //     size, reopen your designs, and import a finished one straight into the library.
 //   * By hand (always): open Canva at the size shown, download the design, upload it here.
 import { useMemo, useState } from 'react';
-import { Copy, ExternalLink, Film, Link2, Link2Off, RefreshCw, Trash2, Wand2 } from 'lucide-react';
+import { Copy, ExternalLink, Film, Link2, Link2Off, RefreshCw, Trash2, Palette } from 'lucide-react';
 import { FilterChips } from '../../components/shared/Choice';
 import { SearchInput } from '../../components/shared/Input';
 import { FormSheet } from '../../components/shared/FormSheet';
@@ -183,7 +183,7 @@ function CanvaPanel({ businessId, onImported }: { businessId: string; onImported
       <section className={`${cardClass} space-y-3`} aria-label="Design in Canva">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h3 className="flex items-center gap-2 font-semibold text-app-text"><Wand2 size={16} /> Design in Canva</h3>
+            <h3 className="flex items-center gap-2 font-semibold text-app-text"><Palette size={16} /> Design in Canva</h3>
             <p className="text-sm text-app-text-muted">Optional. Any design tool works; upload the file.</p>
           </div>
           {/* Connecting Canva is in Settings → Canva (2026-12-12). */}
@@ -214,7 +214,7 @@ function CanvaPanel({ businessId, onImported }: { businessId: string; onImported
     <section className={`${cardClass} space-y-3`} aria-label="Canva">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="flex items-center gap-2 font-semibold text-app-text"><Wand2 size={16} /> Canva</h3>
+          <h3 className="flex items-center gap-2 font-semibold text-app-text"><Palette size={16} /> Canva</h3>
           <p className="text-sm text-app-text-muted">Connected{status.data.name ? ` as ${status.data.name}` : ''}. Designs stay in your Canva account.</p>
         </div>
         <button type="button" className={secondaryClass} onClick={() => openSettings('canva')}><Link2Off size={15} /> Canva settings</button>
@@ -226,7 +226,7 @@ function CanvaPanel({ businessId, onImported }: { businessId: string; onImported
             const { editUrl } = await canvaCreateDesign(businessId, format, `${FORMATS[format].label} ${new Date().toLocaleDateString()}`);
             window.open(editUrl, '_blank', 'noopener');
             setDesigns(null);
-          })}><Wand2 size={15} /> {busy === 'create' ? 'Opening…' : 'New design in Canva'}</button>
+          })}><Palette size={15} /> {busy === 'create' ? 'Opening…' : 'New design in Canva'}</button>
           <button type="button" className={secondaryClass} disabled={busy !== null} onClick={() => run('list', async () => setDesigns((await canvaListDesigns(businessId)).designs))}>
             <RefreshCw size={15} /> {designs ? 'Refresh my designs' : 'Show my designs'}
           </button>

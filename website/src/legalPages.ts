@@ -185,18 +185,18 @@ export function licenseDoc(source: string): LegalDoc {
 }
 
 const LEGAL_CSS = `
-.legal{display:grid;gap:24px 56px;grid-template-columns:minmax(0,1fr);align-items:start}
-@media (min-width:62rem){.legal{grid-template-columns:14rem minmax(0,42rem)}.toc{position:sticky;top:24px}}
-.toc{font-size:15px}
-.toc summary{font-weight:700;cursor:pointer}.toc ol{margin:10px 0 0;padding-left:0;list-style:none}.toc li{margin:0 0 6px}.toc a{text-decoration:none;color:var(--muted)}.toc a:hover{color:var(--text);text-decoration:underline}
+.legal{display:grid;gap:28px 64px;grid-template-columns:minmax(0,1fr);align-items:start}
+@media (min-width:62rem){.legal{grid-template-columns:15rem minmax(0,46rem)}.toc{position:sticky;top:28px}}
+.toc{font-size:15px;padding-left:18px;border-left:2px solid #cfe3c6}
+.toc summary{font-weight:600;color:#121f17;cursor:pointer}.toc ol{margin:12px 0 0;padding-left:0;list-style:none}.toc li{margin:0 0 8px}.toc a{text-decoration:none;color:#46544b}.toc a:hover{color:#0e5a32;text-decoration:underline}
 @media (min-width:62rem){.toc summary{pointer-events:none;cursor:default}}
 .doc{min-width:0}
-.doc h1{margin:0 0 4px;font-size:clamp(1.8rem,4vw,2.4rem)}.doc h2{font-size:1.2rem;margin:36px 0 8px;scroll-margin-top:24px}.doc p,.doc li{margin:0 0 12px;overflow-wrap:anywhere;line-height:1.65}
-.doc ul,.doc ol{padding-left:1.4rem;margin:0 0 12px}.doc ol.letters{list-style:none;padding-left:0}
-.version{color:var(--muted);font-size:.95rem;margin:0 0 24px}.sub{color:var(--muted)}
-.pills{display:flex;gap:22px;overflow-x:auto;margin:0 0 28px;scrollbar-width:none;font-weight:700}.pills a{flex:0 0 auto;white-space:nowrap;padding-bottom:4px;color:var(--muted);text-decoration:none}
-.pills a[aria-current=page]{color:var(--text);background:linear-gradient(var(--band),var(--band)) bottom/100% 3px no-repeat}
-.owner{margin-top:36px;color:var(--muted);font-size:.9rem}`;
+.doc h1{margin:0 0 6px}.doc h2{font-size:22px;line-height:28px;margin:40px 0 10px;scroll-margin-top:24px}.doc p,.doc li{margin:0 0 12px;overflow-wrap:anywhere;line-height:1.7;font-size:16.5px;color:#26332b}
+.doc ul,.doc ol{padding-left:1.4rem;margin:0 0 12px}.doc ol.letters{list-style:none;padding-left:0}.doc li::marker{color:#2a9a48}
+.version{color:#46544b;font-size:15px;margin:0 0 28px}.sub{color:#46544b}
+.tabs{display:flex;gap:28px;overflow-x:auto;margin:0 0 28px;padding-bottom:12px;border-bottom:1px solid #ecdfc9;scrollbar-width:none;font-weight:600}.tabs a{flex:0 0 auto;white-space:nowrap;color:#46544b;text-decoration:none}
+.tabs a:hover{color:#0e5a32}.tabs a[aria-current=page]{color:#0e6b3a}
+.owner{margin-top:40px;padding-top:18px;border-top:1px solid #ecdfc9;color:#46544b;font-size:15px}`;
 
 /** The headings of a page's body get ids, and a list of them goes beside the page. */
 function withSections(bodyHtml: string): { body: string; toc: string } {
@@ -224,10 +224,10 @@ export function legalPageHtml(slug: LegalSlug, doc: LegalDoc, base = '', frame: 
     (p) => `<a href="${base}/${p.slug}"${p.slug === slug ? ' aria-current="page"' : ''}>${escapeHtml(p.title)}</a>`,
   ).join('');
   const { body: sectioned, toc } = withSections(doc.bodyHtml);
-  const body = `<div class="legal">
+  const body = `<div class="pg legal">
 ${toc}
 <article class="doc">
-<nav class="pills" aria-label="Legal">${pills}</nav>
+<nav class="tabs" aria-label="Legal">${pills}</nav>
 <h1>${escapeHtml(doc.title || page.title)}</h1>
 ${doc.version ? `<p class="version">${escapeHtml(doc.version)}</p>` : ''}
 ${sectioned}

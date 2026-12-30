@@ -3,7 +3,7 @@
 // planned or available. Votes come only from customers (vote_product_idea); the database
 // ignores any vote count written here.
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, EyeOff, Lightbulb, PackageCheck, Plus, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
+import { CheckCircle2, EyeOff, PackageCheck, PackagePlus, Plus, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
 import SearchableDropdown from '../SearchableDropdown';
 import { Tabs } from '../TabOptions';
 import { getSupabase } from '../../services/supabaseClient';
@@ -388,7 +388,7 @@ export default function ProductIdeasTab({ businessId }: { businessId: string }) 
       </div>
 
       <form onSubmit={addUpcoming} className={`${cardClass} space-y-3 xl:sticky xl:top-4`}>
-        <h2 className="flex items-center gap-2 font-semibold text-app-text"><Lightbulb size={18} className="text-brand-500" /> Add a product that is coming</h2>
+        <h2 className="flex items-center gap-2 font-semibold text-app-text"><PackagePlus size={18} className="text-brand-500" /> Add a product that is coming</h2>
         <p className="text-xs text-app-text-muted">Goes straight onto the website for voting.</p>
         <label className="block text-xs font-medium text-app-text-muted">
           Product name

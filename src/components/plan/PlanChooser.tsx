@@ -7,7 +7,7 @@
 // (plans, plan_modules, platform_settings; 20261204003). Nothing here is a tariff.
 
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, Infinity as InfinityIcon, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Infinity as InfinityIcon, CalendarCheck } from 'lucide-react';
 import { getSupabase } from '../../services/supabaseClient';
 import { usePlanStore, type PlanRow, type PlanModule } from '../../stores/planStore';
 import { formatMoney, roundMoney, roundShillings } from '../../utils/money';
@@ -153,7 +153,7 @@ export default function PlanChooser(props: PlanChooserProps) {
       {mode === 'new' && props.canStartTrial && (
         <div className="rounded-2xl border border-amber-500/40 bg-amber-500/5 p-4 flex flex-col gap-2">
           <div className="flex items-center gap-1.5 text-xs font-bold">
-            <Sparkles size={14} className="text-amber-600" aria-hidden /> Free trial, {props.trialDays ?? settings?.trial_days ?? 14} days
+            <CalendarCheck size={14} className="text-amber-600" aria-hidden /> Free trial, {props.trialDays ?? settings?.trial_days ?? 14} days
           </div>
           <p className="text-[11px] text-app-text-muted leading-relaxed">
             Everything, one branch, two staff. No payment.

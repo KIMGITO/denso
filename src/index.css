@@ -2,8 +2,9 @@
 @import "tailwindcss";
 
 /* dark: follows the app's own theme switch (the .dark class), not the phone's setting,
-   so the nav stays dark on a light app and light on a dark app. */
-@custom-variant dark (&:where(.dark, .dark *));
+   so the nav stays dark on a light app and light on a dark app. Never inside .light-scope
+   (sign-in and start screens), which stays light on a dark app. */
+@custom-variant dark (&:where(.dark, .dark *):where(:not(.light-scope, .light-scope *)));
 
 /* A phone turned sideways: short screen, so bars get compact. Use as short-landscape:… */
 @custom-variant short-landscape (@media (orientation: landscape) and (max-height: 31.25rem));
@@ -91,6 +92,12 @@
   --app-border: #eef1f5;
   --app-text: #0f172a;
   --app-text-muted: #64748b;
+  /* Tailwind's app-* colours are worked out at the root, so they are set again here to take the light values. */
+  --color-app-bg: var(--app-bg);
+  --color-app-card: var(--app-card);
+  --color-app-border: var(--app-border);
+  --color-app-text: var(--app-text);
+  --color-app-text-muted: var(--app-text-muted);
   color-scheme: light;
 }
 

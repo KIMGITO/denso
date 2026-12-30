@@ -12,7 +12,7 @@ import { useUiStore } from "../stores/uiStore";
 import { planPermissions, hasRolePermission, getDynamicRoles } from "../utils/permissions";
 import { 
   Search, X, ShoppingBag, User, Receipt, Users, Sliders, 
-  Bell, Key, FileText, Bot, Shield, Settings,
+  Bell, Key, FileText, MessagesSquare, Shield, Settings,
   Briefcase, Tag, Boxes, History, Truck, ShoppingCart, CreditCard,
   Package, Factory, Layers, BookOpen, TrendingDown,
   DollarSign, Mail, Activity
@@ -1226,7 +1226,7 @@ export default function GlobalSearch({ onNavigateTab, autoFocus = false }: Globa
                           res.category === "Permissions" ? Shield :
                           res.category === "Notifications" ? Bell :
                           res.category === "Reports" ? FileText :
-                          res.category === "AI Insights" ? Bot :
+                          res.category === "AI Insights" ? MessagesSquare :
                           res.category === "Audit Logs" ? Activity :
                           res.category === "Settings" ? Settings : Sliders;
 

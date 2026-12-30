@@ -12,7 +12,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { usePlan, useModule } from "../../stores/planStore";
-import { ArrowRight, CheckCircle, Square, Lightbulb, RefreshCw, TrendingUp, TrendingDown, Lock, X } from "lucide-react";
+import { ArrowRight, CheckCircle, Square, MessageSquareText, RefreshCw, TrendingUp, TrendingDown, Lock, X } from "lucide-react";
 import { SupabaseService } from "../../services/supabaseService";
 import { useUiStore } from "../../stores/uiStore";
 import { canOpenScreen } from "../../utils/screens";
@@ -148,7 +148,7 @@ export default function AiAdvisory(props: AiAdvisoryProps) {
     <>
       <FloatingButton
         id="advisor-home"
-        icon={open ? <X /> : <Lightbulb />}
+        icon={open ? <X /> : <MessageSquareText />}
         label={open ? `Close ${AI_NAME}` : `${AI_NAME}, your business advisor`}
         onClick={toggle}
         className="bg-amber-500 text-slate-950 hover:bg-amber-600"
@@ -195,7 +195,7 @@ function Title({ sub, right }: { sub: string; right?: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="flex items-center gap-3 min-w-0">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-500/10 text-brand-500"><Lightbulb size={18} /></span>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-500/10 text-brand-500"><MessageSquareText size={18} /></span>
         <div className="min-w-0">
           <h2 className="text-[17px] font-semibold tracking-tight text-app-text">{AI_NAME}</h2>
           <p className="text-xs text-app-text-muted truncate">{sub}</p>

@@ -6,7 +6,7 @@
 // of a card in the page, so it stays out of the way on every tab.
 import { useState } from 'react';
 import { useModule } from "../../stores/planStore";
-import { ArrowLeft, ArrowRight, ChevronDown, Send, Lightbulb, RotateCcw } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronDown, Send, MessageSquareText, RotateCcw } from 'lucide-react';
 import { SupabaseService } from '../../services/supabaseService';
 import { useBusinessStore } from '../../stores/businessStore';
 import { useAuthStore } from '../../stores/authStore';
@@ -232,7 +232,7 @@ function AreaAdvisorInner({ area, floating = false, period }: { area: AdvisorAre
       <>
         <FloatingButton
           id={`advisor-${area}`}
-          icon={<Lightbulb />}
+          icon={<MessageSquareText />}
           label={`Summary for ${period!.label}`}
           onClick={openFull}
           className="bg-amber-500 text-slate-950 hover:bg-amber-600"
@@ -266,7 +266,7 @@ function AreaAdvisorInner({ area, floating = false, period }: { area: AdvisorAre
       <>
         <FloatingButton
           id={`advisor-${area}`}
-          icon={<Lightbulb />}
+          icon={<MessageSquareText />}
           label={copy.title}
           onClick={() => setOpen(true)}
           className="bg-amber-500 text-slate-950 hover:bg-amber-600"
@@ -287,7 +287,7 @@ function AreaAdvisorInner({ area, floating = false, period }: { area: AdvisorAre
         aria-expanded={open}
         className="w-full flex items-center gap-3 p-3 text-left cursor-pointer"
       >
-        <span className="grid place-items-center size-9 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 shrink-0"><Lightbulb size={18} /></span>
+        <span className="grid place-items-center size-9 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 shrink-0"><MessageSquareText size={18} /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold text-app-text truncate">{copy.title}</span>
           <span className="block text-xs text-app-text-muted line-clamp-2">{copy.sub}</span>

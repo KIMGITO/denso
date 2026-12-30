@@ -194,4 +194,22 @@ export function runPlatformPagesTests(runTest: Run) {
     eq(platformKeyFile({ ...SITE }, "/undefined.txt"), null, "no key set: nothing is served");
     eq(platformKeyFile(null, "/x.txt"), null, "no platform settings: nothing is served");
   });
+
+  runTest("Platform pages: no long dashes, colour pictures instead of circled icons, the dark green footer", () => {
+    const site = { ...SITE, whatsapp: "0712 345 678", phone: "0700 111 222", email: "help@denso.test", location: "Nairobi" };
+    const pages: [string, string][] = [
+      ["/", homePageHtml(P2, "https://denso.test", site)], ["/plans", plansPageHtml(P2, "monthly", "https://denso.test", site)],
+      ["/help", helpPageHtml(P2, "https://denso.test", site)], ["/online-shop", onlineShopPageHtml(P2, "https://denso.test", site)],
+      ["/contact", contactPageHtml(P2, "https://denso.test", site)], ["/shops", directoryPageHtml(site, [], "https://denso.test", P2)],
+      ...BUSINESS_PATHS.map((p): [string, string] => [p, businessPageHtml(p, P2, "https://denso.test", site) ?? ""]),
+      ...LEGAL_PAGES.map((p): [string, string] => [`/${p.slug}`, buildLegalPage(p.slug, readFileSync(p.file === "LICENSE" ? "LICENSE" : p.file, "utf8"))]),
+    ];
+    for (const [path, html] of pages) {
+      const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, "");
+      ok(!text.includes("\u2014") && !text.includes("\u2013"), `${path}: no long dashes`);
+      ok(!/-ic\d\.webp|faq-bubble|os-(pay|match|stock|offline)\.webp/.test(html), `${path}: no circled pictures from the mock-ups`);
+      ok(html.includes('<footer class="foot">') && html.includes('class="foot-in"') && html.includes('aria-label="Legal"'), `${path}: the dark green footer with its columns`);
+    }
+    ok(pages[2][1].includes('class="sp qi"') && !pages[2][1].includes("border-radius:11px;box-shadow"), "questions: colour pictures, no cards");
+  });
 }

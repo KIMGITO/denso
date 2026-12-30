@@ -7,7 +7,8 @@
 import { escapeHtml } from '../src/render';
 import { formatPrice } from '../src/numbers';
 import { FEATURE_PAGES, HeaderSpec, PlatformSite, PublicPlans, WHITE_HEADER, brandName, cheapestPlan, hasTrial, platformPage, trialHref, trialLabel } from './platformLayout';
-import { art, icon, IconName } from './platformArt';
+import { art, icon } from './platformArt';
+import { spot, SpotName } from './platformSpots';
 
 const money = (n: number) => formatPrice('KSh', n);
 
@@ -16,7 +17,7 @@ interface Moment {
   eyebrow: string; time: string; title: string; text: string; short: string; phone: string;
   /** The heading on a tablet and on a phone, when it is not the eyebrow. */
   tabH?: string; phoneH?: string;
-  icon: IconName; pic: string; tabPic?: string; ill?: string;
+  icon: SpotName; ill?: string;
 }
 
 interface DayPage {
@@ -27,10 +28,10 @@ interface DayPage {
 }
 
 const MOMENTS_RESTAURANT: Moment[] = [
-  { eyebrow: 'Morning', time: '7am', title: 'Stock alert', text: 'Tomatoes are running low, so you know what to order before service starts.', short: 'Tomatoes low, pilipili finished.', phone: 'Tomatoes are low. Pilipili is finished. Order before the rush.', tabH: 'Morning|Stock alert', phoneH: 'Morning|Stock alert', icon: 'sun', pic: 'r-ic1', tabPic: 'r-tab-ic1' },
-  { eyebrow: 'Lunch Rush', time: '1pm', title: 'Lunch Rush', text: 'Cash and M-Pesa in one till, so orders move fast without confusion.', short: 'Cash and M-Pesa in one till.', phone: 'Orders fly in. Cash and M-Pesa land in one till. No queue at the counter.', icon: 'bell', pic: 'r-ic2', tabPic: 'r-tab-ic2' },
-  { eyebrow: 'Internet Off', time: '3pm', title: 'Internet Off', text: 'Keep selling offline and sales send when you are back online.', short: 'Sell offline, sends later.', phone: 'Keep selling offline. Sales send when you are back.', tabH: 'Internet off', phoneH: 'Internet goes off', icon: 'wifiOff', pic: 'r-ic3', tabPic: 'r-tab-ic3' },
-  { eyebrow: 'Closing Report', time: '9pm', title: 'Closing Report', text: 'See sales and stock left in one clear report at the end of the day.', short: 'See sales, payments, stock left.', phone: 'You see what you sold, what was paid, what is left. No missing money.', tabH: 'Closing', phoneH: 'Closing', icon: 'moon', pic: 'r-ic4', tabPic: 'r-tab-ic4' },
+  { eyebrow: 'Morning', time: '7am', title: 'Stock alert', text: 'Tomatoes are running low, so you know what to order before service starts.', short: 'Tomatoes low, pilipili finished.', phone: 'Tomatoes are low. Pilipili is finished. Order before the rush.', tabH: 'Morning|Stock alert', phoneH: 'Morning|Stock alert', icon: 'morning' },
+  { eyebrow: 'Lunch Rush', time: '1pm', title: 'Lunch Rush', text: 'Cash and M-Pesa in one till, so orders move fast without confusion.', short: 'Cash and M-Pesa in one till.', phone: 'Orders fly in. Cash and M-Pesa land in one till. No queue at the counter.', icon: 'dish' },
+  { eyebrow: 'Internet Off', time: '3pm', title: 'Internet Off', text: 'Keep selling offline and sales send when you are back online.', short: 'Sell offline, sends later.', phone: 'Keep selling offline. Sales send when you are back.', tabH: 'Internet off', phoneH: 'Internet goes off', icon: 'offline' },
+  { eyebrow: 'Closing Report', time: '9pm', title: 'Closing Report', text: 'See sales and stock left in one clear report at the end of the day.', short: 'See sales, payments, stock left.', phone: 'You see what you sold, what was paid, what is left. No missing money.', tabH: 'Closing', phoneH: 'Closing', icon: 'closing' },
 ];
 
 const DAY_PAGES: DayPage[] = [
@@ -47,10 +48,10 @@ const DAY_PAGES: DayPage[] = [
     h1: ['A day in your duka,', 'without the guessing.'], lead: 'From opening stock to closing money, Denso keeps your shelves and till in step.',
     hero: 'duka-hero', heroAlt: 'A duka counter with a till and a basket of unga, vegetables and cooking oil',
     moments: [
-      { eyebrow: 'Morning', time: '7am', title: 'Stock alert', text: 'unga and oil running low.', short: 'Unga and oil running low.', phone: 'Unga and oil are running low. Order before they run out.', icon: 'sun', pic: 'duka-ic1' },
-      { eyebrow: 'Midday', time: '1pm', title: 'Rush', text: 'Cash and M-Pesa in one till.', short: 'Cash and M-Pesa in one till.', phone: 'Cash and M-Pesa in one till. Scan and go.', icon: 'users', pic: 'duka-ic2' },
-      { eyebrow: 'Internet Off', time: '3pm', title: 'Keep selling offline', text: 'Keep selling offline.', short: 'Sell offline, sends later.', phone: 'Keep selling offline. Sales send when you are back.', icon: 'wifiOff', pic: 'duka-ic3' },
-      { eyebrow: 'Closing', time: '9pm', title: 'Report', text: 'See sales, payments and stock left.', short: 'See sales, payments, stock left.', phone: 'See sales, payments and stock left.', icon: 'chart', pic: 'duka-ic4' },
+      { eyebrow: 'Morning', time: '7am', title: 'Stock alert', text: 'unga and oil running low.', short: 'Unga and oil running low.', phone: 'Unga and oil are running low. Order before they run out.', icon: 'morning' },
+      { eyebrow: 'Midday', time: '1pm', title: 'Rush', text: 'Cash and M-Pesa in one till.', short: 'Cash and M-Pesa in one till.', phone: 'Cash and M-Pesa in one till. Scan and go.', icon: 'rush' },
+      { eyebrow: 'Internet Off', time: '3pm', title: 'Keep selling offline', text: 'Keep selling offline.', short: 'Sell offline, sends later.', phone: 'Keep selling offline. Sales send when you are back.', icon: 'offline' },
+      { eyebrow: 'Closing', time: '9pm', title: 'Report', text: 'See sales, payments and stock left.', short: 'See sales, payments, stock left.', phone: 'See sales, payments and stock left.', icon: 'report' },
     ],
   },
   {
@@ -61,10 +62,10 @@ const DAY_PAGES: DayPage[] = [
     hero: 'milk-hero', heroAlt: 'A milk bar with milk cans, bottles, yoghurt cups and a till',
     extra: '<p class="hcard hc-milk"><span>Milk Left</span><b>18 L</b><i></i></p>',
     moments: [
-      { eyebrow: 'Morning', time: '7am', title: 'Morning Delivery', text: 'litres received recorded.', short: 'Litres received recorded.', phone: 'The litres that came in are recorded as stock.', icon: 'truck', pic: 'milk-ic1', ill: 'milk-ill1' },
-      { eyebrow: 'Midday', time: '1pm', title: 'Midday Rush', text: 'Cash and M-Pesa in one till.', short: 'Cash and M-Pesa in one till.', phone: 'Sell by the litre. Cash and M-Pesa in one till.', icon: 'users', pic: 'milk-ic2', ill: 'milk-ill2' },
-      { eyebrow: 'Internet Off', time: '3pm', title: 'Internet Off', text: 'keep selling offline.', short: 'Sell offline, sends later.', phone: 'Keep selling offline. Sales send when you are back.', icon: 'wifiOff', pic: 'milk-ic3', ill: 'milk-ill3' },
-      { eyebrow: 'Closing', time: '9pm', title: 'Closing Report', text: 'see litres sold, money collected, milk left.', short: 'Litres sold, money, milk left.', phone: 'See litres sold, money collected and milk left.', icon: 'chart', pic: 'milk-ic4', ill: 'milk-ill4' },
+      { eyebrow: 'Morning', time: '7am', title: 'Morning Delivery', text: 'litres received recorded.', short: 'Litres received recorded.', phone: 'The litres that came in are recorded as stock.', icon: 'delivery', ill: 'milk-ill1' },
+      { eyebrow: 'Midday', time: '1pm', title: 'Midday Rush', text: 'Cash and M-Pesa in one till.', short: 'Cash and M-Pesa in one till.', phone: 'Sell by the litre. Cash and M-Pesa in one till.', icon: 'rush', ill: 'milk-ill2' },
+      { eyebrow: 'Internet Off', time: '3pm', title: 'Internet Off', text: 'keep selling offline.', short: 'Sell offline, sends later.', phone: 'Keep selling offline. Sales send when you are back.', icon: 'offline', ill: 'milk-ill3' },
+      { eyebrow: 'Closing', time: '9pm', title: 'Closing Report', text: 'see litres sold, money collected, milk left.', short: 'Litres sold, money, milk left.', phone: 'See litres sold, money collected and milk left.', icon: 'report', ill: 'milk-ill4' },
     ],
   },
   {
@@ -74,10 +75,10 @@ const DAY_PAGES: DayPage[] = [
     h1: ['A day in your| chemist,', 'without the guessing.'], lead: 'From stock on the shelf to money at closing, Denso keeps shelf life and sales clear.',
     hero: 'chem-hero', heroAlt: 'A chemist shop with shelves of medicines, a stock alert and a till',
     moments: [
-      { eyebrow: 'Morning', time: '7am', title: 'Stock alert', text: 'Medicines running low.', short: 'Medicines running low.', phone: 'Medicines running low. Order before the shelf is empty.', icon: 'sun', pic: 'chem-ic1', ill: 'chem-ill1' },
-      { eyebrow: 'Midday', time: '1pm', title: 'Rush', text: 'Cash and M-Pesa in one till.', short: 'Cash and M-Pesa in one till.', phone: 'Cash and M-Pesa in one till.', icon: 'users', pic: 'chem-ic2', ill: 'chem-ill2' },
-      { eyebrow: 'Internet Off', time: '3pm', title: 'Keep selling offline.', text: 'Sales send when you are back online.', short: 'Sell offline, sends later.', phone: 'Keep selling offline. Sales send when you are back.', icon: 'wifiOff', pic: 'chem-ic3', ill: 'chem-ill3' },
-      { eyebrow: 'Closing', time: '9pm', title: 'Report', text: 'See sales, payments and stock left.', short: 'See sales, payments, stock left.', phone: 'See sales, payments and stock left.', icon: 'chart', pic: 'chem-ic4', ill: 'chem-ill4' },
+      { eyebrow: 'Morning', time: '7am', title: 'Stock alert', text: 'Medicines running low.', short: 'Medicines running low.', phone: 'Medicines running low. Order before the shelf is empty.', icon: 'morning', ill: 'chem-ill1' },
+      { eyebrow: 'Midday', time: '1pm', title: 'Rush', text: 'Cash and M-Pesa in one till.', short: 'Cash and M-Pesa in one till.', phone: 'Cash and M-Pesa in one till.', icon: 'rush', ill: 'chem-ill2' },
+      { eyebrow: 'Internet Off', time: '3pm', title: 'Keep selling offline.', text: 'Sales send when you are back online.', short: 'Sell offline, sends later.', phone: 'Keep selling offline. Sales send when you are back.', icon: 'offline', ill: 'chem-ill3' },
+      { eyebrow: 'Closing', time: '9pm', title: 'Report', text: 'See sales, payments and stock left.', short: 'See sales, payments, stock left.', phone: 'See sales, payments and stock left.', icon: 'report', ill: 'chem-ill4' },
     ],
   },
 ];
@@ -94,7 +95,7 @@ const SMALL_CSS = `
   .dt .lead{font-size:17px;line-height:24px;color:#2a3a30;margin-top:18px}
   .dt ol{list-style:none;padding:0;margin:12px 0 0}.dt li{position:relative;display:grid;grid-template-columns:64px 1fr;column-gap:16px;align-items:center;height:88px;border-bottom:1px solid #efe6d5}
   .dt li:last-child{border:0}.dt li:not(:last-child)::after{content:"";position:absolute;left:31px;top:76px;height:24px;border-left:2px solid #1f6f3b}
-  .dt li .art,.dt .ti{width:62px;height:62px;border-radius:50%;object-fit:contain}.dt .ti{background:#e4f0dc;color:#2a9a48;display:flex;align-items:center;justify-content:center}
+  .dt li .sp{width:54px;height:54px}
   .dt h2{font-size:19px;line-height:24px;font-weight:600;color:#15241b}.dt h2 span{font-weight:400;margin:0 8px}.dt p{font-size:14.5px;color:#2e3a33;margin-top:2px}
   .dt .go3{display:flex;justify-content:space-between;align-items:center;margin-top:24px}}
 @media (max-width:699px){
@@ -105,9 +106,9 @@ const SMALL_CSS = `
   .dm .hero-m{width:100%;margin-top:6px}
   .dm ol{list-style:none;margin:0 2px;padding:6px 12px;background:#f8f1e4;border-radius:10px}
   .dm li{display:grid;grid-template-columns:30px 14px 1fr;column-gap:10px;align-items:start;padding:5px 0}
-  .dm .mi{width:30px;height:30px;border-radius:50%;background:#e4f0dc;color:#2a9a48;display:flex;align-items:center;justify-content:center}.dm .mi .ic{width:16px;height:16px}
+
   .dm .n{font-size:12px;color:#3a463e;margin-top:6px}.dm h2{font-size:12.5px;line-height:16px;font-weight:600;color:#15241b;margin-top:2px}
-  .dm h2 i{font-style:normal;font-size:9px;font-weight:500;background:#e4f0dc;color:#1f6f3b;border-radius:6px;padding:1px 6px;margin-left:6px}.dm p{font-size:9px;line-height:12px;color:#3a463e}
+  .dm h2 i{font-style:normal;font-size:9px;font-weight:600;color:#1f8f47;margin-left:6px}.dm p{font-size:9px;line-height:12px;color:#3a463e}
   .dm .go3{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:8px 0 0}.dm .go3 .try{justify-content:center;height:31px;font-size:16px;border-radius:14px;gap:0;padding:0}.dm .go3 .try .ic{display:none}.dm .go3 .see{justify-content:center;font-size:13px;font-weight:500}}
 .go3 .try{display:inline-flex;align-items:center;gap:22px;height:50px;padding:0 26px;border-radius:999px;background:#0e6b3a;color:#fff;font-size:18.5px;font-weight:500;text-decoration:none;white-space:nowrap}
 .go3 .see{display:inline-flex;align-items:center;gap:12px;font-size:19px;font-weight:600;color:#0e5a32;text-decoration:none;white-space:nowrap}`;
@@ -121,9 +122,9 @@ body{background:#fbf8f0}
 .dd .pics{display:flex;align-items:flex-end;justify-content:space-between;margin:-4px -10px 0;padding:0}.dd .pics .art:nth-child(1){width:490px}.dd .pics .art:nth-child(2){width:350px}.dd .pics .art:nth-child(3){width:405px}
 .dd .band{position:relative;margin-top:50px;list-style:none;display:grid;grid-template-columns:repeat(4,1fr);background:#e6f0df;border-radius:18px;padding:0 0 18px}
 .dd .band li{display:flex;flex-direction:column;align-items:center;text-align:center;position:relative}
-.dd .band .art{width:90px;height:90px;margin-top:-23px;position:relative;z-index:1}
-.dd .band li:not(:last-child)::after{content:"";position:absolute;top:18px;left:calc(50% + 50px);right:calc(-50% + 50px);border-top:2px dashed #7cbf8e}
-.dd .band li:not(:last-child)::before{content:"";position:absolute;top:13px;right:calc(-50% + 46px);width:10px;height:10px;border-radius:50%;background:#2a9a48}
+.dd .band .sp{width:84px;height:84px;margin-top:20px;position:relative;z-index:1}
+.dd .band li:not(:last-child)::after{content:"";position:absolute;top:62px;left:calc(50% + 50px);right:calc(-50% + 50px);border-top:2px dashed #7cbf8e}
+.dd .band li:not(:last-child)::before{content:"";position:absolute;top:57px;right:calc(-50% + 46px);width:10px;height:10px;border-radius:50%;background:#2a9a48}
 .dd .eb{margin-top:14px;letter-spacing:.14em;text-transform:uppercase;font-size:13.5px;color:#2f8f47}
 .dd .band h2{font-size:24px;line-height:30px;font-weight:600;color:#15241b;margin-top:2px}.dd .band p{font-size:15px;line-height:21px;color:#2e3a33;max-width:190px;margin-top:6px}
 .dd .go2{display:flex;justify-content:center;align-items:center;gap:38px;margin-top:20px}
@@ -144,21 +145,21 @@ body{background:#fbf8f0}
 .ds .go{display:flex;align-items:center;gap:30px;margin-top:24px}
 .ds .try{display:inline-flex;align-items:center;gap:22px;height:51px;padding:0 24px;border-radius:var(--br);background:#0e6b3a;color:#fff;font-size:18.5px;font-weight:500;text-decoration:none;box-shadow:0 8px 16px -10px rgba(10,80,40,.7)}
 .ds .see{display:inline-flex;align-items:center;gap:12px;font-size:18.5px;font-weight:600;color:#0e5a32;text-decoration:none}
-.ds .chk{display:flex;list-style:none;padding:0;margin:24px 0 0;font-size:14px;color:#2e3a33;gap:24px}.ds .chk li{display:flex;align-items:center;gap:9px}.ds .chk .ic{color:#2a9a48}
+.ds .chk{display:flex;list-style:none;padding:0;margin:24px 0 0;font-size:14px;color:#2e3a33;gap:24px}.ds .chk li{display:flex;align-items:center;gap:9px}
 .hcard{position:absolute;z-index:2;background:#fff;border-radius:10px;box-shadow:0 6px 16px -8px rgba(0,0,0,.3);padding:10px 16px 10px 52px;font-size:13px;color:#1d2a22}
 .hcard b{display:block;font-size:19px;font-weight:600}.hcard i{display:block;height:5px;border-radius:5px;width:76px;margin-top:6px;background:linear-gradient(#36a24d,#36a24d) 0/72% 100% no-repeat,#e6e0d2}
 .hc-milk{left:calc(50% - 70px);top:358px;width:143px}.hc-milk::before{content:"";position:absolute;left:18px;top:14px;width:18px;height:36px;border:2px solid #1d2a22;border-radius:6px 6px 4px 4px}
 .ds-day{position:relative;z-index:2;width:1280px;margin:-110px auto 0;list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,1fr)}
 .ds-day.cards{gap:44px;margin-top:0;width:1278px}.ds-day.cards li{display:flex;gap:16px;align-items:center;height:103px;padding:0 14px;background:#fff;border-radius:14px;box-shadow:0 6px 20px -14px rgba(0,0,0,.35)}
-.ds-day.cards .art{width:70px;height:70px;flex:0 0 auto}
+.ds-day.cards .sp{width:66px;height:66px;flex:0 0 auto}
 .ds-day.panel{margin-top:0;width:1250px;background:rgba(255,253,247,.92);border:1px solid #efe6d5;border-radius:18px 18px 0 0;padding:16px 20px 0;column-gap:12px}
 .ds-day.panel li{display:grid;grid-template-columns:70px 1fr;column-gap:14px;align-content:start;position:relative}
 .ds-day.panel li:not(:last-child)::after{content:"";position:absolute;right:4px;top:30px;width:64px;border-top:2px solid #9fd1a9}.ds-day.panel li:not(:last-child)::before{content:"";position:absolute;right:4px;top:26px;width:8px;height:8px;border-top:2px solid #9fd1a9;border-right:2px solid #9fd1a9;transform:rotate(45deg)}
 .ds-day.panel h2{white-space:nowrap}.ds-day.panel p{max-width:150px}.ds-day.cards p{max-width:180px}.ds-day.cards h2{white-space:nowrap;font-size:18px}
-.ds-day.panel .art:not(.ill){width:66px;height:66px}.ds-day.panel .ill{grid-column:1/-1;height:88px;width:auto;object-fit:contain;justify-self:start;margin:10px 0 0 70px}
+.ds-day.panel .sp{width:62px;height:62px}.ds-day.panel .ill{grid-column:1/-1;height:88px;width:auto;object-fit:contain;justify-self:start;margin:10px 0 0 70px}
 .ds-day .eb{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#2f8f47;font-weight:500}
 .ds-day h2{font-size:19px;line-height:24px;font-weight:600;color:#15241b}.ds-day p{font-size:14px;line-height:20px;color:#2e3a33;margin-top:2px}
-.ds-day.pill .eb{display:inline-block;background:#e4f0dc;border-radius:5px;padding:0 8px}`;
+.ds-day.pill .eb{font-weight:600}`;
 
 /** Per page: picture width, text position and heading size, as measured on its mock-up. */
 const SIDE_LOOK: Record<string, string> = {
@@ -184,19 +185,19 @@ export function businessPageHtml(path: string, plans: PublicPlans, siteUrl: stri
   const desk = b.look === 'centre'
     ? `<section class="dd" aria-labelledby="top"><h1 id="top">${h1}</h1><p class="lead">${escapeHtml(b.lead)}</p>
   <div class="pics">${art('r-kiosk', b.heroAlt, '', true)}${art('r-chef', 'A cook stirring a pot in the kitchen')}${art('r-waiter', 'A waiter serving two customers at a table')}</div>
-  <ol class="band">${b.moments.map((m) => `<li>${art(m.pic, '')}<p class="eb">${escapeHtml(m.eyebrow)}</p><h2>${escapeHtml(m.title)}</h2><p>${escapeHtml(m.text)}</p></li>`).join('')}</ol>
+  <ol class="band">${b.moments.map((m) => `<li>${spot(m.icon, 84)}<p class="eb">${escapeHtml(m.eyebrow)}</p><h2>${escapeHtml(m.title)}</h2><p>${escapeHtml(m.text)}</p></li>`).join('')}</ol>
   <div class="go2">${tryLink}${see}</div><ul class="end">${end.map((e) => `<li>${e}</li>`).join('')}</ul></section>`
     : `<section class="ds dd" style="${SIDE_LOOK[b.path]}" aria-labelledby="top">${art(b.hero, b.heroAlt, 'hero', true)}${b.extra ?? ''}
   <div class="txt"><h1 id="top">${h1}</h1><p class="lead">${escapeHtml(b.lead)}</p><div class="go">${tryLink}${see}</div>
-  <ul class="chk">${(trial ? ['No card required', 'Works offline', 'Set up in minutes'] : ['Works offline', 'Set up in minutes']).map((c) => `<li>${icon('checkCircle', 'sm')}${c}</li>`).join('')}</ul></div></section>
-<ol class="ds-day dd ${b.moments[0].ill ? `panel${b.path === '/chemists' ? ' pill' : ''}` : 'cards'}">${b.moments.map((m) => `<li>${art(m.pic, '')}<div><p class="eb">${escapeHtml(m.eyebrow)}</p><h2>${escapeHtml(m.title)}</h2><p>${escapeHtml(m.text)}</p></div>${m.ill ? art(m.ill, '', 'ill') : ''}</li>`).join('')}</ol>`;
+  <ul class="chk">${(trial ? ['No card required', 'Works offline', 'Set up in minutes'] : ['Works offline', 'Set up in minutes']).map((c) => `<li>${spot('tick', 16)}${c}</li>`).join('')}</ul></div></section>
+<ol class="ds-day dd ${b.moments[0].ill ? `panel${b.path === '/chemists' ? ' pill' : ''}` : 'cards'}">${b.moments.map((m) => `<li>${spot(m.icon, 66)}<div><p class="eb">${escapeHtml(m.eyebrow)}</p><h2>${escapeHtml(m.title)}</h2><p>${escapeHtml(m.text)}</p></div>${m.ill ? art(m.ill, '', 'ill') : ''}</li>`).join('')}</ol>`;
   const heroT = b.look === 'centre' ? art('r-tab-scene', b.heroAlt, 'hero-t') : art(b.hero, b.heroAlt, 'hero-t');
   const tab = `<section class="dt" aria-label="${escapeHtml(b.h1.join(' '))}">${heroT}<div><h1>${h1}</h1><p class="lead">${escapeHtml(b.lead)}</p>
-  <ol>${b.moments.map((m) => `<li>${m.tabPic ? art(m.tabPic, '') : `<span class="ti">${icon(m.icon, 'xxl')}</span>`}<div><h2>${heading(m.tabH ?? m.eyebrow, `<span>${m.time}</span>`)}</h2><p>${escapeHtml(m.short)}</p></div></li>`).join('')}</ol>
+  <ol>${b.moments.map((m) => `<li>${spot(m.icon, 54)}<div><h2>${heading(m.tabH ?? m.eyebrow, `<span>${m.time}</span>`)}</h2><p>${escapeHtml(m.short)}</p></div></li>`).join('')}</ol>
   <div class="go3">${tryLink}${see}</div></div></section>`;
   const heroM = b.look === 'centre' ? art('r-m-scene', b.heroAlt, 'hero-m') : art(b.hero, b.heroAlt, 'hero-m');
   const phone = `<section class="dm" aria-label="${escapeHtml(b.h1.join(' '))}"><h1>${h1}</h1><p class="lead">${escapeHtml(b.lead)}</p>${heroM}
-  <ol>${b.moments.map((m, i) => `<li><span class="mi">${icon(m.icon, 'md')}</span><span class="n">${i + 1}</span><div><h2>${heading(m.phoneH ?? m.eyebrow, `<i>${m.time}</i>`)}</h2><p>${escapeHtml(m.phone)}</p></div></li>`).join('')}</ol>
+  <ol>${b.moments.map((m, i) => `<li>${spot(m.icon, 30, 'mi')}<span class="n">${i + 1}</span><div><h2>${heading(m.phoneH ?? m.eyebrow, `<i>${m.time}</i>`)}</h2><p>${escapeHtml(m.phone)}</p></div></li>`).join('')}</ol>
   <div class="go3">${tryLink}${see}</div></section>`;
   return platformPage({
     title: `${b.title} - ${name}`, description: b.description(name, price), path: b.path, siteUrl, site, plans,

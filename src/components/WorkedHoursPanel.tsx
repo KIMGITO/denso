@@ -5,7 +5,7 @@
 // screen only chooses how to show it.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, Clock, Timer, Users, Zap } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Clock, Timer, Users, TimerOff } from 'lucide-react';
 import { Segmented } from './shared/Choice';
 import { StatGrid, StatTile } from './shared/StatTile';
 import { SupabaseService } from '../services/supabaseService';
@@ -182,7 +182,7 @@ export default function WorkedHoursPanel() {
             <StatTile inset icon={<Clock />} tone="amber" label="Team hours" value={formatHours(teamMinutes)} />
             <StatTile inset icon={<Users />} tone="sky" label="Worked" value={totals.length} note={totals.length === 1 ? 'person' : 'people'} />
             <StatTile inset icon={<Timer />} tone="slate" label="My hours" value={formatHours(mine?.minutes ?? 0)} />
-            <StatTile inset icon={<Zap />} tone={teamAuto > 0 ? 'red' : 'slate'} label="Clocked out automatically" value={teamAuto} />
+            <StatTile inset icon={<TimerOff />} tone={teamAuto > 0 ? 'red' : 'slate'} label="Clocked out automatically" value={teamAuto} />
           </StatGrid>
           {totals.length === 0 ? (
             <p className="text-sm text-app-text-muted">Nobody clocked in during this time.</p>
@@ -226,7 +226,7 @@ export default function WorkedHoursPanel() {
             <StatTile inset icon={<Clock />} tone="amber" label="Hours worked" value={formatHours(mine?.minutes ?? 0)} />
             <StatTile inset icon={<Timer />} tone="sky" label="Shifts" value={mine?.shifts.length ?? 0}
               note={mine && mine.shifts.length > 0 ? `About ${formatHours(mine.minutes / mine.shifts.length)} each` : undefined} />
-            <StatTile inset icon={<Zap />} tone={(mine?.auto ?? 0) > 0 ? 'red' : 'slate'} label="Clocked out automatically" value={mine?.auto ?? 0} />
+            <StatTile inset icon={<TimerOff />} tone={(mine?.auto ?? 0) > 0 ? 'red' : 'slate'} label="Clocked out automatically" value={mine?.auto ?? 0} />
           </StatGrid>
           {mine ? renderLog(mine.shifts) : <p className="text-sm text-app-text-muted">You did not clock in during this time.</p>}
         </>

@@ -234,7 +234,29 @@ h1,h2,h3,p{margin:0}
   .top-in{height:57px;padding-inline:33px}.top.green .brand img{width:40px;height:40px}.top.green .brand b{font-size:32px}}
 @media (max-width:699px){.tab-nav{display:none}.burger{display:block}.top-in{height:62px;padding-inline:24px}.top.green .brand img{width:30px;height:30px;border-radius:7px}.top.green .brand b{font-size:23px}
   .top.white .top-in{justify-content:center}.top.white .burger{position:absolute;right:20px}.top.white .brand img{width:40px;height:40px}.top.white .brand b{font-size:26px}.top.white .brand b span{font-size:13px}}
-.foot{padding:22px 20px 26px;text-align:center;font-size:14px;color:#5b675f}.foot nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margin-top:6px}.foot a{color:inherit}
+.foot{background:#08502f;color:#d7e8dc;font-size:15px;line-height:1.5;margin-top:0}
+.foot-in{max-width:1216px;margin:0 auto;padding:56px 32px 0;display:grid;grid-template-columns:minmax(0,1.5fr) repeat(4,minmax(0,1fr));gap:36px 40px}
+.foot a{color:#d7e8dc;text-decoration:none}.foot a:hover{color:#fff;text-decoration:underline}
+.foot .f-brand{display:flex;align-items:center;gap:10px;color:#fff;font-size:24px;font-weight:700;letter-spacing:-.02em}.foot .f-brand img{width:36px;height:36px;border-radius:8px}
+.foot .f-about{margin-top:14px;max-width:320px;color:#b9d3c1}.foot .f-contact{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:6px}
+.foot h2{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#8fd19e;margin:4px 0 14px}
+.foot ul.f-links{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.foot-bar{max-width:1216px;margin:44px auto 0;padding:18px 32px 24px;border-top:1px solid rgba(255,255,255,.14);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;font-size:14px;color:#a9c7b2}
+@media (max-width:1199px){.foot-in{grid-template-columns:repeat(3,minmax(0,1fr));padding:44px 33px 0}.foot .f-col1{grid-column:1/-1}.foot .f-about{max-width:520px}}
+@media (max-width:699px){.foot-in{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 20px;padding:36px 24px 0}.foot-bar{padding:16px 24px 22px;margin-top:32px}}
+/* Pages without a mock-up of their own (contact, shops, legal): the same cream, type and green. */
+.pg{max-width:1100px;margin:0 auto;padding:60px 20px 72px}
+.pg h1{font-size:52px;line-height:58px;font-weight:700;letter-spacing:-.025em;color:#121f17}
+.pg .lead{margin-top:14px;font-size:19px;line-height:28px;color:#26332b;max-width:640px}
+.pg h2{font-size:26px;line-height:32px;font-weight:700;letter-spacing:-.015em;color:#121f17}
+.pg p{line-height:1.65}
+.close-band{margin-top:64px;padding:36px 44px;border-radius:24px;background:radial-gradient(400px 300px at 95% 30%,#1a6d3f,transparent 70%),linear-gradient(110deg,#0a5a33,#0b4f2d);color:#fff;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 40px;align-items:center}
+.close-band h2{color:#fff;font-size:32px;line-height:38px}.close-band p{color:#e0ece3;margin-top:10px;font-size:17px;max-width:460px}
+.close-band .go-b{display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+.close-band .try{display:inline-flex;align-items:center;gap:16px;height:54px;padding:0 28px;border-radius:999px;background:linear-gradient(#2db354,#1d9c46);color:#fff;text-decoration:none;font-size:19px;font-weight:500;white-space:nowrap}
+.close-band .see{display:inline-flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-size:18px;font-weight:500}
+@media (max-width:699px){.pg{padding:32px 20px 48px}.pg h1{font-size:34px;line-height:40px}.pg .lead{font-size:16px;line-height:24px}.pg h2{font-size:22px;line-height:28px}
+  .close-band{grid-template-columns:1fr;padding:26px 22px;margin-top:44px}.close-band h2{font-size:24px;line-height:30px}.close-band .go-b{flex-direction:column;align-items:stretch;gap:12px}.close-band .try{justify-content:center;height:48px;font-size:17px}.close-band .see{justify-content:center}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}`;
 
 export interface NavItem { label: string; href?: string; list?: { path: string; label: string }[]; caret?: boolean }
@@ -281,6 +303,7 @@ export interface PlatformPageOptions {
 
 /** WhatsApp, phone, email and place, each after a line break; '' when none is set. */
 export function contactLines(site: PlatformSite | null): string {
+  // Each line starts with <br>, so callers can split them or keep them in one block.
   const wa = whatsappHref(site, `Hello, I have a question about ${brandName(site?.name || 'Denso POS')}.`);
   return [
     wa && site?.whatsapp ? `<a href="${escapeHtml(wa)}">WhatsApp ${escapeHtml(site.whatsapp)}</a>` : '',
@@ -290,7 +313,13 @@ export function contactLines(site: PlatformSite | null): string {
   ].filter(Boolean).map((l) => `<br>${l}`).join('');
 }
 
-/** One whole platform page: head, header, body, a one-line footer. */
+/** The dark green band that ends a page: a heading, a line, the main button and the plans link. */
+export function closingBand(plans: PublicPlans | null, heading: string, text: string, id = 'close'): string {
+  return `<section class="close-band" aria-labelledby="${id}"><div><h2 id="${id}">${escapeHtml(heading)}</h2><p>${escapeHtml(text)}</p></div>
+  <div class="go-b"><a class="try" href="${escapeHtml(trialHref(plans))}">${trialLabel(plans)} ${icon('arrow', 'md')}</a><a class="see" href="/plans">See Plans ${icon('chevronRight', 'sm')}</a></div></section>`;
+}
+
+/** One whole platform page: head, header, body, and the dark green footer. */
 export function platformPage(o: PlatformPageOptions): string {
   const name = brandName(o.plans?.platform_name || o.site?.name || 'Denso POS');
   const canonical = `${o.siteUrl}${o.path}`;
@@ -313,6 +342,7 @@ export function platformPage(o: PlatformPageOptions): string {
   }[h.acts];
   const brandWords = h.theme === 'white' ? `<b>Denso<span>POS</span></b>` : `<b>Denso <span>POS</span></b>`;
   const brandText = /^Denso POS$/.test(name) ? brandWords : `<b>${escapeHtml(name)}</b>`;
+  const footCol = (title: string, links: string[][]) => `<nav aria-label="${escapeHtml(title)}"><h2>${escapeHtml(title)}</h2><ul class="f-links">${links.map(([href, label]) => `<li>${link(href, label)}</li>`).join('')}</ul></nav>`;
   const allLinks = [...FEATURE_PAGES, ...BUSINESS_PAGES.filter((b) => !FEATURE_PAGES.some((f) => f.path === b.path)), { path: '/contact', label: 'Contact' }];
   return `<!doctype html>
 <html lang="en">
@@ -352,8 +382,17 @@ ${o.extraHead ?? ''}
 <main>
 ${o.body}
 </main>
-<footer class="foot"><b>${escapeHtml(name)}</b>${o.plans?.contact_text ? ` · ${escapeHtml(o.plans.contact_text)}` : ''}${contactLines(o.site).replaceAll('<br>', ' · ')}
-  <nav aria-label="Footer">${link('/plans', 'Pricing')}${link('/help', 'Questions')}${link('/online-shop', 'Online shop')}${BUSINESS_PAGES.map((b) => link(b.path, b.label)).join('')}${link('/contact', 'Contact')}${o.site?.directory ? link('/shops', 'Shops') : ''}${link('/terms', 'Terms of Use')}${link('/privacy', 'Privacy Policy')}${link('/license', 'License Agreement')}</nav>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="f-col1"><a class="f-brand" href="${escapeHtml(at('/'))}"><img src="${escapeHtml(at('/logo.png'))}" alt="" width="36" height="36" loading="lazy">${escapeHtml(name)}</a>
+      <p class="f-about">${o.plans?.contact_text ? escapeHtml(o.plans.contact_text) : 'Till, stock and M-Pesa in one place for Kenyan shops, restaurants, milk bars and chemists.'}</p>
+      ${contactLines(o.site) ? `<ul class="f-contact">${contactLines(o.site).split('<br>').filter(Boolean).map((l) => `<li>${l}</li>`).join('')}</ul>` : ''}</div>
+    ${footCol('Product', [['/plans', 'Pricing'], ['/online-shop', 'Online shop'], ['/restaurants', 'A day with Denso POS'], ['/help', 'Questions']])}
+    ${footCol('For business', BUSINESS_PAGES.map((b) => [b.path, b.label]))}
+    ${footCol('Company', [['/contact', 'Contact'], ...(o.site?.directory ? [['/shops', 'Shops']] : []), ...(signIn ? [[signIn, 'Log in']] : [])])}
+    ${footCol('Legal', [['/terms', 'Terms of Use'], ['/privacy', 'Privacy Policy'], ['/license', 'License Agreement']])}
+  </div>
+  <div class="foot-bar"><span>&copy; ${new Date().getFullYear()} ${escapeHtml(name)}</span><span>Made in Kenya</span></div>
 </footer>
 </body>
 </html>`;

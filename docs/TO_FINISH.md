@@ -6,6 +6,20 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Public pages: no long dashes, colour pictures, dark green footer; app sign-up colours and AI icons (2026-12-30)
+
+Every public page (home, plans, questions, online shop, the four business pages, contact, shops and the three
+legal pages): no long dashes, colour vector pictures with nothing behind them in place of icons and circled
+pictures, questions as a plain list, a dark green footer in columns. Contact, shops and legal pages now share
+the green and cream look. In the app, the start screen's "Choose a plan" kept dark colours inside the light
+card (white text on white); fixed in `src/index.css` for every light-only screen. AI-style icons (Bot,
+Sparkles, Zap, Wand, Lightbulb for AI advice) replaced. Code only; not on test or live.
+
+1. [ ] Push to test (`git push` on the `test` branch) and wait for the test release.
+2. [ ] **You:** on the test app with the dark theme on, sign in with an account that has no business and open Start a business. "Denso POS", "Choose a plan", the trial box and the plan cards should all be readable on the light card, and the Monthly / Yearly switch should be light.
+3. [ ] **You:** open https://interlockingblockbuilders.co.ke/help, /contact and /terms on a phone and a computer: no cards around the questions, no circles behind pictures, the dark green footer at the bottom.
+4. [ ] Promote to live (`npm run promote`), then open https://denso.co.ke and check the same three pages.
+
 ## Problem reports: 50 an hour, only saved ones count (2026-12-30)
 
 `ops-alert` allowed 10 reports per person per hour and counted every press, so a long list of

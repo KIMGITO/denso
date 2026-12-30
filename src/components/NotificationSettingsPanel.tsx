@@ -3,7 +3,7 @@
 // Notifications page and Settings. Owners also set Sound or Quiet for everyone (20261231072).
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Bell, BellOff, BellRing, Bike, ClipboardList, CalendarClock, CircleDollarSign, Megaphone, PackageSearch, ShieldCheck, ShoppingBag, Wallet, Lightbulb } from 'lucide-react';
+import { Bell, BellOff, BellRing, Bike, ClipboardList, CalendarClock, CircleDollarSign, Megaphone, PackageSearch, ShieldCheck, ShoppingBag, Wallet, MessageSquareText } from 'lucide-react';
 import {
   NotificationPreferences, NotificationSettings, NotificationCategorySetting, PersonLevel, BusinessLevel,
 } from '../services/notifications/notificationPreferences';
@@ -25,7 +25,7 @@ const CATEGORY_DETAILS: Record<string, { label: string; description: string; ico
   online_store: { label: 'Online store', description: 'New website orders', icon: <ShoppingBag size={15} /> },
   schedules: { label: 'Schedule reminders', description: 'Your reminders and shift reminders', icon: <CalendarClock size={15} /> },
   unaccepted: { label: 'Alerts not accepted', description: 'Alerts nobody accepted in 15 minutes', icon: <BellRing size={15} /> },
-  ai: { label: 'AI insights', description: 'Business suggestions and risk alerts', icon: <Lightbulb size={15} /> },
+  ai: { label: 'AI insights', description: 'Business suggestions and risk alerts', icon: <MessageSquareText size={15} /> },
   announcements: { label: 'Announcements', description: 'Shift updates and messages from your business', icon: <Megaphone size={15} /> },
   account: { label: 'Account and security', description: 'Role invitations and account activity', icon: <ShieldCheck size={15} /> },
 };

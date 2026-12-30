@@ -3,7 +3,7 @@ import {
   Activity,
   ArrowRightLeft,
   BadgePercent,
-  Bot,
+  MessagesSquare,
   Boxes,
   Building,
   CalendarClock,
@@ -32,7 +32,6 @@ import {
   User,
   Users,
   Wallet,
-  Zap,
 } from 'lucide-react';
 import { SCREEN_BY_ID } from '../utils/screens';
 import { SETTINGS_PERMISSIONS } from '../features/settings/sections';
@@ -79,7 +78,7 @@ export const MOBILE_TABS = [
   { id: 'deliveries', label: 'Deliveries', icon: Truck, permission: 'deliveries.view' },
   { id: 'workers', label: 'Workers', icon: Users, permission: 'staff.view' },
   { id: 'permissions', label: 'Roles', icon: Key, permission: 'staff.roles' },
-  { id: 'ai', label: 'Assistant', icon: Bot, permission: 'ai.use' },
+  { id: 'ai', label: 'Assistant', icon: MessagesSquare, permission: 'ai.use' },
   { id: 'profile', label: 'Profile', icon: User, permission: 'dashboard.view' },
   { id: 'business-management', label: 'Business', icon: Building, permission: 'business.update' },
   { id: 'money', label: 'Payments', icon: Wallet, permission: MONEY_PERMISSIONS },

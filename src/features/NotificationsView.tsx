@@ -49,7 +49,7 @@ import {
   ListChecks,
   CreditCard,
   ShoppingBag,
-  Lightbulb,
+  MessageSquareText,
 } from "lucide-react";
 
 // ---------------------------------------------------------------------------
@@ -73,8 +73,8 @@ const TYPE_VISUALS: Record<string, NotifVisual> = {
   "Out Of Stock": { icon: <AlertTriangle size={17} />, cls: "bg-red-500/12 text-red-500", category: "inventory" },
   "Stock Transfer": { icon: <PackageSearch size={17} />, cls: "bg-indigo-500/12 text-indigo-600 dark:text-indigo-400", category: "inventory" },
   "Stock Almost Finished": { icon: <PackageSearch size={17} />, cls: "bg-amber-500/12 text-amber-600 dark:text-amber-400", category: "inventory" },
-  "AI Business Insight": { icon: <Lightbulb size={17} />, cls: "bg-slate-500/12 text-slate-600 dark:text-slate-300", category: "activity" },
-  "AI Recommendation": { icon: <Lightbulb size={17} />, cls: "bg-slate-500/12 text-slate-600 dark:text-slate-300", category: "activity" },
+  "AI Business Insight": { icon: <MessageSquareText size={17} />, cls: "bg-slate-500/12 text-slate-600 dark:text-slate-300", category: "activity" },
+  "AI Recommendation": { icon: <MessageSquareText size={17} />, cls: "bg-slate-500/12 text-slate-600 dark:text-slate-300", category: "activity" },
   "AI Risk Alert": { icon: <ShieldCheck size={17} />, cls: "bg-rose-500/12 text-rose-500", category: "security" },
   "Sales Summary": { icon: <Wallet size={17} />, cls: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400", category: "transactions" },
   "Daily Report": { icon: <Wallet size={17} />, cls: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400", category: "transactions" },

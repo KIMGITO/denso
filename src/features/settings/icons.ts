@@ -1,6 +1,6 @@
 // src/features/settings/icons.ts
 // The icon beside each Settings section (kept apart from sections.ts, which must stay free of React).
-import { Archive, Bot, CreditCard, Download, FileText, Globe, Landmark, ReceiptText, Smartphone, Wallet, Wand2 } from 'lucide-react';
+import { Archive, CreditCard, Download, FileText, Globe, Landmark, MessagesSquare, Palette, ReceiptText, Smartphone, Wallet } from 'lucide-react';
 import type { SettingsSectionId } from './sections';
 
 export const SECTION_ICONS: Record<SettingsSectionId, React.ElementType> = {
@@ -9,8 +9,8 @@ export const SECTION_ICONS: Record<SettingsSectionId, React.ElementType> = {
   airtel: Smartphone,
   paystack: CreditCard,
   kra: Landmark,
-  ai: Bot,
-  canva: Wand2,
+  ai: MessagesSquare,
+  canva: Palette,
   receipts: ReceiptText,
   invoices: FileText,
   online: Globe,

@@ -7,17 +7,18 @@
 import { escapeHtml } from '../src/render';
 import { PlatformSite, PublicPlans, WHITE_HEADER, brandName, hasTrial, platformPage, trialHref, trialLabel } from './platformLayout';
 import { art, icon } from './platformArt';
+import { spot, SpotName } from './platformSpots';
 
 /** A feature in the words of each mock-up: computer, tablet, phone. */
 const FEATURES = [
-  { pic: ['os-pay', 'os-tab-pay'], eyebrow: 'Payments', title: ['One till for Cash M-Pesa Card', 'One till for Cash M-Pesa Card', 'One till for Cash, M-Pesa and Card.'],
-    text: ['Take every payment at one till, in store and online.', 'Cash, M-Pesa and Card in one till.'], icon: 'cash' },
-  { pic: ['os-match', 'os-tab-match'], eyebrow: 'Matching', title: ['M-Pesa code matching', 'M-Pesa code matching', 'M-Pesa code matching.'],
-    text: ['Each online payment is checked before the order is confirmed.', 'Every M-Pesa sale carries its code.'], icon: 'phone' },
-  { pic: ['os-stock', 'os-tab-stock'], eyebrow: 'Stock', title: ['Stock that warns you', 'Stock that warns you', 'Stock that warns you.'],
-    text: ['Low stock alerts, and stock held while a customer pays.', 'Low stock alerts before you run out.'], icon: 'alert' },
-  { pic: ['os-offline', 'os-tab-offline'], eyebrow: 'Offline', title: ['Sell offline', 'Sell offline', 'Sell offline.'],
-    text: ['Keep selling in store even when internet is down.', 'The till keeps selling without internet.'], icon: 'wifiOff' },
+  { eyebrow: 'Payments', title: ['One till for Cash M-Pesa Card', 'One till for Cash M-Pesa Card', 'One till for Cash, M-Pesa and Card.'],
+    text: ['Take every payment at one till, in store and online.', 'Cash, M-Pesa and Card in one till.'], icon: 'cash' as SpotName },
+  { eyebrow: 'Matching', title: ['M-Pesa code matching', 'M-Pesa code matching', 'M-Pesa code matching.'],
+    text: ['Each online payment is checked before the order is confirmed.', 'Every M-Pesa sale carries its code.'], icon: 'match' as SpotName },
+  { eyebrow: 'Stock', title: ['Stock that warns you', 'Stock that warns you', 'Stock that warns you.'],
+    text: ['Low stock alerts, and stock held while a customer pays.', 'Low stock alerts before you run out.'], icon: 'alert' as SpotName },
+  { eyebrow: 'Offline', title: ['Sell offline', 'Sell offline', 'Sell offline.'],
+    text: ['Keep selling in store even when internet is down.', 'The till keeps selling without internet.'], icon: 'offline' as SpotName },
 ] as const;
 
 const STEPS = [
@@ -31,7 +32,7 @@ const sized = (words: readonly string[], tag = 'span') => words.map((w, i) => `<
 
 const PAGE_CSS = `
 body{background:#fbf8f0}
-.z1,.z2,.os .pt,.os .pm,.feats .fi,.os .feats .a-t,.steps .a-t{display:none}
+.z1,.z2,.os .pt,.os .pm,.steps .a-t{display:none}
 .os{position:relative;overflow:hidden;background:linear-gradient(#fbf8ef,#faf7ee);padding-bottom:40px}
 .os-in{position:relative;width:1300px;margin:0 auto}
 .os h1{padding-top:33px;text-align:center;font-size:67px;line-height:77px;font-weight:700;letter-spacing:-.025em;color:#0d3a22}
@@ -40,12 +41,12 @@ body{background:#fbf8f0}
 .os .pd .art{position:absolute;bottom:0}.os .pd .a1{left:9px;width:351px}.os .pd .a2{left:427px;width:438px}.os .pd .a3{left:913px;width:407px}
 .card{position:absolute;background:#fff;border-radius:9px;box-shadow:0 4px 14px -6px rgba(30,40,20,.3);font-size:13px;line-height:17px;color:#1d2a22}
 .card .ic{color:#1f8f47}.card i{font-style:normal;color:#2a9a48}
-.c1{left:18px;top:43px;width:78px;padding:10px 8px 8px 12px}.c1 .ic{width:34px;height:34px;margin-bottom:12px;stroke-width:1.5}
+.c1{left:18px;top:43px;width:78px;padding:10px 8px 8px 12px}.c1 .sp{margin-bottom:10px}
 .c2{left:303px;top:133px;width:101px;padding:10px 12px;font-size:12px}.c2 b{display:block;font-size:17px;color:#1f8f47}
 .c3{left:680px;top:98px;width:168px;padding:13px 14px;display:flex;gap:10px}.c3 b{font-size:15px;font-weight:500}.c3 small{white-space:nowrap;display:block;font-size:11px;color:#3c4840}
-.c4{left:895px;top:83px;width:102px;padding:12px 12px 10px}.c4 .ic{width:40px;height:40px;margin-bottom:6px;stroke-width:1.4}
+.c4{left:895px;top:83px;width:102px;padding:12px 12px 10px}.c4 .sp{margin-bottom:6px}
 .feats{list-style:none;margin:15px 0 0;padding:0 0 10px;display:grid;grid-template-columns:repeat(4,1fr);background:#e6f0df;border-radius:18px}
-.feats li{display:flex;flex-direction:column;align-items:center;text-align:center}.feats .art{width:84px;height:84px;margin-top:4px}
+.feats li{display:flex;flex-direction:column;align-items:center;text-align:center}.feats .sp{width:76px;height:76px;margin-top:12px}
 .feats .eb{margin-top:5px;font-size:14px;letter-spacing:.14em;font-variant:small-caps;text-transform:lowercase;color:#2f8f47}.feats .eb::first-letter{text-transform:uppercase}
 .feats h2{font-size:20px;line-height:26px;font-weight:600;color:#15241b}.feats p{font-size:15px;line-height:20px;color:#2e3a33;max-width:250px;margin-top:4px}
 .steps{list-style:none;padding:0;margin:14px 0 0 45px;display:flex;justify-content:center;gap:105px}
@@ -67,8 +68,8 @@ body{background:#fbf8f0}
   .os h1{grid-column:2;text-align:left;padding-top:58px;font-size:39px;line-height:45px;color:#0f3d24}
   .os .sub .z0{display:none}.os .sub .z1{display:inline}.os .sub{grid-column:2;text-align:left;margin:22px 0 0;font-size:19px;line-height:25px;max-width:none}
   .feats{grid-column:2;display:block;background:none;margin:18px 0 0;padding:0}
-  .feats li{flex-direction:row;align-items:center;text-align:left;gap:16px;height:88px}.feats .art{width:64px;height:64px;margin:0}
-  .feats .eb,.feats .z0,.feats .z2,.os .feats .a-d{display:none}.feats .z1{display:block}.os .feats .a-t{display:block}
+  .feats li{flex-direction:row;align-items:center;text-align:left;gap:16px;height:88px}.feats .sp{width:58px;height:58px;margin:0;flex:0 0 auto}
+  .feats .eb,.feats .z0,.feats .z2{display:none}.feats .z1{display:block}
   .feats h2{font-size:20.5px;line-height:26px}.feats p{max-width:none;font-size:15px;margin-top:2px}
   .steps{grid-column:1;grid-row:5;margin:4px 0 0 15px;width:540px;background:#f7efe0;border-radius:14px;padding:10px 0 12px;justify-content:space-around}
   .steps{gap:0;margin-left:15px}.steps li::after{display:none}.steps li{white-space:normal;width:auto;display:flex;flex-direction:column;align-items:center;text-align:center}
@@ -85,7 +86,7 @@ body{background:#fbf8f0}
   .os h1{text-align:center;padding-top:8px;font-size:31px;line-height:30px;color:#0f4a2a}
   .os .sub .z1{display:none}.os .sub .z2{display:inline}.os .sub{text-align:center;margin:8px auto 0;font-size:12px;line-height:14px;max-width:340px}
   .feats{background:#f8f1e4;border-radius:10px;padding:4px 14px;margin:0 10px}
-  .feats li{height:25px;gap:14px}.feats .art{display:none!important}.feats .fi{display:block;color:#2f8f47}
+  .feats li{height:25px;gap:14px}.feats .sp{width:20px;height:20px}
   .feats .z1{display:none!important}.feats .z2{display:block}.feats h2{font-size:12.5px;line-height:16px;font-weight:600}.feats p{display:none}
   .steps{display:block;width:auto;margin:6px 10px 0!important;padding:6px 14px 6px;background:#f8f1e4;border-radius:10px}
   .steps::before{content:"Online Shop steps";display:block;font-size:13px;font-weight:600;color:#15241b;margin-bottom:4px}
@@ -104,13 +105,13 @@ export function onlineShopPageHtml(plans: PublicPlans, siteUrl: string, site: Pl
   <h1 id="top">Your shop,<br class="b2"> open online.<br> Even after you close.</h1>
   <p class="sub"><span class="z0">Every business gets its own website. Your prices from the till show online, customers pay by M-Pesa or card.</span><span class="z1">Every business gets its own website.<br>Your prices from the till show online.</span><span class="z2">Every business gets its own website. Your prices from the till show online, customers pay by M-Pesa or card.</span></p>
   <div class="pd">${art('shop-phone', 'A phone showing a shop website with vegetables and prices', 'a1', true)}${art('scene-rider', 'A rider on a motorbike taking an order to a customer', 'a2')}${art('scene-stall', 'A shopkeeper at a counter with fresh produce and a till', 'a3')}
-    <p class="card c1">${icon('bag', 'xl')}Your own<br>website&nbsp;<i>✓</i></p>
+    <p class="card c1">${spot('website', 34)}Your own<br>website&nbsp;<i>✓</i></p>
     <p class="card c2"><b>M-Pesa</b>Pay online <i>✓</i></p>
-    <p class="card c3">${icon('pin', 'lg')}<span><b>Delivered</b><small>to customer's door&nbsp;<i>✓</i></small></span></p>
-    <p class="card c4">${icon('monitor', 'xl')}Same prices<br>as in store&nbsp;<i>✓</i></p></div>
+    <p class="card c3">${spot('pin', 28)}<span><b>Delivered</b><small>to customer's door&nbsp;<i>✓</i></small></span></p>
+    <p class="card c4">${spot('sameprice', 40)}Same prices<br>as in store&nbsp;<i>✓</i></p></div>
   ${art('os-tab-scene', 'A phone with a shop website, a shop stall, a basket of groceries and a rider on a scooter', 'pt')}
   ${art('os-m-scene', 'A phone showing a shop website, with M-Pesa payment received and a new order', 'pm')}
-  <ul class="feats">${FEATURES.map((f) => `<li>${art(f.pic[0], '', 'a-d')}${art(f.pic[1], '', 'a-t')}<span class="fi">${icon(f.icon, 'md')}</span><div><p class="eb">${f.eyebrow}</p>${sized(f.title, 'h2')}${sized(f.text, 'p')}</div></li>`).join('')}</ul>
+  <ul class="feats">${FEATURES.map((f) => `<li>${spot(f.icon, 76)}<div><p class="eb">${f.eyebrow}</p>${sized(f.title, 'h2')}${sized(f.text, 'p')}</div></li>`).join('')}</ul>
   <ol class="steps">${STEPS.map((st, i) => `<li>${art(st.pic[0], '', 'a-d')}${art(st.pic[1], '', 'a-t')}<span class="n">${i + 1}</span>${sized(st.title, 'h2')}${sized(st.text, 'p')}</li>`).join('')}</ol>
   <div class="go2"><a class="try" href="${escapeHtml(trialHref(plans))}">${trialLabel(plans)} ${icon('arrow', 'lg')}</a><a class="see" href="/plans">See Plans ${icon('chevronRight', 'md')}</a></div>
   <ul class="end">${end.map((e) => `<li>${e}</li>`).join('')}</ul>

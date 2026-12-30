@@ -5,7 +5,7 @@ import type { ActiveBusiness } from './types';
 import React from 'react';
 import { useNavPendingCounts } from '../hooks/useNavPendingCounts';
 import CountBadge from '../components/shared/CountBadge';
-import { Zap, Boxes, Receipt, Users, Bot, HelpCircle, ChevronLeft, ChevronRight, Key, User, Clock, ShoppingCart, Heart, Settings, MessageSquare, Home, Building, Globe, Megaphone, ShoppingBag, BadgePercent, Coins, FlaskConical, Truck, Activity, Mail, Info, Wallet, History, ArrowRightLeft, PieChart, ClipboardList, Send, FileBarChart, CalendarClock, Wheat } from 'lucide-react';
+import { Boxes, Receipt, Users, MessagesSquare, HelpCircle, ChevronLeft, ChevronRight, Key, User, Clock, ShoppingCart, Heart, Settings, MessageSquare, Home, Building, Globe, Megaphone, ShoppingBag, BadgePercent, Coins, FlaskConical, Truck, Activity, Mail, Info, Wallet, History, ArrowRightLeft, PieChart, ClipboardList, Send, FileBarChart, CalendarClock, Wheat } from 'lucide-react';
 import { canOpenScreen, SCREEN_BY_ID, screenOrder, type ScreenId } from '../utils/screens';
 import { GO_TO_KEYS, goToLabel } from '../utils/shortcuts';
 import { parseStored, pushRecent } from '../utils/navGroups';
@@ -131,7 +131,7 @@ const NAV_ITEMS = [
   },
   {
     id: 'ai',
-    icon: Bot,
+    icon: MessagesSquare,
     permission: 'ai.use' as const,
   },
   {

@@ -4313,6 +4313,7 @@
         "npm:@vitejs/plugin-react@^5.0.4",
         "npm:dotenv@^17.2.3",
         "npm:exceljs@^4.4.0",
+        "npm:fflate@~0.8.3",
         "npm:jspdf@^4.2.1",
         "npm:jsqr@1.4.0",
         "npm:lucide-react@0.546",
@@ -4330,7 +4331,7 @@
         "npm:zxing-wasm@3.1.9"
       ],
       "overrides": {
-        "tar": "8.0.5",
+        "tar": "8.2.3",
         "unzipper": "0.12.5"
       }
     }
