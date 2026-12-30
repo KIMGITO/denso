@@ -6,6 +6,15 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Problem reports: 50 an hour, only saved ones count (2026-12-30)
+
+`ops-alert` allowed 10 reports per person per hour and counted every press, so a long list of
+reports hit "Too many tries… 12 minutes". Now 50 an hour, counted only when a report is saved.
+Code only; not on test or live.
+
+1. [ ] Deploy to test: `npx supabase functions deploy ops-alert --no-verify-jwt --project-ref alydvbkyxylthxmwsibe`. Then send 11 reports in a row from About this app → Report a problem: all 11 should save, each with a reference, and arrive in Telegram.
+2. [ ] Deploy to live with the next promote (`npm run promote`), or `npx supabase functions deploy ops-alert --no-verify-jwt --project-ref eotlehntswllsvzhtioy`. One report from live should arrive in Telegram.
+
 ## Public pages copied from the mock-ups (2026-12-30)
 
 denso.co.ke rebuilt as copies of the owner's 23 mock-ups, three sizes each: `/`, `/plans`, `/help`, `/online-shop`,
