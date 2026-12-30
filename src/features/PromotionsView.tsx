@@ -473,7 +473,7 @@ function OverviewTab({ businessId }: { businessId: string }) {
                       key={p.promotionId ?? p.code}
                       lead={<span className={`grid place-items-center size-7 shrink-0 rounded-full text-xs font-bold ${i === 0 ? TONE.emerald : TONE.slate}`}>{i + 1}</span>}
                       title={<span className="font-mono font-semibold">{p.code}</span>}
-                      sub={`${num(p.uses)} uses   ${p.discountShare ?? 0}% of discounts`}
+                      sub={`${num(p.uses)} uses   ${p.discountShare ?? 0}% off its sales`}
                       value={<span className="text-emerald-600 dark:text-emerald-400">KSh {Number(p.netPerShilling).toFixed(1)}</span>}
                     />
                   ))}

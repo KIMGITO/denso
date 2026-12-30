@@ -1,6 +1,6 @@
 # Denso POS Documentation (current)
 
-Release v1.26.0 (Denso POS) · Updated 2026-12-29 from the source code in this repository.
+Release v1.26.0 (Denso POS) · Updated 2026-12-30 from the source code in this repository.
 
 Name: the app is called **Denso POS** from 2026-12-29 (owner's decision, so it is not mixed up with
 the car-parts maker). The new name, logo words and app label are in the code but not yet in a
@@ -19,6 +19,7 @@ on a PDF.
 | AG | [03-administration-guide.md](03-administration-guide.md) | Business administrators: roles, branches, payment methods, website, email, backups, day-end checks |
 | TD | [04-technical-documentation.md](04-technical-documentation.md) | Developers: architecture, data, money model, security, releases, operations |
 | GL | [05-glossary.md](05-glossary.md) | Every term the app and these documents use |
+| FG | [guides/promotions-and-points.md](guides/promotions-and-points.md) | Owners and managers: every tab, box and figure on Promotions & Points and what it changes. Styled PDF built by `python3 documentation/tools/build_guide_pdf.py` |
 
 ## Generated reference (always current)
 

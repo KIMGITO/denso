@@ -456,6 +456,9 @@ Connecting and disconnecting is in Settings → Canva (not in a release yet); St
   customer already has can still be used at the till (migration `20261231055_addons_keep_finishing.sql`).
   Points are switched on or off, and their value (in KSh per point) is set here (`loyalty.configure`).
 
+Every box and figure on this screen, and what each one changes, is explained in the field guide
+[Promotions & Points](guides/promotions-and-points.md) (PDF: `pdf/guides/promotions-and-points.pdf`).
+
 The advisor card on this screen reads these figures and suggests what to change. It shows its
 reasons, and it does not change anything itself.
 

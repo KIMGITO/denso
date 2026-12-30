@@ -20,6 +20,8 @@ import {
   errorResponse,
   verifyUserMembership,
   enforceRateLimit,
+  peekRateLimit,
+  bumpRateLimit,
   requirePermission,
   createUserClient,
   corsHeaders,
@@ -127,6 +129,10 @@ async function watchdog(body: any): Promise<Response> {
   return jsonResponse({ success: sent }, sent ? 200 : 502);
 }
 
+const HOUR_S = 3600;
+/** Problem reports one person can send in an hour (was 10, which owners hit while testing). */
+const REPORTS_PER_HOUR = 50;
+
 async function report(req: Request, body: any): Promise<Response> {
   const businessId = text(body.businessId, 64);
   if (!businessId) return errorResponse("businessId is required.", 400);
@@ -137,7 +143,11 @@ async function report(req: Request, body: any): Promise<Response> {
   const denied = await requirePermission(req, businessId, "support.report");
   if (denied) return denied;
 
-  const limited = await enforceRateLimit(`ops-report:${userId}`, 10, 3600);
+  // Only saved reports count (a refused or failed press does not), and the cap is high enough
+  // for an owner sending a long list of problems in one sitting; it only stops a runaway loop.
+  const limitKey = `ops-report:${userId}`;
+  const limited = await peekRateLimit(limitKey, REPORTS_PER_HOUR, HOUR_S, false, (wait) =>
+    `You've sent ${REPORTS_PER_HOUR} reports in the last hour. Please send the next one in ${wait}, or put several problems in one report.`);
   if (limited) return limited;
 
   const severity = SEVERITY[body.severity] ? body.severity : "broken";
@@ -174,6 +184,7 @@ async function report(req: Request, body: any): Promise<Response> {
     console.error("[ops-alert] Saving report failed:", error.message);
     return errorResponse("The report couldn't be saved. Please try again.", 500);
   }
+  await bumpRateLimit(limitKey, HOUR_S);
 
   const notified = await notifyReport(admin, saved.id);
   // Saved either way. An alert that did not go is kept as "failed" and can be sent again
