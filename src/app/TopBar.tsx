@@ -103,20 +103,10 @@ export function TopBar({
             <div
               id="mobile-brand-header"
               onClick={() => {
-                if (assignableBranchesCount > 1) {
-                  setShowBusinessDropdown(!showBusinessDropdown);
-                }
+                setShowBusinessDropdown(!showBusinessDropdown);
               }}
-              className={`flex items-center gap-1.5 shrink-0 md:hidden select-none ${
-                assignableBranchesCount > 1
-                  ? 'cursor-pointer'
-                  : 'cursor-default'
-              }`}
-              title={
-                assignableBranchesCount > 1
-                  ? 'Click to switch branch'
-                  : undefined
-              }
+              className={`flex items-center gap-1.5 shrink-0 md:hidden select-none cursor-pointer`}
+              title="Your businesses"
             >
               <img
                 src={
@@ -130,9 +120,7 @@ export function TopBar({
               <span className="font-display font-semibold text-xs text-app-text hidden md:hidden lg:inline-block">
                 {activeBusiness.name}
               </span>
-              {assignableBranchesCount > 1 && (
-                <span className="text-[11px] text-amber-500">▼</span>
-              )}
+              <span className="text-[11px] text-amber-500">▼</span>
             </div>
 
             {/* Search: a wide pill in the middle of the bar */}

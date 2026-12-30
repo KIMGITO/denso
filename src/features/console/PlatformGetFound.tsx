@@ -145,7 +145,7 @@ export default function PlatformGetFound() {
         </button>
       )}>
         <p className="text-sm text-app-text-muted">
-          IndexNow tells Bing and others about every page. <a className="font-semibold text-amber-600" href="https://www.bing.com/webmasters" target="_blank" rel="noopener noreferrer">Bing Webmaster Tools <ExternalLink size={11} className="inline" aria-hidden /></a> choose <b className="text-app-text">Import from Search Console</b>, no second verification.
+          IndexNow tells Bing about every page. <a className="font-semibold text-amber-600" href="https://www.bing.com/webmasters" target="_blank" rel="noopener noreferrer">Bing Webmaster Tools <ExternalLink size={11} className="inline" aria-hidden /></a> choose <b className="text-app-text">Import from Search Console</b>, no second verification.
         </p>
         {indexnow && <p className="text-xs text-app-text-muted">IndexNow: {indexnow.status === 'error' ? 'Problem' : 'Sent'}, {when(indexnow.updated_at)}{indexnow.detail ? `: ${indexnow.detail}` : ''}</p>}
         <StatusPicker label="What Bing shows" row={rowFor('bing')} onChange={(v) => record('bing', v)} />

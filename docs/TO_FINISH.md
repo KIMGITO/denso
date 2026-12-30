@@ -6,6 +6,49 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Public pages redesign: green and cream, four business pages (2026-12-30)
+
+denso.co.ke rebuilt from the owner's mock-ups: home, plans, contact and the new `/dukas`, `/milk-bars`,
+`/chemists` pages beside `/restaurants`, with pictures cut from the mock-ups (`website/public/platform/art/`).
+Code only, uncommitted; tests pass.
+
+1. **You:** save the four icon sheets (devices, payments, people, groceries) in `website/art-source/` so their icons can replace the drawn ones. Then ask for "cut the icon sheets".
+2. **You:** look at the screenshots sent with the change (phone, tablet, computer) and say what to change.
+3. Commit, then deploy the website to test as `deploy-web.yml` does, and open `/`, `/plans`, `/dukas`, `/milk-bars`, `/restaurants`, `/chemists`, `/contact` on a phone, a tablet and a computer. Each should show the green header and the pictures, with no sideways scrolling.
+4. Open `/sitemap.xml` on the test address: it should list `/dukas`, `/milk-bars`, `/restaurants` and `/chemists`.
+5. Promote to live (`npm run promote`), then repeat step 3 on https://denso.co.ke.
+
+## Quick fixes: roles, plans, products, profile, stickers, votes, steps (2026-12-30)
+
+Roles: tabs switch at once and every switch saves by itself (no Save bar); the Owner can limit Admin
+(`20261231083_owner_edits_admin.sql`). Pro Plus holds every add-on and KRA eTIMS automatic gets a price
+(`20261231084_pro_plus_all_addons.sql`). Product ideas: vote for or against, shoppers see the total only
+(`20261231085_idea_up_down_votes.sql`). App only: about 45 long descriptions cut to 9 words or fewer;
+new products start with empty price, cost, stock and warning boxes, clearer labels; Profile in three
+tabs; stickers for label printers (bar code 50 x 25 mm, QR 25 x 25 mm); the business name opens the
+branch list (Start your own company, Platform administration) on phones too, even with one branch;
+campaign, promotion and referral forms in steps. Tests: `npm test`, `tsc` (app and website),
+`supabase/tests/permissions/owner_edits_admin_test.sh` 12/12, `supabase/tests/website/idea_votes_test.sh`
+14/14, `kra/kra_queue_test.sh` 34/34 (its shop moved to Pro, since Pro Plus now includes KRA automatic).
+Pro Plus does not include Own branch name: it stays bought per branch, because as part of a plan every
+Pro Plus branch's place would be saved as its own name. Full DB suite: everything else passes;
+`records/restore_company_links_test.sh` (7) and `saas/company_archive_test.sh` (4) already failed on the
+committed migrations before this change (products_preferred_supplier_id_fkey on restore).
+Not tried in the browser yet. Not committed.
+
+1. [ ] Commit, then ship to test: `npm run ship`. The Telegram message should say the run passed and migrations 20261231083-085 are on test.
+2. [ ] On Denso Test as the owner: Roles → tap Cashier, Manager, Rider. Each opens at once. Switch one permission off, leave, come back: it should still be off. There is no Save button.
+3. [ ] Roles → Admin as the owner: switch off **Export customers**. Signed in as an Admin, Customers → Export should be refused. **Use standard** on Admin gives it back.
+4. [ ] Business → Add-ons on a Pro shop: **KRA eTIMS automatic** should show a price (not "Ask us"). On a Pro Plus shop every add-on should show as included.
+5. [ ] Console → Pricing maths, live only: **You:** check KRA eTIMS automatic has a percentage (it is 20% on test). Without one it can't be bought.
+6. [ ] Stock → Add product: every number box should be empty. Labels: Selling price, Buying cost, Stock you have now, Low-stock warning at.
+7. [ ] Codes → Stickers → Label printer → Bar code 50 x 25 mm, 2 stickers: the PDF should have 2 pages of 50 x 25 mm. Print one on the label printer and scan it at the till.
+8. [ ] On a phone: tap the business name at the top. The branch list should open with Start your own company (and Platform administration for a platform admin).
+9. [ ] Website /ideas as a shopper: vote for an idea, then against. The number should stay the total. Online orders → Product ideas should show 1 against.
+10. [ ] Marketing → New campaign, and Promotions → New promotion: the forms should show numbered steps with Back and Next.
+11. [ ] On test, sell with a promotion code, then Finance → books: the sale's entry should show the code's discount on Promotion discounts and debits equal credits.
+12. [ ] Promote: `npm run promote`, then `bash scripts/check-live-grants.sh`. It should report no grant problems.
+
 ## Ingredients section (2026-12-29)
 
 Stock → **Ingredients**: rice, flour, oil and other things bought to cook with have their own screen, a short

@@ -270,7 +270,7 @@ export default function MpesaSetup() {
                   Send a test payment
                 </button>
                 <span className="text-xs text-app-text-muted">
-                  Type the amount, name and account reference. Sandbox till numbers are shared with other developers, so "Through Safaricom" registers again first.
+                  Type the amount, name and account reference.
                 </span>
               </div>
             )}
@@ -284,7 +284,7 @@ export default function MpesaSetup() {
 
       <section className={card}>
         <p className="text-sm text-app-text-muted">
-          Money paid straight to the till shows on the <span className="font-semibold text-app-text">Payments</span> tab to be sorted.
+          Till payments show on the <span className="font-semibold text-app-text">Payments</span> tab to be sorted.
           {canRequest && (
             <>{' '}To ask a customer to pay, use{' '}
               <button type="button" onClick={() => useUiStore.getState().setActiveTab('prompt')} className="font-semibold text-emerald-600 hover:underline cursor-pointer">Payment Prompts</button> (G then M).</>

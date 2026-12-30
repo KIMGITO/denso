@@ -107,7 +107,7 @@ function TaxStatusCard({ businessId, canManage }: { businessId: string; canManag
     <div className="bg-app-card border border-app-border rounded-2xl p-4 sm:p-5 space-y-4">
       <div>
         <h3 className="text-sm font-semibold text-app-text">Tax status</h3>
-        <p className="text-xs text-app-text-muted mt-0.5">Decides whether sales charge VAT, and what the monthly KRA file in Finance → KRA shows.</p>
+        <p className="text-xs text-app-text-muted mt-0.5">Sets VAT on sales and the monthly KRA file.</p>
       </div>
       <Segmented options={STATUSES} value={status} onChange={canManage ? setStatus : () => undefined} ariaLabel="Tax status" />
       <div className="grid gap-3 sm:grid-cols-2">
@@ -115,13 +115,13 @@ function TaxStatusCard({ businessId, canManage }: { businessId: string; canManag
           <TextInput value={pin} disabled={!canManage} onChange={(e) => setPin(e.target.value)} placeholder="P051234567X" invalid={!!pinProblem} />
         </Field>
         {status === 'tot' && (
-          <Field label="Turnover Tax rate" hint="The monthly file works out the tax due at this rate.">
+          <Field label="Turnover Tax rate" hint="The monthly file uses this rate.">
             <NumberInput value={rate} disabled={!canManage} onChange={setRate} min={0} max={MAX_PERCENT} suffix="%" />
           </Field>
         )}
       </div>
       {status === 'vat' && (
-        <p className="text-xs text-app-text-muted">Each product's VAT type sets its rate (16%, 8%, zero-rated or exempt). Set it in Inventory.</p>
+        <p className="text-xs text-app-text-muted">Set each product's VAT type in Inventory.</p>
       )}
       {canManage && (
         <button type="button" onClick={save} disabled={saving || !!pinProblem}
@@ -151,8 +151,7 @@ export default function KraSetup() {
         <div>
           <h3 className="text-sm font-semibold text-app-text">Sending sales to KRA</h3>
           <p className="text-xs text-app-text-muted mt-0.5">
-            Every sale and refund is kept for KRA as it happens. At the end of each month, download the KRA file in Finance → KRA and use it to file your return on iTax.
-            The file is not an eTIMS invoice: a customer who needs one can get it from KRA's eTIMS app, or turn on Automatic.
+            Monthly KRA file in Finance → KRA, for iTax.
           </p>
         </div>
         {automatic ? (
@@ -163,7 +162,7 @@ export default function KraSetup() {
           </>
         ) : (
           <p className="text-xs text-app-text-muted rounded-xl bg-app-bg p-3">
-            To send each sale to KRA as it happens, with a KRA QR code on every receipt, add <span className="font-semibold text-app-text">KRA eTIMS automatic</span> on the Business screen under Add-ons.
+            For KRA QR receipts, add <span className="font-semibold text-app-text">KRA eTIMS automatic</span> in Add-ons.
           </p>
         )}
       </div>

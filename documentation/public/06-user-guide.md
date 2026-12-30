@@ -1,6 +1,6 @@
 # User guide: screen by screen
 
-Release v1.26.0 · Updated 2026-12-29 from the screen code · For staff
+Release v1.26.0 · Updated 2026-12-30 from the screen code · For staff
 
 > **Scope of this version.** This guide covers the screens listed below, which were checked against
 > their source files. Screens not yet covered are listed in [Screens not yet covered](#screens-not-yet-covered).
@@ -291,6 +291,8 @@ Products and stock levels. Search by name or SKU.
   **QR code** or **Bar code**) and whether to **Show price**. Every sticker has the product name and code.
   **Download stickers** saves one PDF with thin grey cut lines; print it at actual size (100%, not "fit to page").
   The till scanner reads the QR code and the bar code as the product code (`src/services/productStickers.ts`).
+- For a label printer (not in a release yet), choose **Label printer**, then **Bar code 50 x 25 mm** or
+  **QR code 25 x 25 mm**: one sticker per page at the label's size.
   (Not yet in a release.)
 - **Adjust stock** changes the count and is logged in Stock History. Stock is never changed from the product
   form, so a stale number cannot undo sales made since the form opened.

@@ -81,7 +81,7 @@ function Sheet({ file, onClose }: { file: SavedFile; onClose: () => void }) {
         {can.folder ? action('Show in folder', <FolderOpen size={20} aria-hidden />, () => void run(() => showSavedFileInFolder(file))) : null}
       </div>
       {can.folder ? null : (
-        <p className="text-xs text-app-text-muted">To find it later, open Downloads in your browser's menu.</p>
+        <p className="text-xs text-app-text-muted">Find it later in your browser's Downloads.</p>
       )}
       {note ? <p role="status" className={`text-xs font-semibold ${note.bad ? 'text-red-600' : 'text-app-text'}`}>{note.text}</p> : null}
     </FormSheet>

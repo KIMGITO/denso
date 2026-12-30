@@ -258,20 +258,10 @@ export function Sidebar({
             <div className="flex flex-col items-center gap-4 w-full">
               <div
                 onClick={() => {
-                  if (assignableBranchesCount > 1) {
-                    setShowBusinessDropdown(!showBusinessDropdown);
-                  }
+                  setShowBusinessDropdown(!showBusinessDropdown);
                 }}
-                className={`select-none group/brand shrink-0 transition-opacity ${
-                  assignableBranchesCount > 1
-                    ? 'cursor-pointer hover:opacity-90'
-                    : 'cursor-default'
-                }`}
-                title={
-                  assignableBranchesCount > 1
-                    ? 'Click to switch branch'
-                    : undefined
-                }
+                className={`select-none group/brand shrink-0 transition-opacity cursor-pointer hover:opacity-90`}
+                title="Your businesses"
               >
                 {activeBusiness.logoUrl ? (
                   <img
@@ -325,14 +315,9 @@ export function Sidebar({
                 <div className="absolute -top-7 left-3 p-1 bg-app-card rounded-full z-10 shadow-sm">
                   <div
                     onClick={() => {
-                      if (assignableBranchesCount > 1)
-                        setShowBusinessDropdown(!showBusinessDropdown);
+                      setShowBusinessDropdown(!showBusinessDropdown);
                     }}
-                    className={`w-12 h-12 rounded-full overflow-hidden bg-app-bg ${
-                      assignableBranchesCount > 1
-                        ? 'cursor-pointer hover:opacity-90'
-                        : 'cursor-default'
-                    }`}
+                    className={`w-12 h-12 rounded-full overflow-hidden bg-app-bg cursor-pointer hover:opacity-90`}
                   >
                     {activeBusiness.logoUrl ? (
                       <img
@@ -371,14 +356,9 @@ export function Sidebar({
                 {/* Business Name Block */}
                 <div
                   onClick={() => {
-                    if (assignableBranchesCount > 1)
-                      setShowBusinessDropdown(!showBusinessDropdown);
+                    setShowBusinessDropdown(!showBusinessDropdown);
                   }}
-                  className={`mt-1 min-w-0 flex flex-col select-none group/brand ${
-                    assignableBranchesCount > 1
-                      ? 'cursor-pointer'
-                      : 'cursor-default'
-                  }`}
+                  className={`mt-1 min-w-0 flex flex-col select-none group/brand cursor-pointer`}
                 >
                   <span className="font-display font-semibold text-[14px] text-app-text whitespace-nowrap leading-tight truncate">
                     {activeBusiness.name}

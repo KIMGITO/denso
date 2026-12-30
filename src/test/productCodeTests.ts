@@ -1,7 +1,7 @@
 // Product codes (src/utils/productCode.ts), and what the scanner makes of a picture
 // (src/utils/writtenCode.ts, src/services/codeReader/found.ts).
 import { understand } from "../services/codeReader/found";
-import { MAX_STICKERS, runsOf, stickerPages, stickersPerPage } from "../services/productStickers";
+import { LABELS, MAX_STICKERS, isLabel, runsOf, stickerPages, stickersPerPage } from "../services/productStickers";
 import type { TextBox } from "../services/codeReader/textLines";
 import { categoryPart, companyInitials, looksLikeCode, makeSku, needsCode, readCode, readNumber, showCode, skuAfterEdit } from "../utils/productCode";
 import { CLASSES, matchCodes, plainText, type Reading } from "../utils/writtenCode";
@@ -97,6 +97,13 @@ export function runProductCodeTests(runTest: Run) {
     eq(pages[1].map((x) => x.id), ["fish", "milk", "milk"], "order kept");
     eq(stickerPages([{ product: fish, count: 5000 }], "small").flat().length, MAX_STICKERS, "capped");
     eq(stickerPages([{ product: fish, count: 2.7 }], "large").flat().length, 2, "whole stickers only");
+  });
+  runTest("Stickers: label printer, one sticker a page at 50 x 25 bar code or 25 x 25 QR", () => {
+    const fish = p("fish", "trfr533");
+    eq(stickerPages([{ product: fish, count: 3 }], "label_bar").map((pg) => pg.length), [1, 1, 1], "one per page");
+    eq([LABELS.label_bar.w, LABELS.label_bar.h, LABELS.label_bar.marks], [50, 25, "bar"], "bar label");
+    eq([LABELS.label_qr.w, LABELS.label_qr.h, LABELS.label_qr.marks], [25, 25, "qr"], "QR label");
+    eq([isLabel("label_qr"), isLabel("medium")], [true, false], "labels told apart");
   });
   runTest("Stickers: bars and QR rows drawn as runs", () => {
     eq(runsOf([false, true, true, false, true]), [[1, 2], [4, 1]], "two runs");

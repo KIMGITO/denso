@@ -41,7 +41,7 @@ export function ProductVatFields({ vatType, onVatType, includesVat, onIncludesVa
               {includesVat
                 ? `The customer pays ${formatMoney(price)}. With VAT on, that is ${formatMoney(priceBeforeVat(price, vatType))} before VAT plus ${formatMoney(price - priceBeforeVat(price, vatType))} VAT.`
                 : `With VAT on, the customer pays ${formatMoney(priceWithVat(price, vatType))} (${formatMoney(price)} plus ${formatMoney(priceWithVat(price, vatType) - price)} VAT).`}{' '}
-              VAT is charged only while KRA eTIMS is connected; until then the customer pays {formatMoney(price)}.
+              Until eTIMS is connected: {formatMoney(price)}.
             </p>
           )}
         </>

@@ -53,9 +53,9 @@ export default function AiUsagePanel({ businessId }: { businessId: string | null
         <div className={`h-full ${full ? "bg-red-500" : "bg-amber-500"}`} style={{ width: `${pct}%` }} />
       </div>
       <span className="text-[11px] text-app-text-muted leading-relaxed">
-        The assistant is run for you and included in your plan, with a fair limit of {usage.cap} questions a day for the whole business.
-        {full ? " Today's are used up. " : " "}
-        It starts again at midnight.
+        In your plan: {usage.cap} questions a day per business.
+        {full ? " Used up today. " : " "}
+        Resets at midnight.
       </span>
     </div>
   );

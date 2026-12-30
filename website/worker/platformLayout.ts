@@ -1,7 +1,10 @@
-// The shared frame of the platform's public pages (denso.co.ke): header with the trial button,
-// footer with the legal links, one stylesheet (light and dark), and the platform's head extras. Server-built HTML, no scripts. Every page leads to the free trial; when the trial is
-// off the button says "Choose a plan" and goes to /plans (spec 2026-12-05).
+// The shared frame of the platform's public pages (denso.co.ke): header with the trial button and
+// the "For business" list, footer with the legal links, one light stylesheet in the owner's green
+// and cream (mock-ups of 2026-12-30), and the platform's head extras. Server-built HTML, no scripts.
+// Every page leads to the free trial; when the trial is off the button says "Choose a plan" and goes
+// to /plans (spec 2026-12-05).
 import { escapeHtml } from '../src/render';
+import { icon } from './platformArt';
 
 export interface PublicPlan {
   code: string;
@@ -134,9 +137,17 @@ export function trialHref(plans: PublicPlans | null): string {
   return signupLink(plans.app_url, 'trial', 'monthly') ?? '/plans';
 }
 
+/** The pages for one kind of business, in the order the header's "For business" list shows them. */
+export const BUSINESS_PAGES: { path: string; label: string }[] = [
+  { path: '/dukas', label: 'Dukas and mini-marts' },
+  { path: '/milk-bars', label: 'Milk bars' },
+  { path: '/restaurants', label: 'Restaurants' },
+  { path: '/chemists', label: 'Chemists' },
+];
+
 /** Every page of the platform's own sitemap (the legal slugs match LEGAL_PAGES in src/legalPages.ts; a test checks it). */
 export function platformPaths(site: PlatformSite | null): string[] {
-  return ['/', '/plans', '/restaurants', '/contact', ...(site?.directory ? ['/shops'] : []), '/terms', '/privacy', '/license'];
+  return ['/', '/plans', ...BUSINESS_PAGES.map((b) => b.path), '/contact', ...(site?.directory ? ['/shops'] : []), '/terms', '/privacy', '/license'];
 }
 
 /** The IndexNow key when the request is for its file (/<key>.txt), else null. */
@@ -180,33 +191,54 @@ export const PLATFORM_FONT_FILE = '/fonts/schibsted-grotesk-latin.woff2';
 export const PLATFORM_FONTS = `<link rel="preload" href="${PLATFORM_FONT_FILE}" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:"Schibsted Grotesk";font-style:normal;font-weight:400 800;font-display:swap;src:url(${PLATFORM_FONT_FILE}) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>`;
 
-// No cards and no boxes: sections are set apart by space and by bands of colour. Amber is the
-// brand (assets/brand: #FFA41B, ink #141414); it fills the top band and the main button only.
-export const PLATFORM_CSS = `:root{--bg:#ffffff;--band:#ffb020;--band-text:#141414;--soft:#f3f2ef;--text:#141414;--muted:#55534e;--accent:#141414;--accent-text:#ffffff;--link:#9a4a00;--line:#e4e2dd;--card:#f3f2ef;--ok:#1d7a3e;--no:#b42318;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#141414;--band:#ffa41b;--soft:#1f1e1c;--text:#eeece7;--muted:#a9a59c;--accent:#ffa41b;--accent-text:#141414;--link:#ffb84d;--line:#2c2b28;--card:#1f1e1c;--ok:#5cc884;--no:#f08a7e;color-scheme:dark}}
+// Green and cream, from the owner's mock-ups (2026-12-30): a dark green header and bands, a cream
+// page, white cards with soft borders, bright green buttons. Light only, like the mock-ups. The names
+// --bg, --text, --muted, --soft, --line, --link and --card are kept: the legal pages use them.
+export const PLATFORM_CSS = `:root{--bg:#faf6ee;--soft:#f2ede1;--card:#fffdf8;--text:#10241a;--head:#0c2a1a;--muted:#4f5c54;--line:#e6dfcf;--link:#0b7a3e;
+--green:#0b5d34;--deep:#084a29;--btn:#1f9d4c;--btn-h:#188a41;--mint:#e4f1e3;--mint-line:#cfe5cd;--yellow:#fbe49a;--orange:#f0a33a;--red:#d64532;
+--band:#084a29;--band-text:#ffffff;--accent:#1f9d4c;--accent-text:#ffffff;--ok:#1d7a3e;--no:#b42318;--r:18px;--shadow:0 1px 2px rgba(16,36,26,.05),0 10px 30px -18px rgba(16,36,26,.25);color-scheme:light}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
-a{color:var(--link);text-underline-offset:3px}.wrap{max-width:70rem;margin:0 auto;padding-inline:20px}
-.top{background:var(--bg)}.top.on-band{background:var(--band);color:var(--band-text)}
-.top .wrap{display:flex;align-items:center;gap:8px 24px;min-height:68px;flex-wrap:wrap;padding-block:10px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.2rem;letter-spacing:-.01em;color:inherit;text-decoration:none}.brand img{width:30px;height:30px;border-radius:8px}
-.top nav{display:flex;gap:6px 22px;margin-left:auto;align-items:center;flex-wrap:wrap}.top nav a{color:inherit;text-decoration:none;font-size:15px;font-weight:500}
-.top nav a:hover{text-decoration:underline}
-.btn{display:inline-block;text-align:center;background:var(--accent);color:var(--accent-text)!important;font-weight:700;padding:13px 22px;border-radius:6px;text-decoration:none!important;font-size:16px}
-.btn:hover{filter:brightness(1.15)}.btn.ghost{background:transparent;color:var(--text)!important;box-shadow:inset 0 0 0 2px currentColor}.btn.ghost:hover{background:var(--soft);filter:none}.top nav .btn{padding:9px 16px;font-size:15px}
-.on-band .btn,.band .btn{background:#141414;color:#fff!important}
-.btn:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--link);outline-offset:3px}
-main{padding-block:40px 72px}main.flush{padding-top:0}
-h1{font-size:clamp(2.2rem,5.6vw,3.9rem);line-height:1.04;letter-spacing:-.025em;font-weight:800;margin:0 0 18px;text-wrap:balance}
-h2{font-size:clamp(1.5rem,3.2vw,2.1rem);line-height:1.15;letter-spacing:-.015em;font-weight:800;margin:0 0 14px;text-wrap:balance}
-h3{font-size:1.1rem;line-height:1.3;margin:0 0 4px;font-weight:700}
-.lead{font-size:1.15rem;max-width:36rem;color:var(--muted)}.measure{max-width:40rem}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:var(--link);text-underline-offset:3px}.wrap{max-width:76rem;margin:0 auto;padding-inline:20px}
+img{max-width:100%;height:auto}.ic{flex:0 0 auto;vertical-align:middle}
+.bleed{margin-inline:calc(50% - 50vw);padding-inline:calc(50vw - 50%)}
+.top{position:relative;z-index:5;background:var(--deep);color:#fff}.top.light{background:var(--card);color:var(--text);box-shadow:0 1px 0 var(--line)}
+.top .wrap{display:flex;align-items:center;gap:12px 28px;min-height:72px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.3rem;letter-spacing:-.01em;color:inherit;text-decoration:none;white-space:nowrap}.brand img{width:34px;height:34px;border-radius:9px}
+.nav{display:flex;gap:4px 26px;margin-left:auto;align-items:center}.nav>a,.drop>summary{color:inherit;text-decoration:none;font-size:16px;font-weight:500;cursor:pointer;opacity:.95}
+.nav>a:hover,.drop>summary:hover{opacity:1;text-decoration:underline}
+.drop{position:relative}.drop>summary{list-style:none;display:flex;align-items:center;gap:4px}.drop>summary::-webkit-details-marker{display:none}
+.drop-list{position:absolute;top:calc(100% + 14px);left:-14px;min-width:15rem;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:8px;display:flex;flex-direction:column}
+.drop-list a{color:var(--text);text-decoration:none;padding:9px 12px;border-radius:9px;font-weight:600}.drop-list a:hover{background:var(--mint)}
+.top-act{display:flex;align-items:center;gap:22px}.top-act>a:not(.btn){color:inherit;text-decoration:none;font-weight:600}
+.burger{display:none;margin-left:auto}.burger>summary{list-style:none;cursor:pointer;padding:8px;border-radius:10px;display:flex}.burger>summary::-webkit-details-marker{display:none}
+.burger-panel{position:absolute;left:0;right:0;top:100%;background:var(--card);color:var(--text);box-shadow:var(--shadow);padding:12px 20px 22px;display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.burger-panel a:not(.btn){color:var(--text);text-decoration:none;font-weight:600;padding:11px 0;border-bottom:1px solid var(--line)}.burger-panel .sub{font-size:14px;color:var(--muted);margin:14px 0 2px;font-weight:600}.burger-panel .btn{margin-top:16px}
+@media (max-width:63.99rem){.nav{display:none}.burger{display:block;margin-left:0}.top-act{margin-left:auto}}@media (max-width:47.99rem){.top-act{display:none}.burger{margin-left:auto}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;text-align:center;background:var(--btn);color:#fff!important;font-weight:700;padding:14px 26px;border-radius:12px;text-decoration:none!important;font-size:17px;line-height:1.2;box-shadow:0 8px 18px -10px rgba(16,90,45,.7);transition:background-color .15s ease,transform .15s ease}
+.btn:hover{background:var(--btn-h)}.btn:active{transform:translateY(1px)}.btn.big{padding:18px 34px;font-size:1.2rem;border-radius:14px}
+.btn.dark{background:var(--green)}.btn.dark:hover{background:var(--deep)}
+.btn.ghost{background:transparent;color:var(--green)!important;box-shadow:inset 0 0 0 2px var(--green)}.btn.ghost:hover{background:var(--mint)}
+.top .btn{padding:11px 20px;font-size:16px}.top.light .btn{background:var(--green);border-radius:999px}.top.light .btn:hover{background:var(--deep)}
+.link-arrow{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--green);text-decoration:none;font-size:1.1rem}.link-arrow:hover{text-decoration:underline}
+.btn:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--btn);outline-offset:3px}
+main{padding-block:44px 80px}main.flush{padding-top:0}
+h1,h2,h3{color:var(--head)}
+h1{font-size:clamp(2.2rem,5.4vw,3.6rem);line-height:1.06;letter-spacing:-.025em;font-weight:800;margin:0 0 18px;text-wrap:balance}
+h2{font-size:clamp(1.7rem,3.6vw,2.6rem);line-height:1.12;letter-spacing:-.02em;font-weight:800;margin:0 0 14px;text-wrap:balance}
+h3{font-size:1.15rem;line-height:1.3;margin:0 0 4px;font-weight:700}
+.lead{font-size:1.18rem;max-width:38rem;color:var(--muted)}.measure{max-width:40rem}
 .small{font-size:14px;color:var(--muted)}
-.sect{padding-block:56px 0}
-footer.foot{background:var(--soft);padding:40px 0 48px;color:var(--muted);font-size:15px}
-footer.foot .wrap{display:flex;flex-wrap:wrap;gap:16px 32px;justify-content:space-between}footer.foot nav{display:flex;gap:8px 22px;flex-wrap:wrap}footer.foot a{color:inherit}footer.foot b{color:var(--text)}
-@media (max-width:560px){.top nav{margin-left:0;width:100%}}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}`;
+.sect{padding-block:64px 0}
+.checks{display:flex;flex-wrap:wrap;gap:8px 26px;list-style:none;padding:0;margin:20px 0 0;color:var(--muted);font-size:16px}.checks li{display:flex;align-items:center;gap:8px}
+.checks .ic{color:var(--btn)}
+.chip-ic{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;background:var(--mint);color:var(--green);flex:0 0 auto}
+footer.foot{background:var(--deep);color:#d6e6da;padding:52px 0 40px;font-size:15px}
+footer.foot .wrap{display:grid;gap:28px 40px;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr))}
+footer.foot h2{font-size:15px;color:#fff;margin:0 0 10px;letter-spacing:0}footer.foot nav{display:flex;flex-direction:column;gap:6px}
+footer.foot a{color:#d6e6da;text-decoration:none}footer.foot a:hover{color:#fff;text-decoration:underline}footer.foot b{color:#fff;font-size:1.15rem}
+footer.foot .fine{grid-column:1/-1;border-top:1px solid rgba(255,255,255,.14);padding-top:20px;font-size:14px;color:#a9c4b2}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}`;
 
 export interface PlatformPageOptions {
   title: string;
@@ -222,8 +254,10 @@ export interface PlatformPageOptions {
   extraHead?: string;
   /** noindex pages (a directory that is switched off). */
   noindex?: boolean;
-  /** The header sits on the amber band (the home page, whose hero is that band). */
-  onBand?: boolean;
+  /** The header's look: dark green (default) or light, as the mock-ups of the business pages have it. */
+  header?: 'dark' | 'light';
+  /** The page draws its own full-width sections, so main has no padding at top and bottom. */
+  flush?: boolean;
   /** Put in front of every link, so the page works on any address (legal pages shown on shop addresses). Default: none. */
   linkBase?: string;
 }
@@ -247,6 +281,7 @@ export function platformPage(o: PlatformPageOptions): string {
   const base = o.linkBase ?? '';
   const at = (href: string) => (href.startsWith('/') ? `${base}${href}` : href);
   const link = (href: string, label: string) => `<a href="${escapeHtml(at(href))}">${escapeHtml(label)}</a>`;
+  const business = BUSINESS_PAGES.map((b) => link(b.path, b.label)).join('');
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -272,19 +307,29 @@ ${o.extraHead ?? ''}
 <style>${PLATFORM_CSS}</style>
 </head>
 <body>
-<header class="top${o.onBand ? ' on-band' : ''}"><div class="wrap">
-  <a class="brand" href="${escapeHtml(at('/'))}"><img src="${escapeHtml(at('/logo.png'))}" alt="" width="30" height="30">${escapeHtml(name)}</a>
-  <nav aria-label="Main">
-    ${link('/plans', 'Plans')}${link('/restaurants', 'Restaurants')}${o.site?.directory ? link('/shops', 'Shops') : ''}${link('/contact', 'Contact')}${signIn ? `<a href="${escapeHtml(signIn)}">Sign in</a>` : ''}
-    <a class="btn small-btn" href="${escapeHtml(at(trialHref(o.plans)))}">${trialLabel(o.plans)}</a>
+<header class="top${o.header === 'light' ? ' light' : ''}"><div class="wrap">
+  <a class="brand" href="${escapeHtml(at('/'))}"><img src="${escapeHtml(at('/logo.png'))}" alt="" width="34" height="34">${escapeHtml(name)}</a>
+  <nav class="nav" aria-label="Main">
+    ${link('/#day', 'How it works')}${link('/#online', 'Online shop')}${link('/plans', 'Pricing')}
+    <details class="drop"><summary>For business ${icon('chevron', 'xs')}</summary><div class="drop-list">${business}</div></details>
+    ${link('/contact', 'Help')}
   </nav>
+  <div class="top-act">${signIn ? `<a href="${escapeHtml(signIn)}">Log in</a>` : ''}<a class="btn" href="${escapeHtml(at(trialHref(o.plans)))}">${trialLabel(o.plans)}</a></div>
+  <details class="burger"><summary aria-label="Menu">${icon('menu', 'xl')}</summary><div class="burger-panel">
+    ${link('/#day', 'How it works')}${link('/#online', 'Online shop')}${link('/plans', 'Pricing')}${link('/contact', 'Help')}
+    <p class="sub">For business</p>${business}${o.site?.directory ? link('/shops', 'Shops online') : ''}
+    ${signIn ? `<a href="${escapeHtml(signIn)}">Log in</a>` : ''}<a class="btn" href="${escapeHtml(at(trialHref(o.plans)))}">${trialLabel(o.plans)}</a>
+  </div></details>
 </div></header>
-<main class="wrap${o.onBand ? ' flush' : ''}">
+<main class="wrap${o.flush ? ' flush' : ''}">
 ${o.body}
 </main>
 <footer class="foot"><div class="wrap">
   <div><b>${escapeHtml(name)}</b>${o.plans?.contact_text ? `<br>${escapeHtml(o.plans.contact_text)}` : ''}${contactLines(o.site)}</div>
-  <nav aria-label="Footer">${link('/plans', 'Plans')}${link('/restaurants', 'Restaurants')}${link('/contact', 'Contact')}${o.site?.directory ? link('/shops', 'Shops') : ''}${link('/terms', 'Terms of Use')}${link('/privacy', 'Privacy Policy')}${link('/license', 'License Agreement')}</nav>
+  <div><h2>Product</h2><nav aria-label="Product">${link('/plans', 'Plans')}${link('/#online', 'Online shop')}${link('/contact', 'Contact')}${o.site?.directory ? link('/shops', 'Shops') : ''}</nav></div>
+  <div><h2>For business</h2><nav aria-label="For business">${business}</nav></div>
+  <div><h2>Legal</h2><nav aria-label="Footer">${link('/terms', 'Terms of Use')}${link('/privacy', 'Privacy Policy')}${link('/license', 'License Agreement')}</nav></div>
+  <p class="fine">${escapeHtml(name)}, the till for Kenyan shops and restaurants.</p>
 </div></footer>
 </body>
 </html>`;

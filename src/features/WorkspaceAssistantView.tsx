@@ -336,7 +336,7 @@ export default function WorkspaceAssistantView() {
         <div className="min-w-0">
           <h2 className="text-sm font-semibold font-display text-app-text">{aiName}</h2>
           <span className="text-[10px] text-app-text-muted font-medium">
-            Ask anything, or ask {aiName} to do a task. You confirm every change.
+            Ask {aiName} anything. You confirm every change.
           </span>
         </div>
       </div>

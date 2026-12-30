@@ -394,7 +394,7 @@ function FeeRateRow({ rate, onSaved }: { rate: FeeRate; onSaved: () => void }) {
 type PayWays = Record<'mpesa' | 'card' | 'wallet', boolean>;
 const WAY_TEXT: ReadonlyArray<{ id: keyof PayWays; label: string; description: string }> = [
   { id: 'mpesa', label: 'M-Pesa', description: 'A prompt on their phone.' },
-  { id: 'card', label: 'Card', description: "On Paystack's page. Cards already saved still renew by themselves when this is off." },
+  { id: 'card', label: 'Card', description: "On Paystack's page. Saved cards still renew." },
   { id: 'wallet', label: 'Google Pay and Apple Pay', description: "On Paystack's page." },
 ];
 

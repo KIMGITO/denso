@@ -118,8 +118,7 @@ export default function ConsoleMaintenance() {
       <section className={`${card} space-y-3`}>
         <h2 className="text-sm font-bold">Plan maintenance</h2>
         <p className="text-xs text-app-text-muted">
-          Owners and staff are emailed when you plan it and 1 hour before. The app and the shops show a notice from now until it ends.
-          During it, people can look but not save; payments and scheduled jobs keep running.
+          Everyone is emailed. People can look but not save.
         </p>
         <Field label="Who is affected">
           <Segmented ariaLabel="Who is affected" value={scope} onChange={setScope}

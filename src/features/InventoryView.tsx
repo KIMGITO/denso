@@ -143,7 +143,7 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
     soldToCustomers: true,
     madeToOrder: false,
   });
-  const [, setEditErrors] = useState<Record<string, string>>({});
+  const [editErrors, setEditErrors] = useState<Record<string, string>>({});
 
   // Dynamic category management state
   const [isManagingCategories, setIsManagingCategories] = useState(false);
@@ -225,12 +225,13 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
       name: '',
       sku: '',
       category: 'General' as ProductCategory,
-      price: 100,
-      cost: 50,
+      // Empty boxes: the owner types every figure (a made-up price or cost would be sold as real).
+      price: 0,
+      cost: 0,
       unit: 'piece',
       // No stock until the owner types it: a made-up starting count would be sold as real.
       stock: 0,
-      minStock: 10,
+      minStock: 0,
       description: '',
       perishable: false,
       expiryDays: 7,
@@ -243,10 +244,10 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
       const errs: Record<string, string> = {};
       if (!vals.name.trim()) errs.name = 'Product name is required.';
       if (!vals.category) errs.category = 'Choose a category.';
-      if (vals.price <= 0 && vals.soldToCustomers) errs.price = 'Selling price must be > 0.';
+      if (!(Number(vals.price) > 0) && vals.soldToCustomers) errs.price = 'Type the selling price.';
       if (vals.cost < 0) errs.cost = 'Cost must be >= 0.';
       if (vals.stock < 0) errs.stock = 'Initial stock must be >= 0.';
-      if (vals.minStock < 1 && !vals.madeToOrder) errs.minStock = 'Min stock must be >= 1.';
+      if (!(Number(vals.minStock) >= 1) && !vals.madeToOrder) errs.minStock = 'Type when to warn you (1 or more).';
       if (vals.perishable && (!vals.expiryDays || vals.expiryDays < 1)) {
         errs.expiryDays = 'Shelf life must be at least 1 day.';
       }
@@ -260,14 +261,14 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
           sku,
           category: vals.category,
           // Saved as typed; the till works VAT back out while VAT is on (services/kra/vat.ts).
-          price: vals.price,
+          price: Number(vals.price) || 0,
           vatType: vals.vatType,
           priceIncludesVat: vals.priceIncludesVat && vatRateOf(vals.vatType) > 0,
-          cost: vals.cost,
+          cost: Number(vals.cost) || 0,
           unit: vals.unit,
           // A made-to-order dish is never counted (the database refuses stock on it).
-          stock: vals.madeToOrder ? 0 : vals.stock,
-          minStock: vals.madeToOrder ? 0 : vals.minStock,
+          stock: vals.madeToOrder ? 0 : Number(vals.stock) || 0,
+          minStock: vals.madeToOrder ? 0 : Number(vals.minStock) || 0,
           soldToCustomers: vals.soldToCustomers,
           madeToOrder: vals.soldToCustomers && vals.madeToOrder,
           image: productImage,
@@ -309,9 +310,9 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
   const validateEditForm = (): boolean => {
     const errs: Record<string, string> = {};
     if (!editValues.name.trim()) errs.name = 'Product name is required.';
-    if (editValues.price <= 0) errs.price = 'Selling price must be > 0.';
+    if (editValues.price <= 0) errs.price = 'Type the selling price.';
     if (editValues.cost < 0) errs.cost = 'Cost must be >= 0.';
-    if (editValues.minStock < 1 && !editValues.madeToOrder) errs.minStock = 'Min stock must be >= 1.';
+    if (editValues.minStock < 1 && !editValues.madeToOrder) errs.minStock = 'Type when to warn you (1 or more).';
     if (
       editValues.perishable &&
       (!editValues.expiryDays || editValues.expiryDays < 1)
@@ -770,7 +771,7 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                     {titleCase(p.name)}
                   </h3>
                   <span className="text-[10px] text-app-text-muted mt-0.5 block">
-                    {ingredientsMode ? `${formatMoney(p.cost)} per ${p.unit}` : `Unit size: ${titleCase(p.unit)}`}
+                    {ingredientsMode ? `Cost ${formatMoney(p.cost)} per ${p.unit}` : `Sells at ${formatMoney(p.price)} per ${p.unit}`}
                   </span>
 
                   <div className="w-full h-1.5 bg-app-bg border border-app-border rounded-full mt-2.5 overflow-hidden">
@@ -792,6 +793,7 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                     <div className="text-right text-sm font-semibold text-app-text">Made to order</div>
                   ) : (
                   <div className="text-right">
+                    <span className="block text-[10px] text-app-text-muted font-medium">In stock</span>
                     <span
                       className={`text-sm font-semibold ${
                         isLow ? 'text-amber-500' : 'text-app-text'
@@ -801,7 +803,7 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                     </span>
                     <span className="text-[10px] text-app-text-muted font-medium">
                       {' '}
-                      / {p.minStock} {titleCase(p.unit)} min
+                      / warn at {p.minStock}
                     </span>
                   </div>
                   )}
@@ -1146,10 +1148,10 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                 <div className="flex items-center justify-between shrink-0 mb-2">
                   <div>
                     <h3 className="text-sm font-semibold font-display text-app-text">
-                      Add New Product
+                      Add product
                     </h3>
                     <p className="text-[10px] text-app-text-muted font-bold">
-                      Catalog Entry Management (KSh KES)
+                      Name, prices and stock
                     </p>
                   </div>
                   <button
@@ -1191,25 +1193,31 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                   <div className="grid grid-cols-2 gap-3">
                     <div className="flex flex-col gap-1">
                       <label className="text-[10px] font-bold text-app-text-muted">
-                        Price (KSh) *
+                        Selling price (KSh) *
                       </label>
                       <NumberInput
                         name="price"
                         value={values.price === 0 ? '' : values.price}
                         onChange={(v) => handleCustomChange('price', v ?? '')}
                         size="sm"
+                        invalid={!!errors.price}
                       />
+                      <span className="text-[10px] text-app-text-muted">What the customer pays</span>
+                      {errors.price && <span role="alert" className="text-[11px] font-semibold text-red-600">{errors.price}</span>}
                     </div>
                     <div className="flex flex-col gap-1">
                       <label className="text-[10px] font-bold text-app-text-muted">
-                        Cost (KSh) *
+                        Buying cost (KSh)
                       </label>
                       <NumberInput
                         name="cost"
                         value={values.cost === 0 ? '' : values.cost}
                         onChange={(v) => handleCustomChange('cost', v ?? '')}
                         size="sm"
+                        invalid={!!errors.cost}
                       />
+                      <span className="text-[10px] text-app-text-muted">What you paid for one</span>
+                      {errors.cost && <span role="alert" className="text-[11px] font-semibold text-red-600">{errors.cost}</span>}
                     </div>
                   </div>
                   <ProductVatFields
@@ -1222,7 +1230,7 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                   <div className="grid grid-cols-2 gap-3">
                     <div className="flex flex-col gap-1">
                       <label className="text-[10px] font-bold text-app-text-muted">
-                        Initial Stock Level *
+                        Stock you have now
                       </label>
                       <NumberInput
                         decimals={QTY_DECIMALS}
@@ -1230,11 +1238,14 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                         value={values.stock === 0 ? '' : values.stock}
                         onChange={(v) => handleCustomChange('stock', v ?? '')}
                         size="sm"
+                        invalid={!!errors.stock}
                       />
+                      <span className="text-[10px] text-app-text-muted">How many are on the shelf</span>
+                      {errors.stock && <span role="alert" className="text-[11px] font-semibold text-red-600">{errors.stock}</span>}
                     </div>
                     <div className="flex flex-col gap-1">
                       <label className="text-[10px] font-bold text-app-text-muted">
-                        Min Safety Alert *
+                        Low-stock warning at *
                       </label>
                       <NumberInput
                         decimals={QTY_DECIMALS}
@@ -1244,7 +1255,10 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                           handleCustomChange('minStock', v ?? '')
                         }
                         size="sm"
+                        invalid={!!errors.minStock}
                       />
+                      <span className="text-[10px] text-app-text-muted">Warns you when stock falls this low</span>
+                      {errors.minStock && <span role="alert" className="text-[11px] font-semibold text-red-600">{errors.minStock}</span>}
                     </div>
                   </div>
 
@@ -1567,9 +1581,10 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                   <div className="grid grid-cols-2 gap-3">
                     <div className="flex flex-col gap-1">
                       <label className="text-[10px] font-bold text-app-text-muted">
-                        Price (KSh) *
+                        Selling price (KSh) *
                       </label>
                       <NumberInput
+                        invalid={!!editErrors.price}
                         value={editValues.price === 0 ? '' : editValues.price}
                         onChange={(v) =>
                           setEditValues({
@@ -1579,12 +1594,15 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                         }
                         size="sm"
                       />
+                      <span className="text-[10px] text-app-text-muted">What the customer pays</span>
+                      {editErrors.price && <span role="alert" className="text-[11px] font-semibold text-red-600">{editErrors.price}</span>}
                     </div>
                     <div className="flex flex-col gap-1">
                       <label className="text-[10px] font-bold text-app-text-muted">
-                        Cost (KSh) *
+                        Buying cost (KSh) *
                       </label>
                       <NumberInput
+                        invalid={!!editErrors.cost}
                         value={editValues.cost === 0 ? '' : editValues.cost}
                         onChange={(v) =>
                           setEditValues({
@@ -1594,6 +1612,8 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                         }
                         size="sm"
                       />
+                      <span className="text-[10px] text-app-text-muted">What you paid for one</span>
+                      {editErrors.cost && <span role="alert" className="text-[11px] font-semibold text-red-600">{editErrors.cost}</span>}
                     </div>
                   </div>
                   <ProductVatFields
@@ -1607,7 +1627,7 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                   <div className="grid grid-cols-2 gap-3">
                     <div className="flex flex-col gap-1">
                       <span className="text-[10px] font-bold text-app-text-muted">
-                        Current stock
+                        Stock you have now
                       </span>
                       <div className="flex items-center gap-1.5 bg-app-bg border border-app-border rounded-xl pl-3 pr-1 py-1 text-xs text-app-text min-w-0">
                         <span className="flex-1 min-w-0 truncate tabular-nums py-1">
@@ -1635,10 +1655,11 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                     </div>
                     <div className="flex flex-col gap-1">
                       <label className="text-[10px] font-bold text-app-text-muted">
-                        Min Safety Alert *
+                        Low-stock warning at *
                       </label>
                       <NumberInput
                         decimals={QTY_DECIMALS}
+                        invalid={!!editErrors.minStock}
                         value={
                           editValues.minStock === 0 ? '' : editValues.minStock
                         }
@@ -1650,6 +1671,8 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                         }
                         size="sm"
                       />
+                      <span className="text-[10px] text-app-text-muted">Warns you when stock falls this low</span>
+                      {editErrors.minStock && <span role="alert" className="text-[11px] font-semibold text-red-600">{editErrors.minStock}</span>}
                     </div>
                   </div>
 

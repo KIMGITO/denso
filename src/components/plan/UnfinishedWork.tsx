@@ -148,7 +148,7 @@ export default function UnfinishedWork() {
   return (
     <section className="mb-4 rounded-2xl border border-amber-500/40 bg-app-card p-4" aria-label="Still open">
       <h2 className="text-sm font-semibold">Still open</h2>
-      <p className="text-xs text-app-text-muted">From add-ons this branch no longer has. You can finish them here.</p>
+      <p className="text-xs text-app-text-muted">From add-ons you no longer have. Finish them here.</p>
       <ul className="mt-2 divide-y divide-app-border/60">
         {rows.map((r) => (
           <li key={`${r.kind}-${r.id}`} className="flex flex-wrap items-center gap-2 py-2.5">

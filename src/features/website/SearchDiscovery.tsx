@@ -181,7 +181,7 @@ export default function SearchDiscovery({ businessId, hidden }: { businessId: st
         </button>
       )}>
         <p className="text-sm text-app-text-muted">
-          IndexNow tells Bing and others about every page. <a className="font-semibold text-amber-600" href="https://www.bing.com/webmasters" target="_blank" rel="noopener noreferrer">Bing Webmaster Tools <ExternalLink size={11} className="inline" aria-hidden /></a> import your site from Google Search Console.
+          IndexNow tells Bing about every page. <a className="font-semibold text-amber-600" href="https://www.bing.com/webmasters" target="_blank" rel="noopener noreferrer">Bing Webmaster Tools <ExternalLink size={11} className="inline" aria-hidden /></a> import your site from Google Search Console.
         </p>
         {indexnow && (
           <p className="text-xs text-app-text-muted">

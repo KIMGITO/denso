@@ -1277,7 +1277,7 @@ function SupportSection() {
   return (
     <div className="space-y-3">
       <p className="text-xs text-app-text-muted">
-        Open a branch only if its owner allows. Set up only.
+        Open a branch only with its owner's permission.
       </p>
       {!rows ? (
         <Loader />

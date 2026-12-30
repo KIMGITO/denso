@@ -3,7 +3,7 @@
 // planned or available. Votes come only from customers (vote_product_idea); the database
 // ignores any vote count written here.
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, EyeOff, Lightbulb, PackageCheck, Plus, ThumbsUp, Trash2 } from 'lucide-react';
+import { CheckCircle2, EyeOff, Lightbulb, PackageCheck, Plus, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
 import SearchableDropdown from '../SearchableDropdown';
 import { Tabs } from '../TabOptions';
 import { getSupabase } from '../../services/supabaseClient';
@@ -23,7 +23,10 @@ interface Idea {
   status: Status;
   product_id: string | null;
   suggested_name: string | null;
+  /** Every vote; up_count + down_count once 20261231085 is on (shoppers only ever see the total). */
   vote_count: number;
+  up_count?: number;
+  down_count?: number;
   created_at: string;
 }
 
@@ -68,7 +71,7 @@ export default function ProductIdeasTab({ businessId }: { businessId: string }) 
   const load = useCallback(async () => {
     const { data, error } = await getSupabase()
       .from('website_product_ideas')
-      .select('id, kind, title, description, staff_note, status, product_id, suggested_name, vote_count, created_at')
+      .select('*')
       .eq('business_id', businessId)
       .eq('status', filter)
       .order('vote_count', { ascending: false })
@@ -181,12 +184,18 @@ export default function ProductIdeasTab({ businessId }: { businessId: string }) 
                   <div className="flex items-start gap-3">
                     <span
                       className="flex w-14 shrink-0 flex-col items-center rounded-lg border border-app-border py-1.5 text-app-text"
-                      title="Customer votes"
+                      title="Customer votes: for and against"
                     >
-                      <ThumbsUp size={16} aria-hidden />
                       <span className="text-base font-bold">
                         {idea.vote_count}
                       </span>
+                      <span className="text-[10px] text-app-text-muted">votes</span>
+                      {idea.up_count != null && (
+                        <span className="mt-1 flex flex-col items-center gap-0.5 text-[11px] font-semibold">
+                          <span className="flex items-center gap-1 text-emerald-600"><ThumbsUp size={11} aria-hidden />{idea.up_count}</span>
+                          <span className="flex items-center gap-1 text-red-600"><ThumbsDown size={11} aria-hidden />{idea.down_count ?? 0}</span>
+                        </span>
+                      )}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold text-app-text">

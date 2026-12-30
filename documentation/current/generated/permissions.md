@@ -8,7 +8,7 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 | Role | Description | Permissions at default |
 |---|---|---|
 | Owner | Owns the business. Can do everything | 200 of 200 |
-| Admin | Can do everything | 200 of 200 |
+| Admin | Everything, unless the Owner limits it | 200 of 200 |
 | Manager | Runs the shop day to day | 118 of 200 |
 | Cashier | Sells at the till | 34 of 200 |
 | Rider | Delivers orders | 10 of 200 |

@@ -295,7 +295,7 @@ export default function AboutView() {
         <p className="text-center text-xs text-app-text-muted">
           © 2026 Denso POS. All rights reserved.
           <br />
-          Licensed software: use needs a paid licence. Copying or sharing the app is not allowed.
+          Paid licence. Copying or sharing is not allowed.
         </p>
       </div>
     </div>

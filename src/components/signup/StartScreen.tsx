@@ -267,7 +267,7 @@ export default function StartScreen({ onCreateBusiness, onSignOut, onOpenConsole
           <Clock size={16} className="text-amber-600 shrink-0" aria-hidden />
           <div className="flex-1 min-w-0 text-sm">
             <span className="font-semibold block">Waiting for {j.business_name}</span>
-            <span className="text-app-text-muted">They will let you in and choose your role. Then tap Check again.</span>
+            <span className="text-app-text-muted">They choose your role. Then tap Check again.</span>
           </div>
           <button
             type="button"
@@ -291,7 +291,7 @@ export default function StartScreen({ onCreateBusiness, onSignOut, onOpenConsole
           <span className="font-semibold flex items-center gap-1.5"><Clock size={14} aria-hidden /> Your request is being checked</span>
           <span className="text-sm text-app-text-muted leading-relaxed">
             {req.business_name} on {planName(req.plan_code)}
-            {req.payment_reference ? `, payment code ${req.payment_reference}` : ''}. We will approve it soon; then you set up your business here.
+            {req.payment_reference ? `, payment code ${req.payment_reference}` : ''}. Waiting for approval.
           </span>
           <button
             type="button"

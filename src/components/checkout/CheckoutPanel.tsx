@@ -241,7 +241,7 @@ export default function CheckoutPanel({ charge, pricing = false, pricingError, o
           ) : null}
 
           {keepsCard ? (
-            <p className="text-xs text-app-text-muted">We keep this card and charge it on your due date, after an email. You can change or cancel in Business &gt; Plan.</p>
+            <p className="text-xs text-app-text-muted">Charged on your due date. Change it in Business &gt; Plan.</p>
           ) : null}
 
           <button
@@ -369,7 +369,7 @@ export function WaitingCard({ choice, phone, amount, url, starting, overdue, exp
         <>
           <p className="text-sm font-semibold">Check your phone</p>
           <p className="text-xs text-app-text-muted max-w-xs">
-            Enter your M-Pesa PIN on {phone || 'your phone'} to pay <Amount value={amount} />. This screen updates when the money arrives.
+            Enter your M-Pesa PIN on {phone || 'your phone'} to pay <Amount value={amount} />.
           </p>
         </>
       ) : null}

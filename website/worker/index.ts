@@ -18,7 +18,7 @@ import { cleanHost, HostAnswer, isAppHost, isFilePath, isSingleShopHost, needsHt
 import { PlatformSite, plansPageHtml, PublicPlans } from './plansPage';
 import { platformKeyFile, platformPaths } from './platformLayout';
 import { homePageHtml } from './homePage';
-import { restaurantPageHtml } from './restaurantPage';
+import { businessPageHtml, BUSINESS_PATHS } from './businessPages';
 import { contactPageHtml } from './contactPage';
 import { directoryPageHtml, DirectoryShop } from './directoryPage';
 import { isLegalSlug, legalPageHtml } from '../src/legalPages';
@@ -149,7 +149,7 @@ async function platformPage(url: URL, env: Env, ctx: Ctx): Promise<Response> {
   if (url.pathname === '/pricing') return Response.redirect(`${siteUrl}/plans${url.search}`, 301);
   // The pages' own pictures (header logo, favicon, the og-image.png link preview), same as on shop addresses.
   if (isFilePath(url.pathname)) return withHeaders(await env.ASSETS.fetch(new Request(url.toString())));
-  if (!['/', '/plans', '/restaurants', '/contact'].includes(url.pathname)) {
+  if (!['/', '/plans', '/contact', ...BUSINESS_PATHS].includes(url.pathname)) {
     return plainPage('Nothing here', 'This page does not exist.', 404);
   }
   let data: PublicPlans | null;
@@ -161,7 +161,7 @@ async function platformPage(url: URL, env: Env, ctx: Ctx): Promise<Response> {
   if (!data) return plainPage('Coming soon', 'This page is being set up.', 200);
   const cycle = url.searchParams.get('cycle') === 'annual' ? 'annual' : 'monthly';
   const html = url.pathname === '/' ? homePageHtml(data, siteUrl, site)
-    : url.pathname === '/restaurants' ? restaurantPageHtml(data, siteUrl, site)
+    : BUSINESS_PATHS.includes(url.pathname) ? businessPageHtml(url.pathname, data, siteUrl, site) ?? ''
     : url.pathname === '/contact' ? contactPageHtml(data, siteUrl, site)
     : plansPageHtml(data, cycle, siteUrl, site);
   return withHeaders(

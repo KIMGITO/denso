@@ -120,7 +120,7 @@ export function BlockEditor({ subject, blocks, values, onSubject, onBlocks }: {
       </Field>
 
       <div className="rounded-xl border border-app-border bg-app-card p-3">
-        <p className="text-xs font-medium text-app-text-muted">Tap a value to put it where the cursor is. Each person sees their own.</p>
+        <p className="text-xs font-medium text-app-text-muted">Tap a value to add it. Each person sees theirs.</p>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {values.map((v) => (
             <button

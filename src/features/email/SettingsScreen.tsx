@@ -117,7 +117,7 @@ export default function SettingsScreen({ businessId, canEdit }: { businessId: st
         )}
         {platform && (
           <>
-            <Field label="Support email" hint="Shown in every platform email as 'Questions? Write to ...'. Can be the same as Replies go to.">
+            <Field label="Support email" hint="Shown in every email under 'Questions?'.">
               <TextInput type="email" value={s.supportEmail ?? ''} disabled={!canEdit} onChange={(e) => set('supportEmail', e.target.value)} />
             </Field>
             <p className="pt-1 text-xs text-app-text-muted">Invitation download links. Empty: newest release.</p>

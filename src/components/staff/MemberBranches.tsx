@@ -75,7 +75,7 @@ export function MemberBranches({ businessId, userId, name }: {
     <div className="space-y-2 pt-2 border-t border-app-border/40">
       <div>
         <p className="text-[10px] text-app-text-muted font-bold">Branches they can work in</p>
-        <p className="text-[11px] text-app-text-muted leading-snug">They switch between these from the top bar, without signing out.</p>
+        <p className="text-[11px] text-app-text-muted leading-snug">They switch between these from the top bar.</p>
       </div>
       <div className="flex flex-col gap-2">
         {list.map((b) => (

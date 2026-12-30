@@ -159,7 +159,7 @@ export default function PaymentCodeField({ method, amount, value, onChange, show
           className="flex flex-col gap-1"
         >
           <span className="text-[11px] text-app-text-muted">
-            Paid to the till, not given to a sale yet. Tap the customer's:
+            Unmatched till payments. Tap the customer's:
           </span>
           {waiting.map((p) => {
             const on = chosen === p.code.toUpperCase();

@@ -209,7 +209,7 @@ export default function ReceiptSettingsPanel() {
                     ]}
                   />
                 </Field>
-                <Field title="Characters per line" hint="Change only if the test page's number line wraps or stops short.">
+                <Field title="Characters per line" hint="Change only if the test page's lines wrap.">
                   <Pick
                     value={String(settings.charsPerLine)}
                     onChange={(v) => update({ charsPerLine: Number(v) })}
@@ -478,7 +478,7 @@ function PrintersTab({ settings, update }: { settings: BusinessReceiptSettings; 
             );
           })}
         </ul>
-        <p className="mt-2 text-xs text-app-text-muted">You confirm the printer each time. Give a printer its own roll when your tills use different paper.</p>
+        <p className="mt-2 text-xs text-app-text-muted">Give a printer its own roll for different paper.</p>
       </div>
 
       <div className="grid sm:grid-cols-2 gap-3">

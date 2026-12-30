@@ -1,6 +1,6 @@
 # Denso POS System Administration Guide (AG)
 
-Release v1.33.0 · Updated 2026-12-29 from the source code · For: business owners and administrators, and the platform operator
+Release v1.33.0 · Updated 2026-12-30 from the source code · For: business owners and administrators, and the platform operator
 
 > **Important:** Some settings need the owner's own logins (database, hosting, payment providers).
 > Those steps are in [docs/operations/owner-setup.md](../../docs/operations/owner-setup.md) and are
@@ -21,7 +21,7 @@ them do.
 | Role | Who | Starts with |
 |---|---|---|
 | Owner | The person who created the company | Every permission |
-| Admin | Trusted administrator, set by the owner | Every permission |
+| Admin | Trusted administrator, set by the owner | Every permission, until the Owner limits the Admin role (not in a release yet) |
 | Manager | Runs the shop day to day | Most screens and actions, but not roles, the company's payment set-up or ownership changes |
 | Cashier | Sells at the till | Selling, customers, cash and M-Pesa receipts, petty cash, the shift |
 | Rider | Delivers orders | Own deliveries, delivery zones, the shift |
@@ -29,6 +29,12 @@ them do.
 
 The exact default permissions for every role are in the
 [Permission reference](generated/permissions.md). Each role's count is shown there.
+
+**Owner and Admin** (not in a release yet, migration `20261231083_owner_edits_admin.sql`). The Owner
+always has every permission and nobody can change the Owner role. Admin has every permission until the
+Owner changes the Admin role on the Roles screen; from then Admin has exactly what is ticked. Only the
+Owner changes Admin; **Use standard** gives Admin everything again. Screens whose database rules check
+for Owner or Admin by name (`is_owner_or_admin`) still let an Admin in.
 
 ### 2. Permissions
 
@@ -151,10 +157,15 @@ before quoting them.
 | Free trial | One free trial per person | 1 | 2 | Buying, stock report, transfers, deliveries, promotions, regular orders, production, quotes, messaging, online store, accounting, AI |
 | Starter | One shop | 1 | 3 | None extra |
 | Pro | Several branches | 3 | 10 | Buying, stock report, transfers, deliveries, promotions, regular orders, production, quotes, messaging |
-| Pro Plus | Everything | 10 | 30 | All of Pro, plus online store, accounting, AI, own domain |
+| Pro Plus | Everything | 10 | 30 | Every add-on: all of Pro, plus online store, accounting, AI, own domain, business email, email on your own domain and KRA eTIMS automatic. Own branch name is bought per branch |
 | Perpetual licence | Pay once, bring your own AI key and provider accounts | 10 | 30 | As Pro Plus |
 
 A locked module's screens are hidden and its actions are refused by the database.
+
+Not in a release yet (migration `20261231084_pro_plus_all_addons.sql`): Pro Plus holds every add-on
+except Own branch name, which is bought per branch, and an add-on added later joins it by itself
+(trigger on `plan_modules`). **KRA eTIMS automatic** is priced from Pro Plus, so it can be
+bought on any paid plan once the platform operator has set its percentage in Console > Pricing maths.
 
 ### 9. Trial and upgrades
 
@@ -398,6 +409,13 @@ Publishing works like this: the draft is saved, previewed, checked (the SEO and 
 then published. Only a published version is visible to shoppers. Each publish is kept in version history.
 
 The site publishes a sitemap for search engines. Pages that should not be indexed are marked as such in the page's SEO settings.
+
+**Product ideas votes** (not in a release yet, migration `20261231085_idea_up_down_votes.sql`). On the
+website's Vote & suggest page a signed-in shopper votes for or against an idea, one vote each, and can
+change or take it back. Shoppers see only the total number of votes (`get_product_ideas`). Staff see
+the total with how many were for and against on Online orders > Product ideas
+(`src/components/website/ProductIdeasTab.tsx`). The counts follow the votes by trigger and can't be
+written directly.
 
 What search engines get on every shop address (built by the server, `website/src/render.ts` and
 `website/src/seo.ts`; since v1.33.0):
@@ -647,7 +665,8 @@ Publishing: "Google sign-in on <address> will work within 12 hours, once the adm
 In **Settings > Name and addresses**, **Contact on the public pages** holds a WhatsApp number, a phone
 number and a location (migration `20261231073`, since v1.33.0; `src/features/PlatformConsoleView.tsx`).
 Numbers take digits, spaces and a leading `+` only. denso.co.ke shows them in the footer, on the contact page
-(`/contact`), as **Ask us on WhatsApp** buttons on the home page, the restaurant page (`/restaurants`) and any
+(`/contact`), as **Ask us on WhatsApp** buttons on the home page (questions and closing band), the plans page,
+the four business pages (`/dukas`, `/milk-bars`, `/restaurants`, `/chemists`, not yet released) and any
 plan whose price is "Ask us", and as the business's details in the page data search engines read. The
 support email (Email settings) shows too. An empty field is simply left out; with no WhatsApp number there
 are no WhatsApp buttons. The public pages call the platform **Denso POS** (the platform name with "POS"

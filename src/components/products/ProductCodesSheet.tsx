@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { FileText, ImageDown, Search, Tags } from 'lucide-react';
 import type { Product } from '../../types';
 import { CODES_PER_PAGE, saveCodesPdf, saveCodesPicture } from '../../services/productCodeSheet';
-import { MAX_STICKERS, saveStickersPdf, stickerPages, stickersPerPage, type StickerMarks, type StickerSize } from '../../services/productStickers';
+import { MAX_STICKERS, isLabel, saveStickersPdf, stickerPages, stickersPerPage, type StickerMarks, type StickerSize } from '../../services/productStickers';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { needsCode, showCode } from '../../utils/productCode';
 import { searchMatch, titleCase } from '../../utils/stringUtils';
@@ -22,6 +22,15 @@ const SIZES: { id: StickerSize; label: string }[] = [
   { id: 'small', label: `Small, ${stickersPerPage('small')} a page` },
   { id: 'medium', label: `Medium, ${stickersPerPage('medium')}` },
   { id: 'large', label: `Large, ${stickersPerPage('large')}` },
+];
+type Paper = 'a4' | 'label';
+const PAPERS: { id: Paper; label: string }[] = [
+  { id: 'a4', label: 'A4 sheet' },
+  { id: 'label', label: 'Label printer' },
+];
+const LABEL_SIZES: { id: StickerSize; label: string }[] = [
+  { id: 'label_bar', label: 'Bar code 50 x 25 mm' },
+  { id: 'label_qr', label: 'QR code 25 x 25 mm' },
 ];
 const MARKS: { id: StickerMarks; label: string }[] = [
   { id: 'both', label: 'QR + bar code' },
@@ -76,7 +85,7 @@ export default function ProductCodesSheet({ products, companyName, onGiveCodes, 
     <FormSheet
       title="Product codes"
       subtitle={mode === 'stickers'
-        ? `${plural(stickers, 'sticker', 'stickers')}${sheets ? `, ${plural(sheets, 'A4 page', 'A4 pages')}` : ''}`
+        ? `${plural(stickers, 'sticker', 'stickers')}${sheets && !isLabel(size) ? `, ${plural(sheets, 'A4 page', 'A4 pages')}` : ''}`
         : plural(shown.length, 'product', 'products')}
       onClose={onClose}
       footer={mode === 'stickers' ? (
@@ -110,10 +119,23 @@ export default function ProductCodesSheet({ products, companyName, onGiveCodes, 
       />
       {mode === 'stickers' && (
         <div className="space-y-2">
-          <Segmented ariaLabel="Sticker size" size="sm" options={SIZES} value={size} onChange={setSize} />
-          <Segmented ariaLabel="On each sticker" size="sm" options={MARKS} value={marks} onChange={setMarks} />
-          <Switch label="Show price" checked={withPrice} onChange={setWithPrice} />
-          <p className="text-xs text-app-text-muted">Type how many stickers you need of each product. Print on A4 and cut along the grey lines.</p>
+          <Segmented
+            ariaLabel="Paper"
+            size="sm"
+            options={PAPERS}
+            value={isLabel(size) ? 'label' : 'a4'}
+            onChange={(p) => setSize(p === 'label' ? 'label_bar' : 'medium')}
+          />
+          {isLabel(size) ? (
+            <Segmented ariaLabel="Label" size="sm" options={LABEL_SIZES} value={size} onChange={setSize} />
+          ) : (
+            <>
+              <Segmented ariaLabel="Sticker size" size="sm" options={SIZES} value={size} onChange={setSize} />
+              <Segmented ariaLabel="On each sticker" size="sm" options={MARKS} value={marks} onChange={setMarks} />
+            </>
+          )}
+          {size !== 'label_qr' && <Switch label="Show price" checked={withPrice} onChange={setWithPrice} />}
+          <p className="text-xs text-app-text-muted">Type how many stickers each product needs.</p>
         </div>
       )}
       <TextInput icon={<Search />} type="search" aria-label="Search products" placeholder="Search name or code" value={query} onChange={(e) => { setQuery(e.target.value); setPage(0); }} />

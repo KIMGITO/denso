@@ -197,7 +197,7 @@ function AddressRow({ d, target, busy, onCheck, onPrimary, onRemove, onCopy }: {
           {open && (
             <div className="mt-2 space-y-2">
               <p className="text-xs text-app-text-muted">
-                Add these at your domain company, under DNS. On Cloudflare, set each to DNS only (grey cloud).
+                Add these under DNS. Cloudflare: DNS only (grey cloud).
               </p>
               {apex && target && (
                 <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-app-text">
@@ -410,8 +410,8 @@ export default function WebAddressCard({ businessId, reloadKey }: { businessId: 
             )}
             {info.domain_target && domains.length === 0 && (
               <p className="text-xs text-app-text-muted">
-                Type your address and press Connect. You then add one CNAME record pointing to{' '}
-                <span className="font-mono">{info.domain_target}</span> at your domain company, and press Check now.
+                Press Connect, add a CNAME to{' '}
+                <span className="font-mono">{info.domain_target}</span>, then Check now.
               </p>
             )}
           </>

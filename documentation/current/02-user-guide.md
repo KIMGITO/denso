@@ -1,6 +1,6 @@
 # Denso POS System User Guide (UG)
 
-Release v1.33.0 · Updated 2026-12-29 from the source code · For: owners, managers, cashiers, riders and suppliers
+Release v1.33.0 · Updated 2026-12-30 from the source code · For: owners, managers, cashiers, riders and suppliers
 
 > **Note:** You see only the screens your role allows. If a screen in this guide is missing from
 > your menu, your role does not include it, or your company's plan does not include it. Ask the
@@ -427,6 +427,11 @@ Copy, Back to draft, End now, Archive and Restore are in the details that open w
 status. Publishing and the other status changes wait until the changes are saved
 (`src/features/marketing/CampaignEditor.tsx`). This is in the code after release 1.15.0.
 
+The campaign form is in steps (not in a release yet): **Details**, **When**, **Button and offer**,
+**Products** and **Creatives**, with Back and Next under each. Tap a step to jump to it. A new
+campaign is made with **Create campaign** on the last step; Creatives opens once it exists
+(`src/components/shared/Steps.tsx`).
+
 Canva can be connected per person (the person's own Canva account) to make creatives at the right size.
 Connecting and disconnecting is in Settings → Canva (not in a release yet); Studio keeps the designing.
 
@@ -439,9 +444,13 @@ Connecting and disconnecting is in Settings → Canva (not in a release yet); St
 
 - **Promotion codes**: a code a customer types at the till or on the website. A code has a value,
   a start and end, the products or categories it applies to, and a limit on uses. Codes are
-  switched off or archived, not deleted.
+  switched off or archived, not deleted. The New promotion form is in four steps (not in a release
+  yet): **Type and code**, **Discount**, **Who and what**, **When and rules**; Save is on the last
+  step (on every step when changing an existing code). A promotion code's discount is posted to the
+  books on its own line, Promotion discounts (`acc_post_source`, source `sale`).
 - **Referrals**: a customer refers a friend. Both sides can be rewarded, and what the rewards cost is
-  shown in the books.
+  shown in the books (source `referral_reward`). The programme form is in four steps (not in a release
+  yet): **Rewards**, **First purchase**, **Timing**, **Limits**.
 - **Points**: earned on purchases and paid debts, and used against sales. Points are never cash.
   Without the Promotions add-on (not in a release yet), sales earn no new points, but points a
   customer already has can still be used at the till (migration `20261231055_addons_keep_finishing.sql`).
@@ -491,7 +500,13 @@ is never deleted.
 *Figure 14: Inventory on a phone (demo shop).*
 
 Products, categories, prices and stock levels per branch. Add a product, set its unit, cost and
-selling price, and its reorder level. Low-stock alerts appear here and can be sent to a supplier as
+selling price, and its reorder level.
+
+Not in a release yet (`src/features/InventoryView.tsx`): a new product starts with empty boxes, so
+every figure is typed. The boxes are named for what they mean: **Selling price** (what the customer
+pays), **Buying cost** (what you paid for one; empty counts as 0), **Stock you have now** and
+**Low-stock warning at** (1 or more, unless made to order). Each product in the list shows
+**Sells at** its price and **In stock** with its warning level. Low-stock alerts appear here and can be sent to a supplier as
 a stock request.
 
 **Restock from supplier** (Adjust stock on a product) adds stock you bought: the supplier, the cost
@@ -512,6 +527,10 @@ Large 10), what each sticker carries (QR + bar code, QR code or bar code) and wh
 price. **Download stickers** saves one PDF with grey cut lines; print at actual size. Both marks hold
 the product code the till scanner reads (`src/components/products/ProductCodesSheet.tsx`,
 `src/services/productStickers.ts`). Not in a release yet.
+
+Label printers (not in a release yet): choose **Label printer** instead of **A4 sheet**, then **Bar code
+50 x 25 mm** or **QR code 25 x 25 mm**. The PDF has one sticker per page at the label's own size, with
+no cut lines. The QR label has the code under the QR code and no price.
 
 ### 4.2 Stock History
 
@@ -862,7 +881,13 @@ changed here.
 *Figure 27: Roles (demo shop).*
 
 What each role can see and do, as a grid of permissions. Changing a role changes what everyone with
-that role can do. The database enforces the same rules. Read Part I of the [Administration Guide](03-administration-guide.md) before changing a role.
+that role can do. The database enforces the same rules.
+
+Not in a release yet (`src/features/PermissionsView.tsx`): every switch saves by itself half a second
+after the last tap; there is no Save button. Switching between roles is instant and a change still
+waiting is saved for the role it was made on. **Use standard** puts a role back to its defaults. The
+Owner always has everything; Admin has everything until the Owner changes the Admin role, and only
+the Owner can (migration `20261231083_owner_edits_admin.sql`). Read Part I of the [Administration Guide](03-administration-guide.md) before changing a role.
 
 ### 9.2 Email
 
@@ -1131,6 +1156,11 @@ How loud each notification is (not in a release yet, migration `20261231072`,
 *Figure 34: My Profile (demo shop).*
 
 Your first and last name, phone, picture and PIN, your password, and sign out. The last name is optional.
+
+Not in a release yet (`src/features/ProfileView.tsx`): the screen has three tabs. **Profile** holds your
+details, the guided tour and your emails; **Notifications** your alert settings and this device's
+permissions; **Clearances** everything your role may do. The settings button on Notifications opens
+the Notifications tab.
 
 ### 10.4 About this app
 

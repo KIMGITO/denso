@@ -99,8 +99,7 @@ export default function RestoreFromZipPanel({ businessId }: { businessId: string
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-bold text-app-text">Bring back from a ZIP</h3>
           <p className="text-xs text-app-text-muted">
-            Put back products, customers and other records from a full export. Nothing now in the shop is removed.
-            Sales, payments, stock, debts and points are never brought back.
+            Brings back records from an export. Never sales or money.
           </p>
         </div>
       </div>
@@ -129,7 +128,7 @@ export default function RestoreFromZipPanel({ businessId }: { businessId: string
 
       {busy && <Loader size="inline" label={busy} />}
       {error && <p className="text-xs font-semibold text-red-600 dark:text-red-400">{error}</p>}
-      {checked && toBringBack === 0 && !busy && <p className="text-xs text-app-text-muted">Everything ticked is already as it was in the ZIP.</p>}
+      {checked && toBringBack === 0 && !busy && <p className="text-xs text-app-text-muted">Everything ticked already matches the ZIP.</p>}
 
       {kinds.length > 0 && (
         <div className="self-end flex gap-2">

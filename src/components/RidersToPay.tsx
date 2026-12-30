@@ -374,7 +374,7 @@ function PayRiderSheet({ businessId, rider, items, canPettyCash, canAccount, def
         {from === 'petty_cash'
           ? 'Deducted from your end-of-shift cash count.'
           : `The ${method} balance goes down by this amount.`}
-        {' '}Profit doesn't change: rider pay was counted on the day of each delivery.
+        {' '}Profit doesn't change.
       </p>
       {err && <p className="text-xs text-red-600 dark:text-red-400">{err}</p>}
     </FormSheet>

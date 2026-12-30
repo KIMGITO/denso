@@ -6,6 +6,7 @@
 // Built from the shared parts (Input, Choice, StatTile, FormSheet, GroupedTabs) so it matches the
 // rest of the app; lists instead of tables so nothing scrolls sideways on a phone.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Steps, StepButtons, type StepItem } from '../components/shared/Steps';
 import { useShallow } from 'zustand/react/shallow';
 import {
   BadgePercent,
@@ -793,6 +794,21 @@ const AUDIENCE_OPTIONS: ChoiceOption<'everyone' | 'selected' | 'first_purchase'>
   { id: 'first_purchase', label: 'New', icon: <UserPlus /> },
 ];
 
+type PromoStep = 'type' | 'discount' | 'who' | 'when';
+type ReferralStep = 'rewards' | 'first' | 'timing' | 'limits';
+const REFERRAL_STEPS: StepItem<ReferralStep>[] = [
+  { id: 'rewards', label: 'Rewards' },
+  { id: 'first', label: 'First purchase' },
+  { id: 'timing', label: 'Timing' },
+  { id: 'limits', label: 'Limits' },
+];
+const PROMO_STEPS: StepItem<PromoStep>[] = [
+  { id: 'type', label: 'Type and code' },
+  { id: 'discount', label: 'Discount' },
+  { id: 'who', label: 'Who and what' },
+  { id: 'when', label: 'When and rules' },
+];
+
 function PromotionEditor({ businessId, promotion, onClose, onSaved }: {
   businessId: string; promotion: Promotion | null; onClose: () => void; onSaved: () => void;
 }) {
@@ -800,6 +816,8 @@ function PromotionEditor({ businessId, promotion, onClose, onSaved }: {
   const cat = useCatalog(businessId);
   const [d, setD] = useState<PromotionDraft>(() => (promotion ? { ...blankDraft(), ...promotion } : blankDraft()));
   const [error, setError] = useState<string | null>(null);
+  // In steps (owner, 2026-12-30): type and code, discount, who and what, when and rules.
+  const [step, setStep] = useState<PromoStep>('type');
   const [saving, setSaving] = useState(false);
   const set = (patch: Partial<PromotionDraft>) => setD((x) => ({ ...x, ...patch }));
   const t = d.promoType;
@@ -844,10 +862,14 @@ function PromotionEditor({ businessId, promotion, onClose, onSaved }: {
         <>
           {error && <p role="alert" className="w-full text-xs text-red-600 dark:text-red-400">{error}</p>}
           <button onClick={onClose} className={`${secondaryBtn} flex-1 sm:flex-none`}>Cancel</button>
-          <button disabled={saving} onClick={() => void save()} className={`${primaryBtn} flex-1 sm:flex-none`}><Check size={15} /> {saving ? 'Saving…' : 'Save'}</button>
+          {(promotion || step === 'when') && (
+            <button disabled={saving} onClick={() => void save()} className={`${primaryBtn} flex-1 sm:flex-none`}><Check size={15} /> {saving ? 'Saving…' : 'Save'}</button>
+          )}
         </>
       }
     >
+      <Steps steps={PROMO_STEPS} active={step} onChange={setStep} />
+      {step === 'type' && (<>
       <Group title="Type" icon={<BadgePercent />}>
         <ChoiceGrid
           ariaLabel="Type"
@@ -879,7 +901,9 @@ function PromotionEditor({ businessId, promotion, onClose, onSaved }: {
         </div>
         <Field label="Note (optional)"><TextInput value={d.description ?? ''} onChange={(e) => set({ description: e.target.value })} maxLength={500} placeholder="Shown with the code" /></Field>
       </Group>
+      </>)}
 
+      {step === 'discount' && (
       <Group title="Discount" icon={<Percent />}>
         {choosesKind && (
           <Segmented
@@ -928,7 +952,9 @@ function PromotionEditor({ businessId, promotion, onClose, onSaved }: {
           </Field>
         )}
       </Group>
+      )}
 
+      {step === 'who' && (
       <Group title="Who & what" icon={<Users />}>
         <Field label="Covers" group>
           <Segmented ariaLabel="Covers" options={SCOPE_OPTIONS('All')} value={d.productScope} onChange={(v) => set({ productScope: v })} />
@@ -948,7 +974,9 @@ function PromotionEditor({ businessId, promotion, onClose, onSaved }: {
           <MultiPicker label="Customers" options={cat.customers} value={d.customerIds} onChange={(ids) => set({ customerIds: ids })} placeholder="Search name or phone" />
         )}
       </Group>
+      )}
 
+      {step === 'when' && (<>
       <Group title="When" icon={<CalendarDays />}>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Field label="Starts"><DateTimeInput value={d.startsAt} onChange={(v) => set({ startsAt: v })} /></Field>
@@ -973,6 +1001,8 @@ function PromotionEditor({ businessId, promotion, onClose, onSaved }: {
           <MultiPicker label="Also at branches" options={cat.branches} value={d.branchIds} onChange={(ids) => set({ branchIds: ids })} placeholder="Search branches" />
         )}
       </Group>
+      </>)}
+      <StepButtons steps={PROMO_STEPS} active={step} onChange={setStep} />
     </FormSheet>
   );
 }
@@ -1364,6 +1394,7 @@ function CampaignEditor({ businessId, campaign, onClose, onSaved }: {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [step, setStep] = useState<ReferralStep>('rewards');
   const set = (patch: Partial<ReferralCampaignDraft>) => setD((x) => ({ ...x, ...patch }));
   const save = async () => {
     setSaving(true);
@@ -1402,10 +1433,14 @@ function CampaignEditor({ businessId, campaign, onClose, onSaved }: {
             ? <button onClick={() => void end()} className={`${secondaryBtn} w-full sm:w-auto sm:mr-auto text-red-600 dark:text-red-400`}><Ban size={15} /> Yes, end it</button>
             : <button onClick={() => setConfirmEnd(true)} className={`${secondaryBtn} w-full sm:w-auto sm:mr-auto text-red-600 dark:text-red-400`}><Ban size={15} /> End programme</button>)}
           <button onClick={onClose} className={`${secondaryBtn} flex-1 sm:flex-none`}>Cancel</button>
-          <button disabled={saving} onClick={() => void save()} className={`${primaryBtn} flex-1 sm:flex-none`}><Check size={15} /> {saving ? 'Saving…' : 'Save'}</button>
+          {(campaign || step === 'limits') && (
+            <button disabled={saving} onClick={() => void save()} className={`${primaryBtn} flex-1 sm:flex-none`}><Check size={15} /> {saving ? 'Saving…' : 'Save'}</button>
+          )}
         </>
       }
     >
+      <Steps steps={REFERRAL_STEPS} active={step} onChange={setStep} />
+      {step === 'rewards' && (<>
       <Field label="Name"><TextInput value={d.name} onChange={(e) => set({ name: e.target.value })} maxLength={80} /></Field>
 
       <Group title="Rewards" icon={<Gift />}>
@@ -1419,7 +1454,9 @@ function CampaignEditor({ businessId, campaign, onClose, onSaved }: {
           <Info size={12} className="shrink-0 mt-px" /> Rewards arrive after the first purchase.
         </p>
       </Group>
+      </>)}
 
+      {step === 'first' && (
       <Group title="First purchase" icon={<ShoppingCart />}>
         <div className="grid grid-cols-2 gap-3">
           <Field label="At least"><NumberInput prefix="KSh" min={0} value={d.minPurchase || null} onChange={(v) => set({ minPurchase: v ?? 0 })} placeholder="0" /></Field>
@@ -1431,7 +1468,9 @@ function CampaignEditor({ businessId, campaign, onClose, onSaved }: {
         {d.productScope === 'products' && <MultiPicker label="Products" options={cat.products} value={d.productIds} onChange={(ids) => set({ productIds: ids })} placeholder="Search products" />}
         {d.productScope === 'categories' && <MultiPicker label="Categories" options={cat.categories} value={d.categories} onChange={(ids) => set({ categories: ids })} placeholder="Search categories" />}
       </Group>
+      )}
 
+      {step === 'timing' && (
       <Group title="Timing" icon={<Clock />}>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Wait before rewards" hint="Covers refunds"><NumberInput suffix="days" min={0} max={60} decimals={0} value={d.holdDays} onChange={(v) => set({ holdDays: v ?? 0 })} /></Field>
@@ -1440,7 +1479,9 @@ function CampaignEditor({ businessId, campaign, onClose, onSaved }: {
           <Field label="Ends"><DateTimeInput value={d.endsAt} onChange={(v) => set({ endsAt: v })} /></Field>
         </div>
       </Group>
+      )}
 
+      {step === 'limits' && (
       <Group title="Limits" icon={<ShieldCheck />}>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Per referrer"><NumberInput min={1} decimals={0} value={d.maxPerReferrer} onChange={(v) => set({ maxPerReferrer: v })} placeholder="No limit" suffix="people" /></Field>
@@ -1456,6 +1497,8 @@ function CampaignEditor({ businessId, campaign, onClose, onSaved }: {
           <Switch checked={d.stackable} onChange={(v) => set({ stackable: v })} label="Combine with other discounts" />
         </div>
       </Group>
+      )}
+      <StepButtons steps={REFERRAL_STEPS} active={step} onChange={setStep} />
     </FormSheet>
   );
 }

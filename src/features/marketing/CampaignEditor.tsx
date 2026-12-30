@@ -29,6 +29,7 @@ import { PreviewSwitcher } from '../../components/shared/PreviewSwitcher';
 import { useAutoDraft } from '../../components/shared/useAutoDraft';
 import { DraftStatus } from '../../components/shared/DraftStatus';
 import CreativeForm from './CreativeForm';
+import { Steps, StepButtons, type StepItem } from '../../components/shared/Steps';
 import CampaignEmailCard from './CampaignEmailCard';
 import { MediaThumb } from './MediaPicker';
 import {
@@ -78,6 +79,10 @@ const BAR_STATE: Record<CampaignStatus, BarState> = {
   draft: 'changed', scheduled: 'saved', active: 'saved', paused: 'changed', completed: 'saved', archived: 'saved',
 };
 
+type StepId = 'details' | 'when' | 'offer' | 'products' | 'creatives';
+/** Set just before a new campaign opens, so it opens on Creatives, the next thing to do. */
+let openOnCreatives: string | null = null;
+
 const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50);
 
 export default function CampaignEditor({ businessId, campaignId, newType, onClose, onOpen }: {
@@ -98,6 +103,12 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
   const [busy, setBusy] = useState<string | null>(null);
   const [creative, setCreative] = useState<Creative | 'new' | null>(null);
   const [confirm, setConfirm] = useState<CampaignAction | null>(null);
+  // One step at a time (owner, 2026-12-30): details, when, button and offer, products, creatives.
+  const [step, setStep] = useState<StepId>(() => {
+    const first = openOnCreatives === campaignId;
+    if (first) openOnCreatives = null;
+    return first ? 'creatives' : 'details';
+  });
 
   const campaign = loaded.data?.campaign;
   const creatives = loaded.data?.creatives ?? [];
@@ -147,7 +158,7 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
       const id = await saveCampaign(businessId, clean, campaign?.revision);
       setDirty(false);
       showToast('Campaign', isNew ? 'Created as a draft. Now add creatives.' : 'Saved.', undefined, 'success');
-      if (isNew) onOpen(id); else reloadAll();
+      if (isNew) { openOnCreatives = id; onOpen(id); } else reloadAll();
     } catch (e) {
       showToast('Campaign', toUserMessage(e, 'Could not save the campaign.'), undefined, 'error');
     } finally { setBusy(null); }
@@ -219,6 +230,13 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
   ];
 
   const canEdit = canManage && !readOnly;
+  const steps: StepItem<StepId>[] = [
+    { id: 'details', label: 'Details' },
+    { id: 'when', label: 'When' },
+    { id: 'offer', label: 'Button and offer' },
+    { id: 'products', label: 'Products' },
+    { id: 'creatives', label: 'Creatives', locked: !campaign, why: 'Create the campaign first' },
+  ];
   const schedules = campaign !== undefined && new Date(campaign.starts_at) > new Date();
   const shown = actionButtons.filter((b) => b.show);
   // The one state change that belongs in the pill; the rest wait in the panel.
@@ -298,7 +316,7 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
       <ScreenHeading
         title={isNew ? 'New campaign' : campaign!.name}
       >
-        {isNew ? 'Name it, set dates, add creatives.' : `Times are in ${tz}.`}
+        {isNew ? 'Step by step: name, dates, offer, creatives.' : `Times are in ${tz}.`}
       </ScreenHeading>
 
       {campaign && status === 'draft' && problems.length > 0 && (
@@ -316,7 +334,9 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
         sideClassName="xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]"
         editor={(
         <div className="space-y-5">
+          <Steps steps={steps} active={step} onChange={setStep} />
           {/* ── Details ── */}
+          {step === 'details' && (
           <fieldset disabled={readOnly} className={`${cardClass} space-y-3`}>
             <legend className="sr-only">Campaign details</legend>
             <h3 className="font-semibold text-app-text">Details</h3>
@@ -335,8 +355,10 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
               </label>
             </div>
           </fieldset>
+          )}
 
           {/* ── Schedule ── */}
+          {step === 'when' && (
           <fieldset disabled={readOnly} className={`${cardClass} space-y-3`}>
             <legend className="sr-only">Schedule</legend>
             <h3 className="font-semibold text-app-text">When it shows</h3>
@@ -357,8 +379,10 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
               </label>
             </div>
           </fieldset>
+          )}
 
           {/* ── Button and offer ── */}
+          {step === 'offer' && (
           <fieldset disabled={readOnly} className={`${cardClass} space-y-3`}>
             <legend className="sr-only">Button and offer</legend>
             <h3 className="font-semibold text-app-text">Button and offer</h3>
@@ -401,8 +425,10 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
               <TextInput className="mt-1" prefix="/promotions/" maxLength={50} readOnly={!!(campaign?.published_at && campaign.landing_slug)} value={draft.landing_slug ?? ''} onChange={(e) => set('landing_slug', e.target.value.toLowerCase())} onBlur={(e) => set('landing_slug', slugify(e.target.value))} placeholder={slugify(draft.name) || 'black-friday'} />
             </label>
           </fieldset>
+          )}
 
           {/* ── Targets ── */}
+          {step === 'products' && (
           <fieldset disabled={readOnly} className={`${cardClass} space-y-3`}>
             <legend className="sr-only">Products in the offer</legend>
             <h3 className="font-semibold text-app-text">Products in the offer</h3>
@@ -412,9 +438,10 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
             </label>
             <ProductChooser all={products as any[]} chosen={draft.target_product_ids} onChange={(ids) => set('target_product_ids', ids)} />
           </fieldset>
+          )}
 
           {/* ── Creatives ── */}
-          {campaign && (
+          {campaign && step === 'creatives' && (
             <section className={`${cardClass} space-y-3`} aria-label="Creatives">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-semibold text-app-text">Creatives <span className="font-normal text-app-text-muted">({creatives.filter((c) => !c.hidden).length})</span></h3>
@@ -443,6 +470,14 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
               </ul>
             </section>
           )}
+          <StepButtons
+            steps={steps}
+            active={step}
+            onChange={setStep}
+            busy={busy !== null}
+            finishLabel={isNew && canEdit ? 'Create campaign' : undefined}
+            onFinish={isNew && canEdit ? save : undefined}
+          />
         </div>
         )}
         preview={(

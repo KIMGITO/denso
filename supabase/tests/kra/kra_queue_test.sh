@@ -16,6 +16,8 @@ id_of(){ grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 # Sales and credit notes only (a DigiTax shop's stock is claimed too, and checked further down).
 claim(){ sql "select string_agg(kind||':'||id, ',' order by kind, id) from fn_kra_claim_batch(25) where kind <> 'stock'"; }
 T=$(sql "select tenant_id from businesses where id='$B1'")
+# Pro Plus includes every add-on (20261231084): this test needs a plan without KRA automatic.
+sql "update tenant_subscriptions set plan_code='pro' where tenant_id='$T'" >/dev/null
 addon(){ sql "update tenant_subscriptions set custom_limits = coalesce(custom_limits, '{}'::jsonb) || jsonb_build_object('modules', '$1'::jsonb) where tenant_id='$T'" >/dev/null; }
 q(){ sql "select status from kra_etims_receipts where transaction_id='$1'"; }
 

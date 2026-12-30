@@ -1,10 +1,10 @@
 # Denso POS Glossary (GL)
 
-Release v1.26.0 · Updated 2026-12-29 · Terms as the app and the other documents use them.
+Release v1.26.0 · Updated 2026-12-30 · Terms as the app and the other documents use them.
 
 | Term | Meaning |
 |---|---|
-| Admin | A role with every permission, set by the owner. See Roles |
+| Admin | A role with every permission, set by the owner, until the owner limits it on Roles (not in a release yet). See Roles |
 | Advisor (Kim) | The AI card on Home that reads the company's figures and suggests what to look at. It changes nothing itself |
 | Area advisor | The AI cards on Promotions & Points and on Payments & Expenses |
 | Audit log | The append-only record of who changed what and when |

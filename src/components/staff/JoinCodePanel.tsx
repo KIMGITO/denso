@@ -176,8 +176,7 @@ export default function JoinCodePanel({ businessId }: { businessId: string }) {
             {code.used_by_name || 'someone'}.
           </span>{' '}
           <span className="text-app-text-muted">
-            Nobody else can use it. Answer their request below; make a new code
-            for the next person.
+            Only they can use it. Answer their request below.
           </span>
         </div>
       ) : code ? (

@@ -50,7 +50,7 @@ export default function CodeApprovals(): ReactElement | null {
       <p className="flex items-center gap-1.5 text-xs font-bold text-app-text">
         <ShieldCheck size={15} className="text-amber-600" aria-hidden="true" /> Approve a payment code
       </p>
-      <p className="text-[11px] text-app-text-muted">Check the money is in your till or statement first.</p>
+      <p className="text-[11px] text-app-text-muted">First check the money is in your till.</p>
       {rows.map((r) => (
         <div key={r.id} className="flex flex-col gap-2 rounded-xl bg-app-bg px-3 py-2">
           <p className="text-xs text-app-text">

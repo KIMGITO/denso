@@ -118,7 +118,9 @@ interface AuthState {
    */
   myPermissions: { role: string; fullAccess: boolean; codes: string[] } | null;
   loadPermissionsFromDatabase: () => Promise<void>;
-  saveRolePermissions: (role: string, permissions: PermissionCode[]) => Promise<void>;
+  saveRolePermissions: (role: string, permissions: PermissionCode[]) => Promise<boolean>;
+  /** Removes a role's saved ticks so it uses its standard set again (Admin: everything). */
+  clearRolePermissions: (role: string) => Promise<boolean>;
 }
 
 // Helpers to compute backward-compatible operator values
@@ -1277,7 +1279,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
     saveRolePermissions: async (role, permissions) => {
       const activeBizId = useBusinessStore.getState().activeBusinessId;
-      if (!activeBizId) return;
+      if (!activeBizId) return false;
 
       const supabase = getSupabase();
       try {
@@ -1306,15 +1308,11 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
         if (insErr) throw insErr;
 
-        // Trigger local refetch to keep state updated instantly
-        await get().loadPermissionsFromDatabase();
-
-        useNotificationStore.getState().showToast(
-          "Permissions saved",
-          `Permissions for ${role} saved.`,
-          undefined,
-          "success"
-        );
+        // Keep the local copy in step without reading the whole table again (the Roles screen saves on every change).
+        const rest = get().dbPermissions.filter((p: any) => !(p.role === role));
+        set({ dbPermissions: [...rest, ...payload] as any });
+        if (role === get().myPermissions?.role) await get().loadPermissionsFromDatabase();
+        return true;
       } catch (err: any) {
         console.error("Failed to save role permissions:", err);
         useNotificationStore.getState().showToast(
@@ -1323,7 +1321,25 @@ export const useAuthStore = create<AuthState>((set, get) => {
           undefined,
           "error"
         );
+        return false;
       }
+    },
+
+    clearRolePermissions: async (role) => {
+      const activeBizId = useBusinessStore.getState().activeBusinessId;
+      if (!activeBizId) return false;
+      const { error } = await getSupabase()
+        .from("role_permissions")
+        .delete()
+        .eq("business_id", toUuid(activeBizId))
+        .eq("role", role);
+      if (error) {
+        useNotificationStore.getState().showToast("Not saved", toUserMessage(error, "Could not reset this role."), undefined, "error");
+        return false;
+      }
+      set({ dbPermissions: get().dbPermissions.filter((p: any) => p.role !== role) });
+      if (role === get().myPermissions?.role) await get().loadPermissionsFromDatabase();
+      return true;
     },
 
     // Switch Active Business Workspace

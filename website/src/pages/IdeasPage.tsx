@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Clock, Hammer, Lightbulb, PackageCheck, ThumbsUp } from 'lucide-react';
+import { CheckCircle2, Clock, Hammer, Lightbulb, PackageCheck, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { fetchProductIdeas, friendlyError, ProductIdea, suggestProductIdea, voteProductIdea } from '../api';
 import { productPaths } from '../seo';
 import { useAuth, useStorefront } from '../store';
@@ -111,7 +111,9 @@ function IdeaCard({ idea, onVoted }: { idea: ProductIdea; onVoted: (idea: Produc
   const productHref = idea.productId ? productPaths(products).get(idea.productId) : undefined;
   const canVote = idea.status === 'open' || idea.status === 'planned';
 
-  const toggleVote = async () => {
+  const mine = idea.myVote ?? (idea.voted ? 1 : 0);
+  // Tapping your own choice again takes the vote back.
+  const vote = async (value: 1 | -1) => {
     setError('');
     if (!account) {
       setNeedSignIn(true);
@@ -120,35 +122,46 @@ function IdeaCard({ idea, onVoted }: { idea: ProductIdea; onVoted: (idea: Produc
     }
     setBusy(true);
     try {
-      const result = await voteProductIdea(idea.id, !idea.voted);
-      onVoted({ ...idea, votes: result.votes, voted: result.voted });
+      const result = await voteProductIdea(idea.id, mine === value ? 0 : value);
+      onVoted({ ...idea, votes: result.votes, voted: result.voted, myVote: result.myVote });
     } catch (err) {
       setError(friendlyError(err, "Your vote didn't go through. Please try again."));
     } finally {
       setBusy(false);
     }
   };
+  const total = `${idea.votes} ${idea.votes === 1 ? 'vote' : 'votes'}`;
+  const choice = (value: 1 | -1) => {
+    const on = mine === value;
+    const Icon = value === 1 ? ThumbsUp : ThumbsDown;
+    const word = value === 1 ? 'for' : 'against';
+    return (
+      <button
+        type="button"
+        onClick={() => void vote(value)}
+        disabled={busy}
+        aria-pressed={on}
+        aria-label={`${on ? 'Take back your vote' : `Vote ${word}`}: ${idea.title}`}
+        className={`grid size-9 place-items-center rounded-lg border transition disabled:opacity-60 ${
+          on ? 'border-ember bg-ember text-white' : 'border-line bg-white text-ink hover:border-ember hover:text-ember'
+        }`}
+      >
+        <Icon size={16} fill={on ? 'currentColor' : 'none'} aria-hidden />
+      </button>
+    );
+  };
 
   return (
     <article className="flex h-full gap-4 rounded-lg border border-line bg-white p-4 sm:p-5">
-      <div className="flex shrink-0 flex-col items-center">
+      <div className="flex w-16 shrink-0 flex-col items-center gap-1.5">
         {canVote ? (
-          <button
-            type="button"
-            onClick={toggleVote}
-            disabled={busy}
-            aria-pressed={idea.voted}
-            aria-label={`${idea.voted ? 'Take back your vote for' : 'Vote for'} ${idea.title}. ${idea.votes} ${idea.votes === 1 ? 'vote' : 'votes'}.`}
-            className={`flex w-16 flex-col items-center gap-0.5 rounded-lg border py-2 transition disabled:opacity-60 ${
-              idea.voted ? 'border-ember bg-ember text-white' : 'border-line bg-white text-ink hover:border-ember hover:text-ember'
-            }`}
-          >
-            <ThumbsUp size={18} fill={idea.voted ? 'currentColor' : 'none'} aria-hidden />
-            <span className="text-base font-semibold leading-none">{idea.votes}</span>
-            <span className="text-xs leading-none">{idea.voted ? 'Voted' : 'Vote'}</span>
-          </button>
+          <>
+            {choice(1)}
+            <span className="text-center text-xs leading-tight text-muted"><span className="block text-base font-semibold text-ink">{idea.votes}</span>{idea.votes === 1 ? 'vote' : 'votes'}</span>
+            {choice(-1)}
+          </>
         ) : (
-          <span className="flex w-16 flex-col items-center gap-0.5 rounded-lg border border-line bg-shell py-2 text-muted">
+          <span className="flex w-16 flex-col items-center gap-0.5 rounded-lg border border-line bg-shell py-2 text-muted" aria-label={total}>
             <ThumbsUp size={18} aria-hidden />
             <span className="text-base font-semibold leading-none text-ink">{idea.votes}</span>
             <span className="text-xs leading-none">{idea.votes === 1 ? 'vote' : 'votes'}</span>

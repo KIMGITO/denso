@@ -620,7 +620,7 @@ export function RunningCostsSection() {
           }
         >
           <p className="text-sm text-app-text-muted">
-            Break-even on Home will no longer count {removing.kind === 'share' ? `${removing.amount}% of money received` : `${formatMoney(monthly(removing))} a month`}. To stop counting it for now but keep it, switch off "Counted" instead.
+            Break-even on Home will no longer count {removing.kind === 'share' ? `${removing.amount}% of money received` : `${formatMoney(monthly(removing))} a month`}. To keep it, switch off "Counted".
           </p>
         </FormSheet>
       )}

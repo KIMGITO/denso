@@ -159,7 +159,7 @@ export default function KraMonthsTab() {
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-semibold text-app-text">KRA monthly file</h3>
           <p className="text-xs text-app-text-muted mt-0.5">
-            Every sale and refund is added as it happens. At the end of the month, download the file and use it to file your {vat ? 'VAT' : 'Turnover Tax'} return on iTax, then mark the month as submitted.
+            Download at month end, file {vat ? 'VAT' : 'Turnover Tax'} on iTax, mark submitted.
           </p>
         </div>
         <button type="button" onClick={() => void load()} className="p-2 rounded-lg text-app-text-muted hover:bg-app-bg cursor-pointer" title="Refresh" aria-label="Refresh">

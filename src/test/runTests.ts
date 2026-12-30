@@ -2175,7 +2175,7 @@ runMaintenanceTests(runTest, (name, fn) => {
     eq(plansHtml.includes('href="https://app.shops.test/?plan=pro&amp;cycle=monthly"'), true, "Choose opens sign-up with the plan");
     eq(plansHtml.includes('href="https://app.shops.test/?plan=trial"'), true, "free trial link");
     eq(plansHtml.includes("Call &lt;us&gt;"), true, "contact text escaped");
-    eq(plansHtml.includes("Milk"), false, "plans page names no business");
+    eq(plansHtml.includes("Milk &lt;Co"), false, "plans page names no business");
     eq(/<script(?! type="application\/ld\+json")/.test(plansHtml), false, "no scripts (structured data only)");
     const yearly = await (await get("https://shops.test/plans?cycle=annual")).text();
     eq(yearly.includes("KSh 60,000.00") && yearly.includes("cycle=annual"), true, "yearly prices and links");

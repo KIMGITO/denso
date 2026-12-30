@@ -20,6 +20,9 @@ import MyEmailsCard from "./email/MyEmailsCard";
 import { Loader } from '@/src/components/shared/Loader';
 import NotificationSettingsPanel from "../components/NotificationSettingsPanel";
 import DevicePermissionsPanel from "../components/DevicePermissionsPanel";
+import { Tabs } from "../components/TabOptions";
+
+type ProfileTab = "profile" | "notifications" | "clearances";
 
 
 interface ProfileViewProps {
@@ -47,7 +50,12 @@ export default function ProfileView({ onRestartTour, onOpenConsole }: ProfileVie
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
-  const [showSecurityClearance, setShowSecurityClearance] = useState(false);
+  // Notifications' settings button opens this screen on the Notifications tab.
+  const [tab, setTab] = useState<ProfileTab>(() => {
+    const asked = sessionStorage.getItem("profile_tab");
+    sessionStorage.removeItem("profile_tab");
+    return asked === "notifications" || asked === "clearances" ? asked : "profile";
+  });
 
   // Sync state values when currentEmployee changes
   React.useEffect(() => {
@@ -130,9 +138,19 @@ export default function ProfileView({ onRestartTour, onOpenConsole }: ProfileVie
           My Profile
         </h2>
         <p className="text-[11px] text-app-text-muted mt-0.5">
-          Your details and sign out.
+          Your details, alerts and what you may do.
         </p>
       </div>
+
+      <Tabs<ProfileTab>
+        tabs={[
+          { id: "profile", label: "Profile" },
+          { id: "notifications", label: "Notifications" },
+          { id: "clearances", label: "Clearances" },
+        ]}
+        activeTab={tab}
+        onChange={setTab}
+      />
 
       {success && (
         <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 rounded-xl text-xs flex items-start gap-2 animate-fade-in">
@@ -148,6 +166,7 @@ export default function ProfileView({ onRestartTour, onOpenConsole }: ProfileVie
         </div>
       )}
 
+      {tab === "profile" && (<>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         
         {/* Profile Card & Avatar Selection */}
@@ -294,8 +313,10 @@ export default function ProfileView({ onRestartTour, onOpenConsole }: ProfileVie
       </div>
 
       <MyEmailsCard />
+      </>)}
 
       {/* Personal settings moved here from Settings (2026-12-12): they follow the person and the device. */}
+      {tab === "notifications" && (<>
       <div id="notification-settings" className="bg-app-card border border-app-border rounded-2xl p-4 shadow-sm min-w-0">
         <h3 className="text-sm font-bold text-app-text mb-1">Notifications</h3>
         <p className="text-xs text-app-text-muted mb-3">These apply to your account on every device.</p>
@@ -303,23 +324,14 @@ export default function ProfileView({ onRestartTour, onOpenConsole }: ProfileVie
       </div>
 
       <DevicePermissionsPanel />
+      </>)}
 
-      {/* Permissions Privilege Audit List - Collapsed by Default */}
+      {tab === "clearances" && (
       <div className="bg-app-card border border-app-border rounded-2xl p-4 shadow-sm space-y-3">
-        <button
-          type="button"
-          onClick={() => setShowSecurityClearance(!showSecurityClearance)}
-          className="w-full flex items-center justify-between text-left group cursor-pointer focus:outline-none"
-        >
-          <h3 className="text-xs font-bold text-app-text flex items-center gap-1.5 pb-2 border-b border-app-border/45 flex-1 mr-4">
-            <ShieldCheck size={14} className="text-amber-500" /> Digital security
-          </h3>
-          <span className="text-[11px] font-bold text-amber-500 group-hover:underline self-center">
-            {showSecurityClearance ? "Hide" : "See all"}
-          </span>
-        </button>
-
-        {showSecurityClearance && (
+        <h3 className="text-xs font-bold text-app-text flex items-center gap-1.5 pb-2 border-b border-app-border/45">
+          <ShieldCheck size={14} className="text-amber-500" /> What your role ({currentEmployee.role}) may do
+        </h3>
+        {(
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-1 animate-fade-in">
             {rolePermissions.filter(perm => perm.granted).map((perm) => (
               <div
@@ -347,8 +359,7 @@ export default function ProfileView({ onRestartTour, onOpenConsole }: ProfileVie
           </div>
         )}
       </div>
-
-
+      )}
     </div>
   );
 }

@@ -5,6 +5,7 @@
 import { escapeHtml } from '../src/render';
 import { formatPrice } from '../src/numbers';
 import { PublicPlan, PublicPlans, Cycle, signupLink, planWith, subsByPrice } from './platformLayout';
+import { icon, IconName } from './platformArt';
 
 /** Where an "Ask us" price leads (a WhatsApp chat), or null to keep the sign-up button. */
 export type AskHref = (plan: PublicPlan) => string | null;
@@ -84,26 +85,31 @@ function cardLines(p: PublicPlan, data: PublicPlans, below: PublicPlan | null): 
   ].filter(Boolean);
 }
 
-/** One plan as a bordered card. compact (the home page) leaves out the ticked list. */
-export function planCard(p: PublicPlan, data: PublicPlans, cycle: Cycle, below: PublicPlan | null, compact = false, ask: AskHref | null = null): string {
+/** The card's icon by its place in the row: a stall, a bolt, a building; a tag for the one-off plan. */
+const CARD_ICONS: IconName[] = ['store', 'zap', 'building'];
+
+/** One plan as a card: icon, name and description, price, what it has, then its button. compact (the home page) uses h3. */
+export function planCard(p: PublicPlan, data: PublicPlans, cycle: Cycle, below: PublicPlan | null, compact = false, ask: AskHref | null = null, place = 0): string {
   const link = signupLink(data.app_url, p.code, cycle);
   const askLink = priceLine(p, cycle).includes('Ask us') ? ask?.(p) ?? null : null;
   const h = compact ? 'h3' : 'h2';
   const setup = p.setup_fee && Number(p.setup_fee) > 0 ? `<p class="small">Plus ${escapeHtml(money(p.setup_fee))} to set up, paid once with the first payment</p>` : '';
-  const lines = compact ? [] : cardLines(p, data, below);
-  const ticks = lines.length
-    ? `<ul class="ticks">${lines.map((l) => (l.endsWith('plus:') ? `<li class="plus">${escapeHtml(l)}</li>` : `<li>${TICK}<span>${escapeHtml(l)}</span></li>`)).join('')}</ul>`
-    : '';
+  const billed = p.kind === 'perpetual' ? '' : `<p class="billed">${cycle === 'annual' ? 'Billed yearly' : 'Billed monthly'}</p>`;
+  const lines = cardLines(p, data, below);
+  const ticks = `<ul class="ticks">${lines.map((l) => (l.endsWith('plus:') ? `<li class="plus">${escapeHtml(l)}</li>` : `<li>${TICK}<span>${escapeHtml(l)}</span></li>`)).join('')}</ul>`;
+  const glyph = p.kind === 'perpetual' ? 'tag' : CARD_ICONS[Math.min(place, CARD_ICONS.length - 1)];
+  const action = askLink ? `<a class="btn" href="${escapeHtml(askLink)}">Ask us on WhatsApp</a>`
+    : link ? `<a class="btn${p.suggested || p.kind === 'perpetual' ? '' : ' ghost'}" href="${escapeHtml(link)}">Choose ${escapeHtml(p.name)} ${icon('arrow', 'sm')}</a>`
+    : '<p class="small">Sign-up opens soon.</p>';
   return `<article class="plan${p.suggested ? ' is-suggested' : ''}${p.kind === 'perpetual' ? ' once' : ''}">
   <div class="head">
     ${p.suggested ? '<p class="tag">Suggested</p>' : p.kind === 'perpetual' ? '<p class="tag tag-once">Pay once, keep it</p>' : ''}
-    <${h}>${escapeHtml(p.name)}</${h}>
-    ${p.description ? `<p class="desc">${escapeHtml(p.description)}</p>` : ''}
+    <div class="name"><span class="chip-ic">${icon(glyph, 'lg')}</span><div><${h}>${escapeHtml(p.name)}</${h}>${p.description ? `<p class="desc">${escapeHtml(p.description)}</p>` : ''}</div></div>
     <p class="price">${priceLine(p, cycle)}</p>
-    ${setup}
-    <div class="act">${askLink ? `<a class="btn" href="${escapeHtml(askLink)}">Ask us on WhatsApp</a>` : link ? `<a class="btn${p.suggested || p.kind === 'perpetual' ? '' : ' ghost'}" href="${escapeHtml(link)}">Choose ${escapeHtml(p.name)}</a>` : '<p class="small">Sign-up opens soon.</p>'}</div>
+    ${billed}${setup}
   </div>
   ${ticks}
+  <div class="act">${action}</div>
 </article>`;
 }
 
@@ -111,7 +117,7 @@ export function planCard(p: PublicPlan, data: PublicPlans, cycle: Cycle, below: 
 export function planGrid(data: PublicPlans, cycle: Cycle, compact = false, ask: AskHref | null = null): string {
   const subs = data.plans.filter((p) => p.kind !== 'perpetual');
   const once = compact ? [] : data.plans.filter((p) => p.kind === 'perpetual');
-  return `<div class="plan-grid${compact ? ' compact' : ''}">${subs.map((p, i) => planCard(p, data, cycle, subs[i - 1] ?? null, compact, ask)).join('')}</div>${
+  return `<div class="plan-grid${compact ? ' compact' : ''}">${subs.map((p, i) => planCard(p, data, cycle, subs[i - 1] ?? null, compact, ask, i)).join('')}</div>${
     once.length ? `<div class="plan-once"><h2 class="once-head">Or pay once</h2><p class="small once-lead">No monthly bill. One payment and the app is yours to use.</p>${once.map((p) => planCard(p, data, cycle, null, false, ask)).join('')}</div>` : ''}`;
 }
 
@@ -173,44 +179,43 @@ export function featureTable(data: PublicPlans): string {
     .map((r) => `<tr><th scope="row">${escapeHtml(r.label)}</th>${r.cells.map(cell).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
-/** Styles for the cards, add-ons and table, shared by the home and plans pages. */
+/** Styles for the cards, add-ons and table, shared by the home and plans pages (mock-ups of 2026-12-30). */
 export const PLAN_CSS = `.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.plan-grid{display:grid;gap:20px;grid-template-columns:minmax(0,1fr);margin-top:28px}
+.plan-grid{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);margin-top:40px;align-items:stretch}
 @media (min-width:60rem){.plan-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.plan-grid,.plan-once,.addon-grid{--amber:#ffb020;--amber-ink:#141414;--amber-deep:#9a4a00;--amber-tint:#fff7e6;--amber-line:#f3c56b}
-@media (prefers-color-scheme:dark){.plan-grid,.plan-once,.addon-grid{--amber:#ffa41b;--amber-deep:#ffb84d;--amber-tint:#2a2113;--amber-line:#6b4a12}}
-.plan{position:relative;border:1px solid var(--line);border-top:4px solid var(--amber);border-radius:14px;padding:28px;display:flex;flex-direction:column;gap:20px;background:var(--bg);transition:border-color .18s ease}
-.plan:hover{border-color:var(--amber)}
-.plan .head{display:flex;flex-direction:column}
-.plan h2,.plan h3{margin:0;font-size:1.5rem;letter-spacing:-.015em}.plan .desc{color:var(--muted);margin:4px 0 0;font-size:16px}
-.plan .price{margin:18px 0 4px;color:var(--muted);display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px}.plan .price span{white-space:nowrap}.plan .price b{font-size:2.1rem;font-weight:800;letter-spacing:-.02em;color:var(--text);font-variant-numeric:tabular-nums}
-.plan .act{margin-top:18px}.plan .act .btn{display:block;transition:background-color .15s ease,color .15s ease,box-shadow .15s ease}
-.plan .btn{background:var(--amber);color:var(--amber-ink)!important}
-.plan .btn:hover,.plan:hover .btn:not(.ghost){background:var(--text);color:var(--bg)!important;filter:none}
-.plan .btn.ghost{background:transparent;color:var(--text)!important;box-shadow:inset 0 0 0 2px var(--amber)}
-.plan:hover .btn.ghost,.plan .btn.ghost:hover{background:var(--amber);color:var(--amber-ink)!important;box-shadow:inset 0 0 0 2px var(--amber)}
-.plan.is-suggested{border:2px solid var(--amber);border-top-width:6px;padding:27px;background:var(--amber-tint)}
-.plan-grid .plan.is-suggested{margin-top:14px}@media (min-width:60rem){.plan-grid .plan.is-suggested{margin-top:0}.plan-grid{margin-top:40px}}
-.tag{position:absolute;top:-16px;left:26px;background:var(--amber);color:var(--amber-ink);font-size:13px;font-weight:700;border-radius:999px;padding:3px 12px;margin:0;box-shadow:0 0 0 4px var(--bg)}
-.ticks{list-style:none;padding:0;margin:0;font-size:16px}
-.ticks li{display:grid;grid-template-columns:1.4rem minmax(0,1fr);gap:4px;padding:5px 0}.ticks li .mark{color:var(--amber-deep);margin-top:4px}
-.ticks li.plus{display:block;font-weight:700;padding-top:10px}
-.plan-once{margin-top:48px}.plan-once .once-head{margin:0}.plan-once .once-lead{margin:2px 0 26px;font-size:16px}
-.plan.once{border:2px solid var(--amber);border-top-width:6px;padding:27px;background:linear-gradient(135deg,var(--amber-tint),var(--bg) 70%)}
-@media (min-width:60rem){.plan.once{display:grid;grid-template-columns:20rem minmax(0,1fr);gap:16px 48px;align-items:start}.plan.once .ticks{columns:2 14rem;column-gap:32px;padding-left:40px;border-left:1px dashed var(--amber-line)}.plan.once .ticks li{break-inside:avoid}}
+.plan{position:relative;text-align:left;border:1px solid var(--line);border-radius:22px;padding:30px 28px 28px;display:flex;flex-direction:column;gap:18px;background:var(--card);box-shadow:var(--shadow)}
+.plan .head{display:flex;flex-direction:column}.plan .name{display:flex;gap:14px;align-items:center}
+.plan h2,.plan h3{margin:0;font-size:1.55rem;letter-spacing:-.015em}.plan .desc{color:var(--muted);margin:2px 0 0;font-size:16px;line-height:1.35}
+.plan .price{margin:22px 0 0;color:var(--muted);display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;font-size:1.1rem}.plan .price span{white-space:nowrap}
+.plan .price b{white-space:nowrap;font-size:clamp(2rem,3vw,2.5rem);font-weight:800;letter-spacing:-.025em;color:var(--head);line-height:1.1}
+.plan .billed{margin:2px 0 0;color:var(--muted);font-size:15px}
+.plan .small{margin:8px 0 0}
+.ticks{list-style:none;padding:18px 0 0;margin:0;font-size:16px;border-top:1px solid var(--line);flex:1}
+.ticks li{display:grid;grid-template-columns:1.7rem minmax(0,1fr);gap:6px;padding:5px 0}.ticks li .mark{color:#fff;background:var(--btn);border-radius:50%;padding:3px;width:20px;height:20px;margin-top:2px}
+.ticks li.plus{display:block;font-weight:700;padding-top:4px}
+.plan .act .btn{display:flex;width:100%}
+.plan.is-suggested{background:var(--green);border-color:var(--green);color:#fff;box-shadow:0 24px 50px -24px rgba(8,74,41,.8)}
+.plan.is-suggested h2,.plan.is-suggested h3,.plan.is-suggested .price b{color:#fff}.plan.is-suggested .desc,.plan.is-suggested .price,.plan.is-suggested .billed,.plan.is-suggested .small{color:#cfe7d6}
+.plan.is-suggested .ticks{border-color:rgba(255,255,255,.18)}.plan.is-suggested .chip-ic{background:rgba(255,255,255,.14);color:#fff}
+.plan.is-suggested .btn{background:var(--btn)}.plan.is-suggested .btn:hover{background:#25b257}
+@media (min-width:60rem){.plan-grid .plan.is-suggested{margin-block:-12px;padding-block:42px 40px}}
+.tag{position:absolute;top:-17px;left:50%;transform:translateX(-50%);background:var(--btn);color:#fff;font-size:15px;font-weight:700;border-radius:999px;padding:5px 18px;margin:0;white-space:nowrap;box-shadow:0 0 0 4px var(--bg)}
+.tag.tag-once{background:var(--green)}
+.plan-once{margin-top:56px}.plan-once .once-head{margin:0}.plan-once .once-lead{margin:2px 0 26px;font-size:16px}
+.plan.once{border:2px solid var(--mint-line)}
+@media (min-width:60rem){.plan.once{display:grid;grid-template-columns:20rem minmax(0,1fr);grid-template-rows:auto auto;gap:16px 48px;align-items:start}.plan.once .ticks{grid-row:1/3;grid-column:2;columns:2 14rem;column-gap:32px;border-top:0;padding-top:0}.plan.once .ticks li{break-inside:avoid}}
 .addon-grid{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))}
-.addon{position:relative;border:1px solid var(--line);border-radius:14px;padding:22px 22px 20px;display:flex;flex-direction:column;gap:6px;background:var(--bg);overflow:hidden}
-.addon::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--amber)}
+.addon{border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:6px;background:var(--card);box-shadow:var(--shadow)}
 .addon h3{margin:0;font-size:1.15rem}.addon p{margin:0;color:var(--muted);font-size:16px}
-.addon-foot{margin-top:auto;padding-top:14px;border-top:1px dashed var(--amber-line);display:flex;flex-direction:column;align-items:flex-start;gap:8px}
-.addon .addon-price{color:var(--muted);white-space:nowrap}.addon .addon-price b{color:var(--text);font-size:1.3rem;font-weight:800;font-variant-numeric:tabular-nums}
-.addon .addon-in{font-size:14px;color:var(--muted)}
-.tablewrap{overflow-x:auto;margin-top:16px;border:1px solid var(--line);border-radius:12px}
+.addon-foot{margin-top:auto;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.addon .addon-price{color:var(--muted);white-space:nowrap}.addon .addon-price b{color:var(--head);font-size:1.3rem;font-weight:800}
+.addon .addon-in{font-size:14px;color:var(--green);background:var(--mint);border-radius:999px;padding:2px 10px}
+.tablewrap{position:relative;overflow-x:auto;margin-top:16px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:var(--shadow)}
 table.features{border-collapse:collapse;width:100%;min-width:28rem;font-size:16px}
 @media (max-width:40rem){.features th,.features td{padding:10px 10px}.features th[scope=row]{max-width:11rem}}
-.features th,.features td{padding:11px 16px;text-align:center;border-bottom:1px solid var(--line)}
+.features th,.features td{padding:12px 16px;text-align:center;border-bottom:1px solid var(--line)}
 .features tbody tr:last-child th,.features tbody tr:last-child td{border-bottom:0}
-.features th[scope=row]{text-align:left;font-weight:500;background:var(--bg);position:sticky;left:0}
-.features thead th{font-size:1.05rem;font-weight:800;background:var(--soft)}.features thead th.sug{box-shadow:inset 0 -4px 0 var(--band)}
+.features th[scope=row]{text-align:left;font-weight:500;background:var(--card);position:sticky;left:0}
+.features thead th{font-size:1.05rem;font-weight:800;background:var(--mint)}.features thead th.sug{background:var(--green);color:#fff}
 .features td.yes .mark{color:var(--ok)}.features td.no .mark{color:var(--no)}
-.features td{font-variant-numeric:tabular-nums;font-weight:700}`;
+.features td{font-weight:700}`;

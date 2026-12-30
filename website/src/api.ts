@@ -1047,8 +1047,11 @@ export interface ProductIdea {
   status: 'pending' | 'open' | 'planned' | 'available';
   productId: string | null;
   suggestedBy: string | null;
+  /** Every vote, for and against: the only count shoppers see. */
   votes: number;
   voted: boolean;
+  /** This shopper's vote: 1 for, -1 against, 0 none (older servers leave it out). */
+  myVote?: number;
   mine: boolean;
   createdAt: string;
 }
@@ -1066,5 +1069,6 @@ export async function fetchProductIdeas(): Promise<ProductIdea[] | null> {
 export const suggestProductIdea = (title: string, description: string) =>
   rpc<string>('suggest_product_idea', { p_title: title, p_description: description });
 
-export const voteProductIdea = (ideaId: string, vote: boolean) =>
-  rpc<{ votes: number; voted: boolean }>('vote_product_idea', { p_idea_id: ideaId, p_vote: vote });
+/** 1 for, -1 against, 0 takes the vote back. */
+export const voteProductIdea = (ideaId: string, value: -1 | 0 | 1) =>
+  rpc<{ votes: number; voted: boolean; myVote: number }>('vote_product_idea_value', { p_idea_id: ideaId, p_value: value });

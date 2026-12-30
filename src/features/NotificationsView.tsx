@@ -471,6 +471,7 @@ export default function NotificationsView() {
                 label="Notification settings"
                 onClick={() => {
                   // Notification settings live on Profile (2026-12-12), in one place.
+                  sessionStorage.setItem("profile_tab", "notifications");
                   useUiStore.getState().setActiveTab("profile");
                   setTimeout(() => document.getElementById("notification-settings")?.scrollIntoView({ behavior: "smooth", block: "start" }), 350);
                 }}

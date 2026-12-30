@@ -6,8 +6,8 @@ import { escapeHtml } from '../src/render';
 import { PlatformSite, PublicPlans, brandName, platformPage, telHref, trialHref, trialLabel, whatsappHref } from './platformLayout';
 
 const PAGE_CSS = `.c-list{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:18px;max-width:36rem}
-.c-list li{display:flex;flex-direction:column}.c-list b{font-size:14px;color:var(--muted);font-weight:500}.c-list a,.c-list span{font-size:1.25rem;font-weight:700}
-.c-about{max-width:44rem;padding-top:48px}`;
+.c-list li{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 22px;box-shadow:var(--shadow)}.c-list b{font-size:14px;color:var(--muted);font-weight:500}.c-list a,.c-list span{font-size:1.25rem;font-weight:700}
+.c-about{max-width:44rem;margin-top:48px;background:var(--mint);border:1px solid var(--mint-line);border-radius:22px;padding:28px}`;
 
 export function contactPageHtml(plans: PublicPlans | null, siteUrl: string, site: PlatformSite | null): string {
   const name = brandName(plans?.platform_name || site?.name || 'Denso POS');

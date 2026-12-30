@@ -217,7 +217,7 @@ export default function SeoScreen() {
 
         <section className={`${cardClass} space-y-3`}>
           <h3 className="font-semibold text-app-text">Each page</h3>
-          <p className="text-sm text-app-text-muted">Pages not listed here use their names, e.g. "Fresh Milk | {name}". Give a page its own words when the automatic ones don't say enough.</p>
+          <p className="text-sm text-app-text-muted">Other pages use their names, e.g. "Fresh Milk | {name}".</p>
           <div className="max-w-md">
             <SearchableDropdown
               items={pages.filter((p) => !seo.pages?.[p.id])}

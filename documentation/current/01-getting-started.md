@@ -1,6 +1,6 @@
 # Denso POS Getting Started and Access (GS)
 
-Release v1.26.0 · Updated 2026-12-29 from the source code · For: anyone starting from nothing
+Release v1.26.0 · Updated 2026-12-30 from the source code · For: anyone starting from nothing
 
 > **Important:** This guide covers how to get in and set up a company for the first time. How each
 > screen works is in the [User Guide](02-user-guide.md). What an administrator must set up is in
@@ -91,6 +91,10 @@ if trials are on), an approved request or a paid plan. The database decides (`ca
 from **My Profile → Start your own company** or from the branch list (**Start your own company**); not yet
 in a release (`ProfileView.tsx`, `WorkspaceSwitcher.tsx`, `StartCompanySheet.tsx`). They own the new
 company and keep their role in the old one, and switch between the two from the branch list.
+
+The branch list opens by tapping the business name or logo at the top, on phones as on computers,
+even with one branch (not in a release yet; `TopBar.tsx`, `Sidebar.tsx`). It holds **Start your own
+company** and, for platform admins, **Platform administration**.
 
 1. Choose **Start a business**, then a plan. A new account gets one free trial, if trials are on.
    The plan decides what is switched on. The plans and their limits are in Section 4.4 of the

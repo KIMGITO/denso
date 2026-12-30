@@ -800,7 +800,7 @@ export function SettingsTab({ businessId }: { businessId: string }) {
         <p className="text-sm text-app-text-muted">Changes are immediate. Address is in Website, Publishing.</p>
         {readiness.mpesa.state === 'blocked' && readiness.mpesa.notConnected && (
           <p className="text-sm text-app-text-muted">
-            Customers can't pay by M-Pesa on the website yet. No Daraja?{' '}
+            No M-Pesa on the website yet.{' '}
             <button type="button" onClick={() => openSettings('paystack')} className="font-semibold text-amber-600 hover:underline cursor-pointer">Connect Paystack</button>
           </p>
         )}

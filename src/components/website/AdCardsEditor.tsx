@@ -398,7 +398,7 @@ export default function AdCardsEditor({ saved, industry, onSave, look, onLook }:
       <section className={`${cardClass} space-y-2`}>
         <h3 className="flex items-center gap-2 font-bold text-app-text"><Megaphone size={16} /> Adverts on the home page</h3>
         <p className="text-sm text-app-text-muted">
-          Posters show three in a row under the categories (customers swipe them on phones). A strip is a thin offer bar across the page.
+          Posters: three under categories. Strip: a thin offer bar.
           {usingBuiltIn && 'Showing built-in cards. Edit and save to replace.'}
         </p>
         <div className="flex flex-wrap gap-2 pt-1 justify-end">

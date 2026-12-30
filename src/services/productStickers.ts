@@ -1,6 +1,7 @@
 // src/services/productStickers.ts
 // Product stickers on A4: the person picks products and how many stickers of each, and gets a PDF
 // with the stickers in a grid and thin cut lines, to print on plain paper and cut with scissors.
+// Label printers: one sticker per page at the label's own size, bar code 50 x 25 mm or QR 25 x 25 mm.
 // Each sticker carries the product name, its code, and a QR code and/or bar code for the till
 // scanner (both hold the code exactly as showCode gives it). Drawn as shapes, not a picture, so
 // bars stay sharp on any printer.
@@ -11,7 +12,9 @@ import { showCode, type Coded } from '../utils/productCode';
 import { titleCase } from '../utils/stringUtils';
 import { code128Modules } from './receipt/code128';
 
-export type StickerSize = 'small' | 'medium' | 'large';
+export type StickerSize = 'small' | 'medium' | 'large' | 'label_bar' | 'label_qr';
+/** A label-printer roll: one sticker per page, its own size and mark. */
+export const isLabel = (size: StickerSize): size is 'label_bar' | 'label_qr' => size === 'label_bar' || size === 'label_qr';
 export type StickerMarks = 'both' | 'qr' | 'bar';
 
 interface SizeSpec {
@@ -28,6 +31,14 @@ export const STICKER_SIZES: Record<StickerSize, SizeSpec> = {
   small: { cols: 4, rows: 10, namePt: 7, codePt: 7.5 },
   medium: { cols: 3, rows: 8, namePt: 8.5, codePt: 9 },
   large: { cols: 2, rows: 5, namePt: 12, codePt: 13 },
+  label_bar: { cols: 1, rows: 1, namePt: 7.5, codePt: 7.5 },
+  label_qr: { cols: 1, rows: 1, namePt: 5, codePt: 5.5 },
+};
+
+/** Label sizes in mm and the one mark each carries. */
+export const LABELS: Record<'label_bar' | 'label_qr', { w: number; h: number; marks: StickerMarks }> = {
+  label_bar: { w: 50, h: 25, marks: 'bar' },
+  label_qr: { w: 25, h: 25, marks: 'qr' },
 };
 
 export const stickersPerPage = (size: StickerSize): number => STICKER_SIZES[size].cols * STICKER_SIZES[size].rows;
@@ -141,6 +152,16 @@ function drawSticker(pdf: Pdf, p: StickerProduct, cell: Box, spec: SizeSpec, mar
   };
   const beside = (side: number, h: number): Box => ({ x: inner.x + side + L.gap, y: inner.y, w: inner.w - side - L.gap, h });
 
+  if (marks === 'qr' && cell.w <= cell.h) {
+    // A square label: QR code on top, the code under it.
+    const side = Math.min(inner.w, inner.h - codeMm - L.barsGap);
+    drawQr(pdf, code, inner.x + (inner.w - side) / SIDES, inner.y, side);
+    pdf.setFont('courier', 'bold');
+    pdf.setFontSize(spec.codePt);
+    pdf.text(fitLines(pdf, code, inner.w, 1)[0], inner.x + inner.w / SIDES, inner.y + inner.h - L.baseline, { align: 'center' });
+    return;
+  }
+
   if (marks === 'qr') {
     const side = Math.min(inner.h, inner.w * L.qrShare);
     drawQr(pdf, code, inner.x, inner.y + (inner.h - side) / SIDES, side);
@@ -181,8 +202,20 @@ export async function stickersPdf(orders: readonly StickerOrder[], opts: Sticker
   const pages = stickerPages(orders, opts.size);
   if (!pages.length) throw new Error('Type how many stickers you need first.');
   const { jsPDF } = await import('jspdf');
-  const pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
   const spec = STICKER_SIZES[opts.size];
+  if (isLabel(opts.size)) {
+    const label = LABELS[opts.size];
+    const orientation = label.w > label.h ? 'landscape' : 'portrait';
+    const pdf = new jsPDF({ unit: 'mm', format: [label.w, label.h], orientation, compress: true });
+    pages.flat().forEach((p, i) => {
+      if (i) pdf.addPage([label.w, label.h], orientation);
+      pdf.setFillColor(...INK);
+      pdf.setTextColor(...INK);
+      drawSticker(pdf, p, { x: 0, y: 0, w: label.w, h: label.h }, spec, label.marks, opts.withPrice);
+    });
+    return pdf.output('blob');
+  }
+  const pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
   const w = (A4.w - L.margin * SIDES) / spec.cols;
   const h = (A4.h - L.margin * SIDES) / spec.rows;
 

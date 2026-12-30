@@ -113,7 +113,7 @@ export default function NotificationSettingsPanel() {
         />
       </div>
 
-      <p className="px-3 pt-2 text-[11px] text-app-text-muted">For me. Quiet ones show in the list without a sound.</p>
+      <p className="px-3 pt-2 text-[11px] text-app-text-muted">For me. Quiet ones make no sound.</p>
       {settings.categories.map((setting) => {
         const details = CATEGORY_DETAILS[setting.category];
         const level = settings.paused && !setting.locked ? 'off' : NotificationPreferences.personLevel(setting);
@@ -141,7 +141,7 @@ export default function NotificationSettingsPanel() {
 
       {settings.canSetBusiness && (settings.businessLevels?.length ?? 0) > 0 && (
         <>
-          <p className="px-3 pt-4 text-[11px] text-app-text-muted">For everyone here. People can make their own quieter, not louder.</p>
+          <p className="px-3 pt-4 text-[11px] text-app-text-muted">For everyone. People can only make theirs quieter.</p>
           {settings.businessLevels!.map((b) => (
             <div key={b.type} className="w-full flex flex-wrap items-center gap-3 px-3 py-2 rounded-2xl">
               <span className="flex-1 min-w-[8rem] text-[13px] font-bold">{b.type}</span>

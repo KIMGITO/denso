@@ -248,7 +248,7 @@ export default function AddonsTab({ plan, state, onChoosePlan }: {
               <li key={`${w.kind}-${w.id}`}>{w.branch}: {w.title} · {w.detail}</li>
             ))}
           </ul>
-          <p className="text-xs text-app-text-muted">After it stops they show on Home, where they can still be finished.</p>
+          <p className="text-xs text-app-text-muted">After it stops, finish them from Home.</p>
         </FormSheet>
       ) : null}
     </div>

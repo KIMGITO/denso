@@ -497,7 +497,7 @@ export function planPermissions(): PermissionDetails[] {
 export const SYSTEM_ROLES: Record<string, RoleConfig> = {
   'Admin': {
     name: 'Admin',
-    description: 'Can do everything',
+    description: 'Everything, unless the Owner limits it',
     permissions: ALL_PERMISSIONS.map(p => p.code)
   },
   'Owner': {
@@ -641,7 +641,9 @@ export function hasRolePermission(role: string, permission: PermissionCode, anyP
   // A module the plan doesn't include is closed to everyone, the Owner too (like the database).
   if (!anyPlan && !planAllowsPermission(permission)) return false;
   if (normRole === 'Support') return SUPPORT_PERMISSIONS.includes(permission);
-  if (normRole === 'Admin' || normRole === 'Owner' || normRole === 'Administrator') return true; 
+  // The Owner always has everything. Admin has everything until the Owner changes the Admin role.
+  if (normRole === 'Owner') return true;
+  const isAdmin = normRole === 'Admin' || normRole === 'Administrator';
   
   // 1. The signed-in member's own role: exactly what the database enforces (my_permissions),
   //    so menus, the More sheet and screen guards never disagree with has_permission.
@@ -667,7 +669,9 @@ export function hasRolePermission(role: string, permission: PermissionCode, anyP
     console.warn("Could not read database permissions, falling back to local files", err);
   }
 
-  // 2. Fall back to local dynamic/system roles
+  if (isAdmin) return true;
+
+  // 3. Fall back to local dynamic/system roles
   const dynamicRoles = getDynamicRoles();
   const roleConfig = dynamicRoles[normRole];
   if (!roleConfig) return false;
