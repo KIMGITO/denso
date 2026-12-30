@@ -18,7 +18,7 @@ to the shelf (rounding cents post to Stock loss). "Recipes & ingredients" is now
 (`supabase/tests/production/ingredients_section_test.sh` 71/71, made_to_order 47/47, recipe_units 45/45,
 restock_from_supplier 52/52, permissions 42/42, `npm test`, `tsc`). Final review done: its 3 important findings fixed, 8 minor ones listed in the reply of 2026-12-30. Not tried in the browser yet.
 
-1. [ ] Ship to test: `npm run ship` (CI applies both migrations to the test database and deploys Denso Test). The Telegram message should say the run passed.
+1. [x] (2026-12-30, 16bd481 pushed to test; run 52729093883 passed, migrations 20261231081-082 applied to test, test-v1.34.0-308) Ship to test: `npm run ship` (CI applies both migrations to the test database and deploys Denso Test). The Telegram message should say the run passed. Two new dependency advisories had to be cleared first: tar 8.2.3 (1feed53), zbus 5.19.2 and zvariant 5.15.2 (16bd481).
 2. [ ] On Denso Test as the owner: Stock → Ingredients → **Add ingredient** "Rice", kg, cost 100.00, opening stock 25. It should show on Ingredients and not on Products or the till.
 3. [ ] Add a product "Milk" for sale, restock 50 L at 100.00. On Ingredients press **Move from a product**, choose Milk, 10. Products should show Milk 40 with "Kitchen: 10 L"; Ingredients should show Milk 10 "From Milk".
 4. [ ] Recipes: make a recipe for "Mala" with 1 L of kitchen milk per L (the milk for sale should not be in the ingredient list). Make 10 L; sell 10 L at 200.00. Finance should show sales KSh 2,000.00 and cost of goods KSh 1,000.00.
