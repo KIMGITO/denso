@@ -16,7 +16,7 @@ import type { LandingCampaign } from '../src/seo';
 import { escapeHtml, publicPaths, renderRoute, robotsTxt, ShopTag, sitemapFile, sitemapXml } from '../src/render';
 import { cleanHost, HostAnswer, isAppHost, isFilePath, isSingleShopHost, needsHttps, redirectTo, rpcCacheKey, sitemapName, withoutTrailingSlash } from './hosts';
 import { PlatformSite, plansPageHtml, PublicPlans } from './plansPage';
-import { platformKeyFile, platformPaths } from './platformLayout';
+import { PLATFORM_ROUTES, platformKeyFile, platformSitemap } from './platformLayout';
 import { homePageHtml } from './homePage';
 import { businessPageHtml, BUSINESS_PATHS } from './businessPages';
 import { helpPageHtml } from './helpPage';
@@ -133,8 +133,7 @@ async function platformPage(url: URL, env: Env, ctx: Ctx): Promise<Response> {
   const key = platformKeyFile(site, url.pathname);
   if (key) return withHeaders(new Response(key, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } }));
   if (url.pathname === '/sitemap.xml') {
-    const paths = platformPaths(site);
-    return withHeaders(new Response(sitemapXml(siteUrl, paths), { headers: { 'Content-Type': 'application/xml; charset=utf-8' } }));
+    return withHeaders(new Response(sitemapXml(siteUrl, platformSitemap(site)), { headers: { 'Content-Type': 'application/xml; charset=utf-8' } }));
   }
   if (url.pathname === '/shops') {
     const plans = await cachedRpc<PublicPlans>(env, ctx, 'get_public_plans', {}, 300).catch(() => null);
@@ -151,7 +150,7 @@ async function platformPage(url: URL, env: Env, ctx: Ctx): Promise<Response> {
   if (url.pathname === '/pricing') return Response.redirect(`${siteUrl}/plans${url.search}`, 301);
   // The pages' own pictures (header logo, favicon, the og-image.png link preview), same as on shop addresses.
   if (isFilePath(url.pathname)) return withHeaders(await env.ASSETS.fetch(new Request(url.toString())));
-  if (!['/', '/plans', '/contact', '/help', '/online-shop', ...BUSINESS_PATHS].includes(url.pathname)) {
+  if (!PLATFORM_ROUTES.includes(url.pathname)) {
     return plainPage('Nothing here', 'This page does not exist.', 404);
   }
   let data: PublicPlans | null;

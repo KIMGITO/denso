@@ -3,7 +3,7 @@
 // and cream (mock-ups of 2026-12-30), and the platform's head extras. Server-built HTML, no scripts.
 // Every page leads to the free trial; when the trial is off the button says "Choose a plan" and goes
 // to /plans (spec 2026-12-05).
-import { escapeHtml } from '../src/render';
+import { escapeHtml, SitemapEntry } from '../src/render';
 import { icon } from './platformArt';
 
 export interface PublicPlan {
@@ -153,10 +153,26 @@ export const FEATURE_PAGES: { path: string; label: string }[] = [
   { path: '/help', label: 'Questions' },
 ];
 
-/** Every page of the platform's own sitemap (the legal slugs match LEGAL_PAGES in src/legalPages.ts; a test checks it). */
+/** Every page of the platform's own sitemap. The legal pages are left out: they are noindex, so
+ * search engines show a selling page for the platform's name, not the License Agreement. */
 export function platformPaths(site: PlatformSite | null): string[] {
-  return ['/', '/plans', '/help', '/online-shop', ...BUSINESS_PAGES.map((b) => b.path), '/contact', ...(site?.directory ? ['/shops'] : []), '/terms', '/privacy', '/license'];
+  return ['/', '/features', '/plans', '/download', '/help', '/online-shop', ...BUSINESS_PAGES.map((b) => b.path), '/contact', ...(site?.directory ? ['/shops'] : [])];
 }
+
+/** When each page's words last changed (YYYY-MM-DD), for <lastmod>. Change a page: change its date. */
+export const PAGE_UPDATED: Record<string, string> = {
+  '/': '2026-12-31', '/features': '2026-12-31', '/download': '2026-12-31',
+  '/dukas': '2026-12-31', '/milk-bars': '2026-12-31', '/restaurants': '2026-12-31', '/chemists': '2026-12-31',
+  '/plans': '2026-12-30', '/help': '2026-12-30', '/online-shop': '2026-12-30', '/contact': '2026-12-30', '/shops': '2026-12-30',
+};
+
+/** The platform's sitemap entries: every page of platformPaths with its date. */
+export function platformSitemap(site: PlatformSite | null): SitemapEntry[] {
+  return platformPaths(site).map((path) => ({ path, lastmod: PAGE_UPDATED[path] }));
+}
+
+/** Every page the Worker draws on the platform's address (the legal pages and /shops have their own routes). */
+export const PLATFORM_ROUTES: string[] = ['/', '/plans', '/contact', '/help', '/online-shop', ...BUSINESS_PAGES.map((b) => b.path)];
 
 /** The IndexNow key when the request is for its file (/<key>.txt), else null. */
 export function platformKeyFile(site: PlatformSite | null, pathname: string): string | null {

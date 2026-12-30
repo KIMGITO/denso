@@ -237,6 +237,8 @@ ${sectioned}
   return platformPage({
     title: `${page.title} | Denso POS`, description: page.description, path: `/${slug}`, siteUrl: LEGAL_SITE,
     site: frame.site, plans: frame.plans, body, extraHead: `<style>${LEGAL_CSS}</style>`, linkBase: LEGAL_SITE,
+    // Kept out of search: they are linked in every footer, but must never be what Google shows for the name.
+    noindex: true,
   });
 }
 

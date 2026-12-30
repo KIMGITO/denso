@@ -8,7 +8,7 @@ import { featureRows } from "../../website/worker/planCards";
 import { businessPageHtml, BUSINESS_PATHS } from "../../website/worker/businessPages";
 import { helpPageHtml } from "../../website/worker/helpPage";
 import { onlineShopPageHtml } from "../../website/worker/onlineShopPage";
-import { cheapestPlan, platformKeyFile, platformPaths, suggestedPlan } from "../../website/worker/platformLayout";
+import { cheapestPlan, platformKeyFile, platformPaths, platformSitemap, suggestedPlan } from "../../website/worker/platformLayout";
 import { directoryPageHtml } from "../../website/worker/directoryPage";
 import { restaurantPageHtml } from "../../website/worker/restaurantPage";
 import { contactPageHtml } from "../../website/worker/contactPage";
@@ -172,8 +172,11 @@ export function runPlatformPagesTests(runTest: Run) {
     const full = directoryPageHtml(SITE, [{ name: 'Milk <Co>', url: "https://milk.denso.test", industry: "food_grocery", town: "Nairobi" }], "https://denso.test", PLANS);
     ok(full.includes("Milk &lt;Co&gt;") && full.includes('href="https://milk.denso.test"'), "shops are escaped and link to their own address");
     ok(directoryPageHtml({ ...SITE, name: "Denso" }, [], "https://denso.test", PLANS).includes("<title>Shops on Denso POS</title>"), "the directory says Denso POS, never Denso alone");
-    eq(platformPaths(SITE), ["/", "/plans", "/help", "/online-shop", "/dukas", "/milk-bars", "/restaurants", "/chemists", "/contact", "/shops", "/terms", "/privacy", "/license"], "sitemap lists plans, the business pages, contact, shops and the legal pages");
-    eq(platformPaths({ ...SITE, directory: false }), ["/", "/plans", "/help", "/online-shop", "/dukas", "/milk-bars", "/restaurants", "/chemists", "/contact", "/terms", "/privacy", "/license"], "no /shops in the sitemap while the directory is off");
+    eq(platformPaths(SITE), ["/", "/features", "/plans", "/download", "/help", "/online-shop", "/dukas", "/milk-bars", "/restaurants", "/chemists", "/contact", "/shops"], "sitemap lists the selling pages, the business pages, contact and shops; no legal pages");
+    eq(platformPaths({ ...SITE, directory: false }), ["/", "/features", "/plans", "/download", "/help", "/online-shop", "/dukas", "/milk-bars", "/restaurants", "/chemists", "/contact"], "no /shops in the sitemap while the directory is off");
+    const entries = platformSitemap(SITE);
+    eq(entries.map((e) => e.path), platformPaths(SITE), "the sitemap entries are the sitemap's pages");
+    ok(entries.every((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.lastmod ?? "")), "every sitemap page has a date");
   });
 
   runTest("Legal pages: shared frame, section list, absolute links", () => {
@@ -184,6 +187,8 @@ export function runPlatformPagesTests(runTest: Run) {
       ok(/\.toc ol\{[^}]*list-style:none/.test(html), `${page.slug} section list is not numbered twice (headings carry their numbers)`);
       ok(html.includes(`href="${LEGAL_SITE}/plans"`), `${page.slug} links to the platform's plans, whatever address it is shown on`);
       ok(html.includes(`<link rel="canonical" href="${LEGAL_SITE}/${page.slug}">`), `${page.slug} canonical`);
+      ok(html.includes('<meta name="robots" content="noindex">'), `${page.slug} is kept out of search results`);
+      ok(html.includes('aria-label="Legal"') && html.includes(`/${page.slug}"`), `${page.slug} stays linked in the footer`);
     }
   });
 
