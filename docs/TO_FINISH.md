@@ -6,6 +6,34 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Books and screens agree: integrity fixes from the audit (2026-12-31)
+
+Audit `docs/audits/INTEGRITY_AUDIT_2026-12-31.md`. Migration `20261231099_integrity_fixes.sql`: wallet top-up
+asks the method and moves that money balance; Pay back (was Use wallet) pays wallet money out; Add debt is one
+server function; a cost change, and stock bought or sent back at another price, post the stock value change
+(Stock History "Stock value"); direct writes to stock, balances, payments, stock history and the ledger are
+refused. App: Pay sheet, customer save no longer sends balances, the assistant's top-up method and unit change.
+Checked by `supabase/tests/payments/books_agree_test.sh` (62 checks) and the full database and app tests on
+a local database; not yet on test or a phone.
+
+1. [ ] Ship to test: `npm run ship`, then `SUPABASE_TARGET=test bash scripts/check-live-grants.sh`: "no problems".
+2. [ ] **You:** on Denso POS Test, open a customer > Pay > Top up KSh 100.00 by M-Pesa. Payments shows M-Pesa up
+   KSh 100.00, and Accounting > Check shows no difference for M-Pesa.
+3. [ ] **You:** same customer > Pay > Pay back KSh 50.00 by Cash: the wallet drops by 50.00 and Cash on Payments drops by 50.00.
+4. [ ] **You:** Inventory > a product with stock > Edit: change Buying cost. Stock History shows a "Stock value" line,
+   and Accounting > Check shows no stock difference.
+5. [ ] Ships to live with the next `npm run promote`, then `bash scripts/check-live-grants.sh`.
+
+## Platform pages: the header hides on scroll down, comes back on scroll up (2026-12-31)
+
+`website/public/platform/header.js` (the pages' only script) and `.top` sticky in `website/worker/platformLayout.ts`.
+Checked by the app tests only, not yet in a browser.
+
+1. [ ] Deploy the website to test (`npm run ship`). On the test platform home page, on a phone and a computer:
+   scroll down and the header slides away; scroll up a little and it slides back; at the top it always shows;
+   with the menu open it stays.
+2. [ ] Ships to live with the next `npm run promote`.
+
 ## Sales not taking stock: made-to-order products with stock (2026-12-31)
 
 On test, Kaykays Test's fresh milk and kienyeji were made to order but Restock gave them stock, so
@@ -14,11 +42,11 @@ sales skipped the stock, cost 0 and the till hid the balance. Test data repaired
 `20261231098_made_to_order_no_stock.sql` refuses stock on a made-to-order product. Sales Log and
 Stock History now show a product's current name and unit (app only).
 
-1. Push to `test` so CI applies `20261231098` to the test DB: `git push origin test`. Then on test,
+1. [x] (2026-12-31, test-v1.37.0-329) Push to `test` so CI applies `20261231098` to the test DB: `git push origin test`. Then on test,
    try Restock on a made-to-order dish: it should refuse with "... is made to order".
 2. **You:** on the test app, rename a product and change its unit: Sales Log and Stock History show
    the new name at once; sell 1 of fresh milk at Kaykays Test and its stock drops by 1.
-3. Ships to live with the next `npm run promote`, then `bash scripts/check-live-grants.sh`.
+3. [x] (2026-12-31, v1.37.0, live at 20261231098, access rules: no problems) Ships to live with the next `npm run promote`, then `bash scripts/check-live-grants.sh`.
 
 ## Profit = sold minus cost; spending on its own line (2026-12-31)
 
