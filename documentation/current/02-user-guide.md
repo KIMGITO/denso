@@ -603,7 +603,9 @@ the test project.
 *Figure 15: Stock History (demo shop).*
 
 The timeline of every change to stock: what changed, by how much, why, and who. Use it to check a
-number. Records here are never deleted.
+number. Records here are never deleted. Each row shows the product's name as it is now, so a renamed
+product shows its new name on its old rows too (on the test app, not yet in a release). Sales Log
+does the same for the name and unit of each line; the price and cost charged stay as sold.
 
 ### 4.3 Stock Transfers
 
@@ -706,6 +708,9 @@ Ingredients screen instead.
   stock history row says how much was missing.
 - To switch on Made to order, the product's stock must be 0 first (count it to 0), so its value
   leaves the books. A made-to-order dish has no low-stock level and can't be made in batches.
+- A made-to-order dish can't take stock: Restock, goods received or a transfer into it is refused
+  with "... is made to order". To stock it, switch Made to order off first (on the test app, not yet
+  in a release).
 - A product for sale that also goes into a recipe (fresh milk into yoghurt) is moved to the kitchen
   first (see the Ingredients screen above). Until then, in v1.33.0, recipes took it from the same
   stock the till sells.

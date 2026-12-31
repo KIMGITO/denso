@@ -56,19 +56,31 @@ export const useInventoryStore = create<InventoryState>((set, get) => {
     Array.from(new Set([...savedCategories, ...prods.map((p) => p.category)].filter(Boolean)))
       .sort((a, b) => a.localeCompare(b));
 
+  // A stock movement saves the product's name at the time; lists show the name it has now, so a
+  // rename shows everywhere at once. A removed product keeps its saved name.
+  let savedAdjustments: InventoryAdjustment[] = [];
+  const withCurrentNames = (adjs: InventoryAdjustment[], prods: Product[]) => {
+    const names = new Map(prods.map((p) => [p.id, p.name]));
+    return adjs.map((a) => {
+      const now = names.get(a.productId);
+      return now && now !== a.productName ? { ...a, productName: now } : a;
+    });
+  };
+
   const setupSubscriptions = (businessId: string) => {
     if (unsubProducts) unsubProducts();
     if (unsubAdjustments) unsubAdjustments();
     if (unsubCategories) unsubCategories();
     savedCategories = [];
 
+    savedAdjustments = [];
     if (!businessId) {
       set({ products: [], adjustments: [], categories: [] });
       return;
     }
 
     unsubProducts = ProductRepository.subscribe((prods) => {
-      set({ products: prods, categories: mergeCategories(prods) });
+      set({ products: prods, categories: mergeCategories(prods), adjustments: withCurrentNames(savedAdjustments, prods) });
     });
 
     unsubCategories = ProductCategoryRepository.subscribe((names) => {
@@ -77,7 +89,8 @@ export const useInventoryStore = create<InventoryState>((set, get) => {
     });
 
     unsubAdjustments = InventoryAdjustmentRepository.subscribe((adjs) => {
-      set({ adjustments: adjs });
+      savedAdjustments = adjs;
+      set({ adjustments: withCurrentNames(adjs, get().products) });
     });
   };
 

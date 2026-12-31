@@ -6,6 +6,20 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Sales not taking stock: made-to-order products with stock (2026-12-31)
+
+On test, Kaykays Test's fresh milk and kienyeji were made to order but Restock gave them stock, so
+sales skipped the stock, cost 0 and the till hid the balance. Test data repaired 2026-12-31 (stock
+197 L / 29.5, 4 Sold rows, cost of goods reposted, books balanced). Migration
+`20261231098_made_to_order_no_stock.sql` refuses stock on a made-to-order product. Sales Log and
+Stock History now show a product's current name and unit (app only).
+
+1. Push to `test` so CI applies `20261231098` to the test DB: `git push origin test`. Then on test,
+   try Restock on a made-to-order dish: it should refuse with "... is made to order".
+2. **You:** on the test app, rename a product and change its unit: Sales Log and Stock History show
+   the new name at once; sell 1 of fresh milk at Kaykays Test and its stock drops by 1.
+3. Ships to live with the next `npm run promote`, then `bash scripts/check-live-grants.sh`.
+
 ## Profit = sold minus cost; spending on its own line (2026-12-31)
 
 Home and Finance show Profit as sales minus the cost of the goods sold. Expenses, points used and

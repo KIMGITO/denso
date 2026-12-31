@@ -6,6 +6,25 @@ import { networkService } from "../services/networkService";
 import { SupabaseService } from "../services/supabaseService";
 import { onBranchChange, useBusinessStore } from "./businessStore";
 import { salesOutbox, needsAttention } from "../services/offline/salesOutbox";
+import { useInventoryStore } from "./inventoryStore";
+
+// A sale line shows the product's name and unit as they are now, so a rename or unit change
+// shows in Sales Log and reports at once (the server load does the same through its products
+// join). The price and cost charged stay as sold.
+const withCurrentProducts = (txs: Transaction[]): Transaction[] => {
+  const prods = new Map(useInventoryStore.getState().products.map((p) => [p.id, p]));
+  if (prods.size === 0) return txs;
+  return txs.map((tx) => {
+    let changed = false;
+    const items = (tx.items || []).map((it) => {
+      const p = prods.get(it.product?.id);
+      if (!p || (p.name === it.product.name && (p.unit || it.product.unit) === it.product.unit)) return it;
+      changed = true;
+      return { ...it, product: { ...it.product, name: p.name, unit: p.unit || it.product.unit } };
+    });
+    return changed ? { ...tx, items } : tx;
+  });
+};
 
 interface TransactionState {
   transactions: Transaction[];
@@ -37,7 +56,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => {
     }
 
     unsub = TransactionRepository.subscribe((txs) => {
-      set({ transactions: txs });
+      set({ transactions: withCurrentProducts(txs) });
     });
 
     unsubDebt = SupabaseService.subscribeBusinessDebtPayments(businessId, (payments) => {
@@ -53,6 +72,10 @@ export const useTransactionStore = create<TransactionState>((set, get) => {
       setupSubscription(id);
     });
     setupSubscription(useBusinessStore.getState().activeBusinessId);
+    // A product renamed or its unit changed: the sales already loaded follow it.
+    useInventoryStore.subscribe((st, prev) => {
+      if (st.products !== prev.products) set({ transactions: withCurrentProducts(get().transactions) });
+    });
   }, 0);
 
   // Subscribe to networkService for dynamic online/offline detection.
