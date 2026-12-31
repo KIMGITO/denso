@@ -103,6 +103,9 @@ Code: `src/components/shared/SavedFileSheet.tsx`, `src/core/native/FileService.t
 `pos.create_sale` permission. Quick Sale was removed so there is one till to secure (not yet in a
 release); an old link or shortcut to it opens POS.
 
+A product sold in packs (a tray of eggs) asks **Piece or pack** when tapped, and its pack's own
+barcode adds the pack: see 4.1, Packs and pieces (not in a release yet).
+
 Payment methods at the till:
 
 | Method | What happens |
@@ -549,6 +552,38 @@ the product code the till scanner reads (`src/components/products/ProductCodesSh
 Label printers (not in a release yet): choose **Label printer** instead of **A4 sheet**, then **Bar code
 50 x 25 mm** or **QR code 25 x 25 mm**. The PDF has one sticker per page at the label's own size, with
 no cut lines. The QR label has the code under the QR code and no price.
+
+#### Packs and pieces (not in a release yet)
+
+One product can be sold, bought and counted both as single pieces and in packs: eggs by the egg
+or by the **Tray (30)**, tablets by the tablet or by the **Box (100)**. Stock is always kept in
+pieces; a pack moves its number of pieces. Each pack has its **own price**. A single piece always
+sells at the product's selling price (`src/components/products/PacksEditor.tsx`, migrations
+`20261231090` to `20261231093`).
+
+- **Set up:** Inventory, edit the product, **Packs** (shown for products sold to customers that are
+  not made to order, and needs `products.update`). Type the name (up to 30 letters), how many pieces
+  are in it (2 or more, whole), its price and, if it has one, its own barcode, then **Add pack**. A
+  warning shows when the pack costs more than its pieces one by one; it can still be saved. Only a
+  product counted in pieces, or by weight or volume, can have packs; for any other unit the box says
+  to change the unit to piece first. Removing a pack leaves old sales as they were.
+- **Stock** shows in the biggest pack that fits, then loose pieces: **4 Tray + 12 egg (132)**, in the
+  product list, on the product and in the Stock Report (opening and closing).
+- **Till:** tapping a product with packs asks **Piece or pack** (`src/components/products/PackPicker.tsx`).
+  Scanning a pack's own barcode adds one pack. A tray and loose eggs are two lines, each at its own
+  price, and together never more than the shelf holds. Packs sell whole; the till refuses a tray when
+  fewer eggs are left than it holds. Receipts, the emailed receipt, quotes, orders and invoices name
+  the line **Eggs, Tray (30)**. A refund of 1 of 2 trays gives back 30 eggs and 1 tray's price.
+- **Adjust stock**, **Stock Transfers** and **Recipes** have a **Count in** choice: type 3 trays and 90
+  eggs are saved. A recipe keeps only the pieces, nothing about the pack.
+- **Buying:** a purchase line can be **Bought as** a pack (a box of 100). The line counts boxes at a
+  price per box; receiving it adds the pieces at a cost of box price divided by its size.
+- **Promotions** count pieces: a "buy 12 eggs" offer counts a tray as 30.
+- **KRA eTIMS** is sent pieces: 2 trays of 30 at KSh 450.00 go as 60 eggs, for the same money.
+- **Online shop:** see Part XI.
+
+Not done in packs: the regular order day editor still counts pieces. Not yet tried in a browser on
+the test project.
 
 ### 4.2 Stock History
 
@@ -1289,6 +1324,16 @@ developer demo shop, not yet on the test shop).
   (`website/src/store.ts`). On a device's first sign-in its list is added to the account's; after that the
   account's list wins. Each branch has its own list, on the device and on the account. At most 100 items; a
   product the shop hides drops off the list and comes back if it is shown again.
+
+**Packs** (migrations `20261231091` and `20261231093`, not yet in a release; looked at only in the
+developer demo shop). A product sold in packs (see 4.1, Packs and pieces) shows **Choose** on its card
+instead of Add. The window and the product page have one button per way it is sold, each with its price:
+*Single sachet KSh 60.00*, *Box (10) KSh 550.00*; a pack with too few pieces left is greyed. A box and
+loose sachets are two cart lines, each at its own price, and together never more than the shop has left;
+the order is checked again when it is placed. The saved cart keeps the pack, the cart reminder email prices
+it at the pack's price, and the order page, order emails and the staff's Online Store list name the line
+*Oral rehydration salts, Box (10)*. Reordering from **My orders** puts the same packs back in the cart
+(`website/src/cartRules.ts`, `website/src/pages/OptionPicker.tsx`).
 
 When a shop page is shared (WhatsApp, Facebook, X), the preview shows the page's picture: the
 product photo on a product page, else the shop's logo, else a product photo. Stored pictures are

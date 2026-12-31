@@ -6,6 +6,24 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Packs and pieces: sell, buy and count one product by the piece and in packs (2026-12-31)
+
+Eggs by the egg or the tray, tablets by the tablet or the box (design
+`docs/superpowers/specs/2026-12-31-packs-and-pieces-design.md`). Stock stays in pieces; each pack has its own
+price; till, receipts, quotes, buying, stock counts, transfers, recipes, the website, promotions and KRA eTIMS all
+work in packs. Migrations `20261231090` to `20261231093`. Not done in packs: the regular order day editor. Docs:
+User Guide (4.1 Packs and pieces, 2.1, Part XI), Technical Documentation (row "Packs and pieces"), public User
+guide (Inventory). Checked only by the database and app tests and in the developer demo shop; not tried on the
+test project or a phone.
+
+1. [ ] Ship to test: `npm run ship`, then `bash scripts/check-live-grants.sh` for test: "no problems".
+2. [ ] **You:** on Denso POS Test, Inventory > Eggs (unit piece) > Edit > Packs: add Tray, 30, KSh 450.00. Restock 132 eggs: the list shows "4 Tray + 12 egg (132)".
+3. [ ] **You:** at the till tap Eggs: "Piece or pack" opens. Sell 2 trays: stock drops by 60 and the receipt says "Eggs, Tray (30)". Refund 1 tray in the Sales Log: stock goes up by 30.
+4. [ ] **You:** Buying: order 10 boxes of a product with a Box (100) pack, "Bought as" Box, and receive them: stock goes up by 1,000 and the product's cost becomes the box price divided by 100.
+5. [ ] **You:** on the test shop, open Eggs: buttons "Single egg" and "Tray (30)". Buy a tray online: the order page says "Eggs, Tray (30)" and stock drops by 30 when it is paid.
+6. [ ] With KRA connected on test, sell a tray: the eTIMS line in KRA shows 30 pieces and the sale's total.
+7. [ ] Promote to live: `npm run promote`, then `bash scripts/check-live-grants.sh`: "no problems".
+
 ## Website product options and saved items that follow the account (2026-12-31)
 
 Online stores, job 2 of 4 (design `docs/superpowers/specs/2026-12-31-saved-items-and-product-options-design.md`).
