@@ -1,6 +1,6 @@
 // Draws the link-preview picture of every public page of denso.co.ke (SHARE_PICTURES in
 // website/worker/platformLayout.ts) into website/public/share/: 1200 x 630 PNG, cream
-// background, the page's words in dark green, the DS mark and "Denso POS", and one of the
+// background, the page's words in dark green, the DS mark and "Denso POS", the web address, and one of the
 // page's own pictures on the right. WhatsApp, Facebook and X show it when the link is shared.
 //
 //   npx tsx scripts/platform-share-images.ts             every picture
@@ -20,7 +20,7 @@ const HEIGHT = 630;
 const KB = 1024;
 const MAX_KB = 300;
 const MAX_BYTES = MAX_KB * KB;
-/** The "Start free" button sits this far above the bottom edge. */
+/** The web address sits this far above the bottom edge (no trial words: the trial can be switched off). */
 const BUTTON_FROM_BOTTOM = 150;
 
 const dataUrl = (file: string, type: string) => `data:${type};base64,${readFileSync(file).toString('base64')}`;
@@ -50,7 +50,7 @@ h1{position:absolute;left:72px;top:150px;width:560px;margin:0;color:#0f2418;font
 </style></head><body>
 <div class="brand"><img src="${logo}" alt=""><b><span>Denso</span> POS</b></div>
 <h1>${esc(words)}</h1>
-<div class="start">Start free</div>
+<div class="start">denso.co.ke</div>
 <img class="pic" src="${pic}" alt="">
 <div class="band"></div>
 </body></html>`;

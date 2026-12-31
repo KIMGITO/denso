@@ -75,7 +75,7 @@ export function downloadPageHtml(plans: PublicPlans, siteUrl: string, site: Plat
   const body = `
 <section class="dl" aria-labelledby="top">
   <h1 id="top">Start in 5 minutes.</h1>
-  <p class="lead">${escapeHtml(name)} runs on the phone, tablet or computer you already have. Start your free account, then sign in on any of them.</p>
+  <p class="lead">${escapeHtml(name)} runs on the phone, tablet or computer you already have. ${days ? 'Start your free account' : 'Choose a plan'}, then sign in on any of them.</p>
   <ol class="steps">${steps.map((x) => `<li>${spot(x.s, SPOT_PX)}<div><b>${escapeHtml(x.n)}</b><span>${escapeHtml(x.t)}</span></div></li>`).join('')}</ol>
   <div class="gets">${gets}</div>
   ${d.version ? `<p class="ver">Version ${escapeHtml(d.version)}</p>` : ''}

@@ -219,6 +219,7 @@ export function runPlatformPagesTests(runTest: Run) {
       eq([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630], `${file} is 1200 x 630`);
       ok(statSync(file).size < 300 * 1024, `${file} is under 300 KB, so WhatsApp shows it`);
     }
+    ok(!/Start free|free trial|Try it free/i.test(readFileSync("scripts/platform-share-images.ts", "utf8")), "the pictures promise no trial, which can be switched off");
     const legal = platformPage({ title: "T", description: "D", path: "/terms", siteUrl: "https://denso.test", site: SITE, plans: PLANS, body: "" });
     ok(legal.includes('content="https://denso.test/og-image.png"'), "a page without its own picture keeps the logo picture");
   });
@@ -233,6 +234,9 @@ export function runPlatformPagesTests(runTest: Run) {
     ok(!/KSh/.test(html), "no prices outside /plans");
     ok(html.includes("Try it Free for 14 Days") && html.includes('class="close-band"'), "ends with the trial");
     ok(!/WhatsApp summary|sent by itself|batch/i.test(html), "no promise the app can't keep");
+    const kra = FEATURES.find((f) => /KRA|iTax/.test(f.title + f.text));
+    ok(kra && !/Ready for KRA/.test(kra.title) && kra.proof.includes("src/services/kra/kraService.ts"), "KRA: the monthly file as it is, proven by its code");
+    ok(FEATURES.every((f) => !/^documentation\//.test(f.proof)), "every proof is code, not a document");
     const off = featuresPageHtml({ ...P2, trial_enabled: false }, "https://denso.test", SITE);
     ok(off.includes("Choose a plan") && !off.includes("Try it Free") && !off.includes("No card"), "trial off: Choose a plan");
   });
@@ -262,6 +266,7 @@ export function runPlatformPagesTests(runTest: Run) {
     ok(!/\.apk|\.msi|\.deb/.test(bare) && bare.includes('href="https://app.denso.co.ke"') && !bare.includes("Version"), "no release list: only the browser button");
     const off = downloadPageHtml({ ...P2, trial_enabled: false }, "https://denso.test", SITE, d);
     ok(off.includes("Choose a plan") && !off.includes("Try it Free"), "trial off: Choose a plan");
+    ok(!/free account|for free/i.test(off), "trial off: no free account promised");
   });
 
   runTest("Platform IndexNow key file: served only at its own address", () => {

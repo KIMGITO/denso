@@ -26,8 +26,8 @@ export const FEATURES: Feature[] = [
     proof: 'website/ storefront and checkout, /online-shop' },
   { title: 'Closing report on your phone', text: 'At closing the report goes to the owners. Copy it into WhatsApp in one tap.', spot: 'closing',
     proof: 'finishShift in src/services/shiftReport.ts (report to the owners), Copy in src/components/EndShiftModal.tsx' },
-  { title: 'Ready for KRA', text: 'Every plan keeps a monthly iTax file of every sale and refund.', spot: 'kra',
-    proof: 'documentation/public/02-features.md KRA row (monthly file in every plan)' },
+  { title: 'A monthly file for KRA', text: 'A monthly sales file for iTax, built from every sale and refund.', spot: 'kra',
+    proof: 'src/services/kra/kraService.ts (the monthly file in every plan)' },
 ];
 
 /** Size of each feature's picture, in pixels. */
