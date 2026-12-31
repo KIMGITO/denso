@@ -13,7 +13,7 @@ shoppers' carts are saved on the server; one "You left ... items" email after 18
 delay); "Tell me when it's back" on sold-out products, one email when stock goes above 0. Migration `20261231088`,
 templates `supabase/functions/shared/email/templates/shopping.ts`, website `StockAlertButton.tsx`, cart sync in
 `website/src/store.ts`, `/products/<id>` forwarded by the website worker. Tests on a local copy of the database:
-`cart_stock_alerts_test.sh` 34 passed, permissions 42 passed, email tests 30 passed, `npm test` passed. Not yet
+`cart_stock_alerts_test.sh` 38 passed, permissions 42 passed, email tests 30 passed, `npm test` passed. Not yet
 tried on the test project or in a browser. Docs: User Guide Part XI, Technical Documentation (Email rows), public
 User guide (online shop), PDFs rebuilt.
 

@@ -3,7 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Session } from '@supabase/supabase-js';
 import { Account, CartLine, claimGuestOrders, createAccount, fetchAccount, fetchMyCart, fetchShopAccess, friendlyError, isGuest, Product, saveMyCart, saveOffersChoice, storeSlug, Storefront, supabase, switchMyStore } from './api';
 import { forgetTokens, rememberedTokens } from './trackedOrders';
-import { capQuantity } from './cartRules';
+import { capQuantity, pickCartOnSignIn } from './cartRules';
 import { namePartsFromMeta } from './customerProfile';
 
 const safeStorage = createJSONStorage(() => ({
@@ -14,6 +14,8 @@ const safeStorage = createJSONStorage(() => ({
 
 interface CartState {
   lines: CartLine[];
+  /** When the shopper last changed the cart here (ms): the newer of this and the saved cart wins at sign-in. */
+  changedAt: number;
   /** Products whose amount was lowered to what is left, for a one-time note in the cart. */
   reduced: string[];
   clearReduced: () => void;
@@ -27,6 +29,7 @@ export const useCart = create<CartState>()(
   persist(
     (set) => ({
       lines: [],
+      changedAt: 0,
       reduced: [],
       clearReduced: () => set({ reduced: [] }),
       // Never more than what is left (cartRules); 0 left means nothing is added.
@@ -37,6 +40,7 @@ export const useCart = create<CartState>()(
           const next = capQuantity(product, (existing?.quantity ?? 0) + quantity);
           if (next <= 0) return s;
           return {
+            changedAt: Date.now(),
             lines: existing
               ? s.lines.map((l) => (l.productId === productId ? { ...l, quantity: next } : l))
               : [...s.lines, { productId, quantity: next, name: product?.name }],
@@ -46,12 +50,12 @@ export const useCart = create<CartState>()(
         set((s) => {
           const next = capQuantity(productById(productId), quantity);
           if (next <= 0) return s;
-          return { lines: s.lines.map((l) => (l.productId === productId ? { ...l, quantity: next } : l)) };
+          return { changedAt: Date.now(), lines: s.lines.map((l) => (l.productId === productId ? { ...l, quantity: next } : l)) };
         }),
-      remove: (productId) => set((s) => ({ lines: s.lines.filter((l) => l.productId !== productId) })),
-      clear: () => set({ lines: [], reduced: [] }),
+      remove: (productId) => set((s) => ({ changedAt: Date.now(), lines: s.lines.filter((l) => l.productId !== productId) })),
+      clear: () => set({ lines: [], reduced: [], changedAt: Date.now() }),
     }),
-    { name: 'kaykays-cart', storage: safeStorage, partialize: (s) => ({ lines: s.lines }) },
+    { name: 'kaykays-cart', storage: safeStorage, partialize: (s) => ({ lines: s.lines, changedAt: s.changedAt }) },
   ),
 );
 
@@ -221,19 +225,19 @@ function scheduleCartSave() {
 }
 useCart.subscribe((state, prev) => { if (state.lines !== prev.lines) scheduleCartSave(); });
 
-/** After sign-in: an empty cart here takes the one saved on another device; otherwise this one is saved. */
+/** After sign-in: the newer of this device's cart and the saved one wins (pickCartOnSignIn). */
 async function syncCartAfterSignIn() {
   try {
-    if (useCart.getState().lines.length) {
-      await saveMyCart(useCart.getState().lines);
+    const saved = await fetchMyCart();
+    const { lines, changedAt } = useCart.getState();
+    const pick = pickCartOnSignIn({ lines, changedAt }, saved);
+    if (pick.use === 'local') {
+      if (lines.length) await saveMyCart(lines);
       return;
     }
-    const saved = await fetchMyCart();
-    if (saved.length && !useCart.getState().lines.length) {
-      useCart.setState({ lines: saved });
-      const site = useSite.getState().site;
-      if (site) fitCartTo(site.products);
-    }
+    useCart.setState({ lines: pick.lines, changedAt: saved.updatedAt ?? Date.now() });
+    const site = useSite.getState().site;
+    if (site) fitCartTo(site.products);
   } catch {
     // The cart still works on this device; it is saved on the next change.
   }

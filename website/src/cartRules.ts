@@ -60,3 +60,17 @@ export function splitCart(lines: CartLine[], products: Product[]): { ready: { li
   }
   return { ready, missing };
 }
+
+/**
+ * At sign-in, the newer of this device's cart and the one saved on the server wins (20261231088).
+ * A saved cart that is newer, even an empty one after an order on another device, replaces this
+ * device's; otherwise this device's is saved. changedAt and updatedAt are milliseconds.
+ */
+export function pickCartOnSignIn(
+  local: { lines: CartLine[]; changedAt: number },
+  server: { lines: CartLine[]; updatedAt: number | null },
+): { use: 'local' | 'server'; lines: CartLine[] } {
+  if (server.updatedAt === null) return { use: 'local', lines: local.lines };
+  if (!local.lines.length || server.updatedAt > local.changedAt) return { use: 'server', lines: server.lines };
+  return { use: 'local', lines: local.lines };
+}

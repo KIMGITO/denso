@@ -108,7 +108,7 @@ BEGIN
                                                  'quantity', round((l->>'quantity')::numeric, 1)) ORDER BY o), '[]'::jsonb)
       INTO v_lines
       FROM jsonb_array_elements(p_lines) WITH ORDINALITY AS t(l, o)
-     WHERE (l->>'productId') ~ '^[0-9a-f-]{36}$' AND (l->>'quantity') ~ '^[0-9.]+$' AND (l->>'quantity')::numeric > 0;
+     WHERE (l->>'productId') ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' AND (l->>'quantity') ~ '^[0-9.]+$' AND (l->>'quantity')::numeric > 0;
 
     INSERT INTO public.website_carts AS c (account_id, business_id, lines)
     VALUES (a.id, a.business_id, v_lines)
@@ -117,12 +117,15 @@ BEGIN
         WHERE c.lines IS DISTINCT FROM EXCLUDED.lines OR c.business_id IS DISTINCT FROM EXCLUDED.business_id;
 END $$;
 
+-- The saved lines and when they last changed, so a device can tell whose cart is newer.
 CREATE OR REPLACE FUNCTION public.my_cart() RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
 DECLARE
     a public.customer_accounts := public.fn_shopper_account('keep your cart');
 BEGIN
-    RETURN COALESCE((SELECT lines FROM public.website_carts WHERE account_id = a.id), '[]'::jsonb);
+    RETURN COALESCE((SELECT jsonb_build_object('lines', lines, 'updatedAt', updated_at)
+                       FROM public.website_carts WHERE account_id = a.id),
+                    jsonb_build_object('lines', '[]'::jsonb, 'updatedAt', NULL));
 END $$;
 
 -- ── 5. Back-in-stock requests ──────────────────────────────────────────────────────────────
@@ -194,6 +197,8 @@ BEGIN
            AND w.updated_at > now() - interval '7 days'
          FOR UPDATE OF w SKIP LOCKED
     LOOP
+      -- One broken cart must never stop the others (each pass is its own subtransaction).
+      BEGIN
         SELECT * INTO au FROM public.fn_email_automation(c.business_id, 'cart_reminder');
         -- Off at this shop, or not left long enough yet: look again next run.
         CONTINUE WHEN au.enabled IS NOT TRUE OR c.updated_at > now() - make_interval(mins => au.delay_minutes);
@@ -222,6 +227,9 @@ BEGIN
         IF v_result IN ('queued', 'skipped') THEN
             v_count := v_count + 1;
         END IF;
+      EXCEPTION WHEN OTHERS THEN
+        RAISE WARNING 'fn_queue_cart_reminders %: %', c.account_id, SQLERRM;
+      END;
     END LOOP;
     RETURN v_count;
 END $$;
@@ -234,6 +242,21 @@ BEGIN
         PERFORM cron.schedule('cart-reminders', '*/15 * * * *', $job$SELECT public.fn_queue_cart_reminders()$job$);
     END IF;
 END $$;
+
+-- A shopper who switches branch (switch_my_store moves customer_accounts.business_id) takes the
+-- saved cart along, so the reminder comes from the branch they shop at now.
+CREATE OR REPLACE FUNCTION public.fn_cart_follows_branch() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+    UPDATE public.website_carts SET business_id = NEW.business_id WHERE account_id = NEW.id;
+    RETURN NULL;
+END $$;
+REVOKE ALL ON FUNCTION public.fn_cart_follows_branch() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS trg_cart_follows_branch ON public.customer_accounts;
+CREATE TRIGGER trg_cart_follows_branch
+    AFTER UPDATE OF business_id ON public.customer_accounts
+    FOR EACH ROW WHEN (OLD.business_id IS DISTINCT FROM NEW.business_id)
+    EXECUTE FUNCTION public.fn_cart_follows_branch();
 
 -- ── 7. Back in stock: watch every stock change ─────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION public.fn_products_back_in_stock() RETURNS trigger

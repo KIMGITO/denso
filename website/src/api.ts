@@ -476,10 +476,13 @@ export async function saveMyCart(lines: CartLine[]): Promise<void> {
   await rpc('save_my_cart', { p_lines: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })) });
 }
 
-/** The cart saved on the server (another device's), or [] when none. */
-export async function fetchMyCart(): Promise<CartLine[]> {
-  const lines = await rpc<{ productId: string; quantity: number }[] | null>('my_cart');
-  return (lines ?? []).map((l) => ({ productId: l.productId, quantity: Number(l.quantity) }));
+/** The cart saved on the server (another device's) and when it last changed (ms), or null when none. */
+export async function fetchMyCart(): Promise<{ lines: CartLine[]; updatedAt: number | null }> {
+  const saved = await rpc<{ lines: { productId: string; quantity: number }[] | null; updatedAt: string | null } | null>('my_cart');
+  return {
+    lines: (saved?.lines ?? []).map((l) => ({ productId: l.productId, quantity: Number(l.quantity) })),
+    updatedAt: saved?.updatedAt ? Date.parse(saved.updatedAt) : null,
+  };
 }
 
 /** Ask for one email when this sold-out product is back (20261231088). Signed-in shoppers only. */

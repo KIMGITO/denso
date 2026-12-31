@@ -127,6 +127,7 @@ import { consoleTests } from "./consoleTests";
 import { runAddonPricingTests } from "./addonPricingTests";
 import { runCompanyCartTests } from "./companyCartTests";
 import { runProductLinkTests } from "./productLinkTests";
+import { runCartSyncTests } from "./cartSyncTests";
 import { runMaintenanceTests } from "./maintenanceTests";
 
 function runTest(name: string, fn: () => void) {
@@ -2035,6 +2036,7 @@ runTest("Regular orders: week words, a day's customers, stock outlook", () => {
 
 runCompanyCartTests(runTest);
 runProductLinkTests(runTest);
+runCartSyncTests(runTest);
 runMaintenanceTests(runTest, (name, fn) => {
   void (async () => {
     try {

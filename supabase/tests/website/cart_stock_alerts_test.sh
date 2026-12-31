@@ -36,7 +36,8 @@ reset_cart(){ sql "delete from website_carts; delete from email_outbox where kin
 
 echo "--- cart reminder"
 ok "save the cart" "$(cart)"
-eq "my_cart gives it back" "$(as ann "select my_cart()->0->>'productId'")" "$P"
+eq "my_cart gives it back" "$(as ann "select my_cart()->'lines'->0->>'productId'")" "$P"
+eq "with when it changed" "$(as ann "select (my_cart()->>'updatedAt') is not null")" "t"
 idle '1 hour' >/dev/null
 eq "idle 1 hour: not yet" "$(run)" "0"
 idle '4 hours' >/dev/null
@@ -75,6 +76,22 @@ sql "update customers set notify_service = true where id='$CA'" >/dev/null
 
 has "guest can't save a cart" "$(as guest "select save_my_cart('[]'::jsonb)")" "Sign in"
 has "more than 50 lines refused" "$(as ann "select save_my_cart((select jsonb_agg(jsonb_build_object('productId','$P','quantity',1)) from generate_series(1,51)))")" "ERROR"
+
+echo "--- review fixes"
+reset_cart
+as ann "select save_my_cart('[{\"productId\":\"000000000000000000000000000000000000\",\"quantity\":1}]'::jsonb)" >/dev/null
+eq "a made-up product id is dropped" "$(as ann "select jsonb_array_length(my_cart()->'lines')")" "0"
+UID_OF[bob]=a5400000-0000-0000-0000-000000000000
+sql "insert into auth.users (id, email, aud, role) values ('${UID_OF[bob]}','bob@t.test','authenticated','authenticated') on conflict do nothing;
+insert into customer_accounts (id, business_id, name, phone, email) values ('${UID_OF[bob]}','$B1','Bob','0712540000','bob@t.test') on conflict do nothing;
+insert into website_carts (account_id, business_id, lines, updated_at) values ('${UID_OF[bob]}','$B1','[{\"productId\":\"------------------------------------\",\"quantity\":1}]', now() - interval '5 hours')
+  on conflict (account_id) do update set lines = EXCLUDED.lines, updated_at = EXCLUDED.updated_at, reminded_at = null" >/dev/null
+cart >/dev/null; idle '4 hours' >/dev/null
+eq "one broken cart doesn't stop the others" "$(run | tail -1)" "1"
+reset_cart; cart >/dev/null
+sql "update customer_accounts set business_id='b2000000-0000-0000-0000-000000000000' where id='$ANN'" >/dev/null
+eq "switching branch moves the saved cart" "$(sql "select business_id from website_carts where account_id='$ANN'")" "b2000000-0000-0000-0000-000000000000"
+sql "update customer_accounts set business_id='$B1' where id='$ANN'; delete from website_carts" >/dev/null
 
 echo "--- back in stock"
 ok "ask for an alert" "$(as ann "select request_stock_alert('$P2')")"
