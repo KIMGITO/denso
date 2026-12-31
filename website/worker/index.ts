@@ -22,6 +22,7 @@ import { businessPageHtml, BUSINESS_PATHS } from './businessPages';
 import { helpPageHtml } from './helpPage';
 import { onlineShopPageHtml } from './onlineShopPage';
 import { contactPageHtml } from './contactPage';
+import { featuresPageHtml } from './featuresPage';
 import { directoryPageHtml, DirectoryShop } from './directoryPage';
 import { isLegalSlug, legalPageHtml } from '../src/legalPages';
 import { SHARE_IMAGE_PREFIX, shareImagePath, shareImageResponse } from './shareImage';
@@ -166,6 +167,7 @@ async function platformPage(url: URL, env: Env, ctx: Ctx): Promise<Response> {
     : url.pathname === '/contact' ? contactPageHtml(data, siteUrl, site)
     : url.pathname === '/help' ? helpPageHtml(data, siteUrl, site)
     : url.pathname === '/online-shop' ? onlineShopPageHtml(data, siteUrl, site)
+    : url.pathname === '/features' ? featuresPageHtml(data, siteUrl, site)
     : plansPageHtml(data, cycle, siteUrl, site);
   return withHeaders(
     new Response(html, {

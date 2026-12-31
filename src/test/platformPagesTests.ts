@@ -12,8 +12,10 @@ import { cheapestPlan, platformKeyFile, platformPaths, platformSitemap, SHARE_PI
 import { directoryPageHtml } from "../../website/worker/directoryPage";
 import { restaurantPageHtml } from "../../website/worker/restaurantPage";
 import { contactPageHtml } from "../../website/worker/contactPage";
+import { FEATURES, featuresPageHtml } from "../../website/worker/featuresPage";
 import { brandName, waNumber, whatsappHref } from "../../website/worker/platformLayout";
 import { buildLegalPage, LEGAL_PAGES, LEGAL_SITE } from "../../website/src/legalPages";
+import { escapeHtml } from "../../website/src/render";
 import { existsSync, readFileSync, statSync } from "node:fs";
 
 type Run = (name: string, fn: () => void) => void;
@@ -210,6 +212,20 @@ export function runPlatformPagesTests(runTest: Run) {
     ok(legal.includes('content="https://denso.test/og-image.png"'), "a page without its own picture keeps the logo picture");
   });
 
+  runTest("Features page: only what the app does, the trial button, no prices", () => {
+    const html = featuresPageHtml(P2, "https://denso.test", SITE);
+    ok(html.includes("<title>Denso POS Features: Till, Stock, M-Pesa and Debts</title>"), "title");
+    ok(html.includes('<link rel="canonical" href="https://denso.test/features">'), "canonical");
+    ok(html.includes("Everything your shop needs.") && html.includes("Nothing confusing."), "the owner's heading");
+    eq(count(html, /<li class="ft">/g), FEATURES.length, "one item per feature");
+    ok(FEATURES.every((f) => f.proof.length > 0 && html.includes(escapeHtml(f.title))), "every feature names its proof and is shown");
+    ok(!/KSh/.test(html), "no prices outside /plans");
+    ok(html.includes("Try it Free for 14 Days") && html.includes('class="close-band"'), "ends with the trial");
+    ok(!/WhatsApp summary|sent by itself|batch/i.test(html), "no promise the app can't keep");
+    const off = featuresPageHtml({ ...P2, trial_enabled: false }, "https://denso.test", SITE);
+    ok(off.includes("Choose a plan") && !off.includes("Try it Free") && !off.includes("No card"), "trial off: Choose a plan");
+  });
+
   runTest("Platform IndexNow key file: served only at its own address", () => {
     const site = { ...SITE, indexnowKey: "0123456789abcdef0123456789abcdef" };
     eq(platformKeyFile(site, "/0123456789abcdef0123456789abcdef.txt"), "0123456789abcdef0123456789abcdef", "the key proves the site's owner sent the pages");
@@ -223,7 +239,7 @@ export function runPlatformPagesTests(runTest: Run) {
     const pages: [string, string][] = [
       ["/", homePageHtml(P2, "https://denso.test", site)], ["/plans", plansPageHtml(P2, "monthly", "https://denso.test", site)],
       ["/help", helpPageHtml(P2, "https://denso.test", site)], ["/online-shop", onlineShopPageHtml(P2, "https://denso.test", site)],
-      ["/contact", contactPageHtml(P2, "https://denso.test", site)], ["/shops", directoryPageHtml(site, [], "https://denso.test", P2)],
+      ["/contact", contactPageHtml(P2, "https://denso.test", site)], ["/features", featuresPageHtml(P2, "https://denso.test", site)], ["/shops", directoryPageHtml(site, [], "https://denso.test", P2)],
       ...BUSINESS_PATHS.map((p): [string, string] => [p, businessPageHtml(p, P2, "https://denso.test", site) ?? ""]),
       ...LEGAL_PAGES.map((p): [string, string] => [`/${p.slug}`, buildLegalPage(p.slug, readFileSync(p.file === "LICENSE" ? "LICENSE" : p.file, "utf8"))]),
     ];

@@ -43,7 +43,7 @@ const DAY_PAGES: DayPage[] = [
   },
   {
     path: '/dukas', look: 'side', title: 'Duka and Mini-mart POS System in Kenya',
-    header: { theme: 'white', acts: 'outline-getstarted', nav: [{ label: 'Features', href: '/online-shop' }, { label: 'Pricing', href: '/plans' }, { label: 'Offline Mode', href: '/help' }, { label: 'Support', href: '/help' }] },
+    header: { theme: 'white', acts: 'outline-getstarted', nav: [{ label: 'Features', href: '/features' }, { label: 'Pricing', href: '/plans' }, { label: 'Offline Mode', href: '/help' }, { label: 'Support', href: '/help' }] },
     description: (name, price) => `Sell with barcodes, track stock and match M-Pesa at closing. ${name} keeps your duka selling when the internet drops.${price ? ` From ${price} a month.` : ''}`,
     h1: ['A day in your duka,', 'without the guessing.'], lead: 'From opening stock to closing money, Denso keeps your shelves and till in step.',
     hero: 'duka-hero', heroAlt: 'A duka counter with a till and a basket of unga, vegetables and cooking oil',
@@ -70,7 +70,7 @@ const DAY_PAGES: DayPage[] = [
   },
   {
     path: '/chemists', look: 'side', title: 'Chemist and Pharmacy POS System in Kenya',
-    header: { theme: 'white', acts: 'getstarted', nav: [{ label: 'Features', href: '/online-shop' }, { label: 'How it Works', href: '/restaurants' }, { label: 'Pricing', href: '/plans' }, { label: 'Support', href: '/help' }] },
+    header: { theme: 'white', acts: 'getstarted', nav: [{ label: 'Features', href: '/features' }, { label: 'How it Works', href: '/restaurants' }, { label: 'Pricing', href: '/plans' }, { label: 'Support', href: '/help' }] },
     description: (name, price) => `Sell medicines, track stock and shelf life, and match M-Pesa at closing. ${name} keeps selling when the internet drops.${price ? ` From ${price} a month.` : ''}`,
     h1: ['A day in your| chemist,', 'without the guessing.'], lead: 'From stock on the shelf to money at closing, Denso keeps shelf life and sales clear.',
     hero: 'chem-hero', heroAlt: 'A chemist shop with shelves of medicines, a stock alert and a till',

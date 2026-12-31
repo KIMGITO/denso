@@ -147,6 +147,7 @@ export const BUSINESS_PAGES: { path: string; label: string }[] = [
 
 /** The pages about what the app does, for the "Features" and "Product" lists. */
 export const FEATURE_PAGES: { path: string; label: string }[] = [
+  { path: '/features', label: 'All features' },
   { path: '/online-shop', label: 'Online shop' },
   { path: '/restaurants', label: 'A day with Denso POS' },
   { path: '/plans', label: 'Pricing' },
@@ -189,7 +190,7 @@ export const SHARE_PICTURES: Record<string, { file: string; words: string; art: 
 };
 
 /** Every page the Worker draws on the platform's address (the legal pages and /shops have their own routes). */
-export const PLATFORM_ROUTES: string[] = ['/', '/plans', '/contact', '/help', '/online-shop', ...BUSINESS_PAGES.map((b) => b.path)];
+export const PLATFORM_ROUTES: string[] = ['/', '/features', '/plans', '/contact', '/help', '/online-shop', ...BUSINESS_PAGES.map((b) => b.path)];
 
 /** The IndexNow key when the request is for its file (/<key>.txt), else null. */
 export function platformKeyFile(site: PlatformSite | null, pathname: string): string | null {
@@ -311,7 +312,7 @@ export const GREEN_HEADER: HeaderSpec = {
 
 export const WHITE_HEADER: HeaderSpec = {
   theme: 'white', acts: 'signin-getstarted',
-  nav: [{ label: 'Product', list: FEATURE_PAGES, caret: true }, { label: 'Features', href: '/online-shop' }, { label: 'Pricing', href: '/plans' }, { label: 'For Restaurants', list: BUSINESS_PAGES, caret: true }, { label: 'Support', href: '/help' }],
+  nav: [{ label: 'Product', list: FEATURE_PAGES, caret: true }, { label: 'Features', href: '/features' }, { label: 'Pricing', href: '/plans' }, { label: 'For Restaurants', list: BUSINESS_PAGES, caret: true }, { label: 'Support', href: '/help' }],
 };
 
 export interface PlatformPageOptions {
@@ -407,7 +408,7 @@ ${o.extraHead ?? ''}
   <a class="brand" href="${escapeHtml(at('/'))}" aria-label="${escapeHtml(name)}"><img src="${escapeHtml(at('/logo.png'))}" alt="" width="38" height="38">${brandText}</a>
   <nav class="nav" aria-label="Main">${h.nav.map(navItem).join('')}</nav>
   <div class="acts">${acts}</div>
-  ${h.tablet ? `<nav class="tab-nav" aria-label="Main">${link('/online-shop', 'Features')}${link('/plans', 'Pricing')}${link('/help', 'Help')}${signInLink('Sign in', 'outline')}</nav>` : ''}
+  ${h.tablet ? `<nav class="tab-nav" aria-label="Main">${link('/features', 'Features')}${link('/plans', 'Pricing')}${link('/help', 'Help')}${signInLink('Sign in', 'outline')}</nav>` : ''}
   <details class="burger"><summary aria-label="Menu">${icon('menu', 'lg')}</summary><div class="burger-panel">
     ${allLinks.map((l) => link(l.path, l.label)).join('')}${o.site?.directory ? link('/shops', 'Shops online') : ''}
     ${signInLink('Log in', '')}<a class="cta" href="${escapeHtml(trial)}">${trialLabel(o.plans)}</a>
@@ -421,7 +422,7 @@ ${o.body}
     <div class="f-col1"><a class="f-brand" href="${escapeHtml(at('/'))}"><img src="${escapeHtml(at('/logo.png'))}" alt="" width="36" height="36" loading="lazy">${escapeHtml(name)}</a>
       <p class="f-about">${o.plans?.contact_text ? escapeHtml(o.plans.contact_text) : 'Till, stock and M-Pesa in one place for Kenyan shops, restaurants, milk bars and chemists.'}</p>
       ${contactLines(o.site) ? `<ul class="f-contact">${contactLines(o.site).split('<br>').filter(Boolean).map((l) => `<li>${l}</li>`).join('')}</ul>` : ''}</div>
-    ${footCol('Product', [['/plans', 'Pricing'], ['/online-shop', 'Online shop'], ['/restaurants', 'A day with Denso POS'], ['/help', 'Questions']])}
+    ${footCol('Product', [['/features', 'Features'], ['/plans', 'Pricing'], ['/download', 'Download'], ['/online-shop', 'Online shop'], ['/restaurants', 'A day with Denso POS'], ['/help', 'Questions']])}
     ${footCol('For business', BUSINESS_PAGES.map((b) => [b.path, b.label]))}
     ${footCol('Company', [['/contact', 'Contact'], ...(o.site?.directory ? [['/shops', 'Shops']] : []), ...(signIn ? [[signIn, 'Log in']] : [])])}
     ${footCol('Legal', [['/terms', 'Terms of Use'], ['/privacy', 'Privacy Policy'], ['/license', 'License Agreement']])}
