@@ -130,6 +130,7 @@ import { runProductLinkTests } from "./productLinkTests";
 import { runCartSyncTests } from "./cartSyncTests";
 import { runProductGroupTests } from "./productGroupTests";
 import { runSavedListTests } from "./savedListTests";
+import { runPacksTests } from "./packsTests";
 import { runMaintenanceTests } from "./maintenanceTests";
 
 function runTest(name: string, fn: () => void) {
@@ -2041,6 +2042,7 @@ runProductLinkTests(runTest);
 runCartSyncTests(runTest);
 runProductGroupTests(runTest);
 runSavedListTests(runTest);
+runPacksTests(runTest);
 runMaintenanceTests(runTest, (name, fn) => {
   void (async () => {
     try {
