@@ -32,9 +32,9 @@ Shoppers should find things faster and come back to buy again. Two gaps today:
 1. **Options are a website grouping, not real variants.** Existing products are linked into a
   group; each option stays its own product with its own price, stock, picture, URL and stock
   alert. Till, stock, recipes, orders, receipts and books do not change.
-3. **Group cards say "Choose size"** and open a small sheet to pick the option before adding.
 2. **Saved items are for anyone, synced.** Guests save on the device; on sign-in the list merges
   into the account and follows the shopper to other devices.
+3. **Group cards say "Choose size"** and open a small sheet to pick the option before adding.
 
 ## Goals
 
