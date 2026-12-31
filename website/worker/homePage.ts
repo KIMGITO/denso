@@ -5,9 +5,10 @@
 // come from get_public_plans. No scripts.
 import { escapeHtml } from '../src/render';
 import { formatPrice } from '../src/numbers';
-import { PlatformSite, PublicPlans, brandName, hasTrial, platformPage, trialHref, trialLabel } from './platformLayout';
+import { BUSINESS_PAGES, PlatformSite, PublicPlans, brandName, hasTrial, platformPage, trialHref, trialLabel } from './platformLayout';
 import { art, icon } from './platformArt';
 import { spot, SpotName } from './platformSpots';
+import { SOLVES_CSS, solvesHtml } from './solves';
 
 const money = (n: number) => formatPrice('KSh', n);
 /** The check that links to /download (getting the app is setting up). */
@@ -27,7 +28,7 @@ Eggs|(tray of 6)|5|35|low|thumb-eggs`;
 const STOCK = STOCK_TEXT.split('\n').map((l) => l.split('|')).map(([item, size, left, bar, level, pic]) => ({ item, size, left, bar, level, pic }));
 
 const TYPES = [
-  { path: '/dukas', label: 'Duka', art: 'type-duka' },
+  { path: '/retail-shops', label: 'Shop', art: 'type-duka' },
   { path: '/milk-bars', label: 'Milk place', art: 'type-milk' },
   { path: '/restaurants', label: 'Restaurant', art: 'type-restaurant' },
   { path: '/chemists', label: 'Pharmacy', art: 'type-chemist' },
@@ -148,13 +149,18 @@ body{background:#fdf3e6}
   .types{padding:6px 15px 20px}.types ul{margin:0 -8px;width:auto;justify-content:space-between}.types li{flex:1 1 0}
   .types li+li{margin-left:-4px}.types img,.types li:nth-child(n) img{height:auto;width:100%}.types .cap{width:auto;margin:14px 0 0;font-size:11px}}`;
 
+/** The row of links to every kind of business, under the four pictures. */
+const KINDS_CSS = `.kinds{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin:10px auto 0;max-width:900px;font-size:15px}
+.types .kinds a{display:inline;color:#0e5a32;font-weight:500;font-size:inherit;text-decoration:none}.kinds a:hover{text-decoration:underline}
+@media (max-width:1199px){.kinds{justify-content:flex-start;max-width:470px;margin-left:-23px;font-size:13px}}@media (max-width:699px){.kinds{justify-content:center;margin:10px 0 0;font-size:12px;gap:4px 12px}}`;
+
 export function homePageHtml(plans: PublicPlans, siteUrl: string, site: PlatformSite | null): string {
   const name = brandName(plans.platform_name || site?.name || 'Denso POS');
   const days = hasTrial(plans) ? plans.trial_days : 0;
-  // Search words owners use (website review 2026-12-29): POS, M-Pesa, eTIMS, Kenya.
-  const title = `${name}: M-Pesa & eTIMS Till for Kenyan Shops`;
-  // The owner's words of 2026-12-30. No price: prices are only on /plans (owner rule 2026-12-16).
-  const description = `Sell in seconds, even offline. Track stock, cash, M-Pesa, debts and profit. Closing report on your phone every day.${days ? ` Try it free for ${days} days.` : ''}`;
+  // Search words owners use (website review 2026-12-29): POS, Kenya. The online shop first, then stock and
+  // books, for every kind of business (owner 2026-12-31). No price: prices are only on /plans (owner rule 2026-12-16).
+  const title = `${name}: POS, Online Shop and Books for Kenyan Businesses`;
+  const description = `Sell in store and online from one app, with no extra website to build. Stock, books, customers, orders and adverts. Works offline.${days ? ` Try it free for ${days} days.` : ''}`;
   const checks = [...(days ? ['No card needed'] : []), 'Works offline', SET_UP];
   const body = `
 <section class="h" aria-labelledby="top">
@@ -162,7 +168,7 @@ export function homePageHtml(plans: PublicPlans, siteUrl: string, site: Platform
   <div class="h-in">
     <div class="h-left">
       <h1 id="top">Your shop, in your pocket.</h1>
-      <p class="lead"><b>Sell faster. Know your stock. Know your money.</b><br> ${escapeHtml(name)} works on phone, tablet and computer. Even without internet.</p>
+      <p class="lead"><b>Sell in store and online. Know your stock. Know your money.</b><br> ${escapeHtml(name)} works on phone, tablet and computer. Even without internet.</p>
       <div class="go"><a class="btn" href="${escapeHtml(trialHref(plans))}">${trialLabel(plans)} ${icon('arrow', 'lg')}</a><a class="see" href="/features">See how it works ${icon('chevron', 'sm')}</a></div>
       <ul class="checks">${checks.map((c) => `<li>${spot('tick', 16)}${c === SET_UP ? `<a href="/download">${escapeHtml(c)}</a>` : escapeHtml(c)}</li>`).join('')}</ul>
       ${list(FOUR, 'four')}
@@ -170,8 +176,10 @@ export function homePageHtml(plans: PublicPlans, siteUrl: string, site: Platform
     ${list(SIX, 'six')}
     <div class="h-right">${till()}${list(THREE, 'three')}</div>
     <div class="h-band"><div class="types"><ul>${TYPES.map((t) => `<li><a href="${t.path}">${art(t.art, t.label)}<span>${escapeHtml(t.label)}</span></a></li>`).join('')}</ul>
-      <p class="cap">For dukas, milk bars, restaurants, chemists &amp; more</p></div></div>
+      <p class="cap">For shops, supermarkets, beauty, hardware, fashion, restaurants &amp; more</p>
+      <p class="kinds">${BUSINESS_PAGES.map((k) => `<a href="${k.path}">${escapeHtml(k.label)}</a>`).join('')}</p></div></div>
   </div>
-</section>`;
-  return platformPage({ title, description, path: '/', siteUrl, site, plans, body, extraHead: `<style>${HOME_CSS}</style>` });
+</section>
+${solvesHtml('One app for the whole business', 'Your own online shop without building another website, and everything behind it.')}`;
+  return platformPage({ title, description, path: '/', siteUrl, site, plans, body, extraHead: `<style>${HOME_CSS}${KINDS_CSS}${SOLVES_CSS}</style>` });
 }

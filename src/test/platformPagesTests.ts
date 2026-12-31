@@ -77,23 +77,25 @@ export function runPlatformPagesTests(runTest: Run) {
   runTest("Platform home page: the mock-up's first screen, Denso POS, search words, example till", () => {
     const html = homePageHtml(P2, "https://denso.test", SITE);
     ok(html.includes('<link rel="canonical" href="https://denso.test/">'), "home canonical");
-    ok(html.includes("<title>Denso POS: M-Pesa &amp; eTIMS Till for Kenyan Shops</title>"), "the title has POS, M-Pesa and eTIMS");
-    ok(html.includes('<meta name="description" content="Sell in seconds, even offline. Track stock, cash, M-Pesa, debts and profit. Closing report on your phone every day. Try it free for 14 days.">'), "the owner's description, with the trial");
+    ok(html.includes("<title>Denso POS: POS, Online Shop and Books for Kenyan Businesses</title>"), "the title leads with POS, the online shop and books");
+    ok(html.includes('<meta name="description" content="Sell in store and online from one app, with no extra website to build. Stock, books, customers, orders and adverts. Works offline. Try it free for 14 days.">'), "the online shop first, with the trial");
     ok(!/<meta name="description" content="[^"]*KSh/.test(html), "no price in the description (prices only on /plans)");
     ok(html.includes('class="brand"') && html.includes('src="/logo.png"'), "the platform's own logo");
-    ok(html.includes("Your shop, in your pocket.") && html.includes("Sell faster. Know your stock. Know your money.") && html.includes("Today's till") && html.includes('class="types"'), "the selling words and the mock-up's parts");
+    ok(html.includes("Your shop, in your pocket.") && html.includes("Sell in store and online. Know your stock. Know your money.") && html.includes("Today's till") && html.includes('class="types"'), "the selling words and the mock-up's parts");
     ok(html.includes("works on phone, tablet and computer. Even without internet."), "devices and offline");
     ok(html.includes('href="/features"') && html.includes("See how it works") && html.includes('href="/download"'), "See how it works goes to /features, and /download is linked");
     ok(html.includes(">EXAMPLE<") && html.includes("KSh 18,450.00") && html.includes("28 transactions"), "the till is a labelled example whose ways of paying add up");
     ok(html.includes("KSh 6,200.00") && html.includes("KSh 10,800.00") && html.includes("KSh 1,450.00"), "money with 2 decimals");
-    for (const path of ["/dukas", "/milk-bars", "/restaurants", "/chemists"]) ok(html.includes(`href="${path}"`), `the home page links to ${path}`);
+    for (const path of BUSINESS_PATHS) ok(html.includes(`href="${path}"`), `the home page links to ${path}`);
+    ok(!/duka/i.test(html.replace(/type-duka/g, "")), "shops, not dukas (owner 2026-12-31)");
+    ok(html.indexOf("Your online shop, no extra website") > 0 && html.indexOf("Your online shop, no extra website") < html.indexOf("Stock you can trust"), "the online shop comes first among the problems solved");
     ok(!html.includes("Most popular") && !html.includes("Made for Kenyan businesses"), "no badge and no unbacked claim");
     ok(!html.includes("Test 1") && !/double-entry/i.test(html), "no test names, no accounting words");
     ok(html.includes("No card needed"), "the trial needs no card");
     const none = homePageHtml({ ...P2, trial_enabled: false, app_url: null }, "https://denso.test", SITE);
     ok(!none.includes("Try it Free") && !none.includes("?plan=") && !none.includes("No card needed"), "no trial and no app address: no trial button, no trial promise, no broken link");
     ok(none.includes("Choose a plan"), "the button says Choose a plan");
-    ok(none.includes('content="Sell in seconds, even offline. Track stock, cash, M-Pesa, debts and profit. Closing report on your phone every day.">'), "trial off: no trial in the description");
+    ok(none.includes('content="Sell in store and online from one app, with no extra website to build. Stock, books, customers, orders and adverts. Works offline.">'), "trial off: no trial in the description");
   });
 
   runTest("Platform questions page: answers from the data, structured data", () => {
@@ -111,16 +113,20 @@ export function runPlatformPagesTests(runTest: Run) {
     ok(html.includes("/platform/art/shop-phone.webp") && html.includes("Order lands in your till"), "the mock-up's pictures and steps");
   });
 
-  runTest("Platform business pages: dukas, milk bars, restaurants, chemists", () => {
+  runTest("Platform business pages: every kind of business", () => {
     for (const path of BUSINESS_PATHS) {
       const html = businessPageHtml(path, P2, "https://denso.test", SITE) ?? "";
       ok(html.includes(`<link rel="canonical" href="https://denso.test${path}">`) && html.includes("System in Kenya - Denso POS</title>"), `${path}: title and canonical`);
       ok(html.includes("without the guessing.") && html.includes('class="top white"'), `${path}: headline and white header`);
       ok(html.includes("Try it Free for 14 Days") && html.includes('href="/plans"'), `${path}: trial and plans`);
       ok(!/<meta name="description" content="[^"]*KSh/.test(html), `${path}: no price in the description`);
+      ok(html.includes("Your online shop, no extra website") && html.includes("Books that keep themselves"), `${path}: the problems solved`);
+      ok(!/duka/i.test(html.replace(/duka-hero/g, "")), `${path}: shops, not dukas`);
     }
     const lead = (p: string) => businessPageHtml(p, P2, "https://denso.test", SITE) ?? "";
-    ok(lead("/dukas").includes("Stop guessing stock. Know what sold, what is left, and who owes you."), "duka: the owner's words");
+    ok(lead("/retail-shops").includes("Stop guessing stock. Know what sold, what is left, and who owes you."), "shops: the owner's words");
+    for (const p of ["/supermarkets", "/beauty-shops", "/hardware-shops", "/fashion-shops", "/electronics-shops"]) ok(BUSINESS_PATHS.includes(p) && lead(p).includes('class="bp"'), `${p}: a plain page`);
+    eq(businessPageHtml("/dukas", P2, "https://denso.test", SITE), null, "/dukas is no page of its own (the Worker sends it to /retail-shops)");
     ok(lead("/milk-bars").includes("Litres sold, milk left, cash, M-Pesa and debts, in one closing report."), "milk bar: the owner's words");
     ok(lead("/chemists").includes("Bar codes, shelf life, staff sales and profit per product."), "chemist: no batches, only what the app has");
     ok(lead("/restaurants").includes("From morning prep to closing"), "restaurant keeps its lead");
@@ -163,6 +169,7 @@ export function runPlatformPagesTests(runTest: Run) {
     ok(html.includes(">Suggested<") && !html.includes("Most popular"), "the tag says Suggested, never Most popular");
     ok(html.includes("Start free trial") && html.includes("?plan=trial"), "while the trial is on, each card starts the trial");
     ok(html.includes("KSh 3,000.00") && html.includes("per month") && html.includes("Billed monthly"), "prices with 2 decimals");
+    ok(html.includes("Till, online shop and books in one app, on one bill.") && !/cheaper than|vs\.? /i.test(html), "the value line, no named rivals or unbacked comparisons");
     const off = plansPageHtml({ ...P2, trial_enabled: false }, "monthly", "https://denso.test", SITE);
     ok(off.includes("Choose Pro") && off.includes("?plan=pro") && !off.includes("Start free trial"), "no trial: each card chooses its plan");
     ok(plansPageHtml(P2, "annual", "https://denso.test", SITE).includes("per year"), "yearly prices");
@@ -185,8 +192,8 @@ export function runPlatformPagesTests(runTest: Run) {
     const full = directoryPageHtml(SITE, [{ name: 'Milk <Co>', url: "https://milk.denso.test", industry: "food_grocery", town: "Nairobi" }], "https://denso.test", PLANS);
     ok(full.includes("Milk &lt;Co&gt;") && full.includes('href="https://milk.denso.test"'), "shops are escaped and link to their own address");
     ok(directoryPageHtml({ ...SITE, name: "Denso" }, [], "https://denso.test", PLANS).includes("<title>Shops on Denso POS</title>"), "the directory says Denso POS, never Denso alone");
-    eq(platformPaths(SITE), ["/", "/features", "/plans", "/download", "/help", "/online-shop", "/dukas", "/milk-bars", "/restaurants", "/chemists", "/contact", "/shops"], "sitemap lists the selling pages, the business pages, contact and shops; no legal pages");
-    eq(platformPaths({ ...SITE, directory: false }), ["/", "/features", "/plans", "/download", "/help", "/online-shop", "/dukas", "/milk-bars", "/restaurants", "/chemists", "/contact"], "no /shops in the sitemap while the directory is off");
+    eq(platformPaths(SITE), ["/", "/features", "/plans", "/download", "/help", "/online-shop", "/retail-shops", "/supermarkets", "/beauty-shops", "/hardware-shops", "/fashion-shops", "/electronics-shops", "/milk-bars", "/restaurants", "/chemists", "/contact", "/shops"], "sitemap lists the selling pages, the business pages, contact and shops; no legal pages");
+    eq(platformPaths({ ...SITE, directory: false }), ["/", "/features", "/plans", "/download", "/help", "/online-shop", "/retail-shops", "/supermarkets", "/beauty-shops", "/hardware-shops", "/fashion-shops", "/electronics-shops", "/milk-bars", "/restaurants", "/chemists", "/contact"], "no /shops in the sitemap while the directory is off");
     const entries = platformSitemap(SITE);
     eq(entries.map((e) => e.path), platformPaths(SITE), "the sitemap entries are the sitemap's pages");
     ok(entries.every((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.lastmod ?? "")), "every sitemap page has a date");
@@ -226,9 +233,10 @@ export function runPlatformPagesTests(runTest: Run) {
 
   runTest("Features page: only what the app does, the trial button, no prices", () => {
     const html = featuresPageHtml(P2, "https://denso.test", SITE);
-    ok(html.includes("<title>Denso POS Features: Till, Stock, M-Pesa and Debts</title>"), "title");
+    ok(html.includes("<title>Denso POS Features: Online Shop, Stock, Books and Orders</title>"), "title");
+    eq(FEATURES[0].spot, "website", "the online shop is the first feature");
     ok(html.includes('<link rel="canonical" href="https://denso.test/features">'), "canonical");
-    ok(html.includes("Everything your shop needs.") && html.includes("Nothing confusing."), "the owner's heading");
+    ok(html.includes("Everything your business needs.") && html.includes("Nothing confusing."), "the owner's heading");
     eq(count(html, /<li class="ft">/g), FEATURES.length, "one item per feature");
     ok(FEATURES.every((f) => f.proof.length > 0 && html.includes(escapeHtml(f.title))), "every feature names its proof and is shown");
     ok(!/KSh/.test(html), "no prices outside /plans");

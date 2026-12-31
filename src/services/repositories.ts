@@ -4,7 +4,7 @@
 
 import { AppError } from "../utils/userError";
 import { getSupabase } from "./supabaseClient";
-import { listenTable, listenTables } from "./realtimeHub";
+import { echoChange, listenTable, listenTables, type TableChange } from "./realtimeHub";
 import { everyWhileVisible } from "../utils/visiblePoll";
 import { toUuid } from "../utils/idUtils";
 import { customerName, dbText } from "../utils/stringUtils";
@@ -33,6 +33,13 @@ export type SQLiteRow<T> = T & {
 };
 
 // Helper to standard dispatch network failure context events
+/** Shows this device's save on every open list of `table` now (realtimeHub.echoChange). */
+const echoRow = (table: string, row: Record<string, unknown>, eventType: "INSERT" | "UPDATE" = "UPDATE") =>
+  echoChange(table, { eventType, new: row, old: {} } as unknown as TableChange);
+/** Same for a soft delete: the row leaves every list. */
+const echoGone = (table: string, id: string) =>
+  echoRow(table, { id, deleted_at: new Date().toISOString() });
+
 const triggerNetworkFailureEvent = () => {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event("network-action-failed"));
@@ -257,6 +264,7 @@ export class ProductRepository {
 
     const { data, error } = await supabase.from("products").insert(payload).select().single();
     if (error) { triggerNetworkFailureEvent(); throw error; }
+    echoRow("products", data, "INSERT");
 
     return {
       id: data.id,
@@ -309,6 +317,7 @@ export class ProductRepository {
 
     const { data, error } = await supabase.from("products").update(payload).eq("id", id).select().single();
     if (error) { triggerNetworkFailureEvent(); throw error; }
+    echoRow("products", data);
 
     return {
       id: data.id,
@@ -336,6 +345,22 @@ export class ProductRepository {
     };
   }
 
+  /**
+   * After a database function changed these products (stock in, stock adjusted), reads them again
+   * and shows them on every open list at once instead of waiting for the live change.
+   */
+  public static async refreshRows(ids: string[]): Promise<void> {
+    if (ids.length === 0) return;
+    // Never throws: the save itself worked, so a failed read only means waiting for the live change.
+    try {
+      const { data, error } = await getSupabase().from("products").select("*").in("id", ids.map(toUuid));
+      if (error) throw error;
+      (data || []).forEach((row) => echoRow("products", row));
+    } catch {
+      echoChange("products");
+    }
+  }
+
   public static async delete(id: string): Promise<boolean> {
     const supabase = getSupabase();
     const { error } = await supabase
@@ -344,6 +369,7 @@ export class ProductRepository {
       .eq("id", id);
 
     if (error) { triggerNetworkFailureEvent(); throw error; }
+    echoGone("products", id);
     return true;
   }
 }
@@ -700,6 +726,7 @@ export class CustomerRepository {
 
     const { data, error } = await supabase.from("customers").insert(payload).select().single();
     if (error) { triggerNetworkFailureEvent(); throw error; }
+    echoRow("customers", data, "INSERT");
 
     return rowToCustomer(data);
   }
@@ -728,6 +755,7 @@ export class CustomerRepository {
 
     const { data, error } = await supabase.from("customers").update(payload).eq("id", id).select().single();
     if (error) { triggerNetworkFailureEvent(); throw error; }
+    echoRow("customers", data);
 
     return rowToCustomer(data);
   }
@@ -740,6 +768,7 @@ export class CustomerRepository {
       .eq("id", id);
 
     if (error) { triggerNetworkFailureEvent(); throw error; }
+    echoGone("customers", id);
     return true;
   }
 }
@@ -812,6 +841,9 @@ export class ExpenseRepository {
 
     const { data, error } = await supabase.from("expenses").insert(payload).select().single();
     if (error) { triggerNetworkFailureEvent(); throw error; }
+    echoRow("expenses", data, "INSERT");
+    // The money balance moves with the expense (database trigger).
+    echoChange("money_assets");
 
     return {
       id: data.id,
@@ -841,6 +873,9 @@ export class ExpenseRepository {
 
     const { data, error } = await supabase.from("expenses").update(payload).eq("id", id).select().single();
     if (error) { triggerNetworkFailureEvent(); throw error; }
+    echoRow("expenses", data);
+    // The money balance moves with the expense (database trigger).
+    echoChange("money_assets");
 
     return {
       id: data.id,
@@ -861,6 +896,9 @@ export class ExpenseRepository {
     const supabase = getSupabase();
     const { error } = await supabase.from("expenses").update({ deleted_at: new Date().toISOString() }).eq("id", id);
     if (error) { triggerNetworkFailureEvent(); throw error; }
+    echoGone("expenses", id);
+    // The money balance moves with the expense (database trigger).
+    echoChange("money_assets");
     return true;
   }
 }
@@ -918,6 +956,7 @@ export class ExpenseCategoryRepository {
 
     const { data, error } = await supabase.from("expense_categories").insert(payload).select().single();
     if (error) { triggerNetworkFailureEvent(); throw error; }
+    echoRow("expense_categories", data, "INSERT");
 
     return {
       id: data.id,
@@ -939,6 +978,7 @@ export class ExpenseCategoryRepository {
 
     const { data, error } = await supabase.from("expense_categories").update(payload).eq("id", id).select().single();
     if (error) { triggerNetworkFailureEvent(); throw error; }
+    echoRow("expense_categories", data);
 
     return {
       id: data.id,
@@ -954,6 +994,7 @@ export class ExpenseCategoryRepository {
     const supabase = getSupabase();
     const { error } = await supabase.from("expense_categories").update({ deleted_at: new Date().toISOString() }).eq("id", id);
     if (error) { triggerNetworkFailureEvent(); throw error; }
+    echoGone("expense_categories", id);
     return true;
   }
 }
@@ -1862,6 +1903,7 @@ export class ProductCategoryRepository {
       .insert({ business_id: toUuid(getActiveBusinessId()), name: normalizeForStorage(name.trim()), created_by: createdBy });
     // Already there under the same name: nothing to do.
     if (error && error.code !== "23505") { triggerNetworkFailureEvent(); throw error; }
+    echoChange("product_categories");
   }
 
   public static async rename(oldName: string, newName: string): Promise<void> {
@@ -1870,7 +1912,7 @@ export class ProductCategoryRepository {
       .update({ name: normalizeForStorage(newName.trim()), updated_at: new Date().toISOString() })
       .eq("business_id", getActiveBusinessId())
       .eq("name", oldName);
-    if (!error) return;
+    if (!error) { echoChange("product_categories"); return; }
     // Renaming the products already added the new name, so the old one just goes.
     if (error.code === "23505") {
       const { error: deleteError } = await getSupabase()
@@ -1878,10 +1920,26 @@ export class ProductCategoryRepository {
         .delete()
         .eq("business_id", getActiveBusinessId())
         .eq("name", oldName);
-      if (!deleteError) return;
+      if (!deleteError) { echoChange("product_categories"); return; }
     }
     triggerNetworkFailureEvent();
     throw error;
+  }
+
+  /**
+   * Deletes a saved category. The database refuses while a product still has it
+   * (20261231086), with a sentence saying how many; false = nothing was deleted (no right to).
+   */
+  public static async remove(name: string): Promise<boolean> {
+    const { data, error } = await getSupabase()
+      .from("product_categories")
+      .delete()
+      .eq("business_id", getActiveBusinessId())
+      .eq("name", normalizeForStorage(name))
+      .select("id");
+    if (error) { triggerNetworkFailureEvent(); throw error; }
+    echoChange("product_categories");
+    return (data || []).length > 0;
   }
 }
 

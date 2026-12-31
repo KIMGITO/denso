@@ -19,6 +19,7 @@ import { appDialog } from '../../components/AppDialog';
 import { FormSheet, primaryBtn, secondaryBtn } from '../../components/shared/FormSheet';
 import { TextArea } from '../../components/shared/Input';
 import { Loader } from '../../components/shared/Loader';
+import { onCatchUp } from '../../services/realtimeHub';
 
 /** How many months the list shows. */
 const MONTHS_SHOWN = 12;
@@ -114,7 +115,9 @@ export default function KraMonthsTab() {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'kra_tax_lines', filter: `business_id=eq.${businessId}` },
         () => void load(currentKraMonth()))
       .subscribe();
+    const stopCatchUp = onCatchUp(() => void load(currentKraMonth()));
     return () => {
+      stopCatchUp();
       void getSupabase().removeChannel(channel);
     };
   }, [businessId, load]);

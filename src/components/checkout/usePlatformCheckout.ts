@@ -14,7 +14,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { nativePlatformService } from '../../core/native/NativePlatformService';
 import { comeBack, openPayPage } from '../../core/native/payPage';
 import { getSupabase } from '../../services/supabaseClient';
-import { listenTable } from '../../services/realtimeHub';
+import { isResync, listenTable } from '../../services/realtimeHub';
 import { useAuthStore } from '../../stores/authStore';
 import { useBusinessStore } from '../../stores/businessStore';
 import { useUiStore } from '../../stores/uiStore';
@@ -198,6 +198,10 @@ export function usePlatformCheckout(onPaid: () => void) {
     watching.current = reference;
     watchingPage.current = channel === 'card';
     stopListen.current = listenTable('platform_checkouts', `reference=eq.${reference}`, (change) => {
+      if (isResync(change)) {
+        void readOnce(reference);
+        return;
+      }
       const row = change.new as { status?: string; failure_reason?: string | null } | null;
       apply(reference, row?.status, row?.failure_reason);
     });

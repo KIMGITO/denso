@@ -37,9 +37,13 @@ export function plansPageHtml(data: PublicPlans, cycle: Cycle, siteUrl: string, 
   // Search words owners use: POS, prices, Kenya (website review 2026-12-29).
   const from = cheap?.monthly_price != null ? ` from ${formatPrice('KSh', Number(cheap.monthly_price))}` : '';
   const title = `POS System Prices in Kenya${from} - ${name}`;
-  const description = `${name} plans for Kenyan shops and restaurants: ${subs.map((p) => p.name).join(', ')}${from ? `,${from} a month` : ''}. Till, stock, M-Pesa matching and a monthly KRA file in every plan${data.trial_enabled ? `. Free for ${data.trial_days} days` : ''}.`;
+  const description = `${name} plans for Kenyan businesses: ${subs.map((p) => p.name).join(', ')}${from ? `,${from} a month` : ''}. Till, stock, M-Pesa matching and a monthly KRA file in every plan${data.trial_enabled ? `. Free for ${data.trial_days} days` : ''}.`;
   const ask = (p: { name: string }) => whatsappHref(site, `Hello, I would like the price of the ${p.name} plan of ${name}.`);
+  // Cheap next to the rest (owner 2026-12-31), without naming anyone else's prices: one app and one
+  // bill in place of a separate website and bookkeeping app. The online shop and books are in Pro Plus
+  // or added to a smaller plan (plan_modules), so no plan is promised them here.
   const sub = `${setupFee ? 'One-time setup fee applies. ' : ''}All plans include till, stock, customers, payments and staff.`;
+  const value = 'Till, online shop and books in one app, on one bill. No separate website or bookkeeping app.';
   const note = `${setupFee ? '<span>One-time setup fee applies.</span> ' : ''}<span>Prices in KSh, ${cycle === 'annual' ? 'per year' : 'per month'}.</span>`;
   const body = `
 <section class="pp" aria-labelledby="top">
@@ -48,9 +52,10 @@ export function plansPageHtml(data: PublicPlans, cycle: Cycle, siteUrl: string, 
     <div class="pp-top"><h1 id="top">Simple pricing.<br class="nd"> No surprises.</h1>
     <p class="sub">${escapeHtml(sub)}<span class="m-only">${days ? ` Try free for ${days} days.` : ''}</span></p></div>
     ${planGrid(data, cycle, false, ask)}
+    <p class="value">${escapeHtml(value)}</p>
     <p class="note">${spot('privacy', 22)}${note}</p>
   </div>
 </section>`;
   return platformPage({ title, description, path: '/plans', siteUrl, site, plans: data, body,
-    extraHead: `<style>${PLAN_CSS}${PLANS_CSS}.m-only{display:none}.nd{display:none}@media (max-width:1199px){.nd{display:inline}}@media (max-width:699px){.m-only{display:inline}}</style>` });
+    extraHead: `<style>${PLAN_CSS}${PLANS_CSS}.value{margin:26px auto 0;max-width:640px;font-size:18px;line-height:26px;font-weight:600;color:#0e5a32}@media (max-width:699px){.value{font-size:14px;line-height:20px;margin-top:16px}}.m-only{display:none}.nd{display:none}@media (max-width:1199px){.nd{display:inline}}@media (max-width:699px){.m-only{display:inline}}</style>` });
 }

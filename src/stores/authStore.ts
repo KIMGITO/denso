@@ -15,6 +15,7 @@ import { NotificationService } from "../services/notifications/notificationServi
 import { NotificationRepository } from "../services/notifications/notificationRepository";
 import { NotificationPreferences } from "../services/notifications/notificationPreferences";
 import { realtimeService } from "../services/realtimeService";
+import { onCatchUp } from "../services/realtimeHub";
 import { ProductRepository, TransactionRepository, CustomerRepository, ExpenseRepository, ExpenseCategoryRepository, InventoryAdjustmentRepository } from "../services/repositories";
 import { useCartStore } from "./cartStore";
 import { useUiStore } from "./uiStore";
@@ -677,8 +678,15 @@ export const useAuthStore = create<AuthState>((set, get) => {
               .on("postgres_changes", { event: "*", schema: "public", table: "invitations", filter: bizFilter }, teamChanged);
           }
           teamChannel.subscribe();
+          // Back after being away (network, app out of sight): the team and the role's
+          // permissions may have changed meanwhile.
+          const stopCatchUp = onCatchUp(() => {
+            teamChanged();
+            get().loadPermissionsFromDatabase().catch(console.error);
+          });
 
           unsubMembership = () => {
+            stopCatchUp();
             supabase.removeChannel(teamChannel);
           };
         }

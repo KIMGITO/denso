@@ -1,6 +1,6 @@
 # User guide: screen by screen
 
-Release v1.26.0 · Updated 2026-12-30 from the screen code · For staff
+Release v1.26.0 · Updated 2026-12-31 from the screen code · For staff
 
 > **Scope of this version.** This guide covers the screens listed below, which were checked against
 > their source files. Screens not yet covered are listed in [Screens not yet covered](#screens-not-yet-covered).
@@ -298,7 +298,8 @@ Products and stock levels. Search by name or SKU.
   form, so a stale number cannot undo sales made since the form opened.
 - **Restock from supplier (+)** records a purchase: the supplier (or a named one), and whether it is paid now or
   later. Restocking needs buying permission too.
-- **Manage Product Categories** adds and changes categories.
+- **Categories** adds, renames and deletes product categories, and shows how many products each has. A
+  category can be deleted only when no product is in it; the database refuses it too. (Delete not yet in a release.)
 
 ### Stock History (`StockHistoryView.tsx`, screen id `stock-history`)
 
@@ -316,6 +317,10 @@ stay in the books.
 ![Payments & Expenses](../images/screens/payments-expenses.jpg)
 
 *Figure 4: Payments & Expenses (demo shop).*
+
+On the Expenses tab, **Categories** adds expense categories, switches one off (hidden from new expenses),
+renames or deletes it. A category any expense uses can't be renamed or deleted, because its expenses keep their
+category in the books; switch it off instead. (Not yet in a release.)
 
 ### Petty Cash (`PettyCashView.tsx`, screen id `petty-cash`)
 

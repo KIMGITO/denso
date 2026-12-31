@@ -6,6 +6,46 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## denso.co.ke: lead with what it solves, every kind of business, shops not dukas (2026-12-31)
+
+Owner's SEO direction: attract every kind of business, lead with the online shop (no extra website), then
+stock, books, customers, orders, promotions and adverts; "shops" not "dukas"; cheap next to others, without
+named rivals. Home title and description, problems-solved cards (`website/worker/solves.ts`) on home and every
+business page, `/dukas` became `/retail-shops` (301), five new pages (`/supermarkets`, `/beauty-shops`,
+`/hardware-shops`, `/fashion-shops`, `/electronics-shops`), features reordered and extended, one value line on
+`/plans`, share pictures for the new pages. Tests: `npm test` 338 passed. Checked in Chrome at 1366 px and 390 px.
+The Console's Get found page list (`src/features/console/PlatformGetFound.tsx`) names the new pages.
+Docs: Technical Documentation (platform pages row), PDFs rebuilt. No database change.
+
+1. [ ] Commit, then ship to test: `npm run ship`. Open the test site's `/`, `/hardware-shops` and `/dukas` (it should open `/retail-shops`).
+2. [ ] Promote to live: `npm run promote`. Open https://denso.co.ke/sitemap.xml: it lists `/retail-shops` and the five new pages, not `/dukas`.
+3. [ ] **You:** in Google Search Console, ask for the new pages to be indexed (URL inspection > Request indexing) for `/`, `/retail-shops` and the five new pages.
+4. [ ] **You:** to show registered businesses on https://denso.co.ke/shops: in the Console platform settings turn on **Shop directory at /shops**; each business then ticks **List my shop in the platform's shop directory** on its Website search screen. https://denso.co.ke/shops should then show that business's name.
+5. [ ] **You:** send pictures for supermarkets, beauty, hardware, fashion and electronics (they use a grocery basket or a plain counter for now); then they are cut into `website/public/platform/art/` and set as each page's `hero`.
+
+## Lists update at once; category delete; expense categories; edit recipes (2026-12-31)
+
+Own saves show in the list at once (`echoChange` in `src/services/realtimeHub.ts`, used by
+`repositories.ts`, `inventoryStore.ts`, `restock.ts`), and open lists reload when the connection comes back,
+a channel rejoins, or the app is back after 30 s hidden (`catchUpAll`, `onCatchUp`). Product categories can be
+deleted when no product is in them; expense categories get a Categories sheet (add, switch off, rename and
+delete only while no expense uses them); recipes can be edited (`update_bom`). Raw text boxes on Manage
+Categories, Expenses and Recipes replaced with shared components. Migrations `20261231086_category_delete_in_use.sql`,
+`20261231087_edit_recipe.sql` (on no server yet). Tests: `npm test` 338 passed (5 Realtime hub tests, 3 new);
+database tests `supabase/tests/categories/category_in_use_test.sh` 18 passed, `supabase/tests/recipes/edit_recipe_test.sh`
+9 passed, on a local database built from the migrations. Docs: User Guide (1.3a, Inventory, Recipes, Payments &
+Expenses), Technical Documentation (3.3), public User Guide, public database reference regenerated. Not tried in a
+browser or on a phone. Note: commit bb5fffd8 already holds this change's edits to `DashboardView.tsx` and
+`InventoryView.tsx`; commit the rest before shipping, or `HEAD` does not type-check.
+
+1. [ ] Commit the remaining files, then ship to test: `npm run ship` (pushes both migrations to the test database). Then `SUPABASE_TARGET=test bash scripts/check-live-grants.sh`: "no problems".
+2. [ ] **You:** on Denso POS Test, Inventory > Adjust stock > Restock 5 on a product: its stock in the list changes as soon as the sheet closes, with no reload.
+3. [ ] **You:** Inventory > Categories: each row shows its product count. Delete a category with products: "N products are in ...". Make a new one and delete it: it disappears at once.
+4. [ ] **You:** Payments & Expenses > Expenses > Categories: add "Test", rename it, delete it. On a category used by an expense, rename and delete say "On N expenses, so it can't be ...". Switch one off: it is gone from Record expense.
+5. [ ] **You:** Recipes > open a recipe > Edit: change an amount, Save changes. The recipe shows the new amount; a new batch uses it.
+6. [ ] **You:** two devices signed in to one branch. Lock the phone for a minute; on the computer add a product. Unlock the phone and open Inventory: the product is there without pulling to refresh.
+7. [ ] Promote: `npm run promote`, then `bash scripts/check-live-grants.sh`: "no problems".
+
 ## New products start at 0 stock; clock in and out on the Shift screen (2026-12-31)
 
 Add product has no stock box: a new product is saved with 0 and stock comes by Adjust stock > Restock, which

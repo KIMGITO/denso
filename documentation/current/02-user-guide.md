@@ -62,6 +62,14 @@ enforced by the database as well as the app.
 - Money always shows two decimal places: `KSh 1,250.50`, `KSh 100.00`.
 - Quantities show at most one decimal place: `2`, `1.5`.
 
+### 1.3a Lists stay current
+
+Not in a release yet (`src/services/realtimeHub.ts`). What you save (a product, stock added or
+adjusted, a customer, an expense, a category) shows in the list as soon as the save finishes. Changes
+made on other devices arrive by themselves. If the phone slept, the app was in the background for 30
+seconds or more, or the internet dropped, the open lists load again when it comes back, so nothing
+missed stays hidden until you reload.
+
 ### 1.4 Finding a screen
 
 Use the search box (or the keyboard shortcut shown on the menu). Search finds screens, and also
@@ -525,6 +533,12 @@ adjustment, a wastage, or a stock count. Each one appears in Stock History with 
 
 Products can be imported and exported as spreadsheets (`products.import`, `products.export`).
 
+**Categories** (button above the list; needs `products.manage_categories`). Add a category,
+rename it (its products move with it) or delete it. Each row says how many products it has. A
+category can be deleted only when no product is in it: move those products to another category
+first. The database refuses it too (not in a release yet: migration
+`20261231086_category_delete_in_use.sql`; `src/features/InventoryView.tsx`).
+
 **Codes** lists every product's code; its **Stickers** tab prints product stickers on plain A4 to cut
 out. Type how many stickers of each product (up to 999), pick a size (Small 40 a page, Medium 24,
 Large 10), what each sticker carries (QR + bar code, QR code or bar code) and whether it shows the
@@ -613,6 +627,10 @@ ingredients first"). A production batch uses the
 ingredients and adds the finished product to stock. (Since v1.33.0: migration
 `20261231074`, `src/utils/recipes.ts`.)
 
+- **Edit** (not in a release yet; needs `bom.update`): on a recipe, or in its menu in the list. It
+  opens the same form filled in; **Save changes** replaces the name, product, batch size and every
+  ingredient line at once (`update_bom`, migration `20261231087_edit_recipe.sql`). Batches already
+  made keep what they used; later batches use the new lines.
 - **One batch makes**: the recipe is for one batch, for example one pot that makes 20 plates. Making
   40 plates takes every ingredient twice.
 - **Units**: each line can use any unit that converts with how the ingredient is counted. "500 g" of
@@ -722,6 +740,13 @@ Payments tab and on Unclaimed; prompts are sent from Payment Prompts.
 
 Every balance on this screen is the sum of the records behind it. There is no separate
 balance kept by hand.
+
+**Expense categories** (Expenses, **Categories**; not in a release yet,
+`src/components/payments/ExpenseCategoriesSheet.tsx`). Add a category, switch one off to hide it from
+**Record expense**, rename it or delete it. Rename needs `expenses.update`; delete also needs
+`expenses.delete`. A category that any expense uses can't be renamed or deleted, because each category
+is its own account in the books and its expenses keep its name; switch it off instead. Each row says
+how many expenses use it. The database refuses it too (migration `20261231086_category_delete_in_use.sql`).
 
 **Paystack balance** (not yet in a release). Money Paystack collects (cards, links and prompts) counts as
 **Paystack (not paid out yet)** until Paystack pays it out. Then it moves to Bank or M-Pesa by itself, as

@@ -139,7 +139,12 @@ export function trialHref(plans: PublicPlans | null): string {
 
 /** The pages for one kind of business, in the order the "For Business" lists show them. */
 export const BUSINESS_PAGES: { path: string; label: string }[] = [
-  { path: '/dukas', label: 'Dukas and mini-marts' },
+  { path: '/retail-shops', label: 'Shops and mini-marts' },
+  { path: '/supermarkets', label: 'Supermarkets' },
+  { path: '/beauty-shops', label: 'Beauty and cosmetics' },
+  { path: '/hardware-shops', label: 'Hardware' },
+  { path: '/fashion-shops', label: 'Clothes and shoes' },
+  { path: '/electronics-shops', label: 'Phones and electronics' },
   { path: '/milk-bars', label: 'Milk bars' },
   { path: '/restaurants', label: 'Restaurants' },
   { path: '/chemists', label: 'Chemists' },
@@ -163,8 +168,9 @@ export function platformPaths(site: PlatformSite | null): string[] {
 /** When each page's words last changed (YYYY-MM-DD), for <lastmod>. Change a page: change its date. */
 export const PAGE_UPDATED: Record<string, string> = {
   '/': '2026-12-31', '/features': '2026-12-31', '/download': '2026-12-31',
-  '/dukas': '2026-12-31', '/milk-bars': '2026-12-31', '/restaurants': '2026-12-31', '/chemists': '2026-12-31',
-  '/plans': '2026-12-30', '/help': '2026-12-30', '/online-shop': '2026-12-30', '/contact': '2026-12-30', '/shops': '2026-12-30',
+  '/retail-shops': '2026-12-31', '/supermarkets': '2026-12-31', '/beauty-shops': '2026-12-31', '/hardware-shops': '2026-12-31',
+  '/fashion-shops': '2026-12-31', '/electronics-shops': '2026-12-31', '/milk-bars': '2026-12-31', '/restaurants': '2026-12-31', '/chemists': '2026-12-31',
+  '/plans': '2026-12-31', '/help': '2026-12-30', '/online-shop': '2026-12-30', '/contact': '2026-12-30', '/shops': '2026-12-30',
 };
 
 /** The platform's sitemap entries: every page of platformPaths with its date. */
@@ -181,7 +187,12 @@ export const SHARE_PICTURES: Record<string, { file: string; words: string; art: 
   '/download': { file: 'share/download.png', words: 'Start in 5 minutes', art: 'online-phone' },
   '/help': { file: 'share/help.png', words: 'Questions, answered', art: 'stall-vendor' },
   '/online-shop': { file: 'share/online-shop.png', words: 'Your own online shop', art: 'os-m-scene' },
-  '/dukas': { file: 'share/dukas.png', words: 'POS for dukas', art: 'duka-hero' },
+  '/retail-shops': { file: 'share/retail-shops.png', words: 'POS for shops', art: 'duka-hero' },
+  '/supermarkets': { file: 'share/supermarkets.png', words: 'POS for supermarkets', art: 'scene-stall' },
+  '/beauty-shops': { file: 'share/beauty-shops.png', words: 'POS for beauty shops', art: 'stall' },
+  '/hardware-shops': { file: 'share/hardware-shops.png', words: 'POS for hardware shops', art: 'stall' },
+  '/fashion-shops': { file: 'share/fashion-shops.png', words: 'POS for clothes and shoes', art: 'stall' },
+  '/electronics-shops': { file: 'share/electronics-shops.png', words: 'POS for electronics shops', art: 'stall' },
   '/milk-bars': { file: 'share/milk-bars.png', words: 'POS for milk bars', art: 'milk-hero' },
   '/restaurants': { file: 'share/restaurants.png', words: 'POS for restaurants', art: 'r-kiosk' },
   '/chemists': { file: 'share/chemists.png', words: 'POS for chemists', art: 'chem-hero' },
@@ -420,7 +431,7 @@ ${o.body}
 <footer class="foot">
   <div class="foot-in">
     <div class="f-col1"><a class="f-brand" href="${escapeHtml(at('/'))}"><img src="${escapeHtml(at('/logo.png'))}" alt="" width="36" height="36" loading="lazy">${escapeHtml(name)}</a>
-      <p class="f-about">${o.plans?.contact_text ? escapeHtml(o.plans.contact_text) : 'Till, stock and M-Pesa in one place for Kenyan shops, restaurants, milk bars and chemists.'}</p>
+      <p class="f-about">${o.plans?.contact_text ? escapeHtml(o.plans.contact_text) : 'Till, online shop, stock and books in one app, for every kind of Kenyan business.'}</p>
       ${contactLines(o.site) ? `<ul class="f-contact">${contactLines(o.site).split('<br>').filter(Boolean).map((l) => `<li>${l}</li>`).join('')}</ul>` : ''}</div>
     ${footCol('Product', [['/features', 'Features'], ['/plans', 'Pricing'], ['/download', 'Download'], ['/online-shop', 'Online shop'], ['/restaurants', 'A day with Denso POS'], ['/help', 'Questions']])}
     ${footCol('For business', BUSINESS_PAGES.map((b) => [b.path, b.label]))}

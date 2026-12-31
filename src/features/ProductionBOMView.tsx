@@ -20,6 +20,7 @@ import {
   Layers,
   Beaker,
   Trash2,
+  Pencil,
   Save,
   X,
   AlertCircle,
@@ -40,7 +41,7 @@ import { appDialog } from '../components/AppDialog';
 import { motion, AnimatePresence } from 'motion/react';
 import { useOverlay } from '../hooks/useOverlay';
 import { Checkbox } from '../components/shared/Checkbox';
-import { NumberInput } from '../components/shared/Input';
+import { NumberInput, TextInput } from '../components/shared/Input';
 import { QTY_DECIMALS, roundQty } from '../utils/money';
 import UnitInput from '../components/shared/UnitInput';
 import { batchNeed } from '../utils/recipes';
@@ -82,6 +83,8 @@ export default function ProductionBOMView() {
   const [bomProductId, setBomProductId] = useState('');
   const [bomYieldQty, setBomYieldQty] = useState(1);
   const [bomYieldUnit, setBomYieldUnit] = useState('Unit');
+  /** Set while the form edits a saved recipe instead of making a new one. */
+  const [editingBomId, setEditingBomId] = useState<string | null>(null);
   const [bomIngredients, setBomIngredients] = useState<Array<{
     productId: string;
     productName: string;
@@ -140,6 +143,7 @@ export default function ProductionBOMView() {
   const canCreate = hasRolePermission(currentEmployee?.role || '', 'bom.create');
   const canView = hasRolePermission(currentEmployee?.role || '', 'bom.view');
   const canDelete = hasRolePermission(currentEmployee?.role || '', 'bom.delete');
+  const canEditBom = hasRolePermission(currentEmployee?.role || '', 'bom.update');
   const canCreateBatch = hasRolePermission(currentEmployee?.role || '', 'production.create');
 
   // Ingredient availability calculation for batch creation
@@ -310,9 +314,14 @@ export default function ProductionBOMView() {
       return;
     }
 
+    if (bomIngredients.some((ing) => !ing.productId)) {
+      showToast?.('Check the form', 'Choose a product for every ingredient line.', undefined, 'error');
+      return;
+    }
+
     setIsSubmitting(true);
     try {
-      await SupabaseService.createBom({
+      const recipe = {
         businessId: activeBusinessId,
         productId: bomProductId,
         name: bomName,
@@ -324,16 +333,24 @@ export default function ProductionBOMView() {
           unit: ing.unit,
           wastePercentage: ing.wastePercentage,
         })),
-      });
+      };
+      const wasEditing = editingBomId;
+      if (wasEditing) await SupabaseService.updateBom(wasEditing, recipe);
+      else await SupabaseService.createBom(recipe);
 
       const boms = await SupabaseService.fetchBoms(activeBusinessId);
       extra.setBillOfMaterials(boms);
 
-      showToast?.('Success', `Recipe "${bomName}" saved.`, undefined, 'success');
+      showToast?.('Saved', `Recipe "${bomName}" ${wasEditing ? 'updated' : 'saved'}.`, undefined, 'success');
       resetBomForm();
-      setViewMode('list');
+      // Back where the edit started: the recipe, now showing the new lines.
+      const saved = wasEditing ? boms.find((b: BillOfMaterials) => b.id === wasEditing) : null;
+      if (saved) {
+        setSelectedBom(saved);
+        setViewMode('bom-detail');
+      } else setViewMode('list');
     } catch (err: any) {
-      showToast?.('Error', toUserMessage(err, 'Failed to create BOM.'), undefined, 'error');
+      showToast?.('Error', toUserMessage(err, editingBomId ? 'Could not save the recipe.' : 'Failed to create BOM.'), undefined, 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -402,7 +419,25 @@ export default function ProductionBOMView() {
     }
   };
 
+  /** Opens the recipe form filled in with a saved recipe. */
+  const startEditBom = (bom: BillOfMaterials) => {
+    setEditingBomId(bom.id);
+    setBomName(bom.name);
+    setBomProductId(bom.productId);
+    setBomYieldQty(bom.yieldQuantity);
+    setBomYieldUnit(bom.yieldUnit);
+    setBomIngredients((bom.ingredients || []).map((ing) => ({
+      productId: ing.productId,
+      productName: ing.productName || '',
+      quantityRequired: ing.quantityRequired,
+      unit: ing.unit,
+      wastePercentage: ing.wastePercentage,
+    })));
+    setViewMode('create-bom');
+  };
+
   const resetBomForm = () => {
+    setEditingBomId(null);
     setBomName('');
     setBomProductId('');
     setBomYieldQty(1);
@@ -531,6 +566,7 @@ export default function ProductionBOMView() {
                       actions={[{ label: 'Delete', icon: <Trash2 size={18} />, tone: 'red', hidden: !canDelete, onClick: () => handleDeleteBom(bom.id) }]}
                       more={[
                         { label: 'Open', icon: <Layers size={16} />, onClick: () => { setSelectedBom(bom); setViewMode('bom-detail'); } },
+                        { label: 'Edit', icon: <Pencil size={16} />, hidden: !canEditBom, onClick: () => startEditBom(bom) },
                         { label: 'Delete BOM', icon: <Trash2 size={16} />, tone: 'red', hidden: !canDelete, onClick: () => handleDeleteBom(bom.id) },
                       ]}
                       className="border border-app-border rounded-xl hover:border-amber-500/20 transition"
@@ -665,18 +701,18 @@ export default function ProductionBOMView() {
           >
             <div className="bg-app-card border border-app-border rounded-xl p-4 space-y-4">
               <h3 className="text-xs font-semibold text-app-text flex items-center gap-2">
-                <Layers size={14} className="text-amber-500" /> New Bill of Materials
+                <Layers size={14} className="text-amber-500" /> {editingBomId ? 'Edit recipe' : 'New Bill of Materials'}
               </h3>
 
               {/* BOM Name */}
               <div className="space-y-1">
                 <label className="text-[10px] text-slate-400 font-bold">BOM Name *</label>
-                <input
-                  type="text"
+                <TextInput
+                  size="sm"
                   value={bomName}
                   onChange={(e) => setBomName(e.target.value)}
                   placeholder="e.g. White bread, 20 loaves"
-                  className="w-full bg-app-bg border border-app-border text-app-text px-3 py-2 rounded-lg text-xs focus:outline-none focus:border-amber-500/50"
+                  className="w-full"
                 />
               </div>
 
@@ -808,7 +844,7 @@ export default function ProductionBOMView() {
                 className="w-full py-2.5 bg-amber-500 hover:bg-amber-600 disabled:bg-slate-800 text-slate-950 font-semibold rounded-lg text-xs transition cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {isSubmitting ? <Loader size="inline" px={14} /> : <Save size={14} />}
-                {isSubmitting ? 'Creating...' : 'Create Bill of Materials'}
+                {isSubmitting ? 'Saving...' : editingBomId ? 'Save changes' : 'Create Bill of Materials'}
               </button>
             </div>
           </motion.div>
@@ -861,12 +897,12 @@ export default function ProductionBOMView() {
               {/* Recipe Name */}
               <div className="space-y-1">
                 <label className="text-[10px] text-slate-400 font-bold">Recipe / Product Name</label>
-                <input
-                  type="text"
+                <TextInput
+                  size="sm"
                   value={batchRecipeName}
                   onChange={(e) => setBatchRecipeName(e.target.value)}
                   placeholder="Auto-filled from BOM"
-                  className="w-full bg-app-bg border border-app-border text-app-text px-3 py-2 rounded-lg text-xs focus:outline-none focus:border-amber-500/50"
+                  className="w-full"
                 />
               </div>
 
@@ -963,12 +999,12 @@ export default function ProductionBOMView() {
               {/* Staff Name */}
               <div className="space-y-1">
                 <label className="text-[10px] text-slate-400 font-bold">Staff / Operator</label>
-                <input
-                  type="text"
+                <TextInput
+                  size="sm"
                   value={batchStaffName}
                   onChange={(e) => setBatchStaffName(e.target.value)}
                   placeholder={staffName}
-                  className="w-full bg-app-bg border border-app-border text-app-text px-3 py-2 rounded-lg text-xs focus:outline-none focus:border-amber-500/50"
+                  className="w-full"
                 />
               </div>
 
@@ -1005,12 +1041,25 @@ export default function ProductionBOMView() {
                     Yield: {selectedBom.yieldQuantity} {selectedBom.yieldUnit}
                   </p>
                 </div>
-                <button
-                  onClick={() => setViewMode('list')}
-                  className="p-1.5 hover:bg-slate-800 text-slate-500 hover:text-slate-300 rounded-lg transition cursor-pointer"
-                >
-                  <X size={14} />
-                </button>
+                <div className="flex items-center gap-1 shrink-0">
+                  {canEditBom && (
+                    <button
+                      type="button"
+                      onClick={() => startEditBom(selectedBom)}
+                      aria-label={`Edit ${selectedBom.name}`}
+                      className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-app-text bg-app-bg border border-app-border hover:border-amber-500/40 flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Pencil size={12} /> Edit
+                    </button>
+                  )}
+                  <button
+                    onClick={() => setViewMode('list')}
+                    aria-label="Close"
+                    className="p-1.5 hover:bg-slate-800 text-slate-500 hover:text-slate-300 rounded-lg transition cursor-pointer"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
               </div>
 
               {/* Ingredients List */}
@@ -1162,8 +1211,8 @@ export default function ProductionBOMView() {
                       {item.isDamaged && (
                         <div className="space-y-1 pt-1">
                           <label className="text-[11px] text-slate-400 font-bold">Damage / Waste Reason</label>
-                          <input
-                            type="text"
+                          <TextInput
+                            size="sm"
                             value={item.wasteReason}
                             onChange={(e) => {
                               const val = e.target.value;
@@ -1174,7 +1223,7 @@ export default function ProductionBOMView() {
                               });
                             }}
                             placeholder="Reason for waste (e.g. Spilled, Contaminated)"
-                            className="w-full bg-app-card border border-app-border text-app-text px-2 py-1 rounded text-[10px] focus:outline-none focus:border-amber-500/50"
+                            className="w-full"
                           />
                         </div>
                       )}

@@ -1,9 +1,9 @@
 # Database tables reference
 
-Generated 2026-12-07 from a database built from `supabase/migrations/`. Do not edit by hand.
+Generated 2026-12-31 from a database built from `supabase/migrations/`. Do not edit by hand.
 Regenerate with `documentation/tools/generate_db_reference.py`.
 
-The schema has **224 tables** in the `public` schema. Row-level security is on for **224 of 224**. There are also 14 views.
+The schema has **245 tables** in the `public` schema. Row-level security is on for **245 of 245**. There are also 14 views.
 Money columns are `numeric(14,2)`. Quantity columns have one decimal place.
 
 ## Index
@@ -21,19 +21,20 @@ Money columns are `numeric(14,2)`. Quantity columns have one decimal place.
 | [ai_usage](#t-ai_usage) | 4 | 1 |
 | [airtel_payment_secrets](#t-airtel_payment_secrets) | 5 | 0 |
 | [airtel_payment_settings](#t-airtel_payment_settings) | 9 | 1 |
-| [airtel_transactions](#t-airtel_transactions) | 23 | 1 |
+| [airtel_transactions](#t-airtel_transactions) | 24 | 1 |
 | [app_data_conversions](#t-app_data_conversions) | 2 | 0 |
 | [assistant_usage](#t-assistant_usage) | 3 | 0 |
 | [audit_logs](#t-audit_logs) | 13 | 2 |
 | [backup_history_logs](#t-backup_history_logs) | 9 | 1 |
 | [backup_restore_requests](#t-backup_restore_requests) | 11 | 0 |
-| [backup_runs](#t-backup_runs) | 18 | 0 |
+| [backup_runs](#t-backup_runs) | 19 | 0 |
 | [backup_settings](#t-backup_settings) | 5 | 0 |
 | [bill_of_materials](#t-bill_of_materials) | 9 | 4 |
 | [bom_ingredients](#t-bom_ingredients) | 7 | 2 |
 | [branches](#t-branches) | 10 | 2 |
 | [business_assets](#t-business_assets) | 12 | 4 |
-| [business_email_domains](#t-business_email_domains) | 10 | 1 |
+| [business_email_domains](#t-business_email_domains) | 12 | 1 |
+| [business_email_handles](#t-business_email_handles) | 5 | 1 |
 | [business_email_settings](#t-business_email_settings) | 8 | 0 |
 | [business_join_codes](#t-business_join_codes) | 9 | 0 |
 | [business_memberships](#t-business_memberships) | 9 | 4 |
@@ -42,32 +43,35 @@ Money columns are `numeric(14,2)`. Quantity columns have one decimal place.
 | [canva_connections](#t-canva_connections) | 10 | 0 |
 | [canva_oauth_states](#t-canva_oauth_states) | 6 | 0 |
 | [card_payment_secrets](#t-card_payment_secrets) | 3 | 0 |
-| [card_payment_settings](#t-card_payment_settings) | 10 | 1 |
-| [card_payments](#t-card_payments) | 27 | 1 |
+| [card_payment_settings](#t-card_payment_settings) | 13 | 1 |
+| [card_payments](#t-card_payments) | 30 | 1 |
 | [complaint_replies](#t-complaint_replies) | 7 | 2 |
 | [complaints](#t-complaints) | 19 | 4 |
 | [crash_reports](#t-crash_reports) | 11 | 1 |
 | [credit_note_lines](#t-credit_note_lines) | 12 | 1 |
-| [credit_notes](#t-credit_notes) | 25 | 1 |
+| [credit_notes](#t-credit_notes) | 26 | 1 |
 | [credit_payments](#t-credit_payments) | 15 | 3 |
 | [customer_account_stores](#t-customer_account_stores) | 6 | 0 |
-| [customer_accounts](#t-customer_accounts) | 13 | 1 |
+| [customer_accounts](#t-customer_accounts) | 15 | 1 |
 | [customer_duplicate_dismissals](#t-customer_duplicate_dismissals) | 5 | 1 |
 | [customer_ledger](#t-customer_ledger) | 13 | 2 |
 | [customer_merges](#t-customer_merges) | 9 | 1 |
 | [customer_messages](#t-customer_messages) | 9 | 1 |
 | [customer_order_schedules](#t-customer_order_schedules) | 13 | 1 |
-| [customers](#t-customers) | 31 | 4 |
+| [customers](#t-customers) | 34 | 4 |
 | [daraja_callbacks](#t-daraja_callbacks) | 14 | 0 |
 | [dashboard_analytics_snapshots](#t-dashboard_analytics_snapshots) | 13 | 1 |
+| [data_exports](#t-data_exports) | 18 | 1 |
 | [debt_payments](#t-debt_payments) | 9 | 2 |
 | [delivery_trips](#t-delivery_trips) | 7 | 0 |
 | [delivery_zones](#t-delivery_zones) | 10 | 4 |
-| [device_fcm_tokens](#t-device_fcm_tokens) | 7 | 4 |
+| [device_fcm_tokens](#t-device_fcm_tokens) | 8 | 4 |
 | [doc_counters](#t-doc_counters) | 4 | 0 |
 | [email_automations](#t-email_automations) | 9 | 0 |
+| [email_broadcasts](#t-email_broadcasts) | 13 | 0 |
 | [email_events](#t-email_events) | 6 | 0 |
 | [email_inbox_blocks](#t-email_inbox_blocks) | 4 | 0 |
+| [email_inbox_unfiled](#t-email_inbox_unfiled) | 7 | 1 |
 | [email_kinds](#t-email_kinds) | 17 | 1 |
 | [email_mailbox_settings](#t-email_mailbox_settings) | 5 | 0 |
 | [email_mailboxes](#t-email_mailboxes) | 6 | 1 |
@@ -75,29 +79,37 @@ Money columns are `numeric(14,2)`. Quantity columns have one decimal place.
 | [email_messages](#t-email_messages) | 17 | 0 |
 | [email_outbox](#t-email_outbox) | 31 | 0 |
 | [email_suppressions](#t-email_suppressions) | 4 | 0 |
+| [email_template_drafts](#t-email_template_drafts) | 6 | 0 |
 | [email_template_overrides](#t-email_template_overrides) | 11 | 0 |
 | [email_thread_reads](#t-email_thread_reads) | 3 | 0 |
 | [email_threads](#t-email_threads) | 19 | 1 |
 | [email_user_optouts](#t-email_user_optouts) | 3 | 0 |
 | [employee_pay](#t-employee_pay) | 6 | 1 |
-| [employees](#t-employees) | 26 | 2 |
+| [employees](#t-employees) | 28 | 2 |
 | [expense_categories](#t-expense_categories) | 11 | 4 |
-| [expenses](#t-expenses) | 24 | 4 |
+| [expenses](#t-expenses) | 25 | 4 |
 | [integration_configurations](#t-integration_configurations) | 6 | 4 |
-| [inventory_adjustments](#t-inventory_adjustments) | 21 | 2 |
-| [invitations](#t-invitations) | 18 | 3 |
+| [inventory_adjustments](#t-inventory_adjustments) | 23 | 2 |
+| [invitations](#t-invitations) | 20 | 3 |
 | [invoice_counters](#t-invoice_counters) | 3 | 1 |
 | [invoice_payments](#t-invoice_payments) | 13 | 1 |
 | [invoices](#t-invoices) | 12 | 1 |
 | [join_requests](#t-join_requests) | 13 | 1 |
-| [kra_etims_items](#t-kra_etims_items) | 6 | 1 |
-| [kra_etims_receipts](#t-kra_etims_receipts) | 19 | 1 |
-| [kra_etims_secrets](#t-kra_etims_secrets) | 3 | 0 |
-| [kra_etims_settings](#t-kra_etims_settings) | 16 | 1 |
+| [kra_etims_credit_notes](#t-kra_etims_credit_notes) | 24 | 1 |
+| [kra_etims_items](#t-kra_etims_items) | 7 | 1 |
+| [kra_etims_receipts](#t-kra_etims_receipts) | 23 | 1 |
+| [kra_etims_secrets](#t-kra_etims_secrets) | 4 | 0 |
+| [kra_etims_settings](#t-kra_etims_settings) | 18 | 1 |
+| [kra_etims_stock](#t-kra_etims_stock) | 10 | 1 |
+| [kra_tax_lines](#t-kra_tax_lines) | 23 | 1 |
+| [kra_tax_months](#t-kra_tax_months) | 8 | 1 |
+| [kra_tax_profile](#t-kra_tax_profile) | 5 | 1 |
 | [login_devices](#t-login_devices) | 4 | 0 |
 | [loyalty_points_earned](#t-loyalty_points_earned) | 8 | 1 |
 | [loyalty_redemptions](#t-loyalty_redemptions) | 11 | 2 |
 | [loyalty_settings](#t-loyalty_settings) | 8 | 3 |
+| [maintenance_settings](#t-maintenance_settings) | 5 | 0 |
+| [maintenance_windows](#t-maintenance_windows) | 15 | 0 |
 | [marketing_ad_daily](#t-marketing_ad_daily) | 8 | 1 |
 | [marketing_ad_seen](#t-marketing_ad_seen) | 5 | 0 |
 | [marketing_campaign_events](#t-marketing_campaign_events) | 7 | 1 |
@@ -116,40 +128,47 @@ Money columns are `numeric(14,2)`. Quantity columns have one decimal place.
 | [mpesa_till_allocations](#t-mpesa_till_allocations) | 11 | 1 |
 | [mpesa_till_payment_events](#t-mpesa_till_payment_events) | 13 | 1 |
 | [mpesa_till_payments](#t-mpesa_till_payments) | 20 | 1 |
-| [mpesa_transactions](#t-mpesa_transactions) | 26 | 1 |
-| [notification_preferences](#t-notification_preferences) | 7 | 1 |
+| [mpesa_transactions](#t-mpesa_transactions) | 27 | 1 |
+| [notification_preferences](#t-notification_preferences) | 8 | 1 |
+| [notification_type_levels](#t-notification_type_levels) | 4 | 1 |
 | [notifications](#t-notifications) | 29 | 6 |
 | [offline_sync_queue](#t-offline_sync_queue) | 13 | 1 |
 | [online_order_items](#t-online_order_items) | 8 | 1 |
-| [online_orders](#t-online_orders) | 38 | 1 |
+| [online_orders](#t-online_orders) | 39 | 1 |
 | [ops_watchdog_config](#t-ops_watchdog_config) | 9 | 0 |
 | [ops_watchdog_state](#t-ops_watchdog_state) | 5 | 0 |
 | [otps](#t-otps) | 7 | 0 |
 | [payment_asset_ledger](#t-payment_asset_ledger) | 14 | 1 |
-| [payments](#t-payments) | 23 | 3 |
+| [payments](#t-payments) | 24 | 3 |
+| [paystack_payout_items](#t-paystack_payout_items) | 4 | 0 |
+| [paystack_payouts](#t-paystack_payouts) | 9 | 1 |
 | [petty_cash_categories](#t-petty_cash_categories) | 5 | 1 |
 | [plan_modules](#t-plan_modules) | 9 | 1 |
-| [plans](#t-plans) | 23 | 1 |
+| [plans](#t-plans) | 24 | 1 |
 | [platform_accounts](#t-platform_accounts) | 4 | 1 |
-| [platform_admin_invites](#t-platform_admin_invites) | 3 | 0 |
-| [platform_admins](#t-platform_admins) | 4 | 1 |
+| [platform_admin_invites](#t-platform_admin_invites) | 6 | 0 |
+| [platform_admins](#t-platform_admins) | 6 | 1 |
 | [platform_ai_settings](#t-platform_ai_settings) | 11 | 1 |
 | [platform_audit](#t-platform_audit) | 6 | 1 |
-| [platform_charges](#t-platform_charges) | 17 | 1 |
-| [platform_checkouts](#t-platform_checkouts) | 13 | 1 |
+| [platform_charges](#t-platform_charges) | 24 | 1 |
+| [platform_checkouts](#t-platform_checkouts) | 17 | 2 |
 | [platform_fee_rates](#t-platform_fee_rates) | 5 | 1 |
 | [platform_journal](#t-platform_journal) | 6 | 1 |
 | [platform_journal_lines](#t-platform_journal_lines) | 5 | 1 |
-| [platform_payments](#t-platform_payments) | 29 | 1 |
+| [platform_payment_problems](#t-platform_payment_problems) | 9 | 1 |
+| [platform_payments](#t-platform_payments) | 32 | 1 |
 | [platform_pending_actions](#t-platform_pending_actions) | 12 | 1 |
 | [platform_running_costs](#t-platform_running_costs) | 9 | 1 |
+| [platform_saved_cards](#t-platform_saved_cards) | 13 | 0 |
 | [platform_search_status](#t-platform_search_status) | 6 | 1 |
-| [platform_settings](#t-platform_settings) | 29 | 1 |
+| [platform_settings](#t-platform_settings) | 37 | 1 |
+| [platform_signin_addresses](#t-platform_signin_addresses) | 10 | 1 |
+| [platform_signin_hosts](#t-platform_signin_hosts) | 3 | 0 |
 | [printer_settings](#t-printer_settings) | 15 | 2 |
 | [problem_reports](#t-problem_reports) | 24 | 1 |
 | [product_categories](#t-product_categories) | 6 | 4 |
-| [production_batches](#t-production_batches) | 14 | 4 |
-| [products](#t-products) | 27 | 4 |
+| [production_batches](#t-production_batches) | 15 | 4 |
+| [products](#t-products) | 32 | 4 |
 | [promotion_branches](#t-promotion_branches) | 2 | 1 |
 | [promotion_categories](#t-promotion_categories) | 2 | 1 |
 | [promotion_customers](#t-promotion_customers) | 3 | 1 |
@@ -183,9 +202,10 @@ Money columns are `numeric(14,2)`. Quantity columns have one decimal place.
 | [rider_pay_links](#t-rider_pay_links) | 9 | 0 |
 | [role_default_permissions](#t-role_default_permissions) | 2 | 0 |
 | [role_permissions](#t-role_permissions) | 7 | 2 |
+| [sale_code_approvals](#t-sale_code_approvals) | 14 | 1 |
 | [sale_sync_issues](#t-sale_sync_issues) | 17 | 1 |
 | [sales_deliveries](#t-sales_deliveries) | 12 | 1 |
-| [sales_delivery_lines](#t-sales_delivery_lines) | 8 | 1 |
+| [sales_delivery_lines](#t-sales_delivery_lines) | 9 | 1 |
 | [sales_invoice_lines](#t-sales_invoice_lines) | 16 | 1 |
 | [sales_invoices](#t-sales_invoices) | 26 | 1 |
 | [sales_order_lines](#t-sales_order_lines) | 16 | 1 |
@@ -196,6 +216,7 @@ Money columns are `numeric(14,2)`. Quantity columns have one decimal place.
 | [shifts](#t-shifts) | 17 | 4 |
 | [shopper_logins](#t-shopper_logins) | 5 | 0 |
 | [signup_requests](#t-signup_requests) | 18 | 1 |
+| [staff_sessions](#t-staff_sessions) | 2 | 0 |
 | [stock_transfer_items](#t-stock_transfer_items) | 18 | 0 |
 | [stock_transfers](#t-stock_transfers) | 29 | 1 |
 | [storage_files](#t-storage_files) | 12 | 4 |
@@ -205,17 +226,17 @@ Money columns are `numeric(14,2)`. Quantity columns have one decimal place.
 | [supplier_return_lines](#t-supplier_return_lines) | 8 | 1 |
 | [supplier_returns](#t-supplier_returns) | 10 | 1 |
 | [supplier_stock_requests](#t-supplier_stock_requests) | 20 | 1 |
-| [suppliers](#t-suppliers) | 21 | 4 |
+| [suppliers](#t-suppliers) | 23 | 4 |
 | [support_grants](#t-support_grants) | 10 | 0 |
 | [support_messages](#t-support_messages) | 9 | 1 |
 | [tenant_branch_addons](#t-tenant_branch_addons) | 6 | 1 |
 | [tenant_name_changes](#t-tenant_name_changes) | 7 | 1 |
-| [tenant_subscriptions](#t-tenant_subscriptions) | 15 | 1 |
+| [tenant_subscriptions](#t-tenant_subscriptions) | 26 | 1 |
 | [tenants](#t-tenants) | 12 | 1 |
-| [transaction_items](#t-transaction_items) | 10 | 4 |
-| [transactions](#t-transactions) | 37 | 3 |
+| [transaction_items](#t-transaction_items) | 12 | 4 |
+| [transactions](#t-transactions) | 42 | 3 |
 | [trial_claims](#t-trial_claims) | 4 | 1 |
-| [users](#t-users) | 12 | 4 |
+| [users](#t-users) | 14 | 4 |
 | [wallet_transactions](#t-wallet_transactions) | 10 | 2 |
 | [website_articles](#t-website_articles) | 12 | 2 |
 | [website_brand](#t-website_brand) | 29 | 1 |
@@ -223,13 +244,13 @@ Money columns are `numeric(14,2)`. Quantity columns have one decimal place.
 | [website_drafts](#t-website_drafts) | 5 | 0 |
 | [website_media](#t-website_media) | 21 | 1 |
 | [website_preview_links](#t-website_preview_links) | 4 | 0 |
-| [website_product_idea_votes](#t-website_product_idea_votes) | 3 | 0 |
-| [website_product_ideas](#t-website_product_ideas) | 16 | 2 |
+| [website_product_idea_votes](#t-website_product_idea_votes) | 4 | 0 |
+| [website_product_ideas](#t-website_product_ideas) | 18 | 2 |
 | [website_promo_codes](#t-website_promo_codes) | 30 | 2 |
 | [website_published](#t-website_published) | 3 | 0 |
 | [website_reviews](#t-website_reviews) | 16 | 3 |
 | [website_search_status](#t-website_search_status) | 8 | 1 |
-| [website_settings](#t-website_settings) | 16 | 2 |
+| [website_settings](#t-website_settings) | 17 | 2 |
 | [website_slug_history](#t-website_slug_history) | 7 | 0 |
 | [website_versions](#t-website_versions) | 9 | 1 |
 | [website_visit_daily](#t-website_visit_daily) | 5 | 1 |
@@ -281,7 +302,7 @@ Policies:
 
 - `pol_acc_accounts_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-acc_entries"></a>
 ### acc_entries
@@ -307,7 +328,7 @@ Policies:
 
 - `pol_acc_entries_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-acc_lines"></a>
 ### acc_lines
@@ -339,7 +360,7 @@ Policies:
 
 - `pol_acc_lines_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-acc_post_errors"></a>
 ### acc_post_errors
@@ -363,7 +384,7 @@ Policies:
 
 - `pol_acc_post_errors_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-acc_reconciliations"></a>
 ### acc_reconciliations
@@ -393,7 +414,7 @@ Policies:
 
 - `pol_acc_reconciliations_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-acc_settings"></a>
 ### acc_settings
@@ -411,7 +432,7 @@ Policies:
 
 - `pol_acc_settings_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-ai_insights"></a>
 ### ai_insights
@@ -435,7 +456,7 @@ Policies:
 - `pol_ai_insights_select` (SELECT, public)
 - `pol_ai_insights_update` (UPDATE, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-ai_settings"></a>
 ### ai_settings
@@ -480,7 +501,7 @@ Policies:
 - `pol_ai_settings_select` (SELECT, public)
 - `pol_ai_settings_write` (ALL, public)
 
-Triggers: `trg_ai_settings_guard`, `trg_ai_settings_updated_at`, `trg_zz_plan_read_only`
+Triggers: `trg_ai_settings_guard`, `trg_ai_settings_updated_at`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-ai_usage"></a>
 ### ai_usage
@@ -520,7 +541,7 @@ Constraints:
 
 - Unique `airtel_payment_secrets_callback_token_key`: `UNIQUE (callback_token)`
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-airtel_payment_settings"></a>
 ### airtel_payment_settings
@@ -551,7 +572,7 @@ Policies:
 
 - `pol_airtel_settings_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-airtel_transactions"></a>
 ### airtel_transactions
@@ -583,11 +604,13 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `ported` | boolean | no | false |  |
 | `sale_id` | uuid | yes |  | FK transactions(id) |
 | `till_released_at` | timestamp with time zone | yes |  |  |
+| `provider` | text | no | 'airtel'::text |  |
 
 Constraints:
 
 - Check `airtel_transactions_amount_check`: `CHECK ((amount > (0)::numeric))`
 - Check `airtel_transactions_network_hint_check`: `CHECK (((network_hint IS NULL) OR (network_hint = ANY (ARRAY['safaricom'::text, 'airtel'::text, 'telkom'::text, 'equitel'::text, 'faiba'::text]))))`
+- Check `airtel_transactions_provider_check`: `CHECK ((provider = ANY (ARRAY['airtel'::text, 'paystack'::text])))`
 - Check `airtel_transactions_status_check`: `CHECK ((status = ANY (ARRAY['Pending'::text, 'Completed'::text, 'Failed'::text])))`
 - Unique `airtel_transactions_reference_key`: `UNIQUE (reference)`
 
@@ -595,7 +618,7 @@ Policies:
 
 - `pol_airtel_transactions_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_paystack_link`, `trg_zz_plan_read_only`
 
 <a id="t-app_data_conversions"></a>
 ### app_data_conversions
@@ -722,12 +745,14 @@ Row-level security: **on**. Table grants: none to anon or authenticated.
 | `message` | text | yes |  |  |
 | `run_url` | text | yes |  |  |
 | `created_at` | timestamp with time zone | no | now() |  |
+| `target` | text | yes |  |  |
 
 Constraints:
 
 - Check `backup_runs_kind_check`: `CHECK ((kind = ANY (ARRAY['backup'::text, 'cleanup'::text, 'files'::text, 'restore_test'::text])))`
 - Check `backup_runs_size_bytes_check`: `CHECK (((size_bytes IS NULL) OR (size_bytes >= 0)))`
 - Check `backup_runs_status_check`: `CHECK ((status = ANY (ARRAY['ok'::text, 'failed'::text, 'check_failed'::text])))`
+- Check `backup_runs_target_check`: `CHECK (((target IS NULL) OR (target = ANY (ARRAY['live'::text, 'test'::text]))))`
 
 <a id="t-backup_settings"></a>
 ### backup_settings
@@ -776,7 +801,7 @@ Policies:
 - `pol_bill_of_materials_select` (SELECT, public)
 - `pol_bill_of_materials_update` (UPDATE, public)
 
-Triggers: `trg_bill_of_materials_updated_at`, `trg_zz_plan_read_only`
+Triggers: `trg_bill_of_materials_units`, `trg_bill_of_materials_updated_at`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-bom_ingredients"></a>
 ### bom_ingredients
@@ -802,6 +827,8 @@ Policies:
 
 - `pol_bom_ingredients_select` (SELECT, public)
 - `pol_bom_ingredients_write` (ALL, public)
+
+Triggers: `trg_bom_ingredients_only`, `trg_bom_ingredients_units`
 
 <a id="t-branches"></a>
 ### branches
@@ -830,7 +857,7 @@ Policies:
 - `pol_branches_select` (SELECT, public)
 - `pol_branches_write` (ALL, public)
 
-Triggers: `trg_branches_updated_at`, `trg_zz_plan_read_only`
+Triggers: `trg_branches_updated_at`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-business_assets"></a>
 ### business_assets
@@ -865,7 +892,7 @@ Policies:
 - `pol_business_assets_select` (SELECT, public)
 - `pol_business_assets_update` (UPDATE, public)
 
-Triggers: `trg_audit_row_change`, `trg_business_assets_updated_at`, `trg_zz_plan_read_only`
+Triggers: `trg_audit_row_change`, `trg_business_assets_updated_at`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-business_email_domains"></a>
 ### business_email_domains
@@ -884,10 +911,13 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `verified_at` | timestamp with time zone | yes |  |  |
 | `created_at` | timestamp with time zone | no | now() |  |
 | `created_by` | uuid | yes |  |  |
+| `receiving_status` | text | no | 'waiting'::text |  |
+| `receiving_verified_at` | timestamp with time zone | yes |  |  |
 
 Constraints:
 
 - Check `business_email_domains_domain_check`: `CHECK ((fn_clean_hostname(domain) = domain))`
+- Check `business_email_domains_receiving_status_check`: `CHECK ((receiving_status = ANY (ARRAY['waiting'::text, 'receiving'::text, 'failing'::text])))`
 - Unique `business_email_domains_domain_key`: `UNIQUE (domain)`
 - Unique `business_email_domains_resend_id_key`: `UNIQUE (resend_id)`
 
@@ -895,7 +925,30 @@ Policies:
 
 - `pol_business_email_domains_select` (SELECT, authenticated)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
+
+<a id="t-business_email_handles"></a>
+### business_email_handles
+
+Row-level security: **on**. Table grants: authenticated: SELECT.
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| `business_id` | uuid | no |  | PK, FK businesses(id) |
+| `handle` | text | no |  |  |
+| `previous_handle` | text | yes |  |  |
+| `previous_until` | timestamp with time zone | yes |  |  |
+| `updated_at` | timestamp with time zone | no | now() |  |
+
+Constraints:
+
+- Check `business_email_handles_shape`: `CHECK (((handle ~ '^[a-z0-9-]{3,30}$'::text) AND (handle !~ '^-\|-$'::text)))`
+
+Policies:
+
+- `business_email_handles_read` (SELECT, authenticated)
+
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-business_email_settings"></a>
 ### business_email_settings
@@ -919,7 +972,7 @@ Constraints:
 - Check `business_email_settings_reply_to_check`: `CHECK (((reply_to IS NULL) OR (reply_to ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'::text)))`
 - Check `business_email_settings_sender_name_check`: `CHECK ((length(sender_name) <= 70))`
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-business_join_codes"></a>
 ### business_join_codes
@@ -943,7 +996,7 @@ Constraints:
 - Check `business_join_codes_code_check`: `CHECK ((code ~ '^[A-HJ-NP-Z2-9]{8}$'::text))`
 - Unique `business_join_codes_code_key`: `UNIQUE (code)`
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-business_memberships"></a>
 ### business_memberships
@@ -973,7 +1026,7 @@ Policies:
 - `pol_memberships_select` (SELECT, public)
 - `pol_memberships_update` (UPDATE, public)
 
-Triggers: `trg_business_memberships_updated_at`, `trg_business_owner_tenant`, `trg_email_membership`, `trg_guard_support_role`, `trg_membership_close_employee`, `trg_membership_owner_guard`, `trg_membership_staff_limit`, `trg_membership_sync_employee`, `trg_membership_top_role_guard`, `trg_memberships_guard_remove`, `trg_perm_cache_bump`
+Triggers: `trg_business_memberships_updated_at`, `trg_business_owner_tenant`, `trg_email_membership`, `trg_guard_maintenance`, `trg_guard_support_role`, `trg_membership_close_employee`, `trg_membership_owner_guard`, `trg_membership_staff_limit`, `trg_membership_sync_employee`, `trg_membership_top_role_guard`, `trg_memberships_guard_remove`, `trg_perm_cache_bump`
 
 <a id="t-businesses"></a>
 ### businesses
@@ -1029,7 +1082,7 @@ Policies:
 - `pol_businesses_select` (SELECT, public)
 - `pol_businesses_update` (UPDATE, public)
 
-Triggers: `trg_a_business_default_tenant`, `trg_b_branch_limit`, `trg_branch_name`, `trg_business_name_unique`, `trg_business_tenant_guard`, `trg_business_timezone_guard`, `trg_businesses_company_open`, `trg_businesses_guard_close`, `trg_businesses_updated_at`, `trg_default_loyalty_settings`, `trg_email_business_created`, `trg_perm_cache_bump_tenant`, `trg_seed_expense_categories`, `trg_seed_petty_cash_categories`, `trg_tax_needs_etims`, `trg_website_slug_guard`
+Triggers: `trg_a_business_default_tenant`, `trg_b_branch_limit`, `trg_branch_name`, `trg_business_name_unique`, `trg_business_tenant_guard`, `trg_business_timezone_guard`, `trg_businesses_company_open`, `trg_businesses_guard_close`, `trg_businesses_updated_at`, `trg_default_loyalty_settings`, `trg_email_business_created`, `trg_guard_maintenance`, `trg_perm_cache_bump_tenant`, `trg_seed_expense_categories`, `trg_seed_petty_cash_categories`, `trg_signin_business`, `trg_tax_needs_etims`, `trg_website_slug_guard`
 
 <a id="t-buying_settings"></a>
 ### buying_settings
@@ -1053,7 +1106,7 @@ Policies:
 
 - `pol_buying_settings_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-canva_connections"></a>
 ### canva_connections
@@ -1087,6 +1140,8 @@ Row-level security: **on**. Table grants: none to anon or authenticated.
 | `return_to` | text | yes |  |  |
 | `created_at` | timestamp with time zone | no | now() |  |
 
+Triggers: `trg_guard_maintenance`
+
 <a id="t-card_payment_secrets"></a>
 ### card_payment_secrets
 
@@ -1098,7 +1153,7 @@ Row-level security: **on**. Table grants: none to anon or authenticated.
 | `secret_key` | text | no |  |  |
 | `updated_at` | timestamp with time zone | no | now() |  |
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-card_payment_settings"></a>
 ### card_payment_settings
@@ -1117,10 +1172,14 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `last_error` | text | yes |  |  |
 | `updated_by` | text | yes |  |  |
 | `updated_at` | timestamp with time zone | no | now() |  |
+| `prompts_enabled` | boolean | no | true |  |
+| `last_webhook_at` | timestamp with time zone | yes |  |  |
+| `payout_to` | text | no | 'Bank'::text |  |
 
 Constraints:
 
 - Check `card_payment_settings_environment_check`: `CHECK ((environment = ANY (ARRAY['test'::text, 'live'::text])))`
+- Check `card_payment_settings_payout_to_check`: `CHECK ((payout_to = ANY (ARRAY['Bank'::text, 'M-Pesa'::text])))`
 - Check `card_payment_settings_provider_check`: `CHECK ((provider = 'paystack'::text))`
 - Check `card_payment_settings_status_check`: `CHECK ((status = ANY (ARRAY['connected'::text, 'error'::text])))`
 
@@ -1128,7 +1187,7 @@ Policies:
 
 - `pol_card_settings_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-card_payments"></a>
 ### card_payments
@@ -1164,12 +1223,16 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `paid_at` | timestamp with time zone | yes |  |  |
 | `created_at` | timestamp with time zone | no | now() |  |
 | `updated_at` | timestamp with time zone | no | now() |  |
+| `paid_method` | text | yes |  |  |
+| `in_paystack` | boolean | no | false |  |
+| `charge_reference` | text | yes |  |  |
 
 Constraints:
 
 - Check `card_payments_amount_check`: `CHECK ((amount > (0)::numeric))`
 - Check `card_payments_card_last4_check`: `CHECK (((card_last4 IS NULL) OR (card_last4 ~ '^[0-9]{4}$'::text)))`
 - Check `card_payments_channel_check`: `CHECK ((channel = ANY (ARRAY['online'::text, 'terminal'::text])))`
+- Check `card_payments_paid_method_check`: `CHECK ((paid_method = ANY (ARRAY['Card'::text, 'M-Pesa'::text, 'Airtel Money'::text])))`
 - Check `card_payments_purpose_check`: `CHECK ((purpose = ANY (ARRAY['sale'::text, 'payment'::text, 'online_order'::text])))`
 - Check `card_payments_status_check`: `CHECK ((status = ANY (ARRAY['pending'::text, 'success'::text, 'failed'::text, 'cancelled'::text])))`
 - Unique `card_payments_reference_key`: `UNIQUE (reference)`
@@ -1178,7 +1241,7 @@ Policies:
 
 - `pol_card_payments_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_paystack_link`, `trg_zz_plan_read_only`
 
 <a id="t-complaint_replies"></a>
 ### complaint_replies
@@ -1239,7 +1302,7 @@ Policies:
 - `pol_complaints_select` (SELECT, public)
 - `pol_complaints_update` (UPDATE, public)
 
-Triggers: `trg_complaints_updated_at`, `trg_zz_plan_read_only`
+Triggers: `trg_complaints_updated_at`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-crash_reports"></a>
 ### crash_reports
@@ -1294,7 +1357,7 @@ Policies:
 
 - `pol_credit_note_lines_select` (SELECT, public)
 
-Triggers: `trg_regular_order_sale_credited`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_regular_order_sale_credited`, `trg_zz_plan_read_only`
 
 <a id="t-credit_notes"></a>
 ### credit_notes
@@ -1328,6 +1391,7 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `refund_paid_at` | timestamp with time zone | yes |  |  |
 | `refund_paid_by` | text | yes |  |  |
 | `refund_note` | text | yes |  |  |
+| `held_for_fix` | boolean | no | false |  |
 
 Constraints:
 
@@ -1341,7 +1405,7 @@ Policies:
 
 - `pol_credit_notes_select` (SELECT, public)
 
-Triggers: `trg_acc_credit_note`, `trg_acc_refund_payout`, `trg_audit_row_change`, `trg_credit_note_refund_guard`, `trg_sale_promotion_refund`, `trg_zz_plan_read_only`
+Triggers: `trg_acc_credit_note`, `trg_acc_refund_payout`, `trg_audit_row_change`, `trg_credit_note_refund_guard`, `trg_guard_maintenance`, `trg_kra_queue_credit_note`, `trg_kra_tax_credit_note`, `trg_sale_promotion_refund`, `trg_zz_plan_read_only`
 
 <a id="t-credit_payments"></a>
 ### credit_payments
@@ -1377,7 +1441,7 @@ Policies:
 - `pol_credit_payments_select` (SELECT, public)
 - `pol_credit_payments_update` (UPDATE, public)
 
-Triggers: `trg_a_redirect_merged_customer`, `trg_credit_payments_updated_at`, `trg_zz_plan_read_only`
+Triggers: `trg_a_redirect_merged_customer`, `trg_credit_payments_updated_at`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-customer_account_stores"></a>
 ### customer_account_stores
@@ -1393,7 +1457,7 @@ Row-level security: **on**. Table grants: none to anon or authenticated.
 | `created_at` | timestamp with time zone | no | now() |  |
 | `updated_at` | timestamp with time zone | no | now() |  |
 
-Triggers: `trg_account_store_zone_branch`, `trg_zz_plan_read_only`
+Triggers: `trg_account_store_zone_branch`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-customer_accounts"></a>
 ### customer_accounts
@@ -1415,6 +1479,8 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `updated_at` | timestamp with time zone | no | now() |  |
 | `delivery_building` | text | yes |  |  |
 | `delivery_landmark` | text | yes |  |  |
+| `first_name` | text | yes |  |  |
+| `last_name` | text | yes |  |  |
 
 Constraints:
 
@@ -1424,7 +1490,7 @@ Policies:
 
 - `pol_customer_accounts_select` (SELECT, public)
 
-Triggers: `trg_account_zone_branch`, `trg_customer_accounts_updated_at`, `trg_email_welcome`, `trg_zz_plan_read_only`
+Triggers: `trg_aa_person_names`, `trg_account_zone_branch`, `trg_customer_accounts_updated_at`, `trg_email_welcome`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-customer_duplicate_dismissals"></a>
 ### customer_duplicate_dismissals
@@ -1443,7 +1509,7 @@ Policies:
 
 - `pol_customer_duplicate_dismissals_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-customer_ledger"></a>
 ### customer_ledger
@@ -1475,7 +1541,7 @@ Policies:
 - `pol_customer_ledger_insert` (INSERT, public)
 - `pol_customer_ledger_select` (SELECT, public)
 
-Triggers: `trg_a_redirect_merged_customer`, `trg_acc_cledger`, `trg_customer_ledger_readable_note`, `trg_ref_no`, `trg_zz_plan_read_only`
+Triggers: `trg_a_redirect_merged_customer`, `trg_acc_cledger`, `trg_customer_ledger_readable_note`, `trg_guard_maintenance`, `trg_ref_no`, `trg_zz_plan_read_only`
 
 <a id="t-customer_merges"></a>
 ### customer_merges
@@ -1498,7 +1564,7 @@ Policies:
 
 - `pol_customer_merges_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-customer_messages"></a>
 ### customer_messages
@@ -1526,7 +1592,7 @@ Policies:
 
 - `pol_customer_messages_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-customer_order_schedules"></a>
 ### customer_order_schedules
@@ -1559,7 +1625,7 @@ Policies:
 
 - `pol_order_schedules_select` (SELECT, public)
 
-Triggers: `trg_customer_order_schedules_updated_at`, `trg_zz_plan_read_only`
+Triggers: `trg_customer_order_schedules_updated_at`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-customers"></a>
 ### customers
@@ -1599,12 +1665,16 @@ Row-level security: **on**. Table grants: authenticated: DELETE, INSERT, SELECT,
 | `delivery_landmark` | text | yes |  |  |
 | `delivery_notes` | text | yes |  |  |
 | `erased_at` | timestamp with time zone | yes |  |  |
+| `first_name` | text | yes |  |  |
+| `last_name` | text | yes |  |  |
+| `kra_pin` | text | yes |  |  |
 
 Constraints:
 
 - Check `customers_customer_type_check`: `CHECK ((customer_type = ANY (ARRAY['individual'::text, 'institution'::text, 'business'::text, 'other'::text])))`
 - Check `customers_debt_balance_check`: `CHECK ((debt_balance >= (0)::numeric))`
 - Check `customers_delivery_frequency_check`: `CHECK ((delivery_frequency = ANY (ARRAY['none'::text, 'daily'::text, 'weekly'::text, 'monthly'::text])))`
+- Check `customers_kra_pin_check`: `CHECK (((kra_pin IS NULL) OR (kra_pin ~ '^[AP][0-9]{9}[A-Z]$'::text)))`
 - Check `customers_loyalty_points_check`: `CHECK ((loyalty_points >= 0))`
 - Check `customers_name_check`: `CHECK ((length(TRIM(BOTH FROM name)) > 0))`
 - Check `customers_payment_terms_check`: `CHECK ((payment_terms = ANY (ARRAY['pay_now'::text, 'weekly'::text, 'monthly'::text])))`
@@ -1618,7 +1688,7 @@ Policies:
 - `pol_customers_select` (SELECT, public)
 - `pol_customers_update` (UPDATE, public)
 
-Triggers: `trg_block_merged_customer_balances`, `trg_capitalize_customer_name`, `trg_customer_standard`, `trg_customer_to_account`, `trg_customers_guard_delete`, `trg_customers_updated_at`, `trg_flag_duplicate_signup`, `trg_guard_customer_balances`, `trg_keep_customer_account_number`, `trg_raise_customer_tier`, `trg_wallet_pays_debt`, `trg_zz_plan_read_only`
+Triggers: `trg_aa_person_names`, `trg_audit_row_change`, `trg_block_merged_customer_balances`, `trg_capitalize_customer_name`, `trg_customer_standard`, `trg_customer_to_account`, `trg_customers_guard_delete`, `trg_customers_updated_at`, `trg_flag_duplicate_signup`, `trg_guard_customer_balances`, `trg_guard_maintenance`, `trg_keep_customer_account_number`, `trg_raise_customer_tier`, `trg_wallet_pays_debt`, `trg_zz_plan_read_only`
 
 <a id="t-daraja_callbacks"></a>
 ### daraja_callbacks
@@ -1679,7 +1749,42 @@ Policies:
 
 - `pol_dashboard_analytics_snapshots_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
+
+<a id="t-data_exports"></a>
+### data_exports
+
+Row-level security: **on**. Table grants: authenticated: SELECT.
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| `id` | uuid | no | gen_random_uuid() | PK |
+| `tenant_id` | uuid | no |  | FK tenants(id) |
+| `business_id` | uuid | no |  | FK businesses(id) |
+| `requested_by` | uuid | yes |  | FK users(id) |
+| `reason` | text | no | 'owner'::text |  |
+| `status` | text | no | 'queued'::text |  |
+| `path` | text | yes |  |  |
+| `size_bytes` | bigint | yes |  |  |
+| `tables_count` | integer | yes |  |  |
+| `rows_count` | bigint | yes |  |  |
+| `files_count` | integer | yes |  |  |
+| `files_skipped` | integer | yes |  |  |
+| `error` | text | yes |  |  |
+| `attempts` | integer | no | 0 |  |
+| `created_at` | timestamp with time zone | no | now() |  |
+| `started_at` | timestamp with time zone | yes |  |  |
+| `ready_at` | timestamp with time zone | yes |  |  |
+| `expires_at` | timestamp with time zone | yes |  |  |
+
+Constraints:
+
+- Check `data_exports_reason_check`: `CHECK ((reason = ANY (ARRAY['owner'::text, 'before_delete'::text])))`
+- Check `data_exports_status_check`: `CHECK ((status = ANY (ARRAY['queued'::text, 'building'::text, 'ready'::text, 'failed'::text, 'expired'::text])))`
+
+Policies:
+
+- `data_exports_read` (SELECT, authenticated)
 
 <a id="t-debt_payments"></a>
 ### debt_payments
@@ -1709,7 +1814,7 @@ Policies:
 - `pol_debt_payments_insert` (INSERT, public)
 - `pol_debt_payments_select` (SELECT, public)
 
-Triggers: `trg_a_redirect_merged_customer`, `trg_debt_payment_points`, `trg_email_debt_payment`, `trg_zz_plan_read_only`
+Triggers: `trg_a_redirect_merged_customer`, `trg_debt_payment_points`, `trg_email_debt_payment`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-delivery_trips"></a>
 ### delivery_trips
@@ -1730,7 +1835,7 @@ Constraints:
 
 - Check `delivery_trips_rider_pay_check`: `CHECK ((rider_pay >= (0)::numeric))`
 
-Triggers: `trg_acc_rider_pay_trip`, `trg_zz_plan_read_only`
+Triggers: `trg_acc_rider_pay_trip`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-delivery_zones"></a>
 ### delivery_zones
@@ -1763,7 +1868,7 @@ Policies:
 - `pol_delivery_zones_select` (SELECT, public)
 - `pol_delivery_zones_update` (UPDATE, public)
 
-Triggers: `trg_stamp_delivery_zone`, `trg_zz_plan_read_only`
+Triggers: `trg_audit_row_change`, `trg_guard_maintenance`, `trg_stamp_delivery_zone`, `trg_zz_plan_read_only`
 
 <a id="t-device_fcm_tokens"></a>
 ### device_fcm_tokens
@@ -1779,6 +1884,7 @@ Row-level security: **on**. Table grants: authenticated: DELETE, INSERT, SELECT,
 | `created_at` | timestamp with time zone | no | now() |  |
 | `updated_at` | timestamp with time zone | no | now() |  |
 | `sound` | text | no | 'beep'::text |  |
+| `last_sound_at` | timestamp with time zone | yes |  |  |
 
 Constraints:
 
@@ -1803,7 +1909,7 @@ Row-level security: **on**. Table grants: none to anon or authenticated.
 | `year` | integer | no |  | PK |
 | `last_no` | integer | no | 0 |  |
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-email_automations"></a>
 ### email_automations
@@ -1827,6 +1933,33 @@ Constraints:
 - Check `email_automations_cooldown_hours_check`: `CHECK (((cooldown_hours >= 0) AND (cooldown_hours <= 720)))`
 - Check `email_automations_delay_minutes_check`: `CHECK (((delay_minutes >= 0) AND (delay_minutes <= 10080)))`
 - Unique `email_automations_business_id_kind_key`: `UNIQUE NULLS NOT DISTINCT (business_id, kind)`
+
+Triggers: `trg_zz_plan_read_only`
+
+<a id="t-email_broadcasts"></a>
+### email_broadcasts
+
+Row-level security: **on**. Table grants: none to anon or authenticated.
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| `id` | uuid | no | gen_random_uuid() | PK |
+| `business_id` | uuid | yes |  | FK businesses(id) |
+| `name` | text | yes |  |  |
+| `subject` | text | no | ''::text |  |
+| `blocks` | jsonb | no | '[]'::jsonb |  |
+| `audience` | jsonb | no | '{"mode": "all"}'::jsonb |  |
+| `status` | text | no | 'draft'::text |  |
+| `send_at` | timestamp with time zone | yes |  |  |
+| `sent_at` | timestamp with time zone | yes |  |  |
+| `left_out` | jsonb | no | '[]'::jsonb |  |
+| `created_by` | uuid | yes |  | FK users(id) |
+| `created_at` | timestamp with time zone | no | now() |  |
+| `updated_at` | timestamp with time zone | no | now() |  |
+
+Constraints:
+
+- Check `email_broadcasts_status_check`: `CHECK ((status = ANY (ARRAY['draft'::text, 'template'::text, 'scheduled'::text, 'sent'::text, 'cancelled'::text])))`
 
 Triggers: `trg_zz_plan_read_only`
 
@@ -1866,6 +1999,25 @@ Constraints:
 - Unique `email_inbox_blocks_business_id_email_key`: `UNIQUE NULLS NOT DISTINCT (business_id, email)`
 
 Triggers: `trg_zz_plan_read_only`
+
+<a id="t-email_inbox_unfiled"></a>
+### email_inbox_unfiled
+
+Row-level security: **on**. Table grants: authenticated: SELECT.
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| `id` | uuid | no | gen_random_uuid() | PK |
+| `provider_id` | text | yes |  |  |
+| `from_address` | text | no | ''::text |  |
+| `to_addresses` | text[] | no | '{}'::text[] |  |
+| `subject` | text | no | ''::text |  |
+| `reason` | text | no |  |  |
+| `received_at` | timestamp with time zone | no | now() |  |
+
+Policies:
+
+- `email_inbox_unfiled_read` (SELECT, authenticated)
 
 <a id="t-email_kinds"></a>
 ### email_kinds
@@ -2057,6 +2209,22 @@ Constraints:
 
 - Check `email_suppressions_reason_check`: `CHECK ((reason = ANY (ARRAY['bounced'::text, 'complained'::text])))`
 
+<a id="t-email_template_drafts"></a>
+### email_template_drafts
+
+Row-level security: **on**. Table grants: none to anon or authenticated.
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| `id` | uuid | no | gen_random_uuid() | PK |
+| `business_id` | uuid | yes |  | FK businesses(id) |
+| `kind` | text | no |  | FK email_kinds(kind) |
+| `fields` | jsonb | no | '{}'::jsonb |  |
+| `updated_by` | uuid | yes |  |  |
+| `updated_at` | timestamp with time zone | no | now() |  |
+
+Triggers: `trg_zz_plan_read_only`
+
 <a id="t-email_template_overrides"></a>
 ### email_template_overrides
 
@@ -2086,7 +2254,7 @@ Constraints:
 - Check `email_template_overrides_subject_check`: `CHECK ((length(subject) <= 150))`
 - Unique `email_template_overrides_business_id_kind_key`: `UNIQUE NULLS NOT DISTINCT (business_id, kind)`
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `email_template_overrides_clear_draft`, `trg_zz_plan_read_only`
 
 <a id="t-email_thread_reads"></a>
 ### email_thread_reads
@@ -2172,7 +2340,7 @@ Policies:
 
 - `pol_employee_pay_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-employees"></a>
 ### employees
@@ -2207,6 +2375,8 @@ Row-level security: **on**. Table grants: authenticated: DELETE, INSERT, SELECT,
 | `work_schedule` | text | yes |  |  |
 | `started_on` | date | yes |  |  |
 | `left_at` | timestamp with time zone | yes |  |  |
+| `first_name` | text | yes |  |  |
+| `last_name` | text | yes |  |  |
 
 Constraints:
 
@@ -2218,7 +2388,7 @@ Policies:
 - `pol_employees_select` (SELECT, public)
 - `pol_employees_write` (ALL, public)
 
-Triggers: `trg_employee_sensitive_audit`, `trg_employees_updated_at`, `trg_zz_plan_read_only`
+Triggers: `trg_aa_person_names`, `trg_audit_row_change`, `trg_employee_sensitive_audit`, `trg_employees_updated_at`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-expense_categories"></a>
 ### expense_categories
@@ -2251,7 +2421,7 @@ Policies:
 - `pol_expense_categories_select` (SELECT, public)
 - `pol_expense_categories_update` (UPDATE, public)
 
-Triggers: `trg_expense_categories_updated_at`, `trg_zz_plan_read_only`
+Triggers: `trg_audit_row_change`, `trg_expense_categories_updated_at`, `trg_expense_category_in_use`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-expenses"></a>
 ### expenses
@@ -2284,11 +2454,12 @@ Row-level security: **on**. Table grants: authenticated: DELETE, INSERT, SELECT,
 | `original_method` | text | yes |  |  |
 | `rider_payment` | boolean | no | false |  |
 | `ref_no` | text | yes |  |  |
+| `provider_fee` | boolean | no | false |  |
 
 Constraints:
 
 - Check `expenses_amount_check`: `CHECK ((amount >= (0)::numeric))`
-- Check `expenses_payment_method_check`: `CHECK ((payment_method = ANY (ARRAY['Cash'::text, 'M-Pesa'::text, 'Airtel Money'::text, 'Card'::text, 'Bank'::text])))`
+- Check `expenses_payment_method_check`: `CHECK ((payment_method = ANY (ARRAY['Cash'::text, 'M-Pesa'::text, 'Airtel Money'::text, 'Card'::text, 'Bank'::text, 'Paystack'::text])))`
 - Check `expenses_source_check`: `CHECK ((source = ANY (ARRAY['expense'::text, 'petty_cash'::text])))`
 
 Policies:
@@ -2298,7 +2469,7 @@ Policies:
 - `pol_expenses_select` (SELECT, public)
 - `pol_expenses_update` (UPDATE, public)
 
-Triggers: `trg_acc_expense`, `trg_expenses_updated_at`, `trg_guard_rider_payment`, `trg_process_expense_asset_update`, `trg_ref_no`, `trg_zz_plan_read_only`
+Triggers: `trg_acc_expense`, `trg_audit_row_change`, `trg_expense_fee_guard`, `trg_expenses_updated_at`, `trg_guard_maintenance`, `trg_guard_rider_payment`, `trg_process_expense_asset_update`, `trg_ref_no`, `trg_zz_plan_read_only`
 
 <a id="t-integration_configurations"></a>
 ### integration_configurations
@@ -2325,7 +2496,7 @@ Policies:
 - `pol_integration_configurations_select` (SELECT, public)
 - `pol_integration_configurations_update` (UPDATE, public)
 
-Triggers: `trg_integration_configurations_updated_at`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_integration_configurations_updated_at`, `trg_zz_plan_read_only`
 
 <a id="t-inventory_adjustments"></a>
 ### inventory_adjustments
@@ -2355,6 +2526,8 @@ Row-level security: **on**. Table grants: authenticated: INSERT, SELECT.
 | `reference_number` | text | yes |  |  |
 | `notes` | text | yes |  |  |
 | `ref_no` | text | yes |  |  |
+| `for_product_id` | uuid | yes |  | FK products(id) |
+| `value_rounding` | numeric(14,2) | no | 0 |  |
 
 Constraints:
 
@@ -2366,7 +2539,7 @@ Policies:
 - `pol_inventory_adjustments_insert` (INSERT, public)
 - `pol_inventory_adjustments_select` (SELECT, public)
 
-Triggers: `trg_acc_stock_adj`, `trg_inventory_adjustments_updated_at`, `trg_ref_no`, `trg_zz_plan_read_only`
+Triggers: `trg_acc_stock_adj`, `trg_guard_maintenance`, `trg_inventory_adjustments_updated_at`, `trg_ref_no`, `trg_zz_plan_read_only`
 
 <a id="t-invitations"></a>
 ### invitations
@@ -2393,6 +2566,8 @@ Row-level security: **on**. Table grants: authenticated: DELETE, SELECT, UPDATE.
 | `claimed_name` | text | yes |  |  |
 | `claimed_phone` | text | yes |  |  |
 | `supplier_id` | uuid | yes |  | FK suppliers(id) |
+| `first_name` | text | yes |  |  |
+| `last_name` | text | yes |  |  |
 
 Constraints:
 
@@ -2404,7 +2579,7 @@ Policies:
 - `pol_invitations_select` (SELECT, public)
 - `pol_invitations_update` (UPDATE, public)
 
-Triggers: `trg_check_invitation_email`, `trg_email_aa_invite_code`, `trg_email_invitation`, `trg_email_invitation_gone`, `trg_guard_support_invitation`, `trg_hash_invitation_token`, `trg_invitation_not_owner`, `trg_invitation_staff_limit`, `trg_invitations_updated_at`, `trg_zz_plan_read_only`
+Triggers: `trg_aa_person_names`, `trg_check_invitation_email`, `trg_email_aa_invite_code`, `trg_email_invitation`, `trg_email_invitation_gone`, `trg_guard_maintenance`, `trg_guard_support_invitation`, `trg_hash_invitation_token`, `trg_invitation_not_owner`, `trg_invitation_staff_limit`, `trg_invitations_updated_at`, `trg_zz_plan_read_only`
 
 <a id="t-invoice_counters"></a>
 ### invoice_counters
@@ -2425,7 +2600,7 @@ Policies:
 
 - `pol_invoice_counters_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-invoice_payments"></a>
 ### invoice_payments
@@ -2456,7 +2631,7 @@ Policies:
 
 - `pol_invoice_payments_select` (SELECT, public)
 
-Triggers: `trg_acc_invoice_payment`, `trg_zz_plan_read_only`
+Triggers: `trg_acc_invoice_payment`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-invoices"></a>
 ### invoices
@@ -2487,7 +2662,7 @@ Policies:
 
 - `pol_invoices_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-join_requests"></a>
 ### join_requests
@@ -2518,7 +2693,52 @@ Policies:
 
 - `pol_join_requests_select` (SELECT, authenticated)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
+
+<a id="t-kra_etims_credit_notes"></a>
+### kra_etims_credit_notes
+
+A credit note on a KRA-reported sale, sent to KRA as a refund receipt (rcptTyCd R) naming the sale's invoice.
+
+Row-level security: **on**. Table grants: authenticated: SELECT.
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| `credit_note_id` | uuid | no |  | PK, FK credit_notes(id) |
+| `business_id` | uuid | no |  | FK businesses(id) |
+| `transaction_id` | uuid | no |  | FK kra_etims_receipts(transaction_id) |
+| `environment` | text | no |  |  |
+| `status` | text | no | 'queued'::text |  |
+| `invoice_no` | integer | yes |  |  |
+| `org_invoice_no` | integer | yes |  |  |
+| `kra_pin` | text | yes |  |  |
+| `branch_id` | text | yes |  |  |
+| `sdc_id` | text | yes |  |  |
+| `mrc_no` | text | yes |  |  |
+| `rcpt_no` | integer | yes |  |  |
+| `tot_rcpt_no` | integer | yes |  |  |
+| `internal_data` | text | yes |  |  |
+| `rcpt_signature` | text | yes |  |  |
+| `signed_at_kra` | text | yes |  |  |
+| `qr_url` | text | yes |  |  |
+| `attempts` | integer | no | 0 |  |
+| `last_error` | text | yes |  |  |
+| `next_attempt_at` | timestamp with time zone | no | now() |  |
+| `created_at` | timestamp with time zone | no | now() |  |
+| `updated_at` | timestamp with time zone | no | now() |  |
+| `provider` | text | no | 'digitax'::text |  |
+| `provider_sale_id` | text | yes |  |  |
+
+Constraints:
+
+- Check `kra_etims_credit_notes_environment_check`: `CHECK ((environment = ANY (ARRAY['sandbox'::text, 'production'::text])))`
+- Check `kra_etims_credit_notes_status_check`: `CHECK ((status = ANY (ARRAY['queued'::text, 'pending'::text, 'signed'::text, 'failed'::text])))`
+
+Policies:
+
+- `pol_kra_credit_notes_select` (SELECT, public)
+
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-kra_etims_items"></a>
 ### kra_etims_items
@@ -2533,6 +2753,7 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `item_class_code` | text | no |  |  |
 | `tax_type` | text | no |  |  |
 | `registered_at` | timestamp with time zone | no | now() |  |
+| `provider_item_id` | text | yes |  |  |
 
 Constraints:
 
@@ -2542,7 +2763,7 @@ Policies:
 
 - `pol_kra_items_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-kra_etims_receipts"></a>
 ### kra_etims_receipts
@@ -2570,18 +2791,21 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `last_error` | text | yes |  |  |
 | `created_at` | timestamp with time zone | no | now() |  |
 | `updated_at` | timestamp with time zone | no | now() |  |
+| `next_attempt_at` | timestamp with time zone | no | now() |  |
+| `items` | jsonb | yes |  |  |
+| `provider` | text | no | 'digitax'::text |  |
+| `provider_sale_id` | text | yes |  |  |
 
 Constraints:
 
 - Check `kra_etims_receipts_environment_check`: `CHECK ((environment = ANY (ARRAY['sandbox'::text, 'production'::text])))`
-- Check `kra_etims_receipts_status_check`: `CHECK ((status = ANY (ARRAY['pending'::text, 'signed'::text, 'failed'::text])))`
-- Unique `kra_etims_receipts_business_id_invoice_no_key`: `UNIQUE (business_id, invoice_no)`
+- Check `kra_etims_receipts_status_check`: `CHECK ((status = ANY (ARRAY['queued'::text, 'pending'::text, 'signed'::text, 'failed'::text])))`
 
 Policies:
 
 - `pol_kra_receipts_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-kra_etims_secrets"></a>
 ### kra_etims_secrets
@@ -2591,10 +2815,15 @@ Row-level security: **on**. Table grants: none to anon or authenticated.
 | Column | Type | Null | Default | Key |
 |---|---|---|---|---|
 | `business_id` | uuid | no |  | PK, FK businesses(id) |
-| `cmc_key` | text | no |  |  |
+| `cmc_key` | text | yes |  |  |
 | `updated_at` | timestamp with time zone | no | now() |  |
+| `api_key` | text | yes |  |  |
 
-Triggers: `trg_zz_plan_read_only`
+Constraints:
+
+- Check `kra_etims_secrets_one_key`: `CHECK ((num_nonnulls(cmc_key, api_key) = 1))`
+
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-kra_etims_settings"></a>
 ### kra_etims_settings
@@ -2607,7 +2836,7 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `environment` | text | no | 'sandbox'::text |  |
 | `kra_pin` | text | no |  |  |
 | `branch_id` | text | no | '00'::text |  |
-| `device_serial` | text | no |  |  |
+| `device_serial` | text | yes |  |  |
 | `taxpayer_name` | text | yes |  |  |
 | `sdc_id` | text | yes |  |  |
 | `mrc_no` | text | yes |  |  |
@@ -2619,6 +2848,8 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `last_invoice_no` | integer | no | 0 |  |
 | `updated_by` | text | yes |  |  |
 | `updated_at` | timestamp with time zone | no | now() |  |
+| `provider` | text | no | 'digitax'::text |  |
+| `provider_business_id` | text | yes |  |  |
 
 Constraints:
 
@@ -2629,13 +2860,145 @@ Constraints:
 - Check `kra_etims_settings_kra_pin_check`: `CHECK ((kra_pin ~ '^[A-Z][0-9]{9}[A-Z]$'::text))`
 - Check `kra_etims_settings_last_invoice_no_check`: `CHECK ((last_invoice_no >= 0))`
 - Check `kra_etims_settings_no_vat_tax_type_check`: `CHECK ((no_vat_tax_type = ANY (ARRAY['A'::text, 'C'::text, 'D'::text])))`
+- Check `kra_etims_settings_provider_check`: `CHECK ((provider = 'digitax'::text))`
 - Check `kra_etims_settings_status_check`: `CHECK ((status = ANY (ARRAY['connected'::text, 'disconnected'::text, 'error'::text])))`
 
 Policies:
 
 - `pol_kra_settings_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
+
+<a id="t-kra_etims_stock"></a>
+### kra_etims_stock
+
+One row per product of a DigiTax shop: whether DigiTax holds the same stock as the shop (synced) or has to be told (queued).
+
+Row-level security: **on**. Table grants: authenticated: SELECT.
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| `product_id` | uuid | no |  | PK, FK products(id) |
+| `business_id` | uuid | no |  | FK businesses(id) |
+| `status` | text | no | 'queued'::text |  |
+| `stock_sent` | numeric(14,1) | yes |  |  |
+| `attempts` | integer | no | 0 |  |
+| `last_error` | text | yes |  |  |
+| `next_attempt_at` | timestamp with time zone | no | now() |  |
+| `queued_at` | timestamp with time zone | no | now() |  |
+| `synced_at` | timestamp with time zone | yes |  |  |
+| `updated_at` | timestamp with time zone | no | now() |  |
+
+Constraints:
+
+- Check `kra_etims_stock_status_check`: `CHECK ((status = ANY (ARRAY['queued'::text, 'pending'::text, 'synced'::text, 'failed'::text])))`
+
+Policies:
+
+- `pol_kra_stock_select` (SELECT, public)
+
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
+
+<a id="t-kra_tax_lines"></a>
+### kra_tax_lines
+
+Every sale, invoice and credit note line as KRA would see it (types: B 16%, E 8%, C zero-rated, A exempt, D no VAT). Insert only; refunds and voids are negative rows.
+
+Row-level security: **on**. Table grants: authenticated: SELECT.
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| `id` | uuid | no | gen_random_uuid() | PK |
+| `business_id` | uuid | no |  | FK businesses(id) |
+| `kind` | text | no |  |  |
+| `source_id` | uuid | no |  |  |
+| `line_key` | text | no |  |  |
+| `doc_number` | text | no |  |  |
+| `occurred_at` | timestamp with time zone | no |  |  |
+| `tax_month` | date | no |  |  |
+| `reported_month` | date | no |  |  |
+| `late` | boolean | no | false |  |
+| `customer_name` | text | yes |  |  |
+| `customer_pin` | text | yes |  |  |
+| `product_id` | uuid | yes |  |  |
+| `item_name` | text | no |  |  |
+| `quantity` | numeric(14,1) | no |  |  |
+| `unit_price` | numeric(14,2) | no |  |  |
+| `vat_type` | text | no |  |  |
+| `taxable` | numeric(14,2) | no |  |  |
+| `vat` | numeric(14,2) | no |  |  |
+| `total` | numeric(14,2) | no |  |  |
+| `orig_doc_number` | text | yes |  |  |
+| `orig_date` | date | yes |  |  |
+| `created_at` | timestamp with time zone | no | now() |  |
+
+Constraints:
+
+- Check `kra_tax_lines_kind_check`: `CHECK ((kind = ANY (ARRAY['sale'::text, 'invoice'::text, 'credit_note'::text, 'void'::text])))`
+- Check `kra_tax_lines_vat_type_check`: `CHECK ((vat_type = ANY (ARRAY['A'::text, 'B'::text, 'C'::text, 'D'::text, 'E'::text])))`
+- Unique `kra_tax_lines_kind_source_id_line_key_key`: `UNIQUE (kind, source_id, line_key)`
+
+Policies:
+
+- `pol_kra_tax_lines_select` (SELECT, public)
+
+Triggers: `trg_guard_maintenance`, `trg_kra_tax_line_months`, `trg_zz_plan_read_only`
+
+<a id="t-kra_tax_months"></a>
+### kra_tax_months
+
+A month marked submitted to KRA: its file and figures are kept and never change.
+
+Row-level security: **on**. Table grants: authenticated: SELECT.
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| `business_id` | uuid | no |  | PK, FK businesses(id) |
+| `tax_month` | date | no |  | PK |
+| `status` | text | no | 'open'::text |  |
+| `submitted_by` | uuid | yes |  |  |
+| `submitted_at` | timestamp with time zone | yes |  |  |
+| `file_path` | text | yes |  |  |
+| `totals` | jsonb | yes |  |  |
+| `reopened_reason` | text | yes |  |  |
+
+Constraints:
+
+- Check `kra_tax_months_status_check`: `CHECK ((status = ANY (ARRAY['open'::text, 'submitted'::text])))`
+- Check `kra_tax_months_tax_month_check`: `CHECK ((EXTRACT(day FROM tax_month) = (1)::numeric))`
+
+Policies:
+
+- `pol_kra_tax_months_select` (SELECT, public)
+
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
+
+<a id="t-kra_tax_profile"></a>
+### kra_tax_profile
+
+A business's KRA tax status: VAT registered (with PIN) or Turnover Tax at tot_rate percent.
+
+Row-level security: **on**. Table grants: authenticated: SELECT.
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| `business_id` | uuid | no |  | PK, FK businesses(id) |
+| `vat_registered` | boolean | no | false |  |
+| `kra_pin` | text | yes |  |  |
+| `tot_rate` | numeric(5,2) | no | 1.50 |  |
+| `updated_at` | timestamp with time zone | no | now() |  |
+
+Constraints:
+
+- Check `kra_tax_profile_kra_pin_check`: `CHECK (((kra_pin IS NULL) OR (kra_pin ~ '^[AP][0-9]{9}[A-Z]$'::text)))`
+- Check `kra_tax_profile_tot_rate_check`: `CHECK (((tot_rate >= (0)::numeric) AND (tot_rate <= (100)::numeric)))`
+- Check `kra_tax_profile_vat_needs_pin`: `CHECK (((NOT vat_registered) OR (kra_pin IS NOT NULL)))`
+
+Policies:
+
+- `pol_kra_tax_profile_select` (SELECT, public)
+
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-login_devices"></a>
 ### login_devices
@@ -2674,7 +3037,7 @@ Policies:
 
 - `pol_loyalty_points_earned_select` (SELECT, public)
 
-Triggers: `trg_cancel_points_when_off`, `trg_zz_plan_read_only`
+Triggers: `trg_cancel_points_when_off`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-loyalty_redemptions"></a>
 ### loyalty_redemptions
@@ -2706,7 +3069,7 @@ Policies:
 - `pol_loyalty_redemptions_report` (SELECT, public)
 - `pol_loyalty_redemptions_select` (SELECT, public)
 
-Triggers: `trg_a_redirect_merged_customer`, `trg_block_redemption_when_off`, `trg_zz_plan_read_only`
+Triggers: `trg_a_redirect_merged_customer`, `trg_block_redemption_when_off`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-loyalty_settings"></a>
 ### loyalty_settings
@@ -2738,7 +3101,54 @@ Policies:
 - `pol_loyalty_settings_select` (SELECT, public)
 - `pol_loyalty_settings_update` (UPDATE, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
+
+<a id="t-maintenance_settings"></a>
+### maintenance_settings
+
+Row-level security: **on**. Table grants: none to anon or authenticated.
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| `id` | boolean | no | true | PK |
+| `incident` | text | yes |  |  |
+| `incident_since` | timestamp with time zone | yes |  |  |
+| `last_pushed` | jsonb | yes |  |  |
+| `last_pushed_at` | timestamp with time zone | yes |  |  |
+
+Constraints:
+
+- Check `maintenance_settings_id_check`: `CHECK (id)`
+
+<a id="t-maintenance_windows"></a>
+### maintenance_windows
+
+Row-level security: **on**. Table grants: none to anon or authenticated.
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| `id` | uuid | no | gen_random_uuid() | PK |
+| `scope` | text | no |  |  |
+| `tenant_id` | uuid | yes |  | FK tenants(id) |
+| `kind` | text | no |  |  |
+| `reason` | text | no |  |  |
+| `emergency_reason` | text | yes |  |  |
+| `starts_at` | timestamp with time zone | no |  |  |
+| `minutes` | integer | no |  |  |
+| `expected_end_at` | timestamp with time zone | no |  |  |
+| `started_at` | timestamp with time zone | yes |  |  |
+| `ended_at` | timestamp with time zone | yes |  |  |
+| `cancelled_at` | timestamp with time zone | yes |  |  |
+| `created_by` | uuid | yes | uid() |  |
+| `created_at` | timestamp with time zone | no | now() |  |
+| `notified` | jsonb | no | '{}'::jsonb |  |
+
+Constraints:
+
+- Check `maintenance_windows_check`: `CHECK (((scope = 'platform'::text) = (tenant_id IS NULL)))`
+- Check `maintenance_windows_kind_check`: `CHECK ((kind = ANY (ARRAY['planned'::text, 'emergency'::text, 'restore'::text])))`
+- Check `maintenance_windows_minutes_check`: `CHECK (((minutes >= 5) AND (minutes <= 1440)))`
+- Check `maintenance_windows_scope_check`: `CHECK ((scope = ANY (ARRAY['platform'::text, 'company'::text])))`
 
 <a id="t-marketing_ad_daily"></a>
 ### marketing_ad_daily
@@ -2759,6 +3169,8 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 Policies:
 
 - `pol_marketing_ad_daily_select` (SELECT, authenticated)
+
+Triggers: `trg_guard_maintenance`
 
 <a id="t-marketing_ad_seen"></a>
 ### marketing_ad_seen
@@ -2801,7 +3213,7 @@ Policies:
 
 - `pol_marketing_events_select` (SELECT, authenticated)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-marketing_campaigns"></a>
 ### marketing_campaigns
@@ -2861,7 +3273,7 @@ Policies:
 
 - `pol_marketing_campaigns_select` (SELECT, authenticated)
 
-Triggers: `trg_mkt_lock_landing_slug`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_mkt_lock_landing_slug`, `trg_zz_plan_read_only`
 
 <a id="t-marketing_conversions"></a>
 ### marketing_conversions
@@ -2875,6 +3287,8 @@ Row-level security: **on**. Table grants: none to anon or authenticated.
 | `campaign_id` | uuid | no |  | FK marketing_campaigns(id) |
 | `creative_id` | uuid | no |  | FK marketing_creatives(id) |
 | `at` | timestamp with time zone | no | now() |  |
+
+Triggers: `trg_guard_maintenance`
 
 <a id="t-marketing_creatives"></a>
 ### marketing_creatives
@@ -2921,7 +3335,7 @@ Policies:
 
 - `pol_marketing_creatives_select` (SELECT, authenticated)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-marketing_placements"></a>
 ### marketing_placements
@@ -2954,7 +3368,7 @@ Policies:
 
 - `pol_marketing_placements_select` (SELECT, authenticated)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-marketing_preview_links"></a>
 ### marketing_preview_links
@@ -2969,7 +3383,7 @@ Row-level security: **on**. Table grants: none to anon or authenticated.
 | `created_by` | uuid | yes |  |  |
 | `expires_at` | timestamp with time zone | no |  |  |
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-message_variables"></a>
 ### message_variables
@@ -3001,7 +3415,7 @@ Policies:
 - `pol_message_variables_select` (SELECT, public)
 - `pol_message_variables_update` (UPDATE, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-module_permissions"></a>
 ### module_permissions
@@ -3051,6 +3465,8 @@ Policies:
 
 - `module_requests_read` (SELECT, authenticated)
 
+Triggers: `trg_guard_maintenance`
+
 <a id="t-money_assets"></a>
 ### money_assets
 
@@ -3068,14 +3484,14 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 
 Constraints:
 
-- Check `money_assets_method_check`: `CHECK ((method = ANY (ARRAY['Cash'::text, 'M-Pesa'::text, 'Airtel Money'::text, 'Card'::text, 'Bank'::text])))`
+- Check `money_assets_method_check`: `CHECK ((method = ANY (ARRAY['Cash'::text, 'M-Pesa'::text, 'Airtel Money'::text, 'Card'::text, 'Bank'::text, 'Paystack'::text])))`
 - Unique `money_assets_business_id_method_key`: `UNIQUE (business_id, method)`
 
 Policies:
 
 - `pol_money_assets_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-mpesa_callback_tokens"></a>
 ### mpesa_callback_tokens
@@ -3092,6 +3508,8 @@ Constraints:
 
 - Check `mpesa_callback_tokens_token_check`: `CHECK ((token ~ '^[0-9a-f]{48}$'::text))`
 - Unique `mpesa_callback_tokens_token_key`: `UNIQUE (token)`
+
+Triggers: `trg_guard_maintenance`
 
 <a id="t-mpesa_payment_secrets"></a>
 ### mpesa_payment_secrets
@@ -3122,7 +3540,7 @@ Constraints:
 - Check `mpesa_payment_secrets_transaction_type_check`: `CHECK ((transaction_type = ANY (ARRAY['CustomerBuyGoodsOnline'::text, 'CustomerPayBillOnline'::text])))`
 - Unique `mpesa_payment_secrets_callback_token_key`: `UNIQUE (callback_token)`
 
-Triggers: `trg_mpesa_keep_token`, `trg_mpesa_save_token`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_mpesa_keep_token`, `trg_mpesa_save_token`, `trg_zz_plan_read_only`
 
 <a id="t-mpesa_settings"></a>
 ### mpesa_settings
@@ -3147,7 +3565,7 @@ Policies:
 - `pol_mpesa_settings_select` (SELECT, public)
 - `pol_mpesa_settings_write` (ALL, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-mpesa_till_allocations"></a>
 ### mpesa_till_allocations
@@ -3176,7 +3594,7 @@ Policies:
 
 - `pol_mpesa_till_alloc_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_paystack_link`, `trg_zz_plan_read_only`
 
 <a id="t-mpesa_till_payment_events"></a>
 ### mpesa_till_payment_events
@@ -3203,7 +3621,7 @@ Policies:
 
 - `pol_mpesa_till_events_select` (SELECT, public)
 
-Triggers: `trg_till_events_append_only`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_till_events_append_only`, `trg_zz_plan_read_only`
 
 <a id="t-mpesa_till_payments"></a>
 ### mpesa_till_payments
@@ -3243,7 +3661,7 @@ Policies:
 
 - `pol_mpesa_till_payments_select` (SELECT, public)
 
-Triggers: `trg_till_payment_immutable`, `trg_till_payment_log`, `trg_till_payment_no_delete`, `trg_till_payment_sync_alloc`, `trg_till_payment_unlink`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_till_payment_immutable`, `trg_till_payment_log`, `trg_till_payment_no_delete`, `trg_till_payment_sync_alloc`, `trg_till_payment_unlink`, `trg_zz_plan_read_only`
 
 <a id="t-mpesa_transactions"></a>
 ### mpesa_transactions
@@ -3278,18 +3696,20 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `for_till` | boolean | no | false |  |
 | `network_hint` | text | yes |  |  |
 | `ported` | boolean | no | false |  |
+| `provider` | text | no | 'daraja'::text |  |
 
 Constraints:
 
 - Check `mpesa_transactions_amount_check`: `CHECK ((amount > (0)::numeric))`
 - Check `mpesa_transactions_network_hint_check`: `CHECK (((network_hint IS NULL) OR (network_hint = ANY (ARRAY['safaricom'::text, 'airtel'::text, 'telkom'::text, 'equitel'::text, 'faiba'::text]))))`
+- Check `mpesa_transactions_provider_check`: `CHECK ((provider = ANY (ARRAY['daraja'::text, 'paystack'::text])))`
 - Unique `mpesa_transactions_checkout_request_id_key`: `UNIQUE (checkout_request_id)`
 
 Policies:
 
 - `pol_mpesa_transactions_select` (SELECT, public)
 
-Triggers: `trg_mpesa_transactions_updated_at`, `trg_stk_mark_exception`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_mpesa_transactions_updated_at`, `trg_paystack_link`, `trg_stk_mark_exception`, `trg_zz_plan_read_only`
 
 <a id="t-notification_preferences"></a>
 ### notification_preferences
@@ -3305,16 +3725,40 @@ Row-level security: **on**. Table grants: authenticated: DELETE, INSERT, SELECT,
 | `enabled` | boolean | no | true |  |
 | `created_at` | timestamp with time zone | no | now() |  |
 | `updated_at` | timestamp with time zone | no | now() |  |
+| `level` | text | yes |  |  |
 
 Constraints:
 
+- Check `notification_preferences_level_check`: `CHECK ((level = ANY (ARRAY['sound'::text, 'quiet'::text, 'off'::text])))`
 - Unique `notification_preferences_business_id_user_id_category_key`: `UNIQUE (business_id, user_id, category)`
 
 Policies:
 
 - `pol_notif_pref_own` (ALL, public)
 
-Triggers: `trg_notification_preferences_updated_at`
+Triggers: `trg_guard_maintenance`, `trg_notification_preferences_updated_at`
+
+<a id="t-notification_type_levels"></a>
+### notification_type_levels
+
+Row-level security: **on**. Table grants: authenticated: SELECT.
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| `business_id` | uuid | no |  | PK, FK businesses(id) |
+| `type` | text | no |  | PK |
+| `level` | text | no |  |  |
+| `updated_at` | timestamp with time zone | no | now() |  |
+
+Constraints:
+
+- Check `notification_type_levels_level_check`: `CHECK ((level = ANY (ARRAY['sound'::text, 'quiet'::text])))`
+
+Policies:
+
+- `notification_type_levels_read` (SELECT, authenticated)
+
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-notifications"></a>
 ### notifications
@@ -3362,7 +3806,7 @@ Policies:
 - `pol_notifications_supplier_update` (UPDATE, public)
 - `pol_notifications_update` (UPDATE, public)
 
-Triggers: `trg_mark_ringing_alert`, `trg_notifications_updated_at`, `trg_push_new_notification`, `trg_stock_request_seen`
+Triggers: `trg_guard_maintenance`, `trg_mark_ringing_alert`, `trg_notifications_updated_at`, `trg_push_new_notification`, `trg_stock_request_seen`
 
 <a id="t-offline_sync_queue"></a>
 ### offline_sync_queue
@@ -3395,7 +3839,7 @@ Policies:
 
 - `pol_sync_queue_all` (ALL, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-online_order_items"></a>
 ### online_order_items
@@ -3468,6 +3912,7 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `hold_expires_at` | timestamp with time zone | yes | (now() + '00:30:00'::interval) |  |
 | `cancel_reason` | text | yes |  |  |
 | `order_number` | text | no | fn_new_order_code() |  |
+| `tracking_token` | text | no | (replace((gen_random_uuid())::text, '-'::text, ''::text) \|\| replace( |  |
 
 Constraints:
 
@@ -3489,7 +3934,7 @@ Policies:
 
 - `pol_online_orders_select` (SELECT, public)
 
-Triggers: `trg_acc_rider_pay_online_ins`, `trg_acc_rider_pay_online_upd`, `trg_announce_order_request`, `trg_capitalize_customer_name`, `trg_email_order_placed`, `trg_email_order_status`, `trg_online_order_cancel_reason`, `trg_online_order_needs_store`, `trg_online_orders_updated_at`, `trg_order_promotion_sync`, `trg_refund_order_points`, `trg_zz_plan_read_only`
+Triggers: `trg_acc_rider_pay_online_ins`, `trg_acc_rider_pay_online_upd`, `trg_announce_order_request`, `trg_capitalize_customer_name`, `trg_email_order_placed`, `trg_email_order_status`, `trg_guard_maintenance`, `trg_online_order_cancel_reason`, `trg_online_order_needs_store`, `trg_online_orders_updated_at`, `trg_order_promotion_sync`, `trg_refund_order_points`, `trg_zz_plan_read_only`
 
 <a id="t-ops_watchdog_config"></a>
 ### ops_watchdog_config
@@ -3576,7 +4021,7 @@ Policies:
 
 - `pol_payment_asset_ledger_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-payments"></a>
 ### payments
@@ -3608,11 +4053,13 @@ Row-level security: **on**. Table grants: authenticated: INSERT, SELECT, UPDATE.
 | `voided_by` | text | yes |  |  |
 | `void_reason` | text | yes |  |  |
 | `original_method` | text | yes |  |  |
+| `collected_by` | text | yes |  |  |
 
 Constraints:
 
 - Check `payments_amount_check`: `CHECK ((amount > (0)::numeric))`
 - Check `payments_applied_to_check`: `CHECK ((applied_to = ANY (ARRAY['none'::text, 'debt'::text, 'wallet'::text, 'mixed'::text])))`
+- Check `payments_collected_by_check`: `CHECK ((collected_by = 'paystack'::text))`
 - Check `payments_debt_applied_check`: `CHECK ((debt_applied >= (0)::numeric))`
 - Check `payments_method_check`: `CHECK ((method = ANY (ARRAY['Cash'::text, 'M-Pesa'::text, 'Airtel Money'::text, 'Card'::text, 'Bank'::text])))`
 - Check `payments_payment_type_check`: `CHECK ((payment_type = ANY (ARRAY['customer'::text, 'walk-in'::text])))`
@@ -3625,7 +4072,50 @@ Policies:
 - `pol_payments_select` (SELECT, public)
 - `pol_payments_update` (UPDATE, public)
 
-Triggers: `trg_a_redirect_merged_customer`, `trg_acc_payment`, `trg_sd_guard_payment_void`, `trg_zz_plan_read_only`
+Triggers: `trg_a_redirect_merged_customer`, `trg_acc_payment`, `trg_guard_maintenance`, `trg_payment_collected_by`, `trg_payment_paystack_money`, `trg_sd_guard_payment_void`, `trg_zz_plan_read_only`
+
+<a id="t-paystack_payout_items"></a>
+### paystack_payout_items
+
+Row-level security: **on**. Table grants: none to anon or authenticated.
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| `business_id` | uuid | no |  | PK, FK businesses(id) |
+| `reference` | text | no |  | PK |
+| `payout_id` | uuid | no |  | FK paystack_payouts(id) |
+| `net` | numeric(14,2) | no |  |  |
+
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
+
+<a id="t-paystack_payouts"></a>
+### paystack_payouts
+
+Row-level security: **on**. Table grants: authenticated: SELECT.
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| `id` | uuid | no | gen_random_uuid() | PK |
+| `business_id` | uuid | no |  | FK businesses(id) |
+| `settlement_id` | text | no |  |  |
+| `amount` | numeric(14,2) | no |  |  |
+| `paid_to` | text | no |  |  |
+| `settled_on` | date | no |  |  |
+| `payments_count` | integer | no | 0 |  |
+| `created_at` | timestamp with time zone | no | now() |  |
+| `updated_at` | timestamp with time zone | no | now() |  |
+
+Constraints:
+
+- Check `paystack_payouts_amount_check`: `CHECK ((amount > (0)::numeric))`
+- Check `paystack_payouts_paid_to_check`: `CHECK ((paid_to = ANY (ARRAY['Bank'::text, 'M-Pesa'::text])))`
+- Unique `paystack_payouts_business_id_settlement_id_key`: `UNIQUE (business_id, settlement_id)`
+
+Policies:
+
+- `paystack_payouts_read` (SELECT, authenticated)
+
+Triggers: `trg_acc_paystack_payout`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-petty_cash_categories"></a>
 ### petty_cash_categories
@@ -3648,7 +4138,7 @@ Policies:
 
 - `pol_petty_cash_categories_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_audit_row_change`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-plan_modules"></a>
 ### plan_modules
@@ -3674,10 +4164,13 @@ Constraints:
 - Check `plan_modules_addon_pct_check`: `CHECK (((addon_pct >= (0)::numeric) AND (addon_pct <= (100)::numeric)))`
 - Check `plan_modules_key_check`: `CHECK ((key ~ '^[a-z_]+$'::text))`
 - Check `plan_modules_tier_check`: `CHECK ((tier = ANY (ARRAY['growth'::text, 'advanced'::text])))`
+- Check `plan_modules_whole_shillings`: `CHECK ((((addon_monthly_price IS NULL) OR (addon_monthly_price = trunc(addon_monthly_price))) AND ((addon_annual_price IS NULL) OR (addon_annual_price = trunc(addon_annual_price)))))`
 
 Policies:
 
 - `pol_plan_modules_select` (SELECT, authenticated)
+
+Triggers: `trg_top_plan_has_every_addon`
 
 <a id="t-plans"></a>
 ### plans
@@ -3709,6 +4202,7 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `updated_at` | timestamp with time zone | no | now() |  |
 | `setup_fee` | numeric(14,2) | no | 0 |  |
 | `branch_name_addon` | boolean | no | false |  |
+| `suggested` | boolean | no | false |  |
 
 Constraints:
 
@@ -3723,6 +4217,7 @@ Constraints:
 - Check `plans_one_time_price_check`: `CHECK ((one_time_price >= (0)::numeric))`
 - Check `plans_setup_fee_check`: `CHECK ((setup_fee >= (0)::numeric))`
 - Check `plans_storage_mb_check`: `CHECK ((storage_mb >= 0))`
+- Check `plans_whole_shillings`: `CHECK ((((monthly_price IS NULL) OR (monthly_price = trunc(monthly_price))) AND ((annual_price IS NULL) OR (annual_price = trunc(annual_price))) AND ((one_time_price IS NULL) OR (one_time_price = trun`
 
 Policies:
 
@@ -3760,10 +4255,14 @@ Row-level security: **on**. Table grants: none to anon or authenticated.
 | `email` | text | no |  | PK |
 | `invited_by` | uuid | yes |  |  |
 | `created_at` | timestamp with time zone | no | now() |  |
+| `status` | text | no | 'pending'::text |  |
+| `expires_at` | timestamp with time zone | no | (now() + '7 days'::interval) |  |
+| `responded_at` | timestamp with time zone | yes |  |  |
 
 Constraints:
 
 - Check `platform_admin_invites_email_check`: `CHECK (((email = lower(email)) AND (POSITION(('@'::text) IN (email)) > 1)))`
+- Check `platform_admin_invites_status_check`: `CHECK ((status = ANY (ARRAY['pending'::text, 'declined'::text])))`
 
 <a id="t-platform_admins"></a>
 ### platform_admins
@@ -3776,12 +4275,14 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `name` | text | yes |  |  |
 | `created_at` | timestamp with time zone | no | now() |  |
 | `added_by` | uuid | yes |  |  |
+| `is_owner` | boolean | no | false |  |
+| `can_manage_admins` | boolean | no | false |  |
 
 Policies:
 
 - `pol_platform_admins_select` (SELECT, authenticated)
 
-Triggers: `trg_platform_admins_lock`
+Triggers: `trg_platform_admins_lock`, `trg_platform_admins_owner`
 
 <a id="t-platform_ai_settings"></a>
 ### platform_ai_settings
@@ -3840,7 +4341,7 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | Column | Type | Null | Default | Key |
 |---|---|---|---|---|
 | `id` | uuid | no | gen_random_uuid() | PK |
-| `tenant_id` | uuid | no |  | FK tenants(id) |
+| `tenant_id` | uuid | yes |  | FK tenants(id) |
 | `kind` | text | no |  |  |
 | `plan_code` | text | yes |  | FK plans(code) |
 | `billing_cycle` | text | yes |  |  |
@@ -3856,19 +4357,30 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `approved_at` | timestamp with time zone | yes |  |  |
 | `approved_by` | uuid | yes |  |  |
 | `cancelled_at` | timestamp with time zone | yes |  |  |
+| `signup_request_id` | uuid | yes |  | FK signup_requests(id) |
+| `addons` | text[] | yes |  |  |
+| `days` | integer | yes |  |  |
+| `lines` | jsonb | yes |  |  |
+| `renewal_period_start` | date | yes |  |  |
+| `covers_from` | date | yes |  |  |
+| `covers_to` | date | yes |  |  |
 
 Constraints:
 
 - Check `platform_charges_billing_cycle_check`: `CHECK ((billing_cycle = ANY (ARRAY['monthly'::text, 'annual'::text])))`
-- Check `platform_charges_kind_check`: `CHECK ((kind = ANY (ARRAY['subscription'::text, 'addon'::text, 'maintenance'::text])))`
+- Check `platform_charges_days_check`: `CHECK (((days IS NULL) OR ((days >= 0) AND (days <= 1100))))`
+- Check `platform_charges_kind_check`: `CHECK ((kind = ANY (ARRAY['subscription'::text, 'addon'::text, 'maintenance'::text, 'signup'::text, 'upgrade'::text])))`
 - Check `platform_charges_note_check`: `CHECK (((note IS NULL) OR (length(note) <= 500)))`
 - Check `platform_charges_price_check`: `CHECK ((price > (0)::numeric))`
 - Check `platform_charges_status_check`: `CHECK ((status = ANY (ARRAY['open'::text, 'paid'::text, 'approved'::text, 'cancelled'::text])))`
+- Check `platform_charges_target_check`: `CHECK (((tenant_id IS NOT NULL) OR ((kind = 'signup'::text) AND (signup_request_id IS NOT NULL))))`
 - Check `platform_charges_units_check`: `CHECK (((units IS NULL) OR ((units >= 1) AND (units <= 36))))`
 
 Policies:
 
 - `pol_platform_charges_select` (SELECT, authenticated)
+
+Triggers: `trg_guard_maintenance`, `trg_platform_charges_whole_shillings`
 
 <a id="t-platform_checkouts"></a>
 ### platform_checkouts
@@ -3890,6 +4402,10 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `created_by` | uuid | yes |  |  |
 | `created_at` | timestamp with time zone | no | now() |  |
 | `paid_at` | timestamp with time zone | yes |  |  |
+| `failed_at` | timestamp with time zone | yes |  |  |
+| `failure_reason` | text | yes |  |  |
+| `auto` | boolean | no | false |  |
+| `save_card` | boolean | no | false |  |
 
 Constraints:
 
@@ -3903,7 +4419,10 @@ Constraints:
 
 Policies:
 
+- `pol_platform_checkouts_owner` (SELECT, authenticated)
 - `pol_platform_checkouts_select` (SELECT, authenticated)
+
+Triggers: `platform_checkout_failed_at`, `trg_platform_checkout_way`, `trg_platform_checkouts_whole_shillings`
 
 <a id="t-platform_fee_rates"></a>
 ### platform_fee_rates
@@ -3977,6 +4496,33 @@ Policies:
 
 Triggers: `trg_platform_journal_balanced`, `trg_platform_journal_keep`
 
+<a id="t-platform_payment_problems"></a>
+### platform_payment_problems
+
+Row-level security: **on**. Table grants: authenticated: SELECT.
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| `id` | uuid | no | gen_random_uuid() | PK |
+| `auth_user_id` | uuid | no |  |  |
+| `email` | text | yes |  |  |
+| `reference` | text | yes |  |  |
+| `checkout_id` | uuid | yes |  | FK platform_checkouts(id) |
+| `tenant_id` | uuid | yes |  | FK tenants(id) |
+| `message` | text | no |  |  |
+| `mpesa_text` | text | yes |  |  |
+| `created_at` | timestamp with time zone | no | now() |  |
+
+Constraints:
+
+- Check `platform_payment_problems_message_check`: `CHECK (((length(btrim(message)) >= 5) AND (length(btrim(message)) <= 2000)))`
+- Check `platform_payment_problems_mpesa_text_check`: `CHECK (((mpesa_text IS NULL) OR (length(mpesa_text) <= 1000)))`
+- Check `platform_payment_problems_reference_check`: `CHECK (((reference IS NULL) OR (length(reference) <= 60)))`
+
+Policies:
+
+- `pol_platform_payment_problems_select` (SELECT, authenticated)
+
 <a id="t-platform_payments"></a>
 ### platform_payments
 
@@ -4013,6 +4559,9 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `approved_at` | timestamp with time zone | yes |  |  |
 | `approved_by` | uuid | yes |  |  |
 | `last_reminded_at` | timestamp with time zone | yes |  |  |
+| `lines` | jsonb | yes |  |  |
+| `addons` | text[] | yes |  |  |
+| `starts_on` | date | yes |  |  |
 
 Constraints:
 
@@ -4036,7 +4585,7 @@ Policies:
 
 - `pol_platform_payments_select` (SELECT, authenticated)
 
-Triggers: `trg_email_platform_payment`, `trg_email_platform_payment_admin`, `trg_platform_charge_after_void`, `trg_platform_payment_defaults`, `trg_platform_payment_ledger`, `trg_platform_payments_keep`
+Triggers: `trg_email_platform_payment`, `trg_email_platform_payment_admin`, `trg_platform_charge_after_void`, `trg_platform_payment_defaults`, `trg_platform_payment_ledger`, `trg_platform_payment_snapshot`, `trg_platform_payments_keep`
 
 <a id="t-platform_pending_actions"></a>
 ### platform_pending_actions
@@ -4095,6 +4644,27 @@ Constraints:
 Policies:
 
 - `pol_platform_running_costs_select` (SELECT, authenticated)
+
+<a id="t-platform_saved_cards"></a>
+### platform_saved_cards
+
+Row-level security: **on**. Table grants: none to anon or authenticated.
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| `id` | uuid | no | gen_random_uuid() | PK |
+| `tenant_id` | uuid | no |  | FK tenants(id) |
+| `authorization_code` | text | no |  |  |
+| `email` | text | no |  |  |
+| `brand` | text | yes |  |  |
+| `last4` | text | yes |  |  |
+| `exp_month` | integer | yes |  |  |
+| `exp_year` | integer | yes |  |  |
+| `signature` | text | yes |  |  |
+| `saved_by` | uuid | yes |  |  |
+| `saved_at` | timestamp with time zone | no | now() |  |
+| `removed_at` | timestamp with time zone | yes |  |  |
+| `relinkable` | boolean | no | false |  |
 
 <a id="t-platform_search_status"></a>
 ### platform_search_status
@@ -4157,13 +4727,23 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `bing_site_verification` | text | yes |  |  |
 | `directory_enabled` | boolean | no | false |  |
 | `indexnow_key` | text | no | encode(extensions.gen_random_bytes(16), 'hex'::text) |  |
+| `email_inbound_extra_domains` | text[] | no | '{}'::text[] |  |
+| `pay_mpesa` | boolean | no | true |  |
+| `pay_card` | boolean | no | true |  |
+| `pay_wallet` | boolean | no | true |  |
+| `email_broadcast_daily_cap` | integer | yes | 80 |  |
+| `support_whatsapp` | text | yes |  |  |
+| `support_phone` | text | yes |  |  |
+| `business_location` | text | yes |  |  |
 
 Constraints:
 
 - Check `platform_settings_app_url_check`: `CHECK (((app_url IS NULL) OR (app_url ~ '^https://[^\s/?#]+(/[^\s?#]*)?$'::text)))`
 - Check `platform_settings_bing_site_verification_check`: `CHECK (((bing_site_verification IS NULL) OR (bing_site_verification ~ '^[A-Fa-f0-9]{32}$'::text)))`
+- Check `platform_settings_contact_check`: `CHECK ((((support_whatsapp IS NULL) OR (support_whatsapp ~ '^\+?[0-9 ]{7,20}$'::text)) AND ((support_phone IS NULL) OR (support_phone ~ '^\+?[0-9 ]{7,20}$'::text)) AND ((business_location IS NULL) OR `
 - Check `platform_settings_contact_text_check`: `CHECK (((contact_text IS NULL) OR (length(contact_text) <= 300)))`
 - Check `platform_settings_custom_domain_target_check`: `CHECK (((custom_domain_target IS NULL) OR (custom_domain_target ~ '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$'::text)))`
+- Check `platform_settings_email_broadcast_daily_cap_check`: `CHECK ((email_broadcast_daily_cap > 0))`
 - Check `platform_settings_google_site_verification_check`: `CHECK (((google_site_verification IS NULL) OR (google_site_verification ~ '^[A-Za-z0-9_-]{10,100}$'::text)))`
 - Check `platform_settings_grace_days_check`: `CHECK (((grace_days >= 0) AND (grace_days <= 60)))`
 - Check `platform_settings_id_check`: `CHECK (id)`
@@ -4180,6 +4760,43 @@ Policies:
 - `pol_platform_settings_select` (SELECT, authenticated)
 
 Triggers: `trg_perm_cache_bump`
+
+<a id="t-platform_signin_addresses"></a>
+### platform_signin_addresses
+
+Row-level security: **on**. Table grants: authenticated: SELECT.
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| `id` | uuid | no | gen_random_uuid() | PK |
+| `company_key` | uuid | no |  |  |
+| `business_id` | uuid | yes |  | FK businesses(id) |
+| `company_name` | text | no |  |  |
+| `host` | text | no |  |  |
+| `action` | text | no |  |  |
+| `reason` | text | no |  |  |
+| `created_at` | timestamp with time zone | no | now() |  |
+| `done_at` | timestamp with time zone | yes |  |  |
+| `done_by` | uuid | yes |  |  |
+
+Constraints:
+
+- Check `platform_signin_addresses_action_check`: `CHECK ((action = ANY (ARRAY['add'::text, 'remove'::text])))`
+
+Policies:
+
+- `pol_signin_addresses_admin` (SELECT, authenticated)
+
+<a id="t-platform_signin_hosts"></a>
+### platform_signin_hosts
+
+Row-level security: **on**. Table grants: none to anon or authenticated.
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| `company_key` | uuid | no |  | PK |
+| `hosts` | text[] | no | '{}'::text[] |  |
+| `updated_at` | timestamp with time zone | no | now() |  |
 
 <a id="t-printer_settings"></a>
 ### printer_settings
@@ -4217,7 +4834,7 @@ Policies:
 - `pol_printer_settings_select` (SELECT, public)
 - `pol_printer_settings_write` (ALL, public)
 
-Triggers: `trg_printer_settings_updated_at`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_printer_settings_updated_at`, `trg_zz_plan_read_only`
 
 <a id="t-problem_reports"></a>
 ### problem_reports
@@ -4291,7 +4908,7 @@ Policies:
 - `pol_product_categories_select` (SELECT, public)
 - `pol_product_categories_update` (UPDATE, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_audit_row_change`, `trg_guard_maintenance`, `trg_product_category_in_use`, `trg_zz_plan_read_only`
 
 <a id="t-production_batches"></a>
 ### production_batches
@@ -4314,6 +4931,7 @@ Row-level security: **on**. Table grants: authenticated: DELETE, INSERT, SELECT,
 | `product_id` | uuid | yes |  | FK products(id) |
 | `bom_id` | uuid | yes |  | FK bill_of_materials(id) |
 | `reference_number` | text | yes |  |  |
+| `ingredient_cost` | numeric(14,2) | no | 0 |  |
 
 Constraints:
 
@@ -4327,7 +4945,7 @@ Policies:
 - `pol_production_batches_select` (SELECT, public)
 - `pol_production_batches_update` (UPDATE, public)
 
-Triggers: `trg_production_batches_updated_at`, `trg_zz_plan_read_only`
+Triggers: `trg_0_batch_not_made_to_order`, `trg_guard_maintenance`, `trg_production_batches_updated_at`, `trg_zz_plan_read_only`
 
 <a id="t-products"></a>
 ### products
@@ -4363,12 +4981,19 @@ Row-level security: **on**. Table grants: authenticated: DELETE, INSERT, SELECT,
 | `preferred_supplier_id` | uuid | yes |  | FK suppliers(id) |
 | `supplier_price` | numeric(14,2) | yes |  |  |
 | `lead_time_days` | integer | yes |  |  |
+| `vat_type` | text | no | 'B'::text |  |
+| `sold_to_customers` | boolean | no | true |  |
+| `made_to_order` | boolean | no | false |  |
+| `price_includes_vat` | boolean | no | false |  |
+| `ingredient_of` | uuid | yes |  | FK products(id) |
 
 Constraints:
 
 - Check `products_cost_check`: `CHECK ((cost >= (0)::numeric))`
 - Check `products_expiry_days_check`: `CHECK (((expiry_days IS NULL) OR (expiry_days > 0)))`
+- Check `products_ingredient_of_not_sold`: `CHECK (((ingredient_of IS NULL) OR (NOT sold_to_customers)))`
 - Check `products_lead_time_days_check`: `CHECK (((lead_time_days IS NULL) OR ((lead_time_days >= 0) AND (lead_time_days <= 365))))`
+- Check `products_made_to_order_is_sold`: `CHECK ((sold_to_customers OR (NOT made_to_order)))`
 - Check `products_min_stock_check`: `CHECK ((min_stock >= (0)::numeric))`
 - Check `products_name_check`: `CHECK ((length(TRIM(BOTH FROM name)) > 0))`
 - Check `products_price_check`: `CHECK ((price >= (0)::numeric))`
@@ -4376,6 +5001,7 @@ Constraints:
 - Check `products_reorder_qty_check`: `CHECK (((reorder_qty IS NULL) OR (reorder_qty > (0)::numeric)))`
 - Check `products_stock_check`: `CHECK ((stock >= (0)::numeric))`
 - Check `products_supplier_price_check`: `CHECK (((supplier_price IS NULL) OR (supplier_price >= (0)::numeric)))`
+- Check `products_vat_type_check`: `CHECK ((vat_type = ANY (ARRAY['A'::text, 'B'::text, 'C'::text, 'E'::text])))`
 - Check `products_website_was_price_check`: `CHECK (((website_was_price IS NULL) OR (website_was_price > (0)::numeric)))`
 - Unique `products_business_id_sku_key`: `UNIQUE (business_id, sku)`
 
@@ -4386,7 +5012,7 @@ Policies:
 - `pol_products_select` (SELECT, public)
 - `pol_products_update` (UPDATE, public)
 
-Triggers: `trg_audit_row_change`, `trg_check_low_stock`, `trg_product_opening_stock`, `trg_products_guard_delete`, `trg_products_updated_at`, `trg_register_product_category`, `trg_trap_product_hard_deletes`, `trg_zz_plan_read_only`
+Triggers: `trg_0_product_switches`, `trg_audit_row_change`, `trg_check_low_stock`, `trg_guard_maintenance`, `trg_kitchen_follows_product`, `trg_kra_queue_stock_change`, `trg_kra_queue_stock_new`, `trg_product_opening_stock`, `trg_products_guard_delete`, `trg_products_updated_at`, `trg_register_product_category`, `trg_trap_product_hard_deletes`, `trg_zz_plan_read_only`
 
 <a id="t-promotion_branches"></a>
 ### promotion_branches
@@ -4402,7 +5028,7 @@ Policies:
 
 - `pol_promotion_branches_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-promotion_categories"></a>
 ### promotion_categories
@@ -4493,7 +5119,7 @@ Policies:
 
 - `pol_promotion_redemptions_select` (SELECT, public)
 
-Triggers: `trg_promo_redemption_guard`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_promo_redemption_guard`, `trg_zz_plan_read_only`
 
 <a id="t-provider_cost_estimates"></a>
 ### provider_cost_estimates
@@ -4549,7 +5175,7 @@ Policies:
 
 - `pol_purchase_approval_limits_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-purchase_items"></a>
 ### purchase_items
@@ -4607,7 +5233,7 @@ Policies:
 
 - `pol_purchase_quote_lines_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-purchase_quotes"></a>
 ### purchase_quotes
@@ -4641,7 +5267,7 @@ Policies:
 
 - `pol_purchase_quotes_select` (SELECT, public)
 
-Triggers: `trg_supplier_portal_quote`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_supplier_portal_quote`, `trg_zz_plan_read_only`
 
 <a id="t-purchase_receipt_lines"></a>
 ### purchase_receipt_lines
@@ -4670,7 +5296,7 @@ Policies:
 
 - `pol_purchase_receipt_lines_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-purchase_receipts"></a>
 ### purchase_receipts
@@ -4698,7 +5324,7 @@ Policies:
 
 - `pol_purchase_receipts_select` (SELECT, public)
 
-Triggers: `trg_acc_purchase_receipt`, `trg_zz_plan_read_only`
+Triggers: `trg_acc_purchase_receipt`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-purchases"></a>
 ### purchases
@@ -4746,7 +5372,7 @@ Policies:
 - `pol_purchases_select` (SELECT, public)
 - `pol_purchases_update` (UPDATE, public)
 
-Triggers: `trg_acc_purchase`, `trg_audit_row_change`, `trg_email_purchase`, `trg_purchase_guard`, `trg_purchase_notify`, `trg_purchases_updated_at`, `trg_supplier_portal_order`, `trg_supplier_portal_order_new`, `trg_zz_plan_read_only`
+Triggers: `trg_acc_purchase`, `trg_audit_row_change`, `trg_email_purchase`, `trg_guard_maintenance`, `trg_purchase_guard`, `trg_purchase_notify`, `trg_purchases_updated_at`, `trg_supplier_portal_order`, `trg_supplier_portal_order_new`, `trg_zz_plan_read_only`
 
 <a id="t-quote_lines"></a>
 ### quote_lines
@@ -4781,7 +5407,7 @@ Policies:
 
 - `pol_quote_lines_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-quotes"></a>
 ### quotes
@@ -4823,7 +5449,7 @@ Policies:
 
 - `pol_quotes_select` (SELECT, public)
 
-Triggers: `trg_sd_link_customer`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_sd_link_customer`, `trg_zz_plan_read_only`
 
 <a id="t-rate_limits"></a>
 ### rate_limits
@@ -4884,7 +5510,7 @@ Policies:
 - `pol_receipt_settings_select` (SELECT, public)
 - `pol_receipt_settings_write` (ALL, public)
 
-Triggers: `trg_receipt_settings_updated_at`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_receipt_settings_updated_at`, `trg_zz_plan_read_only`
 
 <a id="t-receipt_verifications"></a>
 ### receipt_verifications
@@ -4910,7 +5536,7 @@ Policies:
 
 - `pol_receipt_verif_write` (ALL, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-recipe_ingredients"></a>
 ### recipe_ingredients
@@ -4964,7 +5590,7 @@ Policies:
 - `pol_recipes_select` (SELECT, public)
 - `pol_recipes_update` (UPDATE, public)
 
-Triggers: `trg_recipes_updated_at`, `trg_zz_plan_read_only`
+Triggers: `trg_audit_row_change`, `trg_guard_maintenance`, `trg_recipes_updated_at`, `trg_zz_plan_read_only`
 
 <a id="t-referral_campaigns"></a>
 ### referral_campaigns
@@ -5031,7 +5657,7 @@ Policies:
 
 - `pol_referral_campaigns_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-referral_codes"></a>
 ### referral_codes
@@ -5060,7 +5686,7 @@ Policies:
 
 - `pol_referral_codes_select` (SELECT, public)
 
-Triggers: `trg_referral_code_not_taken`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_referral_code_not_taken`, `trg_zz_plan_read_only`
 
 <a id="t-referral_rewards"></a>
 ### referral_rewards
@@ -5103,7 +5729,7 @@ Policies:
 
 - `pol_referral_rewards_select` (SELECT, public)
 
-Triggers: `trg_acc_referral_reward`, `trg_zz_plan_read_only`
+Triggers: `trg_acc_referral_reward`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-referrals"></a>
 ### referrals
@@ -5144,7 +5770,7 @@ Policies:
 
 - `pol_referrals_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-regular_order_days"></a>
 ### regular_order_days
@@ -5173,7 +5799,7 @@ Constraints:
 - Check `regular_order_days_status_check`: `CHECK ((status = ANY (ARRAY['changed'::text, 'skipped'::text, 'delivered'::text])))`
 - Unique `regular_order_days_regular_order_id_day_key`: `UNIQUE (regular_order_id, day)`
 
-Triggers: `trg_regular_order_days_updated_at`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_regular_order_days_updated_at`, `trg_zz_plan_read_only`
 
 <a id="t-regular_order_history"></a>
 ### regular_order_history
@@ -5197,7 +5823,7 @@ Row-level security: **on**. Table grants: none to anon or authenticated.
 | `reason` | text | yes |  |  |
 | `changes` | jsonb | no | '{}'::jsonb |  |
 
-Triggers: `trg_regular_order_history_keep`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_regular_order_history_keep`, `trg_zz_plan_read_only`
 
 <a id="t-regular_order_pauses"></a>
 ### regular_order_pauses
@@ -5227,7 +5853,7 @@ Constraints:
 - Check `regular_order_pauses_dates`: `CHECK (((ends_on IS NULL) OR (ends_on >= starts_on)))`
 - Check `regular_order_pauses_kind_check`: `CHECK ((kind = ANY (ARRAY['indefinite'::text, 'range'::text, 'days'::text, 'dates'::text])))`
 
-Triggers: `trg_regular_order_pause_keep`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_regular_order_pause_keep`, `trg_zz_plan_read_only`
 
 <a id="t-regular_order_settings"></a>
 ### regular_order_settings
@@ -5241,7 +5867,7 @@ Row-level security: **on**. Table grants: none to anon or authenticated.
 | `updated_by` | text | yes |  |  |
 | `updated_at` | timestamp with time zone | no | now() |  |
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-regular_orders"></a>
 ### regular_orders
@@ -5287,7 +5913,7 @@ Constraints:
 - Check `regular_orders_status_check`: `CHECK ((status = ANY (ARRAY['requested'::text, 'active'::text, 'paused'::text, 'declined'::text, 'ended'::text])))`
 - Check `regular_orders_week`: `CHECK (((array_length(day_qty, 1) = 7) AND ((0)::numeric <= ALL (day_qty))))`
 
-Triggers: `trg_regular_order_track`, `trg_regular_orders_updated_at`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_regular_order_track`, `trg_regular_orders_updated_at`, `trg_zz_plan_read_only`
 
 <a id="t-report_tracked_items"></a>
 ### report_tracked_items
@@ -5314,7 +5940,7 @@ Policies:
 - `pol_report_tracked_items_insert` (INSERT, public)
 - `pol_report_tracked_items_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-rider_pay_links"></a>
 ### rider_pay_links
@@ -5340,7 +5966,7 @@ Constraints:
 - Check `rider_pay_links_amount_check`: `CHECK ((amount > (0)::numeric))`
 - Check `rider_pay_links_kind_check`: `CHECK ((kind = ANY (ARRAY['sale'::text, 'online'::text, 'trip'::text])))`
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-role_default_permissions"></a>
 ### role_default_permissions
@@ -5378,7 +6004,41 @@ Policies:
 - `pol_role_perms_select` (SELECT, public)
 - `pol_role_perms_write` (ALL, public)
 
-Triggers: `trg_perm_cache_bump`, `trg_role_permissions_updated_at`, `trg_zz_plan_read_only`
+Triggers: `trg_audit_role_permissions`, `trg_guard_maintenance`, `trg_perm_cache_bump`, `trg_role_permissions_updated_at`, `trg_zz_plan_read_only`
+
+<a id="t-sale_code_approvals"></a>
+### sale_code_approvals
+
+Row-level security: **on**. Table grants: authenticated: SELECT.
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| `id` | uuid | no | gen_random_uuid() | PK |
+| `business_id` | uuid | no |  | FK businesses(id) |
+| `method` | text | no |  |  |
+| `code` | text | no |  |  |
+| `amount` | numeric(14,2) | no |  |  |
+| `requested_by` | uuid | no |  |  |
+| `requested_by_name` | text | no |  |  |
+| `status` | text | no | 'pending'::text |  |
+| `decided_by` | uuid | yes |  |  |
+| `decided_by_name` | text | yes |  |  |
+| `decided_at` | timestamp with time zone | yes |  |  |
+| `expires_at` | timestamp with time zone | no | (now() + '00:10:00'::interval) |  |
+| `sale_id` | uuid | yes |  |  |
+| `created_at` | timestamp with time zone | no | now() |  |
+
+Constraints:
+
+- Check `sale_code_approvals_amount_check`: `CHECK ((amount > (0)::numeric))`
+- Check `sale_code_approvals_method_check`: `CHECK ((method = ANY (ARRAY['M-Pesa'::text, 'Airtel Money'::text])))`
+- Check `sale_code_approvals_status_check`: `CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'cancelled'::text, 'used'::text])))`
+
+Policies:
+
+- `pol_sale_code_approvals_select` (SELECT, authenticated)
+
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-sale_sync_issues"></a>
 ### sale_sync_issues
@@ -5414,7 +6074,7 @@ Policies:
 
 - `pol_sale_sync_issues_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-sales_deliveries"></a>
 ### sales_deliveries
@@ -5444,7 +6104,7 @@ Policies:
 
 - `pol_sales_deliveries_select` (SELECT, public)
 
-Triggers: `trg_acc_sales_delivery`, `trg_zz_plan_read_only`
+Triggers: `trg_acc_sales_delivery`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-sales_delivery_lines"></a>
 ### sales_delivery_lines
@@ -5461,6 +6121,7 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `name` | text | no |  |  |
 | `quantity` | numeric(14,1) | no |  |  |
 | `unit_cost` | numeric(14,2) | no | 0 |  |
+| `made_to_order` | boolean | no | false |  |
 
 Constraints:
 
@@ -5470,7 +6131,7 @@ Policies:
 
 - `pol_sales_delivery_lines_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-sales_invoice_lines"></a>
 ### sales_invoice_lines
@@ -5506,7 +6167,7 @@ Policies:
 
 - `pol_sales_invoice_lines_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-sales_invoices"></a>
 ### sales_invoices
@@ -5553,7 +6214,7 @@ Policies:
 
 - `pol_sales_invoices_select` (SELECT, public)
 
-Triggers: `trg_acc_sales_invoice`, `trg_sd_link_customer`, `trg_zz_plan_read_only`
+Triggers: `trg_acc_sales_invoice`, `trg_guard_maintenance`, `trg_kra_tax_invoice`, `trg_kra_tax_invoice_void`, `trg_sd_link_customer`, `trg_zz_plan_read_only`
 
 <a id="t-sales_order_lines"></a>
 ### sales_order_lines
@@ -5592,7 +6253,7 @@ Policies:
 
 - `pol_sales_order_lines_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-sales_orders"></a>
 ### sales_orders
@@ -5634,7 +6295,7 @@ Policies:
 
 - `pol_sales_orders_select` (SELECT, public)
 
-Triggers: `trg_sd_link_customer`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_sd_link_customer`, `trg_zz_plan_read_only`
 
 <a id="t-scheduled_reports"></a>
 ### scheduled_reports
@@ -5664,7 +6325,7 @@ Policies:
 - `pol_scheduled_reports_select` (SELECT, public)
 - `pol_scheduled_reports_update` (UPDATE, public)
 
-Triggers: `trg_scheduled_reports_updated_at`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_scheduled_reports_updated_at`, `trg_zz_plan_read_only`
 
 <a id="t-schedules"></a>
 ### schedules
@@ -5695,7 +6356,7 @@ Policies:
 - `pol_schedules_select` (SELECT, public)
 - `pol_schedules_write` (ALL, public)
 
-Triggers: `trg_schedule_alarm_sync`, `trg_schedule_reset_reminder`, `trg_schedules_updated_at`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_schedule_alarm_sync`, `trg_schedule_reset_reminder`, `trg_schedules_updated_at`, `trg_zz_plan_read_only`
 
 <a id="t-security_events"></a>
 ### security_events
@@ -5748,7 +6409,7 @@ Policies:
 - `pol_shifts_select` (SELECT, public)
 - `pol_shifts_update` (UPDATE, public)
 
-Triggers: `trg_shifts_updated_at`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_shifts_updated_at`, `trg_zz_plan_read_only`
 
 <a id="t-shopper_logins"></a>
 ### shopper_logins
@@ -5779,7 +6440,7 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `email` | text | yes |  |  |
 | `plan_code` | text | no |  | FK plans(code) |
 | `billing_cycle` | text | no |  |  |
-| `business_name` | text | no |  |  |
+| `business_name` | text | yes |  |  |
 | `phone` | text | yes |  |  |
 | `message` | text | yes |  |  |
 | `addons` | text[] | no | '{}'::text[] |  |
@@ -5799,13 +6460,23 @@ Constraints:
 - Check `signup_requests_business_name_check`: `CHECK ((length(TRIM(BOTH FROM business_name)) > 0))`
 - Check `signup_requests_kind_check`: `CHECK ((kind = ANY (ARRAY['new'::text, 'change'::text])))`
 - Check `signup_requests_message_check`: `CHECK (((message IS NULL) OR (length(message) <= 2000)))`
-- Check `signup_requests_status_check`: `CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'used'::text, 'cancelled'::text])))`
+- Check `signup_requests_status_check`: `CHECK ((status = ANY (ARRAY['checkout'::text, 'pending'::text, 'approved'::text, 'rejected'::text, 'used'::text, 'cancelled'::text])))`
 
 Policies:
 
 - `pol_signup_requests_select` (SELECT, authenticated)
 
 Triggers: `trg_signup_request_used`
+
+<a id="t-staff_sessions"></a>
+### staff_sessions
+
+Row-level security: **on**. Table grants: none to anon or authenticated.
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| `session_id` | uuid | no |  | PK, FK sessions(id) |
+| `last_active_at` | timestamp with time zone | no | now() |  |
 
 <a id="t-stock_transfer_items"></a>
 ### stock_transfer_items
@@ -5919,7 +6590,7 @@ Policies:
 - `pol_storage_files_select` (SELECT, public)
 - `pol_storage_files_update` (UPDATE, public)
 
-Triggers: `trg_audit_row_change`, `trg_zz_plan_read_only`
+Triggers: `trg_audit_row_change`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-supplier_accounts"></a>
 ### supplier_accounts
@@ -5949,7 +6620,7 @@ Policies:
 - `pol_supplier_accounts_own` (SELECT, public)
 - `pol_supplier_accounts_staff` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-supplier_bills"></a>
 ### supplier_bills
@@ -5996,7 +6667,7 @@ Policies:
 
 - `pol_supplier_bills_select` (SELECT, public)
 
-Triggers: `trg_acc_supplier_bill`, `trg_zz_plan_read_only`
+Triggers: `trg_acc_supplier_bill`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-supplier_payments"></a>
 ### supplier_payments
@@ -6031,7 +6702,7 @@ Policies:
 
 - `pol_supplier_payments_select` (SELECT, public)
 
-Triggers: `trg_acc_supplier_payment`, `trg_email_supplier_payment`, `trg_supplier_payment_bill`, `trg_supplier_portal_payment`, `trg_zz_plan_read_only`
+Triggers: `trg_acc_supplier_payment`, `trg_email_supplier_payment`, `trg_guard_maintenance`, `trg_supplier_payment_bill`, `trg_supplier_portal_payment`, `trg_zz_plan_read_only`
 
 <a id="t-supplier_return_lines"></a>
 ### supplier_return_lines
@@ -6058,7 +6729,7 @@ Policies:
 
 - `pol_supplier_return_lines_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-supplier_returns"></a>
 ### supplier_returns
@@ -6086,7 +6757,7 @@ Policies:
 
 - `pol_supplier_returns_select` (SELECT, public)
 
-Triggers: `trg_acc_supplier_return`, `trg_zz_plan_read_only`
+Triggers: `trg_acc_supplier_return`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-supplier_stock_requests"></a>
 ### supplier_stock_requests
@@ -6127,7 +6798,7 @@ Policies:
 
 - `pol_supplier_stock_requests_select` (SELECT, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-suppliers"></a>
 ### suppliers
@@ -6157,6 +6828,8 @@ Row-level security: **on**. Table grants: authenticated: DELETE, INSERT, SELECT,
 | `bank_name` | text | yes |  |  |
 | `bank_account` | text | yes |  |  |
 | `details_updated_by_supplier_at` | timestamp with time zone | yes |  |  |
+| `first_name` | text | yes |  |  |
+| `last_name` | text | yes |  |  |
 
 Constraints:
 
@@ -6169,7 +6842,7 @@ Policies:
 - `pol_suppliers_select` (SELECT, public)
 - `pol_suppliers_update` (UPDATE, public)
 
-Triggers: `trg_audit_row_change`, `trg_suppliers_guard_delete`, `trg_suppliers_updated_at`, `trg_zz_plan_read_only`
+Triggers: `trg_aa_person_names`, `trg_audit_row_change`, `trg_guard_maintenance`, `trg_suppliers_guard_delete`, `trg_suppliers_updated_at`, `trg_zz_plan_read_only`
 
 <a id="t-support_grants"></a>
 ### support_grants
@@ -6193,6 +6866,8 @@ Constraints:
 
 - Check `support_grants_check`: `CHECK ((expires_at > starts_at))`
 - Check `support_grants_reason_check`: `CHECK (((reason IS NULL) OR (length(reason) <= 300)))`
+
+Triggers: `trg_guard_maintenance`
 
 <a id="t-support_messages"></a>
 ### support_messages
@@ -6219,6 +6894,8 @@ Policies:
 
 - `support_messages_read` (SELECT, authenticated)
 
+Triggers: `trg_guard_maintenance`
+
 <a id="t-tenant_branch_addons"></a>
 ### tenant_branch_addons
 
@@ -6236,6 +6913,8 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 Policies:
 
 - `pol_tenant_branch_addons_select` (SELECT, authenticated)
+
+Triggers: `trg_guard_maintenance`
 
 <a id="t-tenant_name_changes"></a>
 ### tenant_name_changes
@@ -6278,13 +6957,26 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `agreed_price` | numeric(14,2) | yes |  |  |
 | `agreed_note` | text | yes |  |  |
 | `paid_before` | date | yes |  |  |
+| `auto_renew` | boolean | no | false |  |
+| `next_plan_code` | text | yes |  | FK plans(code) |
+| `next_billing_cycle` | text | yes |  |  |
+| `next_addons` | text[] | yes |  |  |
+| `change_scheduled_at` | timestamp with time zone | yes |  |  |
+| `cancelled_at` | timestamp with time zone | yes |  |  |
+| `cancel_reason` | text | yes |  |  |
+| `renewal_failures` | integer | no | 0 |  |
+| `last_renewal_attempt_at` | timestamp with time zone | yes |  |  |
+| `card_save_note` | text | yes |  |  |
+| `next_change_on` | timestamp with time zone | yes |  |  |
 
 Constraints:
 
 - Check `tenant_subscriptions_agreed_note_check`: `CHECK (((agreed_note IS NULL) OR (length(agreed_note) <= 500)))`
 - Check `tenant_subscriptions_agreed_price_check`: `CHECK (((agreed_price IS NULL) OR (agreed_price >= (0)::numeric)))`
 - Check `tenant_subscriptions_billing_cycle_check`: `CHECK ((billing_cycle = ANY (ARRAY['trial'::text, 'monthly'::text, 'annual'::text, 'one_time'::text, 'manual'::text])))`
-- Check `tenant_subscriptions_status_check`: `CHECK ((status = ANY (ARRAY['trial'::text, 'active'::text, 'suspended'::text])))`
+- Check `tenant_subscriptions_cancel_reason_check`: `CHECK (((cancel_reason IS NULL) OR (length(cancel_reason) <= 500)))`
+- Check `tenant_subscriptions_next_billing_cycle_check`: `CHECK (((next_billing_cycle IS NULL) OR (next_billing_cycle = ANY (ARRAY['monthly'::text, 'annual'::text]))))`
+- Check `tenant_subscriptions_status_check`: `CHECK ((status = ANY (ARRAY['trial'::text, 'active'::text, 'suspended'::text, 'awaiting_payment'::text])))`
 
 Policies:
 
@@ -6321,7 +7013,7 @@ Policies:
 
 - `pol_tenants_select` (SELECT, authenticated)
 
-Triggers: `trg_tenant_default_subscription`, `trg_tenant_name_cascade`, `trg_tenant_name_unique`
+Triggers: `trg_export_before_delete`, `trg_tenant_default_subscription`, `trg_tenant_name_cascade`, `trg_tenant_name_unique`
 
 <a id="t-transaction_items"></a>
 ### transaction_items
@@ -6340,12 +7032,15 @@ Row-level security: **on**. Table grants: authenticated: DELETE, INSERT, SELECT,
 | `line_total` | numeric(14,2) | no | 0.00 |  |
 | `created_at` | timestamp with time zone | no | now() |  |
 | `unit_cost` | numeric(14,2) | yes |  |  |
+| `vat_type` | text | yes |  |  |
+| `made_to_order` | boolean | no | false |  |
 
 Constraints:
 
 - Check `transaction_items_discount_percentage_check`: `CHECK (((discount_percentage >= (0)::numeric) AND (discount_percentage <= (100)::numeric)))`
 - Check `transaction_items_quantity_check`: `CHECK ((quantity > (0)::numeric))`
 - Check `transaction_items_unit_price_check`: `CHECK ((unit_price >= (0)::numeric))`
+- Check `transaction_items_vat_type_check`: `CHECK (((vat_type IS NULL) OR (vat_type = ANY (ARRAY['A'::text, 'B'::text, 'C'::text, 'E'::text]))))`
 
 Policies:
 
@@ -6354,7 +7049,7 @@ Policies:
 - `pol_transaction_items_select` (SELECT, public)
 - `pol_transaction_items_update` (UPDATE, public)
 
-Triggers: `trg_acc_sale_items`, `trg_audit_sale_item_change`, `trg_process_transaction_item`, `trg_set_sale_line_cost`
+Triggers: `trg_0_saved_sale_items_fixed`, `trg_acc_sale_items`, `trg_audit_sale_item_change`, `trg_kra_tax_sale_item`, `trg_line_vat_type`, `trg_process_transaction_item`, `trg_sale_line_flag_fixed`, `trg_set_sale_line_cost`
 
 <a id="t-transactions"></a>
 ### transactions
@@ -6400,15 +7095,22 @@ Row-level security: **on**. Table grants: authenticated: INSERT, SELECT, UPDATE.
 | `promotion_discount` | numeric(14,2) | no | 0 |  |
 | `trip_id` | uuid | yes |  | FK delivery_trips(id) |
 | `payment_ref` | text | yes |  |  |
+| `paystack_amount` | numeric(14,2) | no | 0 |  |
+| `code_proof` | text | yes |  |  |
+| `code_approved_by` | text | yes |  |  |
+| `fixes_credit_note_id` | uuid | yes |  | FK credit_notes(id) |
+| `carried_amount` | numeric(14,2) | no | 0 |  |
 
 Constraints:
 
 - Check `transactions_amount_paid_check`: `CHECK ((amount_paid >= (0)::numeric))`
+- Check `transactions_code_proof_check`: `CHECK ((code_proof = ANY (ARRAY['matched'::text, 'approved'::text, 'manager'::text, 'offline'::text, 'unverifiable'::text])))`
 - Check `transactions_delivery_fee_check`: `CHECK ((delivery_fee >= (0)::numeric))`
 - Check `transactions_delivery_mode_check`: `CHECK ((delivery_mode = ANY (ARRAY['charged'::text, 'rider_collects'::text, 'free'::text])))`
 - Check `transactions_delivery_status_check`: `CHECK ((delivery_status = ANY (ARRAY['assigned'::text, 'out_for_delivery'::text, 'delivered'::text, 'failed'::text])))`
 - Check `transactions_discount_check`: `CHECK ((discount >= (0)::numeric))`
 - Check `transactions_payment_method_check`: `CHECK ((payment_method = ANY (ARRAY['Cash'::payment_method, 'M-Pesa'::payment_method, 'Airtel Money'::payment_method, 'Card'::payment_method, 'Bank'::payment_method, 'Credit_Debt'::payment_method, 'Cr`
+- Check `transactions_paystack_amount_check`: `CHECK ((paystack_amount >= (0)::numeric))`
 - Check `transactions_rider_pay_check`: `CHECK ((rider_pay >= (0)::numeric))`
 - Check `transactions_tax_check`: `CHECK ((tax >= (0)::numeric))`
 - Check `transactions_wallet_applied_check`: `CHECK ((wallet_applied >= (0)::numeric))`
@@ -6419,7 +7121,7 @@ Policies:
 - `pol_transactions_select` (SELECT, public)
 - `pol_transactions_update` (UPDATE, public)
 
-Triggers: `trg_0_sale_promotion_stamp`, `trg_0_sale_vat_needs_etims`, `trg_0_sale_void_guard`, `trg_a_redirect_merged_customer`, `trg_acc_rider_pay_sale_ins`, `trg_acc_rider_pay_sale_upd`, `trg_acc_sale`, `trg_announce_sale_request`, `trg_audit_sale_change`, `trg_capitalize_customer_name`, `trg_email_sale`, `trg_link_sale_rider`, `trg_process_completed_transaction`, `trg_refuse_when_maintenance`, `trg_sale_claim_airtel_prompt`, `trg_sale_match_till_payment`, `trg_sale_needs_payment_ref`, `trg_sale_payment_ref_fixed`, `trg_sale_points_logged`, `trg_sale_promotion_cancel`, `trg_sale_promotion_commit`, `trg_sale_promotion_delete`, `trg_sale_release_airtel_prompt`, `trg_sale_release_till_payment`, `trg_sale_sync_issue_close`, `trg_sale_void_reverse`, `trg_transactions_updated_at`, `trg_zz_plan_read_only`
+Triggers: `trg_0_sale_carry_in`, `trg_0_sale_promotion_stamp`, `trg_0_sale_vat_needs_etims`, `trg_0_sale_void_guard`, `trg_0_saved_sale_fixed`, `trg_a_redirect_merged_customer`, `trg_acc_rider_pay_sale_ins`, `trg_acc_rider_pay_sale_upd`, `trg_acc_sale`, `trg_announce_sale_request`, `trg_audit_sale_change`, `trg_capitalize_customer_name`, `trg_email_sale`, `trg_guard_maintenance`, `trg_kra_queue_sale`, `trg_kra_tax_sale`, `trg_link_sale_rider`, `trg_process_completed_transaction`, `trg_sale_carry_out`, `trg_sale_claim_airtel_prompt`, `trg_sale_claim_paystack_link`, `trg_sale_match_till_payment`, `trg_sale_needs_payment_ref`, `trg_sale_payment_proof`, `trg_sale_payment_ref_fixed`, `trg_sale_paystack_guard`, `trg_sale_paystack_money`, `trg_sale_points_logged`, `trg_sale_promotion_cancel`, `trg_sale_promotion_commit`, `trg_sale_promotion_delete`, `trg_sale_release_airtel_prompt`, `trg_sale_release_card_payment`, `trg_sale_release_till_payment`, `trg_sale_sync_issue_close`, `trg_sale_void_reverse`, `trg_transactions_updated_at`, `trg_zz_plan_read_only`
 
 <a id="t-trial_claims"></a>
 ### trial_claims
@@ -6456,6 +7158,8 @@ Row-level security: **on**. Table grants: authenticated: DELETE, INSERT, SELECT,
 | `created_at` | timestamp with time zone | no | now() |  |
 | `updated_at` | timestamp with time zone | no | now() |  |
 | `verified_email` | text | yes |  |  |
+| `first_name` | text | yes |  |  |
+| `last_name` | text | yes |  |  |
 
 Constraints:
 
@@ -6470,7 +7174,7 @@ Policies:
 - `pol_users_select_team` (SELECT, public)
 - `pol_users_update_own` (UPDATE, public)
 
-Triggers: `trg_email_account_ready`, `trg_on_public_user_deleted`, `trg_perm_cache_bump`, `trg_user_sync_employees`, `trg_users_protect_verified`, `trg_users_updated_at`
+Triggers: `trg_aa_person_names`, `trg_email_account_ready`, `trg_on_public_user_deleted`, `trg_perm_cache_bump`, `trg_user_sync_employees`, `trg_users_protect_verified`, `trg_users_updated_at`
 
 <a id="t-wallet_transactions"></a>
 ### wallet_transactions
@@ -6495,7 +7199,7 @@ Policies:
 - `pol_wallet_transactions_insert` (INSERT, public)
 - `pol_wallet_transactions_select` (SELECT, public)
 
-Triggers: `trg_a_redirect_merged_customer`, `trg_zz_plan_read_only`
+Triggers: `trg_a_redirect_merged_customer`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-website_articles"></a>
 ### website_articles
@@ -6528,7 +7232,7 @@ Policies:
 - `pol_website_articles_select` (SELECT, public)
 - `pol_website_articles_write` (ALL, public)
 
-Triggers: `trg_website_articles_updated_at`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_website_articles_updated_at`, `trg_zz_plan_read_only`
 
 <a id="t-website_brand"></a>
 ### website_brand
@@ -6599,7 +7303,7 @@ Policies:
 
 - `pol_website_brand_select` (SELECT, authenticated)
 
-Triggers: `trg_website_brand_updated_at`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_website_brand_updated_at`, `trg_zz_plan_read_only`
 
 <a id="t-website_domains"></a>
 ### website_domains
@@ -6633,7 +7337,7 @@ Policies:
 
 - `pol_website_domains_select` (SELECT, authenticated)
 
-Triggers: `trg_website_domain_rules`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_signin_domain`, `trg_website_domain_rules`, `trg_zz_plan_read_only`
 
 <a id="t-website_drafts"></a>
 ### website_drafts
@@ -6652,7 +7356,7 @@ Constraints:
 
 - Check `website_drafts_document_check`: `CHECK (((jsonb_typeof(document) = 'object'::text) AND (pg_column_size(document) < 600000)))`
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-website_media"></a>
 ### website_media
@@ -6707,7 +7411,7 @@ Policies:
 
 - `pol_website_media_select` (SELECT, authenticated)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-website_preview_links"></a>
 ### website_preview_links
@@ -6721,7 +7425,7 @@ Row-level security: **on**. Table grants: none to anon or authenticated.
 | `created_by` | uuid | yes |  |  |
 | `expires_at` | timestamp with time zone | no |  |  |
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-website_product_idea_votes"></a>
 ### website_product_idea_votes
@@ -6733,6 +7437,13 @@ Row-level security: **on**. Table grants: none to anon or authenticated.
 | `idea_id` | uuid | no |  | PK, FK website_product_ideas(id) |
 | `account_id` | uuid | no |  | PK, FK customer_accounts(id) |
 | `created_at` | timestamp with time zone | no | now() |  |
+| `value` | smallint | no | 1 |  |
+
+Constraints:
+
+- Check `website_product_idea_votes_value_check`: `CHECK ((value = ANY (ARRAY['-1'::integer, 1])))`
+
+Triggers: `trg_idea_votes_recount`
 
 <a id="t-website_product_ideas"></a>
 ### website_product_ideas
@@ -6757,16 +7468,20 @@ Row-level security: **on**. Table grants: authenticated: DELETE, INSERT, SELECT,
 | `created_by` | text | yes |  |  |
 | `created_at` | timestamp with time zone | no | now() |  |
 | `updated_at` | timestamp with time zone | no | now() |  |
+| `up_count` | integer | no | 0 |  |
+| `down_count` | integer | no | 0 |  |
 
 Constraints:
 
 - Check `website_product_ideas_description_check`: `CHECK (((description IS NULL) OR (length(description) <= 500)))`
+- Check `website_product_ideas_down_count_check`: `CHECK ((down_count >= 0))`
 - Check `website_product_ideas_image_url_check`: `CHECK (((image_url IS NULL) OR ((image_url ~ '^https://'::text) AND (length(image_url) <= 1000))))`
 - Check `website_product_ideas_kind_check`: `CHECK ((kind = ANY (ARRAY['upcoming'::text, 'suggestion'::text])))`
 - Check `website_product_ideas_staff_note_check`: `CHECK (((staff_note IS NULL) OR (length(staff_note) <= 300)))`
 - Check `website_product_ideas_status_check`: `CHECK ((status = ANY (ARRAY['pending'::text, 'open'::text, 'planned'::text, 'available'::text, 'hidden'::text])))`
 - Check `website_product_ideas_suggested_name_check`: `CHECK (((suggested_name IS NULL) OR (length(suggested_name) <= 60)))`
 - Check `website_product_ideas_title_check`: `CHECK (((length(TRIM(BOTH FROM title)) >= 3) AND (length(TRIM(BOTH FROM title)) <= 80)))`
+- Check `website_product_ideas_up_count_check`: `CHECK ((up_count >= 0))`
 - Check `website_product_ideas_vote_count_check`: `CHECK ((vote_count >= 0))`
 
 Policies:
@@ -6774,7 +7489,7 @@ Policies:
 - `pol_product_ideas_staff_select` (SELECT, public)
 - `pol_product_ideas_staff_write` (ALL, public)
 
-Triggers: `trg_product_ideas_guard`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_product_ideas_guard`, `trg_zz_plan_read_only`
 
 <a id="t-website_promo_codes"></a>
 ### website_promo_codes
@@ -6846,7 +7561,7 @@ Policies:
 - `pol_promo_codes_select` (SELECT, public)
 - `pol_promo_codes_write` (ALL, public)
 
-Triggers: `trg_promo_code_not_taken`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_promo_code_not_taken`, `trg_zz_plan_read_only`
 
 <a id="t-website_published"></a>
 ### website_published
@@ -6859,7 +7574,7 @@ Row-level security: **on**. Table grants: none to anon or authenticated.
 | `version_id` | uuid | no |  | FK website_versions(id) |
 | `published_at` | timestamp with time zone | no | now() |  |
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-website_reviews"></a>
 ### website_reviews
@@ -6900,7 +7615,7 @@ Policies:
 - `pol_website_reviews_staff_select` (SELECT, public)
 - `pol_website_reviews_staff_update` (UPDATE, public)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-website_search_status"></a>
 ### website_search_status
@@ -6929,7 +7644,7 @@ Policies:
 
 - `pol_website_search_status_select` (SELECT, authenticated)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-website_settings"></a>
 ### website_settings
@@ -6954,6 +7669,7 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `navigation` | jsonb | yes |  |  |
 | `seo` | jsonb | yes |  |  |
 | `look` | jsonb | yes |  |  |
+| `map_url` | text | yes |  |  |
 
 Constraints:
 
@@ -6963,6 +7679,7 @@ Constraints:
 - Check `website_settings_home_check`: `CHECK (fn_valid_home(home))`
 - Check `website_settings_hours_check`: `CHECK ((((opening_hours IS NULL) OR (length(opening_hours) <= 500)) AND ((whatsapp IS NULL) OR (whatsapp ~ '^\+?[0-9 ]{7,20}$'::text))))`
 - Check `website_settings_look_check`: `CHECK ((fn_valid_site_look(look) AND (pg_column_size(look) < 20000)))`
+- Check `website_settings_map_url_check`: `CHECK (fn_valid_map_url(map_url))`
 - Check `website_settings_min_order_check`: `CHECK ((min_order >= (0)::numeric))`
 - Check `website_settings_navigation_check`: `CHECK (fn_valid_navigation(navigation))`
 - Check `website_settings_page_text_check`: `CHECK (fn_valid_pages(pages)) NOT VALID`
@@ -6974,7 +7691,7 @@ Policies:
 - `pol_website_settings_select` (SELECT, public)
 - `pol_website_settings_write` (ALL, public)
 
-Triggers: `trg_website_settings_updated_at`, `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_website_settings_updated_at`, `trg_zz_plan_read_only`
 
 <a id="t-website_slug_history"></a>
 ### website_slug_history
@@ -6991,7 +7708,7 @@ Row-level security: **on**. Table grants: none to anon or authenticated.
 | `redirect_until` | timestamp with time zone | no | (now() + '90 days'::interval) |  |
 | `changed_by` | uuid | yes |  |  |
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-website_versions"></a>
 ### website_versions
@@ -7021,7 +7738,7 @@ Policies:
 
 - `pol_website_versions_select` (SELECT, authenticated)
 
-Triggers: `trg_zz_plan_read_only`
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-website_visit_daily"></a>
 ### website_visit_daily
@@ -7047,6 +7764,8 @@ Constraints:
 Policies:
 
 - `pol_website_visit_daily_select` (SELECT, authenticated)
+
+Triggers: `trg_guard_maintenance`
 
 <a id="t-website_visit_history"></a>
 ### website_visit_history
@@ -7077,3 +7796,5 @@ Constraints:
 Policies:
 
 - `pol_website_visit_history_select` (SELECT, authenticated)
+
+Triggers: `trg_guard_maintenance`

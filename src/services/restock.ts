@@ -3,6 +3,8 @@
 // purchase, goods received, a supplier bill and, when paid, the payment, so the books' Stock, the
 // supplier debt and the Payments balance all move with the count.
 import { getSupabase } from './supabaseClient';
+import { echoChange } from './realtimeHub';
+import { ProductRepository } from './repositories';
 import { toUuid } from '../utils/idUtils';
 import { roundMoney } from '../utils/money';
 import type { MoneyMethod } from '../types';
@@ -48,5 +50,10 @@ export async function restockFromSupplier(r: RestockInput): Promise<RestockResul
     if (typeof window !== 'undefined') window.dispatchEvent(new Event('network-action-failed'));
     throw error;
   }
+  // Show the new count, the history line and the money balance now, not when the live changes
+  // arrive (or never, if the connection dropped).
+  await ProductRepository.refreshRows([r.productId]);
+  echoChange('inventory_adjustments');
+  echoChange('money_assets');
   return data as RestockResult;
 }

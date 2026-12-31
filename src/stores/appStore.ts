@@ -111,6 +111,7 @@ export const useAppStore = () => {
     categories: inventory.categories,
     addCategory: inventory.addCategory,
     updateCategory: inventory.updateCategory,
+    deleteCategory: inventory.deleteCategory,
 
     // Customer Store (Filtered)
     customers: filteredCustomers,

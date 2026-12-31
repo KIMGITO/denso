@@ -4,6 +4,7 @@ import { AppNotification } from "../types";
 import { useAuthStore } from "./authStore";
 import { useBusinessStore } from "./businessStore";
 import { getSupabase } from "../services/supabaseClient";
+import { onCatchUp } from "../services/realtimeHub";
 import { NotificationRepository, SQLiteRow } from "../services/notifications/notificationRepository";
 import { NotificationToneService } from "../services/notifications/notificationTone";
 
@@ -53,6 +54,7 @@ interface NotificationState {
 // by name and throws "cannot add postgres_changes callbacks ... after subscribe()"
 // if a new .on() is added to an already-subscribed channel.
 let scheduleReminderChannel: any = null;
+let stopReminderCatchUp: (() => void) | null = null;
 
 export const useNotificationStore = create<NotificationState>((set, get) => ({
   toast: null,
@@ -78,28 +80,28 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       scheduleReminderChannel = null;
     }
 
-    // Query only Schedule Reminder notifications for the current user
-    supabase
-      .from("notifications")
-      .select("*")
-      .eq("user_id", currentUser.id)
-      .eq("type", "Schedule Reminder")
-      .is("deleted_at", null)
-      .order("created_at", { ascending: false })
-      .then(({ data, error }) => {
-        if (error) {
-          console.error("Failed to load schedule reminders:", error);
-          return;
-        }
-        const rows: SQLiteRow<AppNotification>[] = (data || []).map((r) => r as any);
-        set({
-          scheduleReminders: rows,
-          unreadReminderCount: rows.filter((r) => !r.read_at).length,
-        });
+    // Only Schedule Reminder notifications for the current user. Loaded now, on every change,
+    // and on a catch-up (network or app back after a while: changes may have been missed).
+    const loadReminders = async () => {
+      const { data, error } = await supabase
+        .from("notifications")
+        .select("*")
+        .eq("user_id", currentUser.id)
+        .eq("type", "Schedule Reminder")
+        .is("deleted_at", null)
+        .order("created_at", { ascending: false });
+      if (error) {
+        console.error("Failed to load schedule reminders:", error);
+        return;
+      }
+      const rows: SQLiteRow<AppNotification>[] = (data || []).map((r) => r as any);
+      set({
+        scheduleReminders: rows,
+        unreadReminderCount: rows.filter((r) => !r.read_at).length,
       });
+    };
+    void loadReminders();
 
-    // Subscribe to realtime changes on notifications filtered by user,
-    // then retain only Schedule Reminder type in the local list.
     scheduleReminderChannel = supabase
       .channel("realtime-schedule-reminders")
       .on(
@@ -110,26 +112,16 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
           table: "notifications",
           filter: `user_id=eq.${currentUser.id}`,
         },
-        async (payload: any) => {
-          // Re-fetch whenever anything changes for this user; simplest & safe.
-          const { data } = await supabase
-            .from("notifications")
-            .select("*")
-            .eq("user_id", currentUser.id)
-            .eq("type", "Schedule Reminder")
-            .is("deleted_at", null)
-            .order("created_at", { ascending: false });
-          const rows: SQLiteRow<AppNotification>[] = (data || []).map((r) => r as any);
-          set({
-            scheduleReminders: rows,
-            unreadReminderCount: rows.filter((r) => !r.read_at).length,
-          });
-        }
+        () => void loadReminders()
       )
       .subscribe();
+    stopReminderCatchUp?.();
+    stopReminderCatchUp = onCatchUp(() => void loadReminders());
 
     // Keep removed on logout / next init
     const unsub = () => {
+      stopReminderCatchUp?.();
+      stopReminderCatchUp = null;
       if (scheduleReminderChannel) {
         try {
           supabase.removeChannel(scheduleReminderChannel);

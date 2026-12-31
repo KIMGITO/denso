@@ -11,6 +11,7 @@ import { ProductRepository, InventoryAdjustmentRepository, ProductCategoryReposi
 import { toUserMessage } from "../utils/userError";
 import { normalizeForStorage } from "../utils/stringUtils";
 import { getSupabase } from "../services/supabaseClient";
+import { echoChange } from "../services/realtimeHub";
 import { toUuid } from "../utils/idUtils";
 import { checkPermissionGate } from "../utils/permissions";
 import { NotificationService, stockAlertText, type StockAlertItem } from "../services/notifications/notificationService";
@@ -40,6 +41,8 @@ interface InventoryState {
   deductStock: (items: { product: Product; quantity: number }[]) => Promise<void>;
   addCategory: (category: string) => Promise<boolean>;
   updateCategory: (oldCategory: string, newCategory: string) => Promise<void>;
+  /** Deletes a category no product uses; the database refuses one still in use (20261231086). */
+  deleteCategory: (category: string) => Promise<boolean>;
   setProducts: (products: Product[]) => void;
 }
 
@@ -138,8 +141,9 @@ export const useInventoryStore = create<InventoryState>((set, get) => {
         if (typeof window !== "undefined") window.dispatchEvent(new Event("network-action-failed")); 
         throw error; 
       }
-      
-      // Realtime listener catches this adjustment change automatically!
+      // Show the new count and the history line now, not when the live change arrives.
+      await ProductRepository.refreshRows([productId]);
+      echoChange("inventory_adjustments");
     },
 
     adjustStockBulk: async (adjustments) => {
@@ -164,25 +168,25 @@ export const useInventoryStore = create<InventoryState>((set, get) => {
         if (typeof window !== "undefined") window.dispatchEvent(new Event("network-action-failed"));
         throw error;
       }
+      await ProductRepository.refreshRows([...new Set(adjustments.map((a) => a.productId))]);
+      echoChange("inventory_adjustments");
     },
 
 
     addProduct: async (product) => {
       if (!checkPermissionGate("products.create")) return;
+      // The saved row shows on the list at once (ProductRepository echoes it).
       await ProductRepository.add(product);
-      // Realtime channel handles state push automatically
     },
 
     updateProduct: async (product) => {
       if (!checkPermissionGate("products.update")) return;
       await ProductRepository.update(product.id, product);
-      // Realtime channel handles state push automatically
     },
 
     deleteProduct: async (id) => {
       if (!checkPermissionGate("products.delete")) return;
       await ProductRepository.delete(id);
-      // Realtime channel handles state push automatically
     },
 
     deductStock: async (items) => {
@@ -249,6 +253,38 @@ export const useInventoryStore = create<InventoryState>((set, get) => {
       }
       // Products were renamed by the call above; the saved category follows.
       await ProductCategoryRepository.rename(oldCategory, normalizeForStorage(newCategory));
+      const next = normalizeForStorage(newCategory);
+      savedCategories = [...savedCategories.filter((c) => c !== oldCategory && c !== next), next];
+      set({ categories: mergeCategories(get().products.map((p) => (p.category === oldCategory ? { ...p, category: next } : p))) });
+      // Every product in it changed: reload the list now rather than wait for each live change.
+      echoChange("products");
+    },
+
+    deleteCategory: async (category) => {
+      if (!checkPermissionGate("products.manage_categories")) return false;
+      if (get().products.some((p) => p.category === category)) {
+        const n = get().products.filter((p) => p.category === category).length;
+        useNotificationStore.getState().showToast(
+          "Still in use",
+          `${n} product${n === 1 ? " is" : "s are"} still in this category. Move them to another category first.`,
+          undefined,
+          "info",
+        );
+        return false;
+      }
+      try {
+        const removed = await ProductCategoryRepository.remove(category);
+        if (!removed) {
+          useNotificationStore.getState().showToast("Not deleted", "You can't delete categories.", undefined, "error");
+          return false;
+        }
+        savedCategories = savedCategories.filter((c) => c !== category);
+        set({ categories: mergeCategories(get().products) });
+        return true;
+      } catch (err) {
+        useNotificationStore.getState().showToast("Not deleted", toUserMessage(err, "Could not delete the category."), undefined, "error");
+        return false;
+      }
     },
 
     setProducts: () => {

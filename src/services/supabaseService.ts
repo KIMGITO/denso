@@ -3,7 +3,7 @@ import { AppError } from "../utils/userError";
 import { roundMoney } from "../utils/money";
 import { nameParts } from "../utils/personName";
 import { getSupabase } from "./supabaseClient";
-import { listenTable } from "./realtimeHub";
+import { isResync, listenTable } from "./realtimeHub";
 import { toUuid } from "../utils/idUtils";
 import { customerName, readableIds } from "../utils/stringUtils";
 import { enabledMethods } from "../utils/paymentMethods";
@@ -945,6 +945,33 @@ export class SupabaseService {
     return bom;
   }
 
+  /**
+   * Saves changes to a recipe: name, product, yield and every ingredient line, in one database
+   * call (update_bom, 20261231087), so a failed save never leaves half the lines.
+   */
+  static async updateBom(id: string, payload: {
+    productId: string;
+    name: string;
+    yieldQuantity: number;
+    yieldUnit: string;
+    ingredients: Array<{ productId: string; quantityRequired: number; unit: string; wastePercentage?: number }>;
+  }): Promise<void> {
+    const { error } = await getSupabase().rpc("update_bom", {
+      p_bom_id: toUuid(id),
+      p_name: payload.name.trim(),
+      p_product_id: toUuid(payload.productId),
+      p_yield_quantity: payload.yieldQuantity,
+      p_yield_unit: payload.yieldUnit,
+      p_ingredients: payload.ingredients.map((ing) => ({
+        product_id: toUuid(ing.productId),
+        quantity_required: ing.quantityRequired,
+        unit: ing.unit,
+        waste_percentage: ing.wastePercentage || 0,
+      })),
+    });
+    if (error) { if (typeof window !== "undefined") window.dispatchEvent(new Event("network-action-failed")); throw error; }
+  }
+
   static async deleteBom(id: string): Promise<void> {
     const supabase = getSupabase();
     const { error } = await supabase
@@ -1385,8 +1412,14 @@ export class SupabaseService {
     onInsert: (row: DbSchedule) => void,
     onUpdate: (row: DbSchedule) => void,
     onDelete: (id: string) => void,
+    /** Changes may have been missed (network or app back): reload the whole list. */
+    onCatchUp?: () => void,
   ): () => void {
     return listenTable('schedules', `business_id=eq.${toUuid(businessId)}`, (change) => {
+      if (isResync(change)) {
+        onCatchUp?.();
+        return;
+      }
       if (change.eventType === 'DELETE') {
         const id = (change.old as { id?: string }).id;
         if (id) onDelete(id);

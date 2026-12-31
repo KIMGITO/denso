@@ -2,8 +2,10 @@
 // this week and this month and where most of it went. "Record expense" (N) opens a short
 // form; the person signed in is recorded as who spent it. Owners delete (swipe or hold).
 import { useEffect, useMemo, useState } from 'react';
-import { NumberInput } from '../shared/Input';
-import { Plus, Receipt, Search, Trash2, X } from 'lucide-react';
+import { NumberInput, TextInput } from '../shared/Input';
+import { Segmented } from '../shared/Choice';
+import { ExpenseCategoriesSheet } from './ExpenseCategoriesSheet';
+import { Plus, Receipt, Search, Tags, Trash2, X } from 'lucide-react';
 import { useAppStore } from '../../stores/appStore';
 import { useBusinessStore } from '../../stores/businessStore';
 import { hasRolePermission } from '../../utils/permissions';
@@ -58,6 +60,9 @@ export default function ExpensesPanel() {
   const [category, setCategory] = useState<string>('all');
   const [query, setQuery] = useState('');
   const [formOpen, setFormOpen] = useState(false);
+  const [catsOpen, setCatsOpen] = useState(false);
+  const canEditCategories = hasRolePermission(role, 'expenses.update' as any);
+  const canDeleteCategories = canEditCategories && hasRolePermission(role, 'expenses.delete' as any);
 
   useEffect(() => {
     if (!businessId) return;
@@ -199,23 +204,17 @@ export default function ExpensesPanel() {
 
       {/* Toolbar */}
       <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
-        <div className="relative flex-1 min-w-0">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-app-text-muted" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search expenses"
-            className="w-full bg-app-card border border-app-border rounded-xl pl-8 pr-3 py-2 text-xs text-app-text focus:outline-none focus:ring-1 focus:ring-amber-500"
-          />
-        </div>
-        <div className="flex gap-1 rounded-xl bg-app-card p-1 ring-1 ring-app-border shrink-0">
-          {PERIODS.map((p) => (
-            <button key={p.id} type="button" onClick={() => setPeriod(p.id)} className={`px-3 py-1.5 rounded-lg text-[11px] font-medium cursor-pointer ${period === p.id ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'text-app-text-muted hover:text-app-text'}`}>
-              {p.label}
-            </button>
-          ))}
-        </div>
+        <TextInput
+          type="search"
+          size="sm"
+          className="flex-1 min-w-0"
+          icon={<Search />}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search expenses"
+          aria-label="Search expenses"
+        />
+        <Segmented options={PERIODS} value={period} onChange={setPeriod} size="sm" ariaLabel="Period" className="shrink-0" />
         <div className="w-full sm:w-44 shrink-0">
           <SearchableDropdown
             items={[{ id: 'all', label: 'All categories' }, ...categoryNames.map((c) => ({ id: c, label: c }))]}
@@ -234,6 +233,11 @@ export default function ExpensesPanel() {
             defaultFrom="account"
             onToast={showToast}
           />
+        )}
+        {(canRecord || canEditCategories) && (
+          <button type="button" onClick={() => setCatsOpen(true)} className={`${secondaryBtn} shrink-0`}>
+            <Tags size={15} /> Categories
+          </button>
         )}
         {canRecord && (
           <button type="button" data-shortcut="new" onClick={() => setFormOpen(true)} className={`${primaryBtn} shrink-0`}>
@@ -293,6 +297,21 @@ export default function ExpensesPanel() {
         </div>
       )}
 
+      {catsOpen && businessId && (
+        <ExpenseCategoriesSheet
+          categories={categories}
+          usedBy={(c) => {
+            const name = c.name.trim().toLowerCase();
+            return stored.filter((e) => e.categoryId === c.id || (e.category || '').trim().toLowerCase() === name).length;
+          }}
+          businessId={businessId}
+          canAdd={canRecord}
+          canEdit={canEditCategories}
+          canDelete={canDeleteCategories}
+          onToast={showToast}
+          onClose={() => setCatsOpen(false)}
+        />
+      )}
       {formOpen && (
         <ExpenseForm
           categories={categoryNames}
