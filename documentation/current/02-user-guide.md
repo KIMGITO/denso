@@ -1270,6 +1270,26 @@ are on to start.
   email and their request ends. A product hidden from the website or removed sends nothing until it is back
   in the shop. Requests lapse after 60 days. **Cancel** under the button stops a request.
 
+**Product options and saved items** (migration `20261231089`, not yet in a release; looked at only in the
+developer demo shop, not yet on the test shop).
+
+- **Options.** In **Online Store → Settings**, under *Products on the website*, each product has a **Group**
+  choice (pick one or type a new name) and, once grouped, an **Option name** (`src/features/OnlineStoreView.tsx`).
+  Products with the same group (capitals and outer spaces ignored) show on the website as one item with a
+  button per option, for example *Fresh milk* with *500 ml* and *1 litre*. Each option stays its own product:
+  its own price, stock, picture, page and stock alert; the till, stock and books don't change.
+- **On the website** (`website/src/productGroups.ts`): the card shows the cheapest option that can be bought,
+  with "from" when the prices differ, and is sold out only when every option is. Its button says
+  **Choose size** and opens a small window with the option buttons, the amount and **Add to cart**
+  (`website/src/pages/OptionPicker.tsx`). The product page shows the option buttons under the price, and
+  picking one opens that option's page. An offer badge shows only when the option on the card has its own
+  "was" price. Search finds a group by any option's name. The Saved items page and the cart name the exact option.
+- **Saved items.** The heart on cards and product pages already kept a list on the device. Signed in (not as a
+  guest), the list is now kept on the account too, so it follows the shopper to other devices
+  (`website/src/store.ts`). On a device's first sign-in its list is added to the account's; after that the
+  account's list wins. Each branch has its own list, on the device and on the account. At most 100 items; a
+  product the shop hides drops off the list and comes back if it is shown again.
+
 When a shop page is shared (WhatsApp, Facebook, X), the preview shows the page's picture: the
 product photo on a product page, else the shop's logo, else a product photo. Stored pictures are
 WebP, which WhatsApp does not show, so the link points at a 1200 x 630 JPEG copy the website makes

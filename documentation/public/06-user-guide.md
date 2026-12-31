@@ -210,6 +210,10 @@ If no prompts are available, "No payment prompts available" is shown. Ask the ow
   floating bar that can be dragged anywhere on the screen. Tapping its status shows the details and
   the less used actions (`EditorActionBar.tsx`, in the app since v1.24.0).
 - A "was" price can be set on a product for the website. It is saved when you leave the box.
+- **Options** (not yet in a release): give products the same **Group** (for example *Fresh milk*) and each an
+  **Option name** (*500 ml*, *1 litre*). The website then shows them as one item with a **Choose size** button
+  and a button per option on the product page. Each option keeps its own price and stock.
+- **Saved items** (not yet in a release): a signed-in customer's saved items follow them to their other devices.
 
 ## Customers
 

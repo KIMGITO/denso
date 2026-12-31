@@ -6,6 +6,20 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Website product options and saved items that follow the account (2026-12-31)
+
+Online stores, job 2 of 4 (design `docs/superpowers/specs/2026-12-31-saved-items-and-product-options-design.md`).
+Products given the same Group in Online Store → Settings show on the website as one card with **Choose size**;
+signed-in shoppers' saved items are kept on the account. Migration `20261231089`. Docs: User Guide (online shop),
+Technical Documentation (website options row), public User guide (Online Store settings), PDFs rebuilt. Looked at
+only in the developer demo shop; not yet on the test shop or a phone.
+
+1. [ ] Ship to test: `npm run ship`, then `bash scripts/check-live-grants.sh`: "no problems".
+2. [ ] **You:** in Denso POS Test, Online Store → Settings: give two products the Group "Fresh milk" and Option names "500 ml" and "1 L". The test shop then shows one "Fresh milk" card with "from KSh …" and **Choose size**.
+3. [ ] **You:** on the test shop, press **Choose size**, pick each size and add one: the cart holds the size picked. Open the product: the size buttons switch the price, picture and address.
+4. [ ] **You:** sign in on the test shop on a phone, tap the heart on a product, then sign in on a computer: the product is on **Saved items** there.
+5. [ ] Promote: `npm run promote`, then `bash scripts/check-live-grants.sh`: "no problems".
+
 ## Cart reminder and back-in-stock emails (2026-12-31)
 
 Online stores, job 1 of 4 (design `docs/superpowers/specs/2026-12-31-cart-and-stock-alerts-design.md`). Signed-in
