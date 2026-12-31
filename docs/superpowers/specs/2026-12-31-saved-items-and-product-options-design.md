@@ -43,7 +43,7 @@ Shoppers should find things faster and come back to buy again. Two gaps today:
 - The shop grid, search and category pages show one card per group.
 - The product page lets the shopper switch option with buttons.
 - A heart on cards and the product page saves the exact product (option).
-- An Account → **Saved** tab lists saved items with price, stock state and Add to cart.
+- The existing **Saved items** page follows a signed-in shopper to other devices.
 
 ## Non-goals
 
@@ -134,16 +134,23 @@ without an account; the job 1 cart sync shows the pattern.
   and the **Tell me when it's back** button all follow it. Sold-out options are shown greyed and
   can still be picked (to ask for an alert). "Add to cart" adds that option.
 - **Cart, checkout, orders, emails:** unchanged; they name the product as it is.
-- **Heart:** on every product card (saves the option the card opens) and on the product page
-  (saves the chosen option). Filled when saved. Guests: kept in `localStorage` per shop. Signed in:
-  `save_item` / `unsave_item` straight away, and the local copy is updated to match. On sign-in,
-  `merge_saved_items` with the device list, then the device list is replaced by the result.
-  The device keeps one list per branch (storage key includes the shop slug), so switching
-  branch never deletes a guest's saves; the merge on sign-in sends only the current branch's list.
-- **Account → Saved tab:** saved items in a list, newest first, each with picture, name, price
-  (2 decimals via the website number helpers), "Sold out" when it is, Add to cart, and the
-  heart to remove. Guests reach the same list from the heart icon in the header, which shows a
-  count.
+- **Saved items already exist on the device** (found while planning): the heart on every card
+  and on the product page (`SaveButton` in `website/src/pages/ProductCard.tsx`), the **Saved
+  items** page at `/saved` (`SavedPage` in `website/src/pages/ExtraPages.tsx`), the header heart
+  with a count (`website/src/Layout.tsx`), all reading `useSaved` (`website/src/store.ts`,
+  `localStorage` key `kaykays-saved`, one list for every branch). This job keeps all of that and
+  adds the account sync; there is **no new Account tab** (one place per feature).
+- **Heart:** on a group card it saves the option the card opens; on the product page the chosen
+  option. Signed in: `save_item` / `unsave_item` straight away, and the device list changes too.
+  On sign-in, `merge_saved_items` with the device list, then the device list is replaced by the
+  result. A 101st save shows the server's message as a toast and the heart stays empty.
+- **Per branch on the device:** the device keeps one list per shop slug (the old single
+  `kaykays-saved` list is moved to the current shop on first load), so switching branch never
+  deletes a guest's saves; the merge on sign-in sends only the current branch's list.
+- **Saved items page:** keeps its look. Its line changes from "Products you've saved on this
+  device." to "Products you've saved." for signed-in shoppers. Hidden or deleted products already
+  drop off (the page only shows products in the storefront). Grouped products show as their own
+  option cards here, not folded, so the shopper sees exactly the size they saved.
 
 ### Errors and edge cases
 
@@ -187,3 +194,4 @@ storefront fields), public User guide online shop section; rebuild PDFs; To fini
   Inventory product sheet, because they only affect the website.
 - "from" price, sort by price, sold-out-only-when-all rule, limit of 100 saved items.
 - Saved rows for hidden products are kept but not shown.
+- No Account tab: the existing `/saved` page is the one place (found already built while planning).
