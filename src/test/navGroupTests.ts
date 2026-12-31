@@ -1,6 +1,8 @@
 // Navigation grouping helpers (docs/superpowers/specs/2026-12-05-navigation-groups-design.md):
 // which groups the More page shows, which group is open, what "Recent" holds.
 import { groupsFor, parseStored, pickGroup, pushRecent, screensInGroup } from "../utils/navGroups";
+import { SCREENS } from "../utils/screens";
+import { MOBILE_TABS } from "../app/navConfig";
 
 type Run = (name: string, fn: () => void) => void;
 const eq = (got: unknown, want: unknown, what: string) => {
@@ -44,5 +46,12 @@ export function runNavGroupTests(runTest: Run) {
     eq(screensInGroup(["feedback", "customers"], "Customers"), ["feedback", "customers"], "keeps the order given");
     eq(screensInGroup(["customers"], "Admin"), [], "a group with none of them");
     eq(screensInGroup([], "Stock"), [], "no screens");
+  });
+
+  runTest("Nav groups: every screen can be opened from the phone and tablet menu", () => {
+    // The 2026-12-31 bug: Ingredients was in the computer sidebar only, so the phone's Stock tab
+    // never showed it. Notifications opens from the bell, not from a menu.
+    const inMenu = new Set<string>(MOBILE_TABS.map((t) => t.id));
+    eq(SCREENS.map((s) => s.id).filter((id) => id !== "notifications" && !inMenu.has(id)), [], "screens missing from the phone menu");
   });
 }
