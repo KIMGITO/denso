@@ -57,6 +57,8 @@ export function promoItems(cart: CartItem[]) {
     quantity: i.quantity,
     unit_price: i.product.price,
     discount_percentage: i.discountPercentage,
+    // Promotions count pieces: the server reads quantity x the pack's size (20261231091).
+    pack_id: i.pack?.id ?? null,
   }));
 }
 

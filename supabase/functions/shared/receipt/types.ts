@@ -61,6 +61,8 @@ export interface ReceiptSaleItem {
   product?: { id?: string; name?: string; unit?: string; price?: number } | null;
   quantity: number;
   discountPercentage?: number;
+  /** Sold as a pack (Tray of 30): quantity counts packs and price is the pack's (20261231090). */
+  pack?: { name: string; size: number } | null;
 }
 
 /** The sale a receipt is drawn from: the app's Transaction, or the row the email server reads. */

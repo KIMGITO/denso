@@ -39,6 +39,9 @@ import { getSupabase } from '../services/supabaseClient';
 import ScanProductsSheet from '../components/products/ScanProductsSheet';
 import { readCode, showCode } from '../utils/productCode';
 import { QuantityInput } from '../components/shared/QuantityInput';
+import PackPicker from '../components/products/PackPicker';
+import { piecesInCart } from '../components/products/packChoices';
+import { packByBarcode, packLabel } from '../../supabase/functions/shared/packs';
 import { Switch } from '../components/shared/Switch';
 import { DeliveryZone, fetchActiveZones } from '../components/DeliveryZonesEditor';
 import { formatLocation } from '../../website/src/customerProfile';
@@ -311,9 +314,17 @@ export default function POSView() {
   );
   const cartQtyById = useMemo(() => {
     const m = new Map<string, number>();
-    for (const item of cart) m.set(item.product.id, item.quantity);
+    // In pieces: a tray of 30 and 2 loose eggs show 32 on the card.
+    for (const item of cart) m.set(item.product.id, piecesInCart(cart, item.product.id));
     return m;
   }, [cart]);
+  /** The product whose "Piece or pack?" sheet is open. */
+  const [packFor, setPackFor] = useState<Product | null>(null);
+  /** A tap on a product: straight in, or ask which pack when it has packs. */
+  const tapProduct = (product: Product) => {
+    if (product.packs?.length) setPackFor(product);
+    else addToCart(product);
+  };
 
   // ── Big screens and keyboard ──────────────────────────────────────────
   const [isWide, setIsWide] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches);
@@ -926,6 +937,16 @@ export default function POSView() {
       }
       // A scanner or a typed code in the search box: TRFR53310 adds 10.
       if (inSearch && k === 'Enter') {
+        // A pack's own barcode (the tray's code) adds one pack.
+        const packHit = products.map((p) => ({ product: p, pack: packByBarcode(searchQuery, p.packs ?? []) })).find((h) => h.pack);
+        if (packHit?.pack) {
+          done();
+          const before = useCartStore.getState().cart;
+          addToCart(packHit.product, packHit.pack);
+          if (useCartStore.getState().cart === before) showToast('Not enough stock', `Not enough ${titleCase(packHit.product.name)} for a ${packHit.pack.name}.`, undefined, 'info');
+          setSearchQuery('');
+          return;
+        }
         const hits = readCode(searchQuery, products);
         if (hits.length === 1) {
           done();
@@ -941,7 +962,7 @@ export default function POSView() {
           done();
           const product = filteredProducts[Math.max(0, highlight)];
           if (product && sellLimit(product) > 0) {
-            addToCart(product);
+            tapProduct(product);
             setSearchQuery('');
           } else if (product) showToast('Out of stock', `${titleCase(product.name)} is out of stock.`, undefined, 'info');
           return;
@@ -957,14 +978,14 @@ export default function POSView() {
         return;
       }
       if (!lastItem) return;
-      if (k === '+' || k === '=') return done(), updateCartQty(lastItem.product.id, lastItem.quantity + 1);
+      if (k === '+' || k === '=') return done(), updateCartQty(lastItem.product.id, lastItem.quantity + 1, lastItem.pack?.id);
       if (k === '-') {
         done();
-        if (lastItem.quantity > 1) updateCartQty(lastItem.product.id, lastItem.quantity - 1);
-        else removeFromCart(lastItem.product.id);
+        if (lastItem.quantity > 1) updateCartQty(lastItem.product.id, lastItem.quantity - 1, lastItem.pack?.id);
+        else removeFromCart(lastItem.product.id, lastItem.pack?.id);
         return;
       }
-      if (k === 'Delete') return done(), removeFromCart(lastItem.product.id);
+      if (k === 'Delete') return done(), removeFromCart(lastItem.product.id, lastItem.pack?.id);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -1072,24 +1093,24 @@ export default function POSView() {
                   {cart.map((item) => {
 
                     const cycleDiscount = () =>
-                      updateCartDiscount(item.product.id, item.discountPercentage === 0 ? 10 : item.discountPercentage === 10 ? 20 : 0);
+                      updateCartDiscount(item.product.id, item.discountPercentage === 0 ? 10 : item.discountPercentage === 10 ? 20 : 0, item.pack?.id);
                     return (
                       <SwipeRow
-                        key={item.product.id}
+                        key={`${item.product.id}:${item.pack?.id ?? ''}`}
                         title={titleCase(item.product.name)}
-                        subtitle={`${item.quantity} × ${formatCurrency(item.product.price)}`}
+                        subtitle={`${item.quantity} × ${formatCurrency(item.pack?.price ?? item.product.price)}`}
                         surfaceClassName="bg-app-bg"
                         // Taking a line out of the cart is undone by adding it again, so the
                         // paused swipe's Remove button is the only check.
-                        actions={[{ label: 'Remove', icon: <Trash2 size={18} />, tone: 'red', onClick: () => removeFromCart(item.product.id) }]}
+                        actions={[{ label: 'Remove', icon: <Trash2 size={18} />, tone: 'red', onClick: () => removeFromCart(item.product.id, item.pack?.id) }]}
                         more={[
-                          { label: 'Add one more', icon: <Plus size={16} />, onClick: () => updateCartQty(item.product.id, item.quantity + 1) },
+                          { label: 'Add one more', icon: <Plus size={16} />, onClick: () => updateCartQty(item.product.id, item.quantity + 1, item.pack?.id) },
                           {
                             label: item.discountPercentage === 0 ? 'Give 10% off' : item.discountPercentage === 10 ? 'Make it 20% off' : 'Remove discount',
                             icon: <Percent size={16} />,
                             onClick: cycleDiscount,
                           },
-                          { label: 'Remove from cart', icon: <Trash2 size={16} />, tone: 'red', onClick: () => removeFromCart(item.product.id) },
+                          { label: 'Remove from cart', icon: <Trash2 size={16} />, tone: 'red', onClick: () => removeFromCart(item.product.id, item.pack?.id) },
                         ]}
                         className="rounded-2xl border border-app-border"
                         contentClassName="p-3 flex items-center justify-between gap-3"
@@ -1097,9 +1118,10 @@ export default function POSView() {
                         <div className="flex-1 min-w-0">
                           <h4 className="text-xs font-bold text-app-text truncate">
                             {titleCase(item.product.name)}
+                            {item.pack && <span className="font-medium text-app-text-muted"> {packLabel(item.pack)}</span>}
                           </h4>
                           <span className="text-[10px] text-app-text-muted block mt-0.5">
-                            {formatCurrency(item.product.price)} each  {' '}
+                            {formatCurrency(item.pack?.price ?? item.product.price)} each  {' '}
                             {showCode(item.product.sku)}
                           </span>
                         </div>
@@ -1119,7 +1141,7 @@ export default function POSView() {
                                     : item.discountPercentage === 10
                                     ? 20
                                     : 0;
-                                updateCartDiscount(item.product.id, nextDisc);
+                                updateCartDiscount(item.product.id, nextDisc, item.pack?.id);
                               }}
                               className={`p-1.5 rounded-lg border text-[10px] font-bold transition flex items-center gap-1 cursor-pointer ${
                                 item.discountPercentage > 0
@@ -1890,13 +1912,21 @@ export default function POSView() {
             index={index}
             highlighted={index === highlight}
             cartQty={cartQtyById.get(product.id) || 0}
-            onAdd={addToCart}
+            onAdd={tapProduct}
           />
         ))}
       </div>
 
       </div>
 
+      {packFor && (
+        <PackPicker
+          product={packFor}
+          inCart={piecesInCart(cart, packFor.id)}
+          onPick={(pack) => addToCart(packFor, pack)}
+          onClose={() => setPackFor(null)}
+        />
+      )}
       {scanning && <ScanProductsSheet products={products} onDone={addScanned} onClose={() => setScanning(false)} />}
 
       {/* Big screens: the cart stays open beside the products */}

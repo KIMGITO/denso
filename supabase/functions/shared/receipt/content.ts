@@ -1,5 +1,6 @@
 // What a receipt says, made from a saved sale and the shop's settings. The app (for print, PDF
 // and chat) and the email server (for the attached PDF) both use this, so every copy agrees.
+import { packLabel } from "../packs.ts";
 import type { BusinessReceiptSettings, KraSignature, ReceiptContent, ReceiptItem, ReceiptSale } from "./types.ts";
 import { customerName, receiptNumber, roundMoney } from "./format.ts";
 
@@ -158,8 +159,9 @@ export function buildReceiptContent(tx: ReceiptSale, settings: BusinessReceiptSe
     const discountPercentage = Number(item.discountPercentage) || 0;
     return {
       id: item.product?.id || "",
-      name: item.product?.name || "Item",
-      unit: item.product?.unit || undefined,
+      // A pack line reads "Eggs, Tray (30)" and counts trays.
+      name: item.pack ? `${item.product?.name || "Item"}, ${packLabel(item.pack)}` : item.product?.name || "Item",
+      unit: item.pack ? item.pack.name : item.product?.unit || undefined,
       quantity,
       unitPrice,
       discountPercentage,

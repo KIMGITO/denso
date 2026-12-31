@@ -1,5 +1,12 @@
 // Packs and pieces (20261231090): the shared pack maths used by the app, the website and eTIMS
 // (supabase/functions/shared/packs.ts).
+import { saleLinePayload } from "../services/salePayload";
+import { packChoices, piecesInCart } from "../components/products/packChoices";
+import { useCartStore } from "../stores/cartStore";
+import { calculateCartTotals } from "../utils/helpers";
+import { promoItems } from "../services/promotions";
+import { buildReceiptContent } from "../services/receipt/ReceiptGenerator";
+import { normalizeReceiptSettings } from "../services/receipt/ReceiptSettings";
 import { linePieces, packAvailable, packByBarcode, packCostsMore, packLabel, stockInPacks } from "../../supabase/functions/shared/packs";
 
 const eq = (got: unknown, want: unknown, what: string) => {
@@ -35,5 +42,49 @@ export function runPacksTests(run: (name: string, fn: () => void) => void) {
     eq(packLabel(tray), "Tray (30)", "label");
     eq(packByBarcode(" tray-30 ", [tray, crate])?.id, "t", "barcode, any case");
     eq(packByBarcode("nope", [tray, crate]), null, "unknown code");
+  });
+  run("Packs: till line for 2 trays sends the pack, its price and the number of packs", () => {
+    const product = { id: "11111111-1111-1111-1111-111111111111", name: "Eggs", price: 16, cost: 12, stock: 132, unit: "piece", category: "Eggs", image: "", minStock: 0, sku: "" };
+    const trayLine = saleLinePayload({ product, quantity: 2, discountPercentage: 0, pack: { ...tray, id: "22222222-2222-2222-2222-222222222222" } });
+    eq([trayLine.pack_id, trayLine.unit_price, trayLine.quantity, trayLine.line_total], ["22222222-2222-2222-2222-222222222222", 450, 2, 900], "tray line");
+    const pieceLine = saleLinePayload({ product, quantity: 3, discountPercentage: 10 });
+    eq([pieceLine.pack_id, pieceLine.unit_price, pieceLine.line_total], [null, 16, 43.2], "piece line with 10% off");
+  });
+  run("Packs: the till picker offers a piece and each pack, greyed when the shelf cannot fill it", () => {
+    const product = { id: "e", name: "Eggs", price: 16, stock: 40, madeToOrder: false, packs: [tray, crate] };
+    const got = packChoices(product, 0).map((c) => [c.id, c.label, c.hint, !!c.disabled]);
+    eq(got, [["piece", "Piece", "KSh 16.00", false], ["t", "Tray (30)", "KSh 450.00", false], ["c", "Crate (360)", "KSh 5,200.00", true]], "choices");
+    eq(packChoices(product, 20).map((c) => !!c.disabled), [false, true, true], "20 eggs already in the cart leave no room for a tray");
+  });
+  run("Packs: a tray line and a pieces line are separate and share the shelf", () => {
+    const product = { id: "egg-p", name: "Eggs", price: 16, cost: 12, stock: 40, unit: "piece", category: "Eggs", image: "", minStock: 0, sku: "", soldToCustomers: true, packs: [tray] } as never;
+    const cart = useCartStore.getState();
+    cart.clearCart();
+    cart.addToCart(product, tray);
+    cart.addToCart(product);
+    cart.addToCart(product);
+    eq(useCartStore.getState().cart.map((i) => [i.pack?.id ?? null, i.quantity]), [["t", 1], [null, 2]], "two lines");
+    eq(piecesInCart(useCartStore.getState().cart, "egg-p"), 32, "30 + 2 pieces");
+    eq(calculateCartTotals(useCartStore.getState().cart).totalOriginal, 482, "1 tray at 450 + 2 eggs at 16");
+    eq(promoItems(useCartStore.getState().cart).map((l) => [l.pack_id, l.unit_price]), [["t", 450], [null, 16]], "the promotion check sees the pack");
+    cart.addToCart(product, tray);
+    eq(useCartStore.getState().cart[0].quantity, 1, "a second tray needs 60 eggs, only 40 on the shelf");
+    cart.updateCartQty("egg-p", 50, null);
+    eq(useCartStore.getState().cart[1].quantity, 10, "pieces capped at 40 - 30");
+    cart.removeFromCart("egg-p", "t");
+    eq(useCartStore.getState().cart.map((i) => i.pack?.id ?? null), [null], "removing the tray keeps the pieces");
+    cart.clearCart();
+  });
+  run("Packs: the receipt names the pack: Eggs, Tray (30)", () => {
+    const settings = { ...normalizeReceiptSettings({ settingsVersion: 2, businessName: "Shop" }), timeZone: "Africa/Nairobi" };
+    const sale = {
+      id: "s1", total: 932, discount: 0, tax: 0, finalTotal: 932, paymentMethod: "Cash",
+      items: [
+        { product: { id: "e", name: "Eggs", unit: "piece", price: 450 }, quantity: 2, pack: { name: "Tray", size: 30 } },
+        { product: { id: "e", name: "Eggs", unit: "piece", price: 16 }, quantity: 2 },
+      ],
+    };
+    const items = buildReceiptContent(sale as never, settings as never).items;
+    eq(items.map((i) => [i.name, i.unit ?? null, i.total]), [["Eggs, Tray (30)", "Tray", 900], ["Eggs", "piece", 32]], "lines");
   });
 }

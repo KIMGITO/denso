@@ -38,7 +38,7 @@ interface InventoryState {
   addProduct: (product: Product) => Promise<void>;
   updateProduct: (product: Product) => Promise<void>;
   deleteProduct: (id: string) => Promise<void>;
-  deductStock: (items: { product: Product; quantity: number }[]) => Promise<void>;
+  deductStock: (items: { product: Product; quantity: number; pack?: { size: number } | null }[]) => Promise<void>;
   addCategory: (category: string) => Promise<boolean>;
   updateCategory: (oldCategory: string, newCategory: string) => Promise<void>;
   /** Deletes a category no product uses; the database refuses one still in use (20261231086). */
@@ -197,7 +197,8 @@ export const useInventoryStore = create<InventoryState>((set, get) => {
         // A made-to-order dish has no stock to take; the database takes its ingredients.
         if (p && !p.madeToOrder) {
           const previousStock = p.stock;
-          const newStock = Math.max(0, p.stock - item.quantity);
+          // A pack line takes quantity x size pieces (20261231090).
+          const newStock = Math.max(0, p.stock - item.quantity * (item.pack?.size || 1));
 
           if (newStock === 0 && previousStock > 0) {
             alerts.push({ name: p.name, stock: newStock, minStock: p.minStock, unit: p.unit || "units", out: true });

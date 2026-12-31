@@ -3,6 +3,7 @@ import { AppError } from "../utils/userError";
 import { roundMoney } from "../utils/money";
 import { nameParts } from "../utils/personName";
 import { getSupabase } from "./supabaseClient";
+import { saleLinePayload } from "./salePayload";
 import { isResync, listenTable } from "./realtimeHub";
 import { toUuid } from "../utils/idUtils";
 import { customerName, readableIds } from "../utils/stringUtils";
@@ -52,13 +53,7 @@ export function tillSalePayload(tx: Transaction, promotionRedemptionId: string |
           // Kept on this device without a connection: the server marks it and tells managers.
           offline: tx.status === "Offline_Pending",
         },
-        p_items: tx.items.map((item) => ({
-          product_id: toUuid(item.product.id),
-          product_name: item.product.name,
-          unit_price: item.product.price,
-          quantity: item.quantity,
-          discount_percentage: item.discountPercentage,
-        })),
+        p_items: tx.items.map(saleLinePayload),
   };
 }
 
@@ -140,15 +135,7 @@ export class SupabaseService {
 
     // 2. Insert transaction items
     if (tx.items && tx.items.length > 0) {
-      const itemsPayload = tx.items.map(item => ({
-        transaction_id: header.id,
-        product_id: toUuid(item.product.id),
-        product_name: item.product.name,
-        unit_price: item.product.price,
-        quantity: item.quantity,
-        discount_percentage: item.discountPercentage,
-        line_total: roundMoney(item.product.price * (1 - item.discountPercentage / 100) * item.quantity),
-      }));
+      const itemsPayload = tx.items.map((item) => ({ transaction_id: header.id, ...saleLinePayload(item) }));
 
       const { error: itemsErr } = await supabase
         .from("transaction_items")
@@ -197,15 +184,7 @@ export class SupabaseService {
 
       if ((header.transaction_items || []).length === 0 && tx.items?.length) {
         const { error: itemsErr } = await supabase.from("transaction_items").insert(
-          tx.items.map((item) => ({
-            transaction_id: header.id,
-            product_id: toUuid(item.product.id),
-            product_name: item.product.name,
-            unit_price: item.product.price,
-            quantity: item.quantity,
-            discount_percentage: item.discountPercentage,
-            line_total: roundMoney(item.product.price * (1 - item.discountPercentage / 100) * item.quantity),
-          })),
+          tx.items.map((item) => ({ transaction_id: header.id, ...saleLinePayload(item) })),
         );
         if (itemsErr) throw itemsErr;
       }

@@ -1,4 +1,6 @@
 import { toUserMessage } from "../utils/userError";
+import { linePieces, type Pack } from "../../supabase/functions/shared/packs";
+import { saleLinePayload } from "../services/salePayload";
 import { newUuid } from "../utils/idUtils";
 import { create } from "zustand";
 import { CartItem, Customer, Product, Transaction, PaymentMethod, DeliveryMode } from "../types";
@@ -33,6 +35,21 @@ import { sellLimit, isSoldAtTill } from '../utils/sellable';
  * stock or books move until it is resumed and paid like any other cart. Kept on this
  * device per branch, so a reload or crash doesn't lose it.
  */
+
+/** One cart line is one product in one pack (no pack = pieces). */
+function sameLine(item: CartItem, productId: string, packId?: string | null): boolean {
+  return item.product.id === productId && (item.pack?.id ?? null) === (packId ?? null);
+}
+
+/** How many more of this line fit: what the shelf holds, less every other line of the product, in
+ *  whole packs for a pack line (20261231090). */
+function lineLimit(cart: CartItem[], product: Product, pack: Pack | null, line?: CartItem): number {
+  const others = cart.filter((i) => i.product.id === product.id && i !== line).reduce((n, i) => n + linePieces(i.quantity, i.pack?.size), 0);
+  const own = line ? linePieces(line.quantity, line.pack?.size) : 0;
+  const left = sellLimit(product) - others - own;
+  return pack ? Math.floor(left / pack.size) : left;
+}
+
 export interface CarriedMoney {
   creditNoteId: string;
   amount: number;
@@ -110,10 +127,11 @@ interface CartState {
   /** Throws a held cart away (nothing was sold, so nothing to undo). */
   dropHeld: (id: string) => void;
   selectedCustomer: Customer | null;
-  addToCart: (product: Product) => void;
-  removeFromCart: (productId: string) => void;
-  updateCartQty: (productId: string, quantity: number) => void;
-  updateCartDiscount: (productId: string, discount: number) => void;
+  /** Adds one piece, or one pack when `pack` is given (each pack of a product is its own line). */
+  addToCart: (product: Product, pack?: Pack | null) => void;
+  removeFromCart: (productId: string, packId?: string | null) => void;
+  updateCartQty: (productId: string, quantity: number, packId?: string | null) => void;
+  updateCartDiscount: (productId: string, discount: number, packId?: string | null) => void;
   clearCart: () => void;
   selectCustomer: (customer: Customer | null) => void;
   /** The quote this cart was loaded from (Sales Log → Quotes → Sell in POS). Cleared with the cart. */
@@ -202,12 +220,17 @@ export const useCartStore = create<CartState>((set, get) => ({
     const cart: CartItem[] = [];
     for (const item of entry.cart) {
       const live = products.find((p) => p.id === item.product.id);
-      if (!live || !isSoldAtTill(live) || sellLimit(live) <= 0) { changed++; continue; }
-      const quantity = roundQty(Math.min(item.quantity, sellLimit(live)));
-      // A quote keeps its quoted price; a plain cart takes today's shelf price.
-      const product = entry.quote || entry.carry ? { ...live, price: item.product.price, priceIncludesVat: item.product.priceIncludesVat === true } : live;
+      // A pack line takes the pack as it is today; a pack removed since drops the line.
+      const livePack = item.pack ? live?.packs?.find((p) => p.id === item.pack!.id) : null;
+      if (!live || !isSoldAtTill(live) || sellLimit(live) <= 0 || (item.pack && !livePack)) { changed++; continue; }
+      const room = item.pack && livePack ? Math.floor(sellLimit(live) / livePack.size) : sellLimit(live);
+      if (room < 1) { changed++; continue; }
+      const quantity = item.pack ? Math.min(item.quantity, room) : roundQty(Math.min(item.quantity, room));
+      // A quote keeps its quoted price; a plain cart takes today's shelf (or pack) price.
+      const today = livePack ? { ...live, price: livePack.price } : live;
+      const product = entry.quote || entry.carry ? { ...live, price: item.product.price, priceIncludesVat: item.product.priceIncludesVat === true } : today;
       if (quantity !== item.quantity || product.price !== item.product.price) changed++;
-      cart.push({ ...item, product, quantity });
+      cart.push({ ...item, product, quantity, pack: livePack ?? null });
     }
     // Nothing left on the shelf: keep it held rather than lose it.
     if (cart.length === 0) return { extras: entry.extras, changed: -1 };
@@ -226,54 +249,44 @@ export const useCartStore = create<CartState>((set, get) => ({
   },
   loadQuote: (quote, items, customer) => { if (!get().payLock) set({ quote, cart: items, selectedCustomer: customer, carry: null }); },
 
-  addToCart: (product) => {
+  addToCart: (product, pack = null) => {
     if (get().payLock) return;
     const currentCart = get().cart;
-    const existing = currentCart.find((item) => item.product.id === product.id);
+    const existing = currentCart.find((item) => sameLine(item, product.id, pack?.id));
+    if (!isSoldAtTill(product) || lineLimit(currentCart, product, pack, existing) < 1) return;
 
     if (existing) {
-      if (existing.quantity >= sellLimit(product)) return;
-      set({
-        cart: currentCart.map((item) =>
-          item.product.id === product.id
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        ),
-      });
+      set({ cart: currentCart.map((item) => (item === existing ? { ...item, quantity: item.quantity + 1 } : item)) });
     } else {
-      if (!isSoldAtTill(product) || sellLimit(product) <= 0) return;
-      set({
-        cart: [...currentCart, { product, quantity: 1, discountPercentage: 0 }],
-      });
+      // A pack line sells at the pack's price: product.price is the line's price, as for a quote.
+      const lineProduct = pack ? { ...product, price: pack.price } : product;
+      set({ cart: [...currentCart, { product: lineProduct, quantity: 1, discountPercentage: 0, pack }] });
     }
   },
 
-  removeFromCart: (productId) => {
+  removeFromCart: (productId, packId = null) => {
     if (get().payLock) return;
-    set({ cart: get().cart.filter((item) => item.product.id !== productId) });
+    set({ cart: get().cart.filter((item) => !sameLine(item, productId, packId)) });
   },
 
-  updateCartQty: (productId, quantity) => {
+  updateCartQty: (productId, quantity, packId = null) => {
     if (get().payLock) return;
     const currentCart = get().cart;
-    const item = currentCart.find((i) => i.product.id === productId);
+    const item = currentCart.find((i) => sameLine(i, productId, packId));
     if (!item) return;
 
-    const safeQty = roundQty(Math.max(0, Math.min(quantity, sellLimit(item.product))));
-    set({
-      cart: currentCart.map((i) =>
-        i.product.id === productId ? { ...i, quantity: safeQty } : i
-      ),
-    });
+    // Packs sell whole; loose pieces keep 1 decimal. Never more than the shelf holds, all lines together.
+    const room = lineLimit(currentCart, item.product, item.pack ?? null, item) + item.quantity;
+    const wanted = Math.max(0, Math.min(quantity, room));
+    const safeQty = item.pack ? Math.floor(wanted) : roundQty(wanted);
+    set({ cart: currentCart.map((i) => (i === item ? { ...i, quantity: safeQty } : i)) });
   },
 
-  updateCartDiscount: (productId, discount) => {
+  updateCartDiscount: (productId, discount, packId = null) => {
     if (get().payLock) return;
     const safeDiscount = Math.max(0, Math.min(discount, 100));
     set({
-      cart: get().cart.map((i) =>
-        i.product.id === productId ? { ...i, discountPercentage: safeDiscount } : i
-      ),
+      cart: get().cart.map((i) => (sameLine(i, productId, packId) ? { ...i, discountPercentage: safeDiscount } : i)),
     });
   },
 
@@ -349,7 +362,9 @@ export const useCartStore = create<CartState>((set, get) => ({
     const products = inventoryStore.products;
     for (const item of cart) {
       const liveProduct = products.find((p) => p.id === item.product.id);
-      if (!liveProduct || sellLimit(liveProduct) < item.quantity) {
+      // Every line of this product together, in pieces (a tray and loose pieces).
+      const pieces = cart.filter((i) => i.product.id === item.product.id).reduce((n, i) => n + linePieces(i.quantity, i.pack?.size), 0);
+      if (!liveProduct || sellLimit(liveProduct) < pieces) {
         return {
           success: false,
           error: `Insufficient stock for ${item.product.name}.`,
@@ -510,13 +525,7 @@ export const useCartStore = create<CartState>((set, get) => ({
           riderName: isDelivery ? riderName : undefined,
           referenceId,
           promotionRedemptionId: promotion?.redemptionId ?? null,
-          items: cart.map(item => ({
-            product_id: item.product.id,
-            product_name: item.product.name,
-            unit_price: item.product.price,
-            quantity: item.quantity,
-            discount_percentage: item.discountPercentage,
-          })),
+          items: cart.map(saleLinePayload),
         });
 
         // The server takes wallet money first; the receipt needs to know how much.

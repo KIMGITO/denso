@@ -9,8 +9,8 @@ import type { CartItem } from "../../types";
  */
 interface QuantityInputProps {
   item: CartItem;
-  updateCartQty: (productId: string, quantity: number) => void;
-  removeFromCart: (productId: string) => void;
+  updateCartQty: (productId: string, quantity: number, packId?: string | null) => void;
+  removeFromCart: (productId: string, packId?: string | null) => void;
 }
 
 export function QuantityInput({ item, updateCartQty, removeFromCart }: QuantityInputProps) {
@@ -31,10 +31,10 @@ export function QuantityInput({ item, updateCartQty, removeFromCart }: QuantityI
     const parsed = parseFloat(inputValue.replace(",", "."));
 
     if (isNaN(parsed) || parsed <= 0) {
-      removeFromCart(item.product.id);
+      removeFromCart(item.product.id, item.pack?.id);
     } else {
       const rounded = Math.round(parsed * 100) / 100;
-      updateCartQty(item.product.id, rounded);
+      updateCartQty(item.product.id, rounded, item.pack?.id);
       setInputValue(String(rounded));
     }
   };
@@ -49,9 +49,9 @@ export function QuantityInput({ item, updateCartQty, removeFromCart }: QuantityI
           const current = item.quantity || 0;
           const newQty = Math.round(Math.max(0, current - 1) * 100) / 100;
           if (newQty <= 0) {
-            removeFromCart(item.product.id);
+            removeFromCart(item.product.id, item.pack?.id);
           } else {
-            updateCartQty(item.product.id, newQty);
+            updateCartQty(item.product.id, newQty, item.pack?.id);
           }
         }}
         className="w-6 h-6 flex items-center justify-center font-bold text-app-text hover:bg-app-bg rounded transition cursor-pointer select-none"
@@ -91,7 +91,7 @@ export function QuantityInput({ item, updateCartQty, removeFromCart }: QuantityI
             const parsed = parseFloat(val.replace(",", "."));
             if (!isNaN(parsed) && parsed > 0 && !/[.,]$/.test(val)) {
               const rounded = Math.round(parsed * 100) / 100;
-              updateCartQty(item.product.id, rounded);
+              updateCartQty(item.product.id, rounded, item.pack?.id);
             }
           }
         }}
@@ -119,7 +119,7 @@ export function QuantityInput({ item, updateCartQty, removeFromCart }: QuantityI
         onClick={() => {
           const current = item.quantity || 0;
           const newQty = Math.round((current + 1) * 100) / 100;
-          updateCartQty(item.product.id, newQty);
+          updateCartQty(item.product.id, newQty, item.pack?.id);
         }}
         className="w-6 h-6 flex items-center justify-center font-bold text-app-text hover:bg-app-bg rounded transition cursor-pointer select-none"
       >

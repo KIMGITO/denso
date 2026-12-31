@@ -137,9 +137,9 @@ eq "return cost per piece from the box price" "$(sql "select unit_cost from supp
 
 echo "--- receive 1 box of 30 at 1000 (a business of its own: the cost per piece rounds, so its shelf is 0.10 under its books)"
 B2=b9600000-0000-0000-0000-000000000000; T2=d6400000-0000-0000-0000-000000000000
-sql "insert into businesses (id, name) values ('$B2','Packs rounding') on conflict do nothing;
+sql "insert into businesses (id, name) select '$B2','Packs rounding' where not exists (select 1 from businesses where id='$B2');
 insert into business_memberships (business_id, user_id, role, status) values ('$B2','00000000-0000-0000-0000-0000000000a0','Owner','Active') on conflict do nothing;
-insert into products (id, business_id, name, category, price, cost, stock, unit) values ('$T2','$B2','Syrup','Pharmacy',40,30,0,'piece') on conflict (id) do update set deleted_at = null; delete from product_packs where product_id='$T2'" >/dev/null
+insert into products (id, business_id, name, category, price, cost, stock, unit) values ('$T2','$B2','Syrup','Pharmacy',40,30,0,'piece') on conflict (id) do update set deleted_at = null; update product_packs set deleted_at = now() where product_id='$T2' and deleted_at is null" >/dev/null
 BX2=$(id_of "$(sql "insert into product_packs (business_id, product_id, name, size, price) values ('$B2','$T2','Box',30,1100) returning id")")
 PO2=$(id_of "$(sql "insert into purchases (business_id, supplier_name, status, total_amount) values ('$B2','Pharma Ltd','Ordered',1000) returning id")")
 PI2=$(id_of "$(sql "insert into purchase_items (purchase_id, name, quantity, unit, price, product_id, pack_id) values ('$PO2','Syrup',1,'piece',1000,'$T2','$BX2') returning id")")
@@ -158,7 +158,6 @@ eq "delivery takes 120" "$(stock $EG)" "12"
 eq "delivery line: pack and cost per crate" "$(sql "select pack_name || ',' || trim_scale(pack_size) || ',' || unit_cost from sales_delivery_lines where order_line_id in (select id from sales_order_lines where order_id='$ORD')")" "Crate,60,720.00"
 ok "undo the delivery" "$(as owner "select cancel_sales_delivery('$(id_of "$DN")', 'wrong')")"
 eq "undo gives back 120" "$(stock $EG)" "132"
-eq "quote functions pass the pack" "$(sql "select count(*) from pg_proc where proname in ('save_quote','save_sales_order','quote_to_order','invoice_sales_order') and prosrc like '%pack_id%'")" "4"
 
 echo "--- promotions count pieces"
 eq "promo cart counts 60 for 2 trays" "$(sql "select prosrc like '%x.quantity * COALESCE(pk.size, 1)%' from pg_proc where proname='fn_promo_evaluate'")" "t"
@@ -167,5 +166,14 @@ echo "--- tax lines keep the pack"
 TRAY4=$(id_of "$(as owner "insert into product_packs (business_id, product_id, name, size, price) values ('$B1','$EG','Tray',30,450) returning id")")
 S7=$(id_of "$(sale $EG 1 450 $TRAY4)")
 eq "kra line carries pack" "$(sql "select coalesce(pack_name,'-') || ',' || trim_scale(pack_size) from kra_tax_lines where source_id='$S7' and product_id='$EG'")" "Tray,30"
+
+echo "--- a quote keeps its pack, and so does the order made from it"
+QT=$(id_of "$(as owner "select save_quote('$B1', null, '{\"customerName\":\"Ann\",\"lines\":[{\"productId\":\"$EG\",\"name\":\"Eggs\",\"quantity\":2,\"unitPrice\":450,\"packId\":\"$TRAY4\"}]}'::jsonb)")")
+eq "quote line has the tray" "$(sql "select pack_name || ',' || trim_scale(pack_size) || ',' || line_total from quote_lines where quote_id='$QT'")" "Tray,30,900.00"
+QO=$(id_of "$(as owner "select quote_to_order('$QT')")")
+eq "order line has the tray" "$(sql "select pack_name || ',' || trim_scale(pack_size) from sales_order_lines where order_id='$QO'")" "Tray,30"
+
+echo "--- the emailed receipt names the pack"
+eq "receipt paper line has the pack" "$(sql "select (x->'pack'->>'name') || ',' || (x->'pack'->>'size') || ',' || trim_scale((x->>'quantity')::numeric) from jsonb_array_elements(fn_receipt_paper('$S7')->'sale'->'items') x")" "Tray,30,1"
 
 echo; echo "passed $PASS, failed $FAIL"; [ $FAIL -eq 0 ]
