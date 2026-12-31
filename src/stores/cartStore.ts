@@ -36,6 +36,10 @@ import { sellLimit, isSoldAtTill } from '../utils/sellable';
  * device per branch, so a reload or crash doesn't lose it.
  */
 
+/** The loose pieces line's quantity for a product (0 when there is none); pack lines don't count. */
+export const piecesLineQty = (cart: CartItem[], productId: string): number =>
+  cart.find((i) => i.product.id === productId && !i.pack)?.quantity ?? 0;
+
 /** One cart line is one product in one pack (no pack = pieces). */
 function sameLine(item: CartItem, productId: string, packId?: string | null): boolean {
   return item.product.id === productId && (item.pack?.id ?? null) === (packId ?? null);

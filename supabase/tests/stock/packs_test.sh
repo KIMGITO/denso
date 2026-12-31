@@ -186,4 +186,29 @@ eq "saved lines keep the pack" "$(sql "select string_agg(coalesce(x->>'packId','
 sql "update website_carts set updated_at = now() - interval '4 hours' where account_id='$ANN'; select fn_queue_cart_reminders()" >/dev/null
 eq "reminder names the tray at its price" "$(sql "select string_agg((x->>'name') || ' ' || (x->>'lineTotal'), '; ' order by o) || ' = ' || (payload->>'total') from email_outbox, jsonb_array_elements(payload->'items') with ordinality t(x,o) where kind='cart_reminder' and to_email='ann6@t.test' group by payload")" "Eggs, Tray (30) 900.00; Eggs 48.00 = 948.00"
 
+echo "--- review fixes (20261231094)"
+setstock $EG 132
+TRAY5=$(sql "select id from product_packs where product_id='$EG' and deleted_at is null and name='Tray' limit 1")
+[ -z "$TRAY5" ] && TRAY5=$(id_of "$(as owner "insert into product_packs (business_id, product_id, name, size, price) values ('$B1','$EG','Tray',30,450) returning id")")
+S8=$(id_of "$(sale $EG 2 450 $TRAY5)")
+L8=$(sql "select id from transaction_items where transaction_id='$S8'")
+has "half a tray can't be refunded" "$(as owner "select create_credit_note('$B1', jsonb_build_object('transactionId','$S8','settlement','refund','method','Cash','reason','test','returnStock',true,'lines',jsonb_build_array(jsonb_build_object('transactionItemId','$L8','quantity',0.5))))")" "whole"
+eq "the refund sheet names the tray" "$(as owner "select sale_refund_lines('$S8')->'lines'->0->>'name'")" "Eggs, Tray (30)"
+has "a unit change is refused while packs exist" "$(as owner "select change_product_unit('$EG', 'dozen')")" "packs"
+eq "the promotion check at commit counts pieces" "$(sql "select prosrc like '%''pack_id'', pack_id%' from pg_proc where proname='fn_sale_promotion_commit'")" "t"
+eq "regular order days have no pack trigger" "$(sql "select count(*) from pg_trigger where tgrelid='public.regular_order_days'::regclass and tgname='trg_00_line_pack'")" "0"
+# An offline sale rung up before the tray was removed still syncs, taking its pieces.
+OFF=$(id_of "$(sql "insert into product_packs (business_id, product_id, name, size, price) values ('$B1','$EG','Flat',20,300) returning id")")
+sql "update product_packs set deleted_at = now() where id='$OFF'" >/dev/null
+S9=$(id_of "$(sql "insert into transactions (business_id,total,tax,final_total,amount_paid,payment_method,staff_name) values ('$B1',300,0,300,300,'Cash','Carl') returning id")")
+B9=$(stock $EG)
+ok "an offline line with a removed pack syncs" "$(as owner "insert into transaction_items (transaction_id,product_id,product_name,unit_price,quantity,discount_percentage,line_total,pack_id) values ('$S9','$EG','Eggs',300,1,0,300,'$OFF')")"
+eq "and takes the flat's 20 pieces" "$(python3 -c "print(float($B9) - float($(stock $EG)))")" "20.0"
+has "but a website order with a removed pack is refused" "$(order "[{\"productId\":\"$EG\",\"quantity\":1,\"packId\":\"$OFF\"}]")" "no longer"
+sql "delete from online_orders where account_id='$ANN'" >/dev/null
+MT=d6500000-0000-0000-0000-000000000000
+sql "insert into products (id, business_id, name, category, price, cost, stock, unit) values ('$MT','$B1','Samosa','Food',50,20,0,'piece') on conflict (id) do update set deleted_at = null; update products set made_to_order = true where id='$MT'; update product_packs set deleted_at = now() where product_id='$MT' and deleted_at is null" >/dev/null
+BX=$(id_of "$(sql "insert into product_packs (business_id, product_id, name, size, price) values ('$B1','$MT','Box',6,280) returning id")")
+has "a made-to-order product sells by the piece only" "$(sale $MT 1 280 $BX)" "by the piece"
+
 echo; echo "passed $PASS, failed $FAIL"; [ $FAIL -eq 0 ]

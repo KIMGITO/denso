@@ -1,5 +1,6 @@
 // Sales Log → Quotes: every quote made from the POS cart. Sell in POS fills the cart at the
 // quoted prices; the sale then marks the quote sold. Share again, decline or delete from here.
+import { quoteToCartItems } from '../../services/quoteCart';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FileText, Mail, MessageCircle, Search, FileDown, ShoppingCart, Trash2, X } from 'lucide-react';
 import { useBusinessStore, onBranchChange } from '../../stores/businessStore';
@@ -64,19 +65,8 @@ export function QuotesPanel() {
   }, [quotes, showAll, query]);
 
   const sellInPos = (q: Quote) => {
-    const items: CartItem[] = [];
-    const skipped: string[] = [];
-    for (const line of q.lines) {
-      const product = line.productId ? products.find((p) => p.id === line.productId) : undefined;
-      if (!product || !isSoldAtTill(product) || sellLimit(product) <= 0) {
-        skipped.push(displayName(line.name));
-        continue;
-      }
-      const quantity = Math.min(line.quantity, sellLimit(product));
-      if (quantity < line.quantity) skipped.push(`${displayName(line.name)} (only ${product.stock} in stock)`);
-      // The quoted price is honoured even if the shelf price has changed since.
-      items.push({ product: { ...product, price: line.unitPrice, priceIncludesVat: false }, quantity, discountPercentage: line.discountPct || 0 });
-    }
+    // Pack lines stay packs at the quoted price, within the stock (src/services/quoteCart.ts).
+    const { items, skipped } = quoteToCartItems(q.lines, products);
     if (items.length === 0) {
       showToast('Nothing to sell', 'None of the quoted items are in stock.', undefined, 'error');
       return;

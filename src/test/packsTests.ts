@@ -1,6 +1,8 @@
 // Packs and pieces (20261231090): the shared pack maths used by the app, the website and eTIMS
 // (supabase/functions/shared/packs.ts).
 import { saleLinePayload } from "../services/salePayload";
+import { quoteToCartItems } from "../services/quoteCart";
+import { piecesLineQty } from "../stores/cartStore";
 import { packChoices, piecesInCart } from "../components/products/packChoices";
 import { useCartStore } from "../stores/cartStore";
 import { calculateCartTotals } from "../utils/helpers";
@@ -45,7 +47,8 @@ export function runPacksTests(run: (name: string, fn: () => void) => void) {
   });
   run("Packs: till line for 2 trays sends the pack, its price and the number of packs", () => {
     const product = { id: "11111111-1111-1111-1111-111111111111", name: "Eggs", price: 16, cost: 12, stock: 132, unit: "piece", category: "Eggs", image: "", minStock: 0, sku: "" };
-    const trayLine = saleLinePayload({ product, quantity: 2, discountPercentage: 0, pack: { ...tray, id: "22222222-2222-2222-2222-222222222222" } });
+    // The cart gives a pack line the pack's price (cartStore addToCart).
+    const trayLine = saleLinePayload({ product: { ...product, price: tray.price }, quantity: 2, discountPercentage: 0, pack: { ...tray, id: "22222222-2222-2222-2222-222222222222" } });
     eq([trayLine.pack_id, trayLine.unit_price, trayLine.quantity, trayLine.line_total], ["22222222-2222-2222-2222-222222222222", 450, 2, 900], "tray line");
     const pieceLine = saleLinePayload({ product, quantity: 3, discountPercentage: 10 });
     eq([pieceLine.pack_id, pieceLine.unit_price, pieceLine.line_total], [null, 16, 43.2], "piece line with 10% off");
@@ -86,5 +89,26 @@ export function runPacksTests(run: (name: string, fn: () => void) => void) {
     };
     const items = buildReceiptContent(sale as never, settings as never).items;
     eq(items.map((i) => [i.name, i.unit ?? null, i.total]), [["Eggs, Tray (30)", "Tray", 900], ["Eggs", "piece", 32]], "lines");
+  });
+  run("Packs review C1: a pack line sends the line's own price (VAT taken out, or a quoted price)", () => {
+    const product = { id: "11111111-1111-1111-1111-111111111111", name: "Eggs", price: 387.93, cost: 12, stock: 132, unit: "piece", category: "Eggs", image: "", minStock: 0, sku: "" };
+    const line = saleLinePayload({ product, quantity: 1, discountPercentage: 0, pack: { ...tray, id: "22222222-2222-2222-2222-222222222222" } });
+    eq([line.unit_price, line.line_total], [387.93, 387.93], "price before VAT, not the shelf pack price");
+  });
+  run("Packs review C2: a quote sold at the till keeps its trays", () => {
+    const eggs = { id: "e", name: "Eggs", price: 16, cost: 12, stock: 100, unit: "piece", category: "Eggs", image: "", minStock: 0, sku: "", soldToCustomers: true, packs: [tray] } as never;
+    const lines = [
+      { productId: "e", name: "Eggs, Tray (30)", quantity: 5, unitPrice: 440, discountPct: 0, packId: "t" },
+      { productId: "e", name: "Eggs", quantity: 3, unitPrice: 16, discountPct: 0, packId: null },
+      { productId: "e", name: "Eggs, Crate", quantity: 1, unitPrice: 5000, discountPct: 0, packId: "gone" },
+    ];
+    const { items, skipped } = quoteToCartItems(lines, [eggs]);
+    eq(items.map((i) => [i.pack?.id ?? null, i.quantity, i.product.price]), [["t", 3, 440], [null, 3, 16]], "3 trays fit in 100 eggs, then 3 loose eggs");
+    eq(skipped.length, 2, "the tray line was cut and the removed crate skipped");
+  });
+  run("Packs review I4: a scanned egg counts only the loose eggs line", () => {
+    const egg = { id: "e" } as never;
+    eq(piecesLineQty([{ product: egg, quantity: 3, discountPercentage: 0, pack: tray }, { product: egg, quantity: 2, discountPercentage: 0 }], "e"), 2, "pieces line");
+    eq(piecesLineQty([{ product: egg, quantity: 3, discountPercentage: 0, pack: tray }], "e"), 0, "no pieces line yet");
   });
 }

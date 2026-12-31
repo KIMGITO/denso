@@ -17,7 +17,9 @@ export interface SaleLinePayload {
 }
 
 export function saleLinePayload(item: CartItem): SaleLinePayload {
-  const unitPrice = item.pack ? item.pack.price : item.product.price;
+  // The line's price: for a pack line product.price is the pack's price, already with VAT taken
+  // out by cartForSale or set to a quoted price (cartStore addToCart, quoteCart).
+  const unitPrice = item.product.price;
   return {
     product_id: toUuid(item.product.id),
     product_name: item.product.name,

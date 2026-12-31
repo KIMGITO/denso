@@ -52,7 +52,7 @@ import TillPromptPanel from '../components/payments/TillPromptPanel';
 import { needsPaymentCode, paymentCodeProblem, tidyPaymentCode } from '../utils/paymentProof';
 import CardChargeSheet, { type CardChargeResult, describeCard } from '../components/payments/CardChargeSheet';
 import { CardRepository } from '../services/repositories';
-import { dueOnCart, useCartStore } from '../stores/cartStore';
+import { dueOnCart, piecesLineQty, useCartStore } from '../stores/cartStore';
 import { markQuoteSold } from '../services/salesDocs';
 import QuoteFromCartSheet from '../components/sales/QuoteFromCartSheet';
 import { useVatPercent } from '../services/kra/kraService';
@@ -322,7 +322,8 @@ export default function POSView() {
   const [packFor, setPackFor] = useState<Product | null>(null);
   /** A tap on a product: straight in, or ask which pack when it has packs. */
   const tapProduct = (product: Product) => {
-    if (product.packs?.length) setPackFor(product);
+    // A made-to-order dish sells by the piece only (20261231094).
+    if (product.packs?.length && !product.madeToOrder) setPackFor(product);
     else addToCart(product);
   };
 
@@ -343,7 +344,8 @@ export default function POSView() {
 
   /** Puts a quantity of a product in the cart, on top of what is there, up to the stock. */
   const addQuantity = (product: Product, quantity: number): boolean => {
-    const inCart = () => useCartStore.getState().cart.find((i) => i.product.id === product.id)?.quantity ?? 0;
+    // The loose pieces line only: a tray of the same product is its own line.
+    const inCart = () => piecesLineQty(useCartStore.getState().cart, product.id);
     const want = roundQty(inCart() + quantity);
     if (!inCart()) addToCart(product);
     updateCartQty(product.id, want);
@@ -1098,7 +1100,7 @@ export default function POSView() {
                       <SwipeRow
                         key={`${item.product.id}:${item.pack?.id ?? ''}`}
                         title={titleCase(item.product.name)}
-                        subtitle={`${item.quantity} × ${formatCurrency(item.pack?.price ?? item.product.price)}`}
+                        subtitle={`${item.quantity} × ${formatCurrency(item.product.price)}`}
                         surfaceClassName="bg-app-bg"
                         // Taking a line out of the cart is undone by adding it again, so the
                         // paused swipe's Remove button is the only check.
@@ -1121,7 +1123,7 @@ export default function POSView() {
                             {item.pack && <span className="font-medium text-app-text-muted"> {packLabel(item.pack)}</span>}
                           </h4>
                           <span className="text-[10px] text-app-text-muted block mt-0.5">
-                            {formatCurrency(item.pack?.price ?? item.product.price)} each  {' '}
+                            {formatCurrency(item.product.price)} each  {' '}
                             {showCode(item.product.sku)}
                           </span>
                         </div>
