@@ -87,6 +87,11 @@ export interface Product {
   available?: number | null;
   /** The "was" price, only when higher than the price (20261114006). */
   wasPrice?: number | null;
+  /** Website group ("Fresh Milk"): products with the same group show as one item with a button
+   *  per option (20261231089). Missing or null: not grouped. */
+  group?: string | null;
+  /** The option's button label ("1 L"); the product name when empty. */
+  option?: string | null;
 }
 
 /** A branch customers can switch to (20261114006). */
