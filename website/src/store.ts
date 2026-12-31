@@ -4,7 +4,7 @@ import type { Session } from '@supabase/supabase-js';
 import { Account, CartLine, claimGuestOrders, createAccount, fetchAccount, fetchMyCart, fetchSavedItems, fetchShopAccess, friendlyError, isGuest, mergeSavedItems, Product, saveItem, saveMyCart, saveOffersChoice, storeSlug, Storefront, supabase, switchMyStore, unsaveItem } from './api';
 import { forgetAccountLists, listFor, migrateOldList, needsMerge, SavedLists, toggleInShop, withList } from './savedLists';
 import { forgetTokens, rememberedTokens } from './trackedOrders';
-import { capQuantity, pickCartOnSignIn } from './cartRules';
+import { addToLines, capLine, isLine, packOf, pickCartOnSignIn, setLineQuantity } from './cartRules';
 import { namePartsFromMeta } from './customerProfile';
 
 const safeStorage = createJSONStorage(() => ({
@@ -20,9 +20,10 @@ interface CartState {
   /** Products whose amount was lowered to what is left, for a one-time note in the cart. */
   reduced: string[];
   clearReduced: () => void;
-  add: (productId: string, quantity?: number) => void;
-  setQuantity: (productId: string, quantity: number) => void;
-  remove: (productId: string) => void;
+  /** packId: one line per pack of a product (a tray and loose pieces are two lines). */
+  add: (productId: string, quantity?: number, packId?: string | null) => void;
+  setQuantity: (productId: string, quantity: number, packId?: string | null) => void;
+  remove: (productId: string, packId?: string | null) => void;
   clear: () => void;
 }
 
@@ -34,26 +35,17 @@ export const useCart = create<CartState>()(
       reduced: [],
       clearReduced: () => set({ reduced: [] }),
       // Never more than what is left (cartRules); 0 left means nothing is added.
-      add: (productId, quantity = 1) =>
+      add: (productId, quantity = 1, packId = null) =>
         set((s) => {
-          const product = productById(productId);
-          const existing = s.lines.find((l) => l.productId === productId);
-          const next = capQuantity(product, (existing?.quantity ?? 0) + quantity);
-          if (next <= 0) return s;
-          return {
-            changedAt: Date.now(),
-            lines: existing
-              ? s.lines.map((l) => (l.productId === productId ? { ...l, quantity: next } : l))
-              : [...s.lines, { productId, quantity: next, name: product?.name }],
-          };
+          const lines = addToLines(s.lines, productById(productId), packId, quantity);
+          return lines === s.lines ? s : { changedAt: Date.now(), lines };
         }),
-      setQuantity: (productId, quantity) =>
+      setQuantity: (productId, quantity, packId = null) =>
         set((s) => {
-          const next = capQuantity(productById(productId), quantity);
-          if (next <= 0) return s;
-          return { changedAt: Date.now(), lines: s.lines.map((l) => (l.productId === productId ? { ...l, quantity: next } : l)) };
+          const lines = setLineQuantity(s.lines, productById(productId), packId, quantity);
+          return lines === s.lines ? s : { changedAt: Date.now(), lines };
         }),
-      remove: (productId) => set((s) => ({ changedAt: Date.now(), lines: s.lines.filter((l) => l.productId !== productId) })),
+      remove: (productId, packId = null) => set((s) => ({ changedAt: Date.now(), lines: s.lines.filter((l) => !isLine(l, productId, packId)) })),
       clear: () => set({ lines: [], reduced: [], changedAt: Date.now() }),
     }),
     { name: 'kaykays-cart', storage: safeStorage, partialize: (s) => ({ lines: s.lines, changedAt: s.changedAt }) },
@@ -74,7 +66,8 @@ function fitCartTo(products: Product[]) {
   const lowered: string[] = [];
   const next = lines.map((l) => {
     const product = byId.get(l.productId);
-    const capped = capQuantity(product, l.quantity);
+    // A line whose pack was removed keeps its amount; the cart lists it as not sold.
+    const capped = l.packId && !packOf(product, l.packId) ? l.quantity : capLine(product, l.packId, l.quantity, lines);
     if (capped > 0 && capped < l.quantity) {
       lowered.push(l.productId);
       return { ...l, quantity: capped };

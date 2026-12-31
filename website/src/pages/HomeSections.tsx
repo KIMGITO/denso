@@ -16,7 +16,7 @@ import { bannerGutter, cornerClass, tileCornerClass } from './heroLook';
 import { useSiteLook } from './useLook';
 import { NoPicture, perUnit, ProductImage } from '../ui';
 import ProductCard, { CartStepper, PriceLine } from './ProductCard';
-import { cardsFor } from '../productGroups';
+import { cardsFor, needsChoice } from '../productGroups';
 import { ChooseSizeButton } from './OptionPicker';
 
 /** The biggest categories first, each with its first product photo. */
@@ -206,7 +206,7 @@ export function ProductList({ id, title, products: given, viewAll, gap, max = 8,
                 <div className="mt-0.5"><PriceLine product={product} currency={business.currency} from={product.fromPrice} /></div>
               </div>
               <div className="w-28 shrink-0">
-                {product.inStock && product.options.length > 1
+                {product.inStock && needsChoice(product)
                   ? <ChooseSizeButton item={product} className="h-10 w-full sm:h-9" />
                   : product.inStock
                   ? <CartStepper product={product} />

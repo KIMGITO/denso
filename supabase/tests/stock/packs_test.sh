@@ -105,6 +105,9 @@ O1=$(order "[{\"productId\":\"$EG\",\"quantity\":4,\"packId\":\"$TRAY2\"}]")
 ok "online order of 4 trays" "$O1"
 eq "online line keeps the pack" "$(sql "select pack_name || ',' || trim_scale(pack_size) || ',' || unit_price || ',' || line_total from online_order_items where product_id='$EG' and order_id in (select id from online_orders where account_id='$ANN')")" "Tray,30,450.00,1800.00"
 eq "hold in packs counts pieces" "$(sql "select trim_scale(fn_product_available('$EG', null))")" "12"
+OID1=$(sql "select id from online_orders where account_id='$ANN' order by created_at desc limit 1")
+eq "order status line names the tray" "$(sql "select (x->>'name') || ',' || (x->>'unit') from online_orders o, jsonb_array_elements(fn_order_public(o, false)->'items') x where o.id='$OID1'")" "Eggs, Tray (30),Tray"
+eq "order email line names the tray" "$(sql "select (x->>'name') || ',' || (x->>'unit') from jsonb_array_elements(fn_email_order_payload_core('$OID1')->'items') x")" "Eggs, Tray (30),Tray"
 eq "availability: tray sold out" "$(sql "select get_product_availability('mainshop', array['$EG']::uuid[])->'$EG'->'packs'->'$TRAY2'->>'inStock'")" "false"
 eq "storefront packs" "$(sql "select e->'packs'->0->>'size' || ',' || (e->'packs'->0->>'available') from jsonb_array_elements(fn_public_storefront_data('mainshop')->'products') e where e->>'id'='$EG'")" "30,0"
 has "another tray is refused" "$(order "[{\"productId\":\"$EG\",\"quantity\":1,\"packId\":\"$TRAY2\"}]")" "sold out"
@@ -175,5 +178,12 @@ eq "order line has the tray" "$(sql "select pack_name || ',' || trim_scale(pack_
 
 echo "--- the emailed receipt names the pack"
 eq "receipt paper line has the pack" "$(sql "select (x->'pack'->>'name') || ',' || (x->'pack'->>'size') || ',' || trim_scale((x->>'quantity')::numeric) from jsonb_array_elements(fn_receipt_paper('$S7')->'sale'->'items') x")" "Tray,30,1"
+
+echo "--- the saved website cart keeps the pack, and its reminder prices the tray"
+sql "delete from website_carts where account_id='$ANN'; delete from email_outbox where kind='cart_reminder' and to_email='ann6@t.test'; delete from online_orders where account_id='$ANN'; delete from email_automations where business_id='$B1' and kind='cart_reminder'" >/dev/null
+ok "save a cart with a tray" "$(as ann "select save_my_cart('[{\"productId\":\"$EG\",\"quantity\":2,\"packId\":\"$TRAY4\"},{\"productId\":\"$EG\",\"quantity\":3}]'::jsonb)")"
+eq "saved lines keep the pack" "$(sql "select string_agg(coalesce(x->>'packId','-'), ',' order by o) from website_carts, jsonb_array_elements(lines) with ordinality t(x,o) where account_id='$ANN'")" "$TRAY4,-"
+sql "update website_carts set updated_at = now() - interval '4 hours' where account_id='$ANN'; select fn_queue_cart_reminders()" >/dev/null
+eq "reminder names the tray at its price" "$(sql "select string_agg((x->>'name') || ' ' || (x->>'lineTotal'), '; ' order by o) || ' = ' || (payload->>'total') from email_outbox, jsonb_array_elements(payload->'items') with ordinality t(x,o) where kind='cart_reminder' and to_email='ann6@t.test' group by payload")" "Eggs, Tray (30) 900.00; Eggs 48.00 = 948.00"
 
 echo; echo "passed $PASS, failed $FAIL"; [ $FAIL -eq 0 ]

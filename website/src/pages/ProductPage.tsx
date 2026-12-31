@@ -6,7 +6,7 @@ import { navigate } from '../router';
 import { usePanels, useRecent, useStorefront } from '../store';
 import { hasStorePicker } from '../stores';
 import { formatPrice, Notice, pageClass, perUnit, primaryButton, ProductImage, roundQty, StockNote, TrustStrip } from '../ui';
-import { maxQuantity } from '../cartRules';
+import { capLine, isLine, MAX_QUANTITY, packOf, packText } from '../cartRules';
 import { useCart } from '../store';
 import Breadcrumbs from './Breadcrumbs';
 import { OfferRibbon, PriceLine, SaveButton, useAddToCart } from './ProductCard';
@@ -17,7 +17,7 @@ import { ProductPromo } from '../ads/AdSlots';
 import { categoryPath } from '../paths';
 import type { Product } from '../api';
 import { groupOptions, sameGroup } from '../productGroups';
-import { OptionButtons } from './OptionPicker';
+import { OptionButtons, PackButtons } from './OptionPicker';
 
 function Accordion({ title, children, open = false }: { title: string; children: ReactNode; open?: boolean }) {
   return (
@@ -31,10 +31,12 @@ function Accordion({ title, children, open = false }: { title: string; children:
   );
 }
 
-function QuantityPicker({ value, onChange, unit, max }: { value: number; onChange: (value: number) => void; unit: string; max: number }) {
+/** `whole`: packs are bought whole (1, 2, 3 trays), pieces in halves. */
+function QuantityPicker({ value, onChange, unit, max, whole = false }: { value: number; onChange: (value: number) => void; unit: string; max: number; whole?: boolean }) {
+  const least = whole ? 1 : 0.5;
   return (
     <div className="flex h-12 items-center rounded-full border border-line bg-white">
-      <button aria-label="Less" onClick={() => onChange(Math.max(0.5, value - (value > 1 ? 1 : 0.5)))} className="grid size-12 place-items-center">
+      <button aria-label="Less" onClick={() => onChange(Math.max(least, value - (value > 1 ? 1 : least)))} className="grid size-12 place-items-center">
         <Minus size={17} aria-hidden />
       </button>
       <label>
@@ -42,12 +44,12 @@ function QuantityPicker({ value, onChange, unit, max }: { value: number; onChang
         <input
           type="number"
           inputMode="decimal"
-          min="0.5"
+          min={least}
           max={max}
-          step="0.5"
+          step={least}
           value={value}
           onChange={(e) => {
-            const next = roundQty(Number(e.target.value));
+            const next = whole ? Math.floor(Number(e.target.value)) : roundQty(Number(e.target.value));
             if (next > 0) onChange(Math.min(next, max));
           }}
           className="h-full w-14 bg-transparent text-center text-base font-semibold"
@@ -117,6 +119,9 @@ export default function ProductPage({ path }: { path: string }) {
   const view = useRecent((s) => s.view);
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
+  /** Sold as this pack (a tray of 30), or null for single pieces (20261231093). */
+  const [packId, setPackId] = useState<string | null>(null);
+  const lines = useCart((s) => s.lines);
 
   const paths = productPaths(products);
   const product = products.find((p) => paths.get(p.id) === path);
@@ -124,12 +129,14 @@ export default function ProductPage({ path }: { path: string }) {
   const readable = productPathForId(products, path);
   useEffect(() => { if (readable) navigate(readable, { replace: true }); }, [readable]);
   // After `product` is looked up: the selector reads it while rendering.
-  const inCart = useCart((s) => s.lines.find((l) => l.productId === product?.id)?.quantity ?? 0);
+  const pack = packOf(product, packId);
+  const inCart = lines.find((l) => !!product && isLine(l, product.id, pack?.id ?? null))?.quantity ?? 0;
 
   useEffect(() => {
     if (product) view(product.id);
     setQuantity(1);
     setAdded(false);
+    setPackId(null);
   }, [product?.id, view]);
 
   // The phone add-to-cart bar sits above the tab bar, so floating buttons move up to clear it.
@@ -153,16 +160,16 @@ export default function ProductPage({ path }: { path: string }) {
   const others = products.filter((p) => p.category !== product.category && !sameGroup(p, product) && p.inStock).slice(0, 12);
   const recent = recentIds.map((id) => products.find((p) => p.id === id)).filter((p): p is Product => p !== undefined && !sameGroup(p, product)).slice(0, 12);
   // What is left after what this customer already has in the cart.
-  const roomLeft = Math.max(0, maxQuantity(product) - inCart);
-  const shown = Math.max(0.5, Math.min(quantity, roomLeft));
-  const lineTotal = product.price * shown;
+  const roomLeft = Math.max(0, capLine(product, pack?.id ?? null, MAX_QUANTITY, lines) - inCart);
+  const shown = Math.max(pack ? 1 : 0.5, Math.min(quantity, roomLeft));
+  const lineTotal = (pack?.price ?? product.price) * shown;
   const handleAdd = () => {
     if (roomLeft <= 0) return;
-    addToCart(product, shown);
+    addToCart(product, shown, pack?.id ?? null);
     setAdded(true);
   };
   const buyNow = () => {
-    if (roomLeft > 0) addToCart(product, shown);
+    if (roomLeft > 0) addToCart(product, shown, pack?.id ?? null);
     navigate('/cart');
   };
 
@@ -207,8 +214,8 @@ export default function ProductPage({ path }: { path: string }) {
             <h1 className="display-lg mt-1">{product.name}</h1>
             <RatingLine reviews={(site.reviews ?? []).filter((r) => r.productId === product.id)} href="#reviews" className="mt-2" />
             <div className="mt-3">
-              <PriceLine product={product} currency={business.currency} large />
-              <p className="text-sm text-muted">per {perUnit(product.unit)}</p>
+              <PriceLine product={pack ? { price: pack.price, wasPrice: null } : product} currency={business.currency} large />
+              <p className="text-sm text-muted">per {pack ? packText(pack) : perUnit(product.unit)}</p>
             </div>
             {options.length > 1 && (
               <div className="mt-4">
@@ -217,6 +224,11 @@ export default function ProductPage({ path }: { path: string }) {
                   selectedId={product.id}
                   onPick={(o) => { const to = paths.get(o.id); if (to && o.id !== product.id) navigate(to, { replace: true }); }}
                 />
+              </div>
+            )}
+            {!!product.packs?.length && (
+              <div className="mt-4">
+                <PackButtons product={product} packId={pack?.id ?? null} currency={business.currency} onPick={(id) => { setPackId(id); setQuantity(1); setAdded(false); }} />
               </div>
             )}
             <p className={`mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold ${product.inStock ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800'}`}>
@@ -230,7 +242,7 @@ export default function ProductPage({ path }: { path: string }) {
             {product.inStock ? (
               <div className="mt-7 space-y-3">
                 <div className="flex flex-wrap items-center gap-3">
-                  <QuantityPicker value={shown} onChange={setQuantity} unit={product.unit} max={Math.max(0.5, roomLeft)} />
+                  <QuantityPicker value={shown} onChange={setQuantity} unit={pack ? pack.name : product.unit} max={Math.max(pack ? 1 : 0.5, roomLeft)} whole={!!pack} />
                   <p className="text-muted">Total <span className="font-semibold text-ink">{formatPrice(business.currency, lineTotal)}</span></p>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">

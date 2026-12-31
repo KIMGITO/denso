@@ -110,7 +110,7 @@ interface StaffOrder {
   rider_id: string | null;
   points_used: number;
   points_value: number;
-  online_order_items: { id: string; product_name: string; unit: string; quantity: number }[];
+  online_order_items: { id: string; product_name: string; unit: string; quantity: number; pack_name?: string | null; pack_size?: number | null }[];
 }
 
 interface StaffMessage {
@@ -188,7 +188,7 @@ function OrdersTab({ businessId }: { businessId: string }) {
   const load = useCallback(async () => {
     let query = getSupabase()
       .from('online_orders')
-      .select('*, online_order_items(id, product_name, unit, quantity)')
+      .select('*, online_order_items(id, product_name, unit, quantity, pack_name, pack_size)')
       .eq('business_id', businessId);
     // A search looks through every order, not only the latest ones.
     if (finding) query = query.or(finding);
@@ -285,7 +285,12 @@ function OrdersTab({ businessId }: { businessId: string }) {
               </p>
               <ul className="mt-2 text-sm text-app-text">
                 {order.online_order_items.map((item) => (
-                  <li key={item.id}>{formatQuantity(item.quantity, item.unit)} {item.product_name}</li>
+                  <li key={item.id}>
+                    {/* A pack line: "2 Tray Eggs (30 each)" (20261231091). */}
+                    {Number(item.pack_size) > 1 && item.pack_name
+                      ? `${formatQuantity(item.quantity, item.pack_name)} ${item.product_name} (${Number(item.pack_size)} each)`
+                      : `${formatQuantity(item.quantity, item.unit)} ${item.product_name}`}
+                  </li>
                 ))}
               </ul>
               <p className="mt-2 text-sm text-app-text-muted">

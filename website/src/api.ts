@@ -3,6 +3,7 @@ import type { AdCard } from './adCards';
 import type { PublicBrand } from './engine/brand';
 import { createClient } from '@supabase/supabase-js';
 import { cleanName, joinName, nameParts } from './customerProfile';
+import { fromSavedLines, type SavedCartLine } from './cartRules';
 
 /**
  * What the website Worker says about the shop at this address (<meta name="shop">, worker/index.ts).
@@ -92,6 +93,21 @@ export interface Product {
   group?: string | null;
   /** The option's button label ("1 L"); the product name when empty. */
   option?: string | null;
+  /** Packs it is also sold in (a tray of 30), each at its own price, with how many whole packs
+   *  are left (20261231091). Missing on an older database: pieces only. */
+  packs?: StorefrontPack[];
+}
+
+/** One pack of a product, as the storefront sends it. */
+export interface StorefrontPack {
+  id: string;
+  name: string;
+  /** Pieces in one pack. */
+  size: number;
+  price: number;
+  /** Whole packs that can still be bought, shown up to 100. */
+  available?: number | null;
+  inStock?: boolean;
 }
 
 /** A branch customers can switch to (20261114006). */
@@ -283,7 +299,16 @@ export interface OrderItem {
   unit_price: number;
   quantity: number;
   line_total: number;
+  /** Sold as a pack (20261231091): quantity counts packs. Size 1 = pieces. */
+  pack_id?: string | null;
+  pack_name?: string | null;
+  pack_size?: number | null;
 }
+
+/** "Eggs, Tray (30)" for a pack line, else the product name; and the unit it is counted in. */
+export const orderItemName = (i: OrderItem): string =>
+  Number(i.pack_size) > 1 && i.pack_name ? `${i.product_name}, ${i.pack_name} (${Number(i.pack_size)})` : i.product_name;
+export const orderItemUnit = (i: OrderItem): string => (Number(i.pack_size) > 1 && i.pack_name ? i.pack_name : i.unit);
 
 export type OrderStatus =
   | 'pending_payment' | 'payment_failed' | 'paid' | 'preparing'
@@ -312,9 +337,14 @@ export interface Order {
 
 export interface CartLine {
   productId: string;
+  /** Pieces, or whole packs when packId is set. */
   quantity: number;
   /** The product's name when it was added: how the line finds its product at another branch. */
   name?: string;
+  /** Sold as this pack (a tray of 30); none = single pieces (20261231093). */
+  packId?: string | null;
+  /** The pack's name, so the line finds the same pack at another branch. */
+  packName?: string;
 }
 
 /** A regular order: one product with an amount for each day, Sunday first (20261130005). */
@@ -478,14 +508,14 @@ async function rpc<T = void>(name: string, args: Record<string, unknown> = {}): 
 
 /** A signed-in shopper's cart, kept on the server too, for the cart reminder email (20261231088). */
 export async function saveMyCart(lines: CartLine[]): Promise<void> {
-  await rpc('save_my_cart', { p_lines: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })) });
+  await rpc('save_my_cart', { p_lines: lines.map((l) => ({ productId: l.productId, quantity: l.quantity, ...(l.packId ? { packId: l.packId } : {}) })) });
 }
 
 /** The cart saved on the server (another device's) and when it last changed (ms), or null when none. */
 export async function fetchMyCart(): Promise<{ lines: CartLine[]; updatedAt: number | null }> {
-  const saved = await rpc<{ lines: { productId: string; quantity: number }[] | null; updatedAt: string | null } | null>('my_cart');
+  const saved = await rpc<{ lines: SavedCartLine[] | null; updatedAt: string | null } | null>('my_cart');
   return {
-    lines: (saved?.lines ?? []).map((l) => ({ productId: l.productId, quantity: Number(l.quantity) })),
+    lines: fromSavedLines(saved?.lines ?? []),
     updatedAt: saved?.updatedAt ? Date.parse(saved.updatedAt) : null,
   };
 }

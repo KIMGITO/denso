@@ -4,9 +4,9 @@ import { percentOff } from '../adCards';
 import { productPaths } from '../seo';
 import { useCart, useSaved, useStorefront, useToast } from '../store';
 import { formatPrice, perUnit, ProductImage, StockNote } from '../ui';
-import { maxQuantity } from '../cartRules';
+import { isLine, lineMax, packOf, packText } from '../cartRules';
 import { useAds } from '../ads/adStore';
-import { foldFor, ShopItem } from '../productGroups';
+import { foldFor, needsChoice, ShopItem } from '../productGroups';
 import { ChooseSizeButton } from './OptionPicker';
 import { campaignBadge } from '../ads/rules';
 
@@ -30,9 +30,10 @@ export function SaveButton({ productId, name, className = '' }: { productId: str
 export function useAddToCart() {
   const add = useCart((s) => s.add);
   const show = useToast((s) => s.show);
-  return (product: Product, quantity = 1) => {
-    add(product.id, quantity);
-    show(`${product.name} added to your cart`);
+  return (product: Product, quantity = 1, packId: string | null = null) => {
+    add(product.id, quantity, packId);
+    const pack = packOf(product, packId);
+    show(`${product.name}${pack ? `, ${packText(pack)}` : ''} added to your cart`);
   };
 }
 
@@ -75,7 +76,9 @@ export function PriceLine({ product, currency, large = false, from = false }: { 
  * customer can fill the cart from any list without opening the product.
  */
 export function CartStepper({ product, size = 'sm' }: { product: Product; size?: 'sm' | 'lg' }) {
-  const line = useCart((s) => s.lines.find((l) => l.productId === product.id));
+  // The pieces line (a pack line is changed in the cart or the sheet).
+  const line = useCart((s) => s.lines.find((l) => isLine(l, product.id, null)));
+  const lines = useCart((s) => s.lines);
   const setQuantity = useCart((s) => s.setQuantity);
   const remove = useCart((s) => s.remove);
   const addToCart = useAddToCart();
@@ -101,7 +104,7 @@ export function CartStepper({ product, size = 'sm' }: { product: Product; size?:
         <Minus size={15} aria-hidden />
       </button>
       <span className="min-w-6 text-center text-sm font-semibold" aria-live="polite">{line.quantity}</span>
-      <button type="button" disabled={line.quantity + 1 > maxQuantity(product)} onClick={() => setQuantity(product.id, line.quantity + 1)} aria-label={`More ${product.name}`} className="grid h-full w-9 place-items-center rounded-r-full hover:bg-brand-deep disabled:opacity-40 sm:w-10">
+      <button type="button" disabled={line.quantity + 1 > lineMax(product, line, lines)} onClick={() => setQuantity(product.id, line.quantity + 1)} aria-label={`More ${product.name}`} className="grid h-full w-9 place-items-center rounded-r-full hover:bg-brand-deep disabled:opacity-40 sm:w-10">
         <Plus size={15} aria-hidden />
       </button>
     </div>
@@ -118,6 +121,8 @@ export default function ProductCard({ product: given, as = 'li', single = false 
   const item: ShopItem | null = single ? null : 'options' in given ? given : foldFor(given, products);
   const grouped = !!item && item.options.length > 1;
   const product: Product = grouped ? item! : given;
+  // Sold in packs too (a tray of eggs): the card asks which first, like a group.
+  const chooser: ShopItem | null = item && needsChoice(item) ? item : product.packs?.length ? { ...product, options: [product], fromPrice: false } : null;
   const href = productPaths(products).get(product.id);
   const ratings = reviews.filter((r) => r.productId === product.id);
   const average = ratings.length ? ratings.reduce((sum, r) => sum + r.rating, 0) / ratings.length : 0;
@@ -154,8 +159,8 @@ export default function ProductCard({ product: given, as = 'li', single = false 
         <div className="mt-1"><PriceLine product={product} currency={business.currency} from={grouped && item!.fromPrice} /></div>
         <div className="mt-auto pt-2">
           <div className="min-h-5"><StockNote product={product} className="text-xs" /></div>
-          {grouped && product.inStock ? (
-            <ChooseSizeButton item={item!} className="h-10 w-full sm:h-9" />
+          {chooser && product.inStock ? (
+            <ChooseSizeButton item={chooser} className="h-10 w-full sm:h-9" />
           ) : product.inStock ? (
             <CartStepper product={product} />
           ) : (

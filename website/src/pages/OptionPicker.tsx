@@ -4,10 +4,10 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Minus, Plus, X } from 'lucide-react';
 import { Product } from '../api';
-import { maxQuantity } from '../cartRules';
+import { capLine, isLine, MAX_QUANTITY, packOf, packText } from '../cartRules';
 import { optionLabel, ShopItem } from '../productGroups';
 import { useCart, useStorefront } from '../store';
-import { perUnit, primaryButton, ProductImage } from '../ui';
+import { formatPrice, perUnit, primaryButton, ProductImage } from '../ui';
 import { PriceLine, useAddToCart } from './ProductCard';
 import { StockAlertButton } from './StockAlertButton';
 
@@ -37,14 +37,53 @@ export function OptionButtons({ options, selectedId, onPick }: { options: Produc
   );
 }
 
+/**
+ * Piece or pack (20261231093): one button per way the product is sold, each with its price.
+ * A pack with too few pieces left is greyed and can't be picked.
+ */
+export function PackButtons({ product, packId, onPick, currency }: { product: Product; packId: string | null; onPick: (packId: string | null) => void; currency: string }) {
+  if (!product.packs?.length) return null;
+  const choices = [
+    { id: null as string | null, label: `Single ${perUnit(product.unit)}`, price: product.price, open: product.inStock },
+    ...product.packs.map((k) => ({ id: k.id as string | null, label: packText(k), price: k.price, open: product.inStock && k.inStock !== false })),
+  ];
+  return (
+    <div role="radiogroup" aria-label="Sold as" className="flex flex-wrap gap-2">
+      {choices.map((c) => {
+        const selected = c.id === packId;
+        return (
+          <button
+            key={c.id ?? 'piece'}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            disabled={!c.open}
+            onClick={() => onPick(c.id)}
+            className={`flex min-h-12 flex-col items-start justify-center rounded-2xl border px-4 py-1.5 text-left text-sm leading-tight transition disabled:cursor-not-allowed disabled:opacity-45 ${
+              selected ? 'border-ember bg-ember text-[var(--color-on-ember)]' : 'border-line bg-white hover:border-ember'
+            }`}
+          >
+            <span className="font-medium">{c.label}</span>
+            <span className={selected ? '' : 'text-muted'}>{c.open ? formatPrice(currency, c.price) : 'Sold out'}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /** The sheet a group's card opens: pick the option and amount, then add. */
 export function ChooseOptionSheet({ item, onClose }: { item: ShopItem; onClose: () => void }) {
   const { business } = useStorefront();
   const [picked, setPicked] = useState<Product>(item.options.find((o) => o.id === item.id) ?? item.options[0]);
   const [quantity, setQuantity] = useState(1);
-  const inCart = useCart((s) => s.lines.find((l) => l.productId === picked.id)?.quantity ?? 0);
+  /** The pack picked (a tray of 30), or null for single pieces. */
+  const [packId, setPackId] = useState<string | null>(null);
+  const pack = packOf(picked, packId);
+  const lines = useCart((s) => s.lines);
+  const inCart = lines.find((l) => isLine(l, picked.id, pack?.id ?? null))?.quantity ?? 0;
   const addToCart = useAddToCart();
-  const roomLeft = Math.max(0, maxQuantity(picked) - inCart);
+  const roomLeft = Math.max(0, capLine(picked, pack?.id ?? null, MAX_QUANTITY, lines) - inCart);
   const shown = Math.max(1, Math.min(quantity, roomLeft));
 
   useEffect(() => {
@@ -55,7 +94,7 @@ export function ChooseOptionSheet({ item, onClose }: { item: ShopItem; onClose: 
 
   const add = () => {
     if (roomLeft <= 0) return;
-    addToCart(picked, shown);
+    addToCart(picked, shown, pack?.id ?? null);
     onClose();
   };
 
@@ -69,11 +108,16 @@ export function ChooseOptionSheet({ item, onClose }: { item: ShopItem; onClose: 
           <span className="size-20 shrink-0 overflow-hidden rounded-lg bg-shell"><ProductImage product={picked} width={160} fit="cover" /></span>
           <div className="min-w-0">
             <h2 id="choose-option-title" className="text-xl font-semibold first-letter:uppercase">{item.name}</h2>
-            <PriceLine product={picked} currency={business.currency} />
-            <p className="text-sm text-muted">per {perUnit(picked.unit)}</p>
+            <PriceLine product={pack ? { price: pack.price, wasPrice: null } : picked} currency={business.currency} />
+            <p className="text-sm text-muted">per {pack ? packText(pack) : perUnit(picked.unit)}</p>
           </div>
         </div>
-        <div className="mt-5"><OptionButtons options={item.options} selectedId={picked.id} onPick={(o) => { setPicked(o); setQuantity(1); }} /></div>
+        {item.options.length > 1 && (
+          <div className="mt-5"><OptionButtons options={item.options} selectedId={picked.id} onPick={(o) => { setPicked(o); setPackId(null); setQuantity(1); }} /></div>
+        )}
+        {!!picked.packs?.length && (
+          <div className="mt-4"><PackButtons product={picked} packId={pack?.id ?? null} currency={business.currency} onPick={(id) => { setPackId(id); setQuantity(1); }} /></div>
+        )}
         {picked.inStock ? (
           <div className="mt-5 flex items-center gap-3">
             <div className="flex h-12 items-center rounded-full border border-line" role="group" aria-label="Amount">
@@ -106,10 +150,10 @@ export function ChooseSizeButton({ item, className = '' }: { item: ShopItem; cla
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        aria-label={`Choose size of ${item.name}`}
+        aria-label={item.options.length > 1 ? `Choose size of ${item.name}` : `Choose how to buy ${item.name}`}
         className={`rounded-[var(--btn-radius,999px)] border border-ember bg-transparent text-sm font-semibold text-ember transition hover:bg-ember hover:text-[var(--color-on-ember)] ${className}`}
       >
-        Choose size
+        {item.options.length > 1 ? 'Choose size' : 'Choose'}
       </button>
       {open && <ChooseOptionSheet item={item} onClose={() => setOpen(false)} />}
     </>

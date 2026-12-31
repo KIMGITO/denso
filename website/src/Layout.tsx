@@ -1,4 +1,5 @@
 import { pauseText, useShopPause } from './shopPause';
+import { linePrice, packOf, packText } from './cartRules';
 import { SignInSheet } from './pages/AuthForms';
 import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import {
@@ -1092,10 +1093,10 @@ function CartDrawer() {
       ): row is {
         line: typeof row.line;
         product: NonNullable<typeof row.product>;
-      } => Boolean(row.product),
+      } => Boolean(row.product) && (!row.line.packId || !!packOf(row.product, row.line.packId)),
     );
   const subtotal = rows.reduce(
-    (sum, { line, product }) => sum + product.price * line.quantity,
+    (sum, { line, product }) => sum + linePrice(product, line) * line.quantity,
     0,
   );
   const shortBy = Number(settings.minOrder) - subtotal;
@@ -1144,7 +1145,7 @@ function CartDrawer() {
           <>
             <ul className="flex-1 divide-y divide-line overflow-y-auto overscroll-contain px-5">
               {rows.map(({ line, product }) => (
-                <li key={product.id} className="flex gap-3 py-4">
+                <li key={`${product.id}:${line.packId ?? ''}`} className="flex gap-3 py-4">
                   <a
                     href={paths.get(product.id)}
                     onClick={close}
@@ -1162,7 +1163,7 @@ function CartDrawer() {
                         {product.name}
                       </a>
                       <button
-                        onClick={() => remove(product.id)}
+                        onClick={() => remove(product.id, line.packId)}
                         aria-label={`Remove ${product.name}`}
                         className="-mr-2 -mt-2 grid size-10 shrink-0 place-items-center text-muted hover:text-red-700"
                       >
@@ -1170,8 +1171,8 @@ function CartDrawer() {
                       </button>
                     </div>
                     <p className="text-sm text-muted">
-                      {formatPrice(business.currency, product.price)} /{' '}
-                      {perUnit(product.unit)}
+                      {formatPrice(business.currency, linePrice(product, line))} /{' '}
+                      {packOf(product, line.packId) ? packText(packOf(product, line.packId)!) : perUnit(product.unit)}
                     </p>
                     <div className="mt-2 flex items-center justify-between gap-2">
                       <div className="flex items-center rounded-full border border-line">
@@ -1180,10 +1181,10 @@ function CartDrawer() {
                           onClick={() =>
                             setQuantity(
                               product.id,
-                              Math.max(
-                                0.5,
-                                line.quantity - (line.quantity > 1 ? 1 : 0.5),
-                              ),
+                              line.packId
+                                ? Math.max(1, line.quantity - 1)
+                                : Math.max(0.5, line.quantity - (line.quantity > 1 ? 1 : 0.5)),
+                              line.packId,
                             )
                           }
                           className="grid size-9 place-items-center"
@@ -1199,7 +1200,7 @@ function CartDrawer() {
                         <button
                           aria-label={`More ${product.name}`}
                           onClick={() =>
-                            setQuantity(product.id, line.quantity + 1)
+                            setQuantity(product.id, line.quantity + 1, line.packId)
                           }
                           className="grid size-9 place-items-center"
                         >
@@ -1209,7 +1210,7 @@ function CartDrawer() {
                       <p className="font-semibold text-leaf">
                         {formatPrice(
                           business.currency,
-                          product.price * line.quantity,
+                          linePrice(product, line) * line.quantity,
                         )}
                       </p>
                     </div>

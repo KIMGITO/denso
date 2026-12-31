@@ -16,6 +16,9 @@ const groupKey = (product: Product): string | null => {
   return key ? key : null;
 };
 
+/** A card that asks first ("Choose size"): a group with options, or a product sold in packs. */
+export const needsChoice = (item: ShopItem): boolean => item.options.length > 1 || item.options.some((o) => !!o.packs?.length);
+
 /** The label on an option's button. */
 export const optionLabel = (product: Product): string => product.option?.trim() || product.name;
 

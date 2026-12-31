@@ -18,7 +18,7 @@ const stock = (seed: string) => `https://picsum.photos/seed/test1-${seed}/800/80
 /** A simple made-up logo for the grocery demo: a green leaf-round badge with a W. */
 const WANJIRU_LOGO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#1d7a3e"/><path d="M14 20l8 26 10-18 10 18 8-26" fill="none" stroke="#ffb020" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>')}`;
 
-type P = [name: string, category: string, price: number, unit: string, extra?: { was?: number; out?: boolean; img?: string | null; group?: string; option?: string }];
+type P = [name: string, category: string, price: number, unit: string, extra?: { was?: number; out?: boolean; img?: string | null; group?: string; option?: string; packs?: [name: string, size: number, price: number][] }];
 
 interface Kit {
   tagline: string;
@@ -85,7 +85,7 @@ const KITS: Partial<Record<Industry, Kit>> & { food_grocery: Kit } = {
     story: 'Registered pharmacists on every shift. Ask us anything, free.',
     picture: (i) => stock(`health${i}`),
     products: [
-      ['Paracetamol 500 mg x 24', 'Pain relief', 120, 'Packs'], ['Vitamin C 1000 mg', 'Vitamins', 950, 'Tubes', { was: 1100 }], ['Oral rehydration salts', 'Everyday', 60, 'Sachets'],
+      ['Paracetamol 500 mg x 24', 'Pain relief', 120, 'Packs'], ['Vitamin C 1000 mg', 'Vitamins', 950, 'Tubes', { was: 1100 }], ['Oral rehydration salts', 'Everyday', 60, 'Sachets', { packs: [['Box', 10, 550], ['Carton', 50, 2600]] }],
       ['Digital thermometer', 'Devices', 850, 'Pieces'], ['Blood pressure monitor', 'Devices', 5400, 'Pieces'], ['Hand sanitiser 500 ml', 'Everyday', 450, 'Bottles'],
       ['Baby diapers size 3', 'Baby', 1450, 'Packs'], ['Multivitamin for kids', 'Vitamins', 780, 'Bottles'], ['Sunscreen SPF 50', 'Skin', 1650, 'Tubes'],
     ],
@@ -156,6 +156,8 @@ export function demoStorefront(): Storefront {
     inStock: !extra.out,
     ...(extra.was ? { wasPrice: extra.was } : {}),
     ...(extra.group ? { group: extra.group, option: extra.option ?? null } : {}),
+    // Sold by the sachet, the box of 10 or the carton of 50 (20261231091).
+    ...(extra.packs ? { available: 100, packs: extra.packs.map(([pack, size, cost], k) => ({ id: `test1-${i + 1}-pack${k + 1}`, name: pack, size, price: cost, available: Math.floor(100 / size), inStock: true })) } : {}),
   }));
   return {
     business: {

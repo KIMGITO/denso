@@ -7,7 +7,7 @@ import DeliveryLocationFields from './DeliveryLocationFields';
 import { navigate } from '../router';
 import { productPaths } from '../seo';
 import { useAuth, useCart, usePanels, usePromo, useSite, useStorefront } from '../store';
-import { maxQuantity } from '../cartRules';
+import { lineMax, linePrice, packOf, packText } from '../cartRules';
 import { hasStorePicker } from '../stores';
 import { cardClass, ErrorText, fieldClass, formatPrice, Notice, pageClass, perUnit, primaryButton, ProductImage, promotionLabel, roundQty, StockNote, TrustStrip } from '../ui';
 import { rememberToken } from '../trackedOrders';
@@ -23,18 +23,19 @@ function useCartRows(): Row[] {
   const lines = useCart((s) => s.lines);
   return lines
     .map((line) => ({ line, product: products.find((p) => p.id === line.productId) }))
-    .filter((row): row is Row => Boolean(row.product));
+    // A line whose pack this branch no longer sells waits with the missing ones.
+    .filter((row): row is Row => Boolean(row.product) && (!row.line.packId || !!packOf(row.product, row.line.packId)));
 }
 
 /** Cart lines this branch has no product for: kept, listed as not sold here, left out of checkout. */
 function useMissingLines(): CartLine[] {
   const { products } = useStorefront();
   const lines = useCart((s) => s.lines);
-  const ids = new Set(products.map((p) => p.id));
-  return lines.filter((l) => !ids.has(l.productId));
+  const byId = new Map(products.map((p) => [p.id, p]));
+  return lines.filter((l) => !byId.has(l.productId) || (l.packId && !packOf(byId.get(l.productId), l.packId)));
 }
 
-const subtotalOf = (rows: Row[]) => rows.reduce((sum, { line, product }) => sum + product.price * line.quantity, 0);
+const subtotalOf = (rows: Row[]) => rows.reduce((sum, { line, product }) => sum + linePrice(product, line) * line.quantity, 0);
 
 /** Cart, then sign-in and details, then payment on the order page. */
 export function CheckoutSteps({ step }: { step: 1 | 2 | 3 | 4 }) {
@@ -168,7 +169,7 @@ function useFreshAvailability(ids: string[]) {
 export default function CartPage() {
   const site = useStorefront();
   const { products, business, settings } = site;
-  const { setQuantity, remove, reduced, clearReduced } = useCart();
+  const { setQuantity, remove, reduced, clearReduced, lines } = useCart();
   const rows = useCartRows();
   const missing = useMissingLines();
   const paths = productPaths(products);
@@ -203,8 +204,11 @@ export default function CartPage() {
       )}
       <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
         <ul className="space-y-4">
-          {rows.map(({ line, product }) => (
-            <li key={product.id} className={`${cardClass} flex gap-3 p-3 sm:gap-4 sm:p-4`}>
+          {rows.map(({ line, product }) => {
+            const pack = packOf(product, line.packId);
+            const max = lineMax(product, line, lines);
+            return (
+            <li key={`${product.id}:${line.packId ?? ''}`} className={`${cardClass} flex gap-3 p-3 sm:gap-4 sm:p-4`}>
               <a href={paths.get(product.id)} className="size-20 shrink-0 overflow-hidden rounded-lg sm:size-24">
                 <ProductImage product={product} width={240} />
               </a>
@@ -212,11 +216,11 @@ export default function CartPage() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h2 className="truncate text-lg font-medium"><a href={paths.get(product.id)} className="hover:underline">{product.name}</a></h2>
-                    <p className="text-sm text-muted">{formatPrice(business.currency, product.price)} / {perUnit(product.unit)}</p>
+                    <p className="text-sm text-muted">{formatPrice(business.currency, linePrice(product, line))} / {pack ? packText(pack) : perUnit(product.unit)}</p>
                     {!product.inStock && <p className="text-sm font-medium text-red-700">Sold out. Remove it to order.</p>}
                     <StockNote product={product} />
                   </div>
-                  <button onClick={() => remove(product.id)} aria-label={`Remove ${product.name}`} className="grid size-11 shrink-0 place-items-center text-muted hover:text-red-700">
+                  <button onClick={() => remove(product.id, line.packId)} aria-label={`Remove ${product.name}`} className="grid size-11 shrink-0 place-items-center text-muted hover:text-red-700">
                     <Trash2 size={19} aria-hidden />
                   </button>
                 </div>
@@ -224,33 +228,35 @@ export default function CartPage() {
                   <div className="flex items-center rounded-full border border-line">
                     <button
                       aria-label={`Less ${product.name}`}
-                      onClick={() => setQuantity(product.id, Math.max(0.1, roundQty(line.quantity - (line.quantity > 1 ? 1 : 0.1))))}
+                      disabled={!!pack && line.quantity <= 1}
+                      onClick={() => setQuantity(product.id, pack ? Math.max(1, line.quantity - 1) : Math.max(0.1, roundQty(line.quantity - (line.quantity > 1 ? 1 : 0.1))), line.packId)}
                       className="grid size-11 place-items-center"
                     >
                       <Minus size={17} aria-hidden />
                     </button>
                     <label>
-                      <span className="sr-only">Amount of {product.name} in {product.unit}</span>
-                      <QtyBox value={line.quantity} max={maxQuantity(product)} onChange={(v) => setQuantity(product.id, v)} />
+                      <span className="sr-only">Amount of {product.name} in {pack ? pack.name : product.unit}</span>
+                      <QtyBox value={line.quantity} max={max} onChange={(v) => setQuantity(product.id, v, line.packId)} />
                     </label>
-                    <button aria-label={`More ${product.name}`} disabled={line.quantity + 1 > maxQuantity(product)} onClick={() => setQuantity(product.id, line.quantity + 1)} className="grid size-11 place-items-center disabled:opacity-40">
+                    <button aria-label={`More ${product.name}`} disabled={line.quantity + 1 > max} onClick={() => setQuantity(product.id, line.quantity + 1, line.packId)} className="grid size-11 place-items-center disabled:opacity-40">
                       <Plus size={17} aria-hidden />
                     </button>
                   </div>
-                  <p className="font-semibold">{formatPrice(business.currency, product.price * line.quantity)}</p>
+                  <p className="font-semibold">{formatPrice(business.currency, linePrice(product, line) * line.quantity)}</p>
                 </div>
               </div>
             </li>
-          ))}
+            );
+          })}
           {missing.length > 0 && (
             <li className={`${cardClass} p-4`}>
               <h2 className="text-lg font-medium">Not at {business.name}</h2>
               <p className="text-sm text-muted">These stay in your cart, not this order.</p>
               <ul className="mt-2 divide-y divide-line">
                 {missing.map((line) => (
-                  <li key={line.productId} className="flex items-center justify-between gap-2 py-1">
-                    <span className="min-w-0 truncate">{line.name ?? 'An item'} × {line.quantity}</span>
-                    <button type="button" onClick={() => remove(line.productId)} aria-label={`Remove ${line.name ?? 'item'}`} className="grid size-11 shrink-0 place-items-center text-muted hover:text-red-700">
+                  <li key={`${line.productId}:${line.packId ?? ''}`} className="flex items-center justify-between gap-2 py-1">
+                    <span className="min-w-0 truncate">{line.name ?? 'An item'}{line.packName ? `, ${line.packName}` : ''} × {line.quantity}</span>
+                    <button type="button" onClick={() => remove(line.productId, line.packId)} aria-label={`Remove ${line.name ?? 'item'}`} className="grid size-11 shrink-0 place-items-center text-muted hover:text-red-700">
                       <Trash2 size={19} aria-hidden />
                     </button>
                   </li>
@@ -515,13 +521,13 @@ export function CheckoutPage() {
           <h2 className="text-xl font-medium">Order summary</h2>
           <ul className="max-h-64 space-y-3 overflow-y-auto">
             {rows.map(({ line, product }) => (
-              <li key={product.id} className="flex items-center gap-3">
+              <li key={`${product.id}:${line.packId ?? ''}`} className="flex items-center gap-3">
                 <span className="relative size-12 shrink-0 overflow-hidden rounded-lg"><ProductImage product={product} width={120} /></span>
                 <span className="min-w-0 flex-1 text-sm">
-                  <span className="block truncate font-medium">{product.name}</span>
-                  <span className="text-muted">{line.quantity} × {formatPrice(business.currency, product.price)}</span>
+                  <span className="block truncate font-medium">{product.name}{packOf(product, line.packId) ? `, ${packText(packOf(product, line.packId)!)}` : ''}</span>
+                  <span className="text-muted">{line.quantity} × {formatPrice(business.currency, linePrice(product, line))}</span>
                 </span>
-                <span className="shrink-0 text-sm font-semibold">{formatPrice(business.currency, product.price * line.quantity)}</span>
+                <span className="shrink-0 text-sm font-semibold">{formatPrice(business.currency, linePrice(product, line) * line.quantity)}</span>
               </li>
             ))}
           </ul>

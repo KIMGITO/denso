@@ -1,6 +1,6 @@
 import React, { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, CheckCircle2, CreditCard, RotateCcw, Smartphone } from 'lucide-react';
-import { acceptsAirtel, acceptsCards, acceptsMpesa, cancelOrder, checkCardPayment, checkPayment, fetchOrder, fetchOrders, friendlyError, Order, startCardPayment, startPayment, fetchOrderToken, isGuest } from '../api';
+import { acceptsAirtel, acceptsCards, acceptsMpesa, cancelOrder, checkCardPayment, checkPayment, fetchOrder, fetchOrders, friendlyError, Order, startCardPayment, startPayment, fetchOrderToken, isGuest, orderItemName, orderItemUnit } from '../api';
 import { navigate } from '../router';
 import { detectProvider, NETWORK_NAMES, normalizeKenyanPhone, PROVIDER_NAMES, providerByPrefix, type PromptProvider } from '../../../supabase/functions/shared/kenyaPhone';
 import mpesaLogo from '../assets/payments/mpesa.png';
@@ -431,8 +431,8 @@ function OrderDetail({ orderId }: { orderId: string }) {
         {order.online_order_items.map((item) => (
           <li key={item.id} className="flex justify-between gap-3 p-4">
             <span className="min-w-0">
-              <span className="font-medium">{item.product_name}</span>
-              <span className="block text-sm text-muted">{formatQuantity(item.quantity, item.unit)}</span>
+              <span className="font-medium">{orderItemName(item)}</span>
+              <span className="block text-sm text-muted">{formatQuantity(item.quantity, orderItemUnit(item))}</span>
             </span>
             <span className="shrink-0 font-medium">{formatPrice(currency, item.line_total)}</span>
           </li>
@@ -463,7 +463,7 @@ function OrderDetail({ orderId }: { orderId: string }) {
         ) : (
           <button
             onClick={() => {
-              order.online_order_items.forEach((item) => add(item.product_id, Number(item.quantity)));
+              order.online_order_items.forEach((item) => add(item.product_id, Number(item.quantity), Number(item.pack_size) > 1 ? item.pack_id : null));
               navigate('/cart');
             }}
             className={`${secondaryButton} w-full sm:w-auto`}
@@ -508,7 +508,7 @@ export default function OrdersTab({ orderId }: { orderId?: string }) {
               <StatusBadge status={order.status} />
             </div>
             <p className="mt-2 line-clamp-2 text-muted">
-              {order.online_order_items.map((i) => i.product_name).join(', ')}
+              {order.online_order_items.map((i) => orderItemName(i)).join('; ')}
             </p>
             <div className="mt-3 flex flex-wrap items-center border-t border-black/5 pt-3 justify-between gap-2 text-sm text-muted">
               <span>{formatDateTime(order.created_at)}</span>
