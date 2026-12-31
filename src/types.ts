@@ -1,3 +1,4 @@
+import type { Pack } from '../supabase/functions/shared/packs';
 export type ProductCategory = string;
 
 export interface Product {
@@ -28,12 +29,17 @@ export interface Product {
   /** How much to order when it runs low, and who it is usually bought from (Buying, Ingredients). */
   reorderQty?: number | null;
   preferredSupplierId?: string | null;
+  /** Other ways it is sold (Tray of 30), each at its own price; stock is in pieces (20261231090). */
+  packs?: Pack[];
 }
 
 export interface CartItem {
   product: Product;
+  /** Packs when `pack` is set (2 trays), else pieces. */
   quantity: number;
   discountPercentage: number;
+  /** The pack this line sells; null or missing = single pieces at the product's price. */
+  pack?: Pack | null;
 }
 
 

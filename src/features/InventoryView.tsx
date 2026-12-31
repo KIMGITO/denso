@@ -38,6 +38,7 @@ import { useUiStore } from '../stores/uiStore';
 import UnifiedUploader from '../components/shared/UnifiedUploader';
 import { Switch } from '../components/shared/Switch';
 import { ProductSaleSwitches } from '../components/products/ProductSaleSwitches';
+import PacksEditor from '../components/products/PacksEditor';
 import { NumberInput, TextInput } from '../components/shared/Input';
 import { Segmented } from '../components/shared/Choice';
 import { ProductVatFields } from '../components/inventory/ProductVatFields';
@@ -56,7 +57,7 @@ import UnitInput from '../components/shared/UnitInput';
 import IngredientSheet from '../components/ingredients/IngredientSheet';
 import MoveStockSheet from '../components/ingredients/MoveStockSheet';
 import { isIngredient, kitchenStockOf, listFor } from '../utils/sellable';
-import { ProductRepository } from '../services/repositories';
+import { ProductRepository, rememberPacks } from '../services/repositories';
 import { SearchInput } from '../components/shared/Input';
 import { ArrowLeftRight } from 'lucide-react';
 
@@ -1715,6 +1716,15 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                     unit={editingProduct?.unit}
                     onChange={(n) => setEditValues({ ...editValues, ...n })}
                   />
+
+                  {editingProduct && editValues.soldToCustomers && !editValues.madeToOrder && (
+                    <PacksEditor
+                      productId={editingProduct.id}
+                      unit={editingProduct.unit}
+                      piecePrice={Number(editingProduct.price) || 0}
+                      onChange={(packs) => rememberPacks(editingProduct.id, packs)}
+                    />
+                  )}
 
                   <div className="grid grid-cols-2 gap-3">
                     <div className="flex items-center gap-3 mt-2">

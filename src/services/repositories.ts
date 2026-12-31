@@ -3,6 +3,7 @@
 // every call goes to the database.
 
 import { AppError } from "../utils/userError";
+import type { Pack } from "../../supabase/functions/shared/packs";
 import { getSupabase } from "./supabaseClient";
 import { echoChange, listenTable, listenTables, type TableChange } from "./realtimeHub";
 import { everyWhileVisible } from "../utils/visiblePoll";
@@ -115,6 +116,24 @@ export function liveList<T extends { id: string }>(
   };
 }
 
+/** Each product's live packs (20261231090), filled with the product list and by the Packs editor,
+ *  so a product row that changes live keeps its packs. */
+const packsByProduct = new Map<string, Pack[]>();
+export function rememberPacks(productId: string, packs: Pack[]) {
+  packsByProduct.set(productId, packs);
+}
+async function loadPacks(businessId: string): Promise<void> {
+  const { data, error } = await getSupabase().from("product_packs")
+    .select("id, product_id, name, size, price, barcode").eq("business_id", businessId).is("deleted_at", null).order("size");
+  if (error) return; // an older database without packs
+  packsByProduct.clear();
+  for (const k of data ?? []) {
+    const list = packsByProduct.get(k.product_id) ?? [];
+    list.push({ id: k.id, name: k.name, size: Number(k.size), price: Number(k.price), barcode: k.barcode });
+    packsByProduct.set(k.product_id, list);
+  }
+}
+
 /** One products row as the app's Product. */
 function rowToProduct(p: any): SQLiteRow<Product> {
   return {
@@ -138,6 +157,7 @@ function rowToProduct(p: any): SQLiteRow<Product> {
     ingredientOf: p.ingredient_of ?? null,
     reorderQty: p.reorder_qty == null ? null : Number(p.reorder_qty),
     preferredSupplierId: p.preferred_supplier_id ?? null,
+    packs: packsByProduct.get(p.id) ?? [],
     businessId: p.business_id,
     sync_status: "synced"
   };
@@ -169,6 +189,7 @@ export class ProductRepository {
         .order("name")
         .order("id")
         .range(from, to));
+      if (activeBusinessId) await loadPacks(activeBusinessId);
       return rows.map(rowToProduct);
     } catch (error) {
       triggerNetworkFailureEvent();
