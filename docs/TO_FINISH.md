@@ -6,6 +6,24 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Selling pages, share pictures, legal pages out of search; Ingredients on phones (2026-12-31)
+
+New `/features` and `/download`; home and business pages in the owner's selling words, no prices in their
+descriptions; Terms, Privacy and License `noindex` and out of the sitemap; a share picture per page
+(`website/public/share/`, `npx tsx scripts/platform-share-images.ts`); sitemap dates. Design and plan:
+`docs/superpowers/specs/2026-12-30-selling-pages-design.md`, `docs/superpowers/plans/2026-12-30-selling-pages.md`.
+Also: Ingredients was missing from the phone and tablet menu (Stock tab); fixed in `src/app/navConfig.ts`
+(on test since 0b8dff1). Tests: `npm test` 333 passed. Docs: Technical Documentation (Selling pages row),
+User Guide (Ingredients). Not live.
+
+1. [ ] Ship to test: `npm run ship`. Then `curl -s https://interlockingblockbuilders.co.ke/sitemap.xml` should list `/features` and `/download` with `<lastmod>`, and `curl -s https://interlockingblockbuilders.co.ke/license | grep noindex` should print the robots line.
+2. [ ] **You:** on a phone with Denso POS Test updated, open the menu > Stock: Ingredients should be there, below Recipes.
+3. [ ] **You:** open https://interlockingblockbuilders.co.ke/, /features, /download and /dukas on a phone and a computer. The download buttons should fetch the newest Android, Windows and Linux files.
+4. [ ] Promote: `npm run promote`. Then `npm run seo:google:submit`.
+5. [ ] **You:** paste https://denso.co.ke/features into a WhatsApp chat (to yourself): the preview should show "Everything your shop needs" with the picture. WhatsApp caches previews, so an old link may need a day.
+6. [ ] **You:** Search Console > URL Inspection > Request indexing for `/`, `/features`, `/download`, `/dukas`, `/milk-bars`, `/restaurants`, `/chemists`. In a few days `npm run seo:google` should show them indexed and /license gone.
+7. [ ] **You:** make a Google Business Profile, and add denso.co.ke to the Facebook page and Kenyan business directories: new pages alone will not rank "POS Kenya" without outside links.
+
 ## Google Search Console by computer (2026-12-30)
 
 `scripts/search-console.mjs` (no packages): `npm run seo:google` shows when Google last read the sitemap,

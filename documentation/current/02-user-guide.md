@@ -1,6 +1,6 @@
 # Denso POS System User Guide (UG)
 
-Release v1.33.0 · Updated 2026-12-30 from the source code · For: owners, managers, cashiers, riders and suppliers
+Release v1.35.0 · Updated 2026-12-31 from the source code · For: owners, managers, cashiers, riders and suppliers
 
 > **Note:** You see only the screens your role allows. If a screen in this guide is missing from
 > your menu, your role does not include it, or your company's plan does not include it. Ask the
@@ -569,8 +569,10 @@ ask for it (`inventory.request_transfer`) without sending any.
 
 *Figure 17: Recipes (demo shop). Picture taken before the screen was renamed from "Recipes & ingredients".*
 
-**Ingredients screen** (Stock group; not yet in a release, on the test app since 2026-12-29: migrations
-`20261231081`-`082`, `src/features/InventoryView.tsx` with `kind="ingredients"`,
+**Ingredients screen** (Stock group, below Recipes; since v1.34.0: migrations
+`20261231081`-`082`; on phones and tablets it is in the menu's Stock tab only from the next release,
+it was in the computer sidebar alone before (`MOBILE_TABS` in `src/app/navConfig.ts`); shown when the plan has
+Recipes and ingredients and the person has See ingredients; `src/features/InventoryView.tsx` with `kind="ingredients"`,
 `src/components/ingredients/`). Things you buy to cook with, such as rice, beans, flour and cooking
 oil, live here and not on the Products list. They never show on the till, Quick Sale, regular
 orders or the website, and a sale of one is refused.
