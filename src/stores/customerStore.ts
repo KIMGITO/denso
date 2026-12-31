@@ -38,6 +38,7 @@ interface CustomerState {
   depositCustomerWallet: (
     customerId: string,
     amount: number,
+    method: MoneyMethod,
     cashierName: string,
     note?: string,
     id?: string
@@ -45,6 +46,7 @@ interface CustomerState {
   spendCustomerWallet: (
     customerId: string,
     amount: number,
+    method: MoneyMethod,
     cashierName: string,
     note?: string,
     id?: string
@@ -133,8 +135,12 @@ export const useCustomerStore = create<CustomerState>((set, get) => {
     updateCustomer: async (customer) => {
       if (!checkPermissionGate("customers.update")) return;
       const normalizedPhone = normalizePhone(customer.phone);
+      // Details only. Balances, points and tier change through their own functions; the copy on
+      // screen may be older than a sale made since, and saving it would undo that sale (20261231099).
+      const { debtBalance: _debt, walletBalance: _wallet, loyaltyPoints: _points, tier: _tier,
+              purchasesCount: _count, ...details } = customer;
       await CustomerRepository.update(customer.id, {
-        ...customer,
+        ...details,
         name: customerName(customer.name),
         phone: normalizedPhone,
       });
@@ -193,7 +199,7 @@ export const useCustomerStore = create<CustomerState>((set, get) => {
       );
     },
 
-    depositCustomerWallet: async (customerId, amount, cashierName, note, id) => {
+    depositCustomerWallet: async (customerId, amount, method, cashierName, note, id) => {
       const cust = await CustomerRepository.getById(customerId);
       if (!cust) throw new Error("Customer profile not found.");
       if (amount <= 0) throw new Error("Amount must be greater than zero.");
@@ -210,12 +216,13 @@ export const useCustomerStore = create<CustomerState>((set, get) => {
         customerId,
         amount,
         recordedBy: cashierName,
-        note: note || "Wallet top-up",
+        note: note || `Wallet top-up via ${method}`,
         referenceId,
+        method,
       });
     },
 
-    spendCustomerWallet: async (customerId, amount, cashierName, note, id) => {
+    spendCustomerWallet: async (customerId, amount, method, cashierName, note, id) => {
       const cust = await CustomerRepository.getById(customerId);
       if (!cust) throw new Error("Customer profile not found.");
       if (amount <= 0) throw new Error("Amount must be greater than zero.");
@@ -225,79 +232,31 @@ export const useCustomerStore = create<CustomerState>((set, get) => {
       const activeBusinessId = useBusinessStore.getState().activeBusinessId;
       const referenceId = id || `wallet-spend-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
 
-      // Use the atomic RPC for wallet spending. Handles wallet deduction +
-      // ledger entry in ONE DB transaction. Idempotent via reference_id.
+      // Wallet money handed back to the customer: wallet, money balance and books in one server
+      // transaction (20261231099). Idempotent via reference_id.
       await SupabaseService.processWalletSpend({
         businessId: activeBusinessId,
         customerId,
         amount,
         recordedBy: cashierName,
-        note: note || "Wallet credit spent",
+        note: note || undefined,
         referenceId,
+        method,
       });
     },
 
     adjustCustomerDebt: async (customerId, amount, operation, cashierName, note, id) => {
-      const cust = await CustomerRepository.getById(customerId);
-      if (!cust) throw new Error("Customer profile not found.");
       if (amount <= 0) throw new Error("Amount must be greater than zero.");
-
-      const currentDebt = Number(cust.debtBalance || 0);
-      const currentWallet = Number(cust.walletBalance || 0);
-      const activeBusinessId = useBusinessStore.getState().activeBusinessId;
-
-      let newDebt = currentDebt;
-      let newWallet = currentWallet;
-      let ledgerType: 'debt_creation' | 'debt_adjustment' | 'wallet_usage' = 'debt_adjustment';
-      let resolvedAmount = amount;
-
-      if (operation === 'add') {
-        if (currentWallet > 0) {
-          if (amount <= currentWallet) {
-            newWallet = currentWallet - amount;
-            ledgerType = 'wallet_usage';
-            resolvedAmount = amount;
-          } else {
-            newWallet = 0;
-            newDebt = amount - currentWallet;
-            ledgerType = 'debt_creation';
-            resolvedAmount = amount - currentWallet;
-            
-            await SupabaseService.createLedgerEntry({
-              businessId: activeBusinessId,
-              customerId,
-              type: 'wallet_usage',
-              amount: currentWallet,
-              walletBalance: 0,
-              debtBalance: 0,
-              recordedBy: cashierName,
-              note: note || `Wallet usage prior to manual debt creation`,
-              referenceId: `${id || 'debt-adj'}-pre-wallet-usage`,
-            });
-          }
-        } else {
-          newDebt = currentDebt + amount;
-          ledgerType = 'debt_creation';
-        }
-      } else {
-        newDebt = Math.max(0, currentDebt - amount);
-        ledgerType = 'debt_adjustment';
-      }
-
-      await CustomerRepository.update(customerId, {
-        debtBalance: newDebt,
-        walletBalance: newWallet
-      });
-
-      await SupabaseService.createLedgerEntry({
-        businessId: activeBusinessId,
+      // One server transaction (20261231099): the balance, the ledger row and the books. It used to be
+      // worked out on this device and saved in two writes, so a failed second write or two people
+      // saving at once left a debt with no record.
+      await SupabaseService.adjustCustomerDebt({
+        businessId: useBusinessStore.getState().activeBusinessId,
         customerId,
-        type: ledgerType,
-        amount: resolvedAmount,
-        walletBalance: newWallet,
-        debtBalance: newDebt,
+        amount,
+        operation,
         recordedBy: cashierName,
-        note: note || (operation === 'add' ? `Manual debt increase` : `Manual debt reduction`),
+        note: note || undefined,
         referenceId: id || `debt-adj-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`,
       });
     },

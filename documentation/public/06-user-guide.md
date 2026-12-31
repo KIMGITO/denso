@@ -233,9 +233,11 @@ Open a customer to see a read-only page: who they are, what they owe, their wall
 (sales, debt payments, wallet and ledger movements). Four actions open a sheet over the page:
 
 - **Pay debt**: records a debt payment, paid by a chosen method.
-- **Top up**: adds money to the customer's wallet.
-- **Use wallet**: pays with the wallet.
-- **Add debt**: records a debt, with a reason.
+- **Top up**: adds money to the customer's wallet, paid by a chosen method. Any debt is paid first; the
+  rest goes to the wallet. (Choosing the method is not yet in a release; before, a top-up was counted as cash.)
+- **Pay back** (was Use wallet): gives wallet money back to the customer, by a chosen method. The money leaves
+  that Payments balance. (Not yet in a release.)
+- **Add debt**: records a debt, with a reason. Money in the wallet pays it at once.
 
 Each records the money at once. A payment method, amount and note are required. The books and balances
 change by the same amount.
@@ -304,7 +306,10 @@ Products and stock levels. Search by name or SKU.
   **QR code 25 x 25 mm**: one sticker per page at the label's size.
   (Not yet in a release.)
 - **Adjust stock** changes the count and is logged in Stock History. Stock is never changed from the product
-  form, so a stale number cannot undo sales made since the form opened.
+  form, so a stale number cannot undo sales made since the form opened. The database refuses a count typed
+  straight into a product too (not yet in a release).
+- **Changing a product's cost** while it has stock changes what that stock is worth. The difference is
+  recorded in Stock History as **Stock value** and in the books (not yet in a release).
 - **Restock from supplier (+)** records a purchase: the supplier (or a named one), and whether it is paid now or
   later. Restocking needs buying permission too.
 - **Categories** adds, renames and deletes product categories, and shows how many products each has. A

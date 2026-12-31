@@ -414,8 +414,19 @@ Customer tasks:
 
 - **Pay a debt** (`customers.debts`). Taking money against a debt is a debt payment. It moves the
   money balance and posts to the books, the same as any other payment.
-- **Top up a wallet** (wallet top-up). The money is recorded as a wallet top-up and the wallet
-  balance rises. A wallet can pay debts.
+- **Top up a wallet** (`customers.debts` and a payment permission, as for a debt payment). Choose how the
+  money came in (Cash, M-Pesa, Airtel Money, Card or Bank). It is recorded as a payment: any debt is
+  paid first, the rest goes to the wallet, and the money balance of that method and the books move
+  together (`process_wallet_topup` calls `process_business_payment`, migration `20261231099`, not yet in a
+  release; before it, a top-up was booked as cash and the Payments balance did not move).
+- **Pay back from a wallet** (Pay sheet, **Pay back**; was **Use wallet**). Wallet money handed back to the
+  customer, by a chosen method: the wallet goes down and the money leaves that Payments balance and the
+  books' money account (`process_wallet_spend`, `20261231099`, not yet in a release). Before, it was booked
+  as the wallet paying a debt, even with no debt.
+- **Add debt** (`customers.debts`): one server function, `adjust_customer_debt`, changes the balance,
+  writes the ledger row and posts the books together (`20261231099`, not yet in a release). Money in the
+  wallet pays the new debt at once. A balance can't be typed into a customer any more: every role is
+  refused, and a new customer starts at 0.
 - **Message customers** (`communication.send`): send a message to groups of customers. The message
   can use variables such as the customer's name. A draft can be written with the AI assistant.
 - **Erase a customer's details** on request (`customers.erase`). The name, phone and address are
@@ -532,7 +543,21 @@ the supplier) is offered only with the Buying add-on, because the bill is paid o
 (`src/features/InventoryView.tsx`, migration `20261231045_restock_every_plan.sql`).
 
 Stock changes only through a recorded movement: a sale, a receipt of stock, a transfer, an
-adjustment, a wastage, or a stock count. Each one appears in Stock History with who made it.
+adjustment, a wastage, or a stock count. Each one appears in Stock History with who made it. The
+database refuses a stock number written straight into a product (`fn_guard_direct_books_write`,
+`20261231099`, not yet in a release).
+
+**Stock value follows the cost** (`20261231099`, not yet in a release). Stock on the shelf is worth
+count x cost, and the books' Stock account matches it:
+
+- Changing a product's **Buying cost** while it has stock posts the difference (stock x change in cost).
+- **Restock from supplier** or receiving a purchase at a price other than the cost, and sending stock back
+  to a supplier at another price, post the difference between the price and the cost.
+- A supplier bill that comes in higher or lower than what was received posts the difference to **Stock
+  losses & count differences**, not to Stock.
+
+Each of these is a **Stock value** line in Stock History (quantity 0, the amount in the books) and
+an entry Stock / Stock losses & count differences.
 
 Products can be imported and exported as spreadsheets (`products.import`, `products.export`).
 

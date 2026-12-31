@@ -37,6 +37,7 @@ const TYPE_LABEL: Record<AdjustmentType, string> = {
   'Transfer Return': 'Transfer cancelled',
   'Moved to Ingredients': 'Kitchen move (product)',
   'Moved from Product': 'Kitchen move (ingredient)',
+  Revaluation: 'Stock value',
 };
 
 const TYPE_TONE: Record<AdjustmentType, string> = {
@@ -52,6 +53,7 @@ const TYPE_TONE: Record<AdjustmentType, string> = {
   'Transfer Return': 'bg-slate-500/10 text-slate-600 dark:text-slate-300',
   'Moved to Ingredients': 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
   'Moved from Product': 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
+  Revaluation: 'bg-slate-500/10 text-slate-600 dark:text-slate-300',
 };
 
 const FILTERS: { id: Filter; label: string }[] = [

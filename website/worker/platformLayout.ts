@@ -270,7 +270,7 @@ a{color:var(--link);text-underline-offset:3px}img{max-width:100%;height:auto;dis
 h1,h2,h3,p{margin:0}
 .wrap{max-width:1100px;margin:0 auto;padding-inline:20px}
 .btn:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #1fa543;outline-offset:3px}
-.top{position:relative;z-index:20}.top.green{background:#08502f;color:#fff}.top.white{background:#fff;color:#17271d;box-shadow:0 1px 0 #efe9dc}
+.top{position:sticky;top:0;z-index:20;transition:transform .35s ease,box-shadow .35s ease}.top.hide{transform:translateY(-100%)}.top.green.scrolled{box-shadow:0 2px 10px rgba(0,0,0,.18)}.top.white.scrolled{box-shadow:0 2px 12px rgba(23,39,29,.1)}.top.green{background:#08502f;color:#fff}.top.white{background:#fff;color:#17271d;box-shadow:0 1px 0 #efe9dc}
 .top-in{display:flex;align-items:center;height:62px;max-width:1216px;margin:0 auto;padding-inline:20px}
 .brand{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none;white-space:nowrap}.brand img{width:38px;height:38px;border-radius:9px}
 .brand b{font-size:28px;font-weight:600;letter-spacing:-.02em}.brand b span{font-weight:400}
@@ -316,7 +316,7 @@ h1,h2,h3,p{margin:0}
 .close-band .see{display:inline-flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-size:18px;font-weight:500}
 @media (max-width:699px){.pg{padding:32px 20px 48px}.pg h1{font-size:34px;line-height:40px}.pg .lead{font-size:16px;line-height:24px}.pg h2{font-size:22px;line-height:28px}
   .close-band{grid-template-columns:1fr;padding:26px 22px;margin-top:44px}.close-band h2{font-size:24px;line-height:30px}.close-band .go-b{flex-direction:column;align-items:stretch;gap:12px}.close-band .try{justify-content:center;height:auto;min-height:48px;padding:10px 20px;font-size:17px;white-space:normal;text-align:center}.close-band .see{justify-content:center}}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}`;
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.top{transition:none}}`;
 
 export interface NavItem { label: string; href?: string; list?: { path: string; label: string }[]; caret?: boolean }
 
@@ -429,6 +429,7 @@ ${platformHead(o.site, o.siteUrl, name, o.description, o.featureList)}
 ${PLATFORM_FONTS}
 <style>${PLATFORM_CSS}</style>
 ${o.extraHead ?? ''}
+<script src="${escapeHtml(at('/platform/header.js'))}" defer></script>
 </head>
 <body>
 <header class="top ${h.theme}"><div class="top-in">

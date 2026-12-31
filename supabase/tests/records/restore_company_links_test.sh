@@ -5,7 +5,8 @@
 #     bash supabase/tests/records/restore_company_links_test.sh
 #   C=supabase_db_isms-seedtest bash supabase/tests/records/restore_company_links_test.sh
 set -u
-PSQL="${PSQL:-docker exec -i ${C:-supabase_db_isms-seedtest} psql -U postgres -d postgres}"
+# The runner (scripts/run-db-tests.sh) sets DB to the database built from the migrations.
+PSQL="${PSQL:-docker exec -i ${C:-supabase_db_isms-seedtest} psql -U postgres -d ${DB:-postgres}}"
 OUT=$($PSQL -At -v ON_ERROR_STOP=1 2>&1 <<'SQL'
 BEGIN;
 SET session_replication_role = replica;  -- seed rows without the app's triggers

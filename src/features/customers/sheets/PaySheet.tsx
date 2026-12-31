@@ -1,6 +1,6 @@
-// Pay debt, top up, use the wallet, or add to debt: one sheet, four modes. Each mode calls the
-// same store action with the same arguments as the old Money tab, so balances and books move
-// exactly as before.
+// Pay debt, top up, pay wallet money back, or add to debt: one sheet, four modes. Each mode is one
+// server function, so the customer's balance, the Payments balance and the books move together.
+// Money that comes in or goes out (pay, top up, pay back) says how (20261231099).
 import { useEffect, useState } from 'react';
 import { Check, RefreshCw } from 'lucide-react';
 import { FormSheet, primaryBtn } from '../../../components/shared/FormSheet';
@@ -26,21 +26,21 @@ interface Props {
 const MODES: ChoiceOption<PayMode>[] = [
   { id: 'pay', label: 'Pay debt' },
   { id: 'topup', label: 'Top up' },
-  { id: 'use', label: 'Use wallet' },
+  { id: 'use', label: 'Pay back' },
   { id: 'add', label: 'Add debt' },
 ];
 
 const BUTTON_LABEL: Record<PayMode, string> = {
   pay: 'Record payment',
   topup: 'Add to wallet',
-  use: 'Take from wallet',
+  use: 'Pay back from wallet',
   add: 'Add to debt',
 };
 
 const HINT: Record<PayMode, string> = {
   pay: 'Money paid towards what they owe.',
   topup: 'Money kept for their next purchases.',
-  use: 'Take money out of their wallet.',
+  use: 'Give wallet money back to them.',
   add: 'For an old balance owed outside a sale.',
 };
 
@@ -70,14 +70,14 @@ export function PaySheet({ customer, initialMode, onClose, onDone }: Props) {
       text: `${formatMoney(amount)} by ${method} from ${customer.name}.`,
     }),
     topup: () => ({
-      call: depositCustomerWallet(customer.id, amount, cashier, note, `dep-${Date.now()}`),
+      call: depositCustomerWallet(customer.id, amount, method, cashier, note, `dep-${Date.now()}`),
       title: 'Wallet topped up',
-      text: `${formatMoney(amount)} added for ${customer.name}.`,
+      text: `${formatMoney(amount)} by ${method} added for ${customer.name}.`,
     }),
     use: () => ({
-      call: spendCustomerWallet(customer.id, amount, cashier, note, `spend-${Date.now()}`),
-      title: 'Wallet used',
-      text: `${formatMoney(amount)} used from ${customer.name}'s wallet.`,
+      call: spendCustomerWallet(customer.id, amount, method, cashier, note, `spend-${Date.now()}`),
+      title: 'Wallet money paid back',
+      text: `${formatMoney(amount)} by ${method} paid back to ${customer.name}.`,
     }),
     add: () => ({
       call: adjustCustomerDebt(customer.id, amount, 'add', cashier, note, `debt-${Date.now()}`),
@@ -136,15 +136,15 @@ export function PaySheet({ customer, initialMode, onClose, onDone }: Props) {
         </button>
       )}
 
-      {mode === 'pay' && (
-        <Field label="Paid by">
+      {mode !== 'add' && (
+        <Field label={mode === 'use' ? 'Paid back by' : 'Paid by'}>
           <ChoiceGrid
             options={payMethods.map((m) => ({ id: m, label: m }))}
             value={method}
             onChange={setMethod}
             columns="grid-cols-2 sm:grid-cols-3"
             compact
-            ariaLabel="Paid by"
+            ariaLabel={mode === 'use' ? 'Paid back by' : 'Paid by'}
           />
         </Field>
       )}

@@ -384,9 +384,12 @@ export const usePendingActionStore = create<PendingActionState>((set, get) => {
           case 'adjust_wallet': {
             const cust = findCustomer(params.customerId, params.customerName || params.name)!;
             const amount = amountOf(params.amount);
-            await useCustomerStore.getState().depositCustomerWallet(cust.id, amount, staffName, params.note || 'Top-up through the assistant');
+            // The money came in some way: it moves that Payments balance and the books (20261231099).
+            const rawMethod = params.method || params.paymentMethod;
+            const method = isMoneyMethod(rawMethod) ? rawMethod : norm(rawMethod).includes('airtel') ? 'Airtel Money' : norm(rawMethod).includes('pesa') ? 'M-Pesa' : 'Cash';
+            await useCustomerStore.getState().depositCustomerWallet(cust.id, amount, method, staffName, params.note || 'Top-up through the assistant');
             await useCustomerStore.getState().refreshCustomer(cust.id).catch(() => {});
-            doneMessage = `${formatCurrency(amount)} added to ${cust.name}'s wallet.`;
+            doneMessage = `${formatCurrency(amount)} ${method} added to ${cust.name}'s wallet.`;
             break;
           }
 
@@ -421,10 +424,17 @@ export const usePendingActionStore = create<PendingActionState>((set, get) => {
             if (params.cost !== undefined) updates.cost = amountOf(params.cost);
             if (params.minStock !== undefined) updates.minStock = parseFloat(params.minStock) || 0;
             if (params.category) updates.category = params.category;
-            if (params.unit) updates.unit = params.unit;
             if (params.newName) updates.name = params.newName;
-            if (Object.keys(updates).length === 0) throw new Error('Nothing to change. Say the new price or detail.');
-            await ProductRepository.update(prod.id, updates);
+            // A new unit goes through change_product_unit, which turns the stock, cost and price into it
+            // (kg to g), as the product form does. Written straight in, 5 kg would become 5 g (20261231099).
+            const newUnit = typeof params.unit === 'string' ? params.unit.trim() : '';
+            const unitChanged = !!newUnit && newUnit.toLowerCase() !== String(prod.unit || '').trim().toLowerCase();
+            if (Object.keys(updates).length === 0 && !unitChanged) throw new Error('Nothing to change. Say the new price or detail.');
+            if (Object.keys(updates).length > 0) await ProductRepository.update(prod.id, updates);
+            if (unitChanged) {
+              const { error } = await getSupabase().rpc('change_product_unit', { p_product_id: prod.id, p_unit: newUnit });
+              if (error) throw error;
+            }
             doneMessage = `${prod.name} was updated.`;
             break;
           }

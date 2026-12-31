@@ -1,6 +1,6 @@
 # Denso POS Glossary (GL)
 
-Release v1.26.0 · Updated 2026-12-30 · Terms as the app and the other documents use them.
+Release v1.26.0 · Updated 2026-12-31 · Terms as the app and the other documents use them.
 
 | Term | Meaning |
 |---|---|
@@ -50,6 +50,7 @@ Release v1.26.0 · Updated 2026-12-30 · Terms as the app and the other document
 | Shift | A period a person is clocked in. Hours are kept from the clock records |
 | Source type | The kind of record that posts to the books (sale, expense, supplier_payment, and so on) |
 | Stock movement | Any change to stock: a sale, receipt, transfer, adjustment, wastage or count. Recorded in Stock History |
+| Stock value (Stock History) | A change in what the stock is worth with no change in the count: the cost changed, or stock was bought or sent back at another price. It goes to the books too (not yet in a release) |
 | Supplier bill | A bill from a supplier, matched to what was received and then paid |
 | Supplier portal | The sign-in for a supplier, showing only that supplier's orders and statement |
 | Suspended | A company that cannot sign in, after its subscription ended or it was suspended by the operator |
@@ -58,5 +59,5 @@ Release v1.26.0 · Updated 2026-12-30 · Terms as the app and the other document
 | Unclaimed payment | A payment that reached the company's M-Pesa till or paybill and is not yet matched |
 | VAT | Value-added tax. Shown and charged only when the company is VAT registered (Settings → KRA) |
 | Void | Cancels a sale and reverses its money and books. The record stays |
-| Wallet | A customer's prepaid balance, topped up and used for purchases and debts |
+| Wallet | A customer's prepaid balance, topped up and used for purchases and debts, or paid back to the customer |
 | Workspace | The company and branch a person has open. Changing it is a full change of context |

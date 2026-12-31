@@ -318,6 +318,8 @@ export class SupabaseService {
     recordedBy: string;
     note?: string;
     referenceId: string;
+    /** How the money came in: it moves that Payments balance and the books (20261231099). */
+    method: string;
   }): Promise<void> {
     const supabase = getSupabase();
     const { error } = await supabase.rpc("process_wallet_topup", {
@@ -327,6 +329,7 @@ export class SupabaseService {
       p_recorded_by: params.recordedBy,
       p_note: params.note || null,
       p_reference_id: params.referenceId,
+      p_method: params.method,
     });
 
     if (error) {
@@ -378,12 +381,45 @@ export class SupabaseService {
     recordedBy: string;
     note?: string;
     referenceId: string;
+    /** How the wallet money was handed back: it leaves that Payments balance (20261231099). */
+    method: string;
   }): Promise<void> {
     const supabase = getSupabase();
     const { error } = await supabase.rpc("process_wallet_spend", {
       p_business_id: toUuid(params.businessId),
       p_customer_id: toUuid(params.customerId),
       p_amount: params.amount,
+      p_recorded_by: params.recordedBy,
+      p_note: params.note || null,
+      p_reference_id: params.referenceId,
+      p_method: params.method,
+    });
+
+    if (error) {
+      if (typeof window !== "undefined") window.dispatchEvent(new Event("network-action-failed"));
+      throw error;
+    }
+  }
+
+  /**
+   * Debt added or taken off by hand, in one server transaction (20261231099): the balance, the
+   * ledger row and the books together. Wallet money pays new debt at once. Idempotent via reference_id.
+   */
+  static async adjustCustomerDebt(params: {
+    businessId: string;
+    customerId: string;
+    amount: number;
+    operation: 'add' | 'subtract';
+    recordedBy: string;
+    note?: string;
+    referenceId: string;
+  }): Promise<void> {
+    const supabase = getSupabase();
+    const { error } = await supabase.rpc("adjust_customer_debt", {
+      p_business_id: toUuid(params.businessId),
+      p_customer_id: toUuid(params.customerId),
+      p_amount: params.amount,
+      p_operation: params.operation,
       p_recorded_by: params.recordedBy,
       p_note: params.note || null,
       p_reference_id: params.referenceId,

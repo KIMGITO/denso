@@ -308,7 +308,9 @@ export type AdjustmentType =
   | 'Production Waste'
   | 'Transfer Out'
   | 'Transfer In'
-  | 'Transfer Return';
+  | 'Transfer Return'
+  // Stock value only (quantity 0): the cost changed, or stock came in or went back at another price (20261231099).
+  | 'Revaluation';
 
 export interface InventoryAdjustment {
   id: string;

@@ -419,7 +419,7 @@ export function runWebsiteEngineTests(runTest: Run) {
       const html = buildLegalPage(page.slug, source);
       ok(html.includes(`<link rel="canonical" href="${LEGAL_SITE}/${page.slug}">`), `${page.slug} has its canonical address`);
       ok(!/kaykay/i.test(html), `${page.slug} names the app Denso POS, not KayKay's`);
-      ok(!/<script(?! type="application\/ld\+json")/i.test(html), `${page.slug} runs no scripts (structured data only)`);
+      ok(!/<script(?! type="application\/ld\+json"| src="[^"]*\/platform\/header\.js" defer>)/i.test(html), `${page.slug} runs no scripts (structured data and the header script only)`);
       ok(html.includes("+254 743 952 173"), `${page.slug} shows the developer's phone`);
       ok((html.match(/<h2[ >]/g) ?? []).length >= 8, `${page.slug} keeps its sections`);
       eq(LEGAL_LINKS[page.slug].url, `${LEGAL_SITE}/${page.slug}`, `the app links ${page.slug} where the website serves it`);

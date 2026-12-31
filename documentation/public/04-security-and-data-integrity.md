@@ -1,6 +1,6 @@
 # Security and data integrity
 
-Release v1.33.0 · Updated 2026-12-29 · A description of the design from the code. It is not an audit or a certification.
+Release v1.33.0 · Updated 2026-12-31 · A description of the design from the code. It is not an audit or a certification.
 
 ## Principles
 
@@ -56,6 +56,11 @@ website editor. Other suites cover permissions, sales, payments and records.
 - Provider callbacks are stored before they are processed, and a scheduled job re-checks prompts that
   did not finish.
 - An offline sale carries a unique reference so a retry cannot duplicate it.
+- Stock counts, customer balances, payments, stock history and customer ledger rows can't be written
+  straight into their tables through the app's API, and no line can be added to a saved sale. They change
+  only through the functions that also move the money balance and the books (`fn_guard_direct_books_write`).
+  A cost change, and stock bought or sent back at a price other than its cost, post the change in stock
+  value to the books (not yet in a release).
 
 ## Audit and retention
 

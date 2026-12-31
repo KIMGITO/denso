@@ -2191,7 +2191,10 @@ runMaintenanceTests(runTest, (name, fn) => {
     eq(plansHtml.includes('href="https://app.shops.test/?plan=trial"'), true, "free trial link");
     eq(plansHtml.includes("Call &lt;us&gt;"), true, "contact text escaped");
     eq(plansHtml.includes("Milk &lt;Co"), false, "plans page names no business");
-    eq(/<script(?! type="application\/ld\+json")/.test(plansHtml), false, "no scripts (structured data only)");
+    // One script only: the header hides on scroll down and comes back on scroll up (platform/header.js);
+    // without it the header just stays at the top, so every page still works with no scripts.
+    eq(/<script(?! type="application\/ld\+json"| src="[^"]*\/platform\/header\.js" defer>)/.test(plansHtml), false, "no scripts but the header one (structured data only)");
+    eq(plansHtml.includes('<script src="/platform/header.js" defer></script>'), true, "the header script is loaded");
     const yearly = await (await get("https://shops.test/plans?cycle=annual")).text();
     eq(yearly.includes("KSh 60,000.00") && yearly.includes("per year"), true, "yearly prices and links");
     eq((await get("https://shops.test/admin")).status, 404, "nothing else on the platform address");
