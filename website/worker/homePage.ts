@@ -5,11 +5,13 @@
 // come from get_public_plans. No scripts.
 import { escapeHtml } from '../src/render';
 import { formatPrice } from '../src/numbers';
-import { PlatformSite, PublicPlans, brandName, cheapestPlan, hasTrial, platformPage, trialHref, trialLabel } from './platformLayout';
+import { PlatformSite, PublicPlans, brandName, hasTrial, platformPage, trialHref, trialLabel } from './platformLayout';
 import { art, icon } from './platformArt';
 import { spot, SpotName } from './platformSpots';
 
 const money = (n: number) => formatPrice('KSh', n);
+/** The check that links to /download (getting the app is setting up). */
+const SET_UP = 'Set up in minutes';
 
 /** The example till (made up, labelled Example): way|amount|sales. The three add up to the total. */
 const TILL_TEXT = `Cash|6200|12
@@ -126,7 +128,7 @@ body{background:#fdf3e6}
   .h{background:#fcf6ec}
   .h-in{display:block;padding:0}
   .h-left{position:relative;padding:32px 24px 18px;margin-top:-1px;background:linear-gradient(160deg,#08502f,#0a6136 55%,#08502f);border-radius:0 0 30px 30px;color:#fff}
-  .h h1{color:#fff;font-size:21.5px;line-height:27px;letter-spacing:-.02em}.lead{color:#d7e8dc;font-size:13px;line-height:19px;margin-top:9px}
+  .h h1{color:#fff;font-size:21.5px;line-height:27px;letter-spacing:-.02em;white-space:normal}.lead{color:#d7e8dc;font-size:13px;line-height:19px;margin-top:9px;white-space:normal}
   .go{gap:10px;margin-top:11px}.go .btn{height:44px;font-size:15px;border-radius:8px;gap:12px}.go .see{color:#fff;font-size:13px}
   .six{position:relative;margin:9px 0 0;padding:0 8px;justify-content:space-between}
   .six li{flex-direction:column;gap:6px;padding:0;border:0!important;font-size:10px;width:62px;text-align:center}
@@ -149,21 +151,20 @@ body{background:#fdf3e6}
 export function homePageHtml(plans: PublicPlans, siteUrl: string, site: PlatformSite | null): string {
   const name = brandName(plans.platform_name || site?.name || 'Denso POS');
   const days = hasTrial(plans) ? plans.trial_days : 0;
-  const cheap = cheapestPlan(plans);
-  const from = cheap?.monthly_price != null ? money(Number(cheap.monthly_price)) : null;
   // Search words owners use (website review 2026-12-29): POS, M-Pesa, eTIMS, Kenya.
   const title = `${name}: M-Pesa & eTIMS Till for Kenyan Shops`;
-  const description = `Sell, track stock and match M-Pesa at closing. Keeps selling offline, on Android, Windows or any browser.${from ? ` From ${from} a month.` : ''}${days ? ` Try it free for ${days} days.` : ''}`;
-  const checks = [...(days ? ['No card needed'] : []), 'Works offline', 'Set up in minutes'];
+  // The owner's words of 2026-12-30. No price: prices are only on /plans (owner rule 2026-12-16).
+  const description = `Sell in seconds, even offline. Track stock, cash, M-Pesa, debts and profit. Closing report on your phone every day.${days ? ` Try it free for ${days} days.` : ''}`;
+  const checks = [...(days ? ['No card needed'] : []), 'Works offline', SET_UP];
   const body = `
 <section class="h" aria-labelledby="top">
   ${art('leaf-right', '', 'leaf')}
   <div class="h-in">
     <div class="h-left">
-      <h1 id="top">At closing time, you know exactly<br> what you sold. No more guessing.<br> No more missing money.</h1>
-      <p class="lead">Track cash, M-Pesa and stock in one place,<br> so you can close with confidence, every day.</p>
-      <div class="go"><a class="btn" href="${escapeHtml(trialHref(plans))}">${trialLabel(plans)} ${icon('arrow', 'lg')}</a><a class="see" href="/plans">See Plans ${icon('chevron', 'sm')}</a></div>
-      <ul class="checks">${checks.map((c) => `<li>${spot('tick', 16)}${escapeHtml(c)}</li>`).join('')}</ul>
+      <h1 id="top">Your shop, in your pocket.</h1>
+      <p class="lead"><b>Sell faster. Know your stock. Know your money.</b><br> ${escapeHtml(name)} works on phone, tablet and computer. Even without internet.</p>
+      <div class="go"><a class="btn" href="${escapeHtml(trialHref(plans))}">${trialLabel(plans)} ${icon('arrow', 'lg')}</a><a class="see" href="/features">See how it works ${icon('chevron', 'sm')}</a></div>
+      <ul class="checks">${checks.map((c) => `<li>${spot('tick', 16)}${c === SET_UP ? `<a href="/download">${escapeHtml(c)}</a>` : escapeHtml(c)}</li>`).join('')}</ul>
       ${list(FOUR, 'four')}
     </div>
     ${list(SIX, 'six')}

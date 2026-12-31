@@ -78,9 +78,12 @@ export function runPlatformPagesTests(runTest: Run) {
     const html = homePageHtml(P2, "https://denso.test", SITE);
     ok(html.includes('<link rel="canonical" href="https://denso.test/">'), "home canonical");
     ok(html.includes("<title>Denso POS: M-Pesa &amp; eTIMS Till for Kenyan Shops</title>"), "the title has POS, M-Pesa and eTIMS");
-    ok(html.includes("From KSh 3,000.00 a month. Try it free for 14 days."), "the description has the price and trial");
+    ok(html.includes('<meta name="description" content="Sell in seconds, even offline. Track stock, cash, M-Pesa, debts and profit. Closing report on your phone every day. Try it free for 14 days.">'), "the owner's description, with the trial");
+    ok(!/<meta name="description" content="[^"]*KSh/.test(html), "no price in the description (prices only on /plans)");
     ok(html.includes('class="brand"') && html.includes('src="/logo.png"'), "the platform's own logo");
-    ok(html.includes("At closing time, you know exactly") && html.includes("Today's till") && html.includes('class="types"'), "the mock-up's three parts");
+    ok(html.includes("Your shop, in your pocket.") && html.includes("Sell faster. Know your stock. Know your money.") && html.includes("Today's till") && html.includes('class="types"'), "the selling words and the mock-up's parts");
+    ok(html.includes("works on phone, tablet and computer. Even without internet."), "devices and offline");
+    ok(html.includes('href="/features"') && html.includes("See how it works") && html.includes('href="/download"'), "See how it works goes to /features, and /download is linked");
     ok(html.includes(">EXAMPLE<") && html.includes("KSh 18,450.00") && html.includes("28 transactions"), "the till is a labelled example whose ways of paying add up");
     ok(html.includes("KSh 6,200.00") && html.includes("KSh 10,800.00") && html.includes("KSh 1,450.00"), "money with 2 decimals");
     for (const path of ["/dukas", "/milk-bars", "/restaurants", "/chemists"]) ok(html.includes(`href="${path}"`), `the home page links to ${path}`);
@@ -90,6 +93,7 @@ export function runPlatformPagesTests(runTest: Run) {
     const none = homePageHtml({ ...P2, trial_enabled: false, app_url: null }, "https://denso.test", SITE);
     ok(!none.includes("Try it Free") && !none.includes("?plan=") && !none.includes("No card needed"), "no trial and no app address: no trial button, no trial promise, no broken link");
     ok(none.includes("Choose a plan"), "the button says Choose a plan");
+    ok(none.includes('content="Sell in seconds, even offline. Track stock, cash, M-Pesa, debts and profit. Closing report on your phone every day.">'), "trial off: no trial in the description");
   });
 
   runTest("Platform questions page: answers from the data, structured data", () => {
@@ -113,9 +117,15 @@ export function runPlatformPagesTests(runTest: Run) {
       ok(html.includes(`<link rel="canonical" href="https://denso.test${path}">`) && html.includes("System in Kenya - Denso POS</title>"), `${path}: title and canonical`);
       ok(html.includes("without the guessing.") && html.includes('class="top white"'), `${path}: headline and white header`);
       ok(html.includes("Try it Free for 14 Days") && html.includes('href="/plans"'), `${path}: trial and plans`);
+      ok(!/<meta name="description" content="[^"]*KSh/.test(html), `${path}: no price in the description`);
     }
+    const lead = (p: string) => businessPageHtml(p, P2, "https://denso.test", SITE) ?? "";
+    ok(lead("/dukas").includes("Stop guessing stock. Know what sold, what is left, and who owes you."), "duka: the owner's words");
+    ok(lead("/milk-bars").includes("Litres sold, milk left, cash, M-Pesa and debts, in one closing report."), "milk bar: the owner's words");
+    ok(lead("/chemists").includes("Bar codes, shelf life, staff sales and profit per product."), "chemist: no batches, only what the app has");
+    ok(lead("/restaurants").includes("From morning prep to closing"), "restaurant keeps its lead");
     eq(businessPageHtml("/salons", P2, "https://denso.test", SITE), null, "an unknown kind of business: no page");
-    ok((businessPageHtml("/milk-bars", P2, "https://denso.test", SITE) ?? "").includes("every litre"), "milk bars talk litres");
+    ok((businessPageHtml("/milk-bars", P2, "https://denso.test", SITE) ?? "").includes("Litres sold"), "milk bars talk litres");
   });
 
   runTest("Platform brand, WhatsApp numbers and contact details", () => {

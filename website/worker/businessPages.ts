@@ -5,12 +5,10 @@
 // figures on them are labelled examples. The pill badges and heading underlines are left out (owner).
 // Prices, plans and the trial come from get_public_plans. No scripts.
 import { escapeHtml } from '../src/render';
-import { formatPrice } from '../src/numbers';
-import { FEATURE_PAGES, HeaderSpec, PlatformSite, PublicPlans, WHITE_HEADER, brandName, cheapestPlan, hasTrial, platformPage, trialHref, trialLabel } from './platformLayout';
+import { FEATURE_PAGES, HeaderSpec, PlatformSite, PublicPlans, WHITE_HEADER, brandName, hasTrial, platformPage, trialHref, trialLabel } from './platformLayout';
 import { art, icon } from './platformArt';
 import { spot, SpotName } from './platformSpots';
 
-const money = (n: number) => formatPrice('KSh', n);
 
 /** One moment of the day, in the words of each layout. */
 interface Moment {
@@ -21,7 +19,7 @@ interface Moment {
 }
 
 interface DayPage {
-  path: string; title: string; description: (name: string, price: string | null) => string;
+  path: string; title: string; description: (name: string) => string;
   h1: [string, string]; lead: string; hero: string; heroAlt: string; header: HeaderSpec;
   /** The computer layout: the restaurant's centred one, or text left and picture right. */
   look: 'centre' | 'side'; moments: Moment[]; extra?: string;
@@ -37,15 +35,15 @@ const MOMENTS_RESTAURANT: Moment[] = [
 const DAY_PAGES: DayPage[] = [
   {
     path: '/restaurants', look: 'centre', title: 'Restaurant POS System in Kenya', header: WHITE_HEADER,
-    description: (name, price) => `Ring up orders, take cash or M-Pesa and see both totals at closing. ${name} keeps selling when the internet drops.${price ? ` From ${price} a month.` : ''}`,
+    description: (name) => `Ring up orders, take cash or M-Pesa and see both totals at closing. ${name} keeps selling when the internet drops.`,
     h1: ['A day in your^ restaurant,', 'without the guessing.'], lead: 'From morning prep to closing, Denso keeps your kitchen, till and stock in step.',
     hero: 'r-kiosk', heroAlt: 'A small restaurant with a counter, shelves and tables', moments: MOMENTS_RESTAURANT,
   },
   {
     path: '/dukas', look: 'side', title: 'Duka and Mini-mart POS System in Kenya',
     header: { theme: 'white', acts: 'outline-getstarted', nav: [{ label: 'Features', href: '/features' }, { label: 'Pricing', href: '/plans' }, { label: 'Offline Mode', href: '/help' }, { label: 'Support', href: '/help' }] },
-    description: (name, price) => `Sell with barcodes, track stock and match M-Pesa at closing. ${name} keeps your duka selling when the internet drops.${price ? ` From ${price} a month.` : ''}`,
-    h1: ['A day in your duka,', 'without the guessing.'], lead: 'From opening stock to closing money, Denso keeps your shelves and till in step.',
+    description: (name) => `Sell with barcodes, track stock and match M-Pesa at closing. ${name} keeps your duka selling when the internet drops.`,
+    h1: ['A day in your duka,', 'without the guessing.'], lead: 'Stop guessing stock. Know what sold, what is left, and who owes you.',
     hero: 'duka-hero', heroAlt: 'A duka counter with a till and a basket of unga, vegetables and cooking oil',
     moments: [
       { eyebrow: 'Morning', time: '7am', title: 'Stock alert', text: 'unga and oil running low.', short: 'Unga and oil running low.', phone: 'Unga and oil are running low. Order before they run out.', icon: 'morning' },
@@ -57,8 +55,8 @@ const DAY_PAGES: DayPage[] = [
   {
     path: '/milk-bars', look: 'side', title: 'Milk Bar POS System in Kenya',
     header: { theme: 'white', acts: 'outline', nav: [{ label: 'Products', list: FEATURE_PAGES, caret: true }, { label: 'For Milk Bars', href: '/milk-bars' }, { label: 'Pricing', href: '/plans' }, { label: 'Support', href: '/help' }] },
-    description: (name, price) => `Sell milk by the litre, see milk left and match M-Pesa at closing. ${name} keeps selling when the internet drops.${price ? ` From ${price} a month.` : ''}`,
-    h1: ['A day in your milk bar,', 'without the guessing.'], lead: 'From morning delivery to evening closing, Denso tracks every litre and every shilling.',
+    description: (name) => `Sell milk by the litre, see milk left and match M-Pesa at closing. ${name} keeps selling when the internet drops.`,
+    h1: ['A day in your milk bar,', 'without the guessing.'], lead: 'Litres sold, milk left, cash, M-Pesa and debts, in one closing report.',
     hero: 'milk-hero', heroAlt: 'A milk bar with milk cans, bottles, yoghurt cups and a till',
     extra: '<p class="hcard hc-milk"><span>Milk Left</span><b>18 L</b><i></i></p>',
     moments: [
@@ -71,8 +69,8 @@ const DAY_PAGES: DayPage[] = [
   {
     path: '/chemists', look: 'side', title: 'Chemist and Pharmacy POS System in Kenya',
     header: { theme: 'white', acts: 'getstarted', nav: [{ label: 'Features', href: '/features' }, { label: 'How it Works', href: '/restaurants' }, { label: 'Pricing', href: '/plans' }, { label: 'Support', href: '/help' }] },
-    description: (name, price) => `Sell medicines, track stock and shelf life, and match M-Pesa at closing. ${name} keeps selling when the internet drops.${price ? ` From ${price} a month.` : ''}`,
-    h1: ['A day in your| chemist,', 'without the guessing.'], lead: 'From stock on the shelf to money at closing, Denso keeps shelf life and sales clear.',
+    description: (name) => `Sell medicines, track stock and shelf life, and match M-Pesa at closing. ${name} keeps selling when the internet drops.`,
+    h1: ['A day in your| chemist,', 'without the guessing.'], lead: 'Bar codes, shelf life, staff sales and profit per product.',
     hero: 'chem-hero', heroAlt: 'A chemist shop with shelves of medicines, a stock alert and a till',
     moments: [
       { eyebrow: 'Morning', time: '7am', title: 'Stock alert', text: 'Medicines running low.', short: 'Medicines running low.', phone: 'Medicines running low. Order before the shelf is empty.', icon: 'morning', ill: 'chem-ill1' },
@@ -175,8 +173,6 @@ export function businessPageHtml(path: string, plans: PublicPlans, siteUrl: stri
   const b = DAY_PAGES.find((x) => x.path === path);
   if (!b) return null;
   const name = brandName(plans.platform_name || site?.name || 'Denso POS');
-  const cheap = cheapestPlan(plans);
-  const price = cheap?.monthly_price != null ? money(Number(cheap.monthly_price)) : null;
   const trial = hasTrial(plans);
   const tryLink = `<a class="try" href="${escapeHtml(trialHref(plans))}">${trialLabel(plans)} ${icon('arrow', 'lg')}</a>`;
   const see = `<a class="see" href="/plans">See Plans ${icon(b.look === 'centre' ? 'arrow' : 'chevronRight', 'md')}</a>`;
@@ -200,7 +196,7 @@ export function businessPageHtml(path: string, plans: PublicPlans, siteUrl: stri
   <ol>${b.moments.map((m, i) => `<li>${spot(m.icon, 30, 'mi')}<span class="n">${i + 1}</span><div><h2>${heading(m.phoneH ?? m.eyebrow, `<i>${m.time}</i>`)}</h2><p>${escapeHtml(m.phone)}</p></div></li>`).join('')}</ol>
   <div class="go3">${tryLink}${see}</div></section>`;
   return platformPage({
-    title: `${b.title} - ${name}`, description: b.description(name, price), path: b.path, siteUrl, site, plans,
+    title: `${b.title} - ${name}`, description: `${b.description(name)}${trial ? ` Try it free for ${plans.trial_days} days.` : ''}`, path: b.path, siteUrl, site, plans,
     body: `${desk}${tab}${phone}`, header: b.header,
     extraHead: `<style>${b.look === 'centre' ? CENTRE_CSS : SIDE_CSS}${SMALL_CSS}</style>`,
   });
