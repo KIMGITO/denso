@@ -7,7 +7,7 @@ import type { Product } from './api';
 export interface ShopItem extends Product {
   /** Every option, sorted by price then label. Just this product when it isn't grouped. */
   options: Product[];
-  /** True when the options' prices differ, so the price reads "from". */
+  /** True when the options' prices differ and the price shown is the lowest, so it reads "from". */
   fromPrice: boolean;
 }
 
@@ -35,7 +35,8 @@ function makeItem(options: Product[], shown?: Product): ShopItem {
     // An offer only when the option shown has one, so the card never borrows another's offer.
     wasPrice: pick.wasPrice ?? null,
     options: sorted,
-    fromPrice: sorted.some((o) => o.price !== first.price),
+    // "from" only when the price shown is the lowest; otherwise the plain price of the option shown.
+    fromPrice: pick.price === first.price && sorted.some((o) => o.price !== first.price),
   };
 }
 
@@ -74,15 +75,16 @@ export function matchesSearch(item: ShopItem, query: string): boolean {
 }
 
 /** Cards for a slice of the shop (a category, "in stock", the first 12): one per group, in the
- *  slice's order, each holding every option of its group from the whole shop. */
-export function cardsFor(list: Product[], all: Product[]): ShopItem[] {
+ *  slice's order, each holding every option of its group from the whole shop. With `keepNamed`
+ *  (adverts, offers, picks, recently viewed) a card shows the option the list named, not the cheapest. */
+export function cardsFor(list: Product[], all: Product[], keepNamed = false): ShopItem[] {
   const seen = new Set<string>();
   const cards: ShopItem[] = [];
   for (const product of list) {
     const key = groupKey(product);
     if (key && seen.has(key)) continue;
     if (key) seen.add(key);
-    cards.push(key ? makeItem(groupOptions(product, all)) : makeItem([product]));
+    cards.push(key ? makeItem(groupOptions(product, all), keepNamed ? product : undefined) : makeItem([product]));
   }
   return cards;
 }

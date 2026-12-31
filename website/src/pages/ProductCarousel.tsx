@@ -10,7 +10,7 @@ import { useStorefront } from '../store';
  * swipe on phones (about two and a half cards show, so it's clear there is more), and a
  * "View all" link. Arrows grey out at each end.
  */
-export default function ProductCarousel({ id, title, products: given, viewAll, className = '', gap = 'pt-10 sm:pt-12' }: {
+export default function ProductCarousel({ id, title, products: given, viewAll, className = '', gap = 'pt-10 sm:pt-12', keepNamed = false }: {
   id: string;
   title: string;
   products: Product[];
@@ -18,10 +18,12 @@ export default function ProductCarousel({ id, title, products: given, viewAll, c
   className?: string;
   /** Space above, as classes. */
   gap?: string;
+  /** Cards show the option the list named (offers, picks, recently viewed), not the cheapest. */
+  keepNamed?: boolean;
 }) {
   // Sizes of one thing are one card (website groups, 20261231089).
   const { products: all } = useStorefront();
-  const products = cardsFor(given, all);
+  const products = cardsFor(given, all, keepNamed);
   const track = useRef<HTMLUListElement>(null);
   const [edges, setEdges] = useState({ start: true, end: false });
   // How much of the row is in view and how far it has scrolled, for the bar under it.

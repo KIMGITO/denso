@@ -297,7 +297,7 @@ export default function ProductPage({ path }: { path: string }) {
 
       <ProductCarousel id="related" title={`More ${product.category}`} products={related} viewAll={categoryPath(product.category)} />
       <ProductCarousel id="top-selling" title="Top selling products" products={others} viewAll="/shop" />
-      <ProductCarousel id="recent" title="Recently viewed" products={recent} />
+      <ProductCarousel id="recent" title="Recently viewed" products={recent} keepNamed />
 
       {product.inStock && <div className="h-16 md:hidden" aria-hidden />}
       {product.inStock && (

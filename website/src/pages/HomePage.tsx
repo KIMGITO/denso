@@ -406,15 +406,16 @@ export default function HomePage() {
     const gap = original ? ORIGINAL_GAP[kind] ?? legacyRow : section.gap === 'lg' ? 'section-gap-lg' : 'section-gap';
     const { picks } = section;
     const picture = ['mosaic', 'duo', 'trio', 'bigtwo', 'strip', 'pricetiles'].includes(variant);
-    const rows = (id: string, list: Product[], viewAll?: string) => picture
+    // keepNamed: offers, most reviewed and recently viewed name one size; their cards show it (20261231089).
+    const rows = (id: string, list: Product[], viewAll?: string, keepNamed = false) => picture
       ? <ProductLooks key={id} look={variant as ProductLook} id={id} title={title} products={list} viewAll={viewAll} gap={gap} picks={picks} />
       : variant === 'spotlight'
       ? <ProductSpotlight key={id} id={id} title={title} products={fillSpots(list, picks, products, 5)} viewAll={viewAll} gap={gap} />
       : variant === 'list'
-      ? <ProductList key={id} id={id} title={title} products={list} viewAll={viewAll} gap={gap} />
+      ? <ProductList key={id} id={id} title={title} products={list} viewAll={viewAll} gap={gap} keepNamed={keepNamed} />
       : variant === 'grid'
-      ? <ProductGrid key={id} id={id} title={title} products={list} viewAll={viewAll} gap={gap} />
-      : <ProductCarousel key={id} id={id} title={title} products={list} viewAll={viewAll} gap={gap} />;
+      ? <ProductGrid key={id} id={id} title={title} products={list} viewAll={viewAll} gap={gap} keepNamed={keepNamed} />
+      : <ProductCarousel key={id} id={id} title={title} products={list} viewAll={viewAll} gap={gap} keepNamed={keepNamed} />;
     switch (kind) {
       case 'hero':
         if (variant === 'carousel') return <Hero key={kind} />;
@@ -432,10 +433,10 @@ export default function HomePage() {
       case 'strip': return strips[0] ? <div key={kind} className={`site-gutter ${gap}`}><AdStrip card={strips[0]} /></div> : null;
       case 'strip2': return strips[1] ? <div key={kind} className={`site-gutter ${gap}`}><AdStrip card={strips[1]} /></div> : null;
       case 'promotions': return <Promotions key={kind} gap={gap} />;
-      case 'offers': return rows('offers', offers, '/shop?offers=1');
+      case 'offers': return rows('offers', offers, '/shop?offers=1', true);
       case 'products': return rows('popular', popular, products.length > popular.length ? '/shop' : undefined);
-      case 'reviewed': return rows('best', mostReviewed);
-      case 'recent': return rows('recent', recent);
+      case 'reviewed': return rows('best', mostReviewed, undefined, true);
+      case 'recent': return rows('recent', recent, undefined, true);
       case 'aisles':
         return aisles.map((category) => {
           const id = `aisle-${category.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;

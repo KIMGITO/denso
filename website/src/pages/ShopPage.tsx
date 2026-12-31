@@ -82,7 +82,7 @@ export default function ShopPage({ route }: { route: Route }) {
       (p) =>
         (category === 'All' || p.category === category) &&
         (!inStock || p.inStock) &&
-        (!offersOnly || percentOff(p.price, p.wasPrice) > 0) &&
+        (!offersOnly || p.options.some((o) => percentOff(o.price, o.wasPrice) > 0)) &&
         (!term || `${p.name} ${p.category} ${p.description ?? ''}`.toLowerCase().includes(term) || matchesSearch(p, term)),
     );
     const sorted = [...list];

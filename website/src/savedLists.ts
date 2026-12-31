@@ -27,3 +27,14 @@ export function migrateOldList(old: unknown, slug: string): SavedLists {
 
 /** Whether this device's list for the shop still has to be merged into this account. */
 export const needsMerge = (syncedFor: Record<string, string>, slug: string, accountId: string): boolean => syncedFor[slug] !== accountId;
+
+/** Saves or removes one product in a shop's own list (read from the lists, never a stale copy). */
+export const toggleInShop = (lists: SavedLists, slug: string, id: string): SavedLists => withList(lists, slug, toggleId(listFor(lists, slug), id));
+
+/** On sign-out: lists that came from an account leave the device (the next person must not get
+ *  them merged into theirs); a guest's own lists stay. */
+export function forgetAccountLists(lists: SavedLists, syncedFor: Record<string, string>): { lists: SavedLists; syncedFor: Record<string, string> } {
+  const kept: SavedLists = {};
+  for (const [slug, ids] of Object.entries(lists)) if (!syncedFor[slug]) kept[slug] = ids;
+  return { lists: kept, syncedFor: {} };
+}

@@ -58,7 +58,7 @@ export function runProductGroupTests(run: (name: string, fn: () => void) => void
   });
   run("Groups: foldFor keeps the named option", () => {
     const item = foldFor(big, [big, small]);
-    eq([item.id, item.options.length, item.fromPrice], ["big", 2, true], "named option");
+    eq([item.id, item.options.length, item.fromPrice], ["big", 2, false], "named option, its own price");
     eq(item.price, 120, "its own price");
   });
   run("Groups: search finds a group by an option's name", () => {
@@ -74,5 +74,15 @@ export function runProductGroupTests(run: (name: string, fn: () => void) => void
   });
   run("Groups: sameGroup ignores case and spaces; a product is its own group when ungrouped", () => {
     eq([sameGroup(big, small), sameGroup(big, p("a", 1)), sameGroup(p("a", 1), p("a", 1)), sameGroup(p("a", 1), p("b", 1))], [true, false, true, false], "same group");
+  });
+  run("Groups: cardsFor can keep the option a list named (adverts, offers, picks)", () => {
+    const cards = cardsFor([big], [big, small], true);
+    eq([cards[0].id, cards[0].options.length], ["big", 2], "named option shown");
+  });
+  run("Groups: 'from' only when the price shown is the lowest", () => {
+    eq(foldFor(big, [big, small]).fromPrice, false, "1 L shown at its own price, not 'from'");
+    const [item] = foldProducts([big, { ...small, inStock: false }]);
+    eq([item.price, item.fromPrice], [120, false], "cheapest sold out: plain price of the one shown");
+    eq(foldFor(small, [big, small]).fromPrice, true, "cheapest shown: from");
   });
 }

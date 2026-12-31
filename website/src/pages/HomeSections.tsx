@@ -145,11 +145,11 @@ export function CategoryChips({ title, gap }: { title: string; gap: string }) {
 }
 
 /** Products as a still grid: two across on phones, up to four on wide screens. */
-export function ProductGrid({ id, title, products: given, viewAll, gap, max = 8 }: {
-  id: string; title: string; products: Product[]; viewAll?: string; gap: string; max?: number;
+export function ProductGrid({ id, title, products: given, viewAll, gap, max = 8, keepNamed = false }: {
+  id: string; title: string; products: Product[]; viewAll?: string; gap: string; max?: number; keepNamed?: boolean;
 }) {
   const { products: all } = useStorefront();
-  const products = cardsFor(given, all);
+  const products = cardsFor(given, all, keepNamed);
   if (products.length === 0) return null;
   return (
     <section id={id} className={`site-gutter scroll-mt-36 ${gap}`} aria-labelledby={`${id}-heading`}>
@@ -173,11 +173,11 @@ export function ProductGrid({ id, title, products: given, viewAll, gap, max = 8 
  * cart stepper on one line. Many products fit on a phone screen, so it suits regular orders
  * of everyday items. One column on phones, two from tablets up.
  */
-export function ProductList({ id, title, products: given, viewAll, gap, max = 8 }: {
-  id: string; title: string; products: Product[]; viewAll?: string; gap: string; max?: number;
+export function ProductList({ id, title, products: given, viewAll, gap, max = 8, keepNamed = false }: {
+  id: string; title: string; products: Product[]; viewAll?: string; gap: string; max?: number; keepNamed?: boolean;
 }) {
   const { business, products: all } = useStorefront();
-  const products = cardsFor(given, all);
+  const products = cardsFor(given, all, keepNamed);
   if (products.length === 0) return null;
   const paths = productPaths(all);
   return (

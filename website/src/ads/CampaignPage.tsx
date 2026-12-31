@@ -43,7 +43,7 @@ export default function CampaignPage({ address }: { address: string }) {
     if (!campaign) return [];
     const chosen = new Set(campaign.products);
     // One card per group (website groups, 20261231089).
-    return cardsFor(site.products.filter((p) => chosen.has(p.id) || (!!campaign.category && p.category === campaign.category)), site.products).slice(0, 24);
+    return cardsFor(site.products.filter((p) => chosen.has(p.id) || (!!campaign.category && p.category === campaign.category)), site.products, true).slice(0, 24);
   }, [campaign, site.products]);
 
   if (!campaign) {

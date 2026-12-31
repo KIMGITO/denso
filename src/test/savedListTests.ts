@@ -1,6 +1,6 @@
 // Saved items (20261231089): the device keeps one list per shop, the old single list moves to the
 // current shop, and a device merges into an account once; after that the account's list wins.
-import { listFor, migrateOldList, needsMerge, toggleId, withList } from "../../website/src/savedLists";
+import { forgetAccountLists, listFor, migrateOldList, needsMerge, toggleId, toggleInShop, withList } from "../../website/src/savedLists";
 
 const eq = (got: unknown, want: unknown, what: string) => {
   if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`);
@@ -31,5 +31,15 @@ export function runSavedListTests(run: (name: string, fn: () => void) => void) {
     eq(needsMerge({ a: "acc1" }, "a", "acc1"), false, "already merged");
     eq(needsMerge({ a: "acc1" }, "a", "acc2"), true, "another account");
     eq(needsMerge({ a: "acc1" }, "b", "acc1"), true, "another shop");
+  });
+  run("Saved: a save goes into the current shop's own list, never another's", () => {
+    const lists = withList(withList({}, "a", ["x"]), "b", ["y"]);
+    const after = toggleInShop(lists, "b", "z");
+    eq(listFor(after, "b"), ["z", "y"], "b keeps y");
+    eq(listFor(after, "a"), ["x"], "a untouched");
+  });
+  run("Saved: signing out forgets lists that came from an account, keeps guest lists", () => {
+    const lists = withList(withList({}, "a", ["x"]), "b", ["y"]);
+    eq(forgetAccountLists(lists, { a: "acc1" }), { lists: { b: ["y"] }, syncedFor: {} }, "account list dropped");
   });
 }

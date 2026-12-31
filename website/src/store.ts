@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Session } from '@supabase/supabase-js';
 import { Account, CartLine, claimGuestOrders, createAccount, fetchAccount, fetchMyCart, fetchSavedItems, fetchShopAccess, friendlyError, isGuest, mergeSavedItems, Product, saveItem, saveMyCart, saveOffersChoice, storeSlug, Storefront, supabase, switchMyStore, unsaveItem } from './api';
-import { listFor, migrateOldList, needsMerge, SavedLists, toggleId, withList } from './savedLists';
+import { forgetAccountLists, listFor, migrateOldList, needsMerge, SavedLists, toggleInShop, withList } from './savedLists';
 import { forgetTokens, rememberedTokens } from './trackedOrders';
 import { capQuantity, pickCartOnSignIn } from './cartRules';
 import { namePartsFromMeta } from './customerProfile';
@@ -266,6 +266,7 @@ export function startAuthListener() {
     // After signing out, Google One Tap must not sign the person straight back in.
     if (event === 'SIGNED_OUT') {
       try { localStorage.removeItem('google-signed-in-before'); } catch { /* nothing kept */ }
+      forgetSavedAccountLists();
       (window as { google?: { accounts?: { id?: { disableAutoSelect?: () => void } } } }).google?.accounts?.id?.disableAutoSelect?.();
     }
     // Supabase warns against awaiting its own calls inside this callback.
@@ -297,13 +298,20 @@ export const useSaved = create<SavedState>()(
       syncedFor: {},
       setIds: (ids) => set((s) => ({ ids, lists: withList(s.lists, storeSlug(), ids) })),
       toggle: (productId) => {
-        const before = get().ids;
-        const adding = !before.includes(productId);
-        get().setIds(toggleId(before, productId));
+        // Always from this shop's own list, so a save never lands in another branch's list.
+        const slug = storeSlug();
+        const adding = !listFor(get().lists, slug).includes(productId);
+        const lists = toggleInShop(get().lists, slug, productId);
+        set({ lists, ids: listFor(lists, slug) });
         if (!cartKeptOnServer()) return;
         (adding ? saveItem(productId) : unsaveItem(productId)).catch((err) => {
-          // The account refused (a product hidden since, the limit of 100) or is unreachable: undo here too.
-          get().setIds(before);
+          // The account refused (a product hidden since, the limit of 100) or is unreachable: undo
+          // this one change only, so taps made meanwhile stay.
+          const now = listFor(get().lists, slug);
+          if (now.includes(productId) === adding) {
+            const back = toggleInShop(get().lists, slug, productId);
+            set({ lists: back, ids: slug === storeSlug() ? listFor(back, slug) : get().ids });
+          }
           useToast.getState().show(friendlyError(err, "Couldn't save that. Try again."));
         });
       },
@@ -323,6 +331,28 @@ export const useSaved = create<SavedState>()(
     },
   ),
 );
+
+// The shop on screen changed (branch switch, ?store= link, fallback to the main shop): show its list.
+let savedShownFor: string | null = null;
+useSite.subscribe((state, prev) => {
+  if (state.site === prev.site) return;
+  const slug = storeSlug();
+  if (slug === savedShownFor) return;
+  const first = savedShownFor === null;
+  savedShownFor = slug;
+  useSaved.setState((s) => ({ ids: listFor(s.lists, slug) }));
+  // Signed in, the new branch's list comes from the account (the first load syncs at sign-in).
+  const { account, session } = useAuth.getState();
+  if (!first && account && session && !isGuest(session)) void syncSavedAfterSignIn(account.id);
+});
+
+/** On sign-out the lists that came from the account leave this device; a guest's own lists stay. */
+function forgetSavedAccountLists() {
+  useSaved.setState((s) => {
+    const kept = forgetAccountLists(s.lists, s.syncedFor);
+    return { ...kept, ids: listFor(kept.lists, storeSlug()) };
+  });
+}
 
 /** After sign-in: this device's list is added to the account's once; after that the account's wins. */
 async function syncSavedAfterSignIn(accountId: string) {

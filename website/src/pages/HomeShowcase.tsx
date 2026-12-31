@@ -147,7 +147,7 @@ export function ProductSpotlight({ id, title, products, viewAll, gap }: {
   const [lead, ...others] = products;
   if (!lead) return null;
   // The cards beside it: one per group, not the lead's own group (website groups, 20261231089).
-  const rest = cardsFor(others.filter((p) => !sameGroup(p, lead)), all);
+  const rest = cardsFor(others.filter((p) => !sameGroup(p, lead)), all, true);
   const href = productPaths(all).get(lead.id);
   return (
     <section id={id} className={`site-gutter scroll-mt-36 ${gap}`} aria-labelledby={`${id}-heading`}>
