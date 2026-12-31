@@ -6,6 +6,14 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Profit = sold minus cost; spending on its own line (2026-12-31)
+
+Home and Finance show Profit as sales minus the cost of the goods sold. Expenses, points used and
+stock lost come off a separate **After spending** line. App only, no database change.
+
+1. [ ] `npm run ship`, then on Denso Test sell one product (price 100, cost 60) and record a 10 expense. Home Profit should show KSh 40.00 and After spending KSh 30.00; Finance should show the same two figures.
+2. [ ] `npm run promote` with the next release.
+
 ## Packs and pieces: sell, buy and count one product by the piece and in packs (2026-12-31)
 
 Eggs by the egg or the tray, tablets by the tablet or the box (design
@@ -24,6 +32,22 @@ test project or a phone.
 6. [ ] With KRA connected on test, sell a tray: the eTIMS line in KRA shows 30 pieces and the sale's total.
 7. [ ] **You:** decide the cents left over when a pack's price doesn't split evenly into pieces (KSh 1,000.00 for 30 is 33.33 each, so the shelf is worth 999.90 while the books say 1,000.00). Choose: post the 0.10 to Stock losses on each receipt (books and shelf agree, recommended), or leave it. Until then such receipts leave the two 0.10 apart.
 8. [ ] Promote to live: `npm run promote`, then `bash scripts/check-live-grants.sh`: "no problems".
+
+## Selling pages rebuilt: features and every business page (2026-12-31)
+
+`/features` and the nine business pages share one layout (`website/worker/sellingLayout.ts`): sections that explain
+each selling point in two paragraphs with a picture, no cards, no dot separators, questions with structured data.
+The free trial shows the days set in the Console, and nothing when it is off or 0 days. Home, Questions, Online shop,
+Download and the legal pages no longer let text run off the screen from 320 to 1920 px. The owner's 16 feature
+pictures are in `website/public/platform/art/f-*.webp`. Docs: Technical Documentation (row "Selling pages
+rebuilt"), PDF rebuilt. Picture brief and prompts: `docs/superpowers/specs/2026-12-31-features-page-pictures.md`.
+
+1. [ ] **You:** make the 22 pictures for supermarkets, beauty, hardware, clothes and shoes, and electronics from the prompts in the picture brief, and send them with their file names (`super-hero.png` ...).
+2. [ ] Prepare and place them: `python3 website/scripts/prepare-feature-art.py <folder> website/public/platform/art`, add the lines it prints to `ART_TEXT`, and point each page's `hero` and sections at them. `npm test` should pass.
+3. [ ] Ship to test: `npm run ship`. On the test site, open `/features`, `/hardware-shops` and `/milk-bars` on a phone, a tablet and a computer: no text runs off the screen and no section sits in a box.
+4. [ ] **You:** in the test Console, set the free trial to 4 days: every test page and plan card says "4 Days". Switch the trial off: no page says "free".
+5. [ ] Promote only together with, or after, "Cart reminder and back-in-stock emails" below, because `/features` and some business pages describe those emails: `npm run promote`.
+6. [ ] **You:** in Google Search Console, URL Inspection, Request indexing for `/features` and each business page.
 
 ## Website product options and saved items that follow the account (2026-12-31)
 
@@ -68,8 +92,8 @@ business page, `/dukas` became `/retail-shops` (301), five new pages (`/supermar
 The Console's Get found page list (`src/features/console/PlatformGetFound.tsx`) names the new pages.
 Docs: Technical Documentation (platform pages row), PDFs rebuilt. No database change.
 
-1. [ ] Commit, then ship to test: `npm run ship`. Open the test site's `/`, `/hardware-shops` and `/dukas` (it should open `/retail-shops`).
-2. [ ] Promote to live: `npm run promote`. Open https://denso.co.ke/sitemap.xml: it lists `/retail-shops` and the five new pages, not `/dukas`.
+1. [x] (2026-12-31, in 6ed640d on test) Commit, then ship to test: `npm run ship`. Open the test site's `/`, `/hardware-shops` and `/dukas` (it should open `/retail-shops`).
+2. [x] (2026-12-31, v1.36.0: sitemap has the 5 new pages and /retail-shops, /dukas answers 301, new home title) Promote to live: `npm run promote`. Open https://denso.co.ke/sitemap.xml: it lists `/retail-shops` and the five new pages, not `/dukas`.
 3. [ ] **You:** in Google Search Console, ask for the new pages to be indexed (URL inspection > Request indexing) for `/`, `/retail-shops` and the five new pages.
 4. [ ] **You:** to show registered businesses on https://denso.co.ke/shops: in the Console platform settings turn on **Shop directory at /shops**; each business then ticks **List my shop in the platform's shop directory** on its Website search screen. https://denso.co.ke/shops should then show that business's name.
 5. [ ] **You:** send pictures for supermarkets, beauty, hardware, fashion and electronics (they use a grocery basket or a plain counter for now); then they are cut into `website/public/platform/art/` and set as each page's `hero`.
@@ -95,7 +119,7 @@ browser or on a phone. Note: commit bb5fffd8 already holds this change's edits t
 4. [ ] **You:** Payments & Expenses > Expenses > Categories: add "Test", rename it, delete it. On a category used by an expense, rename and delete say "On N expenses, so it can't be ...". Switch one off: it is gone from Record expense.
 5. [ ] **You:** Recipes > open a recipe > Edit: change an amount, Save changes. The recipe shows the new amount; a new batch uses it.
 6. [ ] **You:** two devices signed in to one branch. Lock the phone for a minute; on the computer add a product. Unlock the phone and open Inventory: the product is there without pulling to refresh.
-7. [ ] Promote: `npm run promote`, then `bash scripts/check-live-grants.sh`: "no problems".
+7. [x] (2026-12-31, v1.36.0, 20261231086-087 on live, grants: no problems) Promote: `npm run promote`, then `bash scripts/check-live-grants.sh`: "no problems".
 
 ## New products and ingredients start at 0 stock; clock in and out on the Shift screen (2026-12-31)
 
@@ -110,7 +134,7 @@ Shift), Getting Started (step 5). Not tried in a browser or on a phone. The Shif
 1. [ ] Ship to test: `git push origin test`; the run "Release and Deploy" on test should end green.
 2. [ ] **You:** on Denso POS Test, Inventory > Add Product: no stock box, a "Stock: starts at 0" note. Save, then Adjust stock > Restock 10: stock shows 10. Do the same in Stock > Ingredients > Add ingredient.
 3. [ ] **You:** open any screen other than Shift: no clock bar at the top. Open Shift: Clock in is at the top; clock in, then Clock out sends the report.
-4. [ ] Promote with the selling pages (`npm run promote`).
+4. [x] (2026-12-31, v1.36.0) Promote with the selling pages (`npm run promote`).
 
 ## Selling pages, share pictures, legal pages out of search; Ingredients on phones (2026-12-31)
 
@@ -125,7 +149,7 @@ User Guide (Ingredients). Not live.
 1. [x] (2026-12-31, 2088b07: sitemap lists both with dates, /license noindex, /download links v1.35.0 files) Ship to test: `npm run ship`. Then `curl -s https://interlockingblockbuilders.co.ke/sitemap.xml` should list `/features` and `/download` with `<lastmod>`, and `curl -s https://interlockingblockbuilders.co.ke/license | grep noindex` should print the robots line.
 2. [ ] **You:** on a phone with Denso POS Test updated, open the menu > Stock: Ingredients should be there, below Recipes.
 3. [ ] **You:** open https://interlockingblockbuilders.co.ke/, /features, /download and /dukas on a phone and a computer. The download buttons should fetch the newest Android, Windows and Linux files.
-4. [ ] Promote: `npm run promote`. Then `npm run seo:google:submit`.
+4. [x] (2026-12-31, v1.36.0; the Deploy website job resubmitted the sitemap) Promote: `npm run promote`. Then `npm run seo:google:submit`.
 5. [ ] **You:** paste https://denso.co.ke/features into a WhatsApp chat (to yourself): the preview should show "Everything your shop needs" with the picture. WhatsApp caches previews, so an old link may need a day.
 6. [ ] **You:** Search Console > URL Inspection > Request indexing for `/`, `/features`, `/download`, `/dukas`, `/milk-bars`, `/restaurants`, `/chemists`. In a few days `npm run seo:google` should show them indexed and /license gone.
 7. [ ] **You:** make a Google Business Profile, and add denso.co.ke to the Facebook page and Kenyan business directories: new pages alone will not rank "POS Kenya" without outside links.
@@ -145,7 +169,7 @@ Not committed; not tried against Google yet (no key).
 3a. [ ] **You:** the key was pasted into a chat on 2026-12-30: on the service account's Keys tab make a new JSON key, leave it in Downloads, have it moved to `~/denso-secrets/shared/search-console-key.json`, then delete the old key (ID starting `0495142d`). `node scripts/search-console.mjs sites` should still list the site.
 3b. [ ] **You:** Search Console > URL Inspection > Request indexing for `/help`, `/online-shop`, `/restaurants`, `/contact` (the API can't). In a few days `npm run seo:google` should show them indexed.
 4. [ ] **You:** after 3a, `gh secret set GSC_SERVICE_ACCOUNT_JSON < ~/denso-secrets/shared/search-console-key.json`, then `bash ~/denso-secrets/save-locked-copy.sh` and put the new `~/denso-secrets-<date>.tar.age` off the computer.
-5. [ ] Commit, ship (`npm run ship`) and promote (`npm run promote`). The Deploy website job should show "Submitted https://denso.co.ke/sitemap.xml".
+5. [x] (2026-12-31, v1.36.0: "Resubmit sitemap to Google" passed) Commit, ship (`npm run ship`) and promote (`npm run promote`). The Deploy website job should show "Submitted https://denso.co.ke/sitemap.xml".
 
 ## Public pages: no long dashes, colour pictures, dark green footer; app sign-up colours and AI icons (2026-12-30)
 
