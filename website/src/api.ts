@@ -499,6 +499,25 @@ export async function cancelStockAlert(productId: string): Promise<void> {
   await rpc('cancel_stock_alert', { p_product_id: productId });
 }
 
+/** Saved items kept on the account (20261231089). Signed-in shoppers only; the server refuses
+ *  products not on this shop's website and more than 100. */
+export async function saveItem(productId: string): Promise<void> {
+  await rpc('save_item', { p_product_id: productId });
+}
+
+export async function unsaveItem(productId: string): Promise<void> {
+  await rpc('unsave_item', { p_product_id: productId });
+}
+
+/** Adds this device's list (newest first) to the account's, once; returns the account's whole list. */
+export async function mergeSavedItems(productIds: string[]): Promise<string[]> {
+  return (await rpc<string[] | null>('merge_saved_items', { p_product_ids: productIds })) ?? [];
+}
+
+export async function fetchSavedItems(): Promise<string[]> {
+  return (await rpc<string[] | null>('my_saved_items')) ?? [];
+}
+
 /** Products this shopper is waiting on. */
 export async function fetchMyStockAlerts(): Promise<string[]> {
   return (await rpc<string[] | null>('my_stock_alerts')) ?? [];

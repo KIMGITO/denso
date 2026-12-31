@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Session } from '@supabase/supabase-js';
-import { Account, CartLine, claimGuestOrders, createAccount, fetchAccount, fetchMyCart, fetchShopAccess, friendlyError, isGuest, Product, saveMyCart, saveOffersChoice, storeSlug, Storefront, supabase, switchMyStore } from './api';
+import { Account, CartLine, claimGuestOrders, createAccount, fetchAccount, fetchMyCart, fetchSavedItems, fetchShopAccess, friendlyError, isGuest, mergeSavedItems, Product, saveItem, saveMyCart, saveOffersChoice, storeSlug, Storefront, supabase, switchMyStore, unsaveItem } from './api';
+import { listFor, migrateOldList, needsMerge, SavedLists, toggleId, withList } from './savedLists';
 import { forgetTokens, rememberedTokens } from './trackedOrders';
 import { capQuantity, pickCartOnSignIn } from './cartRules';
 import { namePartsFromMeta } from './customerProfile';
@@ -198,6 +199,7 @@ async function loadAccountOnce() {
       }
       set({ account, accountError: '' });
       if (account && !isGuest(session)) await syncCartAfterSignIn();
+      if (account && !isGuest(session)) await syncSavedAfterSignIn(account.id);
       // Orders bought as a guest move to this account when this device holds their links, or their
       // email is the account's verified one. A failure just leaves them for next time.
       if (account && !isGuest(session)) {
@@ -272,21 +274,72 @@ export function startAuthListener() {
 }
 
 interface SavedState {
+  /** This shop's saved products, newest first. */
   ids: string[];
+  /** Every shop's list on this device (20261231089). */
+  lists: SavedLists;
+  /** The account each shop's list was last merged into, so it is merged only once. */
+  syncedFor: Record<string, string>;
   toggle: (productId: string) => void;
+  /** Replaces this shop's list (after a sync with the account). */
+  setIds: (ids: string[]) => void;
 }
 
-/** Products a shopper has saved for later. Kept on this device only. */
+/**
+ * Products a shopper has saved for later, one list per shop on this device. Signed in, the list is
+ * kept on the account too (save_item / unsave_item), so it follows them to other devices.
+ */
 export const useSaved = create<SavedState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       ids: [],
-      toggle: (productId) =>
-        set((s) => ({ ids: s.ids.includes(productId) ? s.ids.filter((id) => id !== productId) : [productId, ...s.ids] })),
+      lists: {},
+      syncedFor: {},
+      setIds: (ids) => set((s) => ({ ids, lists: withList(s.lists, storeSlug(), ids) })),
+      toggle: (productId) => {
+        const before = get().ids;
+        const adding = !before.includes(productId);
+        get().setIds(toggleId(before, productId));
+        if (!cartKeptOnServer()) return;
+        (adding ? saveItem(productId) : unsaveItem(productId)).catch((err) => {
+          // The account refused (a product hidden since, the limit of 100) or is unreachable: undo here too.
+          get().setIds(before);
+          useToast.getState().show(friendlyError(err, "Couldn't save that. Try again."));
+        });
+      },
     }),
-    { name: 'kaykays-saved', storage: safeStorage },
+    {
+      name: 'kaykays-saved',
+      storage: safeStorage,
+      version: 1,
+      partialize: (s) => ({ lists: s.lists, syncedFor: s.syncedFor }),
+      // Before lists were per shop there was one { ids } list: it becomes this shop's.
+      migrate: (old, version) => (version < 1 ? { lists: migrateOldList(old, storeSlug()), syncedFor: {} } : old) as SavedState,
+      merge: (persisted, current) => {
+        const kept = persisted as Partial<SavedState> | undefined;
+        const lists = kept?.lists ?? {};
+        return { ...current, lists, syncedFor: kept?.syncedFor ?? {}, ids: listFor(lists, storeSlug()) };
+      },
+    },
   ),
 );
+
+/** After sign-in: this device's list is added to the account's once; after that the account's wins. */
+async function syncSavedAfterSignIn(accountId: string) {
+  const slug = storeSlug();
+  const { ids, syncedFor } = useSaved.getState();
+  try {
+    if (needsMerge(syncedFor, slug, accountId)) {
+      const merged = await mergeSavedItems(ids);
+      useSaved.setState((s) => ({ syncedFor: { ...s.syncedFor, [slug]: accountId } }));
+      useSaved.getState().setIds(merged);
+    } else {
+      useSaved.getState().setIds(await fetchSavedItems());
+    }
+  } catch {
+    // An older server or no connection: the device list still works, and is merged next time.
+  }
+}
 
 interface RecentState {
   ids: string[];

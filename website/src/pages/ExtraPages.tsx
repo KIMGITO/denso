@@ -22,11 +22,13 @@ import { categoryPath } from '../paths';
 export function SavedPage() {
   const { products } = useStorefront();
   const ids = useSaved((s) => s.ids);
+  // Signed in (not as a guest), the list is kept on the account too (20261231089).
+  const onAccount = useAuth((s) => !!s.account && !!s.session && !isGuest(s.session));
   const saved = ids.map((id) => products.find((p) => p.id === id)).filter((p) => p !== undefined);
 
   return (
     <>
-      <PageHeader eyebrow="Your list" title="Saved Items" body="Products you've saved on this device.">
+      <PageHeader eyebrow="Your list" title="Saved Items" body={onAccount ? "Products you've saved." : "Products you've saved on this device."}>
         <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Saved items' }]} />
       </PageHeader>
       <div className={pageClass}>
