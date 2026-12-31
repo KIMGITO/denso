@@ -3,7 +3,7 @@
 // Buyers and search engines both look for a real business (website review 2026-12-29). A field
 // left empty in the Console is simply not shown. No scripts.
 import { escapeHtml } from '../src/render';
-import { PlatformSite, PublicPlans, brandName, closingBand, platformPage, telHref, whatsappHref } from './platformLayout';
+import { PlatformSite, PublicPlans, brandName, closingBand, hasTrial, platformPage, telHref, whatsappHref } from './platformLayout';
 import { spot, SpotName } from './platformSpots';
 
 const PAGE_CSS = `.c-list{list-style:none;padding:0;margin:36px 0 0;max-width:640px}
@@ -27,7 +27,7 @@ export function contactPageHtml(plans: PublicPlans | null, siteUrl: string, site
   <h1 id="top">Talk to us</h1>
   <p class="lead">Questions about ${escapeHtml(name)}, a plan or setting up your shop: send a message and a person answers.</p>
   ${plans?.contact_text ? `<p class="lead">${escapeHtml(plans.contact_text)}</p>` : ''}
-  ${items.length ? `<ul class="c-list">${items.map(([pic, k, v]) => `<li>${spot(pic as SpotName, 48)}<div><b>${k}</b>${v}</div></li>`).join('')}</ul>` : '<p class="lead">Our contact details are being added. Until then, start the free trial and write to us from inside the app.</p>'}
+  ${items.length ? `<ul class="c-list">${items.map(([pic, k, v]) => `<li>${spot(pic as SpotName, 48)}<div><b>${k}</b>${v}</div></li>`).join('')}</ul>` : `<p class="lead">Our contact details are being added. Until then, ${hasTrial(plans) ? 'start the free trial' : 'sign up'} and write to us from inside the app.</p>`}
 </section>
 <section class="c-about" aria-labelledby="about">
   <h2 id="about">About ${escapeHtml(name)}</h2>

@@ -4,7 +4,7 @@
 // Everything comes from get_public_plans; nothing here is a price or a plan name.
 import { escapeHtml } from '../src/render';
 import { formatPrice } from '../src/numbers';
-import { PublicPlan, PublicPlans, Cycle, signupLink, planWith, subsByPrice } from './platformLayout';
+import { PublicPlan, PublicPlans, Cycle, signupLink, planWith, subsByPrice, trialDays } from './platformLayout';
 import { icon } from './platformArt';
 import { spot, SpotName } from './platformSpots';
 
@@ -100,7 +100,7 @@ const CARD_ICONS: SpotName[] = ['shop', 'growth', 'branches'];
  */
 export function planCard(p: PublicPlan, data: PublicPlans, cycle: Cycle, below: PublicPlan | null, compact = false, ask: AskHref | null = null, place = 0): string {
   const askLink = priceLine(p, cycle).includes('Ask us') ? ask?.(p) ?? null : null;
-  const trial = data.trial_enabled ? signupLink(data.app_url, 'trial', cycle) : null;
+  const trial = trialDays(data) ? signupLink(data.app_url, 'trial', cycle) : null;
   const link = trial ?? signupLink(data.app_url, p.code, cycle);
   const h = compact ? 'h3' : 'h2';
   const setup = p.setup_fee && Number(p.setup_fee) > 0 ? `<p class="setup">Plus ${escapeHtml(money(p.setup_fee))} to set up, paid once</p>` : '';

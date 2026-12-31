@@ -5,7 +5,7 @@
 // come from get_public_plans. No scripts.
 import { escapeHtml } from '../src/render';
 import { formatPrice } from '../src/numbers';
-import { BUSINESS_PAGES, PlatformSite, PublicPlans, brandName, hasTrial, platformPage, trialHref, trialLabel } from './platformLayout';
+import { BUSINESS_PAGES, PlatformSite, PublicPlans, brandName, hasTrial, platformPage, trialHref, trialLabel, trialDays, trialSentence } from './platformLayout';
 import { art, icon } from './platformArt';
 import { spot, SpotName } from './platformSpots';
 import { SOLVES_CSS, solvesHtml } from './solves';
@@ -51,8 +51,8 @@ function till(): string {
   const total = TILL.reduce((t, l) => t + l.amount, 0);
   const sales = TILL.reduce((t, l) => t + l.sales, 0);
   return `<figure class="till" aria-label="An example of the day's till: ${escapeHtml(money(total))} from ${sales} sales by cash, M-Pesa and card, with the stock left">
-  <div class="t-head"><div><p class="t-title">Today's till</p><p class="t-sub">Nairobi, Shop 12 • Tue, 11 Mar</p></div><span class="t-ex">EXAMPLE</span></div>
-  <div class="t-total"><div><p class="t-lab">Total sales today</p><p class="t-big">${escapeHtml(money(total))}</p><p class="t-lab">42 items • ${sales} transactions</p></div>
+  <div class="t-head"><div><p class="t-title">Today's till</p><p class="t-sub">Nairobi, Shop 12, Tue 11 Mar</p></div><span class="t-ex">EXAMPLE</span></div>
+  <div class="t-total"><div><p class="t-lab">Total sales today</p><p class="t-big">${escapeHtml(money(total))}</p><p class="t-lab">42 items, ${sales} sales</p></div>
     <div class="t-close">${spot('receipt', 34)}<span>Closing report ${icon('arrow', 'xs')}</span></div></div>
   <div class="t-ways">${TILL.map((w) => `<div>${spot(TILL_ICON[w.way], 40, 't-ic')}<p class="t-way">${escapeHtml(w.way)}</p><p class="t-amt">${escapeHtml(money(w.amount))}</p><p class="t-cnt">↑ ${w.sales} sales</p></div>`).join('')}</div>
   <div class="t-stock"><div class="t-sh"><p>Stock left</p><span>View all ${icon('chevronRight', 'xs')}</span></div>
@@ -147,7 +147,14 @@ body{background:#fdf3e6}
   .three{display:none}
   .h-band{margin:0;display:block}
   .types{padding:6px 15px 20px}.types ul{margin:0 -8px;width:auto;justify-content:space-between}.types li{flex:1 1 0}
-  .types li+li{margin-left:-4px}.types img,.types li:nth-child(n) img{height:auto;width:100%}.types .cap{width:auto;margin:14px 0 0;font-size:11px}}`;
+  .types li+li{margin-left:-4px}.types img,.types li:nth-child(n) img{height:auto;width:100%}.types .cap{width:auto;margin:14px 0 0;font-size:11px}}
+/* Narrow tablets (2026-12-31): the two columns don't fit below 1040 px, so one column; no text leaves its box. */
+@media (min-width:700px) and (max-width:1039px){
+  .h-in{grid-template-columns:minmax(0,1fr);padding:0 33px}.h-left{grid-row:1;padding-top:40px}.six{grid-row:2;flex-wrap:wrap;row-gap:8px}.h-right{grid-column:1;grid-row:3;max-width:560px}.h-band{grid-row:4}
+  .three{flex-wrap:wrap;gap:8px 0;justify-content:flex-start}
+  .types ul,.types .cap{width:auto;margin-left:0}.kinds{max-width:none;margin-left:0}}
+.t-total{height:auto}.t-total>div:first-child{min-width:0}.t-ways>div{min-width:0}
+@media (max-width:374px){.t-amt{font-size:11.5px}.t-ways>div+div{padding-left:9px}.t-close{width:92px}}`;
 
 /** The row of links to every kind of business, under the four pictures. */
 const KINDS_CSS = `.kinds{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin:10px auto 0;max-width:900px;font-size:15px}
@@ -156,11 +163,11 @@ const KINDS_CSS = `.kinds{display:flex;flex-wrap:wrap;justify-content:center;gap
 
 export function homePageHtml(plans: PublicPlans, siteUrl: string, site: PlatformSite | null): string {
   const name = brandName(plans.platform_name || site?.name || 'Denso POS');
-  const days = hasTrial(plans) ? plans.trial_days : 0;
+  const days = trialDays(plans);
   // Search words owners use (website review 2026-12-29): POS, Kenya. The online shop first, then stock and
   // books, for every kind of business (owner 2026-12-31). No price: prices are only on /plans (owner rule 2026-12-16).
   const title = `${name}: POS, Online Shop and Books for Kenyan Businesses`;
-  const description = `Sell in store and online from one app, with no extra website to build. Stock, books, customers, orders and adverts. Works offline.${days ? ` Try it free for ${days} days.` : ''}`;
+  const description = `Sell in store and online from one app, with no extra website to build. Stock, books, customers, orders and adverts. Works offline.${trialSentence(plans)}`;
   const checks = [...(days ? ['No card needed'] : []), 'Works offline', SET_UP];
   const body = `
 <section class="h" aria-labelledby="top">

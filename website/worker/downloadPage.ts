@@ -3,7 +3,7 @@
 // src/core/native/updateManifest.ts), read by the Worker through its cache; a file the list does not
 // have gets no button, and the browser button is always there. No prices, no scripts.
 import { escapeHtml } from '../src/render';
-import { PlatformSite, PublicPlans, brandName, closingBand, hasTrial, platformPage, trialHref, trialLabel } from './platformLayout';
+import { PlatformSite, PublicPlans, brandName, closingBand, hasTrial, platformPage, trialHref, trialLabel, trialDays, trialSentence } from './platformLayout';
 import { icon } from './platformArt';
 import { spot } from './platformSpots';
 
@@ -48,7 +48,7 @@ const CSS = `
 .dl h1{margin:0;color:var(--head);font-size:44px;line-height:1.12;font-weight:800;letter-spacing:-.5px}
 .dl .lead{margin:14px 0 0;color:var(--muted);font-size:18px;line-height:28px;max-width:620px}
 .steps{list-style:none;margin:36px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
-.steps li{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.steps li{display:flex;gap:14px;align-items:flex-start;padding:16px 0 0;border-top:1px solid var(--line)}
 .steps b{display:block;color:var(--head);font-size:18px;line-height:24px}.steps span{color:var(--muted);font-size:15px;line-height:22px}
 .gets{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
 .gets a{display:inline-flex;align-items:center;gap:8px;padding:13px 20px;border-radius:10px;font-weight:700;text-decoration:none;color:var(--head);border:1px solid var(--line);background:var(--card)}
@@ -58,9 +58,9 @@ const CSS = `
 
 export function downloadPageHtml(plans: PublicPlans, siteUrl: string, site: PlatformSite | null, d: Downloads): string {
   const name = brandName(plans.platform_name || site?.name || 'Denso POS');
-  const days = hasTrial(plans) ? plans.trial_days : 0;
+  const days = trialDays(plans);
   const web = plans.app_url?.startsWith('https://') ? plans.app_url : null;
-  const description = `Get ${name} on Android, Windows or Linux, or open it in your browser. Add your products and make your first sale in minutes.${days ? ` Try it free for ${days} days.` : ''}`;
+  const description = `Get ${name} on Android, Windows or Linux, or open it in your browser. Add your products and make your first sale in minutes.${trialSentence(plans)}`;
   const steps = [
     { n: '1. Get the app', t: 'Android, Windows, or open it in your browser.', s: 'devices' as const },
     { n: '2. Add your first 10 products', t: 'Name, price and how many you have.', s: 'stock' as const },

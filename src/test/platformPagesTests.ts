@@ -5,14 +5,14 @@ import type { PublicPlans } from "../../website/worker/platformLayout";
 import { homePageHtml } from "../../website/worker/homePage";
 import { plansPageHtml } from "../../website/worker/plansPage";
 import { featureRows } from "../../website/worker/planCards";
-import { businessPageHtml, BUSINESS_PATHS } from "../../website/worker/businessPages";
+import { businessPageHtml, BUSINESS_PATHS, BUSINESS_SECTIONS } from "../../website/worker/businessPages";
 import { helpPageHtml } from "../../website/worker/helpPage";
 import { onlineShopPageHtml } from "../../website/worker/onlineShopPage";
-import { cheapestPlan, platformKeyFile, platformPaths, platformSitemap, SHARE_PICTURES, suggestedPlan } from "../../website/worker/platformLayout";
+import { BUSINESS_PAGES, cheapestPlan, platformKeyFile, platformPaths, platformSitemap, SHARE_PICTURES, suggestedPlan } from "../../website/worker/platformLayout";
 import { directoryPageHtml } from "../../website/worker/directoryPage";
 import { restaurantPageHtml } from "../../website/worker/restaurantPage";
 import { contactPageHtml } from "../../website/worker/contactPage";
-import { FEATURES, featuresPageHtml } from "../../website/worker/featuresPage";
+import { FEATURES, QUESTIONS, featuresPageHtml } from "../../website/worker/featuresPage";
 import { downloadPageHtml, downloadsFrom } from "../../website/worker/downloadPage";
 import { brandName, waNumber, whatsappHref } from "../../website/worker/platformLayout";
 import { buildLegalPage, LEGAL_PAGES, LEGAL_SITE } from "../../website/src/legalPages";
@@ -84,7 +84,7 @@ export function runPlatformPagesTests(runTest: Run) {
     ok(html.includes("Your shop, in your pocket.") && html.includes("Sell in store and online. Know your stock. Know your money.") && html.includes("Today's till") && html.includes('class="types"'), "the selling words and the mock-up's parts");
     ok(html.includes("works on phone, tablet and computer. Even without internet."), "devices and offline");
     ok(html.includes('href="/features"') && html.includes("See how it works") && html.includes('href="/download"'), "See how it works goes to /features, and /download is linked");
-    ok(html.includes(">EXAMPLE<") && html.includes("KSh 18,450.00") && html.includes("28 transactions"), "the till is a labelled example whose ways of paying add up");
+    ok(html.includes(">EXAMPLE<") && html.includes("KSh 18,450.00") && html.includes("42 items, 28 sales"), "the till is a labelled example whose ways of paying add up");
     ok(html.includes("KSh 6,200.00") && html.includes("KSh 10,800.00") && html.includes("KSh 1,450.00"), "money with 2 decimals");
     for (const path of BUSINESS_PATHS) ok(html.includes(`href="${path}"`), `the home page links to ${path}`);
     ok(!/duka/i.test(html.replace(/type-duka/g, "")), "shops, not dukas (owner 2026-12-31)");
@@ -113,25 +113,32 @@ export function runPlatformPagesTests(runTest: Run) {
     ok(html.includes("/platform/art/shop-phone.webp") && html.includes("Order lands in your till"), "the mock-up's pictures and steps");
   });
 
-  runTest("Platform business pages: every kind of business", () => {
+  runTest("Platform business pages: every kind of business, written for it, built for search", () => {
     for (const path of BUSINESS_PATHS) {
       const html = businessPageHtml(path, P2, "https://denso.test", SITE) ?? "";
       ok(html.includes(`<link rel="canonical" href="https://denso.test${path}">`) && html.includes("System in Kenya - Denso POS</title>"), `${path}: title and canonical`);
-      ok(html.includes("without the guessing.") && html.includes('class="top white"'), `${path}: headline and white header`);
+      ok(!/without the guessing|A day in your/.test(html), `${path}: no stock-phrase heading (owner, 2026-12-31)`);
+      eq(count(html, /<h1[ >]/g), 1, `${path}: one h1`);
       ok(html.includes("Try it Free for 14 Days") && html.includes('href="/plans"'), `${path}: trial and plans`);
-      ok(!/<meta name="description" content="[^"]*KSh/.test(html), `${path}: no price in the description`);
-      ok(html.includes("Your online shop, no extra website") && html.includes("Books that keep themselves"), `${path}: the problems solved`);
+      ok(!/KSh/.test(html), `${path}: no prices outside /plans`);
+      ok(!/class="(sv|card|hcard)/.test(html), `${path}: no boxed cards`);
+      ok(html.includes('"@type":"FAQPage"') && html.includes('"@type":"BreadcrumbList"') && html.includes('href="/features"'), `${path}: questions, breadcrumb and a link to every feature`);
+      const kinds = html.slice(html.indexOf('class="f-kinds"'), html.indexOf('class="f-qs"'));
+      ok(kinds.includes("<li><a href=") && !kinds.includes(`href="${path}"`), `${path}: the other kinds of business, not itself`);
       ok(!/duka/i.test(html.replace(/duka-hero/g, "")), `${path}: shops, not dukas`);
     }
-    const lead = (p: string) => businessPageHtml(p, P2, "https://denso.test", SITE) ?? "";
+    for (const { path, sections } of BUSINESS_SECTIONS) {
+      ok(sections.length >= 5, `${path}: at least five sections`);
+      ok(sections.every((x) => x.text.length === 2 && x.text.join(" ").split(/\s+/).length >= 40 && x.points.length >= 3 && x.proof.length > 0), `${path}: every section explains itself and names its proof`);
+      ok(sections.every((x) => existsSync(`website/public/platform/art/${x.pic}.webp`)), `${path}: every picture exists`);
+    }
+    const lead = (p: string) => (businessPageHtml(p, P2, "https://denso.test", SITE) ?? "").replace(/<span class="nw">([^<]*)<\/span>/g, "$1");
     ok(lead("/retail-shops").includes("Stop guessing stock. Know what sold, what is left, and who owes you."), "shops: the owner's words");
-    for (const p of ["/supermarkets", "/beauty-shops", "/hardware-shops", "/fashion-shops", "/electronics-shops"]) ok(BUSINESS_PATHS.includes(p) && lead(p).includes('class="bp"'), `${p}: a plain page`);
     eq(businessPageHtml("/dukas", P2, "https://denso.test", SITE), null, "/dukas is no page of its own (the Worker sends it to /retail-shops)");
     ok(lead("/milk-bars").includes("Litres sold, milk left, cash, M-Pesa and debts, in one closing report."), "milk bar: the owner's words");
-    ok(lead("/chemists").includes("Bar codes, shelf life, staff sales and profit per product."), "chemist: no batches, only what the app has");
-    ok(lead("/restaurants").includes("From morning prep to closing"), "restaurant keeps its lead");
+    ok(lead("/chemists").includes("does not warn you before a date"), "chemist: shelf life recorded, no expiry alerts promised");
+    ok(lead("/restaurants").includes("From morning prep to closing") && lead("/restaurants").includes("Not yet. Orders are rung up at the counter"), "restaurant: its lead, and no table plan promised");
     eq(businessPageHtml("/salons", P2, "https://denso.test", SITE), null, "an unknown kind of business: no page");
-    ok((businessPageHtml("/milk-bars", P2, "https://denso.test", SITE) ?? "").includes("Litres sold"), "milk bars talk litres");
   });
 
   runTest("Platform brand, WhatsApp numbers and contact details", () => {
@@ -158,7 +165,7 @@ export function runPlatformPagesTests(runTest: Run) {
     ok(full.includes("About Denso POS"), "an about section");
     const r = restaurantPageHtml(P2, "https://denso.test", SITE);
     ok(r.includes("<title>Restaurant POS System in Kenya - Denso POS</title>") && r.includes('<link rel="canonical" href="https://denso.test/restaurants">'), "restaurant title and canonical");
-    ok(r.includes("A day in your") && r.includes("Lunch Rush"), "the mock-up's day");
+    ok(r.includes("Every plate sold takes") && r.includes("id=\"restaurant-recipes\""), "the restaurant page leads with recipes");
   });
 
   runTest("Platform plans page: the mock-up's cards, suggested plan, trial buttons", () => {
@@ -231,20 +238,34 @@ export function runPlatformPagesTests(runTest: Run) {
     ok(legal.includes('content="https://denso.test/og-image.png"'), "a page without its own picture keeps the logo picture");
   });
 
-  runTest("Features page: only what the app does, the trial button, no prices", () => {
+  runTest("Features page: one section per selling point, proven by code, no prices, built for search", () => {
     const html = featuresPageHtml(P2, "https://denso.test", SITE);
-    ok(html.includes("<title>Denso POS Features: Online Shop, Stock, Books and Orders</title>"), "title");
-    eq(FEATURES[0].spot, "website", "the online shop is the first feature");
+    ok(html.includes("<title>POS Features in Kenya: M-Pesa, Stock, Books, Offline - Denso POS</title>"), "title names what people search for");
+    ok(/<meta name="description" content="[^"]{80,170}">/.test(html), "description between 80 and 170 characters");
     ok(html.includes('<link rel="canonical" href="https://denso.test/features">'), "canonical");
-    ok(html.includes("Everything your business needs.") && html.includes("Nothing confusing."), "the owner's heading");
-    eq(count(html, /<li class="ft">/g), FEATURES.length, "one item per feature");
-    ok(FEATURES.every((f) => f.proof.length > 0 && html.includes(escapeHtml(f.title))), "every feature names its proof and is shown");
+    ok(html.includes("Everything your shop needs.") && html.includes("Nothing confusing."), "the owner's heading");
+    eq(count(html, /<h1[ >]/g), 1, "one h1");
+    eq(FEATURES[0].id, "point-of-sale", "the till comes first");
+    ok(FEATURES.every((f) => f.text.length === 2 && f.text.join(" ").split(/\s+/).length >= 60), "every feature explains itself in two paragraphs, at least 60 words");
+    ok(!FEATURES.some((f) => /guesswork|your rules|keep themselves|bring customers back/i.test(f.title)), "no stock-phrase headings");
+    eq(count(html, /<section class="f-sec"/g), FEATURES.length, "one section per feature");
+    ok(FEATURES.every((f) => html.includes(`id="${f.id}"`) && html.includes(`href="#${f.id}"`)), "every section has an anchor and a jump link");
+    ok(FEATURES.every((f) => f.proof.length > 0 && f.points.length >= 3 && html.includes(escapeHtml(f.title))), "every feature names its proof, has its facts and is shown");
+    ok(FEATURES.every((f) => f.alt.length > 20 && existsSync(`website/public/platform/art/${f.pic}.webp`)), "every picture exists and is described");
+    eq(new Set(FEATURES.map((f) => f.pic)).size, FEATURES.length, "no picture used twice");
+    ok(!/class="card/.test(html), "no boxed cards");
     ok(!/KSh/.test(html), "no prices outside /plans");
-    ok(html.includes("Try it Free for 14 Days") && html.includes('class="close-band"'), "ends with the trial");
-    ok(!/WhatsApp summary|sent by itself|batch/i.test(html), "no promise the app can't keep");
-    const kra = FEATURES.find((f) => /KRA|iTax/.test(f.title + f.text));
+    ok(html.includes("Try it Free for 14 Days") && html.includes('id="close"'), "ends with the trial");
+    ok(!/WhatsApp summary|sent by itself|batch|bulk message/i.test(html), "no promise the app can't keep");
+    const kra = FEATURES.find((f) => /KRA|iTax/.test(f.name + f.points.join(" ")));
     ok(kra && !/Ready for KRA/.test(kra.title) && kra.proof.includes("src/services/kra/kraService.ts"), "KRA: the monthly file as it is, proven by its code");
-    ok(FEATURES.every((f) => !/^documentation\//.test(f.proof)), "every proof is code, not a document");
+    ok(!!kra && kra.points.some((p) => /eTIMS/.test(p) && /add-on/.test(p)), "eTIMS shown as the add-on it is (owner, 2026-12-31)");
+    ok(!/Coming soon/.test(html), "no coming-soon list (owner, 2026-12-31)");
+    ok(html.includes("body{background:#fbf8f0}"), "the same cream as the business pages");
+    ok(html.includes('"@type":"FAQPage"') && QUESTIONS.every((q) => html.includes(escapeHtml(q.q))), "questions shown and in structured data");
+    ok(html.includes('"@type":"BreadcrumbList"') && html.includes('"featureList"'), "breadcrumb and feature list structured data");
+    ok(BUSINESS_PAGES.every((b) => html.includes(`href="${b.path}"`)), "links to every kind of business");
+    ok(html.includes('src="/platform/art/f-hero.webp"') && /f-hero\.webp"[^>]*fetchpriority="high"/.test(html) && count(html, /loading="lazy"/g) >= FEATURES.length, "hero loads first, the rest lazily");
     const off = featuresPageHtml({ ...P2, trial_enabled: false }, "https://denso.test", SITE);
     ok(off.includes("Choose a plan") && !off.includes("Try it Free") && !off.includes("No card"), "trial off: Choose a plan");
   });
@@ -285,6 +306,19 @@ export function runPlatformPagesTests(runTest: Run) {
     eq(platformKeyFile(null, "/x.txt"), null, "no platform settings: nothing is served");
   });
 
+  runTest("Platform pages: the free days are the ones set, and no trial words without a trial (owner, 2026-12-31)", () => {
+    const all = (plans: PublicPlans) => [homePageHtml(plans, "https://denso.test", SITE), plansPageHtml(plans, "monthly", "https://denso.test", SITE),
+      helpPageHtml(plans, "https://denso.test", SITE), onlineShopPageHtml(plans, "https://denso.test", SITE), contactPageHtml(plans, "https://denso.test", SITE),
+      featuresPageHtml(plans, "https://denso.test", SITE), downloadPageHtml(plans, "https://denso.test", SITE, { android: null, windows: null, linux: null, version: null }),
+      ...BUSINESS_PATHS.map((p) => businessPageHtml(p, plans, "https://denso.test", SITE) ?? "")];
+    for (const html of all({ ...P2, trial_days: 4 })) ok(html.includes("Try it Free for 4 Days") && !/14 Days|for 14 days/i.test(html), "4 days set: every page says 4");
+    for (const html of all({ ...P2, trial_days: 7 })) ok(html.includes("Try it Free for 7 Days") && !/14 Days/i.test(html), "7 days set: every page says 7");
+    for (const html of all({ ...P2, trial_days: 1 })) ok(html.includes("Try it Free for 1 Day<") || html.includes("Try it Free for 1 Day "), "1 day: no plural");
+    for (const off of [{ ...P2, trial_days: 0 }, { ...P2, trial_enabled: false }]) {
+      for (const html of all(off)) ok(!/Try it Free|Try it free|Try free|free trial|No card/i.test(html), "no trial: no trial words anywhere");
+    }
+  });
+
   runTest("Platform pages: no long dashes, colour pictures instead of circled icons, the dark green footer", () => {
     const site = { ...SITE, whatsapp: "0712 345 678", phone: "0700 111 222", email: "help@denso.test", location: "Nairobi" };
     const pages: [string, string][] = [
@@ -299,6 +333,7 @@ export function runPlatformPagesTests(runTest: Run) {
       ok(!text.includes("\u2014") && !text.includes("\u2013"), `${path}: no long dashes`);
       ok(!/-ic\d\.webp|faq-bubble|os-(pay|match|stock|offline)\.webp/.test(html), `${path}: no circled pictures from the mock-ups`);
       ok(html.includes('<footer class="foot">') && html.includes('class="foot-in"') && html.includes('aria-label="Legal"'), `${path}: the dark green footer with its columns`);
+      ok(!html.includes("00b7") && !/[\u00b7\u2022]/.test(text.replace(/<[^>]+>/g, "")), `${path}: no dot separators (owner, 2026-12-31)`);
     }
     ok(pages[2][1].includes('class="sp qi"') && !pages[2][1].includes("border-radius:11px;box-shadow"), "questions: colour pictures, no cards");
   });

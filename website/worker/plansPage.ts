@@ -6,7 +6,7 @@
 import { escapeHtml } from '../src/render';
 
 export * from './platformLayout';
-import { PublicPlans, Cycle, PlatformSite, platformPage, brandName, cheapestPlan, whatsappHref } from './platformLayout';
+import { PublicPlans, Cycle, PlatformSite, platformPage, brandName, cheapestPlan, whatsappHref, trialSentence } from './platformLayout';
 import { formatPrice } from '../src/numbers';
 import { art } from './platformArt';
 import { spot } from './platformSpots';
@@ -33,11 +33,10 @@ export function plansPageHtml(data: PublicPlans, cycle: Cycle, siteUrl: string, 
   const cheap = cheapestPlan(data);
   const subs = data.plans.filter((p) => p.kind !== 'perpetual');
   const setupFee = data.plans.some((p) => Number(p.setup_fee) > 0);
-  const days = data.trial_enabled ? data.trial_days : 0;
   // Search words owners use: POS, prices, Kenya (website review 2026-12-29).
   const from = cheap?.monthly_price != null ? ` from ${formatPrice('KSh', Number(cheap.monthly_price))}` : '';
   const title = `POS System Prices in Kenya${from} - ${name}`;
-  const description = `${name} plans for Kenyan businesses: ${subs.map((p) => p.name).join(', ')}${from ? `,${from} a month` : ''}. Till, stock, M-Pesa matching and a monthly KRA file in every plan${data.trial_enabled ? `. Free for ${data.trial_days} days` : ''}.`;
+  const description = `${name} plans for Kenyan businesses: ${subs.map((p) => p.name).join(', ')}${from ? `,${from} a month` : ''}. Till, stock, M-Pesa matching and a monthly KRA file in every plan.${trialSentence(data)}`;
   const ask = (p: { name: string }) => whatsappHref(site, `Hello, I would like the price of the ${p.name} plan of ${name}.`);
   // Cheap next to the rest (owner 2026-12-31), without naming anyone else's prices: one app and one
   // bill in place of a separate website and bookkeeping app. The online shop and books are in Pro Plus
@@ -50,7 +49,7 @@ export function plansPageHtml(data: PublicPlans, cycle: Cycle, siteUrl: string, 
   ${art('leaf-plans-l', '', 'leaf-l')}${art('leaf-plans-r', '', 'leaf-r')}
   <div class="pp-in">
     <div class="pp-top"><h1 id="top">Simple pricing.<br class="nd"> No surprises.</h1>
-    <p class="sub">${escapeHtml(sub)}<span class="m-only">${days ? ` Try free for ${days} days.` : ''}</span></p></div>
+    <p class="sub">${escapeHtml(sub)}<span class="m-only">${trialSentence(data)}</span></p></div>
     ${planGrid(data, cycle, false, ask)}
     <p class="value">${escapeHtml(value)}</p>
     <p class="note">${spot('privacy', 22)}${note}</p>

@@ -145,7 +145,23 @@ milk-ill4|302|116
 chem-ill1|246|87
 chem-ill2|262|87
 chem-ill3|238|119
-chem-ill4|222|76`;
+chem-ill4|222|76
+f-hero|1600|960
+f-queue|1200|900
+f-payment-code|1200|900
+f-owner-away|1200|900
+f-offline|1200|900
+f-low-stock|1200|900
+f-owed|1200|900
+f-books|1200|900
+f-online-shop|1200|900
+f-delivery|1200|900
+f-customers-back|1200|900
+f-team|1200|900
+f-branches|1200|900
+f-advisor|1200|900
+f-devices|1200|900
+f-closing-band|1800|600`;
 const ART = new Map(ART_TEXT.split('\n').map((l) => l.split('|')).map(([n, w, h]) => [n, [Number(w), Number(h)]]));
 /** A picture's name: a line of ART_TEXT. */
 export type ArtName = string;

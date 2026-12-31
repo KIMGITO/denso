@@ -110,7 +110,7 @@ export function telHref(phone: string): string {
 const ldJson = (data: object) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 
 /** The platform's head extras: search verification codes and who the platform is. */
-export function platformHead(site: PlatformSite | null, siteUrl: string, name: string, description: string): string {
+export function platformHead(site: PlatformSite | null, siteUrl: string, name: string, description: string, featureList?: string[]): string {
   return [
     site?.googleVerification && `<meta name="google-site-verification" content="${escapeHtml(site.googleVerification)}">`,
     site?.bingVerification && `<meta name="msvalidate.01" content="${escapeHtml(site.bingVerification)}">`,
@@ -125,7 +125,7 @@ export function platformHead(site: PlatformSite | null, siteUrl: string, name: s
     ldJson({
       '@context': 'https://schema.org', '@type': 'SoftwareApplication', name, description,
       applicationCategory: 'BusinessApplication', operatingSystem: 'Android, Windows, Linux, Web',
-      areaServed: 'KE',
+      areaServed: 'KE', ...(featureList?.length ? { featureList } : {}),
     }),
   ].filter(Boolean).join('\n');
 }
@@ -133,7 +133,7 @@ export function platformHead(site: PlatformSite | null, siteUrl: string, name: s
 
 /** Where the main button goes: the trial sign-up, or the plans page when there is no trial or app address. */
 export function trialHref(plans: PublicPlans | null): string {
-  if (!plans?.trial_enabled) return '/plans';
+  if (!plans?.trial_enabled || !(Number(plans.trial_days) > 0)) return '/plans';
   return signupLink(plans.app_url, 'trial', 'monthly') ?? '/plans';
 }
 
@@ -182,7 +182,7 @@ export function platformSitemap(site: PlatformSite | null): SitemapEntry[] {
  * the page's words, the DS mark and one of its own pictures. Change the words: run the script again. */
 export const SHARE_PICTURES: Record<string, { file: string; words: string; art: string }> = {
   '/': { file: 'share/home.png', words: 'Your shop, in your pocket', art: 'os-tab-scene' },
-  '/features': { file: 'share/features.png', words: 'Everything your shop needs', art: 'shop-phone' },
+  '/features': { file: 'share/features.png', words: 'Everything your shop needs', art: 'f-hero' },
   '/plans': { file: 'share/plans.png', words: 'Plans for Kenyan shops', art: 'stall' },
   '/download': { file: 'share/download.png', words: 'Start in 5 minutes', art: 'online-phone' },
   '/help': { file: 'share/help.png', words: 'Questions, answered', art: 'stall-vendor' },
@@ -208,12 +208,26 @@ export function platformKeyFile(site: PlatformSite | null, pathname: string): st
   return site?.indexnowKey && pathname === `/${site.indexnowKey}.txt` ? site.indexnowKey : null;
 }
 
-/** The main button's words, as the mock-ups write them: the trial and its length, or "Choose a plan". */
-export const trialLabel = (plans: PublicPlans | null): string =>
-  plans?.trial_enabled && trialHref(plans) !== '/plans' ? `Try it Free for ${plans.trial_days} Days` : 'Choose a plan';
-
-/** True while the free trial is on and has a sign-up address. */
+/** True while the free trial is on, lasts at least a day and has a sign-up address. */
 export const hasTrial = (plans: PublicPlans | null): boolean => !!plans?.trial_enabled && trialHref(plans) !== '/plans';
+
+/** The free days the Console set (owner, 2026-12-31: 4 shows 4, 7 shows 7), or 0 when there is no trial. */
+export const trialDays = (plans: PublicPlans | null): number => (hasTrial(plans) ? Number(plans?.trial_days) : 0);
+
+/** "1 day", "7 days". */
+const dayCount = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** The main button's words, as the mock-ups write them: the trial and its length, or "Choose a plan". */
+export const trialLabel = (plans: PublicPlans | null): string => {
+  const n = trialDays(plans);
+  return n ? `Try it Free for ${dayCount(n, 'Day')}` : 'Choose a plan';
+};
+
+/** The trial in a page description (" Try it free for 4 days."), or '' when there is none. */
+export const trialSentence = (plans: PublicPlans | null): string => {
+  const n = trialDays(plans);
+  return n ? ` Try it free for ${dayCount(n, 'day')}.` : '';
+};
 
 /** Subscription plans, cheapest first (a plan without a monthly price goes last). */
 export function subsByPrice(plans: PublicPlans | null): PublicPlan[] {
@@ -301,7 +315,7 @@ h1,h2,h3,p{margin:0}
 .close-band .try{display:inline-flex;align-items:center;gap:16px;height:54px;padding:0 28px;border-radius:999px;background:linear-gradient(#2db354,#1d9c46);color:#fff;text-decoration:none;font-size:19px;font-weight:500;white-space:nowrap}
 .close-band .see{display:inline-flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-size:18px;font-weight:500}
 @media (max-width:699px){.pg{padding:32px 20px 48px}.pg h1{font-size:34px;line-height:40px}.pg .lead{font-size:16px;line-height:24px}.pg h2{font-size:22px;line-height:28px}
-  .close-band{grid-template-columns:1fr;padding:26px 22px;margin-top:44px}.close-band h2{font-size:24px;line-height:30px}.close-band .go-b{flex-direction:column;align-items:stretch;gap:12px}.close-band .try{justify-content:center;height:48px;font-size:17px}.close-band .see{justify-content:center}}
+  .close-band{grid-template-columns:1fr;padding:26px 22px;margin-top:44px}.close-band h2{font-size:24px;line-height:30px}.close-band .go-b{flex-direction:column;align-items:stretch;gap:12px}.close-band .try{justify-content:center;height:auto;min-height:48px;padding:10px 20px;font-size:17px;white-space:normal;text-align:center}.close-band .see{justify-content:center}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}`;
 
 export interface NavItem { label: string; href?: string; list?: { path: string; label: string }[]; caret?: boolean }
@@ -342,6 +356,8 @@ export interface PlatformPageOptions {
   noindex?: boolean;
   /** The header; the green one by default. */
   header?: HeaderSpec;
+  /** The app's features, for the SoftwareApplication structured data (the features page). */
+  featureList?: string[];
   /** Put in front of every link, so the page works on any address (legal pages shown on shop addresses). Default: none. */
   linkBase?: string;
 }
@@ -409,7 +425,7 @@ ${o.noindex ? '<meta name="robots" content="noindex">\n' : ''}<meta property="og
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" sizes="512x512" href="${escapeHtml(`${o.siteUrl}/favicon.png`)}">
 <link rel="apple-touch-icon" href="${escapeHtml(`${o.siteUrl}/logo.png`)}">
-${platformHead(o.site, o.siteUrl, name, o.description)}
+${platformHead(o.site, o.siteUrl, name, o.description, o.featureList)}
 ${PLATFORM_FONTS}
 <style>${PLATFORM_CSS}</style>
 ${o.extraHead ?? ''}

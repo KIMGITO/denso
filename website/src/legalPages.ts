@@ -194,7 +194,7 @@ const LEGAL_CSS = `
 .doc h1{margin:0 0 6px}.doc h2{font-size:22px;line-height:28px;margin:40px 0 10px;scroll-margin-top:24px}.doc p,.doc li{margin:0 0 12px;overflow-wrap:anywhere;line-height:1.7;font-size:16.5px;color:#26332b}
 .doc ul,.doc ol{padding-left:1.4rem;margin:0 0 12px}.doc ol.letters{list-style:none;padding-left:0}.doc li::marker{color:#2a9a48}
 .version{color:#46544b;font-size:15px;margin:0 0 28px}.sub{color:#46544b}
-.tabs{display:flex;gap:28px;overflow-x:auto;margin:0 0 28px;padding-bottom:12px;border-bottom:1px solid #ecdfc9;scrollbar-width:none;font-weight:600}.tabs a{flex:0 0 auto;white-space:nowrap;color:#46544b;text-decoration:none}
+.tabs{display:flex;flex-wrap:wrap;gap:10px 28px;margin:0 0 28px;padding-bottom:12px;border-bottom:1px solid #ecdfc9;font-weight:600}.tabs a{flex:0 0 auto;white-space:nowrap;color:#46544b;text-decoration:none}
 .tabs a:hover{color:#0e5a32}.tabs a[aria-current=page]{color:#0e6b3a}
 .owner{margin-top:40px;padding-top:18px;border-top:1px solid #ecdfc9;color:#46544b;font-size:15px}`;
 
