@@ -578,7 +578,7 @@ const FIELD_LABELS: Record<string, string> = {
   started_on: 'Started', left_at: 'Left', assigned_branches: 'Branches', tasks: 'Tasks',
   debt_balance: 'Owes', wallet_balance: 'Wallet', loyalty_points: 'Points', tier: 'Tier', customer_type: 'Type',
   payment_terms: 'Payment terms', notify_promotions: 'Promotion messages', notify_service: 'Service messages',
-  show_on_website: 'On website', website_was_price: 'Website was-price', supplier_price: 'Supplier price',
+  show_on_website: 'On website', website_was_price: 'Website was-price', website_group: 'Website group', website_option: 'Website option', supplier_price: 'Supplier price',
   reorder_level: 'Reorder at', reorder_qty: 'Reorder quantity', perishable: 'Perishable', expiry_days: 'Days to expiry',
   lead_time_days: 'Days to deliver', approved_amount: 'Approved amount', approved_by: 'Approved by',
   rejected_by: 'Rejected by', reject_reason: 'Why rejected', fee: 'Fee', active: 'Active', purchased_on: 'Bought on',

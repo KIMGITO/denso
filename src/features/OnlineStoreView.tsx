@@ -697,6 +697,9 @@ interface WebsiteProductRow {
   price: number;
   show_on_website: boolean;
   website_was_price?: number | null;
+  /** Website options (20261231089): products with the same group show as one item on the website. */
+  website_group?: string | null;
+  website_option?: string | null;
 }
 
 export function SettingsTab({ businessId }: { businessId: string }) {
@@ -710,6 +713,8 @@ export function SettingsTab({ businessId }: { businessId: string }) {
   const [products, setProducts] = useState<WebsiteProductRow[]>([]);
   // False on a database without offer prices yet (20261114006): the "Was" boxes stay hidden.
   const [hasWasPrice, setHasWasPrice] = useState(true);
+  // False on a database without website groups yet (20261231089): the Group boxes stay hidden.
+  const [hasGroups, setHasGroups] = useState(true);
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -719,10 +724,14 @@ export function SettingsTab({ businessId }: { businessId: string }) {
       supabase.from('products').select(columns).eq('business_id', businessId).is('deleted_at', null).order('name');
     const [settings, firstTry] = await Promise.all([
       supabase.from('website_settings').select('delivery_enabled, delivery_fee, min_order, assistant_enabled').eq('business_id', businessId).maybeSingle(),
-      productQuery('id, name, price, show_on_website, website_was_price'),
+      productQuery('id, name, price, show_on_website, website_was_price, website_group, website_option'),
     ]);
     if (settings.error) throw settings.error;
     let productRows = firstTry;
+    if (productRows.error && productRows.error.code === '42703') {
+      setHasGroups(false);
+      productRows = await productQuery('id, name, price, show_on_website, website_was_price');
+    }
     if (productRows.error && productRows.error.code === '42703') {
       setHasWasPrice(false);
       productRows = await productQuery('id, name, price, show_on_website');
@@ -790,6 +799,27 @@ export function SettingsTab({ businessId }: { businessId: string }) {
     }
   };
 
+  /** Saves a product's website group or option name. The database trims it and refuses over 60 characters. */
+  const saveGroupField = async (product: WebsiteProductRow, field: 'website_group' | 'website_option', text: string) => {
+    const value = text.trim() || null;
+    if (value === (product[field] ?? null)) return;
+    setProducts((rows) => rows.map((p) => (p.id === product.id ? { ...p, [field]: value } : p)));
+    const { error } = await getSupabase().from('products').update({ [field]: value }).eq('id', product.id);
+    if (error) {
+      reportError(error, field === 'website_group' ? 'Could not save the group.' : 'Could not save the option name.');
+      load().catch(() => undefined);
+    }
+  };
+  // This shop's groups, each once (case and spaces ignored), for the Group choice.
+  const groupItems = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const p of products) {
+      const name = p.website_group?.trim();
+      if (name && !seen.has(name.toLowerCase())) seen.set(name.toLowerCase(), name);
+    }
+    return [{ id: '', label: 'No group' }, ...[...seen.values()].sort((a, b) => a.localeCompare(b)).map((name) => ({ id: name, label: name }))];
+  }, [products]);
+
   if (!loaded) return <Loader label="Loading settings…" />;
 
   return (
@@ -833,6 +863,11 @@ export function SettingsTab({ businessId }: { businessId: string }) {
           Products priced at 0 are never shown.
           {hasWasPrice && 'For offers, type the old price under "Was".'}
         </p>
+        {hasGroups && (
+          <p className="mt-1 text-sm text-app-text-muted">
+            Products with the same group show as one item on your website, with a button for each option.
+          </p>
+        )}
         <ul className="mt-3 divide-y divide-app-border">
           {products.map((product) => {
             const off = product.website_was_price && product.website_was_price > product.price
@@ -870,6 +905,31 @@ export function SettingsTab({ businessId }: { businessId: string }) {
                   checked={product.show_on_website}
                   onChange={(on) => toggleProduct(product.id, on)}
                 />
+                {hasGroups && (
+                  <div className="flex w-full flex-wrap items-center gap-2 pb-1">
+                    <SearchableDropdown
+                      items={groupItems}
+                      selectedValue={product.website_group ?? ''}
+                      onChange={(v) => void saveGroupField(product, 'website_group', v)}
+                      placeholder="Group"
+                      searchPlaceholder="Find or type a group"
+                      allowCustom={{ useLabel: (t) => `Use "${t}"`, maxLength: 60 }}
+                      className="w-44"
+                    />
+                    {product.website_group && (
+                      <TextInput
+                        key={`${product.id}-${product.website_option ?? ''}`}
+                        defaultValue={product.website_option ?? ''}
+                        maxLength={60}
+                        placeholder="Option name, e.g. 1 L"
+                        aria-label={`Option name for ${product.name}`}
+                        onBlur={(e) => void saveGroupField(product, 'website_option', e.currentTarget.value)}
+                        size="sm"
+                        className="w-44"
+                      />
+                    )}
+                  </div>
+                )}
               </li>
             );
           })}
