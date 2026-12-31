@@ -1936,7 +1936,7 @@ runTest("Daily stock report: opening, where it went, closed, paid and not paid",
   const byType = buildStockReport(raw, { groupBuyersByType: true }).products[0];
   eq(byType.out.map((l) => [l.label, l.qty]), [["Sales", 71], ["Businesses", 75], ["Institutions", 30]], "a month can group buyers by type");
   const text = stockReportText(r, { title: "Stock report", branch: "Westlands", period: "Tue 18 Nov 2026", notes: "Token Mng 20 Evg 12" });
-  for (const part of ["*Milk (L)*", "Opening: 34.5", "+ Received: 250", "- Zimmer: 75", "Closed: 107 (1.5 short of 108.5 expected)", "1. Colors 10", "*Pending bills (owed now)*", "Token Mng 20 Evg 12"]) {
+  for (const part of ["_STOCK REPORT_", "_Westlands_", "_MILK (L)_", "Opening:             34.5", "+ Received:          250", "- Zimmer:            75", "Expected:            108.5", "_Closing:             107_", "_Short: 1.5 L_", "Not paid: Colors, 10 L (KSh 600.00)", "Paid (M-Pesa):  KSh 8,630.00", "_PENDING BILLS_", "1. Yier - KSh 8,500.00", "_Total owed: KSh 8,500.00_", "Token Mng 20 Evg 12"]) {
     if (!text.includes(part)) throw new Error(`report text is missing "${part}":\n${text}`);
   }
   const day = stockPeriodRange("day", { day: "2026-11-18" });
@@ -1945,6 +1945,52 @@ runTest("Daily stock report: opening, where it went, closed, paid and not paid",
   eq([month.from.toISOString(), month.to.toISOString()], ["2026-11-30T21:00:00.000Z", "2026-12-31T21:00:00.000Z"], "December ends at the new year");
   const custom = stockPeriodRange("custom", { from: "2026-11-20", to: "2026-11-18" });
   eq([custom.from.toISOString(), custom.to.toISOString()], ["2026-11-17T21:00:00.000Z", "2026-11-20T21:00:00.000Z"], "custom dates in either order, both days included");
+});
+
+runTest("Daily stock report: one shared stock, batches, dishes, branches (Kaykays, 2026-12-31)", () => {
+  const eq = (a: unknown, b: unknown, m: string) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${m}: ${JSON.stringify(a)} !== ${JSON.stringify(b)}`); };
+  // 250 L in, 29 L sold (5 on delivery), 20 L to Kaykays Zimmer, 20 L into mala, 10 L into
+  // yoghurt still setting; 10 plates of chips; a tray of 30 eggs counted as 30.
+  const raw = normalizeRaw({
+    products: [
+      { id: "milk", name: "fresh milk", unit: "L", opening: 0, closing: 171, received: 250, toBranches: 20, used: 30, changes: 12,
+        toBranchLines: [{ label: "Kaykays Zimmer", qty: 20 }], usedLines: [{ label: "Mala batch", qty: 20 }, { label: "Yoghurt batch", qty: 10 }] },
+      { id: "mala", name: "mala", unit: "L", opening: 0, closing: 12, made: 20, changes: 3 },
+      { id: "chips", name: "plate of chips", unit: "plate", opening: 0, closing: 0, madeToOrder: true, changes: 0 },
+      { id: "pot", name: "potatoes", unit: "kg", opening: 20, closing: 16.5, used: 3, ingredient: true, dishShort: 1, changes: 10,
+        usedLines: [{ label: "plate of chips", qty: 3 }] },
+      // An old kitchen copy: 20 L came from the shop stock, 20 L went into mala.
+      { id: "kit", name: "fresh milk", unit: "L", opening: 0, closing: 0, used: 20, kitchen: true, kitchenMove: 20, ingredient: true, changes: 2,
+        usedLines: [{ label: "Mala batch", qty: 20 }] },
+    ],
+    sales: [
+      { productId: "milk", method: "Cash", qty: 10, value: 1000 },
+      { productId: "milk", method: "M-Pesa", qty: 14, value: 1400 },
+      { productId: "milk", customerName: "Boss", method: "Credit", delivery: true, qty: 5, value: 500 },
+      { productId: "mala", method: "M-Pesa", qty: 8, value: 1280 },
+      { productId: "chips", method: "Cash", qty: 10, value: 1500 },
+    ],
+    debts: [{ name: "Boss", owes: 500 }],
+    beingMade: [{ name: "Yoghurt", qty: 10, unit: "L", startedAt: "2026-12-31T13:10:00Z", reference: "BATCH-1" }],
+    branch: { name: "Kaykays", place: "", isMain: true },
+  });
+  const r = buildStockReport(raw);
+  const milk = r.products.find((p) => p.id === "milk")!;
+  eq(milk.out.map((l) => [l.label, l.qty]), [["Sales", 24], ["Delivery", 5], ["To Kaykays Zimmer", 20], ["Mala batch", 20], ["Yoghurt batch", 10]], "each branch and batch on its own line");
+  eq(milk.difference, 0, "milk balances: 250 - 24 - 5 - 20 - 20 - 10 = 171");
+  const kit = r.products.find((p) => p.id === "kit")!;
+  eq([kit.name, kit.added.map((l) => l.label), kit.difference], ["fresh milk (kitchen)", ["From the shop stock"], 0], "an old kitchen copy is named and balances");
+  const chips = r.products.find((p) => p.id === "chips")!;
+  eq([chips.madeToOrder, chips.soldQty, chips.difference], [true, 10, 0], "a dish shows what was sold, never short");
+  const pot = r.products.find((p) => p.id === "pot")!;
+  eq([pot.out.map((l) => l.label), pot.difference, pot.dishShort], [["plate of chips"], -0.5, 1], "potatoes: used for chips, 0.5 kg short at the count");
+  eq(r.branchLabel, "Kaykays - Main branch", "the main branch is named");
+  const text = stockReportText(r, { title: "Daily stock report", branch: "Kaykays", period: "Thu, 31 Dec 2026" });
+  for (const part of ["_DAILY STOCK REPORT_", "_Kaykays - Main branch_", "- To Kaykays Zimmer: 20", "- Mala batch:        20", "Status: Balanced",
+    "_PLATE OF CHIPS (made to order)_", "Sold:                10 plates", "_POTATOES (kg)_  Ingredient", "_Short: 0.5 kg_", "Short for dishes: 1 sale",
+    "_BEING MADE_", "Yoghurt: 10 L, started 4:10 pm", "_MONEY_", "Cash:           KSh 2,500.00", "_Total paid:     KSh 5,180.00_", "Not paid: Boss, 5 L (KSh 500.00)"]) {
+    if (!text.includes(part)) throw new Error(`report text is missing "${part}":\n${text}`);
+  }
 });
 
 runTest("Regular orders: week words, a day's customers, stock outlook", () => {

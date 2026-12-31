@@ -3,7 +3,7 @@
 Generated 2026-12-31 from a database built from `supabase/migrations/`. Do not edit by hand.
 Regenerate with `documentation/tools/generate_db_reference.py`.
 
-The schema has **245 tables** in the `public` schema. Row-level security is on for **245 of 245**. There are also 14 views.
+The schema has **249 tables** in the `public` schema. Row-level security is on for **249 of 249**. There are also 14 views.
 Money columns are `numeric(14,2)`. Quantity columns have one decimal place.
 
 ## Index
@@ -48,7 +48,7 @@ Money columns are `numeric(14,2)`. Quantity columns have one decimal place.
 | [complaint_replies](#t-complaint_replies) | 7 | 2 |
 | [complaints](#t-complaints) | 19 | 4 |
 | [crash_reports](#t-crash_reports) | 11 | 1 |
-| [credit_note_lines](#t-credit_note_lines) | 12 | 1 |
+| [credit_note_lines](#t-credit_note_lines) | 15 | 1 |
 | [credit_notes](#t-credit_notes) | 26 | 1 |
 | [credit_payments](#t-credit_payments) | 15 | 3 |
 | [customer_account_stores](#t-customer_account_stores) | 6 | 0 |
@@ -101,7 +101,7 @@ Money columns are `numeric(14,2)`. Quantity columns have one decimal place.
 | [kra_etims_secrets](#t-kra_etims_secrets) | 4 | 0 |
 | [kra_etims_settings](#t-kra_etims_settings) | 18 | 1 |
 | [kra_etims_stock](#t-kra_etims_stock) | 10 | 1 |
-| [kra_tax_lines](#t-kra_tax_lines) | 23 | 1 |
+| [kra_tax_lines](#t-kra_tax_lines) | 26 | 1 |
 | [kra_tax_months](#t-kra_tax_months) | 8 | 1 |
 | [kra_tax_profile](#t-kra_tax_profile) | 5 | 1 |
 | [login_devices](#t-login_devices) | 4 | 0 |
@@ -133,7 +133,7 @@ Money columns are `numeric(14,2)`. Quantity columns have one decimal place.
 | [notification_type_levels](#t-notification_type_levels) | 4 | 1 |
 | [notifications](#t-notifications) | 29 | 6 |
 | [offline_sync_queue](#t-offline_sync_queue) | 13 | 1 |
-| [online_order_items](#t-online_order_items) | 8 | 1 |
+| [online_order_items](#t-online_order_items) | 11 | 1 |
 | [online_orders](#t-online_orders) | 39 | 1 |
 | [ops_watchdog_config](#t-ops_watchdog_config) | 9 | 0 |
 | [ops_watchdog_state](#t-ops_watchdog_state) | 5 | 0 |
@@ -167,8 +167,9 @@ Money columns are `numeric(14,2)`. Quantity columns have one decimal place.
 | [printer_settings](#t-printer_settings) | 15 | 2 |
 | [problem_reports](#t-problem_reports) | 24 | 1 |
 | [product_categories](#t-product_categories) | 6 | 4 |
-| [production_batches](#t-production_batches) | 15 | 4 |
-| [products](#t-products) | 32 | 4 |
+| [product_packs](#t-product_packs) | 11 | 3 |
+| [production_batches](#t-production_batches) | 16 | 4 |
+| [products](#t-products) | 34 | 4 |
 | [promotion_branches](#t-promotion_branches) | 2 | 1 |
 | [promotion_categories](#t-promotion_categories) | 2 | 1 |
 | [promotion_customers](#t-promotion_customers) | 3 | 1 |
@@ -176,13 +177,13 @@ Money columns are `numeric(14,2)`. Quantity columns have one decimal place.
 | [promotion_redemptions](#t-promotion_redemptions) | 24 | 1 |
 | [provider_cost_estimates](#t-provider_cost_estimates) | 12 | 1 |
 | [purchase_approval_limits](#t-purchase_approval_limits) | 5 | 1 |
-| [purchase_items](#t-purchase_items) | 11 | 2 |
+| [purchase_items](#t-purchase_items) | 14 | 2 |
 | [purchase_quote_lines](#t-purchase_quote_lines) | 6 | 1 |
 | [purchase_quotes](#t-purchase_quotes) | 14 | 1 |
-| [purchase_receipt_lines](#t-purchase_receipt_lines) | 10 | 1 |
+| [purchase_receipt_lines](#t-purchase_receipt_lines) | 13 | 1 |
 | [purchase_receipts](#t-purchase_receipts) | 10 | 1 |
 | [purchases](#t-purchases) | 26 | 4 |
-| [quote_lines](#t-quote_lines) | 14 | 1 |
+| [quote_lines](#t-quote_lines) | 17 | 1 |
 | [quotes](#t-quotes) | 22 | 1 |
 | [rate_limits](#t-rate_limits) | 3 | 0 |
 | [receipt_settings](#t-receipt_settings) | 30 | 2 |
@@ -193,7 +194,7 @@ Money columns are `numeric(14,2)`. Quantity columns have one decimal place.
 | [referral_codes](#t-referral_codes) | 9 | 1 |
 | [referral_rewards](#t-referral_rewards) | 22 | 1 |
 | [referrals](#t-referrals) | 22 | 1 |
-| [regular_order_days](#t-regular_order_days) | 12 | 0 |
+| [regular_order_days](#t-regular_order_days) | 15 | 0 |
 | [regular_order_history](#t-regular_order_history) | 14 | 0 |
 | [regular_order_pauses](#t-regular_order_pauses) | 15 | 0 |
 | [regular_order_settings](#t-regular_order_settings) | 4 | 0 |
@@ -205,10 +206,10 @@ Money columns are `numeric(14,2)`. Quantity columns have one decimal place.
 | [sale_code_approvals](#t-sale_code_approvals) | 14 | 1 |
 | [sale_sync_issues](#t-sale_sync_issues) | 17 | 1 |
 | [sales_deliveries](#t-sales_deliveries) | 12 | 1 |
-| [sales_delivery_lines](#t-sales_delivery_lines) | 9 | 1 |
-| [sales_invoice_lines](#t-sales_invoice_lines) | 16 | 1 |
+| [sales_delivery_lines](#t-sales_delivery_lines) | 12 | 1 |
+| [sales_invoice_lines](#t-sales_invoice_lines) | 19 | 1 |
 | [sales_invoices](#t-sales_invoices) | 26 | 1 |
-| [sales_order_lines](#t-sales_order_lines) | 16 | 1 |
+| [sales_order_lines](#t-sales_order_lines) | 19 | 1 |
 | [sales_orders](#t-sales_orders) | 22 | 1 |
 | [scheduled_reports](#t-scheduled_reports) | 13 | 4 |
 | [schedules](#t-schedules) | 16 | 2 |
@@ -217,13 +218,14 @@ Money columns are `numeric(14,2)`. Quantity columns have one decimal place.
 | [shopper_logins](#t-shopper_logins) | 5 | 0 |
 | [signup_requests](#t-signup_requests) | 18 | 1 |
 | [staff_sessions](#t-staff_sessions) | 2 | 0 |
+| [stock_alert_requests](#t-stock_alert_requests) | 7 | 0 |
 | [stock_transfer_items](#t-stock_transfer_items) | 18 | 0 |
 | [stock_transfers](#t-stock_transfers) | 29 | 1 |
 | [storage_files](#t-storage_files) | 12 | 4 |
 | [supplier_accounts](#t-supplier_accounts) | 10 | 2 |
 | [supplier_bills](#t-supplier_bills) | 26 | 1 |
 | [supplier_payments](#t-supplier_payments) | 16 | 1 |
-| [supplier_return_lines](#t-supplier_return_lines) | 8 | 1 |
+| [supplier_return_lines](#t-supplier_return_lines) | 11 | 1 |
 | [supplier_returns](#t-supplier_returns) | 10 | 1 |
 | [supplier_stock_requests](#t-supplier_stock_requests) | 20 | 1 |
 | [suppliers](#t-suppliers) | 23 | 4 |
@@ -233,13 +235,14 @@ Money columns are `numeric(14,2)`. Quantity columns have one decimal place.
 | [tenant_name_changes](#t-tenant_name_changes) | 7 | 1 |
 | [tenant_subscriptions](#t-tenant_subscriptions) | 26 | 1 |
 | [tenants](#t-tenants) | 12 | 1 |
-| [transaction_items](#t-transaction_items) | 12 | 4 |
+| [transaction_items](#t-transaction_items) | 15 | 4 |
 | [transactions](#t-transactions) | 42 | 3 |
 | [trial_claims](#t-trial_claims) | 4 | 1 |
 | [users](#t-users) | 14 | 4 |
 | [wallet_transactions](#t-wallet_transactions) | 10 | 2 |
 | [website_articles](#t-website_articles) | 12 | 2 |
 | [website_brand](#t-website_brand) | 29 | 1 |
+| [website_carts](#t-website_carts) | 5 | 0 |
 | [website_domains](#t-website_domains) | 14 | 1 |
 | [website_drafts](#t-website_drafts) | 5 | 0 |
 | [website_media](#t-website_media) | 21 | 1 |
@@ -249,6 +252,7 @@ Money columns are `numeric(14,2)`. Quantity columns have one decimal place.
 | [website_promo_codes](#t-website_promo_codes) | 30 | 2 |
 | [website_published](#t-website_published) | 3 | 0 |
 | [website_reviews](#t-website_reviews) | 16 | 3 |
+| [website_saved_items](#t-website_saved_items) | 4 | 0 |
 | [website_search_status](#t-website_search_status) | 8 | 1 |
 | [website_settings](#t-website_settings) | 17 | 2 |
 | [website_slug_history](#t-website_slug_history) | 7 | 0 |
@@ -828,7 +832,7 @@ Policies:
 - `pol_bom_ingredients_select` (SELECT, public)
 - `pol_bom_ingredients_write` (ALL, public)
 
-Triggers: `trg_bom_ingredients_only`, `trg_bom_ingredients_units`
+Triggers: `trg_bom_ingredients_units`, `trg_bom_line_rules`
 
 <a id="t-branches"></a>
 ### branches
@@ -1348,16 +1352,20 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `line_vat` | numeric(14,2) | no |  |  |
 | `line_total` | numeric(14,2) | no |  |  |
 | `unit_cost` | numeric(14,2) | no | 0 |  |
+| `pack_id` | uuid | yes |  | FK product_packs(id) |
+| `pack_name` | text | yes |  |  |
+| `pack_size` | numeric(14,1) | no | 1 |  |
 
 Constraints:
 
+- Check `credit_note_lines_pack_size_check`: `CHECK ((pack_size >= (1)::numeric))`
 - Check `credit_note_lines_quantity_check`: `CHECK ((quantity > (0)::numeric))`
 
 Policies:
 
 - `pol_credit_note_lines_select` (SELECT, public)
 
-Triggers: `trg_guard_maintenance`, `trg_regular_order_sale_credited`, `trg_zz_plan_read_only`
+Triggers: `trg_credit_line_whole_pack`, `trg_guard_maintenance`, `trg_regular_order_sale_credited`, `trg_zz_plan_read_only`
 
 <a id="t-credit_notes"></a>
 ### credit_notes
@@ -1490,7 +1498,7 @@ Policies:
 
 - `pol_customer_accounts_select` (SELECT, public)
 
-Triggers: `trg_aa_person_names`, `trg_account_zone_branch`, `trg_customer_accounts_updated_at`, `trg_email_welcome`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
+Triggers: `trg_aa_person_names`, `trg_account_zone_branch`, `trg_cart_follows_branch`, `trg_customer_accounts_updated_at`, `trg_email_welcome`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-customer_duplicate_dismissals"></a>
 ### customer_duplicate_dismissals
@@ -1541,7 +1549,7 @@ Policies:
 - `pol_customer_ledger_insert` (INSERT, public)
 - `pol_customer_ledger_select` (SELECT, public)
 
-Triggers: `trg_a_redirect_merged_customer`, `trg_acc_cledger`, `trg_customer_ledger_readable_note`, `trg_guard_maintenance`, `trg_ref_no`, `trg_zz_plan_read_only`
+Triggers: `trg_0_guard_direct_write`, `trg_a_redirect_merged_customer`, `trg_acc_cledger`, `trg_customer_ledger_readable_note`, `trg_guard_maintenance`, `trg_ref_no`, `trg_zz_plan_read_only`
 
 <a id="t-customer_merges"></a>
 ### customer_merges
@@ -2469,7 +2477,7 @@ Policies:
 - `pol_expenses_select` (SELECT, public)
 - `pol_expenses_update` (UPDATE, public)
 
-Triggers: `trg_acc_expense`, `trg_audit_row_change`, `trg_expense_fee_guard`, `trg_expenses_updated_at`, `trg_guard_maintenance`, `trg_guard_rider_payment`, `trg_process_expense_asset_update`, `trg_ref_no`, `trg_zz_plan_read_only`
+Triggers: `trg_acc_expense`, `trg_audit_row_change`, `trg_expense_fee_guard`, `trg_expenses_updated_at`, `trg_guard_direct_write`, `trg_guard_maintenance`, `trg_guard_rider_payment`, `trg_process_expense_asset_update`, `trg_ref_no`, `trg_zz_plan_read_only`
 
 <a id="t-integration_configurations"></a>
 ### integration_configurations
@@ -2539,7 +2547,7 @@ Policies:
 - `pol_inventory_adjustments_insert` (INSERT, public)
 - `pol_inventory_adjustments_select` (SELECT, public)
 
-Triggers: `trg_acc_stock_adj`, `trg_guard_maintenance`, `trg_inventory_adjustments_updated_at`, `trg_ref_no`, `trg_zz_plan_read_only`
+Triggers: `trg_0_guard_direct_write`, `trg_acc_stock_adj`, `trg_guard_maintenance`, `trg_inventory_adjustments_updated_at`, `trg_ref_no`, `trg_zz_plan_read_only`
 
 <a id="t-invitations"></a>
 ### invitations
@@ -2931,10 +2939,14 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `orig_doc_number` | text | yes |  |  |
 | `orig_date` | date | yes |  |  |
 | `created_at` | timestamp with time zone | no | now() |  |
+| `pack_id` | uuid | yes |  | FK product_packs(id) |
+| `pack_name` | text | yes |  |  |
+| `pack_size` | numeric(14,1) | no | 1 |  |
 
 Constraints:
 
 - Check `kra_tax_lines_kind_check`: `CHECK ((kind = ANY (ARRAY['sale'::text, 'invoice'::text, 'credit_note'::text, 'void'::text])))`
+- Check `kra_tax_lines_pack_size_check`: `CHECK ((pack_size >= (1)::numeric))`
 - Check `kra_tax_lines_vat_type_check`: `CHECK ((vat_type = ANY (ARRAY['A'::text, 'B'::text, 'C'::text, 'D'::text, 'E'::text])))`
 - Unique `kra_tax_lines_kind_source_id_line_key_key`: `UNIQUE (kind, source_id, line_key)`
 
@@ -2942,7 +2954,7 @@ Policies:
 
 - `pol_kra_tax_lines_select` (SELECT, public)
 
-Triggers: `trg_guard_maintenance`, `trg_kra_tax_line_months`, `trg_zz_plan_read_only`
+Triggers: `trg_00_kra_line_pack`, `trg_guard_maintenance`, `trg_kra_tax_line_months`, `trg_zz_plan_read_only`
 
 <a id="t-kra_tax_months"></a>
 ### kra_tax_months
@@ -3856,16 +3868,22 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `unit_price` | numeric(14,2) | no |  |  |
 | `quantity` | numeric(14,1) | no |  |  |
 | `line_total` | numeric(14,2) | no |  |  |
+| `pack_id` | uuid | yes |  | FK product_packs(id) |
+| `pack_name` | text | yes |  |  |
+| `pack_size` | numeric(14,1) | no | 1 |  |
 
 Constraints:
 
 - Check `online_order_items_line_total_check`: `CHECK ((line_total >= (0)::numeric))`
+- Check `online_order_items_pack_size_check`: `CHECK ((pack_size >= (1)::numeric))`
 - Check `online_order_items_quantity_check`: `CHECK ((quantity > (0)::numeric))`
 - Check `online_order_items_unit_price_check`: `CHECK ((unit_price >= (0)::numeric))`
 
 Policies:
 
 - `pol_online_order_items_select` (SELECT, public)
+
+Triggers: `trg_00_line_pack`
 
 <a id="t-online_orders"></a>
 ### online_orders
@@ -4072,7 +4090,7 @@ Policies:
 - `pol_payments_select` (SELECT, public)
 - `pol_payments_update` (UPDATE, public)
 
-Triggers: `trg_a_redirect_merged_customer`, `trg_acc_payment`, `trg_guard_maintenance`, `trg_payment_collected_by`, `trg_payment_paystack_money`, `trg_sd_guard_payment_void`, `trg_zz_plan_read_only`
+Triggers: `trg_0_guard_direct_write`, `trg_a_redirect_merged_customer`, `trg_acc_payment`, `trg_guard_maintenance`, `trg_payment_collected_by`, `trg_payment_paystack_money`, `trg_sd_guard_payment_void`, `trg_zz_plan_read_only`
 
 <a id="t-paystack_payout_items"></a>
 ### paystack_payout_items
@@ -4910,6 +4928,40 @@ Policies:
 
 Triggers: `trg_audit_row_change`, `trg_guard_maintenance`, `trg_product_category_in_use`, `trg_zz_plan_read_only`
 
+<a id="t-product_packs"></a>
+### product_packs
+
+Row-level security: **on**. Table grants: authenticated: INSERT, SELECT, UPDATE.
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| `id` | uuid | no | gen_random_uuid() | PK |
+| `business_id` | uuid | no |  | FK businesses(id) |
+| `product_id` | uuid | no |  | FK products(id) |
+| `name` | text | no |  |  |
+| `size` | numeric(14,1) | no |  |  |
+| `price` | numeric(14,2) | no |  |  |
+| `barcode` | text | yes |  |  |
+| `sort` | integer | no | 0 |  |
+| `created_at` | timestamp with time zone | no | now() |  |
+| `updated_at` | timestamp with time zone | no | now() |  |
+| `deleted_at` | timestamp with time zone | yes |  |  |
+
+Constraints:
+
+- Check `product_packs_barcode_check`: `CHECK (((barcode IS NULL) OR ((length(btrim(barcode)) >= 1) AND (length(btrim(barcode)) <= 60))))`
+- Check `product_packs_name_check`: `CHECK (((length(btrim(name)) >= 1) AND (length(btrim(name)) <= 30)))`
+- Check `product_packs_price_check`: `CHECK ((price > (0)::numeric))`
+- Check `product_packs_size_check`: `CHECK (((size >= (2)::numeric) AND (size = trunc(size))))`
+
+Policies:
+
+- `pol_product_packs_insert` (INSERT, authenticated)
+- `pol_product_packs_select` (SELECT, authenticated)
+- `pol_product_packs_update` (UPDATE, authenticated)
+
+Triggers: `trg_guard_maintenance`, `trg_product_pack_tidy`, `trg_zz_plan_read_only`
+
 <a id="t-production_batches"></a>
 ### production_batches
 
@@ -4932,6 +4984,7 @@ Row-level security: **on**. Table grants: authenticated: DELETE, INSERT, SELECT,
 | `bom_id` | uuid | yes |  | FK bill_of_materials(id) |
 | `reference_number` | text | yes |  |  |
 | `ingredient_cost` | numeric(14,2) | no | 0 |  |
+| `planned_quantity` | numeric(14,1) | yes |  |  |
 
 Constraints:
 
@@ -4986,6 +5039,8 @@ Row-level security: **on**. Table grants: authenticated: DELETE, INSERT, SELECT,
 | `made_to_order` | boolean | no | false |  |
 | `price_includes_vat` | boolean | no | false |  |
 | `ingredient_of` | uuid | yes |  | FK products(id) |
+| `website_group` | text | yes |  |  |
+| `website_option` | text | yes |  |  |
 
 Constraints:
 
@@ -5002,6 +5057,8 @@ Constraints:
 - Check `products_stock_check`: `CHECK ((stock >= (0)::numeric))`
 - Check `products_supplier_price_check`: `CHECK (((supplier_price IS NULL) OR (supplier_price >= (0)::numeric)))`
 - Check `products_vat_type_check`: `CHECK ((vat_type = ANY (ARRAY['A'::text, 'B'::text, 'C'::text, 'E'::text])))`
+- Check `products_website_group_check`: `CHECK ((length(website_group) <= 60))`
+- Check `products_website_option_check`: `CHECK ((length(website_option) <= 60))`
 - Check `products_website_was_price_check`: `CHECK (((website_was_price IS NULL) OR (website_was_price > (0)::numeric)))`
 - Unique `products_business_id_sku_key`: `UNIQUE (business_id, sku)`
 
@@ -5012,7 +5069,7 @@ Policies:
 - `pol_products_select` (SELECT, public)
 - `pol_products_update` (UPDATE, public)
 
-Triggers: `trg_0_product_switches`, `trg_audit_row_change`, `trg_check_low_stock`, `trg_guard_maintenance`, `trg_kitchen_follows_product`, `trg_kra_queue_stock_change`, `trg_kra_queue_stock_new`, `trg_product_opening_stock`, `trg_products_guard_delete`, `trg_products_updated_at`, `trg_register_product_category`, `trg_trap_product_hard_deletes`, `trg_zz_plan_read_only`
+Triggers: `trg_0_guard_direct_write`, `trg_0_product_switches`, `trg_audit_row_change`, `trg_check_low_stock`, `trg_guard_maintenance`, `trg_kitchen_follows_product`, `trg_kra_queue_stock_change`, `trg_kra_queue_stock_new`, `trg_product_cost_revalue`, `trg_product_opening_stock`, `trg_products_back_in_stock`, `trg_products_guard_delete`, `trg_products_updated_at`, `trg_register_product_category`, `trg_tidy_website_group`, `trg_trap_product_hard_deletes`, `trg_zz_plan_read_only`
 
 <a id="t-promotion_branches"></a>
 ### promotion_branches
@@ -5195,9 +5252,13 @@ Row-level security: **on**. Table grants: authenticated: DELETE, INSERT, SELECT,
 | `qty_received` | numeric(14,1) | no | 0 |  |
 | `qty_damaged` | numeric(14,1) | no | 0 |  |
 | `for_business_id` | uuid | yes |  | FK businesses(id) |
+| `pack_id` | uuid | yes |  | FK product_packs(id) |
+| `pack_name` | text | yes |  |  |
+| `pack_size` | numeric(14,1) | no | 1 |  |
 
 Constraints:
 
+- Check `purchase_items_pack_size_check`: `CHECK ((pack_size >= (1)::numeric))`
 - Check `purchase_items_price_check`: `CHECK ((price >= (0)::numeric))`
 - Check `purchase_items_qty_damaged_check`: `CHECK ((qty_damaged >= (0)::numeric))`
 - Check `purchase_items_qty_received_check`: `CHECK ((qty_received >= (0)::numeric))`
@@ -5208,7 +5269,7 @@ Policies:
 - `pol_purchase_items_select` (SELECT, public)
 - `pol_purchase_items_write` (ALL, public)
 
-Triggers: `trg_purchase_item_guard`
+Triggers: `trg_00_line_pack`, `trg_purchase_item_guard`
 
 <a id="t-purchase_quote_lines"></a>
 ### purchase_quote_lines
@@ -5286,9 +5347,13 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `unit_price` | numeric(14,2) | no | 0 |  |
 | `qty_received` | numeric(14,1) | no | 0 |  |
 | `qty_damaged` | numeric(14,1) | no | 0 |  |
+| `pack_id` | uuid | yes |  | FK product_packs(id) |
+| `pack_name` | text | yes |  |  |
+| `pack_size` | numeric(14,1) | no | 1 |  |
 
 Constraints:
 
+- Check `purchase_receipt_lines_pack_size_check`: `CHECK ((pack_size >= (1)::numeric))`
 - Check `purchase_receipt_lines_qty_damaged_check`: `CHECK ((qty_damaged >= (0)::numeric))`
 - Check `purchase_receipt_lines_qty_received_check`: `CHECK ((qty_received >= (0)::numeric))`
 
@@ -5296,7 +5361,7 @@ Policies:
 
 - `pol_purchase_receipt_lines_select` (SELECT, public)
 
-Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
+Triggers: `trg_00_line_pack`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-purchase_receipts"></a>
 ### purchase_receipts
@@ -5395,10 +5460,14 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `line_net` | numeric(14,2) | no |  |  |
 | `line_vat` | numeric(14,2) | no |  |  |
 | `line_total` | numeric(14,2) | no |  |  |
+| `pack_id` | uuid | yes |  | FK product_packs(id) |
+| `pack_name` | text | yes |  |  |
+| `pack_size` | numeric(14,1) | no | 1 |  |
 
 Constraints:
 
 - Check `quote_lines_discount_pct_check`: `CHECK (((discount_pct >= (0)::numeric) AND (discount_pct <= (100)::numeric)))`
+- Check `quote_lines_pack_size_check`: `CHECK ((pack_size >= (1)::numeric))`
 - Check `quote_lines_quantity_check`: `CHECK ((quantity > (0)::numeric))`
 - Check `quote_lines_unit_price_check`: `CHECK ((unit_price >= (0)::numeric))`
 - Check `quote_lines_vat_rate_check`: `CHECK ((vat_rate = ANY (ARRAY[(0)::numeric, (8)::numeric, (16)::numeric])))`
@@ -5407,7 +5476,7 @@ Policies:
 
 - `pol_quote_lines_select` (SELECT, public)
 
-Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
+Triggers: `trg_00_line_pack`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-quotes"></a>
 ### quotes
@@ -5791,9 +5860,13 @@ Row-level security: **on**. Table grants: none to anon or authenticated.
 | `created_at` | timestamp with time zone | no | now() |  |
 | `updated_at` | timestamp with time zone | no | now() |  |
 | `product_id` | uuid | yes |  | FK products(id) |
+| `pack_id` | uuid | yes |  | FK product_packs(id) |
+| `pack_name` | text | yes |  |  |
+| `pack_size` | numeric(14,1) | no | 1 |  |
 
 Constraints:
 
+- Check `regular_order_days_pack_size_check`: `CHECK ((pack_size >= (1)::numeric))`
 - Check `regular_order_days_quantity_check`: `CHECK ((quantity >= (0)::numeric))`
 - Check `regular_order_days_sale`: `CHECK (((status = 'delivered'::text) = (transaction_id IS NOT NULL)))`
 - Check `regular_order_days_status_check`: `CHECK ((status = ANY (ARRAY['changed'::text, 'skipped'::text, 'delivered'::text])))`
@@ -6122,16 +6195,20 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `quantity` | numeric(14,1) | no |  |  |
 | `unit_cost` | numeric(14,2) | no | 0 |  |
 | `made_to_order` | boolean | no | false |  |
+| `pack_id` | uuid | yes |  | FK product_packs(id) |
+| `pack_name` | text | yes |  |  |
+| `pack_size` | numeric(14,1) | no | 1 |  |
 
 Constraints:
 
+- Check `sales_delivery_lines_pack_size_check`: `CHECK ((pack_size >= (1)::numeric))`
 - Check `sales_delivery_lines_quantity_check`: `CHECK ((quantity > (0)::numeric))`
 
 Policies:
 
 - `pol_sales_delivery_lines_select` (SELECT, public)
 
-Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
+Triggers: `trg_00_line_pack`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-sales_invoice_lines"></a>
 ### sales_invoice_lines
@@ -6156,9 +6233,13 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `line_vat` | numeric(14,2) | no |  |  |
 | `line_total` | numeric(14,2) | no |  |  |
 | `qty_credited` | numeric(14,1) | no | 0 |  |
+| `pack_id` | uuid | yes |  | FK product_packs(id) |
+| `pack_name` | text | yes |  |  |
+| `pack_size` | numeric(14,1) | no | 1 |  |
 
 Constraints:
 
+- Check `sales_invoice_lines_pack_size_check`: `CHECK ((pack_size >= (1)::numeric))`
 - Check `sales_invoice_lines_qty_credited_check`: `CHECK ((qty_credited >= (0)::numeric))`
 - Check `sales_invoice_lines_quantity_check`: `CHECK ((quantity > (0)::numeric))`
 - Check `sales_invoice_lines_unit_price_check`: `CHECK ((unit_price >= (0)::numeric))`
@@ -6167,7 +6248,7 @@ Policies:
 
 - `pol_sales_invoice_lines_select` (SELECT, public)
 
-Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
+Triggers: `trg_00_line_pack`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-sales_invoices"></a>
 ### sales_invoices
@@ -6239,10 +6320,14 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `line_total` | numeric(14,2) | no |  |  |
 | `qty_delivered` | numeric(14,1) | no | 0 |  |
 | `qty_invoiced` | numeric(14,1) | no | 0 |  |
+| `pack_id` | uuid | yes |  | FK product_packs(id) |
+| `pack_name` | text | yes |  |  |
+| `pack_size` | numeric(14,1) | no | 1 |  |
 
 Constraints:
 
 - Check `sales_order_lines_discount_pct_check`: `CHECK (((discount_pct >= (0)::numeric) AND (discount_pct <= (100)::numeric)))`
+- Check `sales_order_lines_pack_size_check`: `CHECK ((pack_size >= (1)::numeric))`
 - Check `sales_order_lines_qty_delivered_check`: `CHECK ((qty_delivered >= (0)::numeric))`
 - Check `sales_order_lines_qty_invoiced_check`: `CHECK ((qty_invoiced >= (0)::numeric))`
 - Check `sales_order_lines_quantity_check`: `CHECK ((quantity > (0)::numeric))`
@@ -6253,7 +6338,7 @@ Policies:
 
 - `pol_sales_order_lines_select` (SELECT, public)
 
-Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
+Triggers: `trg_00_line_pack`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-sales_orders"></a>
 ### sales_orders
@@ -6477,6 +6562,23 @@ Row-level security: **on**. Table grants: none to anon or authenticated.
 |---|---|---|---|---|
 | `session_id` | uuid | no |  | PK, FK sessions(id) |
 | `last_active_at` | timestamp with time zone | no | now() |  |
+
+<a id="t-stock_alert_requests"></a>
+### stock_alert_requests
+
+Row-level security: **on**. Table grants: none to anon or authenticated.
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| `id` | uuid | no | gen_random_uuid() | PK |
+| `business_id` | uuid | no |  | FK businesses(id) |
+| `product_id` | uuid | no |  | FK products(id) |
+| `account_id` | uuid | no |  | FK customer_accounts(id) |
+| `created_at` | timestamp with time zone | no | now() |  |
+| `notified_at` | timestamp with time zone | yes |  |  |
+| `cancelled_at` | timestamp with time zone | yes |  |  |
+
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-stock_transfer_items"></a>
 ### stock_transfer_items
@@ -6719,9 +6821,13 @@ Row-level security: **on**. Table grants: authenticated: SELECT.
 | `unit` | text | yes |  |  |
 | `quantity` | numeric(14,1) | no |  |  |
 | `unit_cost` | numeric(14,2) | no |  |  |
+| `pack_id` | uuid | yes |  | FK product_packs(id) |
+| `pack_name` | text | yes |  |  |
+| `pack_size` | numeric(14,1) | no | 1 |  |
 
 Constraints:
 
+- Check `supplier_return_lines_pack_size_check`: `CHECK ((pack_size >= (1)::numeric))`
 - Check `supplier_return_lines_quantity_check`: `CHECK ((quantity > (0)::numeric))`
 - Check `supplier_return_lines_unit_cost_check`: `CHECK ((unit_cost >= (0)::numeric))`
 
@@ -6729,7 +6835,7 @@ Policies:
 
 - `pol_supplier_return_lines_select` (SELECT, public)
 
-Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
+Triggers: `trg_00_line_pack`, `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-supplier_returns"></a>
 ### supplier_returns
@@ -7034,10 +7140,14 @@ Row-level security: **on**. Table grants: authenticated: DELETE, INSERT, SELECT,
 | `unit_cost` | numeric(14,2) | yes |  |  |
 | `vat_type` | text | yes |  |  |
 | `made_to_order` | boolean | no | false |  |
+| `pack_id` | uuid | yes |  | FK product_packs(id) |
+| `pack_name` | text | yes |  |  |
+| `pack_size` | numeric(14,1) | no | 1 |  |
 
 Constraints:
 
 - Check `transaction_items_discount_percentage_check`: `CHECK (((discount_percentage >= (0)::numeric) AND (discount_percentage <= (100)::numeric)))`
+- Check `transaction_items_pack_size_check`: `CHECK ((pack_size >= (1)::numeric))`
 - Check `transaction_items_quantity_check`: `CHECK ((quantity > (0)::numeric))`
 - Check `transaction_items_unit_price_check`: `CHECK ((unit_price >= (0)::numeric))`
 - Check `transaction_items_vat_type_check`: `CHECK (((vat_type IS NULL) OR (vat_type = ANY (ARRAY['A'::text, 'B'::text, 'C'::text, 'E'::text]))))`
@@ -7049,7 +7159,7 @@ Policies:
 - `pol_transaction_items_select` (SELECT, public)
 - `pol_transaction_items_update` (UPDATE, public)
 
-Triggers: `trg_0_saved_sale_items_fixed`, `trg_acc_sale_items`, `trg_audit_sale_item_change`, `trg_kra_tax_sale_item`, `trg_line_vat_type`, `trg_process_transaction_item`, `trg_sale_line_flag_fixed`, `trg_set_sale_line_cost`
+Triggers: `trg_00_line_pack`, `trg_0_guard_direct_write`, `trg_0_saved_sale_items_fixed`, `trg_acc_sale_items`, `trg_audit_sale_item_change`, `trg_kra_tax_sale_item`, `trg_line_vat_type`, `trg_process_transaction_item`, `trg_sale_line_flag_fixed`, `trg_set_sale_line_cost`
 
 <a id="t-transactions"></a>
 ### transactions
@@ -7304,6 +7414,21 @@ Policies:
 - `pol_website_brand_select` (SELECT, authenticated)
 
 Triggers: `trg_guard_maintenance`, `trg_website_brand_updated_at`, `trg_zz_plan_read_only`
+
+<a id="t-website_carts"></a>
+### website_carts
+
+Row-level security: **on**. Table grants: none to anon or authenticated.
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| `account_id` | uuid | no |  | PK, FK customer_accounts(id) |
+| `business_id` | uuid | no |  | FK businesses(id) |
+| `lines` | jsonb | no | '[]'::jsonb |  |
+| `updated_at` | timestamp with time zone | no | now() |  |
+| `reminded_at` | timestamp with time zone | yes |  |  |
+
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 
 <a id="t-website_domains"></a>
 ### website_domains
@@ -7614,6 +7739,20 @@ Policies:
 - `pol_website_reviews_staff_delete` (DELETE, public)
 - `pol_website_reviews_staff_select` (SELECT, public)
 - `pol_website_reviews_staff_update` (UPDATE, public)
+
+Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
+
+<a id="t-website_saved_items"></a>
+### website_saved_items
+
+Row-level security: **on**. Table grants: none to anon or authenticated.
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| `account_id` | uuid | no |  | PK, FK customer_accounts(id) |
+| `business_id` | uuid | no |  | FK businesses(id) |
+| `product_id` | uuid | no |  | PK, FK products(id) |
+| `created_at` | timestamp with time zone | no | clock_timestamp() |  |
 
 Triggers: `trg_guard_maintenance`, `trg_zz_plan_read_only`
 

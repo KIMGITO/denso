@@ -6,6 +6,32 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## One shared stock, dish rules, "how much came out", stock report fixes (2026-12-31)
+
+Found on test (Kaykays): 20 L of milk moved to the kitchen for mala showed as 20 short, and 1 tray of 30 eggs
+counted as 1 (29 short). Migration `20261231100_one_shared_stock.sql`: recipes take any counted product (milk
+straight into mala), kitchen copies fold back, dish rules (no dish in a recipe, amounts per plate must count
+to 1 decimal), `dish_shortages` for the till, Complete Batch asks how much came out, and the stock report
+counts items, names each branch, batch and dish, lists batches being made and names the branch. App: kitchen
+moves removed, recipe picker, Complete sheet, till "Short:" label, new WhatsApp layout. Checked on a local
+database (`one_shared_stock_test.sh` 50, made_to_order 48, recipe_units 45, edit_recipe 9, packs 89) and
+`npm test` (390); not yet on test or a phone. Uncommitted.
+
+1. [ ] **You:** the test database password in `~/denso-secrets/test/app.env` (`DATABASE_URL`, also in `.env.test`)
+   is refused ("password authentication failed", 2026-12-31). In Supabase (test project) > Settings > Database,
+   reset the password, write the new one in `test/app.env` (`SUPABASE_DB_PASSWORD` and `DATABASE_URL`), run
+   `bash ~/denso-secrets/save-locked-copy.sh` and put the new `~/denso-secrets-<date>.tar.age` on Google Drive.
+2. [ ] Ship to test: `npm run ship`, then `SUPABASE_TARGET=test bash scripts/check-live-grants.sh`: "no problems".
+3. [ ] On test run `select count(*) from products where ingredient_of is not null and deleted_at is null;`
+   It should be 0, and Kaykays' Mala recipe should name the fresh milk for sale.
+4. [ ] **You:** on Denso POS Test (Kaykays), Stock Report for Thu 31 Dec: fresh milk shows "To Kaykays Zimmer: 50"
+   and kienyenji shows 30 sold and Status: Balanced. Complete the Mala batch with 19: mala goes up by 19 L.
+5. [ ] **You:** make Plate of chips (Made to order) with 0.3 kg potatoes and 50 ml oil; sell one. The till shows
+   "Short: Potatoes" when potatoes are below 0.3 kg, and the sale still goes through.
+6. [ ] Before live: run the step 3 query on live to see how many kitchen copies the migration will fold (each
+   one's stock goes back to its product at its cost). Then ship with the next `npm run promote` and
+   `bash scripts/check-live-grants.sh`: "no problems".
+
 ## Books and screens agree: integrity fixes from the audit (2026-12-31)
 
 Audit `docs/audits/INTEGRITY_AUDIT_2026-12-31.md`. Migration `20261231099_integrity_fixes.sql`: wallet top-up

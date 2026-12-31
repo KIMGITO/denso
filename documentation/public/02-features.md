@@ -1,6 +1,6 @@
 # Features
 
-Release v1.33.0 · Updated 2026-12-29 · Screen names are the ones in the app (from `src/utils/screens.ts`).
+Release v1.33.0 · Updated 2026-12-31 · Screen names are the ones in the app (from `src/utils/screens.ts`).
 
 ## Selling
 
@@ -47,9 +47,9 @@ holds money in a wallet.
 | Inventory | Products and stock. A product can be a dish made to order that each sale takes from its recipe |
 | Stock History | Every change to stock |
 | Stock Transfers | Move stock between branches. Shown at cost, and the receiving branch confirms what arrived |
-| Ingredients | Kitchen stock for recipes (rice, flour, oil), with a short form and its own permissions. Never on the till or website. Stock of a product for sale (milk) can be moved here for cooking and back, and the books stay equal to the shelf. Not yet in a release |
-| Recipes | Recipes and production batches. Recipes take ingredients only |
-| Stock Report | Daily and monthly report per product |
+| Ingredients | Things bought only to cook with (rice, flour, potatoes), with a short form and its own permissions. Never on the till or website. Not yet in a release |
+| Recipes | Recipes and production batches. A recipe can use ingredients and products you also sell (milk into mala) from the same stock. Completing a batch records how much came out. Not yet in a release |
+| Stock Report | Daily and monthly report per product: each branch a transfer went to, what each batch or dish used, batches still being made, and whether each product balances |
 
 ## Buying and deliveries
 

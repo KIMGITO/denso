@@ -22,9 +22,9 @@ sale(){ # sale <product> <qty> <price>
 same(){ eq "books Stock = shelf value ($1)" "$(books inventory)" "$(shelf)"; eq "books balance ($1)" "$(balanced)" "t"; }
 
 echo "--- ingredients and a dish"
-RICE=$(product "Rice $R" kg); OIL=$(product "Oil $R" ml); MILK=$(product "Milk $R" L 70)
+RICE=$(product "Rice $R" g); OIL=$(product "Oil $R" ml); MILK=$(product "Milk $R" L 70)
 PILAU=$(product "Pilau $R" plate 200)
-buy $RICE 25 100; buy $OIL 5000 0.30; buy $MILK 50 50
+buy $RICE 25000 0.10; buy $OIL 5000 0.30; buy $MILK 50 50
 sql "update products set sold_to_customers=false where id in ('$RICE','$OIL')" >/dev/null
 eq "an ingredient is off the website" "$(sql "select show_on_website from products where id='$RICE'")" "f"
 has "an ingredient can't be sold" "$(sale $RICE 1 100)" "is not sold to customers"
@@ -32,6 +32,11 @@ ok "milk is sold as it is" "$(sale $MILK 2 70)"
 eq "48 L milk left" "$(stock $MILK)" "48.0"
 
 BOM=$(one "insert into bill_of_materials (business_id, product_id, name, yield_quantity, yield_unit) values ('$B1','$PILAU','Pilau pot',20,'plate') returning id")
+# Rice is counted in g: 0.11 kg a plate can't be counted to 1 decimal in kg (20261231100).
+KGRICE=$(product "Kg rice $R" kg); sql "update products set sold_to_customers=false where id='$KGRICE'" >/dev/null
+sql "update products set made_to_order=true where id='$PILAU'" >/dev/null
+has "0.11 kg a plate, counted in kg, is refused for a dish" "$(sql "insert into bom_ingredients (bom_id, product_id, quantity_required, unit, waste_percentage) values ('$BOM','$KGRICE',2,'kg',10)")" "Count Kg rice $R in a smaller unit"
+sql "update products set made_to_order=false where id='$PILAU'" >/dev/null
 sql "insert into bom_ingredients (bom_id, product_id, quantity_required, unit, waste_percentage) values ('$BOM','$RICE',2,'kg',10), ('$BOM','$OIL',500,'ml',0)" >/dev/null
 
 echo "--- made to order"
@@ -42,7 +47,7 @@ has "a dish can't be made in batches" "$(as owner "select fn_create_production_b
 same "before"
 ok "sell 10 plates with 0 counted" "$(sale $PILAU 10 200)"
 TX=$(one "select transaction_id from transaction_items where product_id='$PILAU' order by created_at desc limit 1")
-eq "rice: 10 of 20 plates = 1 kg + 10% waste" "$(stock $RICE)" "23.9"
+eq "rice: 10 of 20 plates = 1000 g + 10% waste" "$(stock $RICE)" "23900.0"
 eq "oil: 250 ml" "$(stock $OIL)" "4750.0"
 eq "the dish stays at 0" "$(stock $PILAU)" "0.0"
 eq "no 'Sold' row for the dish" "$(sql "select count(*) from inventory_adjustments where product_id='$PILAU'")" "0"
@@ -57,7 +62,7 @@ eq "a dish shows in stock on the website" "$(sql "select fn_product_available('$
 
 echo "--- removing the sale gives the ingredients back"
 ok "remove the sale (as the server does)" "$(sql "update transactions set deleted_at=now(), last_modified_by='Owner' where id='$TX' returning id")"
-eq "rice back to 25" "$(stock $RICE)" "25.0"
+eq "rice back to 25000 g" "$(stock $RICE)" "25000.0"
 eq "oil back to 5000" "$(stock $OIL)" "5000.0"
 eq "the dish is still 0" "$(stock $PILAU)" "0.0"
 same "after removing"
@@ -67,30 +72,30 @@ ok "sell 4 plates" "$(sale $PILAU 4 200)"
 TX2=$(one "select transaction_id from transaction_items where product_id='$PILAU' order by created_at desc limit 1")
 ok "refund them, back to stock" "$(as owner "select create_credit_note('$B1', jsonb_build_object('transactionId','$TX2','settlement','refund','method','Cash','reason','cold','returnStock',true,'lines',(select jsonb_agg(jsonb_build_object('transactionItemId',id,'quantity',quantity)) from transaction_items where transaction_id='$TX2')))")"
 eq "the dish is still 0" "$(stock $PILAU)" "0.0"
-eq "rice stays used: 4 plates = 0.44 kg, 0.4 counted" "$(stock $RICE)" "24.6"
+eq "rice stays used: 4 plates = 440 g, exactly" "$(stock $RICE)" "24560.0"
 same "after the refund"
 
 echo "--- short ingredients don't stop the sale"
-sql "update products set stock=0.5 where id='$RICE'" >/dev/null
-sql "update products set cost=100 where id='$RICE'" >/dev/null
+sql "update products set stock=500 where id='$RICE'" >/dev/null
+sql "update products set cost=0.10 where id='$RICE'" >/dev/null
 L0=$(shelf); B0=$(books inventory)
-ok "sell 10 plates with only 0.5 kg rice" "$(sale $PILAU 10 200)"
+ok "sell 10 plates with only 500 g rice" "$(sale $PILAU 10 200)"
 eq "rice ends at 0" "$(stock $RICE)" "0.0"
-has "the row says it was short" "$(sql "select notes from inventory_adjustments where product_id='$RICE' order by created_at desc limit 1")" "Short: needed 1.1 kg, only 0.5 kg"
+has "the row says it was short" "$(sql "select notes from inventory_adjustments where product_id='$RICE' order by created_at desc limit 1")" "Short: needed 1100 g, only 500 g"
 eq "the books took what the shelf lost" "$(sql "select ($B0) - $(books inventory)")" "$(sql "select ($L0) - $(shelf)")"
 
 echo "--- a quote/order delivery of a dish takes its recipe, undoing gives it back"
-buy $RICE 10 100
+buy $RICE 10000 0.10
 ORD=$(one "insert into sales_orders (business_id, number, customer_name, order_date) values ('$B1', 'SO-$R', 'Hotel', current_date) returning id")
 sql "insert into sales_order_lines (order_id, business_id, product_id, name, quantity, unit_price, line_net, line_vat, line_total) values ('$ORD','$B1','$PILAU','Pilau',5,200,1000,0,1000)" >/dev/null
 L0=$(shelf); B0=$(books inventory)
 DN=$(as owner "select deliver_sales_order('$ORD', null, null)")
 ok "deliver 5 plates" "$DN"
-eq "rice: 5 plates = 0.55 kg, 0.6 counted" "$(stock $RICE)" "9.4"
-eq "the delivery line is a dish at its ingredients' cost: (60 + 37.50) / 5" "$(sql "select made_to_order::text||' '||unit_cost from sales_delivery_lines where delivery_id='$DN'")" "true 19.50"
+eq "rice: 5 plates = 550 g" "$(stock $RICE)" "9450.0"
+eq "the delivery line is a dish at its ingredients' cost: (55 + 37.50) / 5" "$(sql "select made_to_order::text||' '||unit_cost from sales_delivery_lines where delivery_id='$DN'")" "true 18.50"
 eq "the books took what the shelf lost" "$(sql "select ($B0) - $(books inventory)")" "$(sql "select ($L0) - $(shelf)")"
 ok "undo the delivery" "$(as owner "select cancel_sales_delivery('$DN', 'wrong order')")"
-eq "rice back to 10" "$(stock $RICE)" "10.0"
+eq "rice back to 10000 g" "$(stock $RICE)" "10000.0"
 eq "the dish is still 0" "$(stock $PILAU)" "0.0"
 eq "books back where they were" "$(books inventory)" "$B0"
 

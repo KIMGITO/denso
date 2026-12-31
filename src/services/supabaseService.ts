@@ -1027,11 +1027,13 @@ export class SupabaseService {
     return data;
   }
 
-  static async completeProductionBatch(batchId: string, staffName: string): Promise<any> {
+  /** actual: how much really came out (20261231100); null adds what was planned. */
+  static async completeProductionBatch(batchId: string, staffName: string, actual: number | null = null): Promise<any> {
     const supabase = getSupabase();
     const { data, error } = await supabase.rpc("fn_complete_production_batch", {
       p_batch_id: toUuid(batchId),
       p_staff_name: staffName,
+      p_actual: actual,
     });
 
     if (error) {

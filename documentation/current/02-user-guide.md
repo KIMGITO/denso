@@ -670,34 +670,29 @@ orders or the website, and a sale of one is refused.
   **Adjust stock → Restock**, which records what it cost and goes into the books.
 - Ingredients still get restocking, stock counts, wastage, low-stock alerts, reorder suggestions and
   supplier orders, the same as products. In Buying their category shows as "Ingredients".
-- **A product you also cook with (milk):** the milk for sale stays on Products. Open Ingredients,
-  **Move from a product**, choose the milk and how much (for example 10 L). That amount leaves the
-  milk for sale and becomes kitchen milk, a separate ingredient shown "From Milk". Products shows
-  "Kitchen: 10 L" on the milk. **Move back to the product** returns kitchen milk. Recipes use only
-  the kitchen milk, and the till sells only the rest.
-- The move is at the product's cost, so the books' stock value doesn't change. Kitchen milk's cost
-  becomes the average of what it held and what came in. The cents rounding adds or loses are
-  posted to Stock loss, so the books always equal stock times cost (`move_to_ingredients`,
-  `move_from_ingredients`).
-- Example: 50 L of milk at KSh 100.00. Move 10 L: 40 L worth KSh 4,000.00 stay for sale and
-  10 L worth KSh 1,000.00 go to the kitchen. Make 10 L of mala from them: the mala costs
-  KSh 1,000.00. Sold at KSh 200.00 a litre, it brings KSh 2,000.00 in sales and KSh 1,000.00 cost
-  of goods. (This is a case in `supabase/tests/production/ingredients_section_test.sh`.)
-- Kitchen milk keeps the milk's name and unit. The milk's unit can't change, and the milk can't be
-  removed, while the kitchen still holds some. If the milk is removed while the kitchen is empty,
-  the kitchen milk stays as a plain ingredient. An ingredient that is in a recipe, or still has
-  stock, can't be removed.
-- An ingredient's cost and unit can be typed only while its stock is 0. After that, restocking and
-  moves set the cost, so the books never disagree with the shelf.
-- **Permissions:** `ingredients.view`, `ingredients.create`, `ingredients.edit` (includes moving
-  stock) and `ingredients.delete`. Someone with only Ingredients access sees ingredients but never
+- **A product you also cook with (milk):** it stays one product, on Products, with one stock (not yet
+  in a release: migration `20261231100`). A recipe takes it straight from the milk the till sells,
+  so there is nothing to order or move separately. Making 20 L of mala takes 20 L off fresh milk the
+  moment the batch starts; the till can't sell that milk any more. Until this change a separate
+  "kitchen" copy had to be filled with **Move to ingredients** first, and the stock report showed the
+  milk moved there as short. Every kitchen copy is folded back into its product by the migration
+  (its stock returned at its cost, its recipe lines pointed at the product), and the move buttons are
+  gone.
+- Example: 250 L of milk at KSh 55.00. A mala batch of 20 L takes 20 L (KSh 1,100.00) off the milk;
+  completing it adds the mala at KSh 1,100.00. The till sells the other 230 L as milk. (A case in
+  `supabase/tests/production/one_shared_stock_test.sh`.)
+- An ingredient's cost and unit can be typed only while its stock is 0. After that, restocking sets
+  the cost, so the books never disagree with the shelf.
+- **Permissions:** `ingredients.view`, `ingredients.create`, `ingredients.edit` and
+  `ingredients.delete`. Someone with only Ingredients access sees ingredients but never
   a product for sale or its selling price (the database checks this too). Manager has all four.
   Cashier, and any role that could see stock or recipes, has `ingredients.view`.
 
-**Recipes** (bill of materials): what goes into a product, per batch. A recipe's ingredients are
-picked from Ingredients only (not yet in a release: a product for sale is refused with "Move it to
-ingredients first"). A production batch uses the
-ingredients and adds the finished product to stock. (Since v1.33.0: migration
+**Recipes** (bill of materials): what goes into a product, per batch. A recipe line can use any
+counted product: an ingredient (potatoes) or a product you also sell (milk). It can't use a
+made-to-order dish, which has no stock, or the product the recipe makes (not yet in a release:
+`fn_bom_line_rules`, migration `20261231100`; the picker shows "for sale" or "ingredient" under each
+name). A production batch uses the ingredients and adds the finished product to stock. (Since v1.33.0: migration
 `20261231074`, `src/utils/recipes.ts`.)
 
 - **Edit** (not in a release yet; needs `bom.update`): on a recipe, or in its menu in the list. It
@@ -713,6 +708,11 @@ ingredients and adds the finished product to stock. (Since v1.33.0: migration
   salt counted in kg is 0.04 kg), the batch is refused and the screen says to count that ingredient
   in g or ml (change its unit on the Inventory screen).
 - **Waste %**: the extra taken for waste is recorded as waste, so it shows as a stock loss in the books.
+- **How much came out** (not yet in a release): **Complete Batch** asks how much really came out,
+  filled in with what was planned. 20 L of milk may make 19 L of mala: type 19 and 19 L are added.
+  The ingredients still cost the same, so each litre costs more (KSh 1,100.00 / 19 = KSh 57.89). The
+  batch keeps what was planned, and the stock history row says "(planned 20 L)". If nothing came
+  out, cancel the batch instead. The **Complete** button on Unfinished work adds what was planned.
 - **Cost**: when a batch is completed, the cost of what was made becomes the average of what was on
   the shelf and what the batch's ingredients cost. A sale then takes that cost, so the books' Stock
   keeps matching the shelf. While a batch is In progress, its ingredients are off the shelf but still
@@ -736,11 +736,20 @@ Ingredients screen instead.
 - A made-to-order dish can't take stock: Restock, goods received or a transfer into it is refused
   with "... is made to order". To stock it, switch Made to order off first (on the test app, not yet
   in a release).
-- A product for sale that also goes into a recipe (fresh milk into yoghurt) is moved to the kitchen
-  first (see the Ingredients screen above). Until then, in v1.33.0, recipes took it from the same
-  stock the till sells.
-- Ingredients are taken to one decimal per sale. Count small amounts in g or ml (oil in ml, not L),
-  or a few millilitres a plate round to 0.
+- A product for sale that also goes into a dish (milk into tea) is taken from the same stock the till
+  sells (not yet in a release; between v1.34.0 and this change it had to be moved to the kitchen
+  first).
+- Ingredients are taken to one decimal per sale. A dish recipe whose amount for one item can't be
+  counted that way is refused when it is saved, and when Made to order is switched on: 10 g of sugar
+  counted in kg is 0.01 kg, and the message says to count sugar in g. Count small amounts in g or ml
+  (oil in ml, not L). Not yet in a release (`fn_dish_line_problem`, migration `20261231100`).
+- Example: a plate of chips takes 0.3 kg of potatoes and 50 ml of oil. Ten plates take 3 kg and
+  500 ml.
+- A made-to-order item can't go into a recipe, and a product that is in a recipe can't be switched
+  to Made to order.
+- **Short at the till** (not yet in a release): when a dish's ingredients can't make one more, its
+  card on the till shows "Short: Potatoes" and adding it says how much is needed and left. It still
+  sells (`dish_shortages`, `src/services/dishShortages.ts`).
 
 **Units of measure** (Inventory, *Sold by*): pick a unit from the list, or type one that isn't
 there ("debe", "sachet"). kg and g, L and ml, metre and cm, and dozen and piece convert by
@@ -935,7 +944,7 @@ its button (`src/components/plan/UnfinishedWork.tsx`, migration `20261231055_add
 | Goods received, no bill yet | **Record bill** |
 | Stock on the way to this branch | **Receive** |
 | Stock on the way from this branch | **Cancel** (the stock comes back) |
-| Production batch in progress | **Complete**, **Cancel** (the ingredients come back) |
+| Production batch in progress | **Complete** (adds what was planned), **Cancel** (the ingredients come back) |
 | Regular order | **Stop** |
 | Paid online order | The next step: preparing, then ready or out for delivery, then completed |
 
@@ -952,6 +961,25 @@ exists works on every plan.
 A daily and monthly report per product: opening stock, received, sold, transferred, wasted, and
 closing stock, with the money. The report can be sent to the owner (for example as a WhatsApp
 message).
+
+What it shows (not yet in a release: migration `20261231100`, `src/services/stockReport.ts`):
+
+- **The branch** at the top, for example "Kaykays - Main branch" for a main branch with no place name.
+- **Each branch a transfer went to or came from**, by name: "To Kaykays Zimmer: 50".
+- **What was used, per batch or dish**: "Mala batch: 20", "Plate of chips: 3", instead of one
+  "Used in production" line.
+- **Items, not packs**: a tray of 30 eggs counts as 30 sold. Before, it counted as 1, so eggs showed
+  29 short.
+- **Status: Balanced**, or Expected, Closing and "Short: 0.5 kg" when the count is different.
+- **Dishes made to order**: only how many were sold and what was paid; a dish has no stock.
+- **Ingredients** are tagged, and "Short for dishes" says how many dish sales found one short.
+- **Being made**: batches started but not completed by the end of the day, with how much and when
+  they started. Their ingredients are already off the shelf.
+- Moves to and from an old kitchen copy (before this change) have their own line, so those days
+  still add up.
+
+The text sent by WhatsApp puts a line between parts and keeps money to 2 decimals
+(KSh 1,000.00).
 Opening it needs `stock_report.view` and the Stock report module (migration `20261231021`, not
 yet released; before, any of five report permissions opened it).
 

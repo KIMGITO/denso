@@ -60,7 +60,7 @@ const dateBox =
 
 export default function StockReportView() {
   const businessId = useBusinessStore((s) => s.activeBusinessId);
-  const branch = useBusinessStore((s) => s.businesses.find((b) => b.id === s.activeBusinessId)?.name) || 'This branch';
+  const storeBranch = useBusinessStore((s) => s.businesses.find((b) => b.id === s.activeBusinessId)?.name) || 'This branch';
   const me = useAuthStore((s) => s.currentEmployee?.name) || 'Staff';
   const showToast = useNotificationStore((s) => s.showToast);
 
@@ -113,6 +113,8 @@ export default function StockReportView() {
     [raw, productIds, kind, byType],
   );
   const title = kind === 'month' ? 'Monthly stock report' : kind === 'day' ? 'Daily stock report' : 'Stock report';
+  // The database names the branch ("Kaykays - Main branch"); the store's name until it loads.
+  const branch = report?.branchLabel || storeBranch;
   const text = report ? stockReportText(report, { title, branch, period, notes }) : '';
 
   const step = (by: number) => {
@@ -334,6 +336,18 @@ export default function StockReportView() {
               </div>
             )}
 
+            {report.beingMade.length > 0 && (
+              <section className="bg-app-card rounded-2xl p-4 shadow-xs">
+                <h3 className="text-sm font-semibold text-app-text mb-1">Being made</h3>
+                <p className="text-xs text-app-text-muted mb-2">Started, not completed yet. Their ingredients are already off the shelf.</p>
+                <dl className="divide-y divide-app-border text-sm">
+                  {report.beingMade.map((b) => (
+                    <Row key={b.reference || b.startedAt} label={b.name} value={`${q(b.qty)}${b.unit ? ` ${b.unit}` : ''}`} />
+                  ))}
+                </dl>
+              </section>
+            )}
+
             {report.paidByMethod.length > 0 && (
               <section className="bg-app-card rounded-2xl p-4 shadow-xs">
                 <h3 className="text-sm font-semibold text-app-text mb-2">
@@ -483,6 +497,8 @@ function ProductCard({ p }: { p: StockReportProduct }) {
       <div className="flex items-baseline justify-between gap-2 mb-1">
         <h3 className="text-sm font-semibold text-app-text min-w-0 break-words">
           {p.name}
+          {p.madeToOrder && <span className="ml-1.5 text-xs font-medium text-app-text-muted">Made to order</span>}
+          {p.ingredient && <span className="ml-1.5 text-xs font-medium text-app-text-muted">Ingredient</span>}
         </h3>
         {p.soldValue > 0 && (
           <span className="text-xs text-app-text-muted tabular-nums shrink-0">
@@ -490,6 +506,11 @@ function ProductCard({ p }: { p: StockReportProduct }) {
           </span>
         )}
       </div>
+      {p.madeToOrder ? (
+        <dl className="text-sm">
+          <Row label="Sold" value={`${q(p.soldQty)}${unit}`} strong />
+        </dl>
+      ) : (
       <dl className="text-sm">
         <Row label="Opening" value={inPacks(p.opening)} strong />
         {p.added.map((l) => (
@@ -506,6 +527,15 @@ function ProductCard({ p }: { p: StockReportProduct }) {
         <div className="border-t border-app-border mt-1" />
         <Row label="Closed" value={inPacks(p.closing)} strong />
       </dl>
+      )}
+      {!p.madeToOrder && diff === 0 && (
+        <p className="mt-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">Balanced</p>
+      )}
+      {p.dishShort > 0 && (
+        <p className="mt-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium bg-amber-500/10 text-amber-800 dark:text-amber-200">
+          Short for {p.dishShort} dish {p.dishShort === 1 ? 'sale' : 'sales'}: count it in the kitchen
+        </p>
+      )}
       {diff !== 0 && (
         <p
           className={`mt-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium ${

@@ -1,6 +1,6 @@
 // Add or edit an ingredient (20261231082): only what a recipe and restocking need. No price,
-// picture, category, VAT or website: an ingredient is never sold. A kitchen copy of a product for
-// sale keeps the product's name and unit (the database copies them).
+// picture, category, VAT or website: an ingredient is never sold. A product that is also sold (milk)
+// stays a product: recipes take it straight from its stock (20261231100).
 import { useEffect, useState } from 'react';
 import type { Product } from '../../types';
 import { FormSheet, Field, primaryBtn } from '../shared/FormSheet';
@@ -15,14 +15,12 @@ import { ingredientEdit } from '../../utils/sellable';
 
 interface Props {
   ingredient?: Product | null;
-  /** The product for sale a kitchen copy comes from, shown instead of name and unit boxes. */
-  from?: Product | null;
   businessId: string | null;
   onClose: () => void;
   onSaved: (message: string) => void;
 }
 
-export default function IngredientSheet({ ingredient, from, businessId, onClose, onSaved }: Props) {
+export default function IngredientSheet({ ingredient, businessId, onClose, onSaved }: Props) {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   useEffect(() => {
     if (!businessId) return;
@@ -32,7 +30,6 @@ export default function IngredientSheet({ ingredient, from, businessId, onClose,
     return () => { live = false; };
   }, [businessId]);
   const editing = !!ingredient;
-  const linked = !!ingredient?.ingredientOf;
   const [name, setName] = useState(ingredient?.name ?? '');
   const [unit, setUnit] = useState(ingredient?.unit ?? 'kg');
   const [cost, setCost] = useState<number | null>(ingredient ? ingredient.cost : null);
@@ -43,8 +40,8 @@ export default function IngredientSheet({ ingredient, from, businessId, onClose,
   const [err, setErr] = useState<string | null>(null);
 
   const save = async () => {
-    if (!linked && !name.trim()) { setErr('Name the ingredient.'); return; }
-    if (!linked && !unit.trim()) { setErr('Choose a unit.'); return; }
+    if (!name.trim()) { setErr('Name the ingredient.'); return; }
+    if (!unit.trim()) { setErr('Choose a unit.'); return; }
     setBusy(true);
     setErr(null);
     const common = {
@@ -73,26 +70,22 @@ export default function IngredientSheet({ ingredient, from, businessId, onClose,
     }
   };
 
-  const shownUnit = linked ? ingredient!.unit : unit;
+  const shownUnit = unit;
   const hasStock = editing && ingredient!.stock > 0;
   return (
     <FormSheet
       title={editing ? `Edit ${ingredient!.name}` : 'Add ingredient'}
-      subtitle={linked ? `Kitchen stock of ${from?.name ?? ingredient!.name}. Name and unit follow the product.` : 'Kept for recipes. Never sold at the till or online.'}
+      subtitle="Kept for recipes. Never sold at the till or online."
       onClose={onClose}
       footer={<button className={primaryBtn} disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : 'Save'}</button>}
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        {!linked && (
-          <>
-            <Field label="Name">
-              <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="Rice" autoFocus={!editing} />
-            </Field>
-            <Field label="Unit" hint={hasStock ? 'Can change when its stock is 0' : undefined}>
-              <UnitInput value={unit} onChange={setUnit} disabled={hasStock} />
-            </Field>
-          </>
-        )}
+        <Field label="Name">
+          <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="Rice" autoFocus={!editing} />
+        </Field>
+        <Field label="Unit" hint={hasStock ? 'Can change when its stock is 0' : undefined}>
+          <UnitInput value={unit} onChange={setUnit} disabled={hasStock} />
+        </Field>
         <Field label={`Cost per ${shownUnit || 'unit'} (KSh)`} hint={hasStock ? 'Set by restocking while it has stock' : undefined}>
           <NumberInput value={cost} onChange={setCost} min={0} disabled={hasStock} />
         </Field>

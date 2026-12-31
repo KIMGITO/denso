@@ -335,7 +335,7 @@ export const useExtraModulesStore = create<ExtraModulesState>((set) => {
         
         let data: any;
         if (updates.status === 'Completed') {
-          data = await SupabaseService.completeProductionBatch(id, updates.staffName || 'Staff');
+          data = await SupabaseService.completeProductionBatch(id, updates.staffName || 'Staff', updates.quantityProduced ?? null);
         } else {
           const { getSupabase } = await import("../services/supabaseClient");
           const supabase = getSupabase();

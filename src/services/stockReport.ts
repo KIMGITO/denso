@@ -29,6 +29,29 @@ export interface RawStockProduct {
   soldLogged: number;
   counted: number;
   changes: number;
+  /** A dish sold without counting it: no stock lines, only what was sold. */
+  madeToOrder: boolean;
+  /** Not sold to customers (potatoes, flour). */
+  ingredient: boolean;
+  /** An old kitchen copy (before 20261231100): its moves are "from the shop stock". */
+  kitchen: boolean;
+  /** Per other branch, and per batch or dish ("Mala batch", "Plate of chips"). */
+  fromBranchLines: ReportLine[];
+  toBranchLines: ReportLine[];
+  usedLines: ReportLine[];
+  /** Moves between a product and its old kitchen copy: + came in, − went out. */
+  kitchenMove: number;
+  /** Dish sales that found this ingredient short. */
+  dishShort: number;
+}
+
+/** A batch started but not completed at the end of the period. */
+export interface BeingMade {
+  name: string;
+  qty: number;
+  unit: string;
+  startedAt: string;
+  reference: string;
 }
 
 export interface RawSaleGroup {
@@ -47,6 +70,8 @@ export interface RawStockReport {
   products: RawStockProduct[];
   sales: RawSaleGroup[];
   debts: { id: string; name: string; owes: number }[];
+  beingMade: BeingMade[];
+  branch: { name: string; place: string; isMain: boolean } | null;
 }
 
 /** One line of where stock went or came from: "Zimmer 75". */
@@ -79,6 +104,11 @@ export interface StockReportProduct {
   /** Sold on credit, per customer. */
   notPaid: ReportLine[];
   notPaidTotal: number;
+  /** A dish: only what was sold counts (no stock of its own). */
+  madeToOrder: boolean;
+  ingredient: boolean;
+  /** Dish sales that found this ingredient short. */
+  dishShort: number;
 }
 
 export interface StockReport {
@@ -90,6 +120,10 @@ export interface StockReport {
   paidByMethod: ReportLine[];
   paidTotal: number;
   notPaidTotal: number;
+  /** Batches still being made at the end. */
+  beingMade: BeingMade[];
+  /** "Kaykays - Main branch", "Kaykays Zimmer"; empty when the database didn't say. */
+  branchLabel: string;
 }
 
 export interface BuildOptions {
@@ -130,6 +164,14 @@ export function normalizeRaw(data: any): RawStockReport {
       soldLogged: num(p.soldLogged),
       counted: num(p.counted),
       changes: num(p.changes),
+      madeToOrder: !!p.madeToOrder,
+      ingredient: !!p.ingredient,
+      kitchen: !!p.kitchen,
+      fromBranchLines: lines(p.fromBranchLines),
+      toBranchLines: lines(p.toBranchLines),
+      usedLines: lines(p.usedLines),
+      kitchenMove: num(p.kitchenMove),
+      dishShort: num(p.dishShort),
     })),
     sales: (data?.sales || []).map((s: any) => ({
       productId: s.productId,
@@ -143,7 +185,19 @@ export function normalizeRaw(data: any): RawStockReport {
       sales: num(s.sales),
     })),
     debts: (data?.debts || []).map((d: any) => ({ id: d.id, name: d.name || 'Customer', owes: num(d.owes) })),
+    beingMade: (data?.beingMade || []).map((b: any) => ({
+      name: b.name || 'Batch', qty: num(b.qty), unit: b.unit || '', startedAt: b.startedAt || '', reference: b.reference || '',
+    })),
+    branch: data?.branch ? { name: data.branch.name || '', place: data.branch.place || '', isMain: !!data.branch.isMain } : null,
   };
+}
+
+const lines = (v: any): ReportLine[] => (Array.isArray(v) ? v : []).map((l: any) => ({ label: String(l.label ?? ''), qty: num(l.qty) }));
+
+/** The branch as people say it: "Kaykays - Main branch" when the main branch has no place name. */
+export function branchLabel(b: RawStockReport['branch']): string {
+  if (!b?.name) return '';
+  return b.isMain && !b.place ? `${b.name} - Main branch` : b.name;
 }
 
 function addTo(map: Map<string, ReportLine>, label: string, qty: number, value = 0) {
@@ -201,34 +255,50 @@ export function buildStockReport(raw: RawStockReport, opts: BuildOptions = {}): 
     const soldQty = sales.reduce((n, s) => n + s.qty, 0);
     const soldValue = sales.reduce((n, s) => n + s.value, 0);
 
+    // Named lines when the database gave them (each branch, each batch or dish), else the total.
+    // A remainder no line explains (rows older than the lines) keeps its old name.
+    const split = (total: number, parts: ReportLine[], prefix: string, rest: string): ReportLine[] => {
+      const named = parts.map((l) => ({ label: `${prefix}${l.label}`, qty: l.qty }));
+      const left = r3(total - named.reduce((n, l) => n + l.qty, 0));
+      return left ? [...named, { label: rest, qty: left }] : named;
+    };
+    const kitchenIn = p.kitchenMove > 0 ? p.kitchenMove : 0;
+    const kitchenOut = p.kitchenMove < 0 ? -p.kitchenMove : 0;
+
     const added = tidy([
       { label: 'Received', qty: p.received },
-      { label: 'From branches', qty: p.fromBranches },
+      ...split(p.fromBranches, p.fromBranchLines, 'From ', 'From branches'),
       { label: 'Made', qty: p.made },
       { label: 'Returned by customers', qty: p.returned },
+      { label: p.kitchen ? 'From the shop stock' : 'Back from the kitchen', qty: kitchenIn },
     ]).sort((a, b) => b.qty - a.qty);
 
     const out = tidy([
       { label: 'Sales', qty: counter, value: counterValue },
       { label: 'Delivery', qty: delivery, value: deliveryValue },
       ...[...buyers.values()].sort((a, b) => b.qty - a.qty),
-      { label: 'Used in production', qty: p.used },
-      { label: 'Sent to branches', qty: p.toBranches },
+      ...split(p.toBranches, p.toBranchLines, 'To ', 'Sent to branches'),
+      ...split(p.used, p.usedLines, '', 'Used in production'),
+      { label: p.kitchen ? 'Back to the shop stock' : 'To the kitchen', qty: kitchenOut },
       { label: 'Waste', qty: p.waste },
       { label: 'Back to supplier', qty: p.toSupplier },
     ]);
 
     const inQty = added.reduce((n, l) => n + l.qty, 0);
     const outQty = out.reduce((n, l) => n + l.qty, 0);
-    const expected = r3(p.opening + inQty - outQty);
+    // A dish has no stock: nothing to expect, never short.
+    const expected = p.madeToOrder ? r3(p.closing) : r3(p.opening + inQty - outQty);
     const paidLines = tidy(paid.values()).sort((a, b) => (b.value || 0) - (a.value || 0));
     const notPaidLines = tidy(notPaid.values()).sort((a, b) => b.qty - a.qty);
     const notPaidTotal = r2(notPaidLines.reduce((n, l) => n + (l.value || 0), 0));
     notPaidAll += notPaidTotal;
     return {
       id: p.id,
-      name: p.name,
+      name: p.kitchen ? `${p.name} (kitchen)` : p.name,
       unit: p.unit,
+      madeToOrder: p.madeToOrder,
+      ingredient: p.ingredient,
+      dishShort: p.dishShort,
       opening: r3(p.opening),
       closing: r3(p.closing),
       added,
@@ -255,6 +325,8 @@ export function buildStockReport(raw: RawStockReport, opts: BuildOptions = {}): 
     paidByMethod,
     paidTotal: r2(paidByMethod.reduce((n, l) => n + (l.value || 0), 0)),
     notPaidTotal: r2(notPaidAll),
+    beingMade: raw.beingMade ?? [],
+    branchLabel: branchLabel(raw.branch ?? null),
   };
 }
 
@@ -321,36 +393,72 @@ export async function fetchStockReport(businessId: string, from: Date, to: Date)
 
 const q = (n: number) => String(r3(n));
 const ksh = (n: number) => formatMoney(n);
+const LINE = '━━━━━━━━━━━━━━';
+/** "Opening:" padded so short numbers line up on most phones (WhatsApp has no columns). */
+const pad = (label: string, width = 21) => (label.length >= width ? `${label} ` : label.padEnd(width));
+const plural = (n: number, unit: string) => (unit && n !== 1 && !/s$/.test(unit) ? `${unit}s` : unit);
+const kenyaTime = (iso: string) =>
+  iso ? new Date(iso).toLocaleTimeString('en-KE', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: REPORT_TZ }).toLowerCase() : '';
 
+/**
+ * The report as text for WhatsApp and the owner's notification (owner's layout, 2026-12-31):
+ * a divider between parts, stock in, stock out, closing and whether it balances, then money.
+ * _text_ is italic in WhatsApp. Money keeps 2 decimals.
+ */
 export function stockReportText(report: StockReport, meta: { title: string; branch: string; period: string; notes?: string }): string {
-  const lines: string[] = [`*${meta.title}   ${meta.period}*`, meta.branch, ''];
-  for (const p of report.products) {
-    const unit = p.unit ? ` (${p.unit})` : '';
-    lines.push(`*${p.name}${unit}*`);
-    lines.push(`Opening: ${q(p.opening)}`);
-    for (const l of p.added) lines.push(`+ ${l.label}: ${q(l.qty)}`);
-    for (const l of p.out) lines.push(`- ${l.label}: ${q(l.qty)}`);
-    const diff = p.difference;
-    lines.push(`Closed: ${q(p.closing)}${diff ? ` (${diff < 0 ? `${q(-diff)} short` : `${q(diff)} over`} of ${q(p.expected)} expected)` : ''}`);
-    if (p.paid.length) lines.push(`Paid: ${p.paid.map((l) => `${l.label} ${ksh(l.value || 0)}`).join('   ')}`);
-    if (p.notPaid.length) {
-      lines.push('Not paid:');
-      p.notPaid.forEach((l, i) => lines.push(`${i + 1}. ${l.label} ${q(l.qty)}${l.value ? ` (${ksh(l.value)})` : ''}`));
+  const lines: string[] = [`_${meta.title.toUpperCase()}_`, '', meta.period, `_${report.branchLabel || meta.branch}_`, '', LINE];
+  const paidLines = (p: StockReportProduct) => {
+    for (const l of p.paid) lines.push(`${pad(`Paid (${l.label}):`, 16)}${ksh(l.value || 0)}`);
+    for (const l of p.notPaid) {
+      lines.push(`Not paid: ${l.label}, ${q(l.qty)}${p.unit ? ` ${p.unit}` : ''}${l.value ? ` (${ksh(l.value)})` : ''}`);
     }
+  };
+  for (const p of report.products) {
     lines.push('');
+    if (p.madeToOrder) {
+      lines.push(`_${p.name.toUpperCase()} (made to order)_`, '');
+      lines.push(`${pad('Sold:')}${q(p.soldQty)}${p.unit ? ` ${plural(p.soldQty, p.unit)}` : ''}`);
+      if (p.paid.length || p.notPaid.length) lines.push('');
+      paidLines(p);
+      lines.push('', LINE);
+      continue;
+    }
+    lines.push(`_${p.name.toUpperCase()}${p.unit ? ` (${p.unit})` : ''}_${p.ingredient ? '  Ingredient' : ''}`, '');
+    lines.push(`${pad('Opening:')}${q(p.opening)}`);
+    for (const l of p.added) lines.push(`${pad(`+ ${l.label}:`)}${q(l.qty)}`);
+    if (p.out.length) lines.push('');
+    for (const l of p.out) lines.push(`${pad(`- ${l.label}:`)}${q(l.qty)}`);
+    lines.push('');
+    const diff = p.difference;
+    if (diff) lines.push(`${pad('Expected:')}${q(p.expected)}`);
+    lines.push(`_${pad('Closing:')}${q(p.closing)}_`);
+    if (diff) lines.push('', `_${diff < 0 ? 'Short' : 'Over'}: ${q(Math.abs(diff))}${p.unit ? ` ${p.unit}` : ''}_`);
+    else lines.push('Status: Balanced');
+    if (p.dishShort) lines.push(`Short for dishes: ${p.dishShort} ${p.dishShort === 1 ? 'sale' : 'sales'}`);
+    if (p.paid.length || p.notPaid.length) lines.push('');
+    paidLines(p);
+    lines.push('', LINE);
+  }
+  if (report.beingMade.length) {
+    lines.push('', '_BEING MADE_', '');
+    for (const b of report.beingMade) {
+      const at = kenyaTime(b.startedAt);
+      lines.push(`${b.name}: ${q(b.qty)}${b.unit ? ` ${b.unit}` : ''}${at ? `, started ${at}` : ''}`);
+    }
+    lines.push('', LINE);
   }
   if (report.products.length > 1 || report.notPaidTotal) {
-    lines.push('*Money*');
-    for (const l of report.paidByMethod) lines.push(`${l.label}: ${ksh(l.value || 0)}`);
-    lines.push(`Total paid: ${ksh(report.paidTotal)}`);
-    if (report.notPaidTotal) lines.push(`Not paid: ${ksh(report.notPaidTotal)}`);
-    lines.push('');
+    lines.push('', '_MONEY_', '');
+    for (const l of report.paidByMethod) lines.push(`${pad(`${l.label}:`, 16)}${ksh(l.value || 0)}`);
+    lines.push('', `_${pad('Total paid:', 16)}${ksh(report.paidTotal)}_`);
+    if (report.notPaidTotal) lines.push(`${pad('Not paid:', 16)}${ksh(report.notPaidTotal)}`);
+    lines.push('', LINE);
   }
   if (report.debts.length) {
-    lines.push('*Pending bills (owed now)*');
-    report.debts.forEach((d, i) => lines.push(`${i + 1}. ${d.name} ${ksh(d.owes)}`));
-    lines.push(`Total: ${ksh(report.debtsTotal)}`, '');
+    lines.push('', '_PENDING BILLS_', '');
+    report.debts.forEach((d, i) => lines.push(`${i + 1}. ${d.name} - ${ksh(d.owes)}`));
+    lines.push('', `_Total owed: ${ksh(report.debtsTotal)}_`, '', LINE);
   }
-  if (meta.notes?.trim()) lines.push('*Notes*', meta.notes.trim(), '');
+  if (meta.notes?.trim()) lines.push('', '_NOTES_', '', meta.notes.trim(), '', LINE);
   return lines.join('\n').trim();
 }

@@ -7,9 +7,9 @@ Who may call a function is set by `GRANT EXECUTE`.
 
 | Group | Count | Who can call it |
 |---|---|---|
-| Callable without signing in (`anon`) | 148 | Anyone, including signed-out visitors. These are the website and sign-in functions; each checks its own inputs |
-| Callable when signed in | 502 | Any signed-in user; the function or row-level security then checks the permission |
-| Internal | 418 | Not callable by users: used by triggers, scheduled jobs and edge functions with the service key |
+| Callable without signing in (`anon`) | 149 | Anyone, including signed-out visitors. These are the website and sign-in functions; each checks its own inputs |
+| Callable when signed in | 516 | Any signed-in user; the function or row-level security then checks the permission |
+| Internal | 425 | Not callable by users: used by triggers, scheduled jobs and edge functions with the service key |
 
 `Definer` means the function runs with its owner's rights (`SECURITY DEFINER`) and so must check permissions itself.
 
@@ -48,6 +48,7 @@ Who may call a function is set by `GRANT EXECUTE`.
 | `fn_kra_type_for_rate` | p_product_id uuid, p_rate numeric | text | no |
 | `fn_ksh` | p numeric | text | no |
 | `fn_level_rank` | p_level text | integer | no |
+| `fn_line_pieces` | p_quantity numeric, p_pack_size numeric | numeric | no |
 | `fn_look_choices_ok` | p_obj jsonb, p_allowed jsonb | boolean | no |
 | `fn_maintenance_exempt_tables` |  | text[] | no |
 | `fn_money_text` | p numeric | text | no |
@@ -195,6 +196,7 @@ Who may call a function is set by `GRANT EXECUTE`.
 | `accept_transfer_request` | p_transfer_id uuid, p_items jsonb | jsonb | yes |
 | `account_email_verified` | p_auth_user_id uuid | boolean | yes |
 | `addon_open_work` | p_business_id uuid, p_modules text[], p_company boolean | jsonb | yes |
+| `adjust_customer_debt` | p_business_id uuid, p_customer_id uuid, p_amount numeric, p_operation text, p_recorded_by text, p_note text, p_reference_id text | jsonb | yes |
 | `adjust_stock_bulk` | p_adjustments jsonb, p_employee_id uuid, p_staff_name text | void | yes |
 | `adjust_stock_manually` | p_product_id uuid, p_employee_id uuid, p_staff_name text, p_adj_type inventory_adjustment_type, p_quantity numeric, p_reason text | void | yes |
 | `allocate_till_payment` | p_till_payment_id uuid, p_sale_id uuid, p_amount numeric, p_handled_by text | jsonb | yes |
@@ -224,6 +226,7 @@ Who may call a function is set by `GRANT EXECUTE`.
 | `cancel_sales_delivery` | p_id uuid, p_reason text | void | yes |
 | `cancel_sales_order` | p_id uuid, p_reason text | void | yes |
 | `cancel_signup_request` | p_request_id uuid | void | yes |
+| `cancel_stock_alert` | p_product_id uuid | void | yes |
 | `cancel_stock_transfer` | p_transfer_id uuid, p_reason text | void | yes |
 | `cancel_supplier_stock_request` | p_request_id uuid | void | yes |
 | `change_product_unit` | p_product_id uuid, p_unit text | jsonb | yes |
@@ -261,6 +264,7 @@ Who may call a function is set by `GRANT EXECUTE`.
 | `deliver_regular_orders` | p_business_id uuid, p_customer_id uuid, p_day date, p_lines jsonb, p_payment_method text, p_rider_name text, p_rider_pay numeric, p_reference_id text, p_note te | uuid | yes |
 | `deliver_sales_order` | p_order_id uuid, p_lines jsonb, p_note text | uuid | yes |
 | `discard_sale_sync_issue` | p_business_id uuid, p_reference_id text, p_reason text | void | yes |
+| `dish_shortages` | p_business_id uuid | jsonb | yes |
 | `dismiss_duplicate_customers` | p_business_id uuid, p_customer_ids uuid[] | void | yes |
 | `email_admin_discard_template_draft` | p_business_id uuid, p_kind text | void | yes |
 | `email_admin_get_template_draft` | p_business_id uuid, p_kind text | jsonb | yes |
@@ -301,6 +305,7 @@ Who may call a function is set by `GRANT EXECUTE`.
 | `fail_refund` | p_credit_note_id uuid, p_reason text | void | yes |
 | `find_duplicate_customers` | p_business_id uuid | jsonb | yes |
 | `flag_till_payment` | p_till_payment_id uuid, p_status text, p_note text, p_handled_by text | void | yes |
+| `fn_assert_product_removable` | p_product_id uuid | void | yes |
 | `fn_branch_addon_active` | p_business_id uuid, p_addon text | boolean | yes |
 | `fn_branch_name_facts` | p_tenant uuid, p_self uuid, p_place text | jsonb | yes |
 | `fn_business_name_key` | p_name text | text | no |
@@ -309,6 +314,7 @@ Who may call a function is set by `GRANT EXECUTE`.
 | `fn_cancel_production_batch` | p_batch_id uuid, p_staff_name text, p_return_items jsonb | jsonb | yes |
 | `fn_check_sale_totals` | p_total numeric, p_discount numeric, p_tax numeric, p_final numeric, p_fee numeric, p_items jsonb | void | no |
 | `fn_complete_production_batch` | p_batch_id uuid, p_staff_name text | jsonb | yes |
+| `fn_complete_production_batch` | p_batch_id uuid, p_staff_name text, p_actual numeric | jsonb | yes |
 | `fn_create_production_batch` | p_business_id uuid, p_bom_id uuid, p_recipe_name text, p_quantity_produced numeric, p_unit text, p_status text, p_staff_name text, p_date timestamp with time zo | jsonb | yes |
 | `fn_email_file_readable` | p_path text | boolean | yes |
 | `fn_email_handle_valid` | p text | text | yes |
@@ -333,6 +339,7 @@ Who may call a function is set by `GRANT EXECUTE`.
 | `fn_points_on` | p_business_id uuid | boolean | yes |
 | `fn_pricing_check` | p_margin numeric | jsonb | no |
 | `fn_role_is_full` | p_business_id uuid, p_role text | boolean | yes |
+| `fn_sale_has_saved_lines` | p_transaction_id uuid | boolean | yes |
 | `fn_staff_can_see_account` | p_account_id uuid | boolean | yes |
 | `fn_storage_quota_ok` | p_folder text | boolean | yes |
 | `fn_support_permissions` |  | text[] | no |
@@ -401,18 +408,22 @@ Who may call a function is set by `GRANT EXECUTE`.
 | `marketing_placement_save` | p_business_id uuid, p_placement text, p_settings jsonb | void | yes |
 | `marketing_preview_link` | p_campaign_id uuid | jsonb | yes |
 | `merge_customers` | p_keep_id uuid, p_merge_id uuid, p_name text, p_phone text, p_email text, p_first_name text, p_last_name text | jsonb | yes |
+| `merge_saved_items` | p_product_ids uuid[] | uuid[] | yes |
 | `money_reconciliation` | p_business_id uuid | jsonb | yes |
 | `move_from_ingredients` | p_ingredient_id uuid, p_qty numeric | jsonb | yes |
 | `move_to_ingredients` | p_product_id uuid, p_qty numeric | jsonb | yes |
+| `my_cart` |  | jsonb | yes |
 | `my_email_optouts` |  | text[] | yes |
 | `my_permissions` | p_business_id uuid | TABLE(member_role text, full_access boolean, codes text[]) | yes |
 | `my_plan_request` | p_business_id uuid | jsonb | yes |
 | `my_platform_attempt` | p_reference text | jsonb | yes |
 | `my_platform_charges` | p_tenant_id uuid | jsonb | yes |
 | `my_referral` | p_slug text | jsonb | yes |
+| `my_saved_items` |  | uuid[] | yes |
 | `my_shop_access` | p_slug text | jsonb | yes |
 | `my_shops` |  | jsonb | yes |
 | `my_signup_state` |  | jsonb | yes |
+| `my_stock_alerts` |  | uuid[] | yes |
 | `my_storage_usage` | p_business_id uuid | jsonb | yes |
 | `my_subscription` | p_tenant_id uuid | jsonb | yes |
 | `my_workspaces` |  | jsonb | yes |
@@ -512,8 +523,8 @@ Who may call a function is set by `GRANT EXECUTE`.
 | `process_business_payment` | p_business_id uuid, p_reference_code text, p_amount numeric, p_method text, p_sender_name text, p_sender_phone text, p_status text, p_date timestamp with time z | uuid | yes |
 | `process_customer_transaction` | p_business_id uuid, p_customer_id uuid, p_customer_name text, p_staff_id uuid, p_staff_name text, p_total numeric, p_discount numeric, p_tax numeric, p_final_to | uuid | yes |
 | `process_debt_payment` | p_business_id uuid, p_customer_id uuid, p_amount numeric, p_method text, p_recorded_by text, p_note text, p_reference_id text | void | yes |
-| `process_wallet_spend` | p_business_id uuid, p_customer_id uuid, p_amount numeric, p_recorded_by text, p_note text, p_reference_id text | void | yes |
-| `process_wallet_topup` | p_business_id uuid, p_customer_id uuid, p_amount numeric, p_recorded_by text, p_note text, p_reference_id text | void | yes |
+| `process_wallet_spend` | p_business_id uuid, p_customer_id uuid, p_amount numeric, p_recorded_by text, p_note text, p_reference_id text, p_method text | void | yes |
+| `process_wallet_topup` | p_business_id uuid, p_customer_id uuid, p_amount numeric, p_recorded_by text, p_note text, p_reference_id text, p_method text | void | yes |
 | `promo_check` | p_business_id uuid, p_code text, p_customer_id uuid, p_items jsonb, p_other_discount numeric | jsonb | yes |
 | `promo_generate_code` | p_business_id uuid, p_prefix text | text | yes |
 | `promo_release` | p_redemption_id uuid | void | yes |
@@ -553,6 +564,7 @@ Who may call a function is set by `GRANT EXECUTE`.
 | `request_plan_change` | p_business_id uuid, p_plan_code text, p_billing_cycle text, p_addons text[], p_payment_reference text, p_message text | uuid | yes |
 | `request_regular_order` | p_id uuid, p_product_id uuid, p_day_qty numeric[], p_fulfilment text, p_address text, p_note text | uuid | yes |
 | `request_sale_code_approval` | p_business_id uuid, p_method text, p_code text, p_amount numeric | uuid | yes |
+| `request_stock_alert` | p_product_id uuid | void | yes |
 | `request_stock_transfer` | p_to_business_id uuid, p_from_business_id uuid, p_items jsonb, p_note text | jsonb | yes |
 | `resolve_stk_exception` | p_id uuid, p_note text, p_by text | void | yes |
 | `restock_from_supplier` | p_product_id uuid, p_quantity numeric, p_unit_cost numeric, p_supplier_id uuid, p_supplier_name text, p_paid_method text, p_reference text, p_note text, p_updat | jsonb | yes |
@@ -567,6 +579,8 @@ Who may call a function is set by `GRANT EXECUTE`.
 | `sale_refund_lines` | p_transaction_id uuid | jsonb | yes |
 | `sales_docs` | p_business_id uuid, p_since date | jsonb | yes |
 | `save_buying_settings` | p_business_id uuid, p_tolerance_pct numeric, p_safety_days integer, p_limits jsonb | void | yes |
+| `save_item` | p_product_id uuid | void | yes |
+| `save_my_cart` | p_lines jsonb | void | yes |
 | `save_petty_cash_category` | p_business_id uuid, p_id uuid, p_name text | uuid | yes |
 | `save_promotion` | p_business_id uuid, p_id uuid, p_doc jsonb | uuid | yes |
 | `save_quote` | p_business_id uuid, p_id uuid, p_doc jsonb | uuid | yes |
@@ -640,6 +654,7 @@ Who may call a function is set by `GRANT EXECUTE`.
 | `ungroup_delivery_trip` | p_trip_id uuid | void | yes |
 | `unmatched_payments` | p_business_id uuid | jsonb | yes |
 | `unregister_device_token` | p_token text | void | yes |
+| `unsave_item` | p_product_id uuid | void | yes |
 | `update_bom` | p_bom_id uuid, p_name text, p_product_id uuid, p_yield_quantity numeric, p_yield_unit text, p_ingredients jsonb | void | yes |
 | `update_my_account` | p_name text, p_phone text, p_address text, p_notes text, p_first_name text, p_last_name text | void | yes |
 | `update_my_contact_preferences` | p_service boolean, p_promotions boolean | void | yes |
@@ -761,6 +776,7 @@ Who may call a function is set by `GRANT EXECUTE`.
 | `fn_delete_blockers` | p_kind text, p_id uuid, p_business_id uuid | text[] | yes |
 | `fn_delivery_rows` | p_business_id uuid | TABLE(source text, id uuid, reference text, customer_name text, customer_phone t | yes |
 | `fn_delivery_trip_of` | p_source text, p_id uuid | uuid | yes |
+| `fn_dish_line_problem` | p_bom_id uuid, p_ingredient_id uuid, p_qty numeric, p_unit text, p_waste numeric, p_dish_unit text | text | no |
 | `fn_email_admin_check` | p_business_id uuid, p_write boolean | void | yes |
 | `fn_email_automation` | p_business_id uuid, p_kind text | TABLE(enabled boolean, delay_minutes integer, cooldown_hours integer, recipient_ | yes |
 | `fn_email_broadcast_allowed` | p_business_id uuid | boolean | yes |
@@ -905,6 +921,7 @@ Who may call a function is set by `GRANT EXECUTE`.
 | `fn_post_money_asset` | p_business_id uuid, p_method text, p_delta numeric, p_description text, p_payment_id uuid, p_expense_id uuid, p_recorded_by text | void | yes |
 | `fn_previous_card` | p_tenant_id uuid | platform_saved_cards | yes |
 | `fn_product_available` | p_product_id uuid, p_exclude_order uuid | numeric | yes |
+| `fn_product_buyable` | p products | boolean | no |
 | `fn_production_add_output` | p_batch_id uuid, p_staff_name text | void | no |
 | `fn_promo_after_end` | p_redemption_id uuid | void | yes |
 | `fn_promo_after_redeem` | p_redemption_id uuid | void | yes |
@@ -917,6 +934,7 @@ Who may call a function is set by `GRANT EXECUTE`.
 | `fn_prompt_provider` | p_business_id uuid, p_method text | text | yes |
 | `fn_public_storefront_data` | p_slug text | jsonb | yes |
 | `fn_purge_company` | p_tenant_id uuid | jsonb | yes |
+| `fn_queue_cart_reminders` |  | integer | yes |
 | `fn_queue_till_prompt` | p_prompt_id uuid, p_receipt text | void | yes |
 | `fn_receipt_paper` | p_tx uuid | jsonb | yes |
 | `fn_record_paystack_fee` | p_business_id uuid, p_reference text, p_fee numeric | void | yes |
@@ -965,6 +983,8 @@ Who may call a function is set by `GRANT EXECUTE`.
 | `fn_sale_mpesa_proven` | p_sale_id uuid | numeric | yes |
 | `fn_sale_paystack_recount` | p_sale_id uuid | void | yes |
 | `fn_sale_till_linked` | p_sale_id uuid | numeric | yes |
+| `fn_savable_product` | p_product_id uuid, p_business_id uuid | text | yes |
+| `fn_saved_list` | p_account_id uuid, p_business_id uuid | uuid[] | yes |
 | `fn_schedule_user` | p_employee_id uuid | uuid | yes |
 | `fn_seed_expense_categories` | p_business_id uuid | void | yes |
 | `fn_seed_petty_cash_categories` | p_business_id uuid | void | yes |
@@ -974,11 +994,13 @@ Who may call a function is set by `GRANT EXECUTE`.
 | `fn_shift_report_text` | p_shift_id uuid, p_end timestamp with time zone, p_note text | text | yes |
 | `fn_shop_tenant` | p_slug text | uuid | yes |
 | `fn_shop_today` | p_business_id uuid | date | yes |
+| `fn_shopper_account` | p_what text | customer_accounts | yes |
 | `fn_signin_company_hosts` | p_company_key uuid | text[] | yes |
 | `fn_signin_company_key` | p_business_id uuid | uuid | yes |
 | `fn_signin_sync` | p_company_key uuid, p_reason text | void | yes |
 | `fn_spending` | p_business_id uuid | SETOF expenses | yes |
 | `fn_stamp_open_work` | p_rows jsonb, p_module text, p_business_id uuid, p_branch text | jsonb | no |
+| `fn_stock_value_gap` | p_product_id uuid, p_old_stock numeric, p_old_cost numeric, p_booked numeric, p_reason text, p_ref text, p_who text | numeric | yes |
 | `fn_subscription_mail` | p_tenant_id uuid, p_kind text, p_payload jsonb, p_dedupe text | void | yes |
 | `fn_support_close` | p_business_id uuid, p_by text | boolean | yes |
 | `fn_support_grant_open` | p_business_id uuid | support_grants | yes |

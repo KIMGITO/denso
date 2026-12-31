@@ -47,8 +47,9 @@ import { QTY_DECIMALS, roundQty } from '../utils/money';
 import { linePieces, packLabel } from '../../supabase/functions/shared/packs';
 import UnitInput from '../components/shared/UnitInput';
 import { batchNeed } from '../utils/recipes';
-import { isIngredient } from '../utils/sellable';
+import { isIngredient, recipeIngredientChoices } from '../utils/sellable';
 import { Loader } from '@/src/components/shared/Loader';
+import { FormSheet, Field, primaryBtn } from '../components/shared/FormSheet';
 
 type ViewMode = 'list' | 'create-bom' | 'create-batch' | 'bom-detail';
 
@@ -78,6 +79,9 @@ export default function ProductionBOMView() {
 
   // Cancellation Modal state
   const [cancellingBatch, setCancellingBatch] = useState<ProductionBatch | null>(null);
+  // Completing asks how much came out (20 L of milk can make 19 L of mala, 20261231100).
+  const [completing, setCompleting] = useState<ProductionBatch | null>(null);
+  const [cameOut, setCameOut] = useState<number | null>(null);
   const [cancellationItems, setCancellationItems] = useState<RestockItemState[]>([]);
 
   useOverlay(cancellingBatch !== null, () => setCancellingBatch(null), 'dialog');
@@ -291,11 +295,17 @@ export default function ProductionBOMView() {
       if (batch) openCancelModal(batch);
       return;
     }
+    if (newStatus === 'Completed' && !completing) {
+      const batch = extra.productionBatches.find(b => b.id === batchId);
+      if (batch) { setCompleting(batch); setCameOut(batch.quantityProduced); return; }
+    }
 
-    
     setIsSubmitting(true);
     try {
-      const result = await extra.updateProductionBatch(batchId, { status: newStatus, staffName });
+      const result = await extra.updateProductionBatch(batchId, newStatus === 'Completed'
+        ? { status: newStatus, staffName, quantityProduced: cameOut ?? undefined }
+        : { status: newStatus, staffName });
+      if (newStatus === 'Completed') setCompleting(null);
       if (result.success) {
         showToast?.('Success', `Batch is now ${newStatus.toLowerCase()}`, undefined, 'success');
       } else {
@@ -792,12 +802,13 @@ export default function ProductionBOMView() {
                       <div className="space-y-1">
                         <label className="text-[11px] text-slate-500 font-bold">Product *</label>
                         <SearchableDropdown
-                          // Recipes take ingredients only (20261231082): milk for sale is moved
-                          // to Ingredients first, so the till's milk is never cooked.
-                          items={products.filter(isIngredient).map(p => ({
+                          // One shared stock (20261231100): any counted product, sold or not.
+                          // Mala takes milk straight from the milk the till sells. Never a dish
+                          // (no stock) or the product being made.
+                          items={recipeIngredientChoices(products, bomProductId).map(p => ({
                             id: p.id,
                             label: p.name,
-                            sublabel: p.ingredientOf ? `${p.unit}, kitchen stock` : p.unit
+                            sublabel: isIngredient(p) ? `${p.unit}, ingredient` : `${p.unit}, for sale`
                           }))}
                           selectedValue={ing.productId}
                           onChange={(value) => updateIngredient(idx, 'productId', value)}
@@ -1139,6 +1150,24 @@ export default function ProductionBOMView() {
 
       {/* BATCH CANCELLATION & RESTOCK WORKFLOW MODAL */}
       <AnimatePresence>
+        {completing && (
+          <FormSheet
+            title={`Complete ${completing.recipeName}`}
+            subtitle={`Planned ${completing.quantityProduced} ${completing.unit}. Say how much really came out.`}
+            onClose={() => setCompleting(null)}
+            footer={
+              <button className={primaryBtn} disabled={isSubmitting || !(Number(cameOut) > 0)}
+                onClick={() => void handleUpdateBatchStatus(completing.id, 'Completed')}>
+                {isSubmitting ? 'Saving…' : `Add ${cameOut ?? 0} ${completing.unit} to stock`}
+              </button>
+            }
+          >
+            <Field label={`How much came out (${completing.unit})`}
+              hint="The ingredients' cost is spread over this. If nothing came out, cancel the batch instead.">
+              <NumberInput decimals={QTY_DECIMALS} min={0} value={cameOut} onChange={setCameOut} autoFocus />
+            </Field>
+          </FormSheet>
+        )}
         {cancellingBatch && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs overflow-y-auto">
             <motion.div

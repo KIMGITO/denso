@@ -56,11 +56,9 @@ import type { MoneyMethod } from '../types';
 import { Loader } from '@/src/components/shared/Loader';
 import UnitInput from '../components/shared/UnitInput';
 import IngredientSheet from '../components/ingredients/IngredientSheet';
-import MoveStockSheet from '../components/ingredients/MoveStockSheet';
-import { isIngredient, kitchenStockOf, listFor } from '../utils/sellable';
+import { isIngredient, listFor } from '../utils/sellable';
 import { ProductRepository, rememberPacks } from '../services/repositories';
 import { SearchInput } from '../components/shared/Input';
-import { ArrowLeftRight } from 'lucide-react';
 
 // Restock: who supplied it ('__new' = someone without a supplier record) and how it was paid.
 const NEW_SUPPLIER = '__new';
@@ -173,9 +171,7 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
     currentEmployee ? hasRolePermission(currentEmployee.role, code) : false;
   const canCreateProduct = can(ingredientsMode ? 'ingredients.create' : 'products.create');
   const canDeleteProduct = can(ingredientsMode ? 'ingredients.delete' : 'products.delete');
-  const canMoveKitchen = can('ingredients.edit');
   const [ingredientSheet, setIngredientSheet] = useState<{ ingredient: Product | null } | null>(null);
-  const [moveSheet, setMoveSheet] = useState<{ direction: 'in' | 'out'; product?: Product; ingredient?: Product } | null>(null);
   const canAdjustStock = currentEmployee
     ? hasRolePermission(currentEmployee.role, 'inventory.adjust_stock')
     : false;
@@ -573,16 +569,6 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
             <QrCode size={14} className="shrink-0" aria-hidden />
             <span>Codes</span>
           </button>)}
-          {ingredientsMode && canMoveKitchen && (
-            <button
-              onClick={() => setMoveSheet({ direction: 'in' })}
-              className={`${headerBtn} bg-app-card hover:bg-app-bg text-app-text border border-app-border`}
-              title="Move stock of a product for sale into the kitchen"
-            >
-              <ArrowLeftRight size={14} className="shrink-0" aria-hidden />
-              <span>Move from a product</span>
-            </button>
-          )}
           {!ingredientsMode && canManageCategories && (
             <button
               onClick={() => {
@@ -697,9 +683,6 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
               setIsAdjusting(true);
               setAdjustPackId('');
             };
-            const kitchen = ingredientsMode ? undefined : kitchenStockOf(p.id, safeProducts);
-            const source = p.ingredientOf ? safeProducts.find((x) => x.id === p.ingredientOf) : undefined;
-            const canMoveThis = canMoveKitchen && (ingredientsMode ? !!p.ingredientOf : !p.madeToOrder);
 
             return (
               <SwipeRow
@@ -723,12 +706,6 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                     icon: <SlidersHorizontal size={16} />,
                     hidden: !canAdjustStock,
                     onClick: () => startAdjust(p),
-                  },
-                  {
-                    label: ingredientsMode ? 'Move back to the product' : 'Move to ingredients',
-                    icon: <ArrowLeftRight size={16} />,
-                    hidden: !canMoveThis,
-                    onClick: () => setMoveSheet(ingredientsMode ? { direction: 'out', ingredient: p } : { direction: 'in', product: p }),
                   },
                   {
                     label: ingredientsMode ? 'Edit ingredient' : 'Edit product',
@@ -758,16 +735,6 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                       {titleCase(p.category)}
                     </span>
                     </>)}
-                    {source && (
-                      <span className="text-[11px] px-1.5 py-0.5 rounded-md font-semibold bg-orange-500/10 text-orange-700 dark:text-orange-400 truncate max-w-[160px]">
-                        From {titleCase(source.name)}
-                      </span>
-                    )}
-                    {kitchen && (
-                      <span className="text-[11px] px-1.5 py-0.5 rounded-md font-semibold bg-orange-500/10 text-orange-700 dark:text-orange-400">
-                        Kitchen: {kitchen.stock} {titleCase(kitchen.unit)}
-                      </span>
-                    )}
                     {/* Only a product change still waiting to send is marked; sent ones need no badge. */}
                     {(p as any).sync_status &&
                       (p as any).sync_status !== 'synced' && (
@@ -838,15 +805,6 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                         <Trash2 size={13} />
                       </button>
                     )}
-                    {canMoveThis && (
-                      <button
-                        onClick={() => setMoveSheet(ingredientsMode ? { direction: 'out', ingredient: p } : { direction: 'in', product: p })}
-                        className="p-1.5 hover:bg-orange-500/10 text-slate-400 hover:text-orange-600 border border-transparent hover:border-orange-500/20 rounded-lg transition shrink-0 cursor-pointer"
-                        title={ingredientsMode ? 'Move back to the product' : 'Move to ingredients'}
-                      >
-                        <ArrowLeftRight size={13} />
-                      </button>
-                    )}
                     {canAdjustStock && (
                       <button
                         onClick={() => startAdjust(p)}
@@ -888,20 +846,9 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
       {ingredientSheet && (
         <IngredientSheet
           ingredient={ingredientSheet.ingredient}
-          from={ingredientSheet.ingredient?.ingredientOf ? safeProducts.find((x) => x.id === ingredientSheet.ingredient!.ingredientOf) : null}
           businessId={activeBusinessId}
           onClose={() => setIngredientSheet(null)}
           onSaved={(msg) => { setIngredientSheet(null); showToast('Saved', msg, undefined, 'success'); }}
-        />
-      )}
-      {moveSheet && (
-        <MoveStockSheet
-          direction={moveSheet.direction}
-          product={moveSheet.product}
-          ingredient={moveSheet.ingredient}
-          products={safeProducts}
-          onClose={() => setMoveSheet(null)}
-          onDone={(msg) => { setMoveSheet(null); showToast('Stock moved', msg, undefined, 'success'); }}
         />
       )}
 

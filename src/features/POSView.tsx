@@ -66,6 +66,7 @@ import { formatCurrency } from '../utils/helpers';
 import { formatMoney, roundMoney, roundQty } from '../utils/money';
 import { cartForSale, cartVat, vatLines } from '../services/kra/vat';
 import { isSoldAtTill, sellLimit } from '../utils/sellable';
+import { fetchDishShortages, dishShortText, type DishShortage } from '../services/dishShortages';
 import { Loader } from '@/src/components/shared/Loader';
 
 
@@ -321,8 +322,26 @@ export default function POSView() {
   }, [cart]);
   /** The product whose "Piece or pack?" sheet is open. */
   const [packFor, setPackFor] = useState<Product | null>(null);
+  // Dishes whose ingredients can't make one more (20261231100). Checked again a moment after any
+  // stock changes in this branch (a sale, a restock), so the warning follows the shelf.
+  const [dishShort, setDishShort] = useState<Map<string, DishShortage>>(new Map());
+  const hasDishes = products.some((p) => p.madeToOrder);
+  const stockKey = useMemo(
+    () => (hasDishes ? (Array.isArray(allProducts) ? allProducts : []).filter((p) => p.businessId === activeBusinessId).map((p) => `${p.id}:${p.stock}`).join('|') : ''),
+    [allProducts, activeBusinessId, hasDishes],
+  );
+  useEffect(() => {
+    if (!activeBusinessId || !hasDishes) { setDishShort(new Map()); return; }
+    let live = true;
+    const t = setTimeout(() => {
+      fetchDishShortages(activeBusinessId).then((m) => { if (live) setDishShort(m); }).catch(() => {});
+    }, 800);
+    return () => { live = false; clearTimeout(t); };
+  }, [activeBusinessId, hasDishes, stockKey]);
   /** A tap on a product: straight in, or ask which pack when it has packs. */
   const tapProduct = (product: Product) => {
+    const short = product.madeToOrder ? dishShort.get(product.id) : undefined;
+    if (short) showToast(`Short of ${titleCase(short.ingredient)}`, dishShortText(titleCase(product.name), short), undefined, 'info');
     // A made-to-order dish sells by the piece only (20261231094).
     if (product.packs?.length && !product.madeToOrder) setPackFor(product);
     else addToCart(product);
@@ -1923,6 +1942,7 @@ export default function POSView() {
             index={index}
             highlighted={index === highlight}
             cartQty={cartQtyById.get(product.id) || 0}
+            short={dishShort.get(product.id)?.ingredient}
             onAdd={tapProduct}
           />
         ))}
@@ -2051,9 +2071,12 @@ const ProductCard = memo(function ProductCard({
   index,
   highlighted,
   cartQty,
+  short,
   onAdd,
 }: {
   product: Product;
+  /** A dish's ingredient that can't make one more: shown, the dish still sells. */
+  short?: string;
   index: number;
   highlighted: boolean;
   cartQty: number;
@@ -2129,12 +2152,12 @@ const ProductCard = memo(function ProductCard({
             className={`text-[11px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
               isOutOfStock
                 ? 'bg-red-500/10 text-red-500'
-                : isLowStock
+                : isLowStock || (madeToOrder && short)
                 ? 'bg-amber-500/10 text-amber-500'
                 : 'bg-emerald-500/10 text-emerald-500'
             }`}
           >
-            {madeToOrder ? 'Made to order' : `${product.stock} left`}
+            {madeToOrder ? (short ? `Short: ${titleCase(short)}` : 'Made to order') : `${product.stock} left`}
           </span>
         </div>
       </div>
