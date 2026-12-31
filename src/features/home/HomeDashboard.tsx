@@ -274,8 +274,8 @@ export default function HomeDashboard() {
           </div>
         ),
       table: (frame) => ({
-        columns: ["Period", "Sales", "Orders", "Cost of goods", "Expenses", "Profit"],
-        rows: series.filter((_, i) => frame === null || i <= frame).map((p) => [p.fullLabel, formatKsh(p.sales), p.orders, formatKsh(p.cost), formatKsh(p.expenses), formatKsh(p.profit)]),
+        columns: ["Period", "Sales", "Orders", "Cost of goods", "Profit", "Expenses", "After spending"],
+        rows: series.filter((_, i) => frame === null || i <= frame).map((p) => [p.fullLabel, formatKsh(p.sales), p.orders, formatKsh(p.cost), formatKsh(p.profit), formatKsh(p.expenses), formatKsh(p.afterSpending)]),
       }),
     },
     {
@@ -400,9 +400,9 @@ export default function HomeDashboard() {
       meaning: total.orders ? `${total.orders.toLocaleString()} orders   ${formatKsh(aov, true)} each` : "No orders yet",
     },
     {
-      label: "Profit", hint: 'Sales minus costs, expenses and points debt', value: formatKsh(total.profit, true), full: formatKsh(total.profit), change: growth(total.profit, previous.profit), polarity: "up",
+      label: "Profit", hint: 'What you sold minus what it cost you', value: formatKsh(total.profit, true), full: formatKsh(total.profit), change: growth(total.profit, previous.profit), polarity: "up",
       spark: series.map((p) => p.profit), color: "var(--viz-3)",
-      meaning: margin === null ? "No sales yet" : total.profit < 0 ? "Spending is above sales" : `Kept ${Math.round(margin)}% of sales`,
+      meaning: margin === null ? "No sales yet" : `${total.afterSpending < 0 ? "Loss" : "Left"} after spending: ${formatKsh(total.afterSpending, true)}`,
     },
     {
       label: "Money in", value: formatKsh(received, true), full: formatKsh(received), change: growth(received, moneyReceived(previous)), polarity: "up",
@@ -428,7 +428,7 @@ export default function HomeDashboard() {
     cogs: total.cost,
     deliveryFees: 0,
     overheadExpenses: total.expenses,
-    netProfit: total.profit,
+    netProfit: total.afterSpending,
     profitMargin: Math.round(margin ?? 0),
     cashReceived: total.received.Cash,
     cashBalance: total.received.Cash - total.expenses,
@@ -462,21 +462,22 @@ export default function HomeDashboard() {
   // Used when the assistant can't be reached: the same layout, from this device's figures.
   const advisorPeriod = useMemo(() => ({ start: nairobiDay(range.start), end: nairobiDay(range.end) }), [range.start.getTime(), range.end.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps
   const aiFallback = (): Advice => ({
-    headline: `${RANGE_LABELS[rangeKey]}: sales of ${formatKsh(total.sales)} from ${total.orders} order${total.orders === 1 ? "" : "s"}, estimated profit ${formatKsh(total.profit)}.`,
-    health: total.profit < 0 || stock.outOfStock.length > 0 ? "act" : stock.lowStock.length > 0 || owing.length > 0 ? "watch" : "good",
-    healthReason: total.profit < 0 ? "Spending was more than sales." : stock.outOfStock.length ? "Some products have run out." : "",
+    headline: `${RANGE_LABELS[rangeKey]}: sales of ${formatKsh(total.sales)} from ${total.orders} order${total.orders === 1 ? "" : "s"}, profit ${formatKsh(total.profit)} (sold minus cost), ${formatKsh(total.afterSpending)} left after spending.`,
+    health: total.afterSpending < 0 || stock.outOfStock.length > 0 ? "act" : stock.lowStock.length > 0 || owing.length > 0 ? "watch" : "good",
+    healthReason: total.afterSpending < 0 ? "Spending was more than profit." : stock.outOfStock.length ? "Some products have run out." : "",
     whatHappened: [`Sales were ${formatGrowth(growth(total.sales, previous.sales))} ${vsText}.`],
     cash: owing.length ? `Customers owe ${formatKsh(owingTotal)} in total.` : "",
     actions: [
       ...(stock.outOfStock.length ? [{ title: "Restock what has run out", why: stock.outOfStock.slice(0, 3).map((p) => p.name).join(", "), screen: "inventory", amount: 0 }] : []),
       ...(stock.lowStock.length ? [{ title: "Order what is running low", why: `${stock.lowStock.length} product${stock.lowStock.length === 1 ? "" : "s"} below their minimum`, screen: "buying", amount: 0 }] : []),
       ...(owing.length ? [{ title: "Collect money owed", why: `${owing[0].name} owes ${formatKsh(owing[0].debtBalance || 0)}`, screen: "customers", amount: owingTotal }] : []),
-      { title: "Record today's expenses", why: 'Profit is right only with every cost in.', screen: "money", amount: 0 },
+      { title: "Record today's expenses", why: 'What is left after spending is right only with every expense in.', screen: "money", amount: 0 },
     ],
     watchOuts: [],
     scorecard: [
       { label: "Sales", value: formatKsh(total.sales) },
-      { label: "Estimated profit", value: formatKsh(total.profit), tone: total.profit >= 0 ? "good" : "bad" },
+      { label: "Profit", value: formatKsh(total.profit), tone: total.profit >= 0 ? "good" : "bad" },
+      { label: "After spending", value: formatKsh(total.afterSpending), tone: total.afterSpending >= 0 ? "good" : "bad" },
       { label: "Orders", value: String(total.orders) },
       { label: "Customers owe", value: formatKsh(owingTotal) },
     ],

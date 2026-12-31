@@ -160,6 +160,7 @@ function DailyTooltip({ active, payload }: any) {
       {[
         ['Sales', d.sales],
         ['Cost of goods', -d.cost],
+        [d.sales - d.cost < 0 ? 'Loss' : 'Profit', d.sales - d.cost],
         ['Expenses', -d.expenses],
         ...(d.points ? [['Points paid debt', -d.points]] : []),
       ].map(([k, v]) => (
@@ -169,18 +170,22 @@ function DailyTooltip({ active, payload }: any) {
         </div>
       ))}
       <div className="flex justify-between gap-4 pt-1 mt-1 border-t border-app-border">
-        <span className="font-semibold text-app-text">{d.profit < 0 ? 'Loss' : 'Profit'}</span>
+        <span className="font-semibold text-app-text">After spending</span>
         <span className="font-semibold tabular-nums text-app-text">{formatKsh(d.profit)}</span>
       </div>
     </div>
   );
 }
 
+/** A day's profit: what was sold minus what it cost (owner, 2026-12-31). `profit` from the server is after spending. */
+const soldMinusCost = (d: Report['daily'][number]) => d.sales - d.cost;
+
 function DailyProfit({ daily }: { daily: Report['daily'] }) {
   const [asTable, setAsTable] = useState(false);
   if (daily.length === 0 || daily.every((d) => !d.sales && !d.expenses)) return <EmptyChart text="Nothing sold or spent in this period" />;
-  const lo = Math.min(0, ...daily.map((d) => d.profit));
-  const hi = Math.max(0, ...daily.map((d) => d.profit));
+  const bars = daily.map((d) => ({ ...d, gross: soldMinusCost(d) }));
+  const lo = Math.min(0, ...bars.map((d) => d.gross));
+  const hi = Math.max(0, ...bars.map((d) => d.gross));
   const ticks = niceTicks(lo, hi);
   return (
     <div>
@@ -197,8 +202,9 @@ function DailyProfit({ daily }: { daily: Report['daily'] }) {
                 <th className="text-left font-medium py-1">Day</th>
                 <th className="text-right font-medium">Sales</th>
                 <th className="text-right font-medium">Cost</th>
-                <th className="text-right font-medium">Expenses</th>
                 <th className="text-right font-medium">Profit</th>
+                <th className="text-right font-medium">Expenses</th>
+                <th className="text-right font-medium">After spending</th>
               </tr>
             </thead>
             <tbody className="text-app-text">
@@ -207,8 +213,9 @@ function DailyProfit({ daily }: { daily: Report['daily'] }) {
                   <td className="py-1">{dayShort(d.day)}</td>
                   <td className="text-right">{formatKsh(d.sales)}</td>
                   <td className="text-right">{formatKsh(d.cost)}</td>
+                  <td className={`text-right font-semibold ${soldMinusCost(d) < 0 ? 'text-red-600 dark:text-red-400' : ''}`}>{formatKsh(soldMinusCost(d))}</td>
                   <td className="text-right">{formatKsh(d.expenses + d.points)}</td>
-                  <td className={`text-right font-semibold ${d.profit < 0 ? 'text-red-600 dark:text-red-400' : ''}`}>{formatKsh(d.profit)}</td>
+                  <td className={`text-right ${d.profit < 0 ? 'text-red-600 dark:text-red-400' : ''}`}>{formatKsh(d.profit)}</td>
                 </tr>
               ))}
             </tbody>
@@ -217,15 +224,15 @@ function DailyProfit({ daily }: { daily: Report['daily'] }) {
       ) : (
         <div className="h-56 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={daily} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap={2}>
+            <BarChart data={bars} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap={2}>
               <CartesianGrid stroke="var(--viz-grid)" vertical={false} />
               <XAxis dataKey="day" tickFormatter={dayShort} tick={{ fill: 'var(--viz-axis)', fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={12} interval="preserveStartEnd" />
               <YAxis tick={{ fill: 'var(--viz-axis)', fontSize: 11 }} tickLine={false} axisLine={false} width={44} domain={[ticks[0], ticks[ticks.length - 1]]} ticks={ticks} tickFormatter={formatAxis} allowDataOverflow />
               <ReferenceLine y={0} stroke="var(--viz-axis)" />
               <Tooltip content={<DailyTooltip />} cursor={{ fill: 'var(--viz-grid)', opacity: 0.6 }} />
-              <Bar dataKey="profit" name="Profit" radius={[4, 4, 4, 4]} isAnimationActive={false}>
-                {daily.map((d) => (
-                  <Cell key={d.day} fill="var(--viz-3)" fillOpacity={d.profit < 0 ? 0.45 : 1} />
+              <Bar dataKey="gross" name="Profit" radius={[4, 4, 4, 4]} isAnimationActive={false}>
+                {bars.map((d) => (
+                  <Cell key={d.day} fill="var(--viz-3)" fillOpacity={d.gross < 0 ? 0.45 : 1} />
                 ))}
               </Bar>
             </BarChart>
@@ -289,6 +296,7 @@ export default function FinanceView({ embedded, period, reloadKey = 0 }: {
 
   const r = report;
   const net = r?.profit.net ?? 0;
+  const gross = r?.profit.gross ?? 0;
   const moneyInTotal = r ? r.moneyIn.sales + r.moneyIn.debtRepaid + r.moneyIn.walletTopups : 0;
   const pointsUsedAtSale = r ? r.points.used.filter((u) => u.kind !== 'account').reduce((s, u) => s + num(u.value), 0) : 0;
   const lossMakers = r ? r.products.filter((p) => p.profit < 0) : [];
@@ -348,10 +356,11 @@ export default function FinanceView({ embedded, period, reloadKey = 0 }: {
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
               <section className="bg-app-card rounded-2xl p-4 shadow-xs min-w-0">
                 <div className="flex items-center gap-2 text-sm font-semibold text-app-text">
-                  {net < 0 ? <TrendingDown size={16} className="text-red-500" /> : <TrendingUp size={16} className="text-emerald-500" />}
-                  {net < 0 ? 'Loss' : 'Profit'}   {RANGE_LABELS[rangeKey].toLowerCase()}
+                  {gross < 0 ? <TrendingDown size={16} className="text-red-500" /> : <TrendingUp size={16} className="text-emerald-500" />}
+                  {gross < 0 ? 'Loss' : 'Profit'}   {RANGE_LABELS[rangeKey].toLowerCase()}
                 </div>
-                <p className={`text-3xl font-bold tabular-nums mt-1 break-words ${net < 0 ? 'text-red-600 dark:text-red-400' : 'text-app-text'}`}>{formatKsh(net)}</p>
+                <p className={`text-3xl font-bold tabular-nums mt-1 break-words ${gross < 0 ? 'text-red-600 dark:text-red-400' : 'text-app-text'}`}>{formatKsh(gross)}</p>
+                <p className="text-xs text-app-text-muted mt-0.5">What you sold minus what it cost you</p>
                 <div className="mt-3">
                   <Line
                     label="Sales"
@@ -362,12 +371,12 @@ export default function FinanceView({ embedded, period, reloadKey = 0 }: {
                     ].filter(Boolean).join('   ')}
                   />
                   <Line label="Cost of the goods sold" value={r.profit.costOfGoods} minus />
-                  <Line label="Gross profit" value={r.profit.gross} strong />
+                  <Line label={gross < 0 ? 'Loss' : 'Profit'} value={r.profit.gross} strong />
                   <Line label="Expenses" value={r.profit.expenses} minus note={r.expenses.pettyCash > 0 ? `Includes ${formatKsh(r.expenses.pettyCash)} petty cash` : undefined} />
                   {(r.profit.stockLost ?? 0) > 0 && <Line label="Stock lost" value={r.profit.stockLost!} minus note="Counts and damaged goods" />}
                   {(r.profit.stockLost ?? 0) < 0 && <Line label="Stock found" value={-r.profit.stockLost!} note="Counts found more than expected" />}
                   {r.profit.pointsToDebt > 0 && <Line label="Debt paid with points" value={r.profit.pointsToDebt} minus note="No money came in for it" />}
-                  <Line label={net < 0 ? 'Net loss' : 'Net profit'} value={net} strong />
+                  <Line label={net < 0 ? 'Loss after spending' : 'Left after spending'} value={net} strong />
                 </div>
                 {r.costOfGoods.estimatedLines > 0 && (
                   <p className="mt-3 flex gap-1.5 text-[11px] text-app-text-muted">
@@ -376,7 +385,7 @@ export default function FinanceView({ embedded, period, reloadKey = 0 }: {
                   </p>
                 )}
               </section>
-              <Card title="Profit by day" subtitle="Bars below the line are losing days">
+              <Card title="Profit by day" subtitle="Sales minus the cost of what was sold. Bars below the line sold below cost">
                 <DailyProfit daily={r.daily} />
               </Card>
             </div>
@@ -491,7 +500,7 @@ export default function FinanceView({ embedded, period, reloadKey = 0 }: {
                 ))}
                 <p className="text-[11px] text-app-text-muted mt-2">
                   {pointsUsedAtSale > 0 ? `${formatKsh(pointsUsedAtSale)} came off sale prices.` : ''}
-                  {r.profit.pointsToDebt > 0 ? `${formatKsh(r.profit.pointsToDebt)} paid off debt, taken off profit.` : ''}
+                  {r.profit.pointsToDebt > 0 ? `${formatKsh(r.profit.pointsToDebt)} paid off debt, taken off what is left after spending.` : ''}
                 </p>
                 <div className="mt-3 border-t border-app-border pt-2 flex items-baseline justify-between gap-3">
                   <span className="text-[13px] text-app-text min-w-0">

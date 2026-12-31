@@ -1157,7 +1157,8 @@ runTest("Home figures: ranges, slots, growth and money received", () => {
   eq(result.total.sales, 600, "sales in range");
   eq(result.total.orders, 3, "orders in range");
   eq(result.total.cost, 360, "cost of goods");
-  eq(result.total.profit, 600 - 360 - 50, "profit can be computed below zero, not clamped");
+  eq(result.total.profit, 600 - 360, "profit is what was sold minus what it cost (owner, 2026-12-31)");
+  eq(result.total.afterSpending, 600 - 360 - 50, "after spending takes the expenses off, and can go below zero");
   eq(result.total.creditSales, 100, "credit sales");
   eq(result.total.received["M-Pesa"], 400, "M-Pesa: one sale plus one payment, debt row not double counted");
   eq(result.total.received.Cash, 200, "cash");
@@ -1167,10 +1168,10 @@ runTest("Home figures: ranges, slots, growth and money received", () => {
   eq(result.total.products.get("p1")?.qty, 6, "units sold");
 
   const loss = analyse({ transactions: [], expenses: [{ id: "e", amount: 80, category: "Rent", date: at(2), description: "", staffName: "" }], debtPayments: [], payments: [] }, week, buckets);
-  eq(loss.total.profit, -80, "a loss shows as a loss");
-  // Debt paid with loyalty points brought no money in, so it is taken off profit.
+  eq([loss.total.profit, loss.total.afterSpending], [0, -80], "an expense with no sales: no profit, a loss after spending");
+  // Debt paid with loyalty points brought no money in, so it comes off what is left after spending.
   const withPoints = analyse({ transactions: [], expenses: [], debtPayments: [], payments: [], pointsToDebt: [{ date: at(3), value: 25 }] }, week, buckets);
-  eq(withPoints.total.profit, -25, "points used for debt come off profit");
+  eq([withPoints.total.profit, withPoints.total.afterSpending], [0, -25], "points used for debt come off after spending, not off profit");
   eq(withPoints.total.pointsCost, 25, "points cost is shown");
   eq(withPoints.series.reduce((n, p) => n + p.spending, 0), 25, "points used for debt count as spending");
   // Points used at the till are already off the sale, so profit is not cut twice.
@@ -1184,7 +1185,7 @@ runTest("Home figures: ranges, slots, growth and money received", () => {
   );
   eq([refunded.total.sales, refunded.total.cost, refunded.total.received.Cash, refunded.total.refunds, refunded.total.orders], [100, 60, 100, 100, 1], "refund balances sales, cost and cash");
   eq(refunded.total.products.get("p1")?.qty, 1, "refunded units come off units sold");
-  eq(refunded.total.profit, 40, "profit after a refund");
+  eq([refunded.total.profit, refunded.total.afterSpending], [40, 40], "profit after a refund");
   // A refund recorded but not paid out yet (no code) is off sales, but no money has left (20261224003).
   const owed = analyse(
     { transactions: [tx(2, 200, "M-Pesa", 2)], expenses: [], debtPayments: [], payments: [],
@@ -1199,7 +1200,7 @@ runTest("Home figures: ranges, slots, growth and money received", () => {
     week, buckets,
   );
   eq([edited.total.sales, edited.total.cost, edited.total.received.Cash, edited.total.refunds, edited.total.orders], [100, 60, 100, 0, 1], "edit nets out to the redone sale");
-  eq(discounted.total.profit, 0, "points discounts do not come off profit twice");
+  eq([discounted.total.profit, discounted.total.afterSpending], [0, 0], "points discounts do not come off profit twice");
 
   const rows = analyseBranches(
     [{ id: "a", name: "A" }, { id: "b", name: "B" }],

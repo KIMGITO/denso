@@ -559,21 +559,25 @@ One product can be sold, bought and counted both as single pieces and in packs: 
 or by the **Tray (30)**, tablets by the tablet or by the **Box (100)**. Stock is always kept in
 pieces; a pack moves its number of pieces. Each pack has its **own price**. A single piece always
 sells at the product's selling price (`src/components/products/PacksEditor.tsx`, migrations
-`20261231090` to `20261231093`).
+`20261231090` to `20261231094`).
 
 - **Set up:** Inventory, edit the product, **Packs** (shown for products sold to customers that are
   not made to order, and needs `products.update`). Type the name (up to 30 letters), how many pieces
   are in it (2 or more, whole), its price and, if it has one, its own barcode, then **Add pack**. A
   warning shows when the pack costs more than its pieces one by one; it can still be saved. Only a
   product counted in pieces, or by weight or volume, can have packs; for any other unit the box says
-  to change the unit to piece first. Removing a pack leaves old sales as they were.
+  to change the unit to piece first. Removing a pack leaves old sales as they were. While a product
+  has packs its unit can't be changed (remove the packs first), and a made-to-order product sells by
+  the piece only.
 - **Stock** shows in the biggest pack that fits, then loose pieces: **4 Tray + 12 egg (132)**, in the
   product list, on the product and in the Stock Report (opening and closing).
 - **Till:** tapping a product with packs asks **Piece or pack** (`src/components/products/PackPicker.tsx`).
   Scanning a pack's own barcode adds one pack. A tray and loose eggs are two lines, each at its own
   price, and together never more than the shelf holds. Packs sell whole; the till refuses a tray when
   fewer eggs are left than it holds. Receipts, the emailed receipt, quotes, orders and invoices name
-  the line **Eggs, Tray (30)**. A refund of 1 of 2 trays gives back 30 eggs and 1 tray's price.
+  the line **Eggs, Tray (30)**. A refund of 1 of 2 trays gives back 30 eggs and 1 tray's price; packs
+  are refunded whole. **Sell in POS** on a quote keeps its trays at the quoted price. A sale rung up
+  offline still saves if its pack was removed before it synced.
 - **Adjust stock**, **Stock Transfers** and **Recipes** have a **Count in** choice: type 3 trays and 90
   eggs are saved. A recipe keeps only the pieces, nothing about the pack.
 - **Buying:** a purchase line can be **Bought as** a pack (a box of 100). The line counts boxes at a
@@ -821,6 +825,11 @@ who took it. Categories can be edited by an administrator. Petty cash is counted
 
 Profit and loss, cash, who owes the company, what the company owes, VAT, and the books.
 
+- **Profit** is what you sold minus what those goods cost you. Nothing else is taken off it.
+  Expenses, points customers used and stock lost are taken off next, on a line of their own:
+  **After spending** (`src/features/FinanceView.tsx`; not yet in a release). The daily table shows
+  Sales, Cost, Profit, Expenses and After spending for each day.
+
 - **Books** are double-entry. Every posting has equal debits and credits. Postings are made
   automatically from the record that caused them (sale, refund, expense, purchase, payment, and so on).
 - **Trial balance, balance sheet and chart of accounts** are shown here.
@@ -828,7 +837,7 @@ Profit and loss, cash, who owes the company, what the company owes, VAT, and the
 - **Reconcile** compares the books with the money accounts and the supplier and customer statements.
 
 - **Stock lost or found.** When a stock count finds less than expected (or goods are written off as
-  damaged), the cost of the missing goods comes off profit as **Stock lost**. A count that finds more
+  damaged), the cost of the missing goods comes off what is left after spending as **Stock lost**. A count that finds more
   adds it back as **Stock found**. Home, the Finance summary and Profit & loss all count it the same
   way (migration `20261231069`, not yet in a release).
 
@@ -874,6 +883,10 @@ advisor card (Kim), which reads the company's figures and suggests what to look 
 reasons and changes nothing by itself.
 
 Each figure is worked out from the records in the books, so Home and Finance agree.
+
+**Profit** on Home is what you sold minus what it cost you. Below it, **After spending** shows what is
+left once expenses, points used and stock lost are taken off (`src/features/home/metrics.ts`,
+`afterSpending`; not yet in a release). The health colour and the advice read the after-spending figure.
 
 **Still open** (not in a release yet) appears at the top of Home only when work started under an
 add-on the branch no longer has is still open, and only the items your role may finish. Each line has

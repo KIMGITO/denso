@@ -230,6 +230,8 @@ export interface SeriesPoint {
   /** Money that came in (not credit) and cost of goods plus expenses, for the figure sparklines. */
   received: number;
   spending: number;
+  /** Profit less expenses, debt paid with points and stock lost. */
+  afterSpending: number;
 }
 
 export interface Snapshot {
@@ -245,7 +247,10 @@ export interface Snapshot {
   pointsDiscounts: number;
   /** Refunds made in the slot (not edits). Already taken off sales, cost and money in. */
   refunds: number;
+  /** Sales minus the cost of what was sold (owner, 2026-12-31: profit is what you sold minus its cost). */
   profit: number;
+  /** Profit less expenses, debt paid with points and stock lost: what is left after spending. */
+  afterSpending: number;
   creditSales: number;
   received: Record<MethodKey, number>;
   products: Map<string, { name: string; qty: number; revenue: number }>;
@@ -264,6 +269,7 @@ function emptySnapshot(): Snapshot {
     pointsDiscounts: 0,
     refunds: 0,
     profit: 0,
+    afterSpending: 0,
     creditSales: 0,
     received: { "M-Pesa": 0, "Airtel Money": 0, Cash: 0, Card: 0, Bank: 0, Credit: 0 },
     products: new Map(),
@@ -467,7 +473,10 @@ export function analyse(input: DashboardInput, range: DateRange, buckets: Bucket
     }
   }
 
-  for (const s of [...perSlot, previous]) s.profit = s.sales - s.cost - s.expenses - s.pointsCost - s.stockLost;
+  for (const s of [...perSlot, previous]) {
+    s.profit = s.sales - s.cost;
+    s.afterSpending = s.profit - s.expenses - s.pointsCost - s.stockLost;
+  }
 
   const series: SeriesPoint[] = buckets.map((b, i) => ({
     label: b.label,
@@ -480,6 +489,7 @@ export function analyse(input: DashboardInput, range: DateRange, buckets: Bucket
     prevSales: prevSlotSales[i],
     received: moneyReceived(perSlot[i]),
     spending: perSlot[i].cost + perSlot[i].expenses + perSlot[i].pointsCost + perSlot[i].stockLost,
+    afterSpending: perSlot[i].afterSpending,
   }));
 
   const cumulative: Snapshot[] = [];
@@ -500,6 +510,7 @@ function mergeSnapshots(a: Snapshot, b: Snapshot): Snapshot {
   out.pointsDiscounts = a.pointsDiscounts + b.pointsDiscounts;
   out.refunds = a.refunds + b.refunds;
   out.profit = a.profit + b.profit;
+  out.afterSpending = a.afterSpending + b.afterSpending;
   out.creditSales = a.creditSales + b.creditSales;
   for (const m of METHODS) out.received[m] = a.received[m] + b.received[m];
   for (const src of [a.products, b.products]) {
