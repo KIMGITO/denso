@@ -6,6 +6,7 @@ import { homePageHtml } from "../../website/worker/homePage";
 import { plansPageHtml } from "../../website/worker/plansPage";
 import { featureRows } from "../../website/worker/planCards";
 import { businessPageHtml, BUSINESS_PATHS, BUSINESS_SECTIONS } from "../../website/worker/businessPages";
+import { art } from "../../website/worker/platformArt";
 import { helpPageHtml } from "../../website/worker/helpPage";
 import { onlineShopPageHtml } from "../../website/worker/onlineShopPage";
 import { BUSINESS_PAGES, cheapestPlan, platformKeyFile, platformPaths, platformSitemap, SHARE_PICTURES, suggestedPlan } from "../../website/worker/platformLayout";
@@ -131,7 +132,29 @@ export function runPlatformPagesTests(runTest: Run) {
       ok(sections.length >= 5, `${path}: at least five sections`);
       ok(sections.every((x) => x.text.length === 2 && x.text.join(" ").split(/\s+/).length >= 40 && x.points.length >= 3 && x.proof.length > 0), `${path}: every section explains itself and names its proof`);
       ok(sections.every((x) => existsSync(`website/public/platform/art/${x.pic}.webp`)), `${path}: every picture exists`);
+      ok(sections.every((x) => !art(x.pic, "").includes('width="0"')), `${path}: every picture has its size in ART_TEXT`);
     }
+    // Owner, 2026-12-31: each page is written for its own kind of business, so no title, label,
+    // sentence, point or picture description is shared with another business page.
+    // The space after a full stop, where one sentence ends: "Sell. Count." splits into "Sell." and
+    // "Count."; "2.5 kg" does not split (no space after the dot). https://regex101.com/?regex=(%3F%3C%3D%5C.)%5Cs%2B&testString=Sell.%20Count.%202.5%20kg
+    const SENTENCE_END = /(?<=\.)\s+/;
+    const bitsOf = (x: (typeof BUSINESS_SECTIONS)[number]["sections"][number]) => [
+      `title: ${x.title}`, `name: ${x.name}`, `alt: ${x.alt}`, ...x.points.map((t) => `point: ${t}`),
+      ...x.text.flatMap((t) => t.split(SENTENCE_END)).map((t) => `sentence: ${t}`)];
+    const where = BUSINESS_SECTIONS
+      .flatMap(({ path, sections }) => sections.flatMap((x) => bitsOf(x).map((b) => [b, path] as const)))
+      .reduce((m, [b, path]) => m.set(b, (m.get(b) ?? new Set<string>()).add(path)), new Map<string, Set<string>>());
+    const shared = [...where].filter(([, pages]) => pages.size > 1).map(([b]) => b);
+    eq(shared, [], "no words shared between business pages");
+    // Every business except plain shops shows its own kind of shop on the hero (the f- pictures are grocery scenes).
+    // The hero picture's name in its preload link: '<link rel="preload" as="image" href="/platform/art/beauty-hero.webp"'
+    // gives "beauty-hero"; an <img> tag does not match. https://regex101.com/?regex=%3Clink%20rel%3D%22preload%22%20as%3D%22image%22%20href%3D%22%5C%2Fplatform%5C%2Fart%5C%2F(%5Ba-z0-9-%5D%2B)%5C.webp%22&testString=%3Clink%20rel%3D%22preload%22%20as%3D%22image%22%20href%3D%22%2Fplatform%2Fart%2Fbeauty-hero.webp%22
+    const HERO_PRELOAD = /<link rel="preload" as="image" href="\/platform\/art\/([a-z0-9-]+)\.webp"/;
+    BUSINESS_PATHS.filter((p) => p !== "/retail-shops").forEach((path) => {
+      const hero = HERO_PRELOAD.exec(businessPageHtml(path, P2, "https://denso.test", SITE) ?? "")?.[1] ?? "";
+      ok(hero !== "" && !hero.startsWith("f-"), `${path}: a hero picture of its own kind of shop (${hero})`);
+    });
     const lead = (p: string) => (businessPageHtml(p, P2, "https://denso.test", SITE) ?? "").replace(/<span class="nw">([^<]*)<\/span>/g, "$1");
     ok(lead("/retail-shops").includes("Stop guessing stock. Know what sold, what is left, and who owes you."), "shops: the owner's words");
     eq(businessPageHtml("/dukas", P2, "https://denso.test", SITE), null, "/dukas is no page of its own (the Worker sends it to /retail-shops)");

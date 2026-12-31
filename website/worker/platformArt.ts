@@ -161,7 +161,41 @@ f-team|1200|900
 f-branches|1200|900
 f-advisor|1200|900
 f-devices|1200|900
-f-closing-band|1800|600`;
+f-closing-band|1800|600
+milk-delivery-in|1200|900
+milk-selling|1200|900
+milk-regular|1200|900
+milk-offline|1200|900
+chem-stock|1200|900
+chem-till|1200|900
+chem-staff|1200|900
+restaurant-offline|1200|900
+food-delivery|1200|900
+super-hero|1600|960
+super-branches|1200|900
+super-buying|1200|900
+super-tills|1200|900
+super-promotions|1200|900
+beauty-hero|1600|960
+beauty-stock|1200|900
+beauty-loyalty|1200|900
+beauty-online|1200|900
+beauty-offline|1200|900
+hardware-hero|1600|960
+hardware-quotes|1200|900
+hardware-credit|1200|900
+hardware-stock|1200|900
+hardware-delivery|1200|900
+fashion-hero|1600|960
+fashion-till|1200|900
+fashion-stock|1200|900
+fashion-online|1200|900
+fashion-loyalty|1200|900
+electronics-hero|1600|960
+electronics-payments|1200|900
+electronics-staff|1200|900
+electronics-stock|1200|900
+electronics-online|1200|900`;
 const ART = new Map(ART_TEXT.split('\n').map((l) => l.split('|')).map(([n, w, h]) => [n, [Number(w), Number(h)]]));
 /** A picture's name: a line of ART_TEXT. */
 export type ArtName = string;

@@ -43,8 +43,8 @@ Download and the legal pages no longer let text run off the screen from 320 to 1
 pictures are in `website/public/platform/art/f-*.webp`. Docs: Technical Documentation (row "Selling pages
 rebuilt"), PDF rebuilt. Picture brief and prompts: `docs/superpowers/specs/2026-12-31-features-page-pictures.md`.
 
-1. [ ] **You:** make the 22 pictures for supermarkets, beauty, hardware, clothes and shoes, and electronics from the prompts in the picture brief, and send them with their file names (`super-hero.png` ...).
-2. [ ] Prepare and place them: `python3 website/scripts/prepare-feature-art.py <folder> website/public/platform/art`, add the lines it prints to `ART_TEXT`, and point each page's `hero` and sections at them. `npm test` should pass.
+1. [x] 2026-12-31: all 34 business pictures are on the pages, and every business page is written for its own business (no shared sentences, a test checks it).
+2. [x] 2026-12-31: prepared with `prepare-feature-art.py`, in `ART_TEXT`, placed on each page; `npm test` passes.
 3. [ ] Ship to test: `npm run ship`. On the test site, open `/features`, `/hardware-shops` and `/milk-bars` on a phone, a tablet and a computer: no text runs off the screen and no section sits in a box.
 4. [ ] **You:** in the test Console, set the free trial to 4 days: every test page and plan card says "4 Days". Switch the trial off: no page says "free".
 5. [ ] Promote only together with, or after, "Cart reminder and back-in-stock emails" below, because `/features` and some business pages describe those emails: `npm run promote`.
