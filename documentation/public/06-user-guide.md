@@ -92,6 +92,11 @@ Not yet in a release. These are what your customers see on your shop's website (
 - **Accounts:** before paying, a signed-in customer confirms with Google or their password, unless they signed in
   within the last minute.
 - **Support:** in **Online orders**, search by order number, phone or name, and use **Copy status link**.
+- **Cart reminder:** a signed-in customer who leaves items in the cart gets one email about them, with today's
+  prices (after 3 hours unless you change it on **Emails → Automation**). Not sent after they order.
+- **Back in stock:** on a sold-out product a signed-in customer can press **Tell me when it's back** and gets one
+  email when you restock it. Both emails follow the customer's *Order updates and reminders* choice, and you turn
+  either off on **Emails → Automation**.
 
 ## Selling
 

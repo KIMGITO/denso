@@ -1253,6 +1253,23 @@ are not asked. Paystack is given the shopper's own email, or the shop's when the
 
 A customer can unsubscribe from offers at any time with the link in an advert email.
 
+**Cart reminder and back-in-stock emails** (migration `20261231088`, not yet in a release; not yet tried on
+the test shop). These go only to signed-in shoppers, not guests, and only while the shopper's *Order
+updates and reminders* switch is on. Each shop turns them on or off on **Emails → Automation**, where both
+are on to start.
+
+- **Cart reminder.** A signed-in shopper's cart is also kept on the server (`website/src/store.ts`), so it
+  follows them to another device. If the cart is left alone for the reminder's delay (180 minutes unless the
+  shop changes it on Automation), they get one email listing the items at today's prices, with a button back
+  to the cart. There is one reminder per cart. A cart counts again only after it changes. No reminder goes if
+  they placed an online order after the last change, or nothing in the cart is still for sale and in stock.
+  A cart is checked every 15 minutes and is forgotten after 30 days without changes.
+- **Back in stock.** A sold-out product shows **Tell me when it's back** (`website/src/pages/StockAlertButton.tsx`).
+  Signed-out shoppers and guests see **Sign in to get an alert**. When the product's stock goes above 0
+  again, whether by Restock, a branch transfer, a cancelled sale or a stock count, everyone waiting gets one
+  email and their request ends. A product hidden from the website or removed sends nothing until it is back
+  in the shop. Requests lapse after 60 days. **Cancel** under the button stops a request.
+
 When a shop page is shared (WhatsApp, Facebook, X), the preview shows the page's picture: the
 product photo on a product page, else the shop's logo, else a product photo. Stored pictures are
 WebP, which WhatsApp does not show, so the link points at a 1200 x 630 JPEG copy the website makes

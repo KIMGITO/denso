@@ -6,6 +6,24 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Cart reminder and back-in-stock emails (2026-12-31)
+
+Online stores, job 1 of 4 (design `docs/superpowers/specs/2026-12-31-cart-and-stock-alerts-design.md`). Signed-in
+shoppers' carts are saved on the server; one "You left ... items" email after 180 minutes (Emails → Automation
+delay); "Tell me when it's back" on sold-out products, one email when stock goes above 0. Migration `20261231088`,
+templates `supabase/functions/shared/email/templates/shopping.ts`, website `StockAlertButton.tsx`, cart sync in
+`website/src/store.ts`, `/products/<id>` forwarded by the website worker. Tests on a local copy of the database:
+`cart_stock_alerts_test.sh` 34 passed, permissions 42 passed, email tests 30 passed, `npm test` passed. Not yet
+tried on the test project or in a browser. Docs: User Guide Part XI, Technical Documentation (Email rows), public
+User guide (online shop), PDFs rebuilt.
+
+1. [ ] Ship to test: `npm run ship` (pushes the migration and the email functions). Then `bash scripts/check-live-grants.sh`. In the test SQL editor, `select jobname from cron.job where jobname = 'cart-reminders'` returns one row.
+2. [ ] On the test app, open **Emails → Automation**, **Orders** tab: "Cart reminder" and "Back in stock" are listed and on. Set the cart reminder delay to 15 minutes and save.
+3. [ ] On the test shop, sign in as a shopper, add two products to the cart and leave it. Within 30 minutes a "You left 2 items in your cart" email arrives with today's prices and a **Go to your cart** button that opens the cart.
+4. [ ] Set a product's stock to 0, open it on the test shop while signed in and press **Tell me when it's back** (it changes to "We'll email you when it's back"). Restock it in the app: within two minutes a "... is back in stock" email arrives; its button opens the product's page.
+5. [ ] Signed out, a sold-out product shows **Sign in to get an alert**. Put the cart reminder delay back to 180 minutes.
+6. [ ] Promote to live: `npm run promote`, then `bash scripts/check-live-grants.sh`.
+
 ## denso.co.ke: lead with what it solves, every kind of business, shops not dukas (2026-12-31)
 
 Owner's SEO direction: attract every kind of business, lead with the online shop (no extra website), then

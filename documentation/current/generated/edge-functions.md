@@ -53,6 +53,7 @@ gateways, the scheduler) or by signed-out shoppers. Each of those checks its own
 | `auto-clock-out` | `* * * * *` |
 | `branch-names-refresh` | `10 0 * * *` |
 | `buying-nightly` | `15 4 * * *` |
+| `cart-reminders` | `*/15 * * * *` |
 | `customer-portal-daily` | `0 2 * * *` |
 | `data-exports` | `*/5 * * * *` |
 | `data-retention` | `30 0 * * *` |
