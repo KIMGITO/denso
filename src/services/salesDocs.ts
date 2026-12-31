@@ -24,6 +24,8 @@ export interface DraftLine {
   unitPrice: number;
   discountPct: number;
   vatRate: number;
+  /** Sold as this pack (20261231090): quantity counts packs, unitPrice is the pack's. */
+  packId?: string | null;
 }
 
 export interface DocLine extends DraftLine {
@@ -315,6 +317,7 @@ function toLine(r: any): DocLine {
     id: r.id,
     position: n(r.position),
     productId: r.product_id ?? null,
+    packId: r.pack_id ?? null,
     name: s(r.name),
     unit: s(r.unit),
     quantity: n(r.quantity),
@@ -623,6 +626,7 @@ function docPayload(d: DocDraft, kind: 'quote' | 'order') {
       .map((l) => ({
         productId: l.productId || null, name: l.name.trim(), unit: l.unit.trim(), quantity: n(l.quantity),
         unitPrice: n(l.unitPrice), discountPct: n(l.discountPct), vatRate: n(l.vatRate),
+        packId: l.packId ? toUuid(l.packId) : null,
       })),
   };
 }

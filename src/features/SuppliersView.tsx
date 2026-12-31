@@ -45,7 +45,8 @@ import { canOpenScreen } from '../utils/screens';
 import { NumberInput, TextInput, TextArea } from '../components/shared/Input';
 import { PersonNameFields } from '../components/shared/PersonNameFields';
 import { joinName, nameError } from '../utils/personName';
-import { QTY_DECIMALS } from '../utils/money';
+import { QTY_DECIMALS, roundMoney } from '../utils/money';
+import { packLabel } from '../../supabase/functions/shared/packs';
 import { Loader } from '@/src/components/shared/Loader';
 
 type Tab = 'suppliers' | 'purchases';
@@ -710,7 +711,7 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
                       selectedValue={l.productId || ''}
                       onChange={(id) => {
                         const p = products.find((x) => x.id === id);
-                        if (p) setLine(i, { productId: p.id, name: displayName(p.name), unit: p.unit || l.unit, price: l.price || p.cost || 0 });
+                        if (p) setLine(i, { productId: p.id, name: displayName(p.name), unit: p.unit || l.unit, price: l.price || p.cost || 0, packId: null });
                       }}
                       placeholder={l.productId ? l.name : 'Link a product (adds to its stock)'}
                       searchPlaceholder="Search products"
@@ -737,6 +738,29 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
                   <input value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })} placeholder="Unit" aria-label="Unit" maxLength={16} className={fieldClass} />
                   <NumberInput min={0} value={l.price || ''} onChange={(v) => setLine(i, { price: (v ?? 0) })} placeholder="Price each" aria-label="Price per unit" className="col-span-2 sm:col-span-1" />
                 </div>
+                {(() => {
+                  // Bought in packs (a box of 100): the line counts boxes at a price per box.
+                  const p = l.productId ? products.find((x) => x.id === l.productId) : undefined;
+                  if (!p?.packs?.length) return null;
+                  return (
+                    <div className="flex items-center gap-2 text-[11px] text-app-text-muted">
+                      Bought as
+                      <div className="flex-1 min-w-0">
+                        <SearchableDropdown
+                          items={[{ id: '', label: `Single ${p.unit || 'piece'}` }, ...p.packs.map((k) => ({ id: k.id, label: packLabel(k), sublabel: `${k.size} ${p.unit || 'pieces'} each` }))]}
+                          selectedValue={l.packId || ''}
+                          onChange={(v) => {
+                            const k = p.packs?.find((x) => x.id === v);
+                            setLine(i, k
+                              ? { packId: k.id, unit: k.name.slice(0, 16), price: roundMoney((p.cost || 0) * k.size) || l.price }
+                              : { packId: null, unit: p.unit || 'pcs', price: p.cost || l.price });
+                          }}
+                          placeholder={`Single ${p.unit || 'piece'}`}
+                        />
+                      </div>
+                    </div>
+                  );
+                })()}
                 {branches.length > 0 && l.productId && (
                   <div className="flex items-center gap-2 text-[11px] text-app-text-muted">
                     For

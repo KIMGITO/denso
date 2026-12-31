@@ -29,6 +29,8 @@ import {
   settleTransferShortage, type ShortAction,
 } from '../services/buying';
 import type { Product } from '../types';
+import { Segmented } from '../components/shared/Choice';
+import { linePieces, packLabel } from '../../supabase/functions/shared/packs';
 import { NumberInput } from '../components/shared/Input';
 import TransfersByProduct, { type TransferLine } from '../components/transfers/TransfersByProduct';
 import { QTY_DECIMALS, formatMoney } from '../utils/money';
@@ -456,7 +458,8 @@ function PickSheet({
   const [branches, setBranches] = useState<Branch[] | null>(null);
   const [branchError, setBranchError] = useState<string | null>(null);
   const [other, setOther] = useState<string>('');
-  const [lines, setLines] = useState<{ productId: string; qty: string }[]>([]);
+  // packId: counted in a pack (2 boxes of 100 = 200 pieces); the transfer itself is in pieces.
+  const [lines, setLines] = useState<{ productId: string; qty: string; packId?: string }[]>([]);
   const [query, setQuery] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -512,7 +515,8 @@ function PickSheet({
 
   const rows = lines.map((l) => {
     const p = byId.get(l.productId);
-    const n = Number(l.qty);
+    const pack = p?.packs?.find((k) => k.id === l.packId);
+    const n = linePieces(Number(l.qty), pack?.size);
     const problem = !p
       ? 'Not in this branch any more'
       : !Number.isFinite(n) || n <= 0
@@ -628,6 +632,20 @@ function PickSheet({
                         <Trash2 size={15} />
                       </button>
                     </div>
+                    {!!r.product?.packs?.length && (
+                      <div className="mt-2 flex items-center gap-2 text-[11px] text-app-text-muted">
+                        Count in
+                        <Segmented
+                          size="sm"
+                          className="flex-1"
+                          ariaLabel="Count in pieces or packs"
+                          value={r.packId || ''}
+                          onChange={(v) => setLines((ls) => ls.map((l) => (l.productId === r.productId ? { ...l, packId: v || undefined } : l)))}
+                          options={[{ id: '', label: r.product.unit || 'Piece' }, ...r.product.packs.slice(0, 3).map((k) => ({ id: k.id, label: packLabel(k) }))]}
+                        />
+                        {r.packId && Number.isFinite(r.n) && <span className="tabular-nums shrink-0">= {qty(r.n)} {r.product.unit}</span>}
+                      </div>
+                    )}
                     {r.problem && <p className="text-[11px] text-red-600 dark:text-red-400 mt-1">{r.problem}</p>}
                   </li>
                 ))}

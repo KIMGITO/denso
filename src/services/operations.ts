@@ -107,6 +107,9 @@ export interface PurchaseLine {
   /** Central buying: the branch this line is for (null = this branch). */
   forBusinessId?: string | null;
   forBranchName?: string;
+  /** Bought as this pack (Box of 100): quantity counts boxes and price is per box; receiving adds
+   *  quantity x size pieces at price / size each (20261231090). */
+  packId?: string | null;
 }
 
 export interface PurchaseOrder {
@@ -145,7 +148,7 @@ export const lineTotal = (lines: PurchaseLine[]) =>
 export async function listPurchases(businessId: string, limit = 300): Promise<PurchaseOrder[]> {
   const { data, error } = await getSupabase()
     .from('purchases')
-    .select('id, supplier_id, supplier_name, reference_number, status, total_amount, date, notes, created_by, received_at, received_by, requested_by_user_id, approved_by, approved_at, rejected_by, reject_reason, ordered_at, closed_note, supplier_confirmed_at, supplier_expected_date, supplier_note, purchase_items(id, product_id, name, quantity, unit, price, qty_received, qty_damaged, for_business_id, created_at)')
+    .select('id, supplier_id, supplier_name, reference_number, status, total_amount, date, notes, created_by, received_at, received_by, requested_by_user_id, approved_by, approved_at, rejected_by, reject_reason, ordered_at, closed_note, supplier_confirmed_at, supplier_expected_date, supplier_note, purchase_items(id, product_id, name, quantity, unit, price, qty_received, qty_damaged, for_business_id, pack_id, created_at)')
     .eq('business_id', toUuid(businessId))
     .order('date', { ascending: false })
     .limit(limit);
@@ -184,6 +187,7 @@ export async function listPurchases(businessId: string, limit = 300): Promise<Pu
         received: Number(i.qty_received) || 0,
         damaged: Number(i.qty_damaged) || 0,
         forBusinessId: i.for_business_id ?? null,
+        packId: i.pack_id ?? null,
       })),
   }));
 }
@@ -241,6 +245,7 @@ export async function savePurchase(businessId: string, draft: PurchaseDraft, sta
         unit: l.unit.trim() || 'pcs',
         price: Number(l.price) || 0,
         for_business_id: l.forBusinessId || null,
+        pack_id: l.productId && l.packId ? l.packId : null,
       })),
     );
     if (error) throw error;

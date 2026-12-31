@@ -43,7 +43,8 @@ import { NumberInput, TextInput } from '../components/shared/Input';
 import { Segmented } from '../components/shared/Choice';
 import { ProductVatFields } from '../components/inventory/ProductVatFields';
 import { DEFAULT_VAT_TYPE, vatRateOf, type VatType } from '../services/kra/vat';
-import { QTY_DECIMALS, formatMoney, formatQty, roundMoney } from '../utils/money';
+import { linePieces, packLabel, stockInPacks } from '../../supabase/functions/shared/packs';
+import { QTY_DECIMALS, formatMoney, formatQty, roundMoney, roundQty } from '../utils/money';
 import { unitLabel } from '../utils/units';
 import { getSupabase } from '../services/supabaseClient';
 import { listSuppliers, type Supplier } from '../services/operations';
@@ -108,6 +109,8 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
   const [adjustmentType, setAdjustmentType] =
     useState<AdjustmentType>('Restock');
   const [adjustQty, setAdjustQty] = useState<number>(10);
+  /** Counting in a pack (3 trays = 90 eggs); '' = single pieces (20261231090). */
+  const [adjustPackId, setAdjustPackId] = useState('');
   const [reason, setReason] = useState('');
   const [isAdjusting, setIsAdjusting] = useState(false);
   const [successMsg, setSuccessMsg] = useState(false);
@@ -420,7 +423,10 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [adjustingId]);
 
-  const restockTotal = roundMoney(adjustQty * unitCost);
+  const adjustPack = selectedProduct?.packs?.find((k) => k.id === adjustPackId) ?? null;
+  /** The change in pieces: stock is always kept in pieces. */
+  const adjustPieces = linePieces(adjustQty, adjustPack?.size);
+  const restockTotal = roundMoney(adjustPieces * unitCost);
 
   const handleRestock = async () => {
     if (!selectedProduct || isAdjustingStock) return;
@@ -442,7 +448,7 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
     try {
       const r = await restockFromSupplier({
         productId: selectedProduct.id,
-        quantity: adjustQty,
+        quantity: adjustPieces,
         unitCost,
         supplierId: chosen ? chosen.id : null,
         supplierName: name,
@@ -479,7 +485,7 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
     }
 
     const sign = adjustmentType === 'Damage' ? -1 : 1;
-    const finalStockValue = selectedProduct.stock + adjustQty * sign;
+    const finalStockValue = selectedProduct.stock + adjustPieces * sign;
 
     if (
       adjustmentType === 'Damage' &&
@@ -493,7 +499,7 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
     try {
       await adjustStock(
         selectedProduct.id,
-        adjustQty * sign,
+        adjustPieces * sign,
         adjustmentType,
         reason || `${adjustmentType} logged by staff`,
       );
@@ -689,6 +695,7 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
             const startAdjust = (p: (typeof filteredProducts)[number]) => {
               setSelectedProduct(p);
               setIsAdjusting(true);
+              setAdjustPackId('');
             };
             const kitchen = ingredientsMode ? undefined : kitchenStockOf(p.id, safeProducts);
             const source = p.ingredientOf ? safeProducts.find((x) => x.id === p.ingredientOf) : undefined;
@@ -699,7 +706,7 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                 key={p.id}
                 searchId={`inv-${p.id}`}
                 title={titleCase(p.name)}
-                subtitle={`${p.stock} ${titleCase(p.unit)} in stock${ingredientsMode ? '' : `   ${showCode(p.sku)}`}`}
+                subtitle={`${stockInPacks(p.stock, p.packs ?? [], titleCase(p.unit))} in stock${ingredientsMode ? '' : `   ${showCode(p.sku)}`}`}
                 actions={[
                   {
                     label: 'Delete',
@@ -802,7 +809,7 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                         isLow ? 'text-amber-500' : 'text-app-text'
                       }`}
                     >
-                      {p.stock} {titleCase(p.unit)}
+                      {stockInPacks(p.stock, p.packs ?? [], titleCase(p.unit))}
                     </span>
                     <span className="text-[10px] text-app-text-muted font-medium">
                       {' '}
@@ -965,9 +972,21 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                 </button>
               </div>
             </div>
+            {!!selectedProduct.packs?.length && (
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[11px] font-semibold text-app-text-muted">Count in</label>
+                <Segmented
+                  size="sm"
+                  ariaLabel="Count in pieces or packs"
+                  value={adjustPackId}
+                  onChange={(v) => { setAdjustPackId(v); if (v) setAdjustQty(Math.max(1, Math.round(adjustQty))); }}
+                  options={[{ id: '', label: titleCase(selectedProduct.unit || 'Piece') }, ...selectedProduct.packs.slice(0, 4).map((k) => ({ id: k.id, label: packLabel(k) }))]}
+                />
+              </div>
+            )}
             <div className="flex flex-col gap-1.5">
               <label className="text-[11px] font-semibold text-app-text-muted">
-                How many
+                {adjustPack ? `How many ${adjustPack.name}` : 'How many'}
               </label>
               <div className="flex items-center justify-between bg-app-bg rounded-2xl p-2 border border-app-border">
                 <button
@@ -1010,7 +1029,7 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
               <div className="flex justify-between">
                 <span>Now</span>
                 <span className="font-bold">
-                  {selectedProduct.stock} {selectedProduct.unit}
+                  {stockInPacks(selectedProduct.stock, selectedProduct.packs ?? [], selectedProduct.unit)}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -1023,7 +1042,7 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                   }`}
                 >
                   {adjustmentType === 'Damage' ? '-' : '+'}
-                  {adjustQty} {selectedProduct.unit}
+                  {formatQty(adjustPieces)} {selectedProduct.unit}
                 </span>
               </div>
               <div className="h-[1px] bg-app-border/40 my-0.5" />
@@ -1031,8 +1050,8 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                 <span>After</span>
                 <span className="text-emerald-500">
                   {adjustmentType === 'Damage'
-                    ? Math.max(0, selectedProduct.stock - adjustQty)
-                    : selectedProduct.stock + adjustQty}{' '}
+                    ? Math.max(0, roundQty(selectedProduct.stock - adjustPieces))
+                    : roundQty(selectedProduct.stock + adjustPieces)}{' '}
                   {selectedProduct.unit}
                 </span>
               </div>
@@ -1675,6 +1694,7 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                               setIsEditingProduct(false);
                               setSelectedProduct(editingProduct);
                               setIsAdjusting(true);
+                              setAdjustPackId('');
                             }}
                             title="Adjust stock (logged in Stock history)"
                             aria-label="Adjust stock"

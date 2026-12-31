@@ -25,6 +25,8 @@ import {
   type PeriodKind, type RawStockReport, type StockReportProduct,
 } from '../services/stockReport';
 import { formatMoney } from '../utils/money';
+import { useInventoryStore } from '../stores/inventoryStore';
+import { stockInPacks } from '../../supabase/functions/shared/packs';
 import { Loader } from '@/src/components/shared/Loader';
 
 const q = (n: number) => String(Math.round(n * 1000) / 1000);
@@ -472,6 +474,9 @@ function Row({ label, value, strong, tone }: { label: string; value: string; str
 
 function ProductCard({ p }: { p: StockReportProduct }) {
   const unit = p.unit ? ` ${p.unit}` : '';
+  // Opening and closing also in the product's packs: "4 Tray + 12 egg (132)".
+  const packs = useInventoryStore((s) => s.products.find((x) => x.id === p.id)?.packs) ?? [];
+  const inPacks = (n: number) => (packs.length ? stockInPacks(n, packs, p.unit || '') : `${q(n)}${unit}`);
   const diff = p.difference;
   return (
     <section className="bg-app-card rounded-2xl p-4 shadow-xs min-w-0">
@@ -486,7 +491,7 @@ function ProductCard({ p }: { p: StockReportProduct }) {
         )}
       </div>
       <dl className="text-sm">
-        <Row label="Opening" value={`${q(p.opening)}${unit}`} strong />
+        <Row label="Opening" value={inPacks(p.opening)} strong />
         {p.added.map((l) => (
           <Row
             key={`in-${l.label}`}
@@ -499,7 +504,7 @@ function ProductCard({ p }: { p: StockReportProduct }) {
           <Row key={`out-${l.label}`} label={`− ${l.label}`} value={q(l.qty)} />
         ))}
         <div className="border-t border-app-border mt-1" />
-        <Row label="Closed" value={`${q(p.closing)}${unit}`} strong />
+        <Row label="Closed" value={inPacks(p.closing)} strong />
       </dl>
       {diff !== 0 && (
         <p

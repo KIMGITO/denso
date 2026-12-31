@@ -42,7 +42,9 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useOverlay } from '../hooks/useOverlay';
 import { Checkbox } from '../components/shared/Checkbox';
 import { NumberInput, TextInput } from '../components/shared/Input';
+import { Segmented } from '../components/shared/Choice';
 import { QTY_DECIMALS, roundQty } from '../utils/money';
+import { linePieces, packLabel } from '../../supabase/functions/shared/packs';
 import UnitInput from '../components/shared/UnitInput';
 import { batchNeed } from '../utils/recipes';
 import { isIngredient } from '../utils/sellable';
@@ -71,6 +73,8 @@ export default function ProductionBOMView() {
   const [searchQuery] = useState('');
   const [selectedBom, setSelectedBom] = useState<BillOfMaterials | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  /** Recipe line amounts typed in a pack (2 trays): saved in pieces, nothing kept about the pack. */
+  const [linePack, setLinePack] = useState<Record<number, string>>({});
 
   // Cancellation Modal state
   const [cancellingBatch, setCancellingBatch] = useState<ProductionBatch | null>(null);
@@ -204,6 +208,7 @@ export default function ProductionBOMView() {
 
   const removeIngredient = (index: number) => {
     setBomIngredients(prev => prev.filter((_, i) => i !== index));
+    setLinePack({});
   };
 
   // Open Batch Cancellation Workflow Modal
@@ -426,6 +431,7 @@ export default function ProductionBOMView() {
     setBomProductId(bom.productId);
     setBomYieldQty(bom.yieldQuantity);
     setBomYieldUnit(bom.yieldUnit);
+    setLinePack({});
     setBomIngredients((bom.ingredients || []).map((ing) => ({
       productId: ing.productId,
       productName: ing.productName || '',
@@ -443,6 +449,7 @@ export default function ProductionBOMView() {
     setBomYieldQty(1);
     setBomYieldUnit('Unit');
     setBomIngredients([]);
+    setLinePack({});
   };
 
   const resetBatchForm = () => {
@@ -801,13 +808,36 @@ export default function ProductionBOMView() {
                       </div>
                       <div className="space-y-1">
                         <label className="text-[11px] text-slate-500 font-bold">Amount per batch *</label>
-                        <NumberInput decimals={QTY_DECIMALS}
-                          value={ing.quantityRequired}
-                          onChange={(v) => handleNumberInput((v == null ? '' : String(v)), (val) => updateIngredient(idx, 'quantityRequired', val), 0.1)}
-                          min={0.001}
-                          step={0.001}
-                          size="sm" className="w-full"
-                        />
+                        {(() => {
+                          const prod = products.find((p) => p.id === ing.productId);
+                          const pack = prod?.packs?.find((k) => k.id === linePack[idx]);
+                          return (
+                            <>
+                              <NumberInput decimals={QTY_DECIMALS}
+                                value={pack ? roundQty(ing.quantityRequired / pack.size) : ing.quantityRequired}
+                                onChange={(v) => handleNumberInput((v == null ? '' : String(v)), (val) => updateIngredient(idx, 'quantityRequired', pack ? roundQty(linePieces(val, pack.size)) : val), 0.1)}
+                                min={0.001}
+                                step={0.001}
+                                size="sm" className="w-full"
+                              />
+                              {!!prod?.packs?.length && (
+                                <Segmented
+                                  size="sm"
+                                  className="mt-1"
+                                  ariaLabel="Amount in pieces or packs"
+                                  value={pack?.id ?? ''}
+                                  onChange={(v) => {
+                                    setLinePack((m) => ({ ...m, [idx]: v }));
+                                    // A pack counts in the ingredient's own unit.
+                                    if (v && prod.unit) updateIngredient(idx, 'unit', prod.unit);
+                                  }}
+                                  options={[{ id: '', label: ing.unit || prod.unit || 'Piece' }, ...prod.packs.slice(0, 2).map((k) => ({ id: k.id, label: packLabel(k) }))]}
+                                />
+                              )}
+                              {pack && <p className="text-[10px] text-app-text-muted mt-0.5">Saved as {roundQty(ing.quantityRequired)} {prod?.unit}</p>}
+                            </>
+                          );
+                        })()}
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2">

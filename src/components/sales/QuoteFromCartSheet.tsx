@@ -9,6 +9,7 @@ import { useNotificationStore } from '../../stores/notificationStore';
 import { useCartStore } from '../../stores/cartStore';
 import { formatCurrency } from '../../utils/helpers';
 import { toUserMessage } from '../../utils/userError';
+import { packLabel } from '../../../supabase/functions/shared/packs';
 import { draftTotals, loadSalesDocs, saveQuote, type DraftLine, type Quote } from '../../services/salesDocs';
 import { saveQuotePdf, shareQuoteWhatsApp } from '../../services/quoteShare';
 import { useVatPercent } from '../../services/kra/kraService';
@@ -43,8 +44,10 @@ export function QuoteFromCartSheet({ deliveryFee, onClose }: { deliveryFee: numb
   const vatOn = useVatPercent(business) > 0;
   const lines: DraftLine[] = cartForSale(cart, vatOn).map((item) => ({
     productId: item.product.id,
-    name: item.product.name,
-    unit: item.product.unit || '',
+    // A pack line reads "Eggs, Tray (30)" on the quote, its order and its invoice.
+    name: item.pack ? `${item.product.name}, ${packLabel(item.pack)}` : item.product.name,
+    unit: item.pack ? item.pack.name : item.product.unit || '',
+    packId: item.pack?.id ?? null,
     quantity: item.quantity,
     unitPrice: item.product.price,
     discountPct: item.discountPercentage || 0,
