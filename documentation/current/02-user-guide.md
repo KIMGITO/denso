@@ -592,9 +592,10 @@ Recipes and ingredients and the person has See ingredients; `src/features/Invent
 oil, live here and not on the Products list. They never show on the till, Quick Sale, regular
 orders or the website, and a sale of one is refused.
 
-- **Add ingredient** asks only for: name, unit, cost, opening stock, low-stock level, reorder amount
-  and main supplier. There is no price, picture, category, barcode, VAT or website setting.
-  Opening stock is recorded as "Opening stock" and goes into the books like any product's.
+- **Add ingredient** asks only for: name, unit, cost, low-stock level, reorder amount and main
+  supplier. There is no price, picture, category, barcode, VAT or website setting. A new ingredient
+  starts at 0 stock (`src/components/ingredients/IngredientSheet.tsx`); add its stock afterwards with
+  **Adjust stock → Restock**, which records what it cost and goes into the books.
 - Ingredients still get restocking, stock counts, wastage, low-stock alerts, reorder suggestions and
   supplier orders, the same as products. In Buying their category shows as "Ingredients".
 - **A product you also cook with (milk):** the milk for sale stays on Products. Open Ingredients,

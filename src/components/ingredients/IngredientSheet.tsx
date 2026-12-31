@@ -36,7 +36,6 @@ export default function IngredientSheet({ ingredient, from, businessId, onClose,
   const [name, setName] = useState(ingredient?.name ?? '');
   const [unit, setUnit] = useState(ingredient?.unit ?? 'kg');
   const [cost, setCost] = useState<number | null>(ingredient ? ingredient.cost : null);
-  const [stock, setStock] = useState<number | null>(null);
   const [minStock, setMinStock] = useState<number | null>(ingredient ? ingredient.minStock : null);
   const [reorderQty, setReorderQty] = useState<number | null>(ingredient?.reorderQty ?? null);
   const [supplierId, setSupplierId] = useState(ingredient?.preferredSupplierId ?? '');
@@ -61,8 +60,8 @@ export default function IngredientSheet({ ingredient, from, businessId, onClose,
       } else {
         await ProductRepository.add({
           name: name.trim(), unit: unit.trim(), category: 'Ingredients', price: 0, image: '', sku: '',
-          // Opening stock: the database records it as "Opening stock" and posts it to the books.
-          stock: roundQty(stock ?? 0),
+          // Always 0: stock comes in by Restock, which records what it cost (owner 2026-12-31).
+          stock: 0,
           soldToCustomers: false, madeToOrder: false,
           ...common,
         });
@@ -98,9 +97,10 @@ export default function IngredientSheet({ ingredient, from, businessId, onClose,
           <NumberInput value={cost} onChange={setCost} min={0} disabled={hasStock} />
         </Field>
         {!editing && (
-          <Field label={`Opening stock (${shownUnit || 'unit'})`} hint="What is on the shelf now">
-            <NumberInput decimals={QTY_DECIMALS} min={0} value={stock} onChange={setStock} />
-          </Field>
+          <div className="flex flex-col gap-1 rounded-lg border border-app-border bg-app-bg px-3 py-2">
+            <span className="text-[10px] font-bold text-app-text-muted">Stock</span>
+            <span className="text-xs text-app-text">Starts at 0. After saving, Adjust stock, then Restock.</span>
+          </div>
         )}
         <Field label={`Low-stock level (${shownUnit || 'unit'})`} hint="Warn me at or below this">
           <NumberInput decimals={QTY_DECIMALS} min={0} value={minStock} onChange={setMinStock} />

@@ -46,17 +46,18 @@ browser or on a phone. Note: commit bb5fffd8 already holds this change's edits t
 6. [ ] **You:** two devices signed in to one branch. Lock the phone for a minute; on the computer add a product. Unlock the phone and open Inventory: the product is there without pulling to refresh.
 7. [ ] Promote: `npm run promote`, then `bash scripts/check-live-grants.sh`: "no problems".
 
-## New products start at 0 stock; clock in and out on the Shift screen (2026-12-31)
+## New products and ingredients start at 0 stock; clock in and out on the Shift screen (2026-12-31)
 
 Add product has no stock box: a new product is saved with 0 and stock comes by Adjust stock > Restock, which
 records its cost (`src/features/InventoryView.tsx`). The clock bar left the top of every screen and is now at
 the top of the Shift screen (`src/features/DashboardView.tsx`); other screens show only "Still working?" and
 the clocked-out notice (`ClockBar alertsOnly` in `src/App.tsx`); hiding the bar is gone; the guided tour opens
-the Shift screen. Tests: `src/test/shiftStockLayoutTests.ts`, `npm test` 338 passed. Docs: User Guide (Inventory,
+the Shift screen. Add ingredient lost its Opening stock box the same way (`src/components/ingredients/IngredientSheet.tsx`).
+Tests: `src/test/shiftStockLayoutTests.ts`, `npm test` 339 passed. Docs: User Guide (Inventory, Ingredients,
 Shift), Getting Started (step 5). Not tried in a browser or on a phone. The Shift screenshot (Figure 25) is old.
 
-1. [ ] Ship to test: `npm run ship`.
-2. [ ] **You:** on Denso POS Test, Inventory > Add Product: no stock box, a "Stock: starts at 0" note. Save, then Adjust stock > Restock 10: stock shows 10.
+1. [ ] Ship to test: `git push origin test`; the run "Release and Deploy" on test should end green.
+2. [ ] **You:** on Denso POS Test, Inventory > Add Product: no stock box, a "Stock: starts at 0" note. Save, then Adjust stock > Restock 10: stock shows 10. Do the same in Stock > Ingredients > Add ingredient.
 3. [ ] **You:** open any screen other than Shift: no clock bar at the top. Open Shift: Clock in is at the top; clock in, then Clock out sends the report.
 4. [ ] Promote with the selling pages (`npm run promote`).
 
