@@ -4,6 +4,7 @@
 
 import { toUserMessage } from '../utils/userError';
 import { confirmDelete } from '../components/DeleteImpact';
+import { appDialog } from '../components/AppDialog';
 import { SheetLayer } from '../components/shared/SheetLayer';
 import { FormSheet, primaryBtn, secondaryBtn } from '../components/shared/FormSheet';
 import React, { useState, useMemo, useEffect } from 'react';
@@ -95,6 +96,7 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
     categories,
     addCategory,
     updateCategory,
+    deleteCategory,
     showToast,
   } = useAppStore();
 
@@ -246,7 +248,6 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
       if (!vals.category) errs.category = 'Choose a category.';
       if (!(Number(vals.price) > 0) && vals.soldToCustomers) errs.price = 'Type the selling price.';
       if (vals.cost < 0) errs.cost = 'Cost must be >= 0.';
-      if (vals.stock < 0) errs.stock = 'Initial stock must be >= 0.';
       if (!(Number(vals.minStock) >= 1) && !vals.madeToOrder) errs.minStock = 'Type when to warn you (1 or more).';
       if (vals.perishable && (!vals.expiryDays || vals.expiryDays < 1)) {
         errs.expiryDays = 'Shelf life must be at least 1 day.';
@@ -267,7 +268,8 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
           cost: Number(vals.cost) || 0,
           unit: vals.unit,
           // A made-to-order dish is never counted (the database refuses stock on it).
-          stock: vals.madeToOrder ? 0 : Number(vals.stock) || 0,
+          // Always 0: stock comes in by Restock, which records what it cost (owner 2026-12-31).
+          stock: 0,
           minStock: vals.madeToOrder ? 0 : Number(vals.minStock) || 0,
           soldToCustomers: vals.soldToCustomers,
           madeToOrder: vals.soldToCustomers && vals.madeToOrder,
@@ -1230,21 +1232,6 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                   <div className="grid grid-cols-2 gap-3">
                     <div className="flex flex-col gap-1">
                       <label className="text-[10px] font-bold text-app-text-muted">
-                        Stock you have now
-                      </label>
-                      <NumberInput
-                        decimals={QTY_DECIMALS}
-                        name="stock"
-                        value={values.stock === 0 ? '' : values.stock}
-                        onChange={(v) => handleCustomChange('stock', v ?? '')}
-                        size="sm"
-                        invalid={!!errors.stock}
-                      />
-                      <span className="text-[10px] text-app-text-muted">How many are on the shelf</span>
-                      {errors.stock && <span role="alert" className="text-[11px] font-semibold text-red-600">{errors.stock}</span>}
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[10px] font-bold text-app-text-muted">
                         Low-stock warning at *
                       </label>
                       <NumberInput
@@ -1259,6 +1246,10 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                       />
                       <span className="text-[10px] text-app-text-muted">Warns you when stock falls this low</span>
                       {errors.minStock && <span role="alert" className="text-[11px] font-semibold text-red-600">{errors.minStock}</span>}
+                    </div>
+                    <div className="flex flex-col gap-1 rounded-lg border border-app-border bg-app-bg px-3 py-2">
+                      <span className="text-[10px] font-bold text-app-text-muted">Stock</span>
+                      <span className="text-xs text-app-text">Starts at 0. After saving, Adjust stock, then Restock.</span>
                     </div>
                   </div>
 
@@ -1415,27 +1406,34 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                   </button>
                 </div>
                 <div className="h-[1px] bg-app-border mb-4 shrink-0" />
-                <div className="flex gap-2 mb-4 shrink-0">
-                  <input
-                    type="text"
-                    placeholder="Type new category..."
+                <form
+                  className="flex gap-2 mb-4 shrink-0"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!newCategoryName.trim()) return;
+                    if (await addCategory(newCategoryName.trim()))
+                      setNewCategoryName('');
+                  }}
+                >
+                  <TextInput
+                    size="sm"
+                    className="flex-1 min-w-0"
+                    placeholder="New category name"
+                    aria-label="New category name"
                     value={newCategoryName}
                     onChange={(e) => setNewCategoryName(e.target.value)}
-                    className="flex-1 bg-app-bg border border-app-border rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none"
                   />
                   <button
-                    onClick={async () => {
-                      if (!newCategoryName.trim()) return;
-                      if (await addCategory(newCategoryName.trim()))
-                        setNewCategoryName('');
-                    }}
+                    type="submit"
                     className="px-4 py-2 bg-amber-500 text-slate-950 font-semibold rounded-xl text-xs hover:bg-amber-600 transition"
                   >
                     Create
                   </button>
-                </div>
+                </form>
                 <div className="flex-1 overflow-y-auto flex flex-col gap-2 pb-16">
-                  {safeCategories.map((cat) => (
+                  {safeCategories.map((cat) => {
+                    const inUse = safeProducts.filter((p) => p.category === cat).length;
+                    return (
                     <div
                       key={cat}
                       className="bg-app-bg border border-app-border rounded-xl p-2.5 flex items-center justify-between text-xs font-bold text-app-text"
@@ -1463,15 +1461,16 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                             }
                           }}
                         >
-                          <input
+                          <TextInput
                             autoFocus
+                            size="sm"
+                            className="flex-1 min-w-0"
                             value={renameValue}
                             onChange={(e) => setRenameValue(e.target.value)}
                             onKeyDown={(e) => {
                               if (e.key === 'Escape') setRenamingCategory(null);
                             }}
                             aria-label={`New name for ${cat}`}
-                            className="flex-1 min-w-0 bg-app-card border border-amber-500 rounded-lg px-2 py-1 text-xs text-app-text focus:outline-none"
                           />
                           <button
                             type="submit"
@@ -1490,7 +1489,10 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                         </form>
                       ) : (
                         <>
-                          <span>{titleCase(cat)}</span>
+                          <span className="flex-1 min-w-0 truncate">{titleCase(cat)}</span>
+                          <span className="text-[11px] font-normal text-app-text-muted mr-1 shrink-0">
+                            {inUse === 0 ? 'No products' : `${inUse} product${inUse === 1 ? '' : 's'}`}
+                          </span>
                           <button
                             type="button"
                             aria-label={`Rename ${cat}`}
@@ -1502,10 +1504,40 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                           >
                             <Pencil size={12} />
                           </button>
+                          <button
+                            type="button"
+                            aria-label={`Delete ${cat}`}
+                            title={inUse ? 'Move its products to another category first' : 'Delete'}
+                            onClick={async () => {
+                              if (inUse) {
+                                showToast(
+                                  'Still in use',
+                                  `${inUse} product${inUse === 1 ? ' is' : 's are'} in ${titleCase(cat)}. Move them to another category first.`,
+                                  undefined,
+                                  'info',
+                                );
+                                return;
+                              }
+                              const ok = await appDialog.confirm({
+                                title: `Delete ${titleCase(cat)}?`,
+                                confirmLabel: 'Delete',
+                                destructive: true,
+                              });
+                              if (!ok) return;
+                              if (await deleteCategory(cat)) {
+                                if (renamingCategory === cat) setRenamingCategory(null);
+                                showToast('Deleted', `${titleCase(cat)} is gone.`, undefined, 'success');
+                              }
+                            }}
+                            className={`p-1.5 cursor-pointer ${inUse ? 'text-slate-300 dark:text-slate-600' : 'text-slate-400 hover:text-rose-500'}`}
+                          >
+                            <Trash2 size={12} />
+                          </button>
                         </>
                       )}
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </motion.div>
             </>

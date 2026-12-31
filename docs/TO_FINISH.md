@@ -6,6 +6,20 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## New products start at 0 stock; clock in and out on the Shift screen (2026-12-31)
+
+Add product has no stock box: a new product is saved with 0 and stock comes by Adjust stock > Restock, which
+records its cost (`src/features/InventoryView.tsx`). The clock bar left the top of every screen and is now at
+the top of the Shift screen (`src/features/DashboardView.tsx`); other screens show only "Still working?" and
+the clocked-out notice (`ClockBar alertsOnly` in `src/App.tsx`); hiding the bar is gone; the guided tour opens
+the Shift screen. Tests: `src/test/shiftStockLayoutTests.ts`, `npm test` 338 passed. Docs: User Guide (Inventory,
+Shift), Getting Started (step 5). Not tried in a browser or on a phone. The Shift screenshot (Figure 25) is old.
+
+1. [ ] Ship to test: `npm run ship`.
+2. [ ] **You:** on Denso POS Test, Inventory > Add Product: no stock box, a "Stock: starts at 0" note. Save, then Adjust stock > Restock 10: stock shows 10.
+3. [ ] **You:** open any screen other than Shift: no clock bar at the top. Open Shift: Clock in is at the top; clock in, then Clock out sends the report.
+4. [ ] Promote with the selling pages (`npm run promote`).
+
 ## Selling pages, share pictures, legal pages out of search; Ingredients on phones (2026-12-31)
 
 New `/features` and `/download`; home and business pages in the owner's selling words, no prices in their

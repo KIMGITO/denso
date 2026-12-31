@@ -437,7 +437,8 @@ export default function App() {
                   setThemeMode={setThemeMode}
                   unreadNotificationsCount={unreadNotificationsCount}
                 />
-                <ClockBar />
+                {/* The Shift screen has the full bar, with these messages in it. */}
+                {activeTab !== 'dashboard' && <ClockBar alertsOnly />}
                 <PlanBanner />
                 <SupportBanner />
                 <MaintenanceBanner />

@@ -1,6 +1,6 @@
 # Denso POS Getting Started and Access (GS)
 
-Release v1.26.0 · Updated 2026-12-30 from the source code · For: anyone starting from nothing
+Release v1.35.0 · Updated 2026-12-31 from the source code · For: anyone starting from nothing
 
 > **Important:** This guide covers how to get in and set up a company for the first time. How each
 > screen works is in the [User Guide](02-user-guide.md). What an administrator must set up is in
@@ -137,7 +137,7 @@ After this step the company has one branch. A second and later branches are adde
 | 2 | Settings → Payment methods | Switch on the methods you accept (Cash, M-Pesa, Airtel Money, Card, Bank) | The till only offers methods that are on |
 | 3 | Settings → Receipts & printing | Paper size, printer, receipt text | Receipts are printed as set here |
 | 4 | Inventory | Add products, prices and categories | Nothing can be sold until a product exists |
-| 5 | Inventory (receive stock) or Buying | Opening stock | Stock is only as right as the first count, so enter it carefully |
+| 5 | Inventory → Adjust stock → Restock, or Buying | Opening stock (a new product starts at 0) | Stock is only as right as the first count, so enter it carefully |
 | 6 | Workers | Invite each member of staff, with their role | Roles decide what each person sees (see the [Administration Guide](03-administration-guide.md)) |
 | 7 | Roles | Check the role defaults, change them if needed | Every person's access comes from here |
 | 8 | Settings → M-Pesa (Daraja) and Settings → Airtel Money | Only if you use them | Needs the company's own Daraja or Airtel keys |

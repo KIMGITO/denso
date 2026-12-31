@@ -507,8 +507,9 @@ selling price, and its reorder level.
 
 Not in a release yet (`src/features/InventoryView.tsx`): a new product starts with empty boxes, so
 every figure is typed. The boxes are named for what they mean: **Selling price** (what the customer
-pays), **Buying cost** (what you paid for one; empty counts as 0), **Stock you have now** and
-**Low-stock warning at** (1 or more, unless made to order). Each product in the list shows
+pays), **Buying cost** (what you paid for one; empty counts as 0) and **Low-stock warning at** (1 or more,
+unless made to order). There is no stock box: a new product starts at 0, and stock is added after saving with
+**Adjust stock**, then **Restock**, which records what it cost (not in a release yet). Each product in the list shows
 **Sells at** its price and **In stock** with its warning level. Low-stock alerts appear here and can be sent to a supplier as
 a stock request.
 
@@ -853,7 +854,9 @@ yet released; before, any of five report permissions opened it).
 
 *Figure 25: Shift (demo shop).*
 
-Clock in and out. The app keeps your hours from the clock records.
+Clock in and out here, at the top of the Shift screen (`ClockBar` in `src/features/DashboardView.tsx`; until the
+next release it was a bar on every screen). The app keeps your hours from the clock records. Other screens show
+only *Still working?* and the notice that a shift was closed for you.
 
 - The app asks *Still working?* after 15 hours. If nothing is answered it closes the shift after three
   minutes, and the hours are kept.

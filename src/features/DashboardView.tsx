@@ -39,6 +39,7 @@ import { useBusinessStore } from '../stores/businessStore';
 import SearchableDropdown from '../components/SearchableDropdown';
 import { hasRolePermission } from '../utils/permissions';
 import EndShiftModal from '../components/EndShiftModal';
+import ClockBar from '../components/ClockBar';
 import WorkedHoursPanel from '../components/WorkedHoursPanel';
 import { Checkbox } from '../components/shared/Checkbox';
 import { Loader } from '@/src/components/shared/Loader';
@@ -163,13 +164,13 @@ export default function DashboardView() {
   useEffect(() => {
     if (!activeBusinessId) return;
 
-    // Initial load
-    SupabaseService.fetchSchedules(activeBusinessId)
+    const loadSchedules = () => SupabaseService.fetchSchedules(activeBusinessId)
       .then((rows) => setSchedules(rows.map(mapDbSchedule)))
       .catch((err) => {
         console.error('Failed to load schedules', err);
         showToast('Error', 'Could not load schedule data.');
       });
+    void loadSchedules();
 
     // Real-time subscription
     const stopSchedules = SupabaseService.subscribeToSchedules(
@@ -187,6 +188,8 @@ export default function DashboardView() {
         ),
       // DELETE
       (id) => setSchedules((prev) => prev.filter((s) => s.id !== id)),
+      // Back after being away: changes may have been missed.
+      () => void loadSchedules(),
     );
 
     return stopSchedules;
@@ -662,6 +665,8 @@ export default function DashboardView() {
           You are offline. Changes sync when online.
         </div>
       )}
+      {/* Clock in and out lives here, not on every screen (owner 2026-12-31). */}
+      <ClockBar />
 
       <div className="px-4 pt-4 empty:hidden">
         <OnlineStoreAlerts />

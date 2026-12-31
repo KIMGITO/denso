@@ -19,8 +19,9 @@ const tourSteps: TourStep[] = [
   {
     targetSelector: '#clock-bar',
     title: 'Clock in and out',
-    content: 'Clock in and out. Out sends the report.',
+    content: 'On the Shift screen. Out sends the report.',
     placement: 'bottom',
+    tab: 'dashboard',
   },
   {
     targetSelector: '#sidebar-tab-home',
