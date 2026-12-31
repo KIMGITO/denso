@@ -68,7 +68,7 @@ export async function readSale(c: Conn, transactionId: string): Promise<{ tx: Sa
 
   const { data: lineRows } = await c.admin
     .from("transaction_items")
-    .select("id, product_id, product_name, unit_price, quantity, discount_percentage, vat_type, products(unit)")
+    .select("id, product_id, product_name, unit_price, quantity, discount_percentage, vat_type, pack_size, products(unit)")
     .eq("transaction_id", transactionId)
     .order("id");
   // The product's unit comes back as one row or a list of one, depending on the client's guess.

@@ -4,6 +4,7 @@
 // objects, so their amounts are checked by supabase/tests/functions/kra_etims_test.ts without a
 // provider or a database. The monthly KRA file's lines (kra_tax_lines, 20261231061) use the same
 // amounts, worked out in SQL. Direct KRA (OSCU) calls were removed in 20261231062.
+import { linePieces } from "../shared/packs.ts";
 
 export type Env = "sandbox" | "production";
 
@@ -86,6 +87,8 @@ export type SaleLine = {
   unit?: string | null;
   /** The product's VAT type when sold (transaction_items.vat_type). */
   vat_type?: string | null;
+  /** Pieces in the pack it was sold in (1 = pieces, 20261231090). KRA is told pieces. */
+  pack_size?: number | string | null;
 };
 
 /** One line as it will be sent: the key names the registered KRA item (product id or "delivery"). */
@@ -138,8 +141,10 @@ export function saleRows(tx: SaleTx, lines: SaleLine[], noVatTaxType: string): S
     key: `${l.product_id ?? `line:${l.id}`}:${taxType}`,
     name: l.product_name,
     unit: l.unit ?? null,
-    qty: Number(l.quantity),
-    prc: Number(l.unit_price) * (1 + rate),
+    // A pack line goes as its pieces (2 trays of 30 = 60 eggs) at the price per piece, so KRA's
+    // stock moves like ours; the line's money is the same.
+    qty: linePieces(Number(l.quantity), Number(l.pack_size) || 1),
+    prc: (Number(l.unit_price) / (Number(l.pack_size) || 1)) * (1 + rate),
     supply: gross(l) * (1 + rate),
     disc: (gross(l) * share(l.discount_percentage) + cartDiscount * (lineNets[i] / netSum)) * (1 + rate),
     taxType,
@@ -168,4 +173,6 @@ export type CreditNoteLine = {
   name: string;
   quantity: number | string;
   line_total: number | string;
+  /** Pieces in the pack the refunded line was sold in (1 = pieces). */
+  pack_size?: number | string | null;
 };

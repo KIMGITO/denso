@@ -92,3 +92,19 @@ Deno.test("the signature keeps the PIN KRA signed under, from the QR link", () =
 Deno.test("test keys are told from live ones", () => {
   assertEquals([isTestKey("ABC_TEST_1"), isTestKey("ABC_LIVE_1"), isTestKey("latest1")], [true, false, false]);
 });
+
+Deno.test("packs: 2 trays of 30 at 450 go to KRA as 60 eggs, never under what was paid", () => {
+  const tray = { ...line("l1", "egg", 450, 2), pack_size: 30 };
+  const [item] = build({ id: "t", total: 900, discount: 0, tax: 0, final_total: 900, payment_method: "Cash" } as never, [tray]);
+  const sent = lineAmounts(item.price, item.qty, item.net, item.taxType);
+  assertEquals(sent.quantity, 60);
+  assertEquals(sent.total_amount >= 900 && sent.total_amount < 900 + 60 * 0.01, true);
+  assertEquals(round2(sent.total_amount - sent.discount_amount), 900);
+});
+
+Deno.test("packs: refunding 1 tray of 30 gives back 30 eggs", () => {
+  const sold: DigitaxItem[] = [{ lineIds: ["l1"], barCode: "egg", productId: "egg", name: "Eggs", taxType: "D", classCode: "99010000", price: 15, qty: 60, net: 900 }];
+  const back = refundItems([{ transaction_item_id: "l1", name: "Eggs", quantity: 1, line_total: 450, pack_size: 30 }], sold);
+  if ("error" in back) throw new Error(back.error);
+  assertEquals(back.map((i) => [i.qty, i.net]), [[30, 450]]);
+});

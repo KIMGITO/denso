@@ -3,6 +3,7 @@
 // sale, refund and stock movement it is sent. The builders take plain rows and return plain
 // objects, checked by supabase/tests/functions/digitax_test.ts. Field names and rules were proven
 // against DigiTax's test system on 2026-12-14. Docs: https://ke.docs.digitax.tech
+import { linePieces } from "../shared/packs.ts";
 import { type CreditNoteLine, type Env, KraError, PAYMENT_TYPES, qtyUnit, REFUND_REASON, round2, type SaleRow, TAX_RATES } from "./etims.ts";
 
 const API = Deno.env.get("DIGITAX_URL") || "https://api.digitax.tech/ke/v2";
@@ -193,7 +194,8 @@ export function refundItems(lines: CreditNoteLine[], sold: DigitaxItem[]): Digit
     const before = items.get(it.barCode);
     items.set(it.barCode, {
       ...it,
-      qty: round3((before?.qty ?? 0) + Number(l.quantity)),
+      // In pieces, as the sale was sent (1 tray of 30 = 30).
+      qty: round3((before?.qty ?? 0) + linePieces(Number(l.quantity), Number(l.pack_size) || 1)),
       net: round2((before?.net ?? 0) + Number(l.line_total)),
     });
   }

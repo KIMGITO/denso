@@ -155,7 +155,7 @@ export async function sendDigitaxCreditNote(c: Conn, creditNoteId: string, wait:
 
     const { data: note } = await admin.from("credit_notes").select("id, created_at").eq("id", creditNoteId).eq("business_id", settings.business_id).maybeSingle();
     if (!note) return t.fail("Credit note not found.", "KRA_NO_CREDIT_NOTE", HTTP_NOT_FOUND);
-    const { data: lines } = await admin.from("credit_note_lines").select("transaction_item_id, name, quantity, line_total").eq("credit_note_id", creditNoteId).order("id");
+    const { data: lines } = await admin.from("credit_note_lines").select("transaction_item_id, name, quantity, line_total, pack_size").eq("credit_note_id", creditNoteId).order("id");
     if (!lines?.length) return t.fail("This credit note has no lines to report.", "KRA_NO_ITEMS", HTTP_BAD_REQUEST);
     const items = refundItems(lines as CreditNoteLine[], (sale.items ?? []) as DigitaxItem[]);
     if ("error" in items) return t.fail(items.error, "KRA_LINE_UNKNOWN", HTTP_BAD_REQUEST);
