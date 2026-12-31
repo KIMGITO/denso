@@ -559,7 +559,7 @@ One product can be sold, bought and counted both as single pieces and in packs: 
 or by the **Tray (30)**, tablets by the tablet or by the **Box (100)**. Stock is always kept in
 pieces; a pack moves its number of pieces. Each pack has its **own price**. A single piece always
 sells at the product's selling price (`src/components/products/PacksEditor.tsx`, migrations
-`20261231090` to `20261231095`).
+`20261231090` to `20261231094` and `20261231097`).
 
 - **Set up:** Inventory, edit the product, **Packs** (shown for products sold to customers that are
   not made to order, and needs `products.update`). Type the name (up to 30 letters), how many pieces
@@ -1344,7 +1344,7 @@ developer demo shop, not yet on the test shop).
   account's list wins. Each branch has its own list, on the device and on the account. At most 100 items; a
   product the shop hides drops off the list and comes back if it is shown again.
 
-**Packs** (migrations `20261231091`, `20261231093` and `20261231095`, not yet in a release; looked at only in the
+**Packs** (migrations `20261231091`, `20261231093` and `20261231097`, not yet in a release; looked at only in the
 developer demo shop). A product sold in packs (see 4.1, Packs and pieces) shows **Choose** on its card
 instead of Add. The window and the product page have one button per way it is sold, each with its price:
 *Single sachet KSh 60.00*, *Box (10) KSh 550.00*; a pack with too few pieces left is greyed. A box and
