@@ -66,3 +66,32 @@ Deno.test("unsubscribe tokens can't be forged", async () => {
   assertEquals(await readUnsubscribeToken(token.replace("c1", "c2"), "secret-1"), null);
   assertEquals(await readUnsubscribeToken("not-a-token", "secret-1"), null);
 });
+
+// Cart reminder and back in stock (20261231088): today's prices, 2-decimal money, links to the shop.
+const PRODUCT_ID = "d5200000-0000-0000-0000-000000000000";
+const CART_TOTAL = 897.5;
+Deno.test("cart reminder lists the items at today's prices and links to the cart", () => {
+  const e = make("cart_reminder", {
+    payload: {
+      shop: order.shop,
+      items: [
+        { name: "Eggs tray", quantity: 2, unitPrice: PRICE, lineTotal: 800 },
+        { name: "Milk 500ml", unit: "packet", quantity: 1.5, unitPrice: 65, lineTotal: 97.5 },
+      ],
+      total: CART_TOTAL,
+    },
+  });
+  assertStringIncludes(e.subject, "2 items");
+  assertStringIncludes(e.text, "Eggs tray");
+  assertStringIncludes(e.text, "1.5 packet x KSh 65.00");
+  assertStringIncludes(e.text, "KSh 897.50");
+  assertStringIncludes(e.html, `${SITE}/cart`);
+  assert(!e.html.includes("Unsubscribe"));
+});
+
+Deno.test("back in stock names the product and links to it", () => {
+  const e = make("back_in_stock", { payload: { shop: order.shop, productId: PRODUCT_ID, productName: "Eggs tray", price: PRICE } });
+  assertStringIncludes(e.subject, "Eggs tray is back in stock");
+  assertStringIncludes(e.text, "KSh 400.00");
+  assertStringIncludes(e.html, `${SITE}/products/${PRODUCT_ID}`);
+});

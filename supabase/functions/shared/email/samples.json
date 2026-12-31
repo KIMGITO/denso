@@ -1743,5 +1743,50 @@
    "days_left": "31"
   }
  }
-}
+},
+ "cart_reminder": {
+  "toName": "Mary Wanjiru",
+  "payload": {
+   "shop": {
+    "name": "Example Dairy",
+    "color": "#0F766E",
+    "phone": "0712 345 678",
+    "email": "hello@example.com",
+    "address": "Moi Avenue, Nairobi",
+    "poweredBy": true
+   },
+   "items": [
+    {
+     "name": "Eggs tray",
+     "quantity": 2,
+     "unitPrice": 400,
+     "lineTotal": 800
+    },
+    {
+     "name": "Fresh milk 500ml",
+     "unit": "packet",
+     "quantity": 3,
+     "unitPrice": 65,
+     "lineTotal": 195
+    }
+   ],
+   "total": 995
+  }
+ },
+ "back_in_stock": {
+  "toName": "Mary Wanjiru",
+  "payload": {
+   "shop": {
+    "name": "Example Dairy",
+    "color": "#0F766E",
+    "phone": "0712 345 678",
+    "email": "hello@example.com",
+    "address": "Moi Avenue, Nairobi",
+    "poweredBy": true
+   },
+   "productId": "d5200000-0000-0000-0000-000000000000",
+   "productName": "Eggs tray",
+   "price": 400
+  }
+ }
 }

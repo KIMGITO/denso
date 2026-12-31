@@ -20,9 +20,10 @@ import { DIGESTS } from "./templates/digests.ts";
 import { MARKETING } from "./templates/marketing.ts";
 import { INBOX } from "./templates/inbox.ts";
 import { BROADCAST } from "./templates/broadcast.ts";
+import { SHOPPING } from "./templates/shopping.ts";
 
 export const TEMPLATES: Readonly<Record<string, Template>> = {
-  ...ACCOUNT, ...TEAM, ...BILLING, ...MAINTENANCE, ...EXPORTS, ...BACKUPS, ...ORDERS, ...SALES, ...BUYING, ...DIGESTS, ...MARKETING, ...INBOX, ...BROADCAST,
+  ...ACCOUNT, ...TEAM, ...BILLING, ...MAINTENANCE, ...EXPORTS, ...BACKUPS, ...ORDERS, ...SALES, ...BUYING, ...DIGESTS, ...MARKETING, ...INBOX, ...BROADCAST, ...SHOPPING,
 };
 
 /** A business's or the platform's own words (email_template_overrides). */

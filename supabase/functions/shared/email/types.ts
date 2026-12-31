@@ -178,6 +178,9 @@ export interface Payload {
   purchaseRef?: string;
   requestedBy?: string;
   reason?: string;
+  /** Back in stock (20261231088): the product that came back. */
+  productId?: string;
+  productName?: string;
   // digests
   items?: ReadonlyArray<PayloadItem>;
   total?: Amount;
