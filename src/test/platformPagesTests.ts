@@ -8,13 +8,13 @@ import { featureRows } from "../../website/worker/planCards";
 import { businessPageHtml, BUSINESS_PATHS } from "../../website/worker/businessPages";
 import { helpPageHtml } from "../../website/worker/helpPage";
 import { onlineShopPageHtml } from "../../website/worker/onlineShopPage";
-import { cheapestPlan, platformKeyFile, platformPaths, platformSitemap, suggestedPlan } from "../../website/worker/platformLayout";
+import { cheapestPlan, platformKeyFile, platformPaths, platformSitemap, SHARE_PICTURES, suggestedPlan } from "../../website/worker/platformLayout";
 import { directoryPageHtml } from "../../website/worker/directoryPage";
 import { restaurantPageHtml } from "../../website/worker/restaurantPage";
 import { contactPageHtml } from "../../website/worker/contactPage";
 import { brandName, waNumber, whatsappHref } from "../../website/worker/platformLayout";
 import { buildLegalPage, LEGAL_PAGES, LEGAL_SITE } from "../../website/src/legalPages";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 
 type Run = (name: string, fn: () => void) => void;
 const eq = (got: unknown, want: unknown, what: string) => {
@@ -190,6 +190,24 @@ export function runPlatformPagesTests(runTest: Run) {
       ok(html.includes('<meta name="robots" content="noindex">'), `${page.slug} is kept out of search results`);
       ok(html.includes('aria-label="Legal"') && html.includes(`/${page.slug}"`), `${page.slug} stays linked in the footer`);
     }
+  });
+
+  runTest("Share pictures: every public page has its own 1200 x 630 PNG under 300 KB", () => {
+    for (const path of platformPaths(SITE)) {
+      const pic = SHARE_PICTURES[path];
+      ok(pic, `${path} has a share picture`);
+      const html = platformPage({ title: "T", description: "D", path, siteUrl: "https://denso.test", site: SITE, plans: PLANS, body: "" });
+      ok(html.includes(`<meta property="og:image" content="https://denso.test/${pic.file}">`), `${path}: og:image is its own picture`);
+      ok(html.includes(`<meta property="og:image:alt" content="${pic.words}">`), `${path}: the picture's words are its alt text`);
+      const file = `website/public/${pic.file}`;
+      ok(existsSync(file), `${file} exists (node scripts/platform-share-images.mjs)`);
+      const png = readFileSync(file);
+      ok(png.subarray(1, 4).toString() === "PNG", `${file} is a PNG`);
+      eq([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630], `${file} is 1200 x 630`);
+      ok(statSync(file).size < 300 * 1024, `${file} is under 300 KB, so WhatsApp shows it`);
+    }
+    const legal = platformPage({ title: "T", description: "D", path: "/terms", siteUrl: "https://denso.test", site: SITE, plans: PLANS, body: "" });
+    ok(legal.includes('content="https://denso.test/og-image.png"'), "a page without its own picture keeps the logo picture");
   });
 
   runTest("Platform IndexNow key file: served only at its own address", () => {

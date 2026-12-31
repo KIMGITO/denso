@@ -171,6 +171,23 @@ export function platformSitemap(site: PlatformSite | null): SitemapEntry[] {
   return platformPaths(site).map((path) => ({ path, lastmod: PAGE_UPDATED[path] }));
 }
 
+/** Each public page's link-preview picture (website/public/share/, made by scripts/platform-share-images.mjs):
+ * the page's words, the DS mark and one of its own pictures. Change the words: run the script again. */
+export const SHARE_PICTURES: Record<string, { file: string; words: string; art: string }> = {
+  '/': { file: 'share/home.png', words: 'Your shop, in your pocket', art: 'os-tab-scene' },
+  '/features': { file: 'share/features.png', words: 'Everything your shop needs', art: 'shop-phone' },
+  '/plans': { file: 'share/plans.png', words: 'Plans for Kenyan shops', art: 'stall' },
+  '/download': { file: 'share/download.png', words: 'Start in 5 minutes', art: 'online-phone' },
+  '/help': { file: 'share/help.png', words: 'Questions, answered', art: 'stall-vendor' },
+  '/online-shop': { file: 'share/online-shop.png', words: 'Your own online shop', art: 'os-m-scene' },
+  '/dukas': { file: 'share/dukas.png', words: 'POS for dukas', art: 'duka-hero' },
+  '/milk-bars': { file: 'share/milk-bars.png', words: 'POS for milk bars', art: 'milk-hero' },
+  '/restaurants': { file: 'share/restaurants.png', words: 'POS for restaurants', art: 'r-kiosk' },
+  '/chemists': { file: 'share/chemists.png', words: 'POS for chemists', art: 'chem-hero' },
+  '/contact': { file: 'share/contact.png', words: 'Talk to us', art: 'waiter' },
+  '/shops': { file: 'share/shops.png', words: 'Shops on Denso POS', art: 'scene-stall' },
+};
+
 /** Every page the Worker draws on the platform's address (the legal pages and /shops have their own routes). */
 export const PLATFORM_ROUTES: string[] = ['/', '/plans', '/contact', '/help', '/online-shop', ...BUSINESS_PAGES.map((b) => b.path)];
 
@@ -339,6 +356,7 @@ export function closingBand(plans: PublicPlans | null, heading: string, text: st
 export function platformPage(o: PlatformPageOptions): string {
   const name = brandName(o.plans?.platform_name || o.site?.name || 'Denso POS');
   const canonical = `${o.siteUrl}${o.path}`;
+  const share = SHARE_PICTURES[o.path];
   const signIn = o.plans?.app_url && /^https:\/\//.test(o.plans.app_url) ? o.plans.app_url : null;
   const base = o.linkBase ?? '';
   const at = (href: string) => (href.startsWith('/') ? `${base}${href}` : href);
@@ -372,10 +390,10 @@ ${o.noindex ? '<meta name="robots" content="noindex">\n' : ''}<meta property="og
 <meta property="og:description" content="${escapeHtml(o.description)}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${escapeHtml(canonical)}">
-<meta property="og:image" content="${escapeHtml(`${o.siteUrl}/og-image.png`)}">
+<meta property="og:image" content="${escapeHtml(`${o.siteUrl}/${share?.file ?? 'og-image.png'}`)}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="${escapeHtml(name)} logo">
+<meta property="og:image:alt" content="${escapeHtml(share?.words ?? `${name} logo`)}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" sizes="512x512" href="${escapeHtml(`${o.siteUrl}/favicon.png`)}">
 <link rel="apple-touch-icon" href="${escapeHtml(`${o.siteUrl}/logo.png`)}">
