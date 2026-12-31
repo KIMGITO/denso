@@ -1,7 +1,7 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { Check, ChevronDown, Clock, MapPin, Minus, Plus, Share2, ShoppingBag, Store } from 'lucide-react';
 import { pointsOn } from '../points';
-import { productPaths } from '../seo';
+import { productPathForId, productPaths } from '../seo';
 import { navigate } from '../router';
 import { usePanels, useRecent, useStorefront } from '../store';
 import { hasStorePicker } from '../stores';
@@ -11,6 +11,7 @@ import { useCart } from '../store';
 import Breadcrumbs from './Breadcrumbs';
 import { OfferRibbon, PriceLine, SaveButton, useAddToCart } from './ProductCard';
 import ProductCarousel from './ProductCarousel';
+import { StockAlertButton } from './StockAlertButton';
 import { ProductReviews, RatingLine } from './Reviews';
 import { ProductPromo } from '../ads/AdSlots';
 import { categoryPath } from '../paths';
@@ -116,6 +117,9 @@ export default function ProductPage({ path }: { path: string }) {
 
   const paths = productPaths(products);
   const product = products.find((p) => paths.get(p.id) === path);
+  // An email's /products/<id> link (the website server forwards it; this covers the dev server).
+  const readable = productPathForId(products, path);
+  useEffect(() => { if (readable) navigate(readable, { replace: true }); }, [readable]);
   // After `product` is looked up: the selector reads it while rendering.
   const inCart = useCart((s) => s.lines.find((l) => l.productId === product?.id)?.quantity ?? 0);
 
@@ -227,8 +231,9 @@ export default function ProductPage({ path }: { path: string }) {
               <div className="mt-7 rounded-xl bg-sand p-4">
                 <p className="font-semibold">Back soon</p>
                 <p className="mt-1 text-muted">
-                  Save it, or <a href="/account/messages" className="font-medium text-ink underline">ask us</a> when it's back.
+                  We can email you when it's back, or <a href="/account/messages" className="font-medium text-ink underline">ask us</a>.
                 </p>
+                <StockAlertButton product={product} />
               </div>
             )}
 

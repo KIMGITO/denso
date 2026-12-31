@@ -471,6 +471,31 @@ async function rpc<T = void>(name: string, args: Record<string, unknown> = {}): 
   return data as T;
 }
 
+/** A signed-in shopper's cart, kept on the server too, for the cart reminder email (20261231088). */
+export async function saveMyCart(lines: CartLine[]): Promise<void> {
+  await rpc('save_my_cart', { p_lines: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })) });
+}
+
+/** The cart saved on the server (another device's), or [] when none. */
+export async function fetchMyCart(): Promise<CartLine[]> {
+  const lines = await rpc<{ productId: string; quantity: number }[] | null>('my_cart');
+  return (lines ?? []).map((l) => ({ productId: l.productId, quantity: Number(l.quantity) }));
+}
+
+/** Ask for one email when this sold-out product is back (20261231088). Signed-in shoppers only. */
+export async function requestStockAlert(productId: string): Promise<void> {
+  await rpc('request_stock_alert', { p_product_id: productId });
+}
+
+export async function cancelStockAlert(productId: string): Promise<void> {
+  await rpc('cancel_stock_alert', { p_product_id: productId });
+}
+
+/** Products this shopper is waiting on. */
+export async function fetchMyStockAlerts(): Promise<string[]> {
+  return (await rpc<string[] | null>('my_stock_alerts')) ?? [];
+}
+
 async function callFunction<T>(name: string, body: Record<string, unknown>): Promise<T> {
   const { data: { session } } = await supabase.auth.getSession();
   const res = await fetch(`${SUPABASE_URL}/functions/v1/${name}`, {

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Session } from '@supabase/supabase-js';
-import { Account, CartLine, claimGuestOrders, createAccount, fetchAccount, fetchShopAccess, friendlyError, isGuest, Product, saveOffersChoice, storeSlug, Storefront, supabase, switchMyStore } from './api';
+import { Account, CartLine, claimGuestOrders, createAccount, fetchAccount, fetchMyCart, fetchShopAccess, friendlyError, isGuest, Product, saveMyCart, saveOffersChoice, storeSlug, Storefront, supabase, switchMyStore } from './api';
 import { forgetTokens, rememberedTokens } from './trackedOrders';
 import { capQuantity } from './cartRules';
 import { namePartsFromMeta } from './customerProfile';
@@ -193,6 +193,7 @@ async function loadAccountOnce() {
         }
       }
       set({ account, accountError: '' });
+      if (account && !isGuest(session)) await syncCartAfterSignIn();
       // Orders bought as a guest move to this account when this device holds their links, or their
       // email is the account's verified one. A failure just leaves them for next time.
       if (account && !isGuest(session)) {
@@ -200,6 +201,42 @@ async function loadAccountOnce() {
         await claimGuestOrders(tokens).then(() => forgetTokens(tokens), () => undefined);
       }
     }
+}
+
+/** Signed in (not as a guest) with an account: the cart is kept on the server too. */
+function cartKeptOnServer(): boolean {
+  const { session, account } = useAuth.getState();
+  return !!session && !!account && !isGuest(session);
+}
+
+let cartSaveTimer: ReturnType<typeof setTimeout> | null = null;
+/** Saves the cart 2 s after its last change, for the cart reminder email. A failure is tried on the next change. */
+function scheduleCartSave() {
+  if (!cartKeptOnServer()) return;
+  if (cartSaveTimer) clearTimeout(cartSaveTimer);
+  cartSaveTimer = setTimeout(() => {
+    cartSaveTimer = null;
+    if (cartKeptOnServer()) saveMyCart(useCart.getState().lines).catch(() => undefined);
+  }, 2000);
+}
+useCart.subscribe((state, prev) => { if (state.lines !== prev.lines) scheduleCartSave(); });
+
+/** After sign-in: an empty cart here takes the one saved on another device; otherwise this one is saved. */
+async function syncCartAfterSignIn() {
+  try {
+    if (useCart.getState().lines.length) {
+      await saveMyCart(useCart.getState().lines);
+      return;
+    }
+    const saved = await fetchMyCart();
+    if (saved.length && !useCart.getState().lines.length) {
+      useCart.setState({ lines: saved });
+      const site = useSite.getState().site;
+      if (site) fitCartTo(site.products);
+    }
+  } catch {
+    // The cart still works on this device; it is saved on the next change.
+  }
 }
 
 export function startAuthListener() {

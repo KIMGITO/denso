@@ -12,7 +12,7 @@
 // The page then runs the same app, which reads the shop from <meta name="shop">.
 // Unknown addresses get a plain "nothing here" page that names no business.
 import type { Storefront } from '../src/api';
-import type { LandingCampaign } from '../src/seo';
+import { productPathForId, type LandingCampaign } from '../src/seo';
 import { escapeHtml, publicPaths, renderRoute, robotsTxt, ShopTag, sitemapFile, sitemapXml } from '../src/render';
 import { cleanHost, HostAnswer, isAppHost, isFilePath, isSingleShopHost, needsHttps, redirectTo, rpcCacheKey, sitemapName, withoutTrailingSlash } from './hosts';
 import { PlatformSite, plansPageHtml, PublicPlans } from './plansPage';
@@ -307,6 +307,10 @@ async function serve(request: Request, env: Env, ctx: Ctx): Promise<Response> {
     }
     if (!site) return plainPage('Nothing here', 'There is no shop at this address.', 404);
 
+    // An email's /products/<id> link goes on to the product's readable address. 302, not 301:
+    // renaming the product changes that address.
+    const productPath = productPathForId(site.products, url.pathname);
+    if (productPath) return withHeaders(Response.redirect(`${siteUrl}${productPath}${url.search}`, 302));
     const hidden = !!site.seo?.hideFromSearch;
     // A shop that asked not to be listed: every answer says so, pages and files alike.
     const robotsHeader: Record<string, string> = hidden ? { 'X-Robots-Tag': 'noindex' } : {};

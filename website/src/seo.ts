@@ -57,6 +57,19 @@ export function productPaths(products: Product[]): Map<string, string> {
   return paths;
 }
 
+/**
+ * Emails can't know a product's readable address (it depends on the other names), so they link
+ * to /products/<product id> (20261231088). This gives the readable address for such a link, or
+ * null for any other address. Matches "/products/d5200000-0000-0000-0000-000000000000".
+ * https://regex101.com/?flavor=javascript&regex=%5E%5C%2Fproducts%5C%2F(%5B0-9a-f%5D%7B8%7D-%5B0-9a-f%5D%7B4%7D-%5B0-9a-f%5D%7B4%7D-%5B0-9a-f%5D%7B4%7D-%5B0-9a-f%5D%7B12%7D)%5C%2F%3F%24&testString=%2Fproducts%2Fd5200000-0000-0000-0000-000000000000
+ */
+export function productPathForId(products: Product[], pathname: string): string | null {
+  const id = /^\/products\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/.exec(pathname)?.[1];
+  if (!id) return null;
+  const path = productPaths(products).get(id);
+  return path && path !== pathname ? path : null;
+}
+
 /** Search results show about 155 characters, so longer text is cut at a word. */
 export function clip(text: string, limit = 155): string {
   const clean = text.replace(/[#*\n]+/g, ' ').replace(/\s+/g, ' ').trim();
