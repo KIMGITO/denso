@@ -6,6 +6,8 @@ import { useCart, useSaved, useStorefront, useToast } from '../store';
 import { formatPrice, perUnit, ProductImage, StockNote } from '../ui';
 import { maxQuantity } from '../cartRules';
 import { useAds } from '../ads/adStore';
+import { foldFor, ShopItem } from '../productGroups';
+import { ChooseSizeButton } from './OptionPicker';
 import { campaignBadge } from '../ads/rules';
 
 export function SaveButton({ productId, name, className = '' }: { productId: string; name: string; className?: string }) {
@@ -48,11 +50,14 @@ export function OfferRibbon({ product, className = '' }: { product: Pick<Product
 }
 
 /** Price with the old price struck through; the large one (product page) also says the saving. */
-export function PriceLine({ product, currency, large = false }: { product: Pick<Product, 'price' | 'wasPrice'>; currency: string; large?: boolean }) {
+export function PriceLine({ product, currency, large = false, from = false }: { product: Pick<Product, 'price' | 'wasPrice'>; currency: string; large?: boolean; from?: boolean }) {
   const off = percentOff(product.price, product.wasPrice);
   return (
     <p className={`flex flex-wrap items-baseline gap-x-2 leading-tight tabular-nums ${large ? 'gap-y-1' : ''}`}>
-      <span className={`font-semibold text-ink ${large ? 'text-3xl' : 'text-base'}`}>{formatPrice(currency, product.price)}</span>
+      <span className={`font-semibold text-ink ${large ? 'text-3xl' : 'text-base'}`}>
+        {from && <span className="text-sm font-normal text-muted">from </span>}
+        {formatPrice(currency, product.price)}
+      </span>
       {off > 0 && (
         <>
           <span className={`text-muted line-through ${large ? 'text-lg' : 'text-xs'}`}>
@@ -103,8 +108,16 @@ export function CartStepper({ product, size = 'sm' }: { product: Product; size?:
   );
 }
 
-export default function ProductCard({ product, as = 'li' }: { product: Product; as?: 'li' | 'div' }) {
+/**
+ * A product's card. A product in a website group shows as its group (name, "from" price, the
+ * option it opens) with "Choose size" instead of Add, unless `single` (the Saved items page shows
+ * exactly the option saved).
+ */
+export default function ProductCard({ product: given, as = 'li', single = false }: { product: Product | ShopItem; as?: 'li' | 'div'; single?: boolean }) {
   const { business, products, reviews = [] } = useStorefront();
+  const item: ShopItem | null = single ? null : 'options' in given ? given : foldFor(given, products);
+  const grouped = !!item && item.options.length > 1;
+  const product: Product = grouped ? item! : given;
   const href = productPaths(products).get(product.id);
   const ratings = reviews.filter((r) => r.productId === product.id);
   const average = ratings.length ? ratings.reduce((sum, r) => sum + r.rating, 0) / ratings.length : 0;
@@ -138,10 +151,12 @@ export default function ProductCard({ product, as = 'li' }: { product: Product; 
             </span>
           )}
         </div>
-        <div className="mt-1"><PriceLine product={product} currency={business.currency} /></div>
+        <div className="mt-1"><PriceLine product={product} currency={business.currency} from={grouped && item!.fromPrice} /></div>
         <div className="mt-auto pt-2">
           <div className="min-h-5"><StockNote product={product} className="text-xs" /></div>
-          {product.inStock ? (
+          {grouped && product.inStock ? (
+            <ChooseSizeButton item={item!} className="h-10 w-full sm:h-9" />
+          ) : product.inStock ? (
             <CartStepper product={product} />
           ) : (
             <a href={href} className="grid h-10 place-items-center rounded-[var(--btn-radius,999px)] border border-line text-sm text-muted sm:h-9">Details</a>

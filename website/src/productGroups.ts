@@ -72,3 +72,23 @@ export function matchesSearch(item: ShopItem, query: string): boolean {
   if (!q) return true;
   return [item.name, ...item.options.flatMap((o) => [o.name, o.option ?? ''])].some((text) => text.toLowerCase().includes(q));
 }
+
+/** Cards for a slice of the shop (a category, "in stock", the first 12): one per group, in the
+ *  slice's order, each holding every option of its group from the whole shop. */
+export function cardsFor(list: Product[], all: Product[]): ShopItem[] {
+  const seen = new Set<string>();
+  const cards: ShopItem[] = [];
+  for (const product of list) {
+    const key = groupKey(product);
+    if (key && seen.has(key)) continue;
+    if (key) seen.add(key);
+    cards.push(key ? makeItem(groupOptions(product, all)) : makeItem([product]));
+  }
+  return cards;
+}
+
+/** Whether two products are the same card: same group, or the same product when ungrouped. */
+export function sameGroup(a: Product, b: Product): boolean {
+  const key = groupKey(a);
+  return key ? key === groupKey(b) : a.id === b.id;
+}

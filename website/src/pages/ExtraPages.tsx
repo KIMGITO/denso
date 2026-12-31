@@ -16,6 +16,7 @@ import { useAuth, useSaved, useStorefront } from '../store';
 import { formatDate, formatPrice, Loading, PageHeader, pageClass, primaryButton, secondaryButton, StatusBadge } from '../ui';
 import Breadcrumbs from './Breadcrumbs';
 import ProductCard from './ProductCard';
+import { cardsFor } from '../productGroups';
 import { categoryPath } from '../paths';
 
 export function SavedPage() {
@@ -31,7 +32,7 @@ export function SavedPage() {
       <div className={pageClass}>
         {saved.length > 0 ? (
           <ul className="grid grid-cols-3 gap-2 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
-            {saved.map((product) => <ProductCard key={product.id} product={product} />)}
+            {saved.map((product) => <ProductCard key={product.id} product={product} single />)}
           </ul>
         ) : (
           <div className="mx-auto max-w-md py-10 text-center">
@@ -190,7 +191,7 @@ export function SitemapPage() {
 
 export function NotFoundPage() {
   const { products } = useStorefront();
-  const picks = products.filter((p) => p.inStock).slice(0, 4);
+  const picks = cardsFor(products.filter((p) => p.inStock), products).slice(0, 4);
   return (
     <div className={pageClass}>
       <div className="mx-auto max-w-xl py-8 text-center">

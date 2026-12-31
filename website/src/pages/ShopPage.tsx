@@ -11,6 +11,7 @@ import type { Product } from '../api';
 import { CategoryBanner } from '../ads/AdSlots';
 import { Dropdown } from '../Dropdown';
 import { COMPANY_LINKS } from '../Layout';
+import { foldProducts, matchesSearch } from '../productGroups';
 
 const SORTS = [
   { id: 'featured', label: 'Featured' },
@@ -65,22 +66,24 @@ function useShopFilters(route: Route, products: Product[]) {
 export default function ShopPage({ route }: { route: Route }) {
   const { products } = useStorefront();
   const { q, category, sort, inStock, offersOnly, update } = useShopFilters(route, products);
-  const hasOffers = products.some((p) => percentOff(p.price, p.wasPrice) > 0);
+  // Sizes of one thing are one card (website groups, 20261231089); counts and filters use cards.
+  const items = useMemo(() => foldProducts(products), [products]);
+  const hasOffers = items.some((p) => percentOff(p.price, p.wasPrice) > 0);
 
   const categories = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const p of products) counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
-    return [['All', products.length] as const, ...Array.from(counts.entries())];
-  }, [products]);
+    for (const p of items) counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
+    return [['All', items.length] as const, ...Array.from(counts.entries())];
+  }, [items]);
 
   const visible = useMemo(() => {
     const term = q.trim().toLowerCase();
-    const list = products.filter(
+    const list = items.filter(
       (p) =>
         (category === 'All' || p.category === category) &&
         (!inStock || p.inStock) &&
         (!offersOnly || percentOff(p.price, p.wasPrice) > 0) &&
-        (!term || `${p.name} ${p.category} ${p.description ?? ''}`.toLowerCase().includes(term)),
+        (!term || `${p.name} ${p.category} ${p.description ?? ''}`.toLowerCase().includes(term) || matchesSearch(p, term)),
     );
     const sorted = [...list];
     if (sort === 'price-asc') sorted.sort((a, b) => a.price - b.price);
@@ -90,7 +93,7 @@ export default function ShopPage({ route }: { route: Route }) {
     // Featured keeps the shop's order but shows what can be bought first.
     else sorted.sort((a, b) => Number(b.inStock) - Number(a.inStock));
     return sorted;
-  }, [products, q, category, sort, inStock, offersOnly]);
+  }, [items, q, category, sort, inStock, offersOnly]);
 
   const searching = route.parts[0] === 'search';
   const title = searching

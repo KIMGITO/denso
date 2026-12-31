@@ -15,6 +15,9 @@ import { StockAlertButton } from './StockAlertButton';
 import { ProductReviews, RatingLine } from './Reviews';
 import { ProductPromo } from '../ads/AdSlots';
 import { categoryPath } from '../paths';
+import type { Product } from '../api';
+import { groupOptions, sameGroup } from '../productGroups';
+import { OptionButtons } from './OptionPicker';
 
 function Accordion({ title, children, open = false }: { title: string; children: ReactNode; open?: boolean }) {
   return (
@@ -144,9 +147,11 @@ export default function ProductPage({ path }: { path: string }) {
     );
   }
 
-  const related = products.filter((p) => p.category === product.category && p.id !== product.id && p.inStock).slice(0, 12);
-  const others = products.filter((p) => p.category !== product.category && p.inStock).slice(0, 12);
-  const recent = recentIds.filter((id) => id !== product.id).map((id) => products.find((p) => p.id === id)).filter((p) => p !== undefined).slice(0, 12);
+  // Other sizes of this product are on its option buttons, not in the lists below (20261231089).
+  const options = groupOptions(product, products);
+  const related = products.filter((p) => p.category === product.category && !sameGroup(p, product) && p.inStock).slice(0, 12);
+  const others = products.filter((p) => p.category !== product.category && !sameGroup(p, product) && p.inStock).slice(0, 12);
+  const recent = recentIds.map((id) => products.find((p) => p.id === id)).filter((p): p is Product => p !== undefined && !sameGroup(p, product)).slice(0, 12);
   // What is left after what this customer already has in the cart.
   const roomLeft = Math.max(0, maxQuantity(product) - inCart);
   const shown = Math.max(0.5, Math.min(quantity, roomLeft));
@@ -205,6 +210,15 @@ export default function ProductPage({ path }: { path: string }) {
               <PriceLine product={product} currency={business.currency} large />
               <p className="text-sm text-muted">per {perUnit(product.unit)}</p>
             </div>
+            {options.length > 1 && (
+              <div className="mt-4">
+                <OptionButtons
+                  options={options}
+                  selectedId={product.id}
+                  onPick={(o) => { const to = paths.get(o.id); if (to && o.id !== product.id) navigate(to, { replace: true }); }}
+                />
+              </div>
+            )}
             <p className={`mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold ${product.inStock ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800'}`}>
               <span className={`size-2 rounded-full ${product.inStock ? 'bg-emerald-600' : 'bg-red-600'}`} />
               {product.inStock ? 'In stock, ready to order' : 'Out of stock right now'}

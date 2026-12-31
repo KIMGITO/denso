@@ -1,6 +1,6 @@
 // Website product options (20261231089): products with the same group fold into one item with a
 // button per option; the card shows the cheapest buyable option and "from" when prices differ.
-import { foldFor, foldProducts, matchesSearch } from "../../website/src/productGroups";
+import { cardsFor, foldFor, sameGroup, foldProducts, matchesSearch } from "../../website/src/productGroups";
 import type { Product } from "../../website/src/api";
 
 const p = (id: string, price: number, extra: Partial<Product> = {}): Product => ({
@@ -66,5 +66,13 @@ export function runProductGroupTests(run: (name: string, fn: () => void) => void
     eq(matchesSearch(item, "1 l"), true, "option label");
     eq(matchesSearch(item, "milk big"), true, "option product name");
     eq(matchesSearch(item, "bread"), false, "no match");
+  });
+  run("Groups: cardsFor gives one card per group from a slice, built from every option", () => {
+    const plain = p("a", 10);
+    const cards = cardsFor([big, plain, small], [plain, big, small, p("c", 5)]);
+    eq(cards.map((c) => [c.id, c.options.length]), [["small", 2], ["a", 1]], "one per group, full options");
+  });
+  run("Groups: sameGroup ignores case and spaces; a product is its own group when ungrouped", () => {
+    eq([sameGroup(big, small), sameGroup(big, p("a", 1)), sameGroup(p("a", 1), p("a", 1)), sameGroup(p("a", 1), p("b", 1))], [true, false, true, false], "same group");
   });
 }

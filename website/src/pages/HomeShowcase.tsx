@@ -23,6 +23,7 @@ import { HeroStatement, topCategories } from './HomeSections';
 import { bannerGutter, cornerClass, tileCornerClass } from './heroLook';
 import { useSiteLook } from './useLook';
 import { categoryPath } from '../paths';
+import { cardsFor, sameGroup } from '../productGroups';
 
 const reducedMotion = () =>
   typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -143,8 +144,10 @@ export function ProductSpotlight({ id, title, products, viewAll, gap }: {
   id: string; title: string; products: Product[]; viewAll?: string; gap: string;
 }) {
   const { business, products: all } = useStorefront();
-  const [lead, ...rest] = products;
+  const [lead, ...others] = products;
   if (!lead) return null;
+  // The cards beside it: one per group, not the lead's own group (website groups, 20261231089).
+  const rest = cardsFor(others.filter((p) => !sameGroup(p, lead)), all);
   const href = productPaths(all).get(lead.id);
   return (
     <section id={id} className={`site-gutter scroll-mt-36 ${gap}`} aria-labelledby={`${id}-heading`}>

@@ -2,13 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Product } from '../api';
 import ProductCard from './ProductCard';
+import { cardsFor } from '../productGroups';
+import { useStorefront } from '../store';
 
 /**
  * A titled row of product cards that scrolls sideways: arrows beside the title on wide screens,
  * swipe on phones (about two and a half cards show, so it's clear there is more), and a
  * "View all" link. Arrows grey out at each end.
  */
-export default function ProductCarousel({ id, title, products, viewAll, className = '', gap = 'pt-10 sm:pt-12' }: {
+export default function ProductCarousel({ id, title, products: given, viewAll, className = '', gap = 'pt-10 sm:pt-12' }: {
   id: string;
   title: string;
   products: Product[];
@@ -17,6 +19,9 @@ export default function ProductCarousel({ id, title, products, viewAll, classNam
   /** Space above, as classes. */
   gap?: string;
 }) {
+  // Sizes of one thing are one card (website groups, 20261231089).
+  const { products: all } = useStorefront();
+  const products = cardsFor(given, all);
   const track = useRef<HTMLUListElement>(null);
   const [edges, setEdges] = useState({ start: true, end: false });
   // How much of the row is in view and how far it has scrolled, for the bar under it.

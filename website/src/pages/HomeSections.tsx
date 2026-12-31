@@ -16,6 +16,8 @@ import { bannerGutter, cornerClass, tileCornerClass } from './heroLook';
 import { useSiteLook } from './useLook';
 import { NoPicture, perUnit, ProductImage } from '../ui';
 import ProductCard, { CartStepper, PriceLine } from './ProductCard';
+import { cardsFor } from '../productGroups';
+import { ChooseSizeButton } from './OptionPicker';
 
 /** The biggest categories first, each with its first product photo. */
 export function topCategories(products: Product[], max = 8, picks: readonly (SpotPick | null)[] = []) {
@@ -143,9 +145,11 @@ export function CategoryChips({ title, gap }: { title: string; gap: string }) {
 }
 
 /** Products as a still grid: two across on phones, up to four on wide screens. */
-export function ProductGrid({ id, title, products, viewAll, gap, max = 8 }: {
+export function ProductGrid({ id, title, products: given, viewAll, gap, max = 8 }: {
   id: string; title: string; products: Product[]; viewAll?: string; gap: string; max?: number;
 }) {
+  const { products: all } = useStorefront();
+  const products = cardsFor(given, all);
   if (products.length === 0) return null;
   return (
     <section id={id} className={`site-gutter scroll-mt-36 ${gap}`} aria-labelledby={`${id}-heading`}>
@@ -169,10 +173,11 @@ export function ProductGrid({ id, title, products, viewAll, gap, max = 8 }: {
  * cart stepper on one line. Many products fit on a phone screen, so it suits regular orders
  * of everyday items. One column on phones, two from tablets up.
  */
-export function ProductList({ id, title, products, viewAll, gap, max = 8 }: {
+export function ProductList({ id, title, products: given, viewAll, gap, max = 8 }: {
   id: string; title: string; products: Product[]; viewAll?: string; gap: string; max?: number;
 }) {
   const { business, products: all } = useStorefront();
+  const products = cardsFor(given, all);
   if (products.length === 0) return null;
   const paths = productPaths(all);
   return (
@@ -198,10 +203,12 @@ export function ProductList({ id, title, products, viewAll, gap, max = 8 }: {
                   <a href={href} className="hover:text-ember">{product.name}</a>
                 </h3>
                 <p className="text-xs text-muted">per {perUnit(product.unit)}</p>
-                <div className="mt-0.5"><PriceLine product={product} currency={business.currency} /></div>
+                <div className="mt-0.5"><PriceLine product={product} currency={business.currency} from={product.fromPrice} /></div>
               </div>
               <div className="w-28 shrink-0">
-                {product.inStock
+                {product.inStock && product.options.length > 1
+                  ? <ChooseSizeButton item={product} className="h-10 w-full sm:h-9" />
+                  : product.inStock
                   ? <CartStepper product={product} />
                   : <span className="grid h-10 place-items-center text-xs text-muted sm:h-9">Sold out</span>}
               </div>

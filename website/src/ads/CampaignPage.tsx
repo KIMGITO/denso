@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { useStorefront, usePromo } from '../store';
 import ProductCard from '../pages/ProductCard';
+import { cardsFor } from '../productGroups';
 import { trackAd, useAds } from './adStore';
 import { AdPicture, useAdTracking, VideoPlayer } from './AdSlots';
 import { FORMATS, landingAds, timeLeft, type PlacedAd } from './rules';
@@ -41,7 +42,8 @@ export default function CampaignPage({ address }: { address: string }) {
   const products = useMemo(() => {
     if (!campaign) return [];
     const chosen = new Set(campaign.products);
-    return site.products.filter((p) => chosen.has(p.id) || (!!campaign.category && p.category === campaign.category)).slice(0, 24);
+    // One card per group (website groups, 20261231089).
+    return cardsFor(site.products.filter((p) => chosen.has(p.id) || (!!campaign.category && p.category === campaign.category)), site.products).slice(0, 24);
   }, [campaign, site.products]);
 
   if (!campaign) {

@@ -18,7 +18,7 @@ const stock = (seed: string) => `https://picsum.photos/seed/test1-${seed}/800/80
 /** A simple made-up logo for the grocery demo: a green leaf-round badge with a W. */
 const WANJIRU_LOGO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#1d7a3e"/><path d="M14 20l8 26 10-18 10 18 8-26" fill="none" stroke="#ffb020" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>')}`;
 
-type P = [name: string, category: string, price: number, unit: string, extra?: { was?: number; out?: boolean; img?: string | null }];
+type P = [name: string, category: string, price: number, unit: string, extra?: { was?: number; out?: boolean; img?: string | null; group?: string; option?: string }];
 
 interface Kit {
   tagline: string;
@@ -33,7 +33,7 @@ const KITS: Partial<Record<Industry, Kit>> & { food_grocery: Kit } = {
     story: 'We have kept dairy cows on the slopes of Limuru since 1998. Every bottle is cooled within an hour of milking.',
     picture: (i) => [local('milk-bottle'), local('milk-glass'), local('butter'), local('cheese'), local('milk-pour'), local('milk-splash'), local('milk-bottle-cookies')][i] ?? null,
     products: [
-      ['Fresh milk 1 litre', 'Milk', 85, 'Bottles', { was: 95 }], ['Fresh milk 500 ml', 'Milk', 50, 'Bottles'],
+      ['Fresh milk 1 litre', 'Milk', 85, 'Bottles', { was: 95, group: 'Fresh milk', option: '1 litre' }], ['Fresh milk 500 ml', 'Milk', 50, 'Bottles', { group: 'Fresh milk', option: '500 ml' }],
       ['Salted butter 250 g', 'Butter', 320, 'Packets'], ['Farm cheddar 200 g', 'Cheese', 450, 'Blocks'],
       ['Mala 1 litre', 'Yoghurt', 120, 'Packets'], ['Strawberry yoghurt 500 ml', 'Yoghurt', 160, 'Cups', { was: 180 }],
       ['Milk and cookies box', 'Treats', 650, 'Boxes'], ['Ghee 500 g', 'Butter', 780, 'Jars', { out: true }],
@@ -155,6 +155,7 @@ export function demoStorefront(): Storefront {
     image: extra.img === undefined ? kit.picture(i, name) : extra.img,
     inStock: !extra.out,
     ...(extra.was ? { wasPrice: extra.was } : {}),
+    ...(extra.group ? { group: extra.group, option: extra.option ?? null } : {}),
   }));
   return {
     business: {
