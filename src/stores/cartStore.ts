@@ -222,18 +222,22 @@ export const useCartStore = create<CartState>((set, get) => ({
     const products = useInventoryStore.getState().products;
     let changed = 0;
     const cart: CartItem[] = [];
+    // Pieces already given to earlier lines of the same product (a tray, then loose eggs).
+    const used = new Map<string, number>();
     for (const item of entry.cart) {
       const live = products.find((p) => p.id === item.product.id);
       // A pack line takes the pack as it is today; a pack removed since drops the line.
       const livePack = item.pack ? live?.packs?.find((p) => p.id === item.pack!.id) : null;
       if (!live || !isSoldAtTill(live) || sellLimit(live) <= 0 || (item.pack && !livePack)) { changed++; continue; }
-      const room = item.pack && livePack ? Math.floor(sellLimit(live) / livePack.size) : sellLimit(live);
+      const left = sellLimit(live) - (used.get(live.id) ?? 0);
+      const room = livePack ? Math.floor(left / livePack.size) : left;
       if (room < 1) { changed++; continue; }
       const quantity = item.pack ? Math.min(item.quantity, room) : roundQty(Math.min(item.quantity, room));
       // A quote keeps its quoted price; a plain cart takes today's shelf (or pack) price.
       const today = livePack ? { ...live, price: livePack.price } : live;
       const product = entry.quote || entry.carry ? { ...live, price: item.product.price, priceIncludesVat: item.product.priceIncludesVat === true } : today;
       if (quantity !== item.quantity || product.price !== item.product.price) changed++;
+      used.set(live.id, (used.get(live.id) ?? 0) + linePieces(quantity, livePack?.size));
       cart.push({ ...item, product, quantity, pack: livePack ?? null });
     }
     // Nothing left on the shelf: keep it held rather than lose it.

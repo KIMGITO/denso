@@ -1,6 +1,6 @@
 // Packs on a product (20261231090): the other ways it is sold, e.g. Tray of 30 eggs at KSh 450.00.
 // Stock stays counted in the product's own unit (the piece); each pack has its own price and may
-// have its own barcode. Saved straight to product_packs; the database refuses bad sizes, a name
+// have its own barcode, which can be changed or cleared later. Saved straight to product_packs; the database refuses bad sizes, a name
 // used twice and a barcode another product or pack already has.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Package, Plus, Trash2 } from 'lucide-react';
@@ -94,7 +94,7 @@ export default function PacksEditor({ productId, unit, piecePrice, onChange }: {
       <p className="mt-0.5 text-xs text-app-text-muted">Stock is counted in {piece}. A single {piece} sells at {formatCurrency(piecePrice)}.</p>
       <ul className="mt-2 space-y-2">
         {packs.map((pack) => (
-          <li key={pack.id} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-2 text-sm">
+          <li key={`${pack.id}:${pack.barcode ?? ''}`} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-2 text-sm">
             <TextInput defaultValue={pack.name} maxLength={30} size="sm" aria-label="Pack name"
               onBlur={(e) => { const v = e.currentTarget.value.trim(); if (v && v !== pack.name) void update(pack, { name: v }); }} />
             <span className="whitespace-nowrap text-xs text-app-text-muted">{pack.size} {piece}</span>
@@ -109,6 +109,12 @@ export default function PacksEditor({ productId, unit, piecePrice, onChange }: {
             <button type="button" onClick={() => void remove(pack)} aria-label={`Remove ${pack.name}`} className="grid size-9 place-items-center rounded-lg text-app-text-muted hover:text-red-600">
               <Trash2 size={15} />
             </button>
+            <TextInput defaultValue={pack.barcode ?? ''} maxLength={60} size="sm" placeholder="Barcode (optional)" aria-label={`Barcode of ${pack.name}`}
+              className="col-span-4"
+              onBlur={(e) => {
+                const v = e.currentTarget.value.trim();
+                if (v !== (pack.barcode ?? '')) void update(pack, { barcode: v || null });
+              }} />
             {packCostsMore(pack, piecePrice) && (
               <p className="col-span-4 text-xs text-amber-600">A {pack.name} costs more than {pack.size} single {piece}.</p>
             )}

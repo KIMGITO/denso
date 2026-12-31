@@ -36,6 +36,9 @@ has "price 0 refused" "$(as owner "insert into product_packs (business_id, produ
 has "barcode used by another product refused" "$(as owner "insert into product_packs (business_id, product_id, name, size, price, barcode) values ('$B1','$OT','Crate',12,700,'EGG-1')")" "ERROR"
 has "barcode used by another pack refused" "$(as owner "insert into product_packs (business_id, product_id, name, size, price, barcode) values ('$B1','$OT','Crate',12,700,'tray-30')")" "ERROR"
 eq "cashier sees packs" "$(as cash "select count(*) from product_packs where product_id='$EG'")" "1"
+ok "owner changes a pack's barcode" "$(as owner "update product_packs set barcode='TRAY-30B' where id='$TRAY'")"
+has "a changed barcode can't be another product's code" "$(as owner "update product_packs set barcode='EGG-1' where id='$TRAY'")" "ERROR"
+sql "update product_packs set barcode='TRAY-30' where id='$TRAY'" >/dev/null
 eq "plan check trigger" "$(sql "select count(*) from pg_trigger where tgrelid='public.product_packs'::regclass and tgname='trg_zz_plan_read_only'")" "1"
 
 echo "--- selling 2 trays"
@@ -169,6 +172,7 @@ echo "--- tax lines keep the pack"
 TRAY4=$(id_of "$(as owner "insert into product_packs (business_id, product_id, name, size, price) values ('$B1','$EG','Tray',30,450) returning id")")
 S7=$(id_of "$(sale $EG 1 450 $TRAY4)")
 eq "kra line carries pack" "$(sql "select coalesce(pack_name,'-') || ',' || trim_scale(pack_size) from kra_tax_lines where source_id='$S7' and product_id='$EG'")" "Tray,30"
+eq "the KRA month file names the tray" "$(sql "select item_name from kra_tax_lines where source_id='$S7' and product_id='$EG'")" "Eggs, Tray (30)"
 
 echo "--- a quote keeps its pack, and so does the order made from it"
 QT=$(id_of "$(as owner "select save_quote('$B1', null, '{\"customerName\":\"Ann\",\"lines\":[{\"productId\":\"$EG\",\"name\":\"Eggs\",\"quantity\":2,\"unitPrice\":450,\"packId\":\"$TRAY4\"}]}'::jsonb)")")
@@ -210,5 +214,8 @@ MT=d6500000-0000-0000-0000-000000000000
 sql "insert into products (id, business_id, name, category, price, cost, stock, unit) values ('$MT','$B1','Samosa','Food',50,20,0,'piece') on conflict (id) do update set deleted_at = null; update products set made_to_order = true where id='$MT'; update product_packs set deleted_at = now() where product_id='$MT' and deleted_at is null" >/dev/null
 BX=$(id_of "$(sql "insert into product_packs (business_id, product_id, name, size, price) values ('$B1','$MT','Box',6,280) returning id")")
 has "a made-to-order product sells by the piece only" "$(sale $MT 1 280 $BX)" "by the piece"
+eq "the website shows a made-to-order product without packs" "$(sql "select coalesce(jsonb_array_length(e->'packs')::text, 'none') from jsonb_array_elements(fn_public_storefront_data('mainshop')->'products') e where e->>'id'='$MT'")" "0"
+QT2=$(id_of "$(as owner "select save_quote('$B1', null, '{\"customerName\":\"Ann\",\"lines\":[{\"productId\":\"$EG\",\"name\":\"Eggs\",\"quantity\":1,\"unitPrice\":450,\"packId\":\"$TRAY5\"}]}'::jsonb)")")
+eq "quote to order switches the copy setting off again" "$(as owner "with q as materialized (select quote_to_order('$QT2') id) select coalesce(nullif(current_setting('app.copy_line_pack', true), ''), 'off') from q")" "off"
 
 echo; echo "passed $PASS, failed $FAIL"; [ $FAIL -eq 0 ]

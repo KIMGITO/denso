@@ -37,6 +37,7 @@ import { titleCase, sentenceCase, searchMatch } from '../utils/stringUtils';
 import { formatReceiptNumber } from '../utils/idUtils';
 import { getSupabase } from '../services/supabaseClient';
 import ScanProductsSheet from '../components/products/ScanProductsSheet';
+import type { ScannedLine } from '../components/products/scanLines';
 import { readCode, showCode } from '../utils/productCode';
 import { QuantityInput } from '../components/shared/QuantityInput';
 import PackPicker from '../components/products/PackPicker';
@@ -355,9 +356,17 @@ export default function POSView() {
   };
 
   /** Done in the scan sheet: everything scanned goes in the cart and the checkout opens. */
-  const addScanned = (lines: { product: Product; quantity: number }[]) => {
+  const addScanned = (lines: ScannedLine[]) => {
     setScanning(false);
-    lines.forEach((l) => addQuantity(l.product, l.quantity));
+    lines.forEach((l) => {
+      if (!l.pack) { addQuantity(l.product, l.quantity); return; }
+      // A scanned tray: its own line, in whole trays, within what the shelf holds.
+      const line = () => useCartStore.getState().cart.find((i) => i.product.id === l.product.id && i.pack?.id === l.pack!.id);
+      const before = line()?.quantity ?? 0;
+      if (!line()) addToCart(l.product, l.pack);
+      if (line()) updateCartQty(l.product.id, before + l.quantity, l.pack.id);
+      if ((line()?.quantity ?? 0) < before + l.quantity) showToast('Not enough stock', `Not enough ${titleCase(l.product.name)} for ${l.quantity} ${l.pack.name}.`, undefined, 'info');
+    });
     if (!isWide) {
       setCheckoutError(null);
       setIsCartOpen(true);

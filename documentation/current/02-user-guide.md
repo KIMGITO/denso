@@ -559,12 +559,14 @@ One product can be sold, bought and counted both as single pieces and in packs: 
 or by the **Tray (30)**, tablets by the tablet or by the **Box (100)**. Stock is always kept in
 pieces; a pack moves its number of pieces. Each pack has its **own price**. A single piece always
 sells at the product's selling price (`src/components/products/PacksEditor.tsx`, migrations
-`20261231090` to `20261231094`).
+`20261231090` to `20261231095`).
 
 - **Set up:** Inventory, edit the product, **Packs** (shown for products sold to customers that are
   not made to order, and needs `products.update`). Type the name (up to 30 letters), how many pieces
   are in it (2 or more, whole), its price and, if it has one, its own barcode, then **Add pack**. A
-  warning shows when the pack costs more than its pieces one by one; it can still be saved. Only a
+  warning shows when the pack costs more than its pieces one by one; it can still be saved. A saved
+pack's barcode can be changed or cleared in its own box; the database still refuses a barcode another
+product or pack already has. Only a
   product counted in pieces, or by weight or volume, can have packs; for any other unit the box says
   to change the unit to piece first. Removing a pack leaves old sales as they were. While a product
   has packs its unit can't be changed (remove the packs first), and a made-to-order product sells by
@@ -572,8 +574,11 @@ sells at the product's selling price (`src/components/products/PacksEditor.tsx`,
 - **Stock** shows in the biggest pack that fits, then loose pieces: **4 Tray + 12 egg (132)**, in the
   product list, on the product and in the Stock Report (opening and closing).
 - **Till:** tapping a product with packs asks **Piece or pack** (`src/components/products/PackPicker.tsx`).
-  Scanning a pack's own barcode adds one pack. A tray and loose eggs are two lines, each at its own
-  price, and together never more than the shelf holds. Packs sell whole; the till refuses a tray when
+  Scanning a pack's own barcode adds one pack, in the search box and in **Scan products** (with a
+  scanner or the camera), where a tray and loose eggs are listed apart. A tray and loose eggs are two
+  lines, each at its own price, and together never more than the shelf holds; a held cart brought back
+  is cut to fit the same way. Packs sell whole: a pack line's quantity box takes whole numbers only.
+  The till refuses a tray when
   fewer eggs are left than it holds. Receipts, the emailed receipt, quotes, orders and invoices name
   the line **Eggs, Tray (30)**. A refund of 1 of 2 trays gives back 30 eggs and 1 tray's price; packs
   are refunded whole. **Sell in POS** on a quote keeps its trays at the quoted price. A sale rung up
@@ -583,7 +588,8 @@ sells at the product's selling price (`src/components/products/PacksEditor.tsx`,
 - **Buying:** a purchase line can be **Bought as** a pack (a box of 100). The line counts boxes at a
   price per box; receiving it adds the pieces at a cost of box price divided by its size.
 - **Promotions** count pieces: a "buy 12 eggs" offer counts a tray as 30.
-- **KRA eTIMS** is sent pieces: 2 trays of 30 at KSh 450.00 go as 60 eggs, for the same money.
+- **KRA eTIMS** is sent pieces: 2 trays of 30 at KSh 450.00 go as 60 eggs, for the same money. The
+  KRA monthly file names the line **Eggs, Tray (30)** (`kra_tax_lines.item_name`).
 - **Online shop:** see Part XI.
 
 Not done in packs: the regular order day editor still counts pieces. Not yet tried in a browser on
@@ -1338,12 +1344,15 @@ developer demo shop, not yet on the test shop).
   account's list wins. Each branch has its own list, on the device and on the account. At most 100 items; a
   product the shop hides drops off the list and comes back if it is shown again.
 
-**Packs** (migrations `20261231091` and `20261231093`, not yet in a release; looked at only in the
+**Packs** (migrations `20261231091`, `20261231093` and `20261231095`, not yet in a release; looked at only in the
 developer demo shop). A product sold in packs (see 4.1, Packs and pieces) shows **Choose** on its card
 instead of Add. The window and the product page have one button per way it is sold, each with its price:
 *Single sachet KSh 60.00*, *Box (10) KSh 550.00*; a pack with too few pieces left is greyed. A box and
 loose sachets are two cart lines, each at its own price, and together never more than the shop has left;
-the order is checked again when it is placed. The saved cart keeps the pack, the cart reminder email prices
+the order is checked again when it is placed. A cart line whose pack has none left says *No Box left.
+Remove it to order.* and Checkout waits until it is removed; loose sachets of the same product can
+still be ordered. A made-to-order product shows no packs on the website (it sells by the piece only).
+The saved cart keeps the pack, the cart reminder email prices
 it at the pack's price, and the order page, order emails and the staff's Online Store list name the line
 *Oral rehydration salts, Box (10)*. Reordering from **My orders** puts the same packs back in the cart
 (`website/src/cartRules.ts`, `website/src/pages/OptionPicker.tsx`).

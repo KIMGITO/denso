@@ -19,7 +19,8 @@ stock lost come off a separate **After spending** line. App only, no database ch
 Eggs by the egg or the tray, tablets by the tablet or the box (design
 `docs/superpowers/specs/2026-12-31-packs-and-pieces-design.md`). Stock stays in pieces; each pack has its own
 price; till, receipts, quotes, buying, stock counts, transfers, recipes, the website, promotions and KRA eTIMS all
-work in packs. Migrations `20261231090` to `20261231094`. Not done in packs: the regular order day editor. Docs:
+work in packs. Migrations `20261231090` to `20261231095` (095: KRA month file names packs, camera and scan sheet read
+pack barcodes, pack barcodes editable, sold-out pack note on the website cart). Not done in packs: the regular order day editor. Docs:
 User Guide (4.1 Packs and pieces, 2.1, Part XI), Technical Documentation (row "Packs and pieces"), public User
 guide (Inventory). Checked only by the database and app tests and in the developer demo shop; not tried on the
 test project or a phone.

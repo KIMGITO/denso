@@ -5,6 +5,11 @@ import { quoteToCartItems } from "../services/quoteCart";
 import { piecesLineQty } from "../stores/cartStore";
 import { packChoices, piecesInCart } from "../components/products/packChoices";
 import { useCartStore } from "../stores/cartStore";
+import { useInventoryStore } from "../stores/inventoryStore";
+import { typedQty, quantityText } from "../components/shared/QuantityInput";
+import { readPackCode } from "../utils/productCode";
+import { addScanLines, scanLineKey, scanTooMany, scanWorth } from "../components/products/scanLines";
+import { understand } from "../services/codeReader/found";
 import { calculateCartTotals } from "../utils/helpers";
 import { promoItems } from "../services/promotions";
 import { buildReceiptContent } from "../services/receipt/ReceiptGenerator";
@@ -110,5 +115,52 @@ export function runPacksTests(run: (name: string, fn: () => void) => void) {
     const egg = { id: "e" } as never;
     eq(piecesLineQty([{ product: egg, quantity: 3, discountPercentage: 0, pack: tray }, { product: egg, quantity: 2, discountPercentage: 0 }], "e"), 2, "pieces line");
     eq(piecesLineQty([{ product: egg, quantity: 3, discountPercentage: 0, pack: tray }], "e"), 0, "no pieces line yet");
+  });
+  run("Packs minor: a pack line takes whole packs only, typed or not", () => {
+    eq(typedQty("1.5", true), 1, "1.5 trays is 1 tray");
+    eq(typedQty("2", true), 2, "2 trays");
+    eq(typedQty("0.5", true), null, "half a tray removes the line");
+    eq(typedQty("1.25", false), 1.3, "loose pieces keep 1 decimal");
+    eq(typedQty("abc", false), null, "not a number");
+    eq(quantityText("1.5", true), null, "a pack box refuses a decimal point");
+    eq(quantityText("1.", true), null, "even a trailing one");
+    eq(quantityText("12", true), "12", "digits are fine");
+    eq(quantityText("1,5", false), "1,5", "a pieces box takes a decimal comma");
+  });
+  run("Packs minor: a scanned pack barcode finds the pack, in the box and through the camera", () => {
+    const eggs = { id: "e", name: "Eggs", sku: "EGG-1", packs: [tray] };
+    const milk = { id: "m", name: "Milk", sku: "MLK-1", packs: [] };
+    const hits = readPackCode(" tray-30 ", [milk, eggs]);
+    eq(hits.map((h) => [h.product.id, h.pack?.id, h.quantity]), [["e", "t", 1]], "box");
+    eq(readPackCode("EGG-1", [eggs]).length, 0, "a product code is not a pack code");
+    const box = { x: 0, y: 0, w: 1, h: 1 };
+    const found = understand({ printed: [{ text: "TRAY-30", box }, { text: "EGG-1", box }], written: [] } as never, [eggs] as never);
+    eq(found.hits.map((h) => [h.product.id, h.pack?.id ?? null]), [["e", "t"], ["e", null]], "camera: a tray and an egg are two hits");
+  });
+  run("Packs minor: scanned lines keep trays apart from pieces and count pieces against stock", () => {
+    const eggs = { id: "e", name: "Eggs", price: 16, stock: 40, sku: "EGG-1", packs: [tray] } as never;
+    let lines = addScanLines([], [{ product: eggs, quantity: 1, pack: tray }]);
+    lines = addScanLines(lines, [{ product: eggs, quantity: 2 }, { product: eggs, quantity: 1, pack: tray }]);
+    eq(lines.map((l) => [scanLineKey(l), l.quantity]), [["e:t", 2], ["e:", 2]], "two lines");
+    eq(scanWorth(lines), 932, "2 trays at 450 + 2 eggs at 16");
+    eq(scanTooMany(lines[0], lines), true, "2 trays need 60 eggs, the shelf has 40");
+    eq(scanTooMany({ product: eggs, quantity: 1, pack: tray }, [{ product: eggs, quantity: 1, pack: tray }, { product: eggs, quantity: 10 }]), false, "30 + 10 fits in 40");
+    eq(scanTooMany({ product: eggs, quantity: 11 }, [{ product: eggs, quantity: 1, pack: tray }, { product: eggs, quantity: 11 }]), true, "30 + 11 does not");
+  });
+  run("Packs minor: a resumed held cart shares the shelf across its tray and pieces lines", () => {
+    const eggs = { id: "eh", name: "Eggs", price: 16, cost: 12, stock: 40, unit: "piece", category: "Eggs", image: "", minStock: 0, sku: "", soldToCustomers: true, packs: [tray] } as never;
+    const before = useInventoryStore.getState().products;
+    useInventoryStore.setState({ products: [eggs] });
+    const s = useCartStore.getState();
+    s.clearCart();
+    useCartStore.setState({ held: [{ id: "h-packs", heldAt: "", label: "x", customer: null, quote: null, cart: [
+      { product: { ...(eggs as object), price: 450 } as never, quantity: 1, discountPercentage: 0, pack: tray },
+      { product: eggs, quantity: 20, discountPercentage: 0 },
+    ] }] });
+    s.resumeHeld("h-packs");
+    eq(useCartStore.getState().cart.map((i) => [i.pack?.id ?? null, i.quantity]), [["t", 1], [null, 10]], "30 eggs in the tray leave 10 loose");
+    s.clearCart();
+    useCartStore.setState({ held: [] });
+    useInventoryStore.setState({ products: before });
   });
 }

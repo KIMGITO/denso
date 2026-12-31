@@ -1,6 +1,6 @@
 // Website packs (20261231090/093): a tray and loose pieces of one product are separate cart lines
 // that share what is left; saved carts from before packs load as pieces.
-import { addToLines, capLine, fromSavedLines, linePrice, rehomeCart, setLineQuantity, splitCart } from "../../website/src/cartRules";
+import { addToLines, capLine, lineSoldOut, fromSavedLines, linePrice, rehomeCart, setLineQuantity, splitCart } from "../../website/src/cartRules";
 import type { CartLine, Product } from "../../website/src/api";
 
 const eq = (got: unknown, want: unknown, what: string) => {
@@ -66,5 +66,13 @@ export function runWebsitePacksTests(run: (name: string, fn: () => void) => void
     const there = eggs({ id: "e2", packs: [{ ...tray, id: "t2" }] });
     const moved = rehomeCart([{ productId: "e", quantity: TWO, packId: "t", packName: "Tray", name: "Eggs" }], [eggs()], [there]);
     eq([moved[0].productId, moved[0].packId], ["e2", "t2"], "same pack name at the other branch");
+  });
+  run("Website packs: a sold-out tray says so in the cart, while loose eggs still sell", () => {
+    const soldOutTray = eggs({ available: LOOSE_FEW, packs: [{ ...tray, available: 0, inStock: false }] });
+    eq(lineSoldOut(soldOutTray, "t"), true, "no tray left");
+    eq(lineSoldOut(soldOutTray, null), false, "5 loose eggs left");
+    eq(lineSoldOut(eggs({ inStock: false, available: 0 }), null), true, "nothing left");
+    eq(lineSoldOut(eggs(), "gone"), true, "a removed pack can't be ordered");
+    eq(lineSoldOut(eggs(), "t"), false, "trays left");
   });
 }

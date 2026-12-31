@@ -56,6 +56,15 @@ export function capLine(product: Product | undefined, packId: string | null | un
   return Math.max(0, Math.min(Math.floor(wanted), packsLeft, fromPieces, MAX_QUANTITY));
 }
 
+/** True when this line can't be ordered now: the product is sold out, or its pack (no whole tray
+ *  left, or the pack was removed). Loose pieces of a product can still sell when its tray can't. */
+export function lineSoldOut(product: Product | undefined, packId: string | null | undefined): boolean {
+  if (!product?.inStock) return true;
+  if (!packId) return false;
+  const pack = packOf(product, packId);
+  return !pack || pack.inStock === false || pack.available === 0;
+}
+
 /** Adds to the line for this product and pack (a new line if there is none), within what is left. */
 export function addToLines(lines: CartLine[], product: Product | undefined, packId: string | null | undefined, quantity: number): CartLine[] {
   if (!product) return lines;

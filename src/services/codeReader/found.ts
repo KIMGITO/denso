@@ -1,8 +1,9 @@
 // src/services/codeReader/found.ts
 // What a look through the camera means for the shop: products it is sure about, and writing a
 // person has to settle.
-import { isMadeCode, looksLikeCode, quantityOf, readCode, readNumber, showCode, type CodeHit, type Coded } from '../../utils/productCode';
+import { isMadeCode, looksLikeCode, quantityOf, readCode, readNumber, readPackCode, showCode, type CodeHit, type Coded } from '../../utils/productCode';
 import type { Look } from './codeReader.worker';
+import type { Pack } from '../../../supabase/functions/shared/packs';
 import type { TextBox } from './textLines';
 
 export interface FoundProduct<T extends Coded> extends CodeHit<T> { box: TextBox }
@@ -18,15 +19,20 @@ const POSSIBLE = 2.5;
 /** Two products this close together are told apart by a person. */
 const CLEAR_LEAD = 0.3;
 
-export function understand<T extends Coded>(look: Look, products: readonly T[]): Found<T> {
+export function understand<T extends Coded & { packs?: Pack[] }>(look: Look, products: readonly T[]): Found<T> {
   const found: Found<T> = { hits: [], questions: [] };
   const settle = (text: string, options: CodeHit<T>[], sure: boolean, box: TextBox) => {
     if (sure && options.length === 1) {
-      if (!found.hits.some((h) => h.product.id === options[0].product.id)) found.hits.push({ ...options[0], box });
+      const same = (h: CodeHit<T>) => h.product.id === options[0].product.id && (h.pack?.id ?? null) === (options[0].pack?.id ?? null);
+      if (!found.hits.some(same)) found.hits.push({ ...options[0], box });
     } else found.questions.push({ text, options, box });
   };
 
-  for (const { text, box } of look.printed) settle(text, readCode(text, products), true, box);
+  // A pack's own barcode first (the tray's code), then the product's code.
+  for (const { text, box } of look.printed) {
+    const packs = readPackCode(text, products);
+    settle(text, packs.length ? packs : readCode(text, products), true, box);
+  }
 
   for (const { text, matches, box } of look.written) {
     const close = matches.filter((m) => m.doubt <= POSSIBLE);

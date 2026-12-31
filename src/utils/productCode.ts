@@ -4,6 +4,8 @@
 // On paper and at the till a quantity may follow the digits: "TRFR533" = 1, "TRFR533.5" = 0.5,
 // "TRFR53310" = 10, "TRFR5331.5" = 1.5.
 
+import { packByBarcode, type Pack } from '../../supabase/functions/shared/packs';
+
 /** Any product with a code; the till and the code sheet pass the app's Product. */
 export interface Coded { id: string; name: string; sku: string }
 
@@ -80,7 +82,17 @@ export function skuAfterEdit(opts: {
   return makeSku({ ...opts, products: opts.products.filter((p) => p.id !== product.id) });
 }
 
-export interface CodeHit<T extends Coded> { product: T; quantity: number }
+/** A product found by its code, how many, and the pack when its pack's barcode was read
+ *  (quantity then counts packs). */
+export interface CodeHit<T extends Coded> { product: T; quantity: number; pack?: Pack | null }
+
+/** A pack's own barcode (the tray's code): one of that pack. */
+export function readPackCode<T extends Coded & { packs?: Pack[] }>(text: string, products: readonly T[]): CodeHit<T>[] {
+  return products.flatMap((product) => {
+    const pack = packByBarcode(text, product.packs ?? []);
+    return pack ? [{ product, quantity: 1, pack }] : [];
+  });
+}
 
 export const squash = (s: string) => s.toLowerCase().replace(/,/g, '.').replace(/[^a-z0-9.]/g, '').replace(/\.+$/, '');
 

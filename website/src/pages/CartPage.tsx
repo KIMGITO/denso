@@ -7,7 +7,7 @@ import DeliveryLocationFields from './DeliveryLocationFields';
 import { navigate } from '../router';
 import { productPaths } from '../seo';
 import { useAuth, useCart, usePanels, usePromo, useSite, useStorefront } from '../store';
-import { lineMax, linePrice, packOf, packText } from '../cartRules';
+import { lineMax, linePrice, lineSoldOut, packOf, packText } from '../cartRules';
 import { hasStorePicker } from '../stores';
 import { cardClass, ErrorText, fieldClass, formatPrice, Notice, pageClass, perUnit, primaryButton, ProductImage, promotionLabel, roundQty, StockNote, TrustStrip } from '../ui';
 import { rememberToken } from '../trackedOrders';
@@ -217,7 +217,7 @@ export default function CartPage() {
                   <div className="min-w-0">
                     <h2 className="truncate text-lg font-medium"><a href={paths.get(product.id)} className="hover:underline">{product.name}</a></h2>
                     <p className="text-sm text-muted">{formatPrice(business.currency, linePrice(product, line))} / {pack ? packText(pack) : perUnit(product.unit)}</p>
-                    {!product.inStock && <p className="text-sm font-medium text-red-700">Sold out. Remove it to order.</p>}
+                    {lineSoldOut(product, line.packId) && <p className="text-sm font-medium text-red-700">{product.inStock && pack ? `No ${pack.name} left. Remove it to order.` : 'Sold out. Remove it to order.'}</p>}
                     <StockNote product={product} />
                   </div>
                   <button onClick={() => remove(product.id, line.packId)} aria-label={`Remove ${product.name}`} className="grid size-11 shrink-0 place-items-center text-muted hover:text-red-700">
@@ -277,7 +277,7 @@ export default function CartPage() {
           </dl>
           <DeliveryEstimate />
           {shortBy > 0 && <p className="rounded-lg bg-amber-50 p-3 text-sm">Add {formatPrice(business.currency, shortBy)} more for the {formatPrice(business.currency, settings.minOrder)} minimum order.</p>}
-          <button onClick={() => navigate('/checkout')} disabled={rows.length === 0 || shortBy > 0 || rows.some((r) => !r.product.inStock)} className="btn btn-accent min-h-12 w-full">
+          <button onClick={() => navigate('/checkout')} disabled={rows.length === 0 || shortBy > 0 || rows.some((r) => lineSoldOut(r.product, r.line.packId))} className="btn btn-accent min-h-12 w-full">
             <Lock size={17} aria-hidden /> {rows.length === 0 ? `Remove items not at ${business.name}` : 'Checkout'}
           </button>
           <p className="text-center text-sm text-muted">Secure payment with M-Pesa on your phone</p>

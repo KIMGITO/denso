@@ -312,7 +312,8 @@ Products and stock levels. Search by name or SKU.
 - **Packs** (edit a product; not yet in a release) sells one product as pieces and in packs: eggs by the egg or by
   the tray of 30, tablets by the tablet or the box. Give each pack a name, how many pieces it holds (2 or more), its
   own price and, if it has one, its own barcode. Stock stays counted in pieces and shows as "4 Tray + 12 egg (132)".
-  The till asks **Piece or pack** for such a product; receipts read "Eggs, Tray (30)". Adjust stock, transfers,
+  The till asks **Piece or pack** for such a product, and scanning a pack's barcode (search box or Scan products)
+  adds the pack; receipts read "Eggs, Tray (30)". A pack's barcode can be changed later. Adjust stock, transfers,
   recipes and buying can be typed in packs and are saved in pieces (`src/components/products/PacksEditor.tsx`).
 
 ### Stock History (`StockHistoryView.tsx`, screen id `stock-history`)

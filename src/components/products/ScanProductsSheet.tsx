@@ -7,8 +7,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Barcode, Camera, Check, Keyboard, Plus, QrCode, RotateCcw, ScanLine, X } from 'lucide-react';
 import type { Product } from '../../types';
 import type { Found } from '../../services/codeReader/found';
-import { readCode, readNumber, showCode, type CodeHit } from '../../utils/productCode';
-import { QTY_DECIMALS, formatMoney, roundMoney, roundQty } from '../../utils/money';
+import { readCode, readNumber, readPackCode, showCode } from '../../utils/productCode';
+import { QTY_DECIMALS, formatMoney } from '../../utils/money';
 import { titleCase } from '../../utils/stringUtils';
 import { Segmented } from '../shared/Choice';
 import FormSheet, { primaryBtn, secondaryBtn } from '../shared/FormSheet';
@@ -16,7 +16,8 @@ import SheetLayer from '../shared/SheetLayer';
 import { useOverlay } from '../../hooks/useOverlay';
 import { NumberInput, TextInput } from '../shared/Input';
 import CodeCamera, { type ScanShape } from './CodeCamera';
-import { isSoldAtTill, sellLimit } from '../../utils/sellable';
+import { addScanLines, scanLineKey, scanLinePrice, scanTooMany, scanWorth, type ScannedLine } from './scanLines';
+import { packLabel } from '../../../supabase/functions/shared/packs';
 
 /** The space used last on this device; the low strip until someone switches. */
 const SHAPE_KEY = 'isms-scan-shape';
@@ -24,40 +25,34 @@ const lastShape = (): ScanShape => {
   try { return localStorage.getItem(SHAPE_KEY) === 'qr' ? 'qr' : 'line'; } catch { return 'line'; }
 };
 
-type Line = CodeHit<Product>;
+type Line = ScannedLine;
 interface Ask { text: string; options: Line[] }
 
 const btn = 'flex-1 whitespace-nowrap';
-const tooMany = (l: Line) => l.quantity > sellLimit(l.product);
-const fine = (l: Line) => l.quantity > 0 && !tooMany(l);
-const worth = (lines: Line[]) => roundMoney(lines.reduce((sum, l) => sum + roundMoney(l.product.price * l.quantity), 0));
-const withQuantity = (id: string, quantity: number) => (now: Line[]) => now.map((l) => (l.product.id === id ? { ...l, quantity } : l));
-const without = (id: string) => (now: Line[]) => now.filter((l) => l.product.id !== id);
+const fine = (l: Line, all: Line[]) => l.quantity > 0 && !scanTooMany(l, all);
+const allFine = (lines: Line[]) => lines.every((l) => fine(l, lines));
+const withQuantity = (key: string, quantity: number) => (now: Line[]) => now.map((l) => (scanLineKey(l) === key ? { ...l, quantity } : l));
+const without = (key: string) => (now: Line[]) => now.filter((l) => scanLineKey(l) !== key);
 
-/** The lines with these added; a product already there gets more of it. */
-const plus = (now: Line[], more: Line[]): Line[] => more.reduce((list, hit) => (
-  list.some((l) => l.product.id === hit.product.id)
-    ? list.map((l) => (l.product.id === hit.product.id ? { ...l, quantity: roundQty(l.quantity + hit.quantity) } : l))
-    : [...list, { product: hit.product, quantity: hit.quantity }]), now);
-
-function LineRow({ line, onQuantity, onRemove }: { line: Line; onQuantity: (quantity: number) => void; onRemove: () => void }) {
-  const { product, quantity } = line;
-  const name = titleCase(product.name);
+function LineRow({ line, lines, onQuantity, onRemove }: { line: Line; lines: Line[]; onQuantity: (quantity: number) => void; onRemove: () => void }) {
+  const { product, quantity, pack } = line;
+  const name = pack ? `${titleCase(product.name)}, ${packLabel(pack)}` : titleCase(product.name);
+  const tooMany = scanTooMany(line, lines);
   return (
     <div className="flex items-center gap-2 py-2">
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold truncate">{name}</p>
-        <p className="text-xs text-app-text-muted truncate"><span className="font-mono">{showCode(product.sku)}</span>   {formatMoney(product.price)}</p>
-        {tooMany(line) && <p className="text-xs font-semibold text-red-600">{product.stock > 0 ? `Only ${product.stock} in stock` : 'Out of stock'}</p>}
+        <p className="text-xs text-app-text-muted truncate"><span className="font-mono">{showCode(pack?.barcode || product.sku)}</span>   {formatMoney(scanLinePrice(line))}</p>
+        {tooMany && <p className="text-xs font-semibold text-red-600">{product.stock > 0 ? `Only ${product.stock} in stock` : 'Out of stock'}</p>}
       </div>
       <NumberInput
         size="sm"
         className="w-28"
         min={0}
-        decimals={QTY_DECIMALS}
-        invalid={!fine(line)}
+        decimals={pack ? 0 : QTY_DECIMALS}
+        invalid={quantity <= 0 || tooMany}
         aria-label={`Quantity of ${name}`}
-        suffix={titleCase(product.unit).slice(0, 8)}
+        suffix={(pack ? pack.name : titleCase(product.unit)).slice(0, 8)}
         value={quantity || ''}
         onChange={(v) => onQuantity(v ?? 0)}
       />
@@ -70,7 +65,7 @@ function LineRow({ line, onQuantity, onRemove }: { line: Line; onQuantity: (quan
 
 export default function ScanProductsSheet({ products, onDone, onClose }: {
   products: Product[];
-  onDone: (lines: { product: Product; quantity: number }[]) => void;
+  onDone: (lines: Line[]) => void;
   onClose: () => void;
 }) {
   // A phone opens on the camera; a computer waits for its scanner, with the camera one tap away.
@@ -91,7 +86,7 @@ export default function ScanProductsSheet({ products, onDone, onClose }: {
   useOverlay(camera, () => setCamera(false), 'screen');
 
   const lookAgain = (added: Line[]) => {
-    skip.current = new Set(added.map((l) => l.product.id));
+    skip.current = new Set(added.map(scanLineKey));
     setJustAdded(added.length > 0);
     setFound(null);
     setAsks([]);
@@ -100,13 +95,13 @@ export default function ScanProductsSheet({ products, onDone, onClose }: {
 
   const show = ({ hits, questions }: Found<Product>) => {
     setNote('');
-    setFound(hits.map(({ product, quantity }) => ({ product, quantity })));
+    setFound(hits.map(({ product, quantity, pack }) => ({ product, quantity, pack: pack ?? null })));
     setAsks(questions);
   };
 
   const addFound = () => {
-    if (!found?.length || !found.every(fine)) return;
-    setLines((now) => plus(now, found));
+    if (!found?.length || !allFine(addScanLines(lines, found))) return;
+    setLines((now) => addScanLines(now, found));
     lookAgain(found);
     if (!camera) box.current?.focus();
   };
@@ -123,11 +118,11 @@ export default function ScanProductsSheet({ products, onDone, onClose }: {
   };
 
   const choose = (ask: Ask, hit: Line) => {
-    setFound((now) => plus(now ?? [], [hit]));
+    setFound((now) => addScanLines(now ?? [], [hit]));
     setAsks((now) => now.filter((a) => a !== ask));
   };
 
-  const canFinish = lines.length > 0 && lines.every(fine);
+  const canFinish = lines.length > 0 && allFine(lines);
 
   /** The box: a scanner or a person typed a code and pressed Enter. */
   const enter = () => {
@@ -137,12 +132,14 @@ export default function ScanProductsSheet({ products, onDone, onClose }: {
       else if (canFinish) onDone(lines);
       return;
     }
-    const exact = readCode(text, products);
+    // A pack's own barcode (the tray's code) first, then the product's code.
+    const packs = readPackCode(text, products);
+    const exact = packs.length ? packs : readCode(text, products);
     const hits = exact.length ? exact : readNumber(text, products);
     if (hits.length === 1) {
       setCode('');
       setNote('');
-      setLines((now) => plus(now, hits));
+      setLines((now) => addScanLines(now, hits));
       setJustAdded(true);
     } else if (hits.length) {
       setCode('');
@@ -163,24 +160,25 @@ export default function ScanProductsSheet({ products, onDone, onClose }: {
       <button type="button" className={`${secondaryBtn} ${btn}`} onClick={() => lookAgain([])}>
         <RotateCcw size={15} aria-hidden /> Scan again
       </button>
-      <button type="button" className={`${primaryBtn} ${btn}`} disabled={!found?.length || !found.every(fine)} onClick={addFound}>
+      <button type="button" className={`${primaryBtn} ${btn}`} disabled={!found?.length || !allFine(addScanLines(lines, found))} onClick={addFound}>
         <Plus size={16} aria-hidden /> {found && found.length > 1 ? `Add ${found.length}` : 'Add'}
       </button>
     </>
   );
   const doneButton = (
     <button type="button" className={`${primaryBtn} ${btn}`} disabled={!canFinish} onClick={() => onDone(lines)}>
-      <Check size={16} aria-hidden /> Done{lines.length ? `   ${formatMoney(worth(lines))}` : ''}
+      <Check size={16} aria-hidden /> Done{lines.length ? `   ${formatMoney(scanWorth(lines))}` : ''}
     </button>
   );
   const foundSection = found && (
     <section aria-label="Found" className="rounded-2xl border-2 border-amber-500 px-3 py-1 divide-y divide-app-border/60">
       {found.map((l) => (
         <LineRow
-          key={l.product.id}
+          key={scanLineKey(l)}
           line={l}
-          onQuantity={(q) => setFound((now) => now && withQuantity(l.product.id, q)(now))}
-          onRemove={() => setFound((now) => now && without(l.product.id)(now))}
+          lines={addScanLines(lines, found)}
+          onQuantity={(q) => setFound((now) => now && withQuantity(scanLineKey(l), q)(now))}
+          onRemove={() => setFound((now) => now && without(scanLineKey(l))(now))}
         />
       ))}
       {asks.map((ask, i) => (
@@ -189,8 +187,8 @@ export default function ScanProductsSheet({ products, onDone, onClose }: {
             {ask.options.length ? `Read ${ask.text}. Which product is it?` : `Read ${ask.text}. No product has it.`}
           </p>
           {ask.options.map((hit) => (
-            <button key={hit.product.id} type="button" className={`${secondaryBtn} w-full`} onClick={() => choose(ask, hit)}>
-              <span className="min-w-0 flex-1 text-left truncate">{titleCase(hit.product.name)}</span>
+            <button key={scanLineKey(hit)} type="button" className={`${secondaryBtn} w-full`} onClick={() => choose(ask, hit)}>
+              <span className="min-w-0 flex-1 text-left truncate">{titleCase(hit.product.name)}{hit.pack ? `, ${packLabel(hit.pack)}` : ''}</span>
               <span className="shrink-0 font-mono text-xs">{showCode(hit.product.sku)}</span>
             </button>
           ))}
@@ -290,10 +288,11 @@ export default function ScanProductsSheet({ products, onDone, onClose }: {
           <div className="divide-y divide-app-border/60">
             {lines.map((l) => (
               <LineRow
-                key={l.product.id}
+                key={scanLineKey(l)}
                 line={l}
-                onQuantity={(q) => setLines(withQuantity(l.product.id, q))}
-                onRemove={() => setLines(without(l.product.id))}
+                lines={lines}
+                onQuantity={(q) => setLines(withQuantity(scanLineKey(l), q))}
+                onRemove={() => setLines(without(scanLineKey(l)))}
               />
             ))}
           </div>

@@ -4,6 +4,7 @@
 // the phone over a code is enough; the code found is lit up where it is. Handwriting needs more
 // detail, so only the box is read for it, alongside and on its own so it never slows a bar code.
 // Once something is found, the picture stands still with what was found lit up.
+import { scanLineKey } from './scanLines';
 import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Flashlight, FlashlightOff, Loader2, ScanLine, ScanText } from 'lucide-react';
 import type { Product } from '../../types';
@@ -135,13 +136,13 @@ export default function CodeCamera({ products, shape, paused, added, skip, onFou
       const all = understand(result, latest.current.products);
       const skipping = skip.current;
       const seen = skipSeen.current;
-      if (all.hits.some((h) => skipping.has(h.product.id))) {
+      if (all.hits.some((h) => skipping.has(scanLineKey(h)))) {
         seen.at = Date.now();
         if (kind === 'written') seen.writtenMisses = 0;
       } else if (kind === 'written') seen.writtenMisses += 1;
       const readingWriting = handwriting && latest.current.shape === 'line';
       if (skipping.size && Date.now() - seen.at > GONE_MS && (!readingWriting || seen.writtenMisses >= WRITTEN_GONE_AFTER)) skipping.clear();
-      const found = { ...all, hits: all.hits.filter((h) => !skipping.has(h.product.id)) };
+      const found = { ...all, hits: all.hits.filter((h) => !skipping.has(scanLineKey(h))) };
       const keys = keysOf(found);
       let settled: boolean;
       if (kind === 'printed') {
