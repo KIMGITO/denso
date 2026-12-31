@@ -30,7 +30,7 @@ Also: Ingredients was missing from the phone and tablet menu (Stock tab); fixed 
 (on test since 0b8dff1). Tests: `npm test` 333 passed. Docs: Technical Documentation (Selling pages row),
 User Guide (Ingredients). Not live.
 
-1. [ ] Ship to test: `npm run ship`. Then `curl -s https://interlockingblockbuilders.co.ke/sitemap.xml` should list `/features` and `/download` with `<lastmod>`, and `curl -s https://interlockingblockbuilders.co.ke/license | grep noindex` should print the robots line.
+1. [x] (2026-12-31, 2088b07: sitemap lists both with dates, /license noindex, /download links v1.35.0 files) Ship to test: `npm run ship`. Then `curl -s https://interlockingblockbuilders.co.ke/sitemap.xml` should list `/features` and `/download` with `<lastmod>`, and `curl -s https://interlockingblockbuilders.co.ke/license | grep noindex` should print the robots line.
 2. [ ] **You:** on a phone with Denso POS Test updated, open the menu > Stock: Ingredients should be there, below Recipes.
 3. [ ] **You:** open https://interlockingblockbuilders.co.ke/, /features, /download and /dukas on a phone and a computer. The download buttons should fetch the newest Android, Windows and Linux files.
 4. [ ] Promote: `npm run promote`. Then `npm run seo:google:submit`.
