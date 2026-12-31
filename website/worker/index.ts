@@ -23,6 +23,7 @@ import { helpPageHtml } from './helpPage';
 import { onlineShopPageHtml } from './onlineShopPage';
 import { contactPageHtml } from './contactPage';
 import { featuresPageHtml } from './featuresPage';
+import { downloadPageHtml, downloadsFrom, RELEASE_LIST_URL } from './downloadPage';
 import { directoryPageHtml, DirectoryShop } from './directoryPage';
 import { isLegalSlug, legalPageHtml } from '../src/legalPages';
 import { SHARE_IMAGE_PREFIX, shareImagePath, shareImageResponse } from './shareImage';
@@ -77,20 +78,51 @@ function plainPage(title: string, text: string, status: number): Response {
   return withHeaders(new Response(html, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } }));
 }
 
+/**
+ * The one place that reads and fills the edge cache: the text for `key`, loaded by `load` when it is
+ * not there and kept `ttl` seconds. Every key carries what makes the answer differ (rpcCacheKey puts in
+ * the shop's name or address), so one shop's answer is never served to another.
+ */
+async function edgeCached(ctx: Ctx, key: string, ttl: number, load: () => Promise<string>): Promise<string> {
+  const req = new Request(key);
+  const hit = await cache().match(req);
+  if (hit) return hit.text();
+  const text = await load();
+  ctx.waitUntil(cache().put(req, new Response(text, { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${ttl}` } })));
+  return text;
+}
+
 /** A database call through the public REST endpoint, cached at the edge for `ttl` seconds. */
 async function cachedRpc<T>(env: Env, ctx: Ctx, fn: string, args: Record<string, string>, ttl: number): Promise<T | null> {
-  const key = new Request(rpcCacheKey(fn, args));
-  const hit = await cache().match(key);
-  if (hit) return (await hit.json()) as T | null;
-  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
-    method: 'POST',
-    headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(args),
+  const text = await edgeCached(ctx, rpcCacheKey(fn, args), ttl, async () => {
+    const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+      method: 'POST',
+      headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(args),
+    });
+    if (!res.ok) throw new Error(`${fn} answered ${res.status}`);
+    return res.text();
   });
-  if (!res.ok) throw new Error(`${fn} answered ${res.status}`);
-  const text = await res.text();
-  ctx.waitUntil(cache().put(key, new Response(text, { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${ttl}` } })));
   return JSON.parse(text) as T | null;
+}
+
+/** How long the release list is kept at the edge, and how long one read of it may take. */
+const RELEASE_LIST_TTL = 300;
+const RELEASE_LIST_TIMEOUT_MS = 4000;
+/** The release list is the same for every address, so its key names only itself. */
+const RELEASE_LIST_KEY = 'https://release-list.cache.invalid/latest.json';
+
+/** The installers' release list (latest.json), cached at the edge; null when GitHub can't be read. */
+async function releaseList(ctx: Ctx): Promise<unknown> {
+  try {
+    return JSON.parse(await edgeCached(ctx, RELEASE_LIST_KEY, RELEASE_LIST_TTL, async () => {
+      const res = await fetch(RELEASE_LIST_URL, { signal: AbortSignal.timeout(RELEASE_LIST_TIMEOUT_MS) });
+      if (!res.ok) throw new Error(`release list answered ${res.status}`);
+      return res.text();
+    }));
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -168,6 +200,7 @@ async function platformPage(url: URL, env: Env, ctx: Ctx): Promise<Response> {
     : url.pathname === '/help' ? helpPageHtml(data, siteUrl, site)
     : url.pathname === '/online-shop' ? onlineShopPageHtml(data, siteUrl, site)
     : url.pathname === '/features' ? featuresPageHtml(data, siteUrl, site)
+    : url.pathname === '/download' ? downloadPageHtml(data, siteUrl, site, downloadsFrom(await releaseList(ctx)))
     : plansPageHtml(data, cycle, siteUrl, site);
   return withHeaders(
     new Response(html, {

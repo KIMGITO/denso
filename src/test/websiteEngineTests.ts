@@ -407,7 +407,8 @@ export function runWebsiteEngineTests(runTest: Run) {
     ok(rpcCacheKey("get_public_storefront", { p_slug: "a&p_slug=b" }) !== rpcCacheKey("get_public_storefront", { p_slug: "a" }), "a crafted name cannot reach another key");
     eq(rpcCacheKey("f", { b: "2", a: "1" }), rpcCacheKey("f", { a: "1", b: "2" }), "same call, same key");
     const worker = readFileSync("website/worker/index.ts", "utf8");
-    eq((worker.match(/cache\(\)\.(put|match)\(/g) ?? []).length, 2, "the edge cache is used only by cachedRpc");
+    eq((worker.match(/cache\(\)\.(put|match)\(/g) ?? []).length, 2, "the edge cache is used only by edgeCached");
+    ok(!/edgeCached\(ctx, ['"`]https:\/\/(?!release-list\.cache\.invalid)/.test(worker), "a fixed cache key is only the release list, which every address shares");
     ok(!/get_preview_storefront|website_draft/.test(worker), "drafts are never fetched or cached by the Worker");
     ok(/preview \? 'no-store'/.test(worker), "preview pages are never stored");
   });

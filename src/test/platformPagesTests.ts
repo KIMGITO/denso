@@ -13,6 +13,7 @@ import { directoryPageHtml } from "../../website/worker/directoryPage";
 import { restaurantPageHtml } from "../../website/worker/restaurantPage";
 import { contactPageHtml } from "../../website/worker/contactPage";
 import { FEATURES, featuresPageHtml } from "../../website/worker/featuresPage";
+import { downloadPageHtml, downloadsFrom } from "../../website/worker/downloadPage";
 import { brandName, waNumber, whatsappHref } from "../../website/worker/platformLayout";
 import { buildLegalPage, LEGAL_PAGES, LEGAL_SITE } from "../../website/src/legalPages";
 import { escapeHtml } from "../../website/src/render";
@@ -226,6 +227,33 @@ export function runPlatformPagesTests(runTest: Run) {
     ok(off.includes("Choose a plan") && !off.includes("Try it Free") && !off.includes("No card"), "trial off: Choose a plan");
   });
 
+  runTest("Download page: newest files from the release list, never a broken button", () => {
+    const R = "https://github.com/KIMGITO/denso-release/releases/download/v1.35.0/";
+    const manifest = {
+      version: "1.35.0", android: { url: `${R}Denso-1.35.0-android.apk` },
+      platforms: { "windows-x86_64-msi": { url: `${R}Denso-1.35.0-windows-x64-setup.msi` }, "linux-x86_64-deb": { url: `${R}Denso-1.35.0-linux-amd64.deb` } },
+    };
+    const d = downloadsFrom(manifest);
+    eq(d, { android: `${R}Denso-1.35.0-android.apk`, windows: `${R}Denso-1.35.0-windows-x64-setup.msi`, linux: `${R}Denso-1.35.0-linux-amd64.deb`, version: "1.35.0" }, "the three files and the version");
+    const none = { android: null, windows: null, linux: null, version: null };
+    eq(downloadsFrom(null), none, "no release list");
+    eq(downloadsFrom({}), none, "an empty release list");
+    eq(downloadsFrom({ ...manifest, android: { url: "https://evil.test/x.apk" } }).android, null, "only files from the release repository");
+    eq(downloadsFrom({ version: "<b>", android: 5 }), none, "wrong shapes give nothing");
+
+    const html = downloadPageHtml(P2, "https://denso.test", SITE, d);
+    ok(html.includes("<title>Download Denso POS for Android, Windows and Web</title>"), "title");
+    ok(html.includes('<link rel="canonical" href="https://denso.test/download">'), "canonical");
+    ok(html.includes("Start in 5 minutes.") && html.includes("Get the app") && html.includes("Add your first 10 products") && html.includes("Sell your first item"), "the three steps");
+    ok([d.android, d.windows, d.linux].every((u) => html.includes(`href="${u}"`)), "a button for each file");
+    ok(html.includes('href="https://app.denso.co.ke"') && html.includes("Version 1.35.0"), "the browser button and the version");
+    ok(!/KSh/.test(html) && !/WhatsApp summary/i.test(html), "no prices, no promise the app can't keep");
+    const bare = downloadPageHtml(P2, "https://denso.test", SITE, none);
+    ok(!/\.apk|\.msi|\.deb/.test(bare) && bare.includes('href="https://app.denso.co.ke"') && !bare.includes("Version"), "no release list: only the browser button");
+    const off = downloadPageHtml({ ...P2, trial_enabled: false }, "https://denso.test", SITE, d);
+    ok(off.includes("Choose a plan") && !off.includes("Try it Free"), "trial off: Choose a plan");
+  });
+
   runTest("Platform IndexNow key file: served only at its own address", () => {
     const site = { ...SITE, indexnowKey: "0123456789abcdef0123456789abcdef" };
     eq(platformKeyFile(site, "/0123456789abcdef0123456789abcdef.txt"), "0123456789abcdef0123456789abcdef", "the key proves the site's owner sent the pages");
@@ -239,7 +267,7 @@ export function runPlatformPagesTests(runTest: Run) {
     const pages: [string, string][] = [
       ["/", homePageHtml(P2, "https://denso.test", site)], ["/plans", plansPageHtml(P2, "monthly", "https://denso.test", site)],
       ["/help", helpPageHtml(P2, "https://denso.test", site)], ["/online-shop", onlineShopPageHtml(P2, "https://denso.test", site)],
-      ["/contact", contactPageHtml(P2, "https://denso.test", site)], ["/features", featuresPageHtml(P2, "https://denso.test", site)], ["/shops", directoryPageHtml(site, [], "https://denso.test", P2)],
+      ["/contact", contactPageHtml(P2, "https://denso.test", site)], ["/features", featuresPageHtml(P2, "https://denso.test", site)], ["/download", downloadPageHtml(P2, "https://denso.test", site, { android: null, windows: null, linux: null, version: null })], ["/shops", directoryPageHtml(site, [], "https://denso.test", P2)],
       ...BUSINESS_PATHS.map((p): [string, string] => [p, businessPageHtml(p, P2, "https://denso.test", site) ?? ""]),
       ...LEGAL_PAGES.map((p): [string, string] => [`/${p.slug}`, buildLegalPage(p.slug, readFileSync(p.file === "LICENSE" ? "LICENSE" : p.file, "utf8"))]),
     ];

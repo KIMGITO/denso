@@ -190,7 +190,7 @@ export const SHARE_PICTURES: Record<string, { file: string; words: string; art: 
 };
 
 /** Every page the Worker draws on the platform's address (the legal pages and /shops have their own routes). */
-export const PLATFORM_ROUTES: string[] = ['/', '/features', '/plans', '/contact', '/help', '/online-shop', ...BUSINESS_PAGES.map((b) => b.path)];
+export const PLATFORM_ROUTES: string[] = ['/', '/features', '/plans', '/download', '/contact', '/help', '/online-shop', ...BUSINESS_PAGES.map((b) => b.path)];
 
 /** The IndexNow key when the request is for its file (/<key>.txt), else null. */
 export function platformKeyFile(site: PlatformSite | null, pathname: string): string | null {
