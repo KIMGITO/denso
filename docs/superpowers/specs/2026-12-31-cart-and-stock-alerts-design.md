@@ -21,7 +21,10 @@ something that was out of stock (a dead end on the store now).
 - Back-in-stock requests are **signed-in only**: the email is already verified, so it can't be used
   to mail strangers.
 - Email only: the project has no SMS service.
-- Each shop has an on/off switch for each alert in its website settings, on by default.
+- Each shop has an on/off switch for each alert, on by default. These are the existing per-email
+  switches on Emails → Automation (`email_kinds` + `fn_email_automation`), not new ones in website
+  settings: found while planning, the app already has one switch, delay and cooldown per email kind.
+  The cart reminder's "delay" there is how long a cart sits before the reminder (default 180 min).
 
 ## Approaches
 - **A. All in the database (chosen).** Signed-in carts saved to a table; a pg_cron job every 15 min
