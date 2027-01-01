@@ -71,6 +71,14 @@ export default function MarkdownBlock({ text }: { text: string }) {
   for (const rawLine of lines) {
     const line = rawLine.trim();
 
+    // ```____``` on one line: the full-width underline between report parts.
+    // Matches "```______```", rejects "```" and "```Total```".
+    // https://regex101.com/?regex=%5E%60%60%60_%2B%60%60%60%24&testString=%60%60%60______%60%60%60
+    if (!inCodeBlock && /^```_+```$/.test(line)) {
+      flushList();
+      blocks.push(<hr key={key++} className="border-app-border mt-1 mb-2" />);
+      continue;
+    }
     if (line.startsWith("```")) {
       if (inCodeBlock) {
         flushCodeBlock();

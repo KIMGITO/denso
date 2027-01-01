@@ -1,6 +1,6 @@
 // End-of-shift report: the figures (a pure function, so it can be tested), the text sent
 // to the owners and pasted into WhatsApp, and closing the shift.
-import { WA_LINE, WA_RULE, waBox, waQuote, waTitle, type WaRow } from '../utils/whatsappText';
+import { WA_RULE, waBox, waDivider, waQuote, waTitle, type WaRow } from '../utils/whatsappText';
 import { batchNeed } from '../utils/recipes';
 import { useAuthStore } from '../stores/authStore';
 import { useNotificationStore } from '../stores/notificationStore';
@@ -309,14 +309,14 @@ export function shiftReportText(r: ShiftReport, extra: { countedCash?: number | 
   const counted = typeof extra.countedCash === 'number' ? extra.countedCash : null;
   const diff = counted === null ? null : round(counted - r.expectedCash);
   const lines: string[] = [waTitle(`SHIFT REPORT: ${r.employeeName}`), ...waQuote(`${date}, ${shiftClock(r.start)} – ${shiftClock(r.end)} (${shiftLength(r)})`)];
-  const part = (title: string, body: string[]) => lines.push(WA_LINE, waTitle(title), ...body);
+  const part = (title: string, body: string[]) => lines.push(...waDivider(), waTitle(title), ...body);
   const opt = (on: unknown, row: WaRow): WaRow[] => (on ? [row] : []);
 
   const summary: string[] = [];
   if (!r.products.length) summary.push('No sales this shift.');
   r.products.forEach((p, i) => {
     summary.push(waTitle(p.name), ...waBox([
-      [`Sales (${p.salesCount} ${p.salesCount === 1 ? 'sale' : 'sales'})`, ksh(p.earned)],
+      [`Sales (${p.salesCount})`, ksh(p.earned)],
       ['Sold', qty(p.sold, p.unit)],
       ...opt(p.cash, ['Cash', ksh(p.cash)]),
       ...opt(p.till, ['Till', ksh(p.till)]),
@@ -377,7 +377,7 @@ export function shiftReportText(r: ShiftReport, extra: { countedCash?: number | 
   if (r.production.length) {
     part('PRODUCTION', waBox(r.production.flatMap((b): WaRow[] => [[b.name, qty(b.produced, b.unit)], ...opt(b.used, [`  used ${b.used}`])])));
   }
-  lines.push(WA_LINE);
+  lines.push(...waDivider());
   return lines.join('\n');
 }
 

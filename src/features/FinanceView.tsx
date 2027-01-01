@@ -189,7 +189,7 @@ function DailyProfit({ daily }: { daily: Report['daily'] }) {
   const ticks = niceTicks(lo, hi);
   return (
     <div>
-      <div className="flex justify-end -mt-9 mb-2">
+      <div className="flex justify-end mb-2">
         <button onClick={() => setAsTable((v) => !v)} className="text-xs text-app-text-muted underline cursor-pointer">
           {asTable ? 'Show chart' : 'Show as table'}
         </button>
@@ -356,11 +356,11 @@ export default function FinanceView({ embedded, period, reloadKey = 0 }: {
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
               <section className="bg-app-card rounded-2xl p-4 shadow-xs min-w-0">
                 <div className="flex items-center gap-2 text-sm font-semibold text-app-text">
-                  {gross < 0 ? <TrendingDown size={16} className="text-red-500" /> : <TrendingUp size={16} className="text-emerald-500" />}
-                  {gross < 0 ? 'Loss' : 'Profit'}   {RANGE_LABELS[rangeKey].toLowerCase()}
+                  {net < 0 ? <TrendingDown size={16} className="text-red-500" /> : <TrendingUp size={16} className="text-emerald-500" />}
+                  {net < 0 ? 'Net loss' : 'Net profit'}   {RANGE_LABELS[rangeKey].toLowerCase()}
                 </div>
-                <p className={`text-3xl font-bold tabular-nums mt-1 break-words ${gross < 0 ? 'text-red-600 dark:text-red-400' : 'text-app-text'}`}>{formatKsh(gross)}</p>
-                <p className="text-xs text-app-text-muted mt-0.5">What you sold minus what it cost you</p>
+                <p className={`text-3xl font-bold tabular-nums mt-1 break-words ${net < 0 ? 'text-red-600 dark:text-red-400' : 'text-app-text'}`}>{formatKsh(net)}</p>
+                <p className="text-xs text-app-text-muted mt-0.5">What is left after the cost of goods and all spending</p>
                 <div className="mt-3">
                   <Line
                     label="Sales"
@@ -371,12 +371,12 @@ export default function FinanceView({ embedded, period, reloadKey = 0 }: {
                     ].filter(Boolean).join('   ')}
                   />
                   <Line label="Cost of the goods sold" value={r.profit.costOfGoods} minus />
-                  <Line label={gross < 0 ? 'Loss' : 'Profit'} value={r.profit.gross} strong />
+                  <Line label={gross < 0 ? 'Gross loss' : 'Gross profit'} value={r.profit.gross} strong />
                   <Line label="Expenses" value={r.profit.expenses} minus note={r.expenses.pettyCash > 0 ? `Includes ${formatKsh(r.expenses.pettyCash)} petty cash` : undefined} />
                   {(r.profit.stockLost ?? 0) > 0 && <Line label="Stock lost" value={r.profit.stockLost!} minus note="Counts and damaged goods" />}
                   {(r.profit.stockLost ?? 0) < 0 && <Line label="Stock found" value={-r.profit.stockLost!} note="Counts found more than expected" />}
                   {r.profit.pointsToDebt > 0 && <Line label="Debt paid with points" value={r.profit.pointsToDebt} minus note="No money came in for it" />}
-                  <Line label={net < 0 ? 'Loss after spending' : 'Left after spending'} value={net} strong />
+                  <Line label={net < 0 ? 'Net loss' : 'Net profit'} value={net} strong />
                 </div>
                 {r.costOfGoods.estimatedLines > 0 && (
                   <p className="mt-3 flex gap-1.5 text-[11px] text-app-text-muted">

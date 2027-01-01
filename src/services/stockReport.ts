@@ -3,7 +3,7 @@
 // Colors 10, Added 250 ... Closed 107, Till 5040, Not paid ..."), but worked out from the
 // records. The figures come from the database (stock_period_report); this file turns them
 // into the report (a pure function, so it can be tested) and the text that is shared.
-import { WA_LINE, WA_RULE, waBox, waQuote, waTitle, type WaRow } from '../utils/whatsappText';
+import { WA_RULE, waBox, waDivider, waQuote, waTitle, type WaRow } from '../utils/whatsappText';
 import { getSupabase } from './supabaseClient';
 import { toUuid } from '../utils/idUtils';
 import { methodLabel } from '../utils/paymentMethods';
@@ -406,10 +406,13 @@ const kenyaTime = (iso: string) =>
  */
 export function stockReportText(report: StockReport, meta: { title: string; branch: string; period: string; notes?: string }): string {
   const lines: string[] = [waTitle(meta.title.toUpperCase()), ...waQuote(meta.period), ...waQuote(waTitle(report.branchLabel || meta.branch))];
-  const part = (title: string, body: string[]) => lines.push(WA_LINE, waTitle(title), ...body);
+  const part = (title: string, body: string[]) => lines.push(...waDivider(), waTitle(title), ...body);
+  // "Paid:" and "Not paid:" head their own lines, so each name keeps the width for its amount.
   const paidRows = (p: StockReportProduct): WaRow[] => [
-    ...p.paid.map((l): WaRow => [`Paid (${l.label})`, ksh(l.value || 0)]),
-    ...p.notPaid.map((l): WaRow => [`Not paid: ${l.label} (${withUnit(l.qty, p.unit)})`, l.value ? ksh(l.value) : '-']),
+    ...(p.paid.length ? [['Paid:'] as WaRow] : []),
+    ...p.paid.map((l): WaRow => [`  ${l.label}`, ksh(l.value || 0)]),
+    ...(p.notPaid.length ? [['Not paid:'] as WaRow] : []),
+    ...p.notPaid.map((l): WaRow => [`  ${l.label} (${withUnit(l.qty, p.unit)})`, l.value ? ksh(l.value) : '-']),
   ];
   for (const p of report.products) {
     if (p.madeToOrder) {
@@ -453,6 +456,6 @@ export function stockReportText(report: StockReport, meta: { title: string; bran
     ]));
   }
   if (meta.notes?.trim()) part('NOTES', waQuote(meta.notes));
-  lines.push(WA_LINE);
+  lines.push(...waDivider());
   return lines.join('\n').trim();
 }

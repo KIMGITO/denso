@@ -76,6 +76,7 @@ import { parseDocument, serializeDocument, plainText as pagePlainText, parseInli
 import { defaultInfoPageText, INFO_PAGES } from "../../website/src/infoPages";
 import { analyse, analyseBranches, bucketIndex, getRange, growth, kenyaNow, kenyaTime, makeBuckets, pickGranularity, previousRange } from "../features/home/metrics";
 import { buildShiftReport, shiftAttention, shiftReportText } from "../services/shiftReport";
+import { waBox } from "../utils/whatsappText";
 import { buildStockReport, normalizeRaw, periodRange as stockPeriodRange, stockReportText } from "../services/stockReport";
 import { lineTotal, purchaseRef, nextAssetCode, describeChanges, describeAction, describeEntry, saysSomething, canUndo, type AuditEntry } from "../services/operations";
 import { balanceSheet, checkDraft, profitAndLoss, quickLines, QUICK_ENTRIES, trialBalance, type AccountBalance } from "../services/accounting";
@@ -1314,12 +1315,12 @@ runTest("End-of-shift report figures and text", () => {
   eq(r.products.map((p) => [p.sold, p.earned, p.salesCount, p.cash, p.till, p.credit, p.left]), [[8, 460, 5, 120, 180, 60, 40]], "products sold, split by how they were paid, adding up to the sales total");
   const text = shiftReportText(r, { countedCash: 130, notes: "All good" });
   if (!text.includes("> *Short by KSh 10.00*")) throw new Error("counted cash difference missing:\n" + text);
-  if (!text.includes("```\nSales (5 sales)  KSh 460.00\nSold                    8 L\n")) throw new Error("figures should be in a box with the values lined up:\n" + text);
+  if (!text.includes("```\nSales (5)       KSh 460.00\nSold                   8 L\n")) throw new Error("figures should be in a box with the values lined up:\n" + text);
   if (!text.includes("> Sat, 7 Nov 2026, 8:00 – 17:00")) throw new Error("times should be Kenya time:\n" + text);
   eq(r.moneyIn.map((m) => [m.method, m.total]), [["Cash", 170], ["M-Pesa", 180], ["Card", 60], ["Bank", 40]], "money in per method, credit left out, debt repaid added");
   eq(r.moneyInTotal, 450, "money taken in = sales not on credit + debt repaid");
   eq(r.timeline.map((x) => x.kind), ["sale", "sale", "sale", "sale", "sale", "debt", "expense"], "timeline in time order");
-  const order = ["*SHIFT REPORT: Jane*", "━━━━━━━━━━━━━━\n*SUMMARY*\n*Milk*\n```", "*Milk*", "*AMOUNT MADE TODAY*", "*NEEDS ATTENTION*\n> ", "*CLOSING BALANCES*", "Milk left", "*NOTES FROM Jane*", "> All good"].map((h) => text.indexOf(h));
+  const order = ["*SHIFT REPORT: Jane*", "\n```__________________________```\n*SUMMARY*\n*Milk*\n```", "*Milk*", "*AMOUNT MADE TODAY*", "*NEEDS ATTENTION*\n> ", "*CLOSING BALANCES*", "Milk left", "*NOTES FROM Jane*", "> All good"].map((h) => text.indexOf(h));
   if (order.some((i) => i < 0) || order.some((i, n) => n && i < order[n - 1])) throw new Error("sections missing or out of order:\n" + text);
   const low = buildShiftReport({ shift: { startTime: t(5), endTime: t(14) }, employee: { id: "e1", name: "Jane" }, transactions: [sale("a", "Cash", 120, 2)], debtPayments: [], expenses: [], products: [{ ...milk, stock: 0 }], customers: [], productionBatches: [], billOfMaterials: [] });
   eq(shiftAttention(low, null), ["Cash in the drawer was not counted", "Milk is out of stock"], "uncounted cash and empty stock are flagged");
@@ -1936,7 +1937,7 @@ runTest("Daily stock report: opening, where it went, closed, paid and not paid",
   const byType = buildStockReport(raw, { groupBuyersByType: true }).products[0];
   eq(byType.out.map((l) => [l.label, l.qty]), [["Sales", 71], ["Businesses", 75], ["Institutions", 30]], "a month can group buyers by type");
   const text = stockReportText(r, { title: "Stock report", branch: "Westlands", period: "Tue 18 Nov 2026", notes: "Token Mng 20 Evg 12" });
-  for (const part of ["*STOCK REPORT*", "*Westlands*", "*MILK (L)*", "```\nOpening", "+ Received", "- Zimmer", "> *Short: 1.5 L*", "Not paid: Colors (10 L)", "KSh 600.00", "Paid (M-Pesa)", "*PENDING BILLS*", "1. Yier", "Total owed", "KSh 8,500.00", "> Token Mng 20 Evg 12"]) {
+  for (const part of ["*STOCK REPORT*", "*Westlands*", "*MILK (L)*", "```\nOpening", "+ Received", "- Zimmer", "> *Short: 1.5 L*", "Not paid:\n  Colors (10 L)", "KSh 600.00", "Paid:\n  M-Pesa", "*PENDING BILLS*", "1. Yier", "Total owed", "KSh 8,500.00", "> Token Mng 20 Evg 12"]) {
     if (!text.includes(part)) throw new Error(`report text is missing "${part}":\n${text}`);
   }
   const day = stockPeriodRange("day", { day: "2026-11-18" });
@@ -1988,7 +1989,7 @@ runTest("Daily stock report: one shared stock, batches, dishes, branches (Kaykay
   const text = stockReportText(r, { title: "Daily stock report", branch: "Kaykays", period: "Thu, 31 Dec 2026" });
   for (const part of ["*DAILY STOCK REPORT*", "> Thu, 31 Dec 2026", "> *Kaykays - Main branch*", "- To Kaykays Zimmer", "- Mala batch", "> Balanced",
     "*PLATE OF CHIPS (made to order)*", "10 plates", "*POTATOES (kg), ingredient*", "> *Short: 0.5 kg*", "> Short for dishes: 1 sale",
-    "*BEING MADE*", "Yoghurt  10 L, 4:10 pm", "*MONEY*", "Total paid", "KSh 5,180.00", "Not paid: Boss (5 L)", "KSh 500.00"]) {
+    "*BEING MADE*", "Yoghurt  10 L, 4:10 pm", "*MONEY*", "Total paid", "KSh 5,180.00", "Not paid:\n  Boss (5 L)", "KSh 500.00"]) {
     if (!text.includes(part)) throw new Error(`report text is missing "${part}":\n${text}`);
   }
   // Inside each box the values end in the same column.
@@ -1996,6 +1997,12 @@ runTest("Daily stock report: one shared stock, batches, dishes, branches (Kaykay
     const ends = box.split("\n").filter((l) => /\S  +\S/.test(l)).map((l) => l.length);
     if (new Set(ends).size > 1) throw new Error(`values in a box do not line up:\n${box}`);
   }
+  // Nothing in a box is wider than the narrowest WhatsApp bubble (26 fixed-width characters).
+  const wide = text.split("```").filter((_, i) => i % 2 === 1).flatMap((b) => b.split("\n")).filter((l) => l.length > 26);
+  if (wide.length) throw new Error(`box lines wider than a phone bubble:\n${wide.join("\n")}`);
+  // A row too wide for one line puts its value on the next line, lined up with the others.
+  eq(waBox([["Cash", "KSh 10.00"], ["Not paid: a very long customer name", "KSh 12,500.00"]]),
+    ["```", "Cash  KSh 10.00", "Not paid: a very long", "  customer name", "  KSh 12,500.00", "```"], "stacked row");
 });
 
 runTest("Regular orders: week words, a day's customers, stock outlook", () => {
