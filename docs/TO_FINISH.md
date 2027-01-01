@@ -6,6 +6,17 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Payments balance lost sales saved at the same moment (2027-01-01, 20261231108)
+
+Finance > Checks showed Cash and M-Pesa off from the books. The cause was the sale code, not supplier payments:
+`fn_process_completed_transaction` read the balance and then wrote back old balance + the sale, so sales saving at
+the same moment lost each other's amounts. It now adds in one statement, and the migration resets any balance that
+differs from its own `payment_asset_ledger` rows. Already run on test (2027-01-01): every money account there matches the books. Live had no drift.
+
+1. [x] Run on test via the SQL API (2027-01-01). `db push` will run it again later; it is safe to run twice.
+2. [ ] Commit, then `npm run ship`, then `npm run promote` so CI runs `20261231108` on live. After that, `bash scripts/check-live-grants.sh`.
+3. [ ] On test, make several sales at the same moment (the volume test). Finance > Checks should still show each money account matching the books.
+
 ## KRA file: Sales register sheet, notes on empty sheets (2027-01-01)
 
 The KRA monthly file only listed sales to buyers with a KRA PIN, plus one total per tax type, so a shop with no
