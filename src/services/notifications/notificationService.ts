@@ -94,7 +94,7 @@ export class NotificationService {
       AppNotification,
       "created_at" | "updated_at" | "deleted_at" | "version" | "sync_status" | "last_modified_by"
     > = {
-      id: `notif-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      id: crypto.randomUUID(), // a real UUID: toUuid of "notif-<time>-<n>" kept only its first 16 characters, so two in one second clashed (409)
       business_id: "all",
       user_id: options?.userId || null,
       role: options?.role || "Owner",

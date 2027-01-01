@@ -40,7 +40,11 @@ eq "sender books balance" "$(balanced $B1)" "t"
 has "the sender's manager can't receive it" "$(as mgr "select receive_stock_transfer('$T','[]'::jsonb,null)")" "ERROR"
 I=$(sql "select id from stock_transfer_items where transfer_id='$T'")
 has "receiving more than was sent is refused" "$(as owner "select receive_stock_transfer('$T','[{\"item_id\":\"$I\",\"quantity_received\":6}]'::jsonb,null)")" "More"
-has "a cashier at the receiving branch can't receive (not in the role)" "$(as cash "select receive_stock_transfer('$T','[]'::jsonb,null)")" "ERROR"
+eq "a cashier may receive by default (20261231103)" "$(as cash "select has_permission('$B2','inventory.receive_stock')")" "t"
+sql "insert into role_permissions (business_id, role, permission, granted) values ('$B2','Cashier','inventory.receive_stock',false)
+  on conflict (business_id, role, permission) do update set granted = false" >/dev/null
+has "a cashier whose role has receiving taken away can't receive" "$(as cash "select receive_stock_transfer('$T','[]'::jsonb,null)")" "ERROR"
+sql "delete from role_permissions where business_id='$B2' and role='Cashier' and permission='inventory.receive_stock'" >/dev/null
 ok "receiving owner takes in 4 of 5" "$(as owner "select receive_stock_transfer('$T','[{\"item_id\":\"$I\",\"quantity_received\":4}]'::jsonb,'one broke')")"
 eq "receiver stock up 4" "$(sql "select ($(stock $MILK2) - $S2)::numeric(14,1)")" "4.0"
 eq "status received" "$(sql "select status from stock_transfers where id='$T'")" "received"

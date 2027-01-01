@@ -61,7 +61,7 @@ import { promoCheck, promoReserve, promoRelease, type PromoResult } from '../ser
 import { newPayLock, canReleaseLock, type PayLock } from '../utils/payLock';
 import { isNetworkError } from '../services/offline/salesOutbox';
 import { approvalState, askApproval, cancelApproval, getApproval, watchApprovals } from '../services/codeApproval';
-import { NumberInput } from '../components/shared/Input';
+import { NumberInput, TextInput } from '../components/shared/Input';
 import { formatCurrency } from '../utils/helpers';
 import { formatMoney, roundMoney, roundQty } from '../utils/money';
 import { cartForSale, cartVat, vatLines } from '../services/kra/vat';
@@ -1526,11 +1526,11 @@ export default function POSView() {
 
                       <label className="flex flex-col gap-1 text-[11px] font-semibold text-app-text-muted">
                         Location
-                        <input
+                        <TextInput
                           value={deliveryLocation}
                           onChange={(e) => setDeliveryLocation(e.target.value)}
                           placeholder="Estate, building, landmark"
-                          className="w-full bg-app-bg border border-app-border rounded-xl px-3 py-2 text-xs font-medium normal-case text-app-text"
+                          size="sm" className="w-full" inputClassName="text-xs font-medium normal-case"
                         />
                       </label>
 

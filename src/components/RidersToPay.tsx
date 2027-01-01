@@ -5,7 +5,8 @@
 // (from petty cash or an account) that moves the money and clears what is owed.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bike, RotateCcw, Trash2, Wallet } from 'lucide-react';
-import { FormSheet, Field, fieldClass, primaryBtn, secondaryBtn } from './shared/FormSheet';
+import { TextInput } from './shared/Input';
+import { FormSheet, Field, primaryBtn, secondaryBtn } from './shared/FormSheet';
 import { Checkbox } from './shared/Checkbox';
 import { Segmented } from './shared/Choice';
 import SearchableDropdown from './SearchableDropdown';
@@ -368,7 +369,7 @@ function PayRiderSheet({ businessId, rider, items, canPettyCash, canAccount, def
         </Field>
       )}
       <Field label="Note (optional)">
-        <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={80} placeholder="e.g. M-Pesa code, week's pay" className={fieldClass} />
+        <TextInput value={note} onChange={(e) => setNote(e.target.value)} maxLength={80} placeholder="e.g. M-Pesa code, week's pay" />
       </Field>
       <p className="text-[11px] text-app-text-muted">
         {from === 'petty_cash'

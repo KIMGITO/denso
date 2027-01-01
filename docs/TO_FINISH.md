@@ -6,6 +6,23 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Rider deliveries end to end, owner's name on records, notification clash (2027-01-01)
+
+Role test with the Test Rider login on Kaykays (test): till delivery sale to a named rider and one open
+request, the rider accepts and delivers both on a phone, books owe KSh 300 (Rider pay / We owe riders),
+paying from Cash is refused while Cash is below 0, M-Pesa pays and the debt goes to 0. Found and fixed:
+the rider payment said "Staff" for the owner (migration `20261231105_owner_name_on_records.sql`: pay_rider,
+remove_rider_payment, promotions and referrals use `fn_my_display_name`); two notifications in one second
+got the same id and the second was lost (409; `notificationService.ts` uses `crypto.randomUUID()`); raw
+inputs on the till's delivery Location and the rider pay note. New test `supabase/tests/payments/rider_pay_test.sh` (15).
+
+1. [ ] Ship to test: push `test`; CI "Release and Deploy" green; test DB max migration `20261231105`.
+2. [ ] On Denso POS Test as the owner, Payments & Expenses > Expenses > Pay a rider: the payment row shows
+   your name, not "Staff".
+3. [ ] **You:** decide whether paying a rider by M-Pesa, Airtel Money or Bank must carry the transaction code
+   (today the code is only an optional note; debt payments and top-ups require it since 20261231101).
+4. [ ] Release to live with the next `npm run promote`.
+
 ## Expense rules, function sign-in, role test logins, phone fixes (2027-01-01)
 
 Migration `20261231102_expense_above_zero_petty_name.sql` (expense above 0, remove with a reason, own name on
