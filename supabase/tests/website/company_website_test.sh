@@ -16,8 +16,8 @@ update platform_settings set platform_domain='denso.test', legacy_platform_domai
 update businesses set website_slug='acme', website_prefer_subdomain=false where id='$M';
 update businesses set website_slug='acme-west', website_prefer_subdomain=false where id='$W';
 update tenant_subscriptions set plan_code='pro_plus', status='active' where tenant_id in (select tenant_id from businesses where id='$M');
-insert into website_settings (business_id, seo) values ('$M','{\"listInDirectory\":true}'),('$W','{\"listInDirectory\":true}')
-  on conflict (business_id) do update set seo=excluded.seo;" >/dev/null
+insert into website_settings (business_id, seo, delivery_enabled) values ('$M','{\"listInDirectory\":true}',true),('$W','{\"listInDirectory\":true}',true)
+  on conflict (business_id) do update set seo=excluded.seo, delivery_enabled=true;" >/dev/null
 
 echo "--- branch addresses go to the company, with the branch picked"
 eq "a branch's address redirects to the company home with its key" "$(res acme-west.denso.test)" '{"host": "acme.denso.test", "kind": "redirect", "store": "acme-west"}'

@@ -27,6 +27,9 @@ owner_of(){ sql "select account_id from online_orders where id='$1'"; }
 sql "update businesses set website_slug='mainshop' where id='$B1';
 insert into products (id, business_id, name, category, price, cost, stock, show_on_website) values ('$P','$B1','Eggs tray','Eggs',400,300,100,true)
   on conflict (id) do update set stock = 100, show_on_website = true, deleted_at = null;
+-- These orders are delivered; new shops start pickup-only (20261231104).
+insert into website_settings (business_id, delivery_enabled) values ('$B1', true)
+  on conflict (business_id) do update set delivery_enabled = true;
 delete from online_orders where account_id in (select id from customer_accounts where id::text like 'a6100000%');
 delete from auth.users where id::text like 'a6100000%'; delete from shopper_logins where email like '%@guest.test';
 delete from email_outbox; delete from rate_limits where key like 'track:%';" >/dev/null
