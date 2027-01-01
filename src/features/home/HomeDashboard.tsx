@@ -15,10 +15,10 @@ import { canOpenScreen } from "../../utils/screens";
 import { toUuid } from "../../utils/idUtils";
 import { formatQty } from "../../utils/money";
 import TrackedReports from "../../components/TrackedReports";
-import type { Expense, Payment } from "../../types";
+import type { Expense, Payment, Transaction } from "../../types";
 import {
   RANGE_LABELS, analyse, analyseBranches, formatGrowth, formatKsh, getRange, growth, makeBuckets, moneyReceived,
-  pickGranularity, previousRange, stockSummary, toDateInput, kenyaNow, kenyaTime, METHODS, type RangeKey, type BranchSale, type MethodKey,
+  pickGranularity, previousRange, stockSummary, toDateInput, kenyaNow, kenyaTime, kenyaToIso, METHODS, type RangeKey, type BranchSale, type MethodKey,
 } from "./metrics";
 import { fetchBranchSales } from "./branchSales";
 import { loadTillRefunds, REFUND_EVENT, type TillRefund } from "../../services/salesDocs";
@@ -171,9 +171,33 @@ export default function HomeDashboard() {
   const buckets = useMemo(() => makeBuckets(range, grain), [range, grain]);
   const playback = usePlayback(buckets, range.start);
 
+  // The app keeps only the newest 1,000 sales. When this range and the one before it (for the
+  // comparison) reach past the oldest of those, the range's sales are read from the server, paged,
+  // and the live list is laid on top so a new sale shows at once (volume test 2027-01-01).
+  const [rangeSales, setRangeSales] = useState<{ key: string; rows: Transaction[] } | null>(null);
+  const loaded: Transaction[] = Array.isArray(transactions) ? transactions : [];
+  const oldestLoaded = loaded.reduce((m, t) => Math.min(m, kenyaTime(t.timestamp)), Infinity);
+  const needServer = loaded.length >= 1000 && oldestLoaded > prev.start.getTime();
+  const rangeKeyId = `${activeBusinessId}|${prev.start.getTime()}|${range.end.getTime()}`;
+  useEffect(() => {
+    if (!needServer || !activeBusinessId || rangeSales?.key === rangeKeyId) return;
+    let live = true;
+    import("../../services/repositories")
+      .then((mod) => mod.TransactionRepository.getRange(activeBusinessId, kenyaToIso(prev.start), kenyaToIso(range.end)))
+      .then((rows) => { if (live) setRangeSales({ key: rangeKeyId, rows }); })
+      .catch((err) => console.error("Home could not load the range's sales", err));
+    return () => { live = false; };
+  }, [needServer, rangeKeyId]);
+  const homeSales = useMemo(() => {
+    if (!needServer || rangeSales?.key !== rangeKeyId) return loaded;
+    const byId = new Map(rangeSales.rows.map((t) => [t.id, t] as const));
+    for (const t of loaded) byId.set(t.id, t);
+    return Array.from(byId.values());
+  }, [needServer, rangeSales, rangeKeyId, loaded]);
+
   const data = useMemo(
-    () => analyse({ transactions: Array.isArray(transactions) ? transactions : [], expenses: spendingRows, debtPayments: Array.isArray(debtPayments) ? debtPayments : [], payments, pointsToDebt, pointsDiscounts, refunds, stockLosses }, range, buckets),
-    [transactions, spendingRows, debtPayments, payments, pointsToDebt, pointsDiscounts, refunds, stockLosses, range, buckets],
+    () => analyse({ transactions: homeSales, expenses: spendingRows, debtPayments: Array.isArray(debtPayments) ? debtPayments : [], payments, pointsToDebt, pointsDiscounts, refunds, stockLosses }, range, buckets),
+    [homeSales, spendingRows, debtPayments, payments, pointsToDebt, pointsDiscounts, refunds, stockLosses, range, buckets],
   );
   const { total, previous, series, cumulative } = data;
   const at = (frame: number | null) => (frame === null ? total : cumulative[frame] || total);
@@ -607,7 +631,7 @@ export default function HomeDashboard() {
         <SectionTitle id="home-reports">Reports</SectionTitle>
         <TrackedReports
           businessId={activeBusinessId}
-          transactions={(Array.isArray(transactions) ? transactions : []).filter((t) => {
+          transactions={homeSales.filter((t) => {
             const ts = kenyaTime(t.timestamp);
             return ts >= range.start.getTime() && ts <= range.end.getTime();
           })}

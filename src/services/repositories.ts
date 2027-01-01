@@ -394,39 +394,18 @@ export class ProductRepository {
 // ─────────────────────────────────────────────
 // TRANSACTION REPOSITORY (TYPES REMAPPED)
 // ─────────────────────────────────────────────
-export class TransactionRepository {
-  // ── FIX: Add No-Op Stub to prevent SyncEngine crashes ──
-  public static setAll(_transactions: any[]) {}
+/** A sale with its lines and their products, as the app reads it. */
+const TX_SELECT = `
+  *,
+  transaction_items (
+    *,
+    products (id, name, category, image, stock, min_stock, unit, sku, price, cost)
+  )
+`;
 
-  /** Reloads the sales list the open subscription shows (refresh, back online, offline sales sent). */
-  private static reloadActive: (() => Promise<void>) | null = null;
-  public static async reload(): Promise<void> {
-    await this.reloadActive?.();
-  }
-
-  /** All of this branch's sales, or just the ones given (after a live change). */
-  public static async getAll(ids?: string[]): Promise<SQLiteRow<Transaction>[]> {
-    const supabase = getSupabase();
-    const activeBusinessId = getActiveBusinessId();
-
-    let query = supabase
-      .from("transactions")
-      .select(`
-        *,
-        transaction_items (
-          *,
-          products (id, name, category, image, stock, min_stock, unit, sku, price, cost)
-        )
-      `)
-      .eq("business_id", activeBusinessId)
-      .is("deleted_at", null);
-    // The newest 1,000 (the API's row cap, now explicit). Older sales: Sales log search and reports.
-    query = ids ? query.in("id", ids) : query.limit(1000);
-    const { data, error } = await query.order("timestamp", { ascending: false });
-
-    if (error) { triggerNetworkFailureEvent(); throw error; }
-
-    return (data || []).map(t => ({
+/** A transactions row (with transaction_items) as the app's Transaction. */
+function mapTransactionRow(t: any): SQLiteRow<Transaction> {
+  return {
       id: t.id,
       businessId: t.business_id,
       total: Number(t.total || 0),
@@ -475,7 +454,61 @@ export class TransactionRepository {
           ? { id: ti.pack_id ?? "", name: ti.pack_name ?? "Pack", size: Number(ti.pack_size), price: Number(ti.unit_price) || 0 }
           : null,
       })),
-    }));
+    } as SQLiteRow<Transaction>;
+}
+
+export class TransactionRepository {
+  // ── FIX: Add No-Op Stub to prevent SyncEngine crashes ──
+  public static setAll(_transactions: any[]) {}
+
+  /** Reloads the sales list the open subscription shows (refresh, back online, offline sales sent). */
+  private static reloadActive: (() => Promise<void>) | null = null;
+  public static async reload(): Promise<void> {
+    await this.reloadActive?.();
+  }
+
+  /** All of this branch's sales, or just the ones given (after a live change). */
+  public static async getAll(ids?: string[]): Promise<SQLiteRow<Transaction>[]> {
+    const supabase = getSupabase();
+    const activeBusinessId = getActiveBusinessId();
+
+    let query = supabase
+      .from("transactions")
+      .select(TX_SELECT)
+      .eq("business_id", activeBusinessId)
+      .is("deleted_at", null);
+    // The newest 1,000 (the API's row cap, now explicit). Older sales: Sales log search and reports.
+    query = ids ? query.in("id", ids) : query.limit(1000);
+    const { data, error } = await query.order("timestamp", { ascending: false });
+
+    if (error) { triggerNetworkFailureEvent(); throw error; }
+
+    return (data || []).map(mapTransactionRow);
+  }
+
+  /**
+   * Every sale of a business between two times, with its lines, oldest first, paged past the
+   * API's 1,000-row cap (Home over a range longer than the newest 1,000 sales).
+   */
+  public static async getRange(businessId: string, fromIso: string, toIso: string, maxPages = 50): Promise<SQLiteRow<Transaction>[]> {
+    const PAGE = 1000;
+    const out: SQLiteRow<Transaction>[] = [];
+    for (let page = 0; page < maxPages; page++) {
+      const { data, error } = await getSupabase()
+        .from("transactions")
+        .select(TX_SELECT)
+        .eq("business_id", toUuid(businessId))
+        .is("deleted_at", null)
+        .gte("timestamp", fromIso)
+        .lte("timestamp", toIso)
+        .order("timestamp", { ascending: true })
+        .order("id", { ascending: true })
+        .range(page * PAGE, page * PAGE + PAGE - 1);
+      if (error) { triggerNetworkFailureEvent(); throw error; }
+      out.push(...(data || []).map(mapTransactionRow));
+      if (!data || data.length < PAGE) break;
+    }
+    return out;
   }
 
   public static subscribe(callback: (transactions: SQLiteRow<Transaction>[]) => void): () => void {
