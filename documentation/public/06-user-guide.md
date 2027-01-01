@@ -316,9 +316,9 @@ Products and stock levels. Search by name or SKU.
 - **Categories** adds, renames and deletes product categories, and shows how many products each has. A
   category can be deleted only when no product is in it; the database refuses it too. (Delete not yet in a release.)
 - **Packs** (edit a product; not yet in a release) sells one product as pieces and in packs: eggs by the egg or by
-  the tray of 30, tablets by the tablet or the box. Give each pack a name, how many pieces it holds (2 or more, or part of one unit
-  such as 0.5 for a half litre or 0.25 for a quarter; not yet in a release), its own price and, if it has one, its
-  own barcode. Stock stays counted in pieces and shows as "4 Tray + 12 egg (132)".
+  the tray of 30, tablets by the tablet or the box. Give each pack a name, how many pieces it holds (2 or more), its
+  own price and, if it has one, its own barcode. To sell half and quarter litres, first count the product in ml
+  (stock, cost and price change with it), then add packs of 1000, 500 and 250 ml. Stock stays counted in pieces and shows as "4 Tray + 12 egg (132)".
   The till asks **Piece or pack** for such a product, and scanning a pack's barcode (search box or Scan products)
   adds the pack; receipts read "Eggs, Tray (30)". A pack's barcode can be changed later. Adjust stock, transfers,
   recipes and buying can be typed in packs and are saved in pieces (`src/components/products/PacksEditor.tsx`).

@@ -285,7 +285,7 @@ function OrdersTab({ businessId }: { businessId: string }) {
                 {order.online_order_items.map((item) => (
                   <li key={item.id}>
                     {/* A pack line: "2 Tray Eggs (30 each)" (20261231091). */}
-                    {Number(item.pack_size || 1) !== 1 && item.pack_name
+                    {Number(item.pack_size) > 1 && item.pack_name
                       ? `${formatQuantity(item.quantity, item.pack_name)} ${item.product_name} (${Number(item.pack_size)} each)`
                       : `${formatQuantity(item.quantity, item.unit)} ${item.product_name}`}
                   </li>

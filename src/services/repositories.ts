@@ -450,7 +450,7 @@ function mapTransactionRow(t: any): SQLiteRow<Transaction> {
         quantity: Number(ti.quantity || 0),
         discountPercentage: Number(ti.discount_percentage || 0),
         // Sold as a pack: the pack as it was at the sale (20261231090), so receipts name it.
-        pack: Number(ti.pack_size || 1) !== 1
+        pack: Number(ti.pack_size) > 1
           ? { id: ti.pack_id ?? "", name: ti.pack_name ?? "Pack", size: Number(ti.pack_size), price: Number(ti.unit_price) || 0 }
           : null,
       })),

@@ -4,6 +4,7 @@ import { saleLinePayload } from "../services/salePayload";
 import { quoteToCartItems } from "../services/quoteCart";
 import { piecesLineQty } from "../stores/cartStore";
 import { packChoices, piecesInCart } from "../components/products/packChoices";
+import { smallerUnit } from "../components/products/PacksEditor";
 import { useCartStore } from "../stores/cartStore";
 import { useInventoryStore } from "../stores/inventoryStore";
 import { typedQty, quantityText } from "../components/shared/QuantityInput";
@@ -35,15 +36,13 @@ export function runPacksTests(run: (name: string, fn: () => void) => void) {
     eq(stockInPacks(132, [], "egg"), "132 egg", "no packs");
     eq(stockInPacks(400, [tray, crate], "egg"), "1 Crate + 40 egg (400)", "largest pack first");
     eq(stockInPacks(2.5, [tray], "kg"), "2.5 kg", "decimals kept");
-    // Packs smaller than one unit (20261231109): never used to show stock, sizes keep 2 decimals.
-    const half = { id: "h", name: "Half", size: 0.5, price: 80 };
-    const quarter = { id: "q", name: "Quarter", size: 0.25, price: 50 };
-    eq(stockInPacks(9.75, [half, quarter], "litre"), "9.75 litre", "half and quarter packs do not split stock");
-    eq(packLabel(quarter), "Quarter (0.25)", "quarter label");
-    eq(linePieces(3, 0.25), 0.75, "3 quarters move 0.75 litre");
-    eq(packCostsMore({ size: 0.25, price: 50 }, 160), false, "a quarter costing more per litre is not flagged");
-    const mala = { id: "m", name: "Mala", price: 160, stock: 0.75, madeToOrder: false, unit: "litre", packs: [half, quarter] };
-    eq(packChoices(mala, 0).map((c) => [c.label, !!c.disabled]), [["1 L", true], ["Half (0.5)", false], ["Quarter (0.25)", false]], "0.75 litre left sells a half or a quarter, not a litre");
+    // A half or quarter litre is a pack of the product counted in ml (quantities keep 1 decimal).
+    eq(smallerUnit("litres"), { unit: "ml", per: 1000 }, "litres count in ml for halves and quarters");
+    eq(smallerUnit("kg"), { unit: "g", per: 1000 }, "kilos count in grams");
+    eq(smallerUnit("piece"), null, "pieces have no smaller unit");
+    const mala = { id: "m", name: "Mala", price: 0.16, stock: 750, madeToOrder: false, unit: "ml",
+      packs: [{ id: "l", name: "1 L", size: 1000, price: 160 }, { id: "h", name: "Half", size: 500, price: 80 }, { id: "q", name: "Quarter", size: 250, price: 50 }] };
+    eq(packChoices(mala, 0).map((c) => [c.label, !!c.disabled]), [["1 ml", false], ["1 L (1,000)", true], ["Half (500)", false], ["Quarter (250)", false]], "750 ml left sells a half or a quarter, not a litre");
   });
   run("Packs: whole packs a shopper can still buy, up to 100", () => {
     eq(packAvailable(132, 30), 4, "4 trays");

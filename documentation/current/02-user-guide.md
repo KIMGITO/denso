@@ -595,13 +595,15 @@ sells at the product's selling price (`src/components/products/PacksEditor.tsx`,
 
 - **Set up:** Inventory, edit the product, **Packs** (shown for products sold to customers that are
   not made to order, and needs `products.update`). Type the name (up to 30 letters), how many pieces
-  are in it, its price and, if it has one, its own barcode, then **Add pack**. The size is 2 or more
-  (Tray of 30), or part of one unit, down to 0.01 (a Half litre is 0.5, a Quarter 0.25), never 1; a
-  size can have 2 decimals (migration `20261231109_packs_smaller_than_one.sql`, not yet in a release).
-  Example: Mala counted in litres at KSh 160.00 a litre, with a Half (0.5) at KSh 80.00 and a Quarter
-  (0.25) at KSh 50.00; selling 3 Quarters takes 0.75 litre off the stock. For that reason a product's
-  stock keeps 2 decimals. A warning shows when a pack of 2 or more costs more than its pieces one by
-  one; it can still be saved (a pack smaller than one unit is not warned about). A saved
+  are in it (2 or more, whole), its price and, if it has one, its own barcode, then **Add pack**. A
+  warning shows when the pack costs more than its pieces one by one; it can still be saved.
+- **Half and quarter litres (or kilos):** count the product in the smaller unit first. Change its unit
+  from L to ml (or kg to g) in the product's **Unit** box; stock, cost and price change with it
+  (10 L at KSh 160.00 becomes 10,000 ml at KSh 0.16). Then add packs **1 L** (1000) at KSh 160.00,
+  **Half** (500) at KSh 80.00 and **Quarter** (250) at KSh 50.00. Quantities keep 1 decimal, so a pack
+  of 0.25 L is refused. The Packs box says this for a product counted in L or kg that has no packs yet
+  (`smallerUnit` in `src/components/products/PacksEditor.tsx`). The change is refused when the cost or
+  price of one ml would need more than 2 decimals (change the price first). A saved
 pack's barcode can be changed or cleared in its own box; the database still refuses a barcode another
 product or pack already has. Only a
   product counted in pieces, or by weight or volume, can have packs; for any other unit the box says
@@ -609,11 +611,9 @@ product or pack already has. Only a
   has packs its unit can't be changed (remove the packs first), and a made-to-order product sells by
   the piece only.
 - **Stock** shows in the biggest pack that fits, then loose pieces: **4 Tray + 12 egg (132)**, in the
-  product list, on the product and in the Stock Report (opening and closing). Packs smaller than one
-  unit are not used for this: Mala shows **9.75 L**.
+  product list, on the product and in the Stock Report (opening and closing).
 - **Till:** tapping a product with packs asks **Piece or pack** (`src/components/products/PackPicker.tsx`);
-  for a product counted by weight or volume the first choice reads **1 L** or **1 kg**, not Piece.
-  Half a litre can also be typed as 0.5 in a single-litre line's quantity box (price x 0.5).
+  for a product counted by weight or volume the first choice names the unit (**1 ml**, **1 kg**), not Piece.
   Scanning a pack's own barcode adds one pack, in the search box and in **Scan products** (with a
   scanner or the camera), where a tray and loose eggs are listed apart. A tray and loose eggs are two
   lines, each at its own price, and together never more than the shelf holds; a held cart brought back
