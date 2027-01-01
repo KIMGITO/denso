@@ -80,7 +80,8 @@ function AreaAdvisorInner({ area, floating = false, period }: { area: AdvisorAre
   const periodKey = period ? `${period.start}|${period.end}` : String(days);
   // With the screen's period and a floating button, the advisor opens as its own full screen.
   const fullScreen = floating && !!period;
-  useOverlay(fullScreen && open, () => setOpen(false), 'screen');
+  // It covers the whole app, so Escape and Back close it like a dialog (not left to the page).
+  useOverlay(fullScreen && open, () => setOpen(false), 'dialog');
 
   const ask = async (q: string) => {
     if (!businessId || busy) return;
