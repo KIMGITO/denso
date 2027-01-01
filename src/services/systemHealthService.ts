@@ -61,13 +61,26 @@ export class SystemHealthService {
           dbErrorMsg = "The app is not connected to its server.";
         } else {
           const supabase = getSupabase();
-          // Perform a fast, lightweight query to check availability
-          const { error } = await supabase.from("businesses").select("id").limit(1);
-          if (error) {
-            dbStatus = "Error";
-            dbErrorMsg = `Server error: ${error.message}`;
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session) {
+            // Signed in: a fast, lightweight query the member can read.
+            const { error } = await supabase.from("businesses").select("id").limit(1);
+            if (error) {
+              dbStatus = "Error";
+              dbErrorMsg = `Server error: ${error.message}`;
+            } else {
+              dbStatus = "Connected";
+            }
           } else {
-            dbStatus = "Connected";
+            // Signed out (the sign-in screen): nobody may read tables yet, so ask the sign-in
+            // server's health check instead; it answers without a session.
+            const res = await fetch(`${url}/auth/v1/health`, { headers: { apikey: config.supabaseAnonKey } });
+            if (res.ok) {
+              dbStatus = "Connected";
+            } else {
+              dbStatus = "Error";
+              dbErrorMsg = `Server error: ${res.status}`;
+            }
           }
         }
       } catch (err: any) {
