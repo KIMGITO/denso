@@ -307,8 +307,8 @@ export interface OrderItem {
 
 /** "Eggs, Tray (30)" for a pack line, else the product name; and the unit it is counted in. */
 export const orderItemName = (i: OrderItem): string =>
-  Number(i.pack_size) > 1 && i.pack_name ? `${i.product_name}, ${i.pack_name} (${Number(i.pack_size)})` : i.product_name;
-export const orderItemUnit = (i: OrderItem): string => (Number(i.pack_size) > 1 && i.pack_name ? i.pack_name : i.unit);
+  Number(i.pack_size || 1) !== 1 && i.pack_name ? `${i.product_name}, ${i.pack_name} (${Number(i.pack_size)})` : i.product_name;
+export const orderItemUnit = (i: OrderItem): string => (Number(i.pack_size || 1) !== 1 && i.pack_name ? i.pack_name : i.unit);
 
 export type OrderStatus =
   | 'pending_payment' | 'payment_failed' | 'paid' | 'preparing'

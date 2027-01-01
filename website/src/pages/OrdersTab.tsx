@@ -463,7 +463,7 @@ function OrderDetail({ orderId }: { orderId: string }) {
         ) : (
           <button
             onClick={() => {
-              order.online_order_items.forEach((item) => add(item.product_id, Number(item.quantity), Number(item.pack_size) > 1 ? item.pack_id : null));
+              order.online_order_items.forEach((item) => add(item.product_id, Number(item.quantity), Number(item.pack_size || 1) !== 1 ? item.pack_id : null));
               navigate('/cart');
             }}
             className={`${secondaryButton} w-full sm:w-auto`}

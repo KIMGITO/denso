@@ -35,6 +35,15 @@ export function runPacksTests(run: (name: string, fn: () => void) => void) {
     eq(stockInPacks(132, [], "egg"), "132 egg", "no packs");
     eq(stockInPacks(400, [tray, crate], "egg"), "1 Crate + 40 egg (400)", "largest pack first");
     eq(stockInPacks(2.5, [tray], "kg"), "2.5 kg", "decimals kept");
+    // Packs smaller than one unit (20261231109): never used to show stock, sizes keep 2 decimals.
+    const half = { id: "h", name: "Half", size: 0.5, price: 80 };
+    const quarter = { id: "q", name: "Quarter", size: 0.25, price: 50 };
+    eq(stockInPacks(9.75, [half, quarter], "litre"), "9.75 litre", "half and quarter packs do not split stock");
+    eq(packLabel(quarter), "Quarter (0.25)", "quarter label");
+    eq(linePieces(3, 0.25), 0.75, "3 quarters move 0.75 litre");
+    eq(packCostsMore({ size: 0.25, price: 50 }, 160), false, "a quarter costing more per litre is not flagged");
+    const mala = { id: "m", name: "Mala", price: 160, stock: 0.75, madeToOrder: false, unit: "litre", packs: [half, quarter] };
+    eq(packChoices(mala, 0).map((c) => [c.label, !!c.disabled]), [["1 L", true], ["Half (0.5)", false], ["Quarter (0.25)", false]], "0.75 litre left sells a half or a quarter, not a litre");
   });
   run("Packs: whole packs a shopper can still buy, up to 100", () => {
     eq(packAvailable(132, 30), 4, "4 trays");

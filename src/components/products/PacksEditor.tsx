@@ -1,4 +1,5 @@
-// Packs on a product (20261231090): the other ways it is sold, e.g. Tray of 30 eggs at KSh 450.00.
+// Packs on a product (20261231090): the other ways it is sold, e.g. Tray of 30 eggs at KSh 450.00,
+// or a Half (0.5) and Quarter (0.25) litre with their own prices (20261231109).
 // Stock stays counted in the product's own unit (the piece); each pack has its own price and may
 // have its own barcode, which can be changed or cleared later. Saved straight to product_packs; the database refuses bad sizes, a name
 // used twice and a barcode another product or pack already has.
@@ -52,8 +53,9 @@ export default function PacksEditor({ productId, unit, piecePrice, onChange }: {
 
   const fail = (err: unknown) => showToast('Packs', toUserMessage(err, 'Could not save the pack.'), undefined, 'error');
 
+  const sizeOk = (size: number | null) => !!size && size >= 0.01 && size !== 1;
   const add = async () => {
-    if (!draft.name.trim() || !draft.size || !draft.price) return;
+    if (!draft.name.trim() || !sizeOk(draft.size) || !draft.price) return;
     setBusy(true);
     const { error } = await getSupabase().from('product_packs').insert({
       product_id: productId, name: draft.name.trim(), size: draft.size, price: draft.price, barcode: draft.barcode.trim() || null,
@@ -91,7 +93,10 @@ export default function PacksEditor({ productId, unit, piecePrice, onChange }: {
   return (
     <div className="rounded-xl border border-app-border p-3">
       <p className="flex items-center gap-2 text-sm font-semibold text-app-text"><Package size={15} /> Packs</p>
-      <p className="mt-0.5 text-xs text-app-text-muted">Stock is counted in {piece}. A single {piece} sells at {formatCurrency(piecePrice)}.</p>
+      <p className="mt-0.5 text-xs text-app-text-muted">
+        Stock is counted in {piece}. A single {piece} sells at {formatCurrency(piecePrice)}. A pack can be many {piece} (30)
+        or part of one (0.5 for a half, 0.25 for a quarter).
+      </p>
       <ul className="mt-2 space-y-2">
         {packs.map((pack) => (
           <li key={`${pack.id}:${pack.barcode ?? ''}`} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-2 text-sm">
@@ -124,13 +129,13 @@ export default function PacksEditor({ productId, unit, piecePrice, onChange }: {
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-[1fr_6rem_7rem_1fr_auto]">
         <TextInput value={draft.name} maxLength={30} size="sm" placeholder="Name, e.g. Tray" aria-label="New pack name"
           onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-        <NumberInput value={draft.size} min={2} decimals={0} size="sm" placeholder={`${piece} in it`} aria-label={`How many ${piece} in the pack`}
+        <NumberInput value={draft.size} min={0.01} decimals={2} size="sm" placeholder={`${piece} in it`} aria-label={`How many ${piece} in the pack (0.5 for a half)`}
           onChange={(v) => setDraft({ ...draft, size: v })} />
         <NumberInput value={draft.price} min={0} size="sm" placeholder="Price" aria-label="Pack price"
           onChange={(v) => setDraft({ ...draft, price: v })} />
         <TextInput value={draft.barcode} maxLength={60} size="sm" placeholder="Barcode (optional)" aria-label="Pack barcode"
           onChange={(e) => setDraft({ ...draft, barcode: e.target.value })} />
-        <button type="button" disabled={busy || !draft.name.trim() || !draft.size || !draft.price} onClick={() => void add()}
+        <button type="button" disabled={busy || !draft.name.trim() || !sizeOk(draft.size) || !draft.price} onClick={() => void add()}
           className="col-span-2 flex h-9 items-center justify-center gap-1.5 rounded-lg bg-brand-600 px-3 text-sm font-semibold text-white disabled:opacity-40 sm:col-span-1">
           <Plus size={15} /> Add pack
         </button>
