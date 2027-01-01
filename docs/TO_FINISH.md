@@ -8,10 +8,10 @@ All the owner's account settings (Supabase passwords and MFA, backups, GitHub sa
 
 ## Rows of buttons, pills and tabs scroll sideways instead of wrapping (2027-01-01)
 
-Commit 5ec8d7a0 (`scroll-row` in `src/index.css`; `Segmented` and `GroupedTabs` scroll past three options). tsc and `npm test` pass; not yet seen at phone width.
+Commits 5ec8d7a0 + 5f61ef2f, on `origin/test` (`scroll-row` in `src/index.css`; `Segmented` and `GroupedTabs` scroll past three options). tsc and `npm test` pass; not yet seen at phone width.
 
-1. **You:** `npm run dev`, open the app at phone width (360 px, browser device mode or a phone). Check POS (held sales, delivery zones), Expenses (categories, methods), Audit Log periods, Suppliers purchase filters and the More sheet group tabs. Each row should stay on one line and slide sideways, with no label cut short.
-2. Tell the auto-commit session "ship 5ec8d7a0" so it goes out with the next test push.
+1. **You:** in Denso POS Test, at phone width (a phone, or 360 px in browser device mode), check POS (held sales, delivery zones), Expenses (categories, methods), Audit Log periods, Suppliers purchase filters and the More sheet group tabs. Each row should stay on one line and slide sideways, with no label cut short.
+2. When it looks right, promote it to live with the next release (`npm run promote`).
 
 ## Online store: orders need an online payment, pickup-only start, checkout fixes, one-line buttons (2027-01-01)
 
