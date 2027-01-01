@@ -48,6 +48,8 @@ export default function ClockBar({ alertsOnly = false }: { alertsOnly?: boolean 
   const punchIn = useAuthStore((s) => s.punchIn);
   const restoreActiveShift = useAuthStore((s) => s.restoreActiveShift);
   const activeBusinessId = useBusinessStore((s) => s.activeBusinessId);
+  // The last read of this person's shift failed and is being retried: don't claim they're clocked out.
+  const shiftUnknown = useAuthStore((s) => s.shiftReadFailedFor === `${activeBusinessId ?? ''}:${s.currentEmployee?.id ?? ''}`);
 
   const [now, setNow] = useState(Date.now());
   const [isBusy, setIsBusy] = useState(false);
@@ -169,6 +171,8 @@ export default function ClockBar({ alertsOnly = false }: { alertsOnly?: boolean 
                 {formatElapsed(autoEnd.getTime() - new Date(autoClosed.startTime).getTime())}. Nobody answered "Still working?".
               </span>
             </span>
+          ) : shiftUnknown ? (
+            <span className="truncate">Checking your shift...</span>
           ) : (
             <span className="truncate">You're not clocked in</span>
           )}

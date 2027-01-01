@@ -47,6 +47,8 @@ interface AuthState {
   /** Businesses this person signs in to as a supplier (no staff membership there). */
   supplierAccounts: SupplierAccount[];
   activeShift: Shift | null;
+  /** "<businessId>:<employeeId>" while the last read of that person's open shift failed (retrying). */
+  shiftReadFailedFor: string | null;
   shifts: Shift[];
   login: (pin: string) => boolean;
   logout: () => void;
@@ -309,6 +311,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
     currentEmployee: null,
     supplierAccounts: [],
     activeShift: null,
+    shiftReadFailedFor: null,
     shifts: [],
 
      // Check if any owner account exists in Supabase
@@ -1484,16 +1487,26 @@ export const useAuthStore = create<AuthState>((set, get) => {
       const emp = get().currentEmployee;
       const businessId = useBusinessStore.getState().activeBusinessId;
       if (!emp || !businessId) return;
+      const key = shiftKey(businessId, emp.id);
       try {
         const activeShift = await SupabaseService.fetchActiveShift(businessId, emp.id);
         const current = get().currentEmployee;
         if (!current || current.id !== emp.id) return;
+        stopShiftRetry();
         set({
           activeShift,
+          shiftReadFailedFor: null,
           currentEmployee: { ...current, activeShiftId: activeShift?.id || null },
         });
       } catch (err) {
         console.error("Failed to restore active shift:", err);
+        // Keep the last known shift; a failed read never means "not clocked in". Try again soon.
+        if (get().currentEmployee?.id !== emp.id || useBusinessStore.getState().activeBusinessId !== businessId) return;
+        set({ shiftReadFailedFor: key });
+        scheduleShiftRetry(key, () => {
+          const now = get().currentEmployee;
+          if (now && shiftKey(useBusinessStore.getState().activeBusinessId, now.id) === key) void get().restoreActiveShift();
+        });
       }
     },
 
@@ -1558,8 +1571,10 @@ export const useAuthStore = create<AuthState>((set, get) => {
         // devices; the realtime watch then clears the clock bar on those devices.
         await SupabaseService.closeOpenShifts(businessId, emp.id);
         const endTime = new Date().toISOString();
+        stopShiftRetry();
         set({
           activeShift: null,
+          shiftReadFailedFor: null,
           shifts: shift
             ? get().shifts.map((s) => (s.id === shift.id ? { ...s, endTime, status: "Closed" as const } : s))
             : get().shifts,
@@ -1736,6 +1751,31 @@ setTimeout(() => {
 
 // Signed out after 12 hours unused: watch for as long as someone is signed in, however they got in
 // (password, Google, a restored session, or the saved view while offline).
+/** Waits before each retry after a failed shift read: 2 s, 5 s, then 15 s; then the normal refreshes take over. */
+const SHIFT_RETRY_MS = [2_000, 5_000, 15_000];
+let shiftRetry: { key: string; attempt: number; timer: ReturnType<typeof setTimeout> | null } | null = null;
+const shiftKey = (businessId: string | null | undefined, employeeId: string) => `${businessId ?? ""}:${employeeId}`;
+
+function stopShiftRetry() {
+  if (shiftRetry?.timer) clearTimeout(shiftRetry.timer);
+  shiftRetry = null;
+}
+
+/** One pending retry per person and business; a new person or business starts the count again. */
+function scheduleShiftRetry(key: string, retry: () => void) {
+  if (shiftRetry?.key !== key) {
+    stopShiftRetry();
+    shiftRetry = { key, attempt: 0, timer: null };
+  }
+  const state = shiftRetry;
+  if (state.timer || state.attempt >= SHIFT_RETRY_MS.length) return;
+  state.timer = setTimeout(() => {
+    state.timer = null;
+    if (shiftRetry === state) retry();
+  }, SHIFT_RETRY_MS[state.attempt]);
+  state.attempt += 1;
+}
+
 let idleWatch: IdleWatch | null = null;
 let idleStarting = false;
 
