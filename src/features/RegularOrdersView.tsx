@@ -185,7 +185,7 @@ export default function RegularOrdersView() {
               {board && list.length === 0 && (
                 <p className="rounded-2xl bg-app-card ring-1 ring-app-border p-4 text-sm text-app-text-muted">
                   No regular orders {dayLabel(day, today).toLowerCase() === 'today' ? 'today' : `on ${dayLabel(day, today)}`}.
-                  {canEdit ? 'Add one with Add, or from Customers.' : ''}
+                  {canEdit ? ' Add one with Add, or from Customers.' : ''}
                 </p>
               )}
               <ul className="space-y-2">
@@ -201,7 +201,7 @@ export default function RegularOrdersView() {
                                 {order.productName} {qtyText(line.state === 'skipped' || line.state === 'paused' ? line.planned : line.quantity)}{order.unit ? ` ${order.unit}` : ''}
                               </span>
                               {line.state === 'changed' && <span className="ml-1 text-amber-600">(usually {qtyText(line.planned)})</span>}
-                              {line.state === 'delivered' && <span className="ml-1 text-emerald-600">delivered{line.by ? ` by ${line.by}` : ''}</span>}
+                              {line.state === 'delivered' && <span className="ml-1 text-emerald-600">{' '}delivered{line.by ? ` by ${line.by}` : ''}</span>}
                               {line.state === 'skipped' && <span className="ml-1 text-app-text-muted">skipped</span>}
                               {line.state === 'paused' && <span className="ml-1 text-sky-700 dark:text-sky-400">{line.message || 'paused'}</span>}
                               {order.fulfilment === 'pickup' && line.state !== 'delivered' && <span className="ml-1 text-app-text-muted">  collects</span>}

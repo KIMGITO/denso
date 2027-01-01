@@ -47,3 +47,9 @@ WHERE NOT EXISTS (SELECT 1 FROM public.transactions WHERE customer_id = 'c100000
 UPDATE public.tenant_subscriptions SET plan_code = 'pro_plus', status = 'active', billing_cycle = 'manual',
        trial_ends_at = NULL, current_period_end = NULL
 WHERE tenant_id = (SELECT tenant_id FROM public.businesses WHERE id = 'b1000000-0000-0000-0000-000000000000');
+-- Cash can't go below 0 (20261231101): each test company starts with KSh 1,000,000 counted in the
+-- drawer, recorded the way Payments > Reconcile does it, so the money balance and the books agree.
+SET request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000000","role":"authenticated"}';
+SELECT public.acc_reconcile_money(b.id, public.acc_account(b.id, 'cash'), 1000000, 'Test opening float')
+FROM public.businesses b WHERE b.id IN ('b1000000-0000-0000-0000-000000000000', 'b2000000-0000-0000-0000-000000000000');
+RESET request.jwt.claims;

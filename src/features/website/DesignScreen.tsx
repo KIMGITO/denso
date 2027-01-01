@@ -69,7 +69,7 @@ function DesignSample({ preset }: { preset: Preset }) {
           Add to cart
         </span>
         <span className="ml-auto flex gap-1">
-          {[preset.page, preset.ink, preset.primary].map((c) => <span key={c} className="size-3.5 rounded-full border" style={{ background: c, borderColor: mix(preset.page, preset.ink, 0.25) }} />)}
+          {[preset.page, preset.ink, preset.primary].map((c, i) => <span key={i} className="size-3.5 rounded-full border" style={{ background: c, borderColor: mix(preset.page, preset.ink, 0.25) }} />)}
         </span>
       </span>
     </span>

@@ -144,6 +144,12 @@ export async function verifyUserMembership(
  * Authorization header and the anon key. All queries go through RLS.
  * Use this instead of a service-role client whenever possible.
  */
+/** The caller's token from "Authorization: Bearer ...". Pass it to auth.getUser(token): with no
+ *  argument getUser() reads this client's own (empty) session and always says "not signed in". */
+export function bearerToken(req: Request): string {
+  return (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+}
+
 export function createUserClient(req: Request) {
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
   const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;

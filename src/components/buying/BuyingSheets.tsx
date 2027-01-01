@@ -4,7 +4,7 @@ import { Checkbox } from '../shared/Checkbox';
 import { displayName } from '../../utils/stringUtils';
 import { useEffect, useMemo, useState } from 'react';
 import { PackageCheck, Plus, Trash2 } from 'lucide-react';
-import { FormSheet, Field, fieldClass, primaryBtn, secondaryBtn, dangerBtn } from '../shared/FormSheet';
+import { FormSheet, Field, primaryBtn, secondaryBtn, dangerBtn } from '../shared/FormSheet';
 import SearchableDropdown from '../SearchableDropdown';
 import { formatCurrency } from '../../utils/helpers';
 import { toUserMessage } from '../../utils/userError';
@@ -14,7 +14,9 @@ import {
 } from '../../services/buying';
 import type { PurchaseOrder, Supplier } from '../../services/operations';
 import type { Product } from '../../types';
-import { NumberInput } from '../shared/Input';
+import { NumberInput, TextInput } from '../shared/Input';
+import { useVatPercent } from '../../services/kra/kraService';
+import { useBusinessStore } from '../../stores/businessStore';
 import { QTY_DECIMALS, formatQty } from '../../utils/money';
 
 const METHODS = ['Cash', 'M-Pesa', 'Airtel Money', 'Card', 'Bank'];
@@ -67,7 +69,7 @@ export function ReasonSheet({
         </>
       }
     >
-      <input autoFocus value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder={placeholder || 'Why?'} className={fieldClass} />
+      <TextInput autoFocus value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder={placeholder || 'Why?'} />
       {err && <p className="text-xs text-red-600 dark:text-red-400">{err}</p>}
     </FormSheet>
   );
@@ -172,7 +174,7 @@ export function ReceiveSheet({
       </ul>
       {short && !nothing && <p className="text-[11px] text-app-text-muted">Some items are short. The purchase stays open.</p>}
       <Field label="Note (optional)">
-        <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="e.g. Driver Otieno, delivery note 4471" className={fieldClass} />
+        <TextInput value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="e.g. Driver Otieno, delivery note 4471" />
       </Field>
       <label className="flex items-start gap-2 text-sm cursor-pointer">
         <Checkbox checked={updateCost} onChange={(on) => setUpdateCost(on)} />
@@ -204,6 +206,8 @@ export function BillSheet({
   const [dueDate, setDueDate] = useState(addDays(today(), 30));
   const [subtotal, setSubtotal] = useState(String(Math.round(goods * 100) / 100));
   const [vat, setVat] = useState('0');
+  const business = useBusinessStore((st) => st.businesses.find((b) => b.id === st.activeBusinessId));
+  const vatOn = useVatPercent(business) > 0;
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -256,22 +260,25 @@ export function BillSheet({
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Their invoice number (optional)">
-          <input value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} maxLength={40} className={fieldClass} />
+          <TextInput value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} maxLength={40} />
         </Field>
         <Field label="Bill date">
-          <input type="date" value={billDate} max={today()} onChange={(e) => setBillDate(e.target.value)} className={fieldClass} />
+          <TextInput type="date" value={billDate} max={today()} onChange={(e) => setBillDate(e.target.value)} />
         </Field>
         <Field label="Amount before VAT (KSh)" hint={`Goods received at the order price: ${formatCurrency(goods)}`}>
           <NumberInput min={0} value={subtotal} onChange={(v) => setSubtotal((v == null ? '' : String(v)))} />
         </Field>
-        <Field label="VAT on the bill (KSh)" hint="Claimed back from KRA. Shown on VAT page.">
-          <NumberInput min={0} value={vat} onChange={(v) => setVat((v == null ? '' : String(v)))} />
-        </Field>
+        {/* No VAT anywhere without KRA eTIMS connected (vat_allowed). */}
+        {vatOn && (
+          <Field label="VAT on the bill (KSh)" hint="Claimed back from KRA. Shown on VAT page.">
+            <NumberInput min={0} value={vat} onChange={(v) => setVat((v == null ? '' : String(v)))} />
+          </Field>
+        )}
         <Field label="Pay by">
-          <input type="date" value={dueDate} min={billDate} onChange={(e) => setDueDate(e.target.value)} className={fieldClass} />
+          <TextInput type="date" value={dueDate} min={billDate} onChange={(e) => setDueDate(e.target.value)} />
         </Field>
         <Field label="Note (optional)">
-          <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} className={fieldClass} />
+          <TextInput value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} />
         </Field>
       </div>
       {diff !== 0 && (
@@ -330,10 +337,10 @@ export function PayBillSheet({ bill, onClose, onDone }: { bill: SupplierBill; on
           <SearchableDropdown items={METHODS.map((m) => ({ id: m, label: m }))} selectedValue={method} onChange={setMethod} placeholder="Choose how" />
         </Field>
         <Field label="Date">
-          <input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} className={fieldClass} />
+          <TextInput type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} />
         </Field>
         <Field label="Reference (optional)">
-          <input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="M-Pesa code, cheque no." maxLength={60} className={fieldClass} />
+          <TextInput value={reference} onChange={(e) => setReference(e.target.value)} placeholder="M-Pesa code, cheque no." maxLength={60} />
         </Field>
       </div>
       <p className="text-[11px] text-app-text-muted">The {method} balance goes down by this amount.</p>
@@ -437,7 +444,7 @@ export function ReturnSheet({
               searchPlaceholder="Search suppliers"
             />
           ) : (
-            <input value={supplierName} onChange={(e) => setSupplierName(e.target.value)} className={fieldClass} />
+            <TextInput value={supplierName} onChange={(e) => setSupplierName(e.target.value)} />
           )}
         </Field>
         <Field label="From purchase (optional)" hint="Its prices are used for the credit">
@@ -477,7 +484,7 @@ export function ReturnSheet({
       />
       {!rows.length && <p className="text-[11px] text-app-text-muted flex items-center gap-1"><Plus size={12} /> Add what is going back.</p>}
       <Field label="Why are they going back?">
-        <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} placeholder="e.g. Mouldy, wrong size, expired" className={fieldClass} />
+        <TextInput value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} placeholder="e.g. Mouldy, wrong size, expired" />
       </Field>
       {err && <p className="text-xs text-red-600 dark:text-red-400">{err}</p>}
     </FormSheet>

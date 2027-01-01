@@ -6,7 +6,7 @@
 HERE=$(cd "$(dirname "$0")" && pwd)
 source "$HERE/../promotions/lib.sh"
 B1=b1000000-0000-0000-0000-000000000000
-R=$$
+R=$(printf "%06d" $(( $$ % 1000000 )))  # 6 digits: 0711$R is a real-length phone
 one(){ sql "$1" | head -1; }
 app(){ sql "select coalesce((select balance from money_assets where business_id='$B1' and method='$1'),0)"; }
 books(){ sql "select coalesce(sum(l.debit-l.credit),0) from acc_lines l join acc_accounts a on a.id=l.account_id where a.business_id='$B1' and a.code='$1'"; }

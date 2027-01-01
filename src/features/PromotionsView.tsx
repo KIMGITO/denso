@@ -369,7 +369,7 @@ export default function PromotionsView() {
   if (!businessId) return null;
   return (
     <div className="h-full overflow-y-auto overflow-x-hidden bg-app-bg pb-nav">
-      <div className="max-w-4xl mx-auto px-3 pt-3 sm:px-5 sm:pt-5 space-y-3">
+      <div className="max-w-4xl mx-auto px-3 pt-3 sm:px-5 sm:pt-5 space-y-3 pb-20 md:pb-0">
         <div className="flex items-center gap-2.5">
           <Dot icon={<BadgePercent />} tone={TONE.amber} size="sm" />
           <h2 className="text-base font-semibold text-app-text truncate">Promotions & Points</h2>

@@ -21,7 +21,7 @@
 // "SSL and Certificates: Edit" on the platform zone); Resend needs RESEND_API_KEY with full
 // access (a sending-only key can't manage domains). Without them nothing is registered.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
-import {
+import { bearerToken,
   createUserClient,
   enforceRateLimit,
   errorResponse,
@@ -222,7 +222,7 @@ const needsResend = (run: (ctx: Ctx) => Promise<Response>) => (ctx: Ctx) =>
 /** The platform's own address: its checks and IndexNow. Only a platform admin (the database says who). */
 async function platformAction(req: Request, action: string): Promise<Response> {
   const user = createUserClient(req);
-  const { data: who } = await user.auth.getUser();
+  const { data: who } = await user.auth.getUser(bearerToken(req));
   if (!who?.user) return errorResponse("Sign in again.", HTTP_UNAUTHORIZED);
   const { data: isAdmin } = await user.rpc("is_platform_admin");
   if (isAdmin !== true) return errorResponse("Only a platform admin can do this.", HTTP_FORBIDDEN);

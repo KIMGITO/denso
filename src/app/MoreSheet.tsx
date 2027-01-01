@@ -174,7 +174,7 @@ export default function MoreSheet({
             </div>
 
             {showGroupTabs && (
-              <div role="tablist" aria-label="Screen groups" className="shrink-0 flex gap-2 overflow-x-auto overscroll-x-contain px-3 pt-1.5 pb-2 [scrollbar-width:none]">
+              <div role="tablist" aria-label="Screen groups" className="shrink-0 flex flex-wrap gap-2 px-3 pt-1.5 pb-2">
                 {available.map((group) => {
                   const selected = group === currentGroup;
                   const count = counts[group] ?? 0;

@@ -241,7 +241,7 @@ export default function DeliveryZonesEditor({ businessId }: { businessId: string
           className="flex flex-col gap-2 sm:flex-row"
         >
           <input required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder="Area name, e.g. Kahawa West" aria-label="Area name" className={inputClass} />
-          <NumberInput required min={0} value={fee} onChange={(v) => setFee((v == null ? '' : String(v)))} placeholder="Price (Ksh)" aria-label="Price in Ksh" className="sm:w-32" />
+          <NumberInput required min={0} value={fee} onChange={(v) => setFee((v == null ? '' : String(v)))} placeholder="Price (KSh)" aria-label="Price in KSh" className="sm:w-32" />
           <button type="submit" disabled={busy} className={primaryClass}>Add area</button>
         </form>
       ) : (

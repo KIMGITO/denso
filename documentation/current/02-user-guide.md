@@ -868,6 +868,14 @@ treated as a payment received. Until matched, it shows as unclaimed.
 Money taken from the till for small spending. Each withdrawal is a record with its category and
 who took it. Categories can be edited by an administrator. Petty cash is counted in the cash balance.
 
+Cash can't go below 0: petty cash, a cash expense, a cash supplier payment or a cash refund that needs more
+cash than the app has recorded is refused with "Not enough cash: the app has KSh X in cash, this needs KSh Y".
+Record the cash coming in first, count the drawer on Payments > Reconcile, or pay another way
+(`fn_post_money_asset`, migration `20261231101`, not yet in a release). An expense must be more than 0, and
+removing an expense on Payments & Expenses asks why, as Petty Cash does; the reason and who removed it stay
+on the record (`remove_expense`, migration `20261231102`, not yet in a release). The owner's entries are saved
+under their own name, not "Staff". Expense descriptions are kept as typed.
+
 ### 6.4 Finance & Accounting
 
 <!-- fig -->

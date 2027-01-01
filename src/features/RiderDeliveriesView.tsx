@@ -353,7 +353,7 @@ export default function RiderDeliveriesView() {
 
   return (
     <div className="h-full overflow-y-auto bg-app-bg p-4 pb-nav font-sans text-app-text">
-      <div className="mx-auto flex max-w-3xl flex-col gap-4">
+      <div className="mx-auto flex max-w-3xl flex-col gap-4 px-3 md:px-0">
         <h2 className="flex items-center gap-2 text-lg font-bold">
           <Truck size={18} className="text-amber-500" /> Deliveries
         </h2>

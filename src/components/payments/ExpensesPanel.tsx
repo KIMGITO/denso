@@ -150,16 +150,29 @@ export default function ExpensesPanel() {
     return [...groups.entries()];
   }, [shown]);
 
+  // Removing asks why, as Petty Cash does (remove_expense keeps the reason on the record).
+  const [removing, setRemoving] = useState<Expense | null>(null);
+  const [removeReason, setRemoveReason] = useState('');
+  const [removeBusy, setRemoveBusy] = useState(false);
   const remove = async (e: Expense) => {
     if (!canDelete) return;
     const ok = await confirmDelete({ kind: 'expense', id: e.id, name: `${e.category} ${formatCurrency(e.amount)}` });
     if (!ok) return;
+    setRemoveReason('');
+    setRemoving(e);
+  };
+  const confirmRemove = async () => {
+    if (!removing || !removeReason.trim() || removeBusy) return;
+    setRemoveBusy(true);
     try {
       const { ExpenseRepository } = await import('../../services/repositories');
-      await ExpenseRepository.delete(e.id);
+      await ExpenseRepository.delete(removing.id, removeReason.trim());
       showToast('Deleted', 'Expense deleted.', undefined, 'success');
+      setRemoving(null);
     } catch (err) {
       showToast('Not deleted', toUserMessage(err, 'Could not delete the expense.'), undefined, 'error');
+    } finally {
+      setRemoveBusy(false);
     }
   };
 
@@ -167,6 +180,22 @@ export default function ExpensesPanel() {
 
   return (
     <div className="space-y-4">
+      {removing && (
+        <FormSheet
+          title="Why remove this expense?"
+          subtitle={`${removing.category} ${formatCurrency(removing.amount)}`}
+          onClose={() => setRemoving(null)}
+          footer={
+            <button type="button" className={`${primaryBtn} w-full h-11`} disabled={!removeReason.trim() || removeBusy} onClick={() => void confirmRemove()}>
+              Remove expense
+            </button>
+          }
+        >
+          <Field label="Reason">
+            <TextInput autoFocus value={removeReason} onChange={(ev) => setRemoveReason(ev.target.value)} placeholder="e.g. Recorded twice" maxLength={300} />
+          </Field>
+        </FormSheet>
+      )}
       {/* Totals */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[

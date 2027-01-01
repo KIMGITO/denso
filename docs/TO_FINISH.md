@@ -6,6 +6,26 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Expense rules, function sign-in, role test logins, phone fixes (2027-01-01)
+
+Migration `20261231102_expense_above_zero_petty_name.sql` (expense above 0, remove with a reason, own name on
+petty cash). Edge functions canva-connect, website-domain, ops-alert and send-email refused every signed-in user
+("Sign in first."); fixed. Bill sheet hides VAT without eTIMS; Deliveries phone margin; Promotions room for the
+chat button; Regular Orders text; shared inputs in Buying and Petty Cash; zbus 5.19.3 (RUSTSEC-2026-0752).
+Test role logins made on test (Kaykays): Manager, Cashier, Rider, Supplier, example.com emails, in
+`~/denso-secrets/test/role-logins.txt`. The first ship (94e0487b) failed CI: the cash floor broke tests that
+paid cash with no float; fixtures now count KSh 1,000,000 in.
+
+1. [ ] Ship to test: push `test`; CI "Release and Deploy" green (database tests and cargo audit included).
+2. [ ] `SUPABASE_TARGET=test bash scripts/check-live-grants.sh`: "no problems".
+3. [ ] **You:** on Denso POS Test sign in as the Manager (login in `test/role-logins.txt`), Settings: no
+   "Sign in first." error; Payments & Expenses > remove an expense asks "Why remove this expense?".
+4. [ ] **You:** run `bash ~/denso-secrets/save-locked-copy.sh` (new file `test/role-logins.txt`) and put the new
+   `~/denso-secrets-<date>.tar.age` on Google Drive.
+5. [ ] **You:** decide: should a Cashier see profit on Home and the business Email inbox (Cashier has
+   `dashboard.view` and `email.inbox` on Kaykays)? Should a Cashier be able to receive a branch transfer?
+6. [ ] **You:** Kaykays Zimmer has two employee rows for the owner (Dennis Kimanthi): remove one on Workers.
+
 ## Cash floor, one phone per customer, codes on debt payments, test fixes (2027-01-01)
 
 Found by testing Kaykays on test in the browser. Migration `20261231101_cash_floor_phone_codes.sql`: Cash money

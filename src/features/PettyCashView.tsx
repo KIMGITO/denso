@@ -15,7 +15,7 @@ import SheetLayer from '../components/shared/SheetLayer';
 import { SwipeRow } from '../components/shared/SwipeRow';
 import { appDialog } from '../components/AppDialog';
 import { isAdminRole } from '../services/logCleanup';
-import { NumberInput } from '../components/shared/Input';
+import { NumberInput, TextInput } from '../components/shared/Input';
 import { PayRiderButton } from '../components/RidersToPay';
 import { formatMoney } from '../utils/money';
 import { Loader } from '@/src/components/shared/Loader';
@@ -242,7 +242,6 @@ export default function PettyCashView() {
   const canRemove = (e: Entry) =>
     !e.removed && (canRemoveAny || (e.mine && Date.now() - new Date(e.date).getTime() < 24 * 3600_000));
 
-  const input = 'w-full bg-app-bg border border-app-border rounded-xl px-3 py-2.5 text-sm text-app-text focus:outline-none focus:ring-1 focus:ring-amber-500';
 
   return (
     <div className="h-full overflow-y-auto overflow-x-hidden bg-app-bg pb-nav">
@@ -309,7 +308,9 @@ export default function PettyCashView() {
                     <li key={c.id ?? c.name} className="flex items-center gap-1.5 px-2 py-1.5">
                       {renaming && renaming.id === c.id ? (
                         <>
-                          <input
+                          <TextInput
+                            size="sm"
+                            className="flex-1"
                             autoFocus
                             value={renaming.name}
                             onChange={(e) => setRenaming({ id: renaming.id, name: e.target.value })}
@@ -321,7 +322,6 @@ export default function PettyCashView() {
                             }}
                             maxLength={40}
                             aria-label="New name"
-                            className="flex-1 min-w-0 bg-app-bg border border-app-border rounded-lg px-2 py-1.5 text-xs text-app-text focus:outline-none focus:ring-1 focus:ring-amber-500"
                           />
                           <button
                             type="button"
@@ -366,7 +366,8 @@ export default function PettyCashView() {
                   ))}
                 </ul>
                 <div className="flex items-center gap-1.5">
-                  <input
+                  <TextInput
+                    size="sm"
                     value={catDraft}
                     onChange={(e) => setCatDraft(e.target.value)}
                     onKeyDown={async (e) => {
@@ -378,7 +379,6 @@ export default function PettyCashView() {
                     maxLength={40}
                     placeholder="New choice, e.g. Fuel"
                     aria-label="New choice"
-                    className={`${input} py-2 text-xs`}
                   />
                   <button
                     type="button"
@@ -398,19 +398,18 @@ export default function PettyCashView() {
 
           <label className="block text-xs font-medium text-app-text-muted">
             What exactly
-            <input
-              type="text"
+            <TextInput
+              className="mt-1"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="e.g. Boda to pick up stock"
               maxLength={200}
-              className={`${input} mt-1`}
             />
           </label>
 
           <label className="block text-xs font-medium text-app-text-muted">
             Receipt or M-Pesa code (optional)
-            <input type="text" value={receiptRef} onChange={(e) => setReceiptRef(e.target.value)} maxLength={60} className={`${input} mt-1`} />
+            <TextInput className="mt-1" value={receiptRef} onChange={(e) => setReceiptRef(e.target.value)} maxLength={60} />
           </label>
 
           {formError && <p className="text-xs text-red-600 dark:text-red-400">{formError}</p>}
@@ -533,7 +532,7 @@ export default function PettyCashView() {
           <div className="w-full max-w-sm bg-app-card rounded-2xl p-4 space-y-3" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-sm font-semibold text-app-text">Remove {ksh(removing.amount)} for {removing.category.toLowerCase()}?</h3>
             <p className="text-xs text-app-text-muted">The money goes back in the till.</p>
-            <input autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why? e.g. typed the wrong amount" className={input} />
+            <TextInput autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why? e.g. typed the wrong amount" />
             <div className="flex gap-2 justify-end">
               <button onClick={() => setRemoving(null)} className="px-4 py-2 rounded-xl text-sm text-app-text bg-app-bg cursor-pointer">Keep</button>
               <button

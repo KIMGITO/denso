@@ -14,7 +14,7 @@
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
-import {
+import { bearerToken,
   handleCors,
   jsonResponse,
   errorResponse,
@@ -236,7 +236,7 @@ async function retryReport(req: Request, body: any): Promise<Response> {
   const reportId = text(body.reportId, 64);
   if (!reportId) return errorResponse("reportId is required.", 400);
   const userClient = createUserClient(req);
-  const { data: auth } = await userClient.auth.getUser();
+  const { data: auth } = await userClient.auth.getUser(bearerToken(req));
   if (!auth?.user) return errorResponse("Sign in to send a report again.", 401, "AUTH_REQUIRED");
   // Row rules decide: the business's support.report holders, or a platform admin.
   const { data: visible } = await userClient.from("problem_reports").select("id, notify_status").eq("id", reportId).maybeSingle();

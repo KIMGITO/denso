@@ -475,6 +475,7 @@ export default function WorkersView() {
                 {editingEmployeeId && (
                   <button
                     onClick={handleCancelEdit}
+                    aria-label="Stop editing"
                     className="p-1 hover:bg-app-bg text-app-text-muted hover:text-red-500 rounded-lg transition"
                     title="Cancel Edit"
                   >
@@ -943,6 +944,7 @@ export default function WorkersView() {
                               onClick={() => handleStartEdit(emp)}
                               className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 rounded-lg transition cursor-pointer"
                               title="Edit Worker Permissions"
+                              aria-label="Edit worker permissions"
                             >
                               <Edit size={11} />
                             </button>
@@ -955,6 +957,7 @@ export default function WorkersView() {
                               onClick={() => removeWorker(emp)}
                               className="p-1.5 bg-red-500/5 hover:bg-red-500/10 disabled:opacity-50 disabled:cursor-not-allowed text-red-500 rounded-lg transition cursor-pointer"
                               title="Revoke Membership"
+                              aria-label="Revoke membership"
                             >
                               <Trash2 size={11} />
                             </button>

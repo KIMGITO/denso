@@ -851,7 +851,8 @@ export class ExpenseRepository {
     const payload = {
       amount: expense.amount,
       category: normalizeForStorage(expense.category),
-      description: expense.description ? normalizeForStorage(expense.description) : expense.description,
+      // Free text: kept as typed (was lowercased, so "KPLC token" showed as "kplc token").
+      description: expense.description ? expense.description.trim() : expense.description,
       date: expense.date,
       staff_name: expense.staffName,
       business_id: toUuid(expense.businessId || activeBusinessId),
@@ -887,7 +888,7 @@ export class ExpenseRepository {
 
     if (updates.amount !== undefined) payload.amount = updates.amount;
     if (updates.category !== undefined) payload.category = normalizeForStorage(updates.category);
-    if (updates.description !== undefined) payload.description = updates.description ? normalizeForStorage(updates.description) : updates.description;
+    if (updates.description !== undefined) payload.description = updates.description ? updates.description.trim() : updates.description;
     if (updates.date !== undefined) payload.date = updates.date;
     if (updates.staffName !== undefined) payload.staff_name = updates.staffName;
     if (updates.paymentMethod !== undefined) payload.payment_method = updates.paymentMethod;
@@ -913,9 +914,10 @@ export class ExpenseRepository {
     };
   }
 
-  public static async delete(id: string): Promise<boolean> {
+  /** Removes an expense with the reason (remove_expense, 20261231102): soft delete, the money and books follow. */
+  public static async delete(id: string, reason: string): Promise<boolean> {
     const supabase = getSupabase();
-    const { error } = await supabase.from("expenses").update({ deleted_at: new Date().toISOString() }).eq("id", id);
+    const { error } = await supabase.rpc("remove_expense", { p_expense_id: toUuid(id), p_reason: reason });
     if (error) { triggerNetworkFailureEvent(); throw error; }
     echoGone("expenses", id);
     // The money balance moves with the expense (database trigger).

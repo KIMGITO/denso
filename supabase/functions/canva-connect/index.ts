@@ -22,7 +22,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { outsideCallSignal } from "../shared/timeouts.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
-import { corsHeaders, createUserClient, enforceRateLimit, errorResponse, handleCors, jsonResponse, requirePermission } from "../shared/cors.ts";
+import { bearerToken, corsHeaders, createUserClient, enforceRateLimit, errorResponse, handleCors, jsonResponse, requirePermission } from "../shared/cors.ts";
 
 const AUTHORIZE_URL = "https://www.canva.com/api/oauth/authorize";
 const API = "https://api.canva.com/rest/v1";
@@ -258,7 +258,7 @@ Deno.serve(async (req) => {
   if (typeof businessId !== "string" || !/^[0-9a-f-]{36}$/i.test(businessId)) return errorResponse("businessId is required.", 400);
 
   const user = createUserClient(req);
-  const { data: auth } = await user.auth.getUser();
+  const { data: auth } = await user.auth.getUser(bearerToken(req));
   const userId = auth?.user?.id;
   if (!userId) return errorResponse("Sign in first.", 401);
   const denied = await requirePermission(req, businessId, "marketing.manage");

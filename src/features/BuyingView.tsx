@@ -314,9 +314,9 @@ function ReorderTab({ businessId, rows, suppliers, canCreate, canAsk, canSetLeve
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-app-text-muted" />
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products" className={`${fieldClass} pl-9 bg-app-card`} />
         </div>
-        <label className="shrink-0 flex items-center gap-1.5 text-xs text-app-text-muted bg-app-card ring-1 ring-app-border rounded-xl px-3 py-2.5 cursor-pointer">
-          <Checkbox checked={showAll} onChange={(on) => setShowAll(on)} /> All
-        </label>
+        <div className="shrink-0 flex items-center gap-1.5 text-xs text-app-text-muted bg-app-card ring-1 ring-app-border rounded-xl px-3 py-2.5">
+          <Checkbox checked={showAll} onChange={(on) => setShowAll(on)} label="All" ariaLabel="Show all products, not only low stock" />
+        </div>
       </div>
       <Card
         title={low.length ? `${low.length} low on stock` : 'All stocked up'}

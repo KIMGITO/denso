@@ -349,6 +349,9 @@ The cashier's book of money taken from the till to spend, such as boda fare or t
 cash expense, so it comes off the cash balance and shows on the Finance screen. Staff see their own entries;
 managers see everyone's.
 
+Cash can't go below 0: a cash payment out that needs more cash than the app has recorded is refused. Record the
+cash coming in first, count the drawer, or pay another way. Removing an expense asks why. (Not yet in a release.)
+
 ### Unclaimed Payments (`UnclaimedPaymentsView.tsx`, screen id `unclaimed-payments`)
 
 Money that reached the till (a customer's M-Pesa payment to the till) and still needs to be tied to a sale or a

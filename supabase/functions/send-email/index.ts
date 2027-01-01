@@ -144,7 +144,7 @@ Deno.serve(async (req) => {
           global: { headers: { Authorization: `Bearer ${bearer}` } },
           auth: { persistSession: false, autoRefreshToken: false },
         });
-        const { data: { user: me } } = await user.auth.getUser();
+        const { data: { user: me } } = await user.auth.getUser(bearer);
         if (!me) return reply({ success: false, error: "Your session has expired. Please log in again." }, HTTP_UNAUTHORIZED);
         const forbidden = await requirePermission(req, businessId, "communication.send");
         if (forbidden) return forbidden;
