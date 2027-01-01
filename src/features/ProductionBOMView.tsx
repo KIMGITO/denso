@@ -326,6 +326,10 @@ export default function ProductionBOMView() {
       showToast?.('Check the form', 'Please fill in all required fields.', undefined, 'error');
       return;
     }
+    if (!bomYieldUnit.trim()) {
+      showToast?.('Check the form', 'Choose the unit one batch makes.', undefined, 'error');
+      return;
+    }
     if (bomIngredients.length === 0) {
       showToast?.('Check the form', 'Add at least one ingredient.', undefined, 'error');
       return;
@@ -745,7 +749,12 @@ export default function ProductionBOMView() {
                     sublabel: showCode(p.sku) || p.category
                   }))}
                   selectedValue={bomProductId}
-                  onChange={setBomProductId}
+                  onChange={(id) => {
+                    setBomProductId(id);
+                    // The batch unit is one of the product's kind, so start it at the product's own unit.
+                    const unit = products.find((p) => p.id === id)?.unit;
+                    if (unit) setBomYieldUnit(unit);
+                  }}
                   placeholder="Select finished product..."
                   searchPlaceholder="Search products..."
                 />

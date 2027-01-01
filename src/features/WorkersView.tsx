@@ -169,11 +169,11 @@ export default function WorkersView() {
   const selectedRoleInfo = getDynamicRoles()[role];
 
   /** Shows the result next to the button and as a toast, so it's seen wherever you are. */
-  const notify = (kind: 'success' | 'error', text: string) => {
+  const notify = (kind: 'success' | 'error', text: string, title = "Couldn't save") => {
     if (kind === 'success') setSuccessMsg(text);
     else setErrorMsg(text);
     if (kind === 'success') showToast(text, '', undefined, 'success');
-    else showToast("Couldn't save", text, undefined, 'error');
+    else showToast(title, text, undefined, 'error');
   };
 
   const activeBusinessName =
@@ -327,7 +327,8 @@ export default function WorkersView() {
     if (!phone.trim() && !editingEmployeeId) missing.phone = "Enter their phone number.";
     const stop = (message: string, fields: Record<string, string> = {}) => {
       setFieldErrors(fields);
-      notify('error', message);
+      // Nothing was sent: the form needs a fix, so the title says that, not "Couldn't save".
+      notify('error', message, 'Check the form');
       submittingRef.current = false;
       setIsSubmitting(false);
     };
@@ -365,6 +366,9 @@ export default function WorkersView() {
         if (email.trim() && canInviteSuppliers) {
           const code = await inviteSupplierUser(id, { firstName: person.firstName.trim(), lastName: person.lastName.trim() }, email.trim());
           notify("success", `Invitation sent to ${email.trim()} (code ${showCode(code)}, works once).`);
+        } else if (email.trim()) {
+          // Saved with their email; sending the sign-in needs Suppliers > Invite to the portal.
+          notify('success', `${company} added to your suppliers with their email. Ask the owner to send them a sign-in.`);
         } else {
           notify('success', `${company} added to your suppliers. Add an email to let them sign in.`);
         }
@@ -448,7 +452,7 @@ export default function WorkersView() {
       className="h-full overflow-y-auto p-4 pb-nav space-y-5 bg-app-bg text-app-text font-sans"
     >
       {/* Title block */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-2">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 px-2 md:px-0">
         <div>
           <h2 className="text-sm font-semibold font-display text-app-text flex items-center gap-1.5">
             <Shield size={16} className="text-amber-500" /> Workers

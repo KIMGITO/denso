@@ -2,7 +2,7 @@
 // quoted prices; the sale then marks the quote sold. Share again, decline or delete from here.
 import { quoteToCartItems } from '../../services/quoteCart';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FileText, Mail, MessageCircle, Search, FileDown, ShoppingCart, Trash2, X } from 'lucide-react';
+import { FileText, Mail, MessageCircle, FileDown, ShoppingCart, Trash2, X } from 'lucide-react';
 import { useBusinessStore, onBranchChange } from '../../stores/businessStore';
 import { useAuthStore } from '../../stores/authStore';
 import { useInventoryStore } from '../../stores/inventoryStore';
@@ -22,6 +22,7 @@ import type { CartItem } from '../../types';
 import { isSoldAtTill, sellLimit } from '../../utils/sellable';
 import { EmailDocumentSheet } from '../EmailDocumentSheet';
 import { Loader } from '@/src/components/shared/Loader';
+import { SearchInput } from '../shared/Input';
 
 const TONE: Record<string, string> = {
   draft: 'bg-slate-500/15 text-app-text-muted',
@@ -113,17 +114,9 @@ export function QuotesPanel() {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2">
-        <div className="relative flex-1">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-app-text-muted" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search quotes by number, name or phone"
-            className="w-full bg-app-card border border-app-border rounded-xl pl-8 pr-3 py-2 text-xs text-app-text focus:outline-none focus:ring-1 focus:ring-amber-500"
-          />
-        </div>
+      {/* Phones run cards to the 2px edge; the loose search row and hint keep a little room. */}
+      <div className="flex items-center gap-2 px-1.5 md:px-0">
+        <SearchInput value={query} onChange={setQuery} placeholder="Search quotes by number, name or phone" size="sm" className="flex-1" />
         <button
           type="button"
           onClick={() => setShowAll((v) => !v)}
@@ -132,7 +125,7 @@ export function QuotesPanel() {
           {showAll ? 'Open only' : 'Show all'}
         </button>
       </div>
-      <p className="text-[11px] text-app-text-muted">
+      <p className="text-[11px] text-app-text-muted px-1.5 md:px-0">
         Make quotes in POS with Quote (Alt+Q).
       </p>
 
