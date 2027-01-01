@@ -16,14 +16,15 @@ Test role logins made on test (Kaykays): Manager, Cashier, Rider, Supplier, exam
 `~/denso-secrets/test/role-logins.txt`. The first ship (94e0487b) failed CI: the cash floor broke tests that
 paid cash with no float; fixtures now count KSh 1,000,000 in.
 
-1. [ ] Ship to test: push `test`; CI "Release and Deploy" green (database tests and cargo audit included).
+1. [x] Ship to test (done 2027-01-01: test DB at 20261231102, canva-connect no longer 401 for the Manager): push `test`; CI "Release and Deploy" green (database tests and cargo audit included).
 2. [ ] `SUPABASE_TARGET=test bash scripts/check-live-grants.sh`: "no problems".
 3. [ ] **You:** on Denso POS Test sign in as the Manager (login in `test/role-logins.txt`), Settings: no
    "Sign in first." error; Payments & Expenses > remove an expense asks "Why remove this expense?".
 4. [ ] **You:** run `bash ~/denso-secrets/save-locked-copy.sh` (new file `test/role-logins.txt`) and put the new
    `~/denso-secrets-<date>.tar.age` on Google Drive.
 5. [ ] **You:** decide: should a Cashier see profit on Home and the business Email inbox (Cashier has
-   `dashboard.view` and `email.inbox` on Kaykays)? Should a Cashier be able to receive a branch transfer?
+   `dashboard.view` and `email.inbox` on Kaykays)? (Receiving a branch transfer: decided yes, migration
+   `20261231103`, goes to test with the next push.)
 6. [ ] **You:** Kaykays Zimmer has two employee rows for the owner (Dennis Kimanthi): remove one on Workers.
 
 ## Cash floor, one phone per customer, codes on debt payments, test fixes (2027-01-01)

@@ -656,6 +656,11 @@ Moving stock between branches of one company:
 A transfer is not a sale. It is not counted as sales or profit. A branch that only needs stock can
 ask for it (`inventory.request_transfer`) without sending any.
 
+Who can receive: anyone with Accept stock arrivals (`inventory.receive_stock`). Since migration
+`20261231103` (not yet in a release) a Cashier has it by default, so the till can confirm what
+arrived; an owner can take it away on the Roles screen. A Cashier still can't restock from a
+supplier, which also needs `purchases.create`.
+
 ### 4.4 Ingredients and Recipes
 
 <!-- fig -->

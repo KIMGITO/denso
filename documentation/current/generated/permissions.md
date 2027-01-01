@@ -10,7 +10,7 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 | Owner | Owns the business. Can do everything | 200 of 200 |
 | Admin | Everything, unless the Owner limits it | 200 of 200 |
 | Manager | Runs the shop day to day | 118 of 200 |
-| Cashier | Sells at the till | 34 of 200 |
+| Cashier | Sells at the till | 35 of 200 |
 | Rider | Delivers orders | 10 of 200 |
 | Supplier | A supplier. Sees only their orders and payments. | 6 of 200 |
 
@@ -51,7 +51,7 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 | `products.manage_tax` | Products & Inventory | Override product tax tiers | Owner, Admin |
 | `products.manage_images` | Products & Inventory | Update catalog covers | Owner, Admin |
 | `inventory.view` | Products & Inventory | View current stock levels | Owner, Admin, Manager, Cashier |
-| `inventory.receive_stock` | Products & Inventory | Accept stock arrivals | Owner, Admin, Manager |
+| `inventory.receive_stock` | Products & Inventory | Accept stock arrivals | Owner, Admin, Manager, Cashier |
 | `inventory.adjust_stock` | Products & Inventory | Log manual adjustments | Owner, Admin, Manager |
 | `inventory.transfer_stock` | Products & Inventory | Send stock, answer requests, settle shortages | Owner, Admin, Manager |
 | `inventory.request_transfer` | Products & Inventory | Ask another branch for stock | Owner, Admin, Manager |

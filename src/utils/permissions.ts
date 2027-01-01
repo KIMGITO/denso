@@ -540,7 +540,7 @@ export const SYSTEM_ROLES: Record<string, RoleConfig> = {
     permissions: [
       'dashboard.view', 'complaints.view', 'online_store.view',
       'business.view', 'settings.theme',
-      'products.view', 'inventory.view', 'ingredients.view',
+      'products.view', 'inventory.view', 'ingredients.view', 'inventory.receive_stock',
       'pos.open_shift', 'pos.close_shift', 'pos.create_sale', 'pos.cancel_sale', 'pos.discount', 'pos.walkin_customer', 'pos.apply_promotion',
       'customers.view', 'customers.create', 'customers.debts', 'customers.loyalty', 'customers.schedules',
       'orders.view', 'orders.create', 'orders.update', 'orders.assign_rider',

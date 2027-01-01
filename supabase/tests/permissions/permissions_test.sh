@@ -108,5 +108,12 @@ has "export.data alone isn't enough" "$(as mgr "select restore_from_export('$B',
 grant Manager products.update
 ok  "with both, the manager can" "$(as mgr "select restore_from_export('$B','products','[]',false)")"
 
+echo "-- a cashier receives stock from another branch (20261231103), but can't buy from a supplier"
+sql "DELETE FROM role_permissions WHERE business_id='$B'" >/dev/null
+eq  "cashier may receive a transfer by default" "$(as cash "select has_permission('$B','inventory.receive_stock')")" "t"
+eq  "cashier can't restock from a supplier (no purchases.create)" "$(as cash "select has_permission('$B','purchases.create')")" "f"
+grant Cashier inventory.receive_stock false
+eq  "the Roles screen can take receiving away" "$(as cash "select has_permission('$B','inventory.receive_stock')")" "f"
+
 sql "DELETE FROM role_permissions WHERE business_id='$B'; DELETE FROM invitations WHERE business_id='$B'" >/dev/null
 echo; echo "passed $PASS, failed $FAIL"; [ $FAIL -eq 0 ]
