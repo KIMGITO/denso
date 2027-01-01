@@ -215,6 +215,7 @@ export function TopBar({
                     : 'bg-app-bg border-app-border text-app-text hover:text-app-text'
                 }`}
                 title="Notifications"
+                aria-label={unreadNotificationsCount > 0 ? `Notifications, ${unreadNotificationsCount} unread` : 'Notifications'}
               >
                 <Bell
                   size={16}
