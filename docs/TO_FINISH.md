@@ -55,10 +55,12 @@ inputs on the till's delivery Location and the rider pay note. New test `supabas
    and the chart was empty before 11 Dec. "7 days" (318 sales) matched. Home reads the app's loaded sales
    (`useTransactionStore` in `src/features/home/HomeDashboard.tsx`); it needs the range's sales paged from the
    server (as `branchSales.ts` does) or a server total. Check: Home "30 days" on Kaykays Zimmer = KSh 292,700.00.
-6. [ ] Fix: two tills selling the same product at the same moment can deadlock. The seed (3 sales at a time,
-   one product) got 6 x `40P01` deadlock and 36 x `57014` statement timeout from `record_till_sale` in 3,000
-   sales. Lock the stock rows in one order (or retry once on 40P01), then rerun the seed
-   (scratchpad `volume_seed.mjs`, N=3000 CONC=3) with no failures.
+6. [ ] Two tills selling the same product at the same moment could deadlock. Fixed in
+   `20261231106_sale_lock_order.sql` (a sale locks its products first, in id order; committed 4648d8eb). Local DB:
+   `supabase/tests/sales/parallel_sales_test.sh` 8/8, 0 deadlocks in 960 parallel sales (was about 1 in 300),
+   and the sales, payments and promotions suites pass. Left: once CI has applied it on the test DB, rerun the
+   seed (`SKIP_RESTOCK=1 N=3000 CONC=3 node volume_seed.mjs` in the BOM session's scratchpad): 0 x `40P01`.
+   The `57014` timeouts were sales waiting their turn on a busy test DB; check they're gone in the same run.
 
 ## Expense rules, function sign-in, role test logins, phone fixes (2027-01-01)
 
