@@ -326,7 +326,11 @@ Rider pay is spending on the day it is owed: books *Rider pay* against *We owe r
 Paying the rider later is one `expenses` row with `rider_payment = true`. It moves money and clears the
 debt, and it is never counted as spending a second time. Profit figures read `fn_spending()` on the server
 or `spendingWithRiderPay()` in the app. Cash figures (shift report, petty cash, Payments balances) read the
-raw expenses. Reference: migration `20261130004_rider_pay_bills.sql`.
+raw expenses. Reference: migration `20261130004_rider_pay_bills.sql`. Paying by M-Pesa, Airtel Money or
+Bank needs `p_payment_code` in `pay_rider`; it is stored in `expenses.payment_code` (unique per business
+among live expenses) and refused when it is a sale's `payment_ref` (migration
+`20261231107_rider_pay_code_cashier_view.sql`, not yet in a release; test
+`supabase/tests/payments/rider_pay_test.sh`).
 
 Stock lost or found (counts and write-offs, source `stock_adj`) posts to the *Stock losses & count
 differences* account (`system_key = 'stock_loss'`). The after-spending figure on the Finance summary (`get_finance_report`,

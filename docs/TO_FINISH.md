@@ -6,6 +6,24 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Rider pay needs the payment code; Cashier sees no profit or business inbox (2027-01-01)
+
+Owner decisions of 2027-01-01. Migration `20261231107_rider_pay_code_cashier_view.sql`: `pay_rider` takes
+`p_payment_code`, required for M-Pesa, Airtel Money and Bank, kept in the new `expenses.payment_code` (one code per
+live expense) and named in the description; a sale's code is refused. The Cashier default drops `email.inbox` and
+`email.reply`, and every business's Cashier role gets `home.view`, `reports.profit`, `email.inbox`, `email.reply`
+switched off (`dashboard.view` stays: it is the Shift screen). App: code box on the Pay rider sheet
+(`src/components/RidersToPay.tsx`), `SYSTEM_ROLES` Cashier in `src/utils/permissions.ts`. Docs: User Guide 5.2
+Deliveries and 9.1 Roles, Administration Guide roles table, Technical Documentation 6.4. Committed; not pushed
+(another session ships).
+
+1. [ ] Ship to test (`npm run ship`: CI applies `20261231107`), then `SUPABASE_TARGET=test bash scripts/check-live-grants.sh`: "no problems".
+2. [ ] On Denso POS Test, Payments & Expenses > Expenses > Pay a rider > Account > M-Pesa: **Pay** stays off until a code
+   of 6+ letters/numbers is typed; the payment's description shows the code. The same code again: "already paid something".
+3. [ ] **You:** sign in as the Cashier (`test/role-logins.txt`): no Home in the menu, no Email inbox; Shift still opens.
+4. [ ] **You:** remove one of the owner's two employee rows on Kaykays Zimmer (Workers).
+5. [ ] Release to live with the next `npm run promote`, then `bash scripts/check-live-grants.sh`.
+
 ## Rows of buttons, pills and tabs scroll sideways instead of wrapping (2027-01-01)
 
 Commits 5ec8d7a0 + 5f61ef2f, on `origin/test` (`scroll-row` in `src/index.css`; `Segmented` and `GroupedTabs` scroll past three options). tsc and `npm test` pass; not yet seen at phone width.
@@ -54,8 +72,7 @@ inputs on the till's delivery Location and the rider pay note. New test `supabas
 1. [ ] Ship to test: push `test`; CI "Release and Deploy" green; test DB max migration `20261231105`.
 2. [ ] On Denso POS Test as the owner, Payments & Expenses > Expenses > Pay a rider: the payment row shows
    your name, not "Staff".
-3. [ ] **You:** decide whether paying a rider by M-Pesa, Airtel Money or Bank must carry the transaction code
-   (today the code is only an optional note; debt payments and top-ups require it since 20261231101).
+3. [x] Decided 2027-01-01: the code is required (built in `20261231107`, see the entry at the top).
 4. [ ] Release to live with the next `npm run promote`.
 5. [x] Fixed 2027-01-01 (Home reads the range from the server, `TransactionRepository.getRange`; Home 30 days on Zimmer = KSh 292,700.00, 1,464 orders, checked in the browser). Was: Home counts only about the newest 1,000 sales. Volume test (2027-01-01, 2,963 seeded sales on
    Kaykays Zimmer, test DB): Home "30 days" showed Sales KSh 200K, the database has KSh 292,700.00 (1,464 sales),
@@ -85,8 +102,8 @@ paid cash with no float; fixtures now count KSh 1,000,000 in.
    "Sign in first." error; Payments & Expenses > remove an expense asks "Why remove this expense?".
 4. [ ] **You:** run `bash ~/denso-secrets/save-locked-copy.sh` (new file `test/role-logins.txt`) and put the new
    `~/denso-secrets-<date>.tar.age` on Google Drive.
-5. [ ] **You:** decide: should a Cashier see profit on Home and the business Email inbox (Cashier has
-   `dashboard.view` and `email.inbox` on Kaykays)? (Receiving a branch transfer: decided yes, migration
+5. [x] Decided 2027-01-01: a Cashier sees no profit and no business inbox (built in `20261231107`, see the entry at the top;
+   `dashboard.view` is the Shift screen, so it stays). (Receiving a branch transfer: decided yes, migration
    `20261231103`, goes to test with the next push.)
 6. [ ] **You:** Kaykays Zimmer has two employee rows for the owner (Dennis Kimanthi): remove one on Workers.
 

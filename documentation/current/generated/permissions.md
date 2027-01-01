@@ -10,7 +10,7 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 | Owner | Owns the business. Can do everything | 200 of 200 |
 | Admin | Everything, unless the Owner limits it | 200 of 200 |
 | Manager | Runs the shop day to day | 118 of 200 |
-| Cashier | Sells at the till | 35 of 200 |
+| Cashier | Sells at the till | 33 of 200 |
 | Rider | Delivers orders | 10 of 200 |
 | Supplier | A supplier. Sees only their orders and payments. | 6 of 200 |
 
@@ -187,8 +187,8 @@ Do not edit by hand. The database enforces the same codes through `has_permissio
 | `notifications.manage` | Notifications & Alerts | Modify automated alert thresholds | Owner, Admin |
 | `communication.view` | Notifications & Alerts | View the Customer Communication Center | Owner, Admin, Manager |
 | `communication.send` | Notifications & Alerts | Send bulk messages to customers | Owner, Admin, Manager |
-| `email.inbox` | Notifications & Alerts | Read the email inbox | Owner, Admin, Manager, Cashier |
-| `email.reply` | Notifications & Alerts | Answer emails from those mailboxes | Owner, Admin, Manager, Cashier |
+| `email.inbox` | Notifications & Alerts | Read the email inbox | Owner, Admin, Manager |
+| `email.reply` | Notifications & Alerts | Answer emails from those mailboxes | Owner, Admin, Manager |
 | `email.send_workers` | Notifications & Alerts | Write emails to workers | Owner, Admin |
 | `email.manage_address` | Notifications & Alerts | Choose the business email address (add-on) | Owner, Admin |
 | `email.manage_domain` | Notifications & Alerts | Receive email on your own domain (add-on) | Owner, Admin |

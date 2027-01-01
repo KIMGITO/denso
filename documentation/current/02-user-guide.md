@@ -809,6 +809,10 @@ The rider and delivery screen: open deliveries, assigned riders, delivery zones 
 - A trip can carry several deliveries. A rider is paid once per round, not once per delivery.
 - Rider pay is an expense on the day it is owed, and is paid later through Payments → Rider bills.
   Paying a rider later is one record that clears the debt.
+- Paying a rider by M-Pesa, Airtel Money or Bank needs the code of the money sent (the M-Pesa or Airtel
+  code, or the bank reference). **Pay** stays off until it is typed; the code shows on the payment, and
+  one code pays one thing (not a second payment, not a sale's code). Cash, petty cash and Card need no
+  code. Migration `20261231107_rider_pay_code_cashier_view.sql` (not yet in a release).
 
 Riders see only their own deliveries and zones.
 
@@ -1053,7 +1057,11 @@ Not in a release yet (`src/features/PermissionsView.tsx`): every switch saves by
 after the last tap; there is no Save button. Switching between roles is instant and a change still
 waiting is saved for the role it was made on. **Use standard** puts a role back to its defaults. The
 Owner always has everything; Admin has everything until the Owner changes the Admin role, and only
-the Owner can (migration `20261231083_owner_edits_admin.sql`). Read Part I of the [Administration Guide](03-administration-guide.md) before changing a role.
+the Owner can (migration `20261231083_owner_edits_admin.sql`).
+
+A Cashier sees no profit and no business email: Home (where profit is) and the email inbox are not in
+the Cashier role, and since migration `20261231107` (not yet in a release) every business's Cashier role
+has them switched off. An owner can still switch them on in Roles. Read Part I of the [Administration Guide](03-administration-guide.md) before changing a role.
 
 ### 9.2 Email
 

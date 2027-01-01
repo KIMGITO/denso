@@ -1,6 +1,6 @@
 # Denso POS System Administration Guide (AG)
 
-Release v1.33.0 · Updated 2026-12-30 from the source code · For: business owners and administrators, and the platform operator
+Release v1.35.0 · Updated 2027-01-01 from the source code · For: business owners and administrators, and the platform operator
 
 > **Important:** Some settings need the owner's own logins (database, hosting, payment providers).
 > Those steps are in [docs/operations/owner-setup.md](../../docs/operations/owner-setup.md) and are
@@ -23,7 +23,7 @@ them do.
 | Owner | The person who created the company | Every permission |
 | Admin | Trusted administrator, set by the owner | Every permission, until the Owner limits the Admin role (not in a release yet) |
 | Manager | Runs the shop day to day | Most screens and actions, but not roles, the company's payment set-up or ownership changes |
-| Cashier | Sells at the till | Selling, customers, cash and M-Pesa receipts, petty cash, the shift |
+| Cashier | Sells at the till | Selling, customers, cash and M-Pesa receipts, petty cash, the shift. No Home, profit or email inbox (`20261231107`, not yet in a release) |
 | Rider | Delivers orders | Own deliveries, delivery zones, the shift |
 | Supplier | A supplier of the company | Own orders, price requests, deliveries, statement and stock requests in the supplier portal only |
 
