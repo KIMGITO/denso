@@ -50,7 +50,7 @@ inputs on the till's delivery Location and the rider pay note. New test `supabas
 3. [ ] **You:** decide whether paying a rider by M-Pesa, Airtel Money or Bank must carry the transaction code
    (today the code is only an optional note; debt payments and top-ups require it since 20261231101).
 4. [ ] Release to live with the next `npm run promote`.
-5. [ ] Fix: Home counts only about the newest 1,000 sales. Volume test (2027-01-01, 2,963 seeded sales on
+5. [x] Fixed 2027-01-01 (Home reads the range from the server, `TransactionRepository.getRange`; Home 30 days on Zimmer = KSh 292,700.00, 1,464 orders, checked in the browser). Was: Home counts only about the newest 1,000 sales. Volume test (2027-01-01, 2,963 seeded sales on
    Kaykays Zimmer, test DB): Home "30 days" showed Sales KSh 200K, the database has KSh 292,700.00 (1,464 sales),
    and the chart was empty before 11 Dec. "7 days" (318 sales) matched. Home reads the app's loaded sales
    (`useTransactionStore` in `src/features/home/HomeDashboard.tsx`); it needs the range's sales paged from the
