@@ -335,9 +335,11 @@ default):
   its lines to `kra_tax_lines` when it is saved, offline sales when they sync. Rows are never changed.
 - One row per month, this month first, with its sales, credit notes, VAT (or Turnover Tax due) and
   how many late lines it holds. This month updates as sales come in.
-- **Download** saves the month's Excel file (`kra-month-file`). It has five sheets: Summary, Sales to
-  registered buyers (one row per invoice to a customer with a KRA PIN), Sales to unregistered buyers
-  (totals per tax type), Credit notes, and Corrections.
+- **Download** saves the month's Excel file (`kra-month-file`). It has six sheets: Summary, Sales register
+  (every sale and invoice of the month, one row each), Sales to registered buyers (one row per invoice
+  to a customer with a KRA PIN), Sales to unregistered buyers (totals per tax type), Credit notes, and
+  Corrections. A sheet with nothing for the month says so in a line under its headings
+  (`supabase/functions/kra-month-file/workbook.ts`). The Sales register sheet is not yet in a release.
 - **Mark as submitted** (needs `kra.manage`; only once the month has ended) keeps that month's file in
   the business's files under `kra/` and freezes its figures. A sale that reaches a submitted month later
   (for example an offline sale) keeps its own date and is listed on the next open month's Corrections

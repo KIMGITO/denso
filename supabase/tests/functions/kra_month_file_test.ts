@@ -24,7 +24,7 @@ const rows = (wb: ExcelJS.Workbook, sheet: string) => {
   wb.getWorksheet(sheet)!.eachRow((r) => out.push((r.values as unknown[]).slice(1)));
   return out;
 };
-const [, REGISTERED, UNREGISTERED, CREDIT_NOTES, CORRECTIONS] = cases.sheets;
+const [, , REGISTERED, UNREGISTERED, CREDIT_NOTES, CORRECTIONS] = cases.sheets;
 
 Deno.test("the sheets, in order", async () => {
   const wb = await read(vatInput());

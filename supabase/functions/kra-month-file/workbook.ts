@@ -1,6 +1,7 @@
 // supabase/functions/kra-month-file/workbook.ts
 // The monthly KRA file, built from the month's tax lines (kra_tax_lines, 20261231061) alone:
 //   Summary                      business, month, totals by tax type (or turnover and TOT due)
+//   Sales register               every sale and invoice of the month, one row each, whoever bought
 //   Sales - registered buyers    one row per invoice to a buyer with a KRA PIN, in iTax's columns
 //   Sales - unregistered buyers  totals per tax type of everything else sold
 //   Credit notes                 refunds and voids, negative, naming the invoice they take back
@@ -85,6 +86,11 @@ function sheet(wb: ExcelJS.Workbook, name: string, headers: readonly string[], m
   return ws;
 }
 
+/** A sheet with nothing for the month says so under its headings, so it doesn't look broken. */
+function noteIfEmpty(ws: ExcelJS.Worksheet, text: string) {
+  if (ws.rowCount <= 1) ws.addRow([text]).font = { italic: true };
+}
+
 /** Adds a row whose cells from `moneyFrom` (1-based) on are money. */
 function moneyRow(ws: ExcelJS.Worksheet, values: unknown[], moneyFrom: number) {
   const row = ws.addRow(values);
@@ -136,6 +142,20 @@ function summarySheet(wb: ExcelJS.Workbook, input: KraMonthInput, filed: TaxLine
   }
 }
 
+const REGISTER_COLUMNS = ["Date", "Document", "Kind", "Buyer", "PIN of Purchaser", "Items", "Taxable Value (Ksh)", "Amount of VAT (Ksh)", "Total (Ksh)"];
+const REGISTER_MONEY_FROM = 7;
+
+function registerSheet(wb: ExcelJS.Workbook, sales: TaxLine[]) {
+  const ws = sheet(wb, "Sales register", REGISTER_COLUMNS, REGISTER_MONEY_FROM);
+  byDocument(sales).forEach((doc) => {
+    const [first] = doc;
+    const items = [...new Set(doc.map((l) => l.item_name))].join(", ").slice(0, DESCRIPTION_MAX);
+    moneyRow(ws, [kenyaDay(first.occurred_at), first.doc_number, KIND_LABEL[first.kind], first.customer_name ?? "", first.customer_pin ?? "",
+      items, sum(doc, "taxable"), sum(doc, "vat"), sum(doc, "total")], REGISTER_MONEY_FROM);
+  });
+  noteIfEmpty(ws, "No sales this month.");
+}
+
 function registeredSheet(wb: ExcelJS.Workbook, sales: TaxLine[]) {
   const moneyFrom = ITAX_REGISTERED_COLUMNS.length - REGISTERED_MONEY_COLS + 1;
   const ws = sheet(wb, "Sales - registered buyers", ITAX_REGISTERED_COLUMNS, moneyFrom);
@@ -145,6 +165,7 @@ function registeredSheet(wb: ExcelJS.Workbook, sales: TaxLine[]) {
     moneyRow(ws, [first.customer_pin, first.customer_name ?? "", kenyaDay(first.occurred_at), first.doc_number, description,
       sum(doc, "taxable"), sum(doc, "vat")], moneyFrom);
   });
+  noteIfEmpty(ws, "No sales to buyers with a KRA PIN this month. Every sale is on the Sales register sheet.");
 }
 
 function unregisteredSheet(wb: ExcelJS.Workbook, sales: TaxLine[]) {
@@ -154,6 +175,7 @@ function unregisteredSheet(wb: ExcelJS.Workbook, sales: TaxLine[]) {
   TYPES.map((t) => ({ t, of: rest.filter((l) => l.vat_type === t.type) }))
     .filter(({ of }) => of.length)
     .forEach(({ t, of }) => moneyRow(ws, [t.type, t.label, sum(of, "taxable"), sum(of, "vat"), sum(of, "total")], moneyFrom));
+  noteIfEmpty(ws, "No sales to buyers without a KRA PIN this month.");
 }
 
 /** The registered sheet ends with two money columns: taxable value and VAT. */
@@ -169,6 +191,7 @@ function creditSheet(wb: ExcelJS.Workbook, credits: TaxLine[]) {
     moneyRow(ws, [first.doc_number, kenyaDay(first.occurred_at), first.customer_pin ?? "", first.customer_name ?? "",
       first.orig_doc_number ?? "", first.orig_date ?? "", sum(doc, "taxable"), sum(doc, "vat"), sum(doc, "total")], CREDIT_MONEY_FROM);
   });
+  noteIfEmpty(ws, "No refunds or voided invoices this month.");
 }
 
 const CORRECTION_COLUMNS = ["Document", "Kind", "Date", "Belongs to month", "PIN of Purchaser", "Item", "Tax type",
@@ -182,6 +205,7 @@ function correctionsSheet(wb: ExcelJS.Workbook, late: TaxLine[]) {
   late.forEach((l) =>
     moneyRow(ws, [l.doc_number, KIND_LABEL[l.kind], kenyaDay(l.occurred_at), l.tax_month.slice(0, MONTH_CHARS), l.customer_pin ?? "",
       l.item_name, l.vat_type, Number(l.taxable), Number(l.vat), Number(l.total)], CORRECTION_MONEY_FROM));
+  noteIfEmpty(ws, "No late lines from earlier months.");
 }
 
 /** The month's KRA file as xlsx bytes. */
@@ -192,6 +216,7 @@ export async function buildKraWorkbook(input: KraMonthInput): Promise<Uint8Array
   const late = input.lines.filter((l) => l.late);
   const filed = input.lines.filter((l) => !l.late);
   summarySheet(wb, input, filed, late);
+  registerSheet(wb, filed.filter(isSale));
   registeredSheet(wb, filed.filter(isSale));
   unregisteredSheet(wb, filed.filter(isSale));
   creditSheet(wb, filed.filter((l) => !isSale(l)));
