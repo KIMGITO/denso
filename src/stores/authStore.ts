@@ -1749,8 +1749,6 @@ setTimeout(() => {
   });
 }, 0);
 
-// Signed out after 12 hours unused: watch for as long as someone is signed in, however they got in
-// (password, Google, a restored session, or the saved view while offline).
 /** Waits before each retry after a failed shift read: 2 s, 5 s, then 15 s; then the normal refreshes take over. */
 const SHIFT_RETRY_MS = [2_000, 5_000, 15_000];
 let shiftRetry: { key: string; attempt: number; timer: ReturnType<typeof setTimeout> | null } | null = null;
@@ -1776,6 +1774,8 @@ function scheduleShiftRetry(key: string, retry: () => void) {
   state.attempt += 1;
 }
 
+// Signed out after 12 hours unused: watch for as long as someone is signed in, however they got in
+// (password, Google, a restored session, or the saved view while offline).
 let idleWatch: IdleWatch | null = null;
 let idleStarting = false;
 

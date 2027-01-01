@@ -9,6 +9,11 @@ import { Tabs } from "../components/TabOptions";
 import { SearchInput } from "../components/shared/Input";
 import { useNotificationStore } from "../stores/notificationStore";
 import { useAuthStore } from "../stores/authStore";
+import { FormSheet, dangerBtn, primaryBtn, secondaryBtn } from "../components/shared/FormSheet";
+
+/** A change to a whole role waits for a yes (one tap once left the Kaykays Cashier with no POS). */
+type BulkAsk = { title: string; detail: string; confirmLabel: string; danger?: boolean; run: () => void; done: string };
+const UNDO_MS = 15_000;
 
 export default function PermissionsView() {
   const showToast = useNotificationStore((s) => s.showToast);
@@ -124,22 +129,52 @@ export default function PermissionsView() {
     apply(editedPermissions.includes(code) ? editedPermissions.filter(p => p !== code) : [...editedPermissions, code]);
   };
 
-  const handleGrantAll = () => {
+  const [ask, setAsk] = useState<BulkAsk | null>(null);
+  const [undo, setUndo] = useState<{ role: string; prev: PermissionCode[]; text: string } | null>(null);
+  useEffect(() => {
+    if (!undo) return;
+    const t = setTimeout(() => setUndo(null), UNDO_MS);
+    return () => clearTimeout(t);
+  }, [undo]);
+
+  const onNow = editedPermissions.filter((code) => pool.some((p) => p.code === code)).length;
+  const countText = (after: number) => `${onNow} of ${pool.length} on now, ${after} after.`;
+  const askBulk = (next: PermissionCode[], a: Omit<BulkAsk, "run" | "detail"> & { detail: string }, run?: () => void) => {
     if (blocked()) return;
-    const allCodes = pool.map(p => p.code);
-    apply(allCodes);
+    setAsk({ ...a, detail: `${a.detail} ${countText(next.filter((code) => pool.some((p) => p.code === code)).length)}`, run: run ?? (() => apply(next)) });
+  };
+  const confirmBulk = () => {
+    if (!ask) return;
+    const prev = editedPermissions;
+    ask.run();
+    setUndo({ role: selectedRole, prev, text: ask.done });
+    setAsk(null);
+  };
+  const undoBulk = () => {
+    if (!undo || undo.role !== selectedRole) return setUndo(null);
+    apply(undo.prev);
+    setUndo(null);
+    showToast("Change undone", `${undo.role} has the permissions it had before.`, undefined, "success");
   };
 
-  const handleRevokeAll = () => {
-    if (blocked()) return;
-    apply([]);
-  };
+  const handleGrantAll = () => askBulk(pool.map(p => p.code), {
+    title: `${selectedRole}: turn on every permission?`,
+    detail: "Every action turns on, including refunds, deleting records and settings.",
+    confirmLabel: "Allow all", done: `${selectedRole}: every permission on.`,
+  });
 
-  const handleGrantViewOnly = () => {
-    if (blocked()) return;
-    const viewCodes = pool.filter(p => p.code.endsWith(".view") || p.code.includes("view_all") || p.code === "ai.use").map(p => p.code);
-    apply(viewCodes);
-  };
+  const handleRevokeAll = () => askBulk([], {
+    title: `${selectedRole}: remove every permission?`,
+    detail: "People with this role can sign in but can't see or do anything, selling included, until you allow something again.",
+    confirmLabel: "Remove all", danger: true, done: `${selectedRole}: every permission removed.`,
+  });
+
+  const handleGrantViewOnly = () => askBulk(
+    pool.filter(p => p.code.endsWith(".view") || p.code.includes("view_all") || p.code === "ai.use").map(p => p.code), {
+    title: `${selectedRole}: turn on only the see-only permissions?`,
+    detail: "Selling, payments and every other action turn off.",
+    confirmLabel: "View only", danger: true, done: `${selectedRole}: see-only permissions.`,
+  });
 
   const handleToggleModule = (category: string) => {
     if (blocked()) return;
@@ -154,11 +189,17 @@ export default function PermissionsView() {
   /** Switch at once; a change still waiting is saved for the role it was made on. */
   const handleRoleSwitch = (nextRole: string) => {
     void flush();
+    setUndo(null);
     setSelectedRole(nextRole);
   };
 
-  const handleReset = () => {
-    if (blocked()) return;
+  const handleReset = () => askBulk(SYSTEM_ROLES[selectedRole]?.permissions || [], {
+    title: `${selectedRole}: go back to the standard permissions?`,
+    detail: `Every change made to this role is replaced by the standard set for a ${selectedRole}.`,
+    confirmLabel: "Use standard", done: `${selectedRole}: standard permissions.`,
+  }, resetToStandard);
+
+  const resetToStandard = () => {
     if (isAdminRole) {
       // Admin's standard is everything: remove the saved ticks.
       if (timer.current) { clearTimeout(timer.current); timer.current = null; }
@@ -250,6 +291,28 @@ export default function PermissionsView() {
           <span className="self-center text-[11px] text-app-text-muted whitespace-nowrap">{saving ? "Saving..." : ""}</span>
         </div>
       </div>
+
+      {undo && undo.role === selectedRole && (
+        <div role="status" className="flex items-center justify-between gap-3 px-3 py-2 bg-app-card border border-app-border rounded-xl text-sm">
+          <span className="min-w-0 truncate">{undo.text}</span>
+          <button type="button" onClick={undoBulk} className="shrink-0 px-3 min-h-9 rounded-lg font-bold text-amber-600 dark:text-amber-400 hover:bg-app-bg cursor-pointer whitespace-nowrap">Undo</button>
+        </div>
+      )}
+
+      {ask && (
+        <FormSheet
+          title={ask.title}
+          onClose={() => setAsk(null)}
+          footer={
+            <div className="flex w-full gap-2">
+              <button type="button" onClick={() => setAsk(null)} className={`${secondaryBtn} flex-1 h-11`}>Cancel</button>
+              <button type="button" onClick={confirmBulk} className={`${ask.danger ? dangerBtn : primaryBtn} flex-1 h-11`}>{ask.confirmLabel}</button>
+            </div>
+          }
+        >
+          <p className="text-sm text-app-text-muted leading-relaxed">{ask.detail}</p>
+        </FormSheet>
+      )}
 
       {/* Permissions Accordions */}
       <div className="space-y-3.5">
