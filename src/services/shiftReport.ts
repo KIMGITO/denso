@@ -302,7 +302,7 @@ const qty = (n: number, unit: string) => `${round(n)}${unit ? ` ${unit}` : ''}`;
  * The report as text for the owners' notification and WhatsApp (owner's layout, 2027-01-01):
  * bold titles, figures in ``` boxes with the values lined up, each part between two divider
  * lines with no blank lines. Order: summary per product, amount made today, needs attention, closing
- * balances, notes, then details. fn_shift_report_text (auto clock-out) writes the same layout.
+ * balances, notes, then details. fn_shift_report_text (auto clock-out) still writes the older bullet layout.
  */
 export function shiftReportText(r: ShiftReport, extra: { countedCash?: number | null; notes?: string } = {}): string {
   const date = new Date(r.end).toLocaleDateString('en-KE', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: TZ });

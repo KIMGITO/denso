@@ -1003,8 +1003,14 @@ What it shows (not yet in a release: migration `20261231100`, `src/services/stoc
   still add up.
 
 The text sent by WhatsApp uses WhatsApp's own marks (`src/utils/whatsappText.ts`): bold titles,
-each part's figures in a fixed-width box so the amounts line up, each part between two divider
-lines with no blank lines, and the date and branch, Balanced, Short or Over and (in the shift report) Needs attention as quotes. Money keeps 2 decimals (KSh 1,000.00). The
+each part's figures in a fixed-width box so the amounts line up, and the date and branch, Balanced,
+Short or Over and (in the shift report) Needs attention as quotes. Money keeps 2 decimals
+(KSh 1,000.00). Every line in a box is at most 26 characters (`WA_WIDTH`), what fits the narrowest
+common phone (360 dp), so WhatsApp never wraps a line and breaks the columns. A label too long to
+share a line with its amount goes on its own line, with the amount under it, lined up with the
+other amounts; a very long label wraps at a space. "Paid:" and "Not paid:" are headings, with each
+method or customer on its own line under them. Each part starts with a full-width underline (26
+fixed-width underscores) with a blank line above it and none below. The
 end-of-shift report sent from the app uses the same layout (`shiftReportText` in
 `src/services/shiftReport.ts`); the one the server sends on an automatic clock-out still uses the
 older bullet layout. Not yet in a release.

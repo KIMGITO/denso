@@ -11,8 +11,11 @@ All the owner's account settings (Supabase passwords and MFA, backups, GitHub sa
 Owner's choice of 2027-01-01: bold titles, figures in ``` boxes with values lined up, each part between two
 divider lines with no blank lines, status and notes as quotes. App only (`src/utils/whatsappText.ts`,
 `stockReportText`, `shiftReportText`, `MarkdownBlock` shows quotes and `*bold*`). Tests pass (`npm test`).
+Phone width (same day): box lines are at most 26 characters (`WA_WIDTH`, narrowest 360 dp phone); a row that
+does not fit puts its amount on the next line; "Paid:" / "Not paid:" head their lines; each part starts with a
+blank line and a full-width ``` underline ```.
 
-1. [ ] Ship to test (`npm run ship` as usual), open Stock report, copy the report and paste it into a WhatsApp chat on a phone. The titles should be bold and the numbers in each box should line up.
+1. [ ] Ship to test (`npm run ship` as usual), open Stock report, copy the report and paste it into a WhatsApp chat on a phone. The titles should be bold, the numbers in each box should line up, no box line should wrap, and each underline should reach across the bubble on one line. If the underline is clearly shorter than the bubble on your phone, tell the developer: `WA_WIDTH` can go up (26 is the safe value for small phones).
 2. [ ] End a shift in Denso POS Test and open the owner's notification. The report should show boxes and quotes, with no stray `*` or `>`.
 3. [ ] Server copy for automatic clock-out: rewrite `fn_shift_report_text` in a new migration to the same layout and make `fn_ksh` show 2 decimals (today it rounds to whole shillings, against the money rule). Then `npx supabase db push` on test and `SELECT public.fn_shift_report_text(<shift id>, now());` should print the boxed layout with KSh 0.00 style money.
 4. [ ] Promote when 1 to 3 look right: `npm run promote`.
