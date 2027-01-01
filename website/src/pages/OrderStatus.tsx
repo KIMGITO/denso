@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { usePaysOnline } from './usePaysOnline';
 import { Copy, MessageCircle, Search } from 'lucide-react';
 import { fetchOrderByToken, fetchOrders, findOrderByPhone, friendlyError, isGuest, PublicOrder, supabase } from '../api';
 import { navigate } from '../router';
@@ -58,6 +59,7 @@ export function OrderStatusView({ order }: { order: PublicOrder }) {
   const session = useAuth((s) => s.session);
   const [ownId, setOwnId] = useState<string | null>(null);
   const unpaid = order.status === 'pending_payment' || order.status === 'payment_failed';
+  const paysOnline = usePaysOnline();
   // Only the browser that placed it (or its account) can pay.
   useEffect(() => {
     if (!session || !unpaid) return;
@@ -84,9 +86,11 @@ export function OrderStatusView({ order }: { order: PublicOrder }) {
       <div className="flex justify-between border-t border-line pt-3 text-xl font-semibold">
         <span>Total</span><span>{formatPrice(business.currency, order.total)}</span>
       </div>
-      {unpaid && (ownId
-        ? <a href={`/account/orders/${ownId}`} className={`${primaryButton} mt-4`}>Pay now</a>
-        : <p className="mt-4 text-sm text-muted">Not paid yet. Pay from the browser you ordered in, or contact us.</p>)}
+      {unpaid && (paysOnline === false
+        ? <p className="mt-4 text-sm text-muted">Not paid yet. {business.name} isn't taking payments online: pay the shop directly.</p>
+        : ownId
+          ? <a href={`/account/orders/${ownId}`} className={`${primaryButton} mt-4`}>Pay now</a>
+          : <p className="mt-4 text-sm text-muted">Not paid yet. Pay from the browser you ordered in, or contact us.</p>)}
       <p className="mt-4 text-sm text-muted">Questions about this order? <a href="/contact" className="underline">Contact {business.name}</a> and give the order number.</p>
     </div>
   );

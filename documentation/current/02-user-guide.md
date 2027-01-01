@@ -1435,6 +1435,34 @@ it at the pack's price, and the order page, order emails and the staff's Online 
 *Oral rehydration salts, Box (10)*. Reordering from **My orders** puts the same packs back in the cart
 (`website/src/cartRules.ts`, `website/src/pages/OptionPicker.tsx`).
 
+**Cart, checkout and payment wording** (not yet in a release; checked on the test shop in a desktop browser
+at phone widths, not on a phone).
+
+- Prices always read *KSh*, however the shop's currency was saved ("KES", "Ksh"); other currencies are shown
+  as saved (`website/src/numbers.ts`). Wallet and amount owed on **Rewards** have two decimal places.
+- In the cart panel the **+** button stops at what is left and the line says *Only 4 left* or *Sold out*,
+  as on the cart page (`website/src/Layout.tsx`).
+- **Apply** (or Enter) in the promo code box on the checkout page checks the code. Before, it reloaded the
+  checkout page and the code was not used (`website/src/pages/CartPage.tsx`).
+- A guest sees no points box at checkout (guests collect no points).
+- Button words stay on one line on phones down to 320 px wide: the shop name in the header shortens with
+  "…" instead of pushing the cart off the screen, and **Continue with Google** tightens its spacing
+  (`website/src/theme.css`).
+
+**Online orders need an online payment** (migration `20261231104`, not yet in a release). A website order is
+accepted only when the shop takes M-Pesa, Airtel Money or card online: M-Pesa or Airtel Money switched on with
+its own keys or through Paystack, or cards switched on for the website with Paystack (`fn_business_pays_online`).
+Without one, customers can still browse and fill a cart, but the cart and checkout say *<Shop> isn't taking
+online orders yet. Call <phone> or visit the shop to order.* and Checkout is off; the database refuses the
+order too (`trg_online_order_needs_payment`). Pages never offer **Pay now** or promise M-Pesa at such a shop
+(`website/src/pages/usePaysOnline.ts`). In the app, **Website > Overview** shows *Customers can pay online* as
+something to fix, with a button to **Settings** (Payments & connections: M-Pesa (Daraja), Airtel Money or Paystack).
+
+**New shops start with pickup only** (migration `20261231104`, not yet in a release). Delivery is off until the
+owner turns it on in **Online Store > Settings** and sets a fee or areas; before, a new shop's website offered
+free delivery. Shops that had never saved these settings also start with delivery off, except those that have
+already taken a delivery order online, which keep delivery on.
+
 When a shop page is shared (WhatsApp, Facebook, X), the preview shows the page's picture: the
 product photo on a product page, else the shop's logo, else a product photo. Stored pictures are
 WebP, which WhatsApp does not show, so the link points at a 1200 x 630 JPEG copy the website makes

@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { usePaysOnline } from './usePaysOnline';
 import { CalendarClock, CheckCircle2, MessageCircle, Truck } from 'lucide-react';
 import { fetchOrder, fetchOrderToken, isGuest } from '../api';
 import { FindOrderForm, StatusLinkCard } from './OrderStatus';
@@ -225,6 +226,7 @@ export function OrderConfirmedPage({ orderId }: { orderId: string }) {
   const session = useAuth((s) => s.session);
   const [token, setToken] = useState<string | null>(null);
 
+  const paysOnline = usePaysOnline();
   useEffect(() => { if (account) void fetchOrderToken(orderId).then(setToken); }, [account, orderId]);
 
   useEffect(() => {
@@ -268,7 +270,8 @@ export function OrderConfirmedPage({ orderId }: { orderId: string }) {
           {order.payment_method === 'Card' && order.payment_reference && <>   Paid by card, reference <strong className="text-ink">{order.payment_reference}</strong></>}
           {order.payment_method === 'Airtel Money' && order.payment_reference && <>   Airtel Money reference <strong className="text-ink">{order.payment_reference}</strong></>}
         </p>
-        {!paid && <a href={`/account/orders/${order.id}`} className={`${primaryButton} mt-5`}>Pay now</a>}
+        {!paid && paysOnline !== false && <a href={`/account/orders/${order.id}`} className={`${primaryButton} mt-5`}>Pay now</a>}
+        {!paid && paysOnline === false && <p className="mt-5 text-muted">{business.name} isn't taking payments online: pay the shop directly.</p>}
       </div>
 
       {paid && (

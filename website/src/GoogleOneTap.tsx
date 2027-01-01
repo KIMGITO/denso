@@ -109,10 +109,13 @@ export function GoogleOneTap({ section }: { section: string }) {
     }
   }, [viaGoogle]);
 
+  // Set up once per visit, not on every page change (Google warns when initialize() runs again,
+  // and the box would pop back up on each page). Only going to or from the sign-in page matters.
+  const onSignInPage = section === 'account';
   useEffect(() => {
     if (!CLIENT_ID || !ready || signedIn || dismissedRecently()) return;
     // Not on the sign-in page itself (it has the Google button) or inside an app preview frame.
-    if (section === 'account' || window.self !== window.top) return;
+    if (onSignInPage || window.self !== window.top) return;
     let cancelled = false;
     void showGoogleOneTap(() => cancelled);
 
@@ -120,7 +123,7 @@ export function GoogleOneTap({ section }: { section: string }) {
       cancelled = true;
       window.google?.accounts?.id?.cancel();
     };
-  }, [ready, signedIn, section]);
+  }, [ready, signedIn, onSignInPage]);
 
   return null;
 }

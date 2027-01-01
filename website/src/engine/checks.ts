@@ -18,7 +18,7 @@ import { safeMenuHref, type MenuLink } from './navigation';
 
 export type CheckLevel = 'blocker' | 'warning' | 'tip';
 /** Where the fix is: a Website screen id, or 'products' for the products list in Online orders. */
-export type FixPlace = 'brand' | 'design' | 'home' | 'pages' | 'content' | 'menu' | 'seo' | 'publishing' | 'products';
+export type FixPlace = 'brand' | 'design' | 'home' | 'pages' | 'content' | 'menu' | 'seo' | 'publishing' | 'products' | 'payments';
 
 export interface CheckResult {
   id: string;
@@ -50,6 +50,8 @@ export interface SiteFacts {
   contact: { phone: string | null; email: string | null; whatsapp: string | null; address: string | null; hoursText: string | null };
   /** Products shown on the website with a price, and how many of them have a picture. */
   products: { shown: number; withPicture: number };
+  /** Takes M-Pesa, Airtel Money or card online (website_pays_online); undefined when not known. */
+  paysOnline?: boolean;
   heroSlides: TextLink[];
   adCards: TextLink[];
   navigation: { header: MenuLink[] } | null;
@@ -117,12 +119,17 @@ export function checkWebsite(f: SiteFacts): Readiness {
 
   const { phone, email, whatsapp } = f.contact;
   add('contact', 'blocker', Boolean(phone || email || whatsapp), 'Customers can reach you',
-    phone || email || whatsapp ? 'A phone, email or WhatsApp is shown.' : 'Add a phone, email or WhatsApp for orders.',
+    phone || email || whatsapp ? 'A phone, email or WhatsApp is shown.' : 'Add a WhatsApp number here, or a phone or email in Business > Settings, so customers can reach you about orders.',
     'brand');
 
   // ---- Warnings ----
   add('address', 'warning', Boolean(f.slug), 'Web address chosen',
     f.slug ? `The website's name is ${f.slug}.` : 'Choose a web address name to open.', 'publishing');
+  // Without an online payment the server refuses website orders (20261231104): the site only shows.
+  if (f.paysOnline !== undefined) {
+    add('payments', 'warning', f.paysOnline, 'Customers can pay online',
+      f.paysOnline ? 'M-Pesa, Airtel Money or card is set up.' : 'Customers can look but not order. Set up M-Pesa, Airtel Money or Paystack in Settings > Payments & connections.', 'payments');
+  }
   add('products', 'warning', f.products.shown > 0, 'Products on the website',
     f.products.shown > 0 ? `${f.products.shown} showing.` : 'No products shown. Choose them in Online orders.', 'products');
   if (f.products.shown > 0) {

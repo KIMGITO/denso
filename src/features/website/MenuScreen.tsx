@@ -1,12 +1,13 @@
 // Website > Menu: the links across the top of the website. Until changed, the menu fits the
 // industry (engine/navigation.ts defaultMenu). Links go to a page of the website or to a secure
 // web address; the database refuses anything else (fn_valid_link).
+import { TextInput } from '../../components/shared/Input';
 import React, { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import SearchableDropdown from '../../components/SearchableDropdown';
 import { defaultMenu, MENU_LIMITS, MENU_PAGES, MenuLink, safeMenuHref } from '../../../website/src/engine/navigation';
 import { toPublicBrand } from '../../services/websiteBrand';
-import { cardClass, inputClass, labelClass, ScreenHeading, secondaryClass, iconButtonClass, useLocalPart, useSaveToDraft, SaveActions } from './ui';
+import { cardClass, labelClass, ScreenHeading, secondaryClass, iconButtonClass, useLocalPart, useSaveToDraft, SaveActions } from './ui';
 import { useWebsiteDraft } from './useWebsiteDraft';
 
 const OWN = 'own';
@@ -23,7 +24,7 @@ function LinkRow({ link, index, total, onChange, onMove, onRemove }: {
       <div className="grid gap-2 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto] sm:items-end">
         <label className={labelClass}>
           Name
-          <input maxLength={MENU_LIMITS.label} value={link.label} onChange={(e) => onChange({ ...link, label: e.target.value })} className={`${inputClass} mt-1`} />
+          <TextInput maxLength={MENU_LIMITS.label} value={link.label} onChange={(e) => onChange({ ...link, label: e.target.value })} className="mt-1" />
         </label>
         <label className={labelClass}>
           Goes to
@@ -49,7 +50,7 @@ function LinkRow({ link, index, total, onChange, onMove, onRemove }: {
       {own && (
         <label className={labelClass}>
           Address
-          <input value={link.href} placeholder="/articles/my-guide or https://" onChange={(e) => onChange({ ...link, href: e.target.value.trim() })} className={`${inputClass} mt-1 font-mono`} />
+          <TextInput value={link.href} invalid={bad} placeholder="/articles/my-guide or https://" onChange={(e) => onChange({ ...link, href: e.target.value.trim() })} className="mt-1 font-mono" />
           {bad && <span className="text-xs text-red-600">Use a page starting with / or https://.</span>}
         </label>
       )}

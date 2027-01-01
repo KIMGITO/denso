@@ -28,7 +28,7 @@ import { Switch } from '../components/shared/Switch';
 import DeliveryZonesEditor from '../components/DeliveryZonesEditor';
 import PageEditor from '../components/website/PageEditor';
 import ProductIdeasTab from '../components/website/ProductIdeasTab';
-import { NumberInput, TextInput } from '../components/shared/Input';
+import { NumberInput, TextInput, TextArea } from '../components/shared/Input';
 import { orderSearchFilter } from '../utils/orderSearch';
 import { debounced } from '../utils/debounce';
 import { formatCurrency } from '../utils/helpers';
@@ -66,8 +66,6 @@ const REVIEW_FILTER_TABS: { id: ReviewFilterId; label: string }[] = [
   { id: 'hidden', label: 'Hidden' },
 ];
 
-const inputClass =
-  'w-full rounded-lg border border-app-border bg-app-bg px-3 py-2 text-sm text-app-text outline-none focus:border-brand-500';
 const primaryClass =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-brand-600 disabled:opacity-50';
 const secondaryClass =
@@ -466,14 +464,13 @@ function MessagesTab({ businessId }: { businessId: string }) {
             ))}
           </div>
           <form onSubmit={handleSend} className="mt-3 flex gap-2">
-            <input
+            <TextInput
               required
               maxLength={1000}
               value={reply}
               onChange={(e) => setReply(e.target.value)}
               placeholder="Write a reply"
               aria-label="Reply"
-              className={inputClass}
             />
             <button type="submit" disabled={sending} aria-label="Send reply" className={`${primaryClass} !size-10 !min-h-0 !min-w-0 shrink-0 aspect-square !rounded-full !p-0 grid place-items-center`}>
               <Send size={16} />
@@ -627,15 +624,15 @@ export function GuidesTab({ businessId }: { businessId: string }) {
       >
         <label className="block text-sm font-medium text-app-text">
           Title
-          <input required value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} className={`${inputClass} mt-1`} />
+          <TextInput required value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} className="mt-1" />
         </label>
         <label className="block text-sm font-medium text-app-text">
           Category
-          <input value={editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value })} className={`${inputClass} mt-1`} />
+          <TextInput value={editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value })} className="mt-1" />
         </label>
         <label className="block text-sm font-medium text-app-text">
           Short summary
-          <textarea rows={2} value={editing.summary} onChange={(e) => setEditing({ ...editing, summary: e.target.value })} className={`${inputClass} mt-1`} />
+          <TextArea rows={2} value={editing.summary} onChange={(e) => setEditing({ ...editing, summary: e.target.value })} className="mt-1" />
         </label>
         <div className="space-y-1">
           <span className="block text-sm font-medium text-app-text">Guide text</span>
@@ -998,7 +995,7 @@ function ReviewsTab({ businessId }: { businessId: string }) {
   return (
     <div className="space-y-4">
       <div className="mt-4 overflow-x-auto">
-        <Tabs<ReviewFilterId> tabs={REVIEW_FILTER_TABS} activeTab={filter} onChange={setFilter} className="w-max" />
+        <Tabs<ReviewFilterId> tabs={REVIEW_FILTER_TABS} activeTab={filter} onChange={setFilter} variant="pills" className="w-max" />
       </div>
       {!items ? (
         <Loader label="Loading reviews…" />
@@ -1026,13 +1023,13 @@ function ReviewsTab({ businessId }: { businessId: string }) {
               <p className="mt-1 whitespace-pre-wrap break-words text-sm text-app-text">{item.body}</p>
               <label className="mt-3 block text-xs font-medium text-app-text-muted">
                 Public reply (optional)
-                <textarea
+                <TextArea
                   rows={2}
                   maxLength={1000}
                   value={replies[item.id] ?? item.staff_reply ?? ''}
                   onChange={(e) => setReplies({ ...replies, [item.id]: e.target.value })}
                   placeholder="Thank the customer, or say what you'll do"
-                  className={`${inputClass} mt-1`}
+                  className="mt-1"
                 />
               </label>
               <div className="mt-3 flex flex-wrap gap-2 justify-end">

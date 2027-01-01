@@ -1,4 +1,6 @@
 import { useMemo } from 'react';
+import { phonePay } from '../infoPages';
+import { usePaysOnline } from './usePaysOnline';
 import { Search, X } from 'lucide-react';
 import { navigate, Route } from '../router';
 import { useStorefront } from '../store';
@@ -64,8 +66,13 @@ function useShopFilters(route: Route, products: Product[]) {
 }
 
 export default function ShopPage({ route }: { route: Route }) {
-  const { products } = useStorefront();
+  const site = useStorefront();
+  const { products } = site;
+  const paysOnline = usePaysOnline();
   const { q, category, sort, inStock, offersOnly, update } = useShopFilters(route, products);
+  // Only what this shop really offers: M-Pesa/Airtel when it takes them online, delivery when it delivers.
+  const phoneWay = paysOnline ? phonePay(site) : '';
+  const intro = `Order online${phoneWay ? `, pay with ${phoneWay}` : ''}, ${site.settings.deliveryEnabled ? 'delivery or pickup' : 'pickup in store'}.`;
   // Sizes of one thing are one card (website groups, 20261231089); counts and filters use cards.
   const items = useMemo(() => foldProducts(products), [products]);
   const hasOffers = items.some((p) => percentOff(p.price, p.wasPrice) > 0);
@@ -106,7 +113,7 @@ export default function ShopPage({ route }: { route: Route }) {
       <PageHeader
         eyebrow={searching ? 'Search' : 'Our products'}
         title={title}
-        body={searching ? `${visible.length} ${visible.length === 1 ? 'product' : 'products'}` : 'Order online, pay with M-Pesa, delivery or pickup.'}
+        body={searching ? `${visible.length} ${visible.length === 1 ? 'product' : 'products'}` : intro}
       >
         <Breadcrumbs
           items={searching

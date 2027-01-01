@@ -1,4 +1,6 @@
 import { orderingPaused, pauseText, useShopPause } from '../shopPause';
+import { phonePay } from '../infoPages';
+import { usePaysOnline } from './usePaysOnline';
 import { FormEvent, useEffect, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Gift, Lock, MapPin, Minus, Plus, ShoppingBag, Store, Tag, Trash2, Truck, X } from 'lucide-react';
 import { acceptsAirtel, acceptsCards, acceptsMpesa, checkPromoCode, CartLine, fetchAvailability, fetchRewards, friendlyError, locationOf, LocationDraft, placeOrder, Product, PromoCheck, Rewards, updateProfile, fetchOrderToken, isGuest } from '../api';
@@ -113,19 +115,30 @@ function PromoField({ subtotal }: { subtotal: number }) {
       </div>
     );
   }
+  // Not a <form>: on checkout this box sits inside the order form, and a form inside a form
+  // made Apply reload the page (the code was never applied). Enter in the box applies it too.
+  const apply = () => { if (input.trim()) setCode(input.trim().toUpperCase()); };
   return (
-    <form
-      onSubmit={(e) => { e.preventDefault(); if (input.trim()) setCode(input.trim().toUpperCase()); }}
-      className="flex gap-2"
-    >
+    <div role="group" aria-label="Promo code" className="flex gap-2">
       <label className="min-w-0 flex-1">
         <span className="sr-only">Promo code</span>
-        <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Promo code" autoCapitalize="characters" className="field mt-0 uppercase placeholder:normal-case" />
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); apply(); } }}
+          placeholder="Promo code"
+          autoCapitalize="characters"
+          className="field mt-0 uppercase placeholder:normal-case"
+        />
       </label>
-      <button type="submit" className="btn btn-secondary shrink-0 rounded-lg px-4">Apply</button>
-    </form>
+      <button type="button" onClick={apply} className="btn btn-secondary shrink-0 rounded-lg px-4">Apply</button>
+    </div>
   );
 }
+
+/** Said on the cart and checkout when the shop takes no payment online. */
+const noPaymentText = (business: { name: string; contactPhone: string | null }) =>
+  `${business.name} isn't taking online orders yet. ${business.contactPhone ? `Call ${business.contactPhone} or visit` : 'Visit'} the shop to order.`;
 
 function DeliveryEstimate() {
   const { settings, deliveryZones, business, branches } = useStorefront();
@@ -169,6 +182,7 @@ function useFreshAvailability(ids: string[]) {
 export default function CartPage() {
   const site = useStorefront();
   const { products, business, settings } = site;
+  const paysOnline = usePaysOnline();
   const { setQuantity, remove, reduced, clearReduced, lines } = useCart();
   const rows = useCartRows();
   const missing = useMissingLines();
@@ -277,10 +291,11 @@ export default function CartPage() {
           </dl>
           <DeliveryEstimate />
           {shortBy > 0 && <p className="rounded-lg bg-amber-50 p-3 text-sm">Add {formatPrice(business.currency, shortBy)} more for the {formatPrice(business.currency, settings.minOrder)} minimum order.</p>}
-          <button onClick={() => navigate('/checkout')} disabled={rows.length === 0 || shortBy > 0 || rows.some((r) => lineSoldOut(r.product, r.line.packId))} className="btn btn-accent min-h-12 w-full">
+          {paysOnline === false && <p className="text-sm text-red-800">{noPaymentText(business)}</p>}
+          <button onClick={() => navigate('/checkout')} disabled={paysOnline === false || rows.length === 0 || shortBy > 0 || rows.some((r) => lineSoldOut(r.product, r.line.packId))} className="btn btn-accent min-h-12 w-full">
             <Lock size={17} aria-hidden /> {rows.length === 0 ? `Remove items not at ${business.name}` : 'Checkout'}
           </button>
-          <p className="text-center text-sm text-muted">Secure payment with M-Pesa on your phone</p>
+          {paysOnline && phonePay(site) && <p className="text-center text-sm text-muted">Secure payment with {phonePay(site)} on your phone</p>}
         </aside>
       </div>
       <div className="mt-10"><TrustStrip site={site} compact /></div>
@@ -295,6 +310,8 @@ export function CheckoutPage() {
   const pause = useShopPause((s) => s.pause);
   const paused = orderingPaused(pause);
   const ordersClosed = site.site?.ordersOpen === false;
+  // No way to pay online: the server refuses the order (20261231104), so say it before they start.
+  const noPayment = usePaysOnline() === false;
   const rows = useCartRows();
   const clear = useCart((s) => s.clear);
   const ready = useAuth((s) => s.ready);
@@ -319,9 +336,12 @@ export function CheckoutPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  // A guest has no points (the guest form says so), so no points panel for them.
+  const guest = useAuth((s) => isGuest(s.session));
   useEffect(() => {
-    if (account) fetchRewards().then(setRewards).catch(() => setRewards(null));
-  }, [account]);
+    if (account && !guest) fetchRewards().then(setRewards).catch(() => setRewards(null));
+    else setRewards(null);
+  }, [account, guest]);
 
   // The saved delivery location fills the form; the rider instructions start the note.
   useEffect(() => {
@@ -466,7 +486,7 @@ export function CheckoutPage() {
                       <span>
                         <span className="block font-semibold">{option === 'delivery' ? 'Delivery' : 'Pickup'}</span>
                         <span className="text-sm text-muted">
-                          {option === 'pickup' ? 'Free   we message you when ready' : disabled ? 'Not available right now' : 'Brought to your door'}
+                          {option === 'pickup' ? 'Free, we message you when ready' : disabled ? 'Not available right now' : 'Brought to your door'}
                         </span>
                       </span>
                     </label>
@@ -542,9 +562,10 @@ export function CheckoutPage() {
           {belowMinimum && <p className="text-muted">The minimum order is {formatPrice(business.currency, settings.minOrder)}.</p>}
           {promoCode && !promo && promoError && <p className="text-sm text-red-800">The promo code won't be used: {promoError}</p>}
           {ordersClosed && <p className="text-sm text-red-800">Not taking online orders now. Please call.</p>}
+          {noPayment && !ordersClosed && <p className="text-sm text-red-800">{noPaymentText(business)}</p>}
           {paused && !ordersClosed && <p className="text-sm text-amber-900">{pauseText(pause)}</p>}
           <ErrorText>{error}</ErrorText>
-          <button type="submit" disabled={busy || belowMinimum || ordersClosed || paused} className="btn btn-accent min-h-12 w-full">
+          <button type="submit" disabled={busy || belowMinimum || ordersClosed || noPayment || paused} className="btn btn-accent min-h-12 w-full">
             <ShoppingBag size={18} aria-hidden />
             {busy ? 'Placing your order…' : `Place order   ${formatPrice(business.currency, total)}`}
           </button>

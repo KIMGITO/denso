@@ -1,6 +1,7 @@
 // Website > Address & publishing: the website's name and own domain (saved straight away: they
 // decide where the website lives, not how it looks), a preview link for the draft, and every
 // published version with Put back.
+import { TextInput } from '../../components/shared/Input';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ExternalLink, History, RotateCcw, Save } from 'lucide-react';
 import WebAddressCard from '../../components/website/WebAddressCard';
@@ -10,7 +11,7 @@ import { listVersions, makePreviewLink, WebsiteVersion } from '../../services/we
 import { ReceiptShareService } from '../../services/receipt/ReceiptShareService';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { toUserMessage } from '../../utils/userError';
-import { cardClass, hintClass, inputClass, labelClass, primaryClass, ScreenHeading, secondaryClass } from './ui';
+import { cardClass, hintClass, labelClass, primaryClass, ScreenHeading, secondaryClass } from './ui';
 import { useWebsiteDraft } from './useWebsiteDraft';
 import { Loader } from '@/src/components/shared/Loader';
 
@@ -49,7 +50,7 @@ function WebsiteName({ businessId, onSaved }: { businessId: string; onSaved: () 
       <h3 className="font-bold text-app-text">Website name</h3>
       <label className={labelClass}>
         Name in the address <span className={hintClass}>Site hidden until set.</span>
-        <input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="myshop" className={`${inputClass} mt-1`} />
+        <TextInput value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="myshop" className="mt-1" />
         {saved && clean && clean !== saved && (
           <span className="mt-1 block text-xs font-normal text-amber-600">Uses a yearly name change. Old address forwards.</span>
         )}

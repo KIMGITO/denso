@@ -44,7 +44,7 @@ export default function RewardsTab() {
       setPoints('');
       setMessage(
         res && typeof res.value === 'number'
-          ? `${res.pointsUsed.toLocaleString('en-KE')} points took ${formatPrice('Ksh', res.value)} off what you owe.`
+          ? `${res.pointsUsed.toLocaleString('en-KE')} points took ${formatPrice('KSh', res.value)} off what you owe.`
           : 'Your points were used to pay off your debt.',
       );
       await load();
@@ -60,8 +60,8 @@ export default function RewardsTab() {
       <dl className="grid grid-cols-2 gap-4 rounded-xl border border-line bg-white p-5">
         <div><dt className="text-muted">{many ? 'Points here' : 'Points'}</dt><dd className="text-2xl font-semibold">{rewards.points}</dd></div>
         <div><dt className="text-muted">Tier</dt><dd className="text-2xl font-semibold">{rewards.tier}</dd></div>
-        <div><dt className="text-muted">Wallet</dt><dd className="text-xl font-semibold">Ksh {rewards.wallet}</dd></div>
-        <div><dt className="text-muted">Owed</dt><dd className="text-xl font-semibold">Ksh {rewards.debt}</dd></div>
+        <div><dt className="text-muted">Wallet</dt><dd className="text-xl font-semibold">{formatPrice('KSh', Number(rewards.wallet))}</dd></div>
+        <div><dt className="text-muted">Owed</dt><dd className="text-xl font-semibold">{formatPrice('KSh', Number(rewards.debt))}</dd></div>
       </dl>
 
       {many && (
@@ -86,7 +86,7 @@ export default function RewardsTab() {
       <div>
         <h2 className="text-xl font-semibold">Using your points</h2>
         <p className="mt-1 text-muted">
-          {rewards.tier}: {perShilling.toLocaleString('en-KE')} points = Ksh 1 off. You can use points from{' '}
+          {rewards.tier}: {perShilling.toLocaleString('en-KE')} points = KSh 1 off. You can use points from{' '}
           {rewards.minRedeem.toLocaleString('en-KE')} points, in your cart to take money off an order, or here to pay off
           what you owe us. Points can't be exchanged for cash, M-Pesa or wallet money.
         </p>

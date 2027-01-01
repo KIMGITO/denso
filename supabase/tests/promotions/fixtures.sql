@@ -53,3 +53,14 @@ SET request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000000","role":"
 SELECT public.acc_reconcile_money(b.id, public.acc_account(b.id, 'cash'), 1000000, 'Test opening float')
 FROM public.businesses b WHERE b.id IN ('b1000000-0000-0000-0000-000000000000', 'b2000000-0000-0000-0000-000000000000');
 RESET request.jwt.claims;
+-- A website order needs a way to pay online (20261231104): both test companies take M-Pesa with
+-- their own Daraja keys, so customers can order. Tests about payment set-up change this themselves.
+UPDATE public.businesses SET default_payment_methods = ARRAY['Cash', 'M-Pesa', 'Airtel Money', 'Card', 'Bank']
+WHERE id IN ('b1000000-0000-0000-0000-000000000000', 'b2000000-0000-0000-0000-000000000000');
+INSERT INTO public.mpesa_payment_secrets (business_id, consumer_key, consumer_secret, passkey, shortcode)
+SELECT b.id, repeat('k', 24), repeat('s', 24), repeat('p', 64), '174379'
+FROM public.businesses b WHERE b.id IN ('b1000000-0000-0000-0000-000000000000', 'b2000000-0000-0000-0000-000000000000')
+ON CONFLICT DO NOTHING;
+-- New shops start with pickup only (20261231104); the test companies have turned delivery on.
+UPDATE public.website_settings SET delivery_enabled = true
+WHERE business_id IN ('b1000000-0000-0000-0000-000000000000', 'b2000000-0000-0000-0000-000000000000');

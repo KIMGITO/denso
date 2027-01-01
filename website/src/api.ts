@@ -1067,6 +1067,19 @@ export async function acceptsMpesa(): Promise<boolean> {
   }
 }
 
+/**
+ * Whether the shop takes any payment online (M-Pesa, Airtel Money or card). Without one the server
+ * refuses website orders (20261231104). Before that change is on the server, the three checks.
+ */
+export async function paysOnline(): Promise<boolean> {
+  try {
+    return (await rpc<boolean>('website_pays_online', { p_slug: storeSlug() })) === true;
+  } catch {
+    const ways = await Promise.all([acceptsMpesa(), acceptsAirtel(), acceptsCards()]);
+    return ways.some(Boolean);
+  }
+}
+
 /** Whether the shop takes Airtel Money online. False on a database without Airtel yet. */
 export async function acceptsAirtel(): Promise<boolean> {
   try {

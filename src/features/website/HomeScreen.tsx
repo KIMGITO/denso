@@ -3,6 +3,7 @@
 // suggested layout" saves nothing, so the home page keeps following the brand when that changes.
 // Sections that have nothing to show (no reviews yet, no guides) stay hidden on the website by
 // themselves, so the outline says so instead of pretending they are there.
+import { TextInput } from '../../components/shared/Input';
 import { useMemo } from 'react';
 import { ArrowDown, ArrowUp, Eye, EyeOff, RotateCcw } from 'lucide-react';
 import { Segmented } from '../../components/shared/Choice';
@@ -24,7 +25,7 @@ import SpotPicks from '../../components/website/SpotPicks';
 import { useInventoryStore } from '../../stores/inventoryStore';
 import SearchableDropdown from '../../components/SearchableDropdown';
 import { toPublicBrand } from '../../services/websiteBrand';
-import { cardClass, inputClass, ScreenHeading, secondaryClass, iconButtonClass, useLocalPart, useSaveToDraft, SaveActions } from './ui';
+import { cardClass, ScreenHeading, secondaryClass, iconButtonClass, useLocalPart, useSaveToDraft, SaveActions } from './ui';
 import { useWebsiteDraft } from './useWebsiteDraft';
 
 /** Categories the website shows at most (the picture spots a categories look can have). */
@@ -107,13 +108,12 @@ export default function HomeScreen() {
                         : <Segmented size="sm" ariaLabel={`${info.label}: look`} options={options} value={value} onChange={(v) => change(index, { variant: v })} />;
                     })()}
                     {defaultTitle && (
-                      <input
+                      <TextInput
                         aria-label={`${info.label}: heading`}
                         maxLength={HOME_LIMITS.title}
                         value={section.title ?? ''}
                         placeholder={defaultTitle}
                         onChange={(e) => change(index, { title: e.target.value || undefined })}
-                        className={inputClass}
                       />
                     )}
                   </div>

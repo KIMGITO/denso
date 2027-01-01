@@ -17,7 +17,7 @@ export default function ReferralPanel({ shopName }: { shopName: string }) {
   if (!r || !r.linked || !r.code || (!r.running && !r.invited)) return null;
 
   const c = r.campaign;
-  const min = c && Number(c.minPurchase) > 0 ? ` on a first purchase of ${formatPrice('Ksh', Number(c.minPurchase))} or more` : '';
+  const min = c && Number(c.minPurchase) > 0 ? ` on a first purchase of ${formatPrice('KSh', Number(c.minPurchase))} or more` : '';
   const text = `Shop at ${shopName} and give my code ${r.code} at the counter: you get ${c?.friendGets ?? 'a welcome reward'}${min}.`;
   const active = r.codeStatus === 'active' && !!c;
 
@@ -89,7 +89,7 @@ export default function ReferralPanel({ shopName }: { shopName: string }) {
             {(r.walletEarned ?? 0) > 0 && (
               <>
                 {' '}
-                {formatPrice('Ksh', Number(r.walletEarned))} added to your
+                {formatPrice('KSh', Number(r.walletEarned))} added to your
                 wallet
               </>
             )}

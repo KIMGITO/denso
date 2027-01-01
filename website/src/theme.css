@@ -139,6 +139,13 @@
       padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
     }
   }
+
+  /* Grid children may shrink. Without it a one-column phone grid grows to its widest child, so a
+     sideways-scrolling chip row made the Ideas and Reviews pages wider than the screen and pushed
+     their buttons off the edge. A min-w-* class on the child still wins (utilities come later). */
+  .grid > * {
+    min-width: 0;
+  }
 }
 
 @layer components {
@@ -686,6 +693,9 @@
   background: #fff; color: #1f1f1f; font-weight: 600; font-size: 1rem;
   border: 1.5px solid #dadce0; transition: background-color .15s, border-color .15s;
 }
+/* One line always (owner's rule 2027-01-01): tighter on the narrowest phones, then "…" as a last resort. */
+.google-button { white-space: nowrap; max-width: 100%; min-width: 0; }
+@media (max-width: 24rem) { .google-button { gap: .5rem; padding: 0 .75rem; font-size: .9375rem; } }
 .google-button:hover { background: #f8f9fa; border-color: #c4c7c5; }
 .google-button:focus-visible { outline: 3px solid #4285f4; outline-offset: 2px; }
 .google-button:disabled { opacity: .7; cursor: progress; }

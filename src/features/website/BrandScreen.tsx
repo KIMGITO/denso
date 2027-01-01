@@ -22,10 +22,10 @@ import { BrandRecord, loadBrand } from '../../services/websiteBrand';
 import { useBusinessStore } from '../../stores/businessStore';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { toUserMessage } from '../../utils/userError';
-import { BrandPreview, cardClass, hintClass, inputClass, labelClass, ScreenHeading, secondaryClass, iconButtonClass, useLocalPart, useSaveToDraft, SaveActions } from './ui';
+import { BrandPreview, cardClass, hintClass, labelClass, ScreenHeading, secondaryClass, iconButtonClass, useLocalPart, useSaveToDraft, SaveActions } from './ui';
 import { useWebsiteDraft } from './useWebsiteDraft';
 import { PreviewSwitcher } from '../../components/shared/PreviewSwitcher';
-import { TextInput } from '../../components/shared/Input';
+import { TextInput, TextArea } from '../../components/shared/Input';
 
 /** A WhatsApp number the website can link to: 7 to 20 digits, spaces and a leading + allowed. */
 const WHATSAPP_RULE = /^\+?[0-9 ]{7,20}$/;
@@ -46,9 +46,9 @@ function TextField({ label, hint, value, onChange, max, rows }: {
       {label}
       {hint && <span className={hintClass}>{hint}</span>}
       {rows ? (
-        <textarea rows={rows} maxLength={max} value={text} onChange={(e) => onChange(e.target.value || null)} className={`${inputClass} mt-1`} />
+        <TextArea rows={rows} maxLength={max} value={text} onChange={(e) => onChange(e.target.value || null)} className="mt-1" />
       ) : (
-        <input maxLength={max} value={text} onChange={(e) => onChange(e.target.value || null)} className={`${inputClass} mt-1`} />
+        <TextInput maxLength={max} value={text} onChange={(e) => onChange(e.target.value || null)} className="mt-1" />
       )}
       {text.length > max * 0.8 && <span className={`${hintClass} text-xs`}>{text.length} of {max} letters</span>}
     </label>
@@ -139,9 +139,9 @@ function HoursField({ value, onChange }: { value: OpeningPeriod[]; onChange: (v:
             />
             {period && (
               <span className="flex items-center gap-1.5">
-                <input type="time" aria-label={`${name} opens`} value={period.open} onChange={(e) => setDay(day, { ...period, open: e.target.value })} className={`${inputClass} w-28`} />
+                <TextInput type="time" aria-label={`${name} opens`} value={period.open} onChange={(e) => setDay(day, { ...period, open: e.target.value })} className="w-28" />
                 <span className="text-app-text-muted">to</span>
-                <input type="time" aria-label={`${name} closes`} value={period.close === '24:00' ? '23:59' : period.close} onChange={(e) => setDay(day, { ...period, close: e.target.value })} className={`${inputClass} w-28`} />
+                <TextInput type="time" aria-label={`${name} closes`} value={period.close === '24:00' ? '23:59' : period.close} onChange={(e) => setDay(day, { ...period, close: e.target.value })} className="w-28" />
               </span>
             )}
           </li>
@@ -315,8 +315,9 @@ export default function BrandScreen() {
                 return (
                   <label key={n.id} className={labelClass}>
                     {n.label}
-                    <input
+                    <TextInput
                       value={value}
+                      invalid={Boolean(bad)}
                       inputMode="url"
                       placeholder="https://"
                       onChange={(e) => {
@@ -324,7 +325,7 @@ export default function BrandScreen() {
                         if (e.target.value.trim()) next[n.id] = e.target.value.trim(); else delete next[n.id];
                         set('social_links', next);
                       }}
-                      className={`${inputClass} mt-1`}
+                      className="mt-1"
                     />
                     {bad && <span className="text-xs text-red-600">Paste the full address of your {n.label} page.</span>}
                   </label>
@@ -339,7 +340,7 @@ export default function BrandScreen() {
             <HoursField value={b.opening_hours} onChange={(v) => set('opening_hours', v)} />
             <label className={labelClass}>
               Extra opening hours note <span className={hintClass}>Optional, e.g. Closed holidays.</span>
-              <input maxLength={500} value={contactPart.value.openingHours ?? ''} onChange={(e) => contactPart.setValue({ ...contactPart.value, openingHours: e.target.value || null })} className={`${inputClass} mt-1`} />
+              <TextInput maxLength={500} value={contactPart.value.openingHours ?? ''} onChange={(e) => contactPart.setValue({ ...contactPart.value, openingHours: e.target.value || null })} className="mt-1" />
             </label>
             <label className={labelClass}>
               WhatsApp number

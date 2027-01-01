@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
+import { usePaysOnline } from './pages/usePaysOnline';
 import { ArrowRight, BadgeCheck, CreditCard, Headphones, Store, Truck } from 'lucide-react';
 import { Order, OrderStatus, Product, Storefront } from './api';
 import { phonePay } from './infoPages';
@@ -316,8 +317,10 @@ export function PageHeader({ eyebrow, title, body, images, width = '', children 
 /** The four reasons to trust the shop, shown on the home, product and cart pages. */
 export function TrustStrip({ site, compact = false }: { site: Storefront; compact?: boolean }) {
   const { settings, business } = site;
+  // "Pay with M-Pesa, secure prompt" only where the shop takes it online (not just at the till).
+  const paysOnline = usePaysOnline();
   const items = [
-    phonePay(site)
+    paysOnline !== false && phonePay(site)
       ? { icon: CreditCard, title: `Pay with ${phonePay(site)}`, body: 'Secure prompt on your phone', href: '/payments' }
       : { icon: CreditCard, title: 'Secure payment', body: 'See how to pay', href: '/payments' },
     {
@@ -347,7 +350,7 @@ export function TrustStrip({ site, compact = false }: { site: Storefront; compac
   );
 }
 
-/** "10% off" or "Ksh 100 off", plus any minimum order. */
+/** "10% off" or "KSh 100.00 off", plus any minimum order. */
 export function promotionLabel(promo: { kind: 'percent' | 'amount'; value: number; minOrder?: number }, currency: string) {
   const saving = promo.kind === 'percent' ? `${Number(promo.value)}% off` : `${formatPrice(currency, promo.value)} off`;
   return Number(promo.minOrder) > 0 ? `${saving} orders over ${formatPrice(currency, promo.minOrder!)}` : saving;

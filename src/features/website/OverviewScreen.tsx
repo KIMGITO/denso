@@ -53,7 +53,7 @@ export default function OverviewScreen({ go }: { go: (screen: WebsiteScreenId) =
     loadWebsiteStats(businessId, 30).then(setStats).catch(() => setStats(null));
   }, [businessId]);
 
-  const open = (place: FixPlace) => (place === 'products' ? setActiveTab('online-store') : go(place));
+  const open = (place: FixPlace) => (place === 'products' ? setActiveTab('online-store') : place === 'payments' ? setActiveTab('settings') : go(place));
   const sorted = readiness
     ? [...readiness.checks].sort((a, b) => Number(a.passed) - Number(b.passed) || LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level])
     : [];

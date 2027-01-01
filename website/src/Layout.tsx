@@ -1,5 +1,5 @@
 import { pauseText, useShopPause } from './shopPause';
-import { linePrice, packOf, packText } from './cartRules';
+import { lineMax, linePrice, lineSoldOut, packOf, packText } from './cartRules';
 import { SignInSheet } from './pages/AuthForms';
 import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import {
@@ -52,7 +52,7 @@ import {
   useToast,
 } from './store';
 import { Dropdown } from './Dropdown';
-import { Avatar, formatPrice, perUnit, ProductImage } from './ui';
+import { Avatar, formatPrice, perUnit, ProductImage, StockNote } from './ui';
 import { categoryPath } from './paths';
 import { COLUMN_GRID, footerColumns, footerTheme, type FooterTheme } from './footerLook';
 import { useSiteLook } from './pages/useLook';
@@ -419,7 +419,7 @@ function Header({ section, path }: { section: string; path: string }) {
         </button>
         <a
           href="/"
-          className="flex min-w-0 shrink-0 items-center gap-2"
+          className="flex min-w-0 shrink items-center gap-2 lg:shrink-0"
           aria-label={`${name} home`}
         >
           <img
@@ -1174,6 +1174,9 @@ function CartDrawer() {
                       {formatPrice(business.currency, linePrice(product, line))} /{' '}
                       {packOf(product, line.packId) ? packText(packOf(product, line.packId)!) : perUnit(product.unit)}
                     </p>
+                    {lineSoldOut(product, line.packId)
+                      ? <p className="text-sm font-medium text-red-700">Sold out. Remove it to order.</p>
+                      : <StockNote product={product} />}
                     <div className="mt-2 flex items-center justify-between gap-2">
                       <div className="flex items-center rounded-full border border-line">
                         <button
@@ -1199,10 +1202,11 @@ function CartDrawer() {
                         </span>
                         <button
                           aria-label={`More ${product.name}`}
+                          disabled={line.quantity + 1 > lineMax(product, line, lines)}
                           onClick={() =>
                             setQuantity(product.id, line.quantity + 1, line.packId)
                           }
-                          className="grid size-9 place-items-center"
+                          className="grid size-9 place-items-center disabled:opacity-40"
                         >
                           <Plus size={15} aria-hidden />
                         </button>

@@ -8,7 +8,7 @@ import { getSupabase } from '../../services/supabaseClient';
 import { toPublicBrand } from '../../services/websiteBrand';
 import { useWebsiteDraft } from './useWebsiteDraft';
 
-type ShopFacts = Pick<SiteFacts, 'name' | 'slug' | 'products'> & { phone: string | null; email: string | null; address: string | null };
+type ShopFacts = Pick<SiteFacts, 'name' | 'slug' | 'products' | 'paysOnline'> & { phone: string | null; email: string | null; address: string | null };
 
 async function loadShopFacts(businessId: string): Promise<ShopFacts> {
   const db = getSupabase();
@@ -23,7 +23,11 @@ async function loadShopFacts(businessId: string): Promise<ShopFacts> {
   if (all.error) throw all.error;
   if (pictured.error) throw pictured.error;
   const b = biz.data as { name: string; website_slug: string | null; contact_phone: string | null; contact_email: string | null; address: string | null };
+  // The same question the website asks before checkout; unknown (no check) until the address is set
+  // or while the server doesn't have it yet.
+  const pays = b.website_slug ? await db.rpc('website_pays_online', { p_slug: b.website_slug }) : null;
   return {
+    paysOnline: pays && !pays.error && typeof pays.data === 'boolean' ? pays.data : undefined,
     name: b.name,
     slug: b.website_slug,
     phone: b.contact_phone?.trim() || null,
@@ -61,6 +65,7 @@ export function useReadiness(): { readiness: Readiness | null; error: boolean } 
       brand: toPublicBrand(doc.brand),
       contact: { phone: facts.phone, email: facts.email, whatsapp: doc.contact.whatsapp, address: facts.address, hoursText: doc.contact.openingHours },
       products: facts.products,
+      paysOnline: facts.paysOnline,
       heroSlides: doc.heroSlides,
       adCards: doc.adCards,
       navigation: doc.navigation,

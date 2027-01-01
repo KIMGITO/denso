@@ -6,22 +6,33 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
-## Rider deliveries end to end, owner's name on records, notification clash (2027-01-01)
+## Online store: orders need an online payment, pickup-only start, checkout fixes, one-line buttons (2027-01-01)
 
-Role test with the Test Rider login on Kaykays (test): till delivery sale to a named rider and one open
-request, the rider accepts and delivers both on a phone, books owe KSh 300 (Rider pay / We owe riders),
-paying from Cash is refused while Cash is below 0, M-Pesa pays and the debt goes to 0. Found and fixed:
-the rider payment said "Staff" for the owner (migration `20261231105_owner_name_on_records.sql`: pay_rider,
-remove_rider_payment, promotions and referrals use `fn_my_display_name`); two notifications in one second
-got the same id and the second was lost (409; `notificationService.ts` uses `crypto.randomUUID()`); raw
-inputs on the till's delivery Location and the rider pay note. New test `supabase/tests/payments/rider_pay_test.sh` (15).
+Found by running a new store on test (demo shop Mama Njeri Mini Mart, made with `node scripts/seed-demo-shop.mjs`,
+web address name `mamanjeri`) and placing, tracking and cancelling a guest order. Owner decisions: a website
+order needs a way to pay online, and a new shop starts with pickup only. Migration
+`20261231104_store_needs_online_payment.sql`: orders refused at a shop with no online M-Pesa, Airtel Money or
+card (trigger on `online_orders`), `website_pays_online(slug)` for the website, delivery off for new shops (and
+for shops that never saved settings, unless they have taken a delivery order). Website: promo **Apply** on
+checkout reloaded the page instead of applying the code; cart panel + went past the stock left; prices read
+"KES"/"Ksh"; Rewards wallet/debt had no decimals; guests saw a points box; **Pay now** and M-Pesa promises at a
+shop with no online payment; Google One Tap restarted on every page; Ideas and Reviews pages wider than a phone
+(chip rows); header pushed the cart off a 320 px screen; Google button wrapped. App: publish blocker says where to
+add a phone or email, new "Customers can pay online" check, store screens use shared inputs. Checked: app and
+website tsc, `npm test` (390), DB tests on a local build (`needs_online_payment_test.sh` 18, stock_hold 32, packs
+89, cart_stock_alerts 38, shop_access 16, company_website 27, guest_tracking 43, email_outbox 41, paystack_mpesa
+581, drafts 73, grants check clean), every website page scanned for wrapping or off-screen buttons at 320 and
+360 px in a desktop browser (not on a phone). App Website screens not tried in the browser (owner sign-in
+blocked). Uncommitted.
 
-1. [ ] Ship to test: push `test`; CI "Release and Deploy" green; test DB max migration `20261231105`.
-2. [ ] On Denso POS Test as the owner, Payments & Expenses > Expenses > Pay a rider: the payment row shows
-   your name, not "Staff".
-3. [ ] **You:** decide whether paying a rider by M-Pesa, Airtel Money or Bank must carry the transaction code
-   (today the code is only an optional note; debt payments and top-ups require it since 20261231101).
-4. [ ] Release to live with the next `npm run promote`.
+1. [ ] Ship to test (`npm run ship`: CI applies `20261231104`), then `SUPABASE_TARGET=test bash scripts/check-live-grants.sh`: "no problems".
+2. [ ] On the test website of a shop with no online payment (the demo shop `mamanjeri`), the cart says
+   "... isn't taking online orders yet" and Checkout is off; on Kaykays test (if it takes M-Pesa online) an order still goes through.
+3. [ ] On test checkout, type a wrong promo code and press **Apply**: "We don't recognise that promo code." shows and the page does not reload.
+4. [ ] **You:** on a phone, open the test website: no button label on two lines, nothing off the right edge (home, shop, product, cart, checkout, ideas, reviews, account).
+5. [ ] **You:** before the live release, check each live shop's **Online Store > Settings**: delivery is on where the shop delivers
+   (shops that never saved these settings and never had a delivery order start with delivery off).
+6. [ ] Release to live with the next `npm run promote`, then `bash scripts/check-live-grants.sh`.
 
 ## Expense rules, function sign-in, role test logins, phone fixes (2027-01-01)
 

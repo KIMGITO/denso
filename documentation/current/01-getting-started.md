@@ -1,6 +1,6 @@
 # Denso POS Getting Started and Access (GS)
 
-Release v1.35.0 · Updated 2026-12-31 from the source code · For: anyone starting from nothing
+Release v1.35.0 · Updated 2027-01-01 from the source code · For: anyone starting from nothing
 
 > **Important:** This guide covers how to get in and set up a company for the first time. How each
 > screen works is in the [User Guide](02-user-guide.md). What an administrator must set up is in
@@ -183,7 +183,9 @@ A sale that is waiting is not yet in the books or the reports.
 ## 7. Web address for customers
 
 Each company can publish a customer website from the **Website** screen. The address is set
-there. Customers can order, pay with M-Pesa, Airtel Money or card, and see their own orders.
+there. Customers can order, pay with M-Pesa, Airtel Money or card, and see their own orders. Orders are
+taken only once the shop takes one of these online (Settings > Payments & connections; migration
+`20261231104`, not yet in a release), and a new shop offers pickup until delivery is turned on.
 A customer account is separate for each company, even when the email is the same.
 
 ## 8. Test system

@@ -15,6 +15,7 @@ import { visibleAdCards } from "../../website/src/adCards";
 import { defaultMenu, isCurrentLink, menuLinks, safeMenuHref } from "../../website/src/engine/navigation";
 import { homeMeta } from "../../website/src/seo";
 import { brokenLink, checkWebsite, hasPlaceholder, SITE_SECTIONS, type SiteFacts } from "../../website/src/engine/checks";
+import { formatPrice } from "../../website/src/numbers";
 import { isBot, VISIT_PAGES, VISIT_SOURCES, visitPage, visitSource } from "../../website/src/engine/visits";
 import { cookieText, readCookie } from "../../website/src/visitorCookies";
 import { needsHttps, rpcCacheKey, sitemapName, withoutTrailingSlash } from "../../website/worker/hosts";
@@ -355,6 +356,25 @@ export function runWebsiteEngineTests(runTest: Run) {
     ok(!courier.checks.some((c) => c.id === "pictures"), "no picture check without products");
 
     ok(checkWebsite(shop({ seo: { title: "x".repeat(65) } })).checks.some((c) => c.id === "seo_title" && !c.passed), "a long search title is a warning");
+  });
+
+  runTest("Website checks: online payment is a warning only when the app says so, and the contact blocker says where to add one", () => {
+    const off = checkWebsite(shop({ paysOnline: false })).checks.find((c) => c.id === "payments");
+    ok(Boolean(off), "no online payment: a payments check");
+    eq([off!.level, off!.passed, off!.fix], ["warning", false, "payments"], "no online payment: open warning that opens Payments");
+    const on = checkWebsite(shop({ paysOnline: true })).checks.find((c) => c.id === "payments");
+    eq([on?.level, on?.passed], ["warning", true], "online payment set up: passed");
+    ok(!checkWebsite(shop()).checks.some((c) => c.id === "payments"), "not known: no payments check at all");
+    const noContact = checkWebsite(shop({ contact: { phone: null, email: null, whatsapp: null, address: null, hoursText: null } }));
+    ok(noContact.blockers.find((b) => b.id === "contact")!.detail.includes("Business > Settings"), "contact blocker names Business > Settings");
+  });
+
+  runTest("Website prices: every way of writing the shilling prints KSh, with 2 decimals", () => {
+    const PRICE = 1250.5;
+    const ROUND_PRICE = 100;
+    ["KES", "Ksh", "ksh", "Kshs", "KSH.", "KSh"].forEach((cur) => eq(formatPrice(cur, PRICE), "KSh 1,250.50", `${cur} ${PRICE}`));
+    eq(formatPrice("USD", PRICE), "USD 1,250.50", "USD stays USD");
+    eq(formatPrice("KES", ROUND_PRICE), "KSh 100.00", "100 has two decimals");
   });
 
   runTest("Visit counter: page kinds and sources match the database, and nothing personal is sent", () => {
