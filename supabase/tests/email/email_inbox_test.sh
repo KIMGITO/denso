@@ -60,6 +60,12 @@ R=$(receive "{\"providerId\":\"p8\",\"from\":\"e@t.test\",\"to\":[\"info+$KEY2@$
 TB2=$(jq -r '.stored[0].threadId' <<<"$R")
 
 echo "--- who reads what"
+# A Cashier gets no business inbox by default (owner's decision, 20261231107); the owner gives
+# B1's Cashier role the inbox on the Roles screen, so the mailbox rules below can be checked.
+eq "a default Cashier reads no mailbox" "$(as cash "select coalesce(cardinality(fn_email_my_mailboxes('$B1')), 0)")" "0"
+sql "insert into role_permissions (business_id, role, permission, granted)
+values ('$B1', 'Cashier', 'email.inbox', true), ('$B1', 'Cashier', 'email.reply', true)
+on conflict (business_id, role, permission) do update set granted = true" >/dev/null
 eq "the cashier reads Orders only (B1)" "$(as cash "select string_agg(m, ',') from unnest(fn_email_my_mailboxes('$B1')) m")" "orders"
 eq "the cashier sees the Orders conversation" "$(as cash "select count(*) from jsonb_array_elements(email_inbox_threads('$B1', null, 'all'))")" "1"
 has "the cashier can't open a Support conversation" "$(as cash "select email_inbox_thread('$T2')")" "not found"
