@@ -401,12 +401,12 @@ const kenyaTime = (iso: string) =>
 
 /**
  * The report as text for WhatsApp and the owner's notification (owner's layout, 2027-01-01):
- * bold titles, each part's figures in a ``` box with the values lined up, a divider line and a
- * blank line between parts, and Balanced / Short / Over as a quote. Money keeps 2 decimals.
+ * bold titles, each part's figures in a ``` box with the values lined up, each part between two
+ * divider lines with no blank lines, and Balanced / Short / Over as a quote. Money keeps 2 decimals.
  */
 export function stockReportText(report: StockReport, meta: { title: string; branch: string; period: string; notes?: string }): string {
   const lines: string[] = [waTitle(meta.title.toUpperCase()), meta.period, waTitle(report.branchLabel || meta.branch)];
-  const part = (title: string, body: string[]) => lines.push('', WA_LINE, '', waTitle(title), '', ...body);
+  const part = (title: string, body: string[]) => lines.push(WA_LINE, waTitle(title), ...body);
   const paidRows = (p: StockReportProduct): WaRow[] => [
     ...p.paid.map((l): WaRow => [`Paid (${l.label})`, ksh(l.value || 0)]),
     ...p.notPaid.map((l): WaRow => [`Not paid: ${l.label} (${withUnit(l.qty, p.unit)})`, l.value ? ksh(l.value) : '-']),
@@ -429,7 +429,7 @@ export function stockReportText(report: StockReport, meta: { title: string; bran
     ]);
     const money = paidRows(p);
     part(`${p.name.toUpperCase()}${p.unit ? ` (${p.unit})` : ''}${p.ingredient ? ', ingredient' : ''}`,
-      [...stock, ...waQuote(status.join('\n')), ...(money.length ? ['', ...waBox(money)] : [])]);
+      [...stock, ...waQuote(status.join('\n')), ...waBox(money)]);
   }
   if (report.beingMade.length) {
     part('BEING MADE', waBox(report.beingMade.map((b): WaRow => {
@@ -453,6 +453,6 @@ export function stockReportText(report: StockReport, meta: { title: string; bran
     ]));
   }
   if (meta.notes?.trim()) part('NOTES', waQuote(meta.notes));
-  lines.push('', WA_LINE);
+  lines.push(WA_LINE);
   return lines.join('\n').trim();
 }

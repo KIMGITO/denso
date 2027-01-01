@@ -4,7 +4,7 @@
 // label/value part of a report goes in one, with the values lined up on the right.
 // The in-app viewer (MarkdownBlock) reads the same marks.
 
-/** The line between parts of a report. A blank line goes on each side of it. */
+/** The line above and below each part of a report, with no blank lines around it. */
 export const WA_LINE = '━━━━━━━━━━━━━━';
 
 /** A row of a box: a label and its value. A label alone prints as it is (a sub-line). */

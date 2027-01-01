@@ -1319,7 +1319,7 @@ runTest("End-of-shift report figures and text", () => {
   eq(r.moneyIn.map((m) => [m.method, m.total]), [["Cash", 170], ["M-Pesa", 180], ["Card", 60], ["Bank", 40]], "money in per method, credit left out, debt repaid added");
   eq(r.moneyInTotal, 450, "money taken in = sales not on credit + debt repaid");
   eq(r.timeline.map((x) => x.kind), ["sale", "sale", "sale", "sale", "sale", "debt", "expense"], "timeline in time order");
-  const order = ["*SHIFT REPORT: Jane*", "━━━━━━━━━━━━━━\n\n*SUMMARY*", "*Milk*", "*AMOUNT MADE TODAY*", "*NEEDS ATTENTION*", "*CLOSING BALANCES*", "Milk left", "*NOTES FROM Jane*", "> All good"].map((h) => text.indexOf(h));
+  const order = ["*SHIFT REPORT: Jane*", "━━━━━━━━━━━━━━\n*SUMMARY*\n*Milk*\n```", "*Milk*", "*AMOUNT MADE TODAY*", "*NEEDS ATTENTION*", "*CLOSING BALANCES*", "Milk left", "*NOTES FROM Jane*", "> All good"].map((h) => text.indexOf(h));
   if (order.some((i) => i < 0) || order.some((i, n) => n && i < order[n - 1])) throw new Error("sections missing or out of order:\n" + text);
   const low = buildShiftReport({ shift: { startTime: t(5), endTime: t(14) }, employee: { id: "e1", name: "Jane" }, transactions: [sale("a", "Cash", 120, 2)], debtPayments: [], expenses: [], products: [{ ...milk, stock: 0 }], customers: [], productionBatches: [], billOfMaterials: [] });
   eq(shiftAttention(low, null), ["Cash in the drawer was not counted", "Milk is out of stock"], "uncounted cash and empty stock are flagged");

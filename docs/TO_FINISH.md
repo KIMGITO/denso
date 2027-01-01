@@ -8,8 +8,8 @@ All the owner's account settings (Supabase passwords and MFA, backups, GitHub sa
 
 ## WhatsApp layout for the stock and shift reports (2027-01-01)
 
-Owner's choice of 2027-01-01: bold titles, figures in ``` boxes with values lined up, a divider and a
-blank line between parts, status and notes as quotes. App only (`src/utils/whatsappText.ts`,
+Owner's choice of 2027-01-01: bold titles, figures in ``` boxes with values lined up, each part between two
+divider lines with no blank lines, status and notes as quotes. App only (`src/utils/whatsappText.ts`,
 `stockReportText`, `shiftReportText`, `MarkdownBlock` shows quotes and `*bold*`). Tests pass (`npm test`).
 
 1. [ ] Ship to test (`npm run ship` as usual), open Stock report, copy the report and paste it into a WhatsApp chat on a phone. The titles should be bold and the numbers in each box should line up.

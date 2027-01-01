@@ -1003,8 +1003,8 @@ What it shows (not yet in a release: migration `20261231100`, `src/services/stoc
   still add up.
 
 The text sent by WhatsApp uses WhatsApp's own marks (`src/utils/whatsappText.ts`): bold titles,
-each part's figures in a fixed-width box so the amounts line up, a divider line and a blank line
-between parts, and Balanced, Short or Over as a quote. Money keeps 2 decimals (KSh 1,000.00). The
+each part's figures in a fixed-width box so the amounts line up, each part between two divider
+lines with no blank lines, and Balanced, Short or Over as a quote. Money keeps 2 decimals (KSh 1,000.00). The
 end-of-shift report sent from the app uses the same layout (`shiftReportText` in
 `src/services/shiftReport.ts`); the one the server sends on an automatic clock-out still uses the
 older bullet layout. Not yet in a release.

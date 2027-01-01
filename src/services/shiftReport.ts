@@ -300,8 +300,8 @@ const qty = (n: number, unit: string) => `${round(n)}${unit ? ` ${unit}` : ''}`;
 
 /**
  * The report as text for the owners' notification and WhatsApp (owner's layout, 2027-01-01):
- * bold titles, figures in ``` boxes with the values lined up, a divider line and a blank line
- * between parts. Order: summary per product, amount made today, needs attention, closing
+ * bold titles, figures in ``` boxes with the values lined up, each part between two divider
+ * lines with no blank lines. Order: summary per product, amount made today, needs attention, closing
  * balances, notes, then details. fn_shift_report_text (auto clock-out) writes the same layout.
  */
 export function shiftReportText(r: ShiftReport, extra: { countedCash?: number | null; notes?: string } = {}): string {
@@ -309,13 +309,12 @@ export function shiftReportText(r: ShiftReport, extra: { countedCash?: number | 
   const counted = typeof extra.countedCash === 'number' ? extra.countedCash : null;
   const diff = counted === null ? null : round(counted - r.expectedCash);
   const lines: string[] = [waTitle(`SHIFT REPORT: ${r.employeeName}`), `${date}, ${shiftClock(r.start)} – ${shiftClock(r.end)} (${shiftLength(r)})`];
-  const part = (title: string, body: string[]) => lines.push('', WA_LINE, '', waTitle(title), '', ...body);
+  const part = (title: string, body: string[]) => lines.push(WA_LINE, waTitle(title), ...body);
   const opt = (on: unknown, row: WaRow): WaRow[] => (on ? [row] : []);
 
   const summary: string[] = [];
   if (!r.products.length) summary.push('No sales this shift.');
   r.products.forEach((p, i) => {
-    if (i) summary.push('');
     summary.push(waTitle(p.name), ...waBox([
       [`Sales (${p.salesCount} ${p.salesCount === 1 ? 'sale' : 'sales'})`, ksh(p.earned)],
       ['Sold', qty(p.sold, p.unit)],
@@ -378,7 +377,7 @@ export function shiftReportText(r: ShiftReport, extra: { countedCash?: number | 
   if (r.production.length) {
     part('PRODUCTION', waBox(r.production.flatMap((b): WaRow[] => [[b.name, qty(b.produced, b.unit)], ...opt(b.used, [`  used ${b.used}`])])));
   }
-  lines.push('', WA_LINE);
+  lines.push(WA_LINE);
   return lines.join('\n');
 }
 
