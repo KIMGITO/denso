@@ -19,6 +19,7 @@ import { ReceiptShareService } from '../../services/receipt/ReceiptShareService'
 import { formatCurrency } from '../../utils/helpers';
 import { newUuid } from '../../utils/idUtils';
 import { toUserMessage } from '../../utils/userError';
+import { displayName } from '../../utils/stringUtils';
 import {
   DAY_NAMES, WEEK_ORDER, EMPTY_WEEK, dayLabel, decideRegularOrder, deliverRegularOrders, qtyText,
   orderState, removeRegularOrder, saveRegularOrder, setRegularOrderDay, weekText, weekTotal,
@@ -56,9 +57,10 @@ export function WeekEditor({ value, onChange, unit }: { value: number[]; onChang
           </button>
         ))}
       </div>
-      <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+      {/* Seven equal columns that always fit the sheet (flex-1 boxes kept their minimum width and ran off the edge). */}
+      <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
         {WEEK_ORDER.map((d) => (
-          <label key={d} className="flex w-14 shrink-0 flex-col items-center gap-1 sm:w-auto sm:flex-1">
+          <label key={d} className="flex min-w-0 flex-col items-center gap-1">
             <span className="text-[11px] font-medium text-app-text-muted">{DAY_NAMES[d]}</span>
             <NumberInput
               value={value[d] || null}
@@ -132,7 +134,7 @@ export function RegularOrderSheet({ businessId, customerId, customerName, defaul
     setBusy(true);
     try {
       await removeRegularOrder(businessId, order.id);
-      toast('Removed', `${order.productName} for ${customerName}`);
+      toast('Removed', `${displayName(order.productName)} for ${customerName}`);
       onSaved();
       onClose();
     } catch (e) {
@@ -149,7 +151,7 @@ export function RegularOrderSheet({ businessId, customerId, customerName, defaul
 
   return (
     <FormSheet
-      title={order ? `${order.productName} for ${customerName}` : `Regular order for ${customerName}`}
+      title={order ? `${displayName(order.productName)} for ${customerName}` : `Regular order for ${customerName}`}
       subtitle={fromCustomer ? 'Asked for by the customer. Saving confirms it.' : 'How much on each day of the week'}
       onClose={onClose}
       footer={<>
@@ -170,7 +172,7 @@ export function RegularOrderSheet({ businessId, customerId, customerName, defaul
       {(!order || !fromCustomer) && (
         <Field label="Product">
           <SearchableDropdown
-            items={products.filter(isSoldAtTill).map((p) => ({ id: p.id, label: p.name, sublabel: `${formatCurrency(p.price)}${p.unit ? ` / ${p.unit}` : ''}   ${p.madeToOrder ? 'made to order' : `${qtyText(p.stock)} in stock`}` }))}
+            items={products.filter(isSoldAtTill).map((p) => ({ id: p.id, label: displayName(p.name), sublabel: `${formatCurrency(p.price)}${p.unit ? ` / ${p.unit}` : ''}   ${p.madeToOrder ? 'made to order' : `${qtyText(p.stock)} in stock`}` }))}
             selectedValue={productId} onChange={setProductId} placeholder="Choose a product" searchPlaceholder="Search products"
           />
         </Field>
@@ -189,7 +191,9 @@ export function RegularOrderSheet({ businessId, customerId, customerName, defaul
       {fulfilment === 'delivery' && (
         <Field label="Deliver to"><TextInput value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Place, building, gate" /></Field>
       )}
-      <Field label="Delivery instructions (optional)"><TextInput value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="e.g. leave with the guard" /></Field>
+      <Field label={fulfilment === 'delivery' ? 'Delivery instructions (optional)' : 'Note (optional)'}>
+        <TextInput value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder={fulfilment === 'delivery' ? 'e.g. leave with the guard' : 'e.g. collects after 5 pm'} />
+      </Field>
       {!fromCustomer && (
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="First day"><TextInput type="date" value={startsOn} onChange={(e) => setStartsOn(e.target.value)} /></Field>
@@ -257,10 +261,10 @@ export function DeliverSheet({ businessId, day, today, entry, onClose, onDone }:
         {open.map((i) => (
           <li key={i.order.id} className="flex items-center gap-3 px-3 py-2">
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium truncate">{i.order.productName}</p>
+              <p className="text-sm font-medium truncate">{displayName(i.order.productName)}</p>
               <p className="text-xs text-app-text-muted">{formatCurrency(i.order.price)}{i.order.unit ? ` / ${i.order.unit}` : ''}</p>
             </div>
-            <NumberInput value={qty[i.order.id]} onChange={(n) => setQty({ ...qty, [i.order.id]: n })} min={0} decimals={QTY_DECIMALS} size="sm" className="w-24" inputClassName="text-center" aria-label={`${i.order.productName} delivered`} />
+            <NumberInput value={qty[i.order.id]} onChange={(n) => setQty({ ...qty, [i.order.id]: n })} min={0} decimals={QTY_DECIMALS} size="sm" className="w-24" inputClassName="text-center" aria-label={`${displayName(i.order.productName)} delivered`} />
           </li>
         ))}
       </ul>
@@ -296,7 +300,7 @@ export function DaySheet({ businessId, day, today, entry, onClose, onDone }: {
   const [mode, setMode] = useState<'skip' | 'change'>('skip');
   const [qty, setQty] = useState<Record<string, number | null>>(() => Object.fromEntries(items.map((i) => [i.order.id, i.line.quantity])));
   const firstName = entry.name.split(' ')[0];
-  const products = items.map((i) => i.order.productName).join(' and ');
+  const products = items.map((i) => displayName(i.order.productName)).join(' and ');
   const when = dayLabel(day, today).toLowerCase();
   const [message, setMessage] = useState(`Hello ${firstName}, sorry, we can't deliver your ${products} ${when}. We'll be back on the next day as usual.`);
   const [busy, setBusy] = useState(false);
@@ -361,8 +365,8 @@ export function DaySheet({ businessId, day, today, entry, onClose, onDone }: {
         <ul className="divide-y divide-app-border/60 rounded-xl ring-1 ring-app-border">
           {items.map((i) => (
             <li key={i.order.id} className="flex items-center gap-3 px-3 py-2">
-              <p className="min-w-0 flex-1 text-sm truncate">{i.order.productName} <span className="text-xs text-app-text-muted">(usually {qtyText(i.line.planned)})</span></p>
-              <NumberInput value={qty[i.order.id]} onChange={(n) => setQty({ ...qty, [i.order.id]: n })} min={0} decimals={QTY_DECIMALS} size="sm" className="w-24" inputClassName="text-center" aria-label={`${i.order.productName} amount`} />
+              <p className="min-w-0 flex-1 text-sm truncate">{displayName(i.order.productName)} <span className="text-xs text-app-text-muted">(usually {qtyText(i.line.planned)})</span></p>
+              <NumberInput value={qty[i.order.id]} onChange={(n) => setQty({ ...qty, [i.order.id]: n })} min={0} decimals={QTY_DECIMALS} size="sm" className="w-24" inputClassName="text-center" aria-label={`${displayName(i.order.productName)} amount`} />
             </li>
           ))}
         </ul>
@@ -400,7 +404,7 @@ export function DecisionSheet({ businessId, order, onClose, onDone }: {
 
   return (
     <FormSheet
-      title={`${order.customerName}: ${order.productName}`}
+      title={`${order.customerName}: ${displayName(order.productName)}`}
       subtitle={isNew ? 'New regular order' : stop ? 'Wants to stop' : 'Wants to change'}
       onClose={onClose}
       footer={<>

@@ -565,9 +565,9 @@ function PickSheet({
   return (
     <SheetLayer>
       <div className="fixed inset-0 z-[9000] flex items-end sm:items-center justify-center bg-black/40 sm:p-4" onClick={onClose}>
-        <div className="w-full sm:max-w-lg bg-app-card rounded-t-2xl sm:rounded-2xl max-h-[92vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+        <div role="dialog" aria-modal="true" aria-labelledby="transfer-form-title" className="w-full sm:max-w-lg bg-app-card rounded-t-2xl sm:rounded-2xl max-h-[92vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
           <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
-            <h3 className="text-base font-semibold text-app-text">{sending ? `Send stock from ${branchName}` : `Ask for stock for ${branchName}`}</h3>
+            <h3 id="transfer-form-title" className="text-base font-semibold text-app-text">{sending ? `Send stock from ${branchName}` : `Ask for stock for ${branchName}`}</h3>
             <button onClick={onClose} aria-label="Close" className="p-1.5 rounded-lg text-app-text-muted hover:bg-app-bg cursor-pointer">
               <X size={18} />
             </button>
@@ -886,10 +886,10 @@ function DetailSheet({
   return (
     <SheetLayer>
       <div className="fixed inset-0 z-[9000] flex items-end sm:items-center justify-center bg-black/40 sm:p-4" onClick={onClose}>
-        <div className="w-full sm:max-w-lg bg-app-card rounded-t-2xl sm:rounded-2xl max-h-[92vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+        <div role="dialog" aria-modal="true" aria-labelledby="transfer-detail-title" className="w-full sm:max-w-lg bg-app-card rounded-t-2xl sm:rounded-2xl max-h-[92vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
           <div className="flex items-start justify-between gap-2 px-4 pt-4 pb-2">
             <div className="min-w-0">
-              <h3 className="text-base font-semibold text-app-text flex items-center gap-1.5 flex-wrap">
+              <h3 id="transfer-detail-title" className="text-base font-semibold text-app-text flex items-center gap-1.5 flex-wrap">
                 {t.fromName} <ArrowRight size={14} className="text-app-text-muted" /> {t.toName}
               </h3>
               <p className="text-xs text-app-text-muted">

@@ -22,6 +22,7 @@ import { HistorySheet, PauseSheet, ResumeSheet } from '../components/regular/Reg
 import {
   DeliverSheet, DaySheet, DecisionSheet, RegularOrderSheet, deliveryPlace, useWaiting,
 } from '../components/regular/RegularOrderSheets';
+import { displayName } from '../utils/stringUtils';
 import {
   addDays, customersForDay, dayLabel, kenyaToday, loadRegularOrders, planStock, qtyText, saveRingTime,
   stockAdvice, weekText,
@@ -121,7 +122,7 @@ export default function RegularOrdersView() {
                 <li key={o.id}>
                   <button disabled={!canApprove} onClick={() => setDecide(o)} className="w-full text-left flex items-center gap-3 rounded-xl bg-app-card ring-1 ring-app-border px-3 py-2 hover:bg-app-bg disabled:cursor-default cursor-pointer">
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium truncate">{o.customerName}   {o.productName}</p>
+                      <p className="text-sm font-medium truncate">{o.customerName}   {displayName(o.productName)}</p>
                       <p className="text-xs text-app-text-muted truncate">
                         {o.status === 'requested' ? 'New: ' : 'Change to: '}{weekText(o.pendingDayQty ?? o.dayQty, o.unit)}
                       </p>
@@ -198,7 +199,7 @@ export default function RegularOrdersView() {
                           {c.items.map(({ order, line }) => (
                             <li key={order.id} className="text-xs">
                               <span className={line.state === 'skipped' || line.state === 'paused' ? 'line-through text-app-text-muted' : ''}>
-                                {order.productName} {qtyText(line.state === 'skipped' || line.state === 'paused' ? line.planned : line.quantity)}{order.unit ? ` ${order.unit}` : ''}
+                                {displayName(order.productName)} {qtyText(line.state === 'skipped' || line.state === 'paused' ? line.planned : line.quantity)}{order.unit ? ` ${order.unit}` : ''}
                               </span>
                               {line.state === 'changed' && <span className="ml-1 text-amber-600">(usually {qtyText(line.planned)})</span>}
                               {line.state === 'delivered' && <span className="ml-1 text-emerald-600">{' '}delivered{line.by ? ` by ${line.by}` : ''}</span>}
