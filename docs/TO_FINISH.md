@@ -34,6 +34,32 @@ blocked). Uncommitted.
    (shops that never saved these settings and never had a delivery order start with delivery off).
 6. [ ] Release to live with the next `npm run promote`, then `bash scripts/check-live-grants.sh`.
 
+## Rider deliveries end to end, owner's name on records, notification clash (2027-01-01)
+
+Role test with the Test Rider login on Kaykays (test): till delivery sale to a named rider and one open
+request, the rider accepts and delivers both on a phone, books owe KSh 300 (Rider pay / We owe riders),
+paying from Cash is refused while Cash is below 0, M-Pesa pays and the debt goes to 0. Found and fixed:
+the rider payment said "Staff" for the owner (migration `20261231105_owner_name_on_records.sql`: pay_rider,
+remove_rider_payment, promotions and referrals use `fn_my_display_name`); two notifications in one second
+got the same id and the second was lost (409; `notificationService.ts` uses `crypto.randomUUID()`); raw
+inputs on the till's delivery Location and the rider pay note. New test `supabase/tests/payments/rider_pay_test.sh` (15).
+
+1. [ ] Ship to test: push `test`; CI "Release and Deploy" green; test DB max migration `20261231105`.
+2. [ ] On Denso POS Test as the owner, Payments & Expenses > Expenses > Pay a rider: the payment row shows
+   your name, not "Staff".
+3. [ ] **You:** decide whether paying a rider by M-Pesa, Airtel Money or Bank must carry the transaction code
+   (today the code is only an optional note; debt payments and top-ups require it since 20261231101).
+4. [ ] Release to live with the next `npm run promote`.
+5. [ ] Fix: Home counts only about the newest 1,000 sales. Volume test (2027-01-01, 2,963 seeded sales on
+   Kaykays Zimmer, test DB): Home "30 days" showed Sales KSh 200K, the database has KSh 292,700.00 (1,464 sales),
+   and the chart was empty before 11 Dec. "7 days" (318 sales) matched. Home reads the app's loaded sales
+   (`useTransactionStore` in `src/features/home/HomeDashboard.tsx`); it needs the range's sales paged from the
+   server (as `branchSales.ts` does) or a server total. Check: Home "30 days" on Kaykays Zimmer = KSh 292,700.00.
+6. [ ] Fix: two tills selling the same product at the same moment can deadlock. The seed (3 sales at a time,
+   one product) got 6 x `40P01` deadlock and 36 x `57014` statement timeout from `record_till_sale` in 3,000
+   sales. Lock the stock rows in one order (or retry once on 40P01), then rerun the seed
+   (scratchpad `volume_seed.mjs`, N=3000 CONC=3) with no failures.
+
 ## Expense rules, function sign-in, role test logins, phone fixes (2027-01-01)
 
 Migration `20261231102_expense_above_zero_petty_name.sql` (expense above 0, remove with a reason, own name on
