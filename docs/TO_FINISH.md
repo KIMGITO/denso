@@ -6,6 +6,17 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## WhatsApp layout for the stock and shift reports (2027-01-01)
+
+Owner's choice of 2027-01-01: bold titles, figures in ``` boxes with values lined up, a divider and a
+blank line between parts, status and notes as quotes. App only (`src/utils/whatsappText.ts`,
+`stockReportText`, `shiftReportText`, `MarkdownBlock` shows quotes and `*bold*`). Tests pass (`npm test`).
+
+1. [ ] Ship to test (`npm run ship` as usual), open Stock report, copy the report and paste it into a WhatsApp chat on a phone. The titles should be bold and the numbers in each box should line up.
+2. [ ] End a shift in Denso POS Test and open the owner's notification. The report should show boxes and quotes, with no stray `*` or `>`.
+3. [ ] Server copy for automatic clock-out: rewrite `fn_shift_report_text` in a new migration to the same layout and make `fn_ksh` show 2 decimals (today it rounds to whole shillings, against the money rule). Then `npx supabase db push` on test and `SELECT public.fn_shift_report_text(<shift id>, now());` should print the boxed layout with KSh 0.00 style money.
+4. [ ] Promote when 1 to 3 look right: `npm run promote`.
+
 ## Rider pay needs the payment code; Cashier sees no profit or business inbox (2027-01-01)
 
 Owner decisions of 2027-01-01. Migration `20261231107_rider_pay_code_cashier_view.sql`: `pay_rider` takes

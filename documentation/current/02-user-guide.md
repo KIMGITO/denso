@@ -1002,8 +1002,12 @@ What it shows (not yet in a release: migration `20261231100`, `src/services/stoc
 - Moves to and from an old kitchen copy (before this change) have their own line, so those days
   still add up.
 
-The text sent by WhatsApp puts a line between parts and keeps money to 2 decimals
-(KSh 1,000.00).
+The text sent by WhatsApp uses WhatsApp's own marks (`src/utils/whatsappText.ts`): bold titles,
+each part's figures in a fixed-width box so the amounts line up, a divider line and a blank line
+between parts, and Balanced, Short or Over as a quote. Money keeps 2 decimals (KSh 1,000.00). The
+end-of-shift report sent from the app uses the same layout (`shiftReportText` in
+`src/services/shiftReport.ts`); the one the server sends on an automatic clock-out still uses the
+older bullet layout. Not yet in a release.
 Opening it needs `stock_report.view` and the Stock report module (migration `20261231021`, not
 yet released; before, any of five report permissions opened it).
 
