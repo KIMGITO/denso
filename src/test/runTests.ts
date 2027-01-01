@@ -1313,13 +1313,13 @@ runTest("End-of-shift report figures and text", () => {
   eq(r.expectedCash, 120 + 50 - 30, "cash expected = cash sales + cash debt repaid - cash expenses");
   eq(r.products.map((p) => [p.sold, p.earned, p.salesCount, p.cash, p.till, p.credit, p.left]), [[8, 460, 5, 120, 180, 60, 40]], "products sold, split by how they were paid, adding up to the sales total");
   const text = shiftReportText(r, { countedCash: 130, notes: "All good" });
-  if (!text.includes("short by KSh 10.00")) throw new Error("counted cash difference missing:\n" + text);
-  if (text.includes("```")) throw new Error("report should be plain text");
+  if (!text.includes("> *Short by KSh 10.00*")) throw new Error("counted cash difference missing:\n" + text);
+  if (!text.includes("```\nSales (5 sales)  KSh 460.00\nSold                    8 L\n")) throw new Error("figures should be in a box with the values lined up:\n" + text);
   if (!text.includes("8:00 – 17:00")) throw new Error("times should be Kenya time:\n" + text);
   eq(r.moneyIn.map((m) => [m.method, m.total]), [["Cash", 170], ["M-Pesa", 180], ["Card", 60], ["Bank", 40]], "money in per method, credit left out, debt repaid added");
   eq(r.moneyInTotal, 450, "money taken in = sales not on credit + debt repaid");
   eq(r.timeline.map((x) => x.kind), ["sale", "sale", "sale", "sale", "sale", "debt", "expense"], "timeline in time order");
-  const order = ["*Summary*", "\nMilk\n- Sales: KSh 460.00 from 5 sales", "*Amount made today*", "*Needs attention*", "*Closing balances*", "- Milk: 40 L left", "*Notes from Jane*"].map((h) => text.indexOf(h));
+  const order = ["*SHIFT REPORT: Jane*", "━━━━━━━━━━━━━━\n\n*SUMMARY*", "*Milk*", "*AMOUNT MADE TODAY*", "*NEEDS ATTENTION*", "*CLOSING BALANCES*", "Milk left", "*NOTES FROM Jane*", "> All good"].map((h) => text.indexOf(h));
   if (order.some((i) => i < 0) || order.some((i, n) => n && i < order[n - 1])) throw new Error("sections missing or out of order:\n" + text);
   const low = buildShiftReport({ shift: { startTime: t(5), endTime: t(14) }, employee: { id: "e1", name: "Jane" }, transactions: [sale("a", "Cash", 120, 2)], debtPayments: [], expenses: [], products: [{ ...milk, stock: 0 }], customers: [], productionBatches: [], billOfMaterials: [] });
   eq(shiftAttention(low, null), ["Cash in the drawer was not counted", "Milk is out of stock"], "uncounted cash and empty stock are flagged");
@@ -1936,7 +1936,7 @@ runTest("Daily stock report: opening, where it went, closed, paid and not paid",
   const byType = buildStockReport(raw, { groupBuyersByType: true }).products[0];
   eq(byType.out.map((l) => [l.label, l.qty]), [["Sales", 71], ["Businesses", 75], ["Institutions", 30]], "a month can group buyers by type");
   const text = stockReportText(r, { title: "Stock report", branch: "Westlands", period: "Tue 18 Nov 2026", notes: "Token Mng 20 Evg 12" });
-  for (const part of ["_STOCK REPORT_", "_Westlands_", "_MILK (L)_", "Opening:             34.5", "+ Received:          250", "- Zimmer:            75", "Expected:            108.5", "_Closing:             107_", "_Short: 1.5 L_", "Not paid: Colors, 10 L (KSh 600.00)", "Paid (M-Pesa):  KSh 8,630.00", "_PENDING BILLS_", "1. Yier - KSh 8,500.00", "_Total owed: KSh 8,500.00_", "Token Mng 20 Evg 12"]) {
+  for (const part of ["*STOCK REPORT*", "*Westlands*", "*MILK (L)*", "```\nOpening", "+ Received", "- Zimmer", "> *Short: 1.5 L*", "Not paid: Colors (10 L)", "KSh 600.00", "Paid (M-Pesa)", "*PENDING BILLS*", "1. Yier", "Total owed", "KSh 8,500.00", "> Token Mng 20 Evg 12"]) {
     if (!text.includes(part)) throw new Error(`report text is missing "${part}":\n${text}`);
   }
   const day = stockPeriodRange("day", { day: "2026-11-18" });
@@ -1986,10 +1986,15 @@ runTest("Daily stock report: one shared stock, batches, dishes, branches (Kaykay
   eq([pot.out.map((l) => l.label), pot.difference, pot.dishShort], [["plate of chips"], -0.5, 1], "potatoes: used for chips, 0.5 kg short at the count");
   eq(r.branchLabel, "Kaykays - Main branch", "the main branch is named");
   const text = stockReportText(r, { title: "Daily stock report", branch: "Kaykays", period: "Thu, 31 Dec 2026" });
-  for (const part of ["_DAILY STOCK REPORT_", "_Kaykays - Main branch_", "- To Kaykays Zimmer: 20", "- Mala batch:        20", "Status: Balanced",
-    "_PLATE OF CHIPS (made to order)_", "Sold:                10 plates", "_POTATOES (kg)_  Ingredient", "_Short: 0.5 kg_", "Short for dishes: 1 sale",
-    "_BEING MADE_", "Yoghurt: 10 L, started 4:10 pm", "_MONEY_", "Cash:           KSh 2,500.00", "_Total paid:     KSh 5,180.00_", "Not paid: Boss, 5 L (KSh 500.00)"]) {
+  for (const part of ["*DAILY STOCK REPORT*", "*Kaykays - Main branch*", "- To Kaykays Zimmer", "- Mala batch", "> Balanced",
+    "*PLATE OF CHIPS (made to order)*", "10 plates", "*POTATOES (kg), ingredient*", "> *Short: 0.5 kg*", "> Short for dishes: 1 sale",
+    "*BEING MADE*", "Yoghurt  10 L, 4:10 pm", "*MONEY*", "Total paid", "KSh 5,180.00", "Not paid: Boss (5 L)", "KSh 500.00"]) {
     if (!text.includes(part)) throw new Error(`report text is missing "${part}":\n${text}`);
+  }
+  // Inside each box the values end in the same column.
+  for (const box of text.split("```").filter((_, i) => i % 2 === 1)) {
+    const ends = box.split("\n").filter((l) => /\S  +\S/.test(l)).map((l) => l.length);
+    if (new Set(ends).size > 1) throw new Error(`values in a box do not line up:\n${box}`);
   }
 });
 

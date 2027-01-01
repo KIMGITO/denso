@@ -3,6 +3,7 @@
 // Colors 10, Added 250 ... Closed 107, Till 5040, Not paid ..."), but worked out from the
 // records. The figures come from the database (stock_period_report); this file turns them
 // into the report (a pure function, so it can be tested) and the text that is shared.
+import { WA_LINE, WA_RULE, waBox, waQuote, waTitle, type WaRow } from '../utils/whatsappText';
 import { getSupabase } from './supabaseClient';
 import { toUuid } from '../utils/idUtils';
 import { methodLabel } from '../utils/paymentMethods';
@@ -393,72 +394,65 @@ export async function fetchStockReport(businessId: string, from: Date, to: Date)
 
 const q = (n: number) => String(r3(n));
 const ksh = (n: number) => formatMoney(n);
-const LINE = '━━━━━━━━━━━━━━';
-/** "Opening:" padded so short numbers line up on most phones (WhatsApp has no columns). */
-const pad = (label: string, width = 21) => (label.length >= width ? `${label} ` : label.padEnd(width));
 const plural = (n: number, unit: string) => (unit && n !== 1 && !/s$/.test(unit) ? `${unit}s` : unit);
+const withUnit = (n: number, unit: string) => `${q(n)}${unit ? ` ${unit}` : ''}`;
 const kenyaTime = (iso: string) =>
   iso ? new Date(iso).toLocaleTimeString('en-KE', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: REPORT_TZ }).toLowerCase() : '';
 
 /**
- * The report as text for WhatsApp and the owner's notification (owner's layout, 2026-12-31):
- * a divider between parts, stock in, stock out, closing and whether it balances, then money.
- * _text_ is italic in WhatsApp. Money keeps 2 decimals.
+ * The report as text for WhatsApp and the owner's notification (owner's layout, 2027-01-01):
+ * bold titles, each part's figures in a ``` box with the values lined up, a divider line and a
+ * blank line between parts, and Balanced / Short / Over as a quote. Money keeps 2 decimals.
  */
 export function stockReportText(report: StockReport, meta: { title: string; branch: string; period: string; notes?: string }): string {
-  const lines: string[] = [`_${meta.title.toUpperCase()}_`, '', meta.period, `_${report.branchLabel || meta.branch}_`, '', LINE];
-  const paidLines = (p: StockReportProduct) => {
-    for (const l of p.paid) lines.push(`${pad(`Paid (${l.label}):`, 16)}${ksh(l.value || 0)}`);
-    for (const l of p.notPaid) {
-      lines.push(`Not paid: ${l.label}, ${q(l.qty)}${p.unit ? ` ${p.unit}` : ''}${l.value ? ` (${ksh(l.value)})` : ''}`);
-    }
-  };
+  const lines: string[] = [waTitle(meta.title.toUpperCase()), meta.period, waTitle(report.branchLabel || meta.branch)];
+  const part = (title: string, body: string[]) => lines.push('', WA_LINE, '', waTitle(title), '', ...body);
+  const paidRows = (p: StockReportProduct): WaRow[] => [
+    ...p.paid.map((l): WaRow => [`Paid (${l.label})`, ksh(l.value || 0)]),
+    ...p.notPaid.map((l): WaRow => [`Not paid: ${l.label} (${withUnit(l.qty, p.unit)})`, l.value ? ksh(l.value) : '-']),
+  ];
   for (const p of report.products) {
-    lines.push('');
     if (p.madeToOrder) {
-      lines.push(`_${p.name.toUpperCase()} (made to order)_`, '');
-      lines.push(`${pad('Sold:')}${q(p.soldQty)}${p.unit ? ` ${plural(p.soldQty, p.unit)}` : ''}`);
-      if (p.paid.length || p.notPaid.length) lines.push('');
-      paidLines(p);
-      lines.push('', LINE);
+      part(`${p.name.toUpperCase()} (made to order)`, waBox([['Sold', `${q(p.soldQty)}${p.unit ? ` ${plural(p.soldQty, p.unit)}` : ''}`], ...paidRows(p)]));
       continue;
     }
-    lines.push(`_${p.name.toUpperCase()}${p.unit ? ` (${p.unit})` : ''}_${p.ingredient ? '  Ingredient' : ''}`, '');
-    lines.push(`${pad('Opening:')}${q(p.opening)}`);
-    for (const l of p.added) lines.push(`${pad(`+ ${l.label}:`)}${q(l.qty)}`);
-    if (p.out.length) lines.push('');
-    for (const l of p.out) lines.push(`${pad(`- ${l.label}:`)}${q(l.qty)}`);
-    lines.push('');
     const diff = p.difference;
-    if (diff) lines.push(`${pad('Expected:')}${q(p.expected)}`);
-    lines.push(`_${pad('Closing:')}${q(p.closing)}_`);
-    if (diff) lines.push('', `_${diff < 0 ? 'Short' : 'Over'}: ${q(Math.abs(diff))}${p.unit ? ` ${p.unit}` : ''}_`);
-    else lines.push('Status: Balanced');
-    if (p.dishShort) lines.push(`Short for dishes: ${p.dishShort} ${p.dishShort === 1 ? 'sale' : 'sales'}`);
-    if (p.paid.length || p.notPaid.length) lines.push('');
-    paidLines(p);
-    lines.push('', LINE);
+    const status = diff ? [`*${diff < 0 ? 'Short' : 'Over'}: ${withUnit(Math.abs(diff), p.unit)}*`] : ['Balanced'];
+    if (p.dishShort) status.push(`Short for dishes: ${p.dishShort} ${p.dishShort === 1 ? 'sale' : 'sales'}`);
+    const stock = waBox([
+      ['Opening', q(p.opening)],
+      ...p.added.map((l): WaRow => [`+ ${l.label}`, q(l.qty)]),
+      ...p.out.map((l): WaRow => [`- ${l.label}`, q(l.qty)]),
+      WA_RULE,
+      ...(diff ? [['Expected', q(p.expected)] as WaRow] : []),
+      ['Closing', q(p.closing)],
+    ]);
+    const money = paidRows(p);
+    part(`${p.name.toUpperCase()}${p.unit ? ` (${p.unit})` : ''}${p.ingredient ? ', ingredient' : ''}`,
+      [...stock, ...waQuote(status.join('\n')), ...(money.length ? ['', ...waBox(money)] : [])]);
   }
   if (report.beingMade.length) {
-    lines.push('', '_BEING MADE_', '');
-    for (const b of report.beingMade) {
+    part('BEING MADE', waBox(report.beingMade.map((b): WaRow => {
       const at = kenyaTime(b.startedAt);
-      lines.push(`${b.name}: ${q(b.qty)}${b.unit ? ` ${b.unit}` : ''}${at ? `, started ${at}` : ''}`);
-    }
-    lines.push('', LINE);
+      return [b.name, `${withUnit(b.qty, b.unit)}${at ? `, ${at}` : ''}`];
+    })));
   }
   if (report.products.length > 1 || report.notPaidTotal) {
-    lines.push('', '_MONEY_', '');
-    for (const l of report.paidByMethod) lines.push(`${pad(`${l.label}:`, 16)}${ksh(l.value || 0)}`);
-    lines.push('', `_${pad('Total paid:', 16)}${ksh(report.paidTotal)}_`);
-    if (report.notPaidTotal) lines.push(`${pad('Not paid:', 16)}${ksh(report.notPaidTotal)}`);
-    lines.push('', LINE);
+    part('MONEY', waBox([
+      ...report.paidByMethod.map((l): WaRow => [l.label, ksh(l.value || 0)]),
+      WA_RULE,
+      ['Total paid', ksh(report.paidTotal)],
+      ...(report.notPaidTotal ? [['Not paid', ksh(report.notPaidTotal)] as WaRow] : []),
+    ]));
   }
   if (report.debts.length) {
-    lines.push('', '_PENDING BILLS_', '');
-    report.debts.forEach((d, i) => lines.push(`${i + 1}. ${d.name} - ${ksh(d.owes)}`));
-    lines.push('', `_Total owed: ${ksh(report.debtsTotal)}_`, '', LINE);
+    part('PENDING BILLS', waBox([
+      ...report.debts.map((d, i): WaRow => [`${i + 1}. ${d.name}`, ksh(d.owes)]),
+      WA_RULE,
+      ['Total owed', ksh(report.debtsTotal)],
+    ]));
   }
-  if (meta.notes?.trim()) lines.push('', '_NOTES_', '', meta.notes.trim(), '', LINE);
+  if (meta.notes?.trim()) part('NOTES', waQuote(meta.notes));
+  lines.push('', WA_LINE);
   return lines.join('\n').trim();
 }

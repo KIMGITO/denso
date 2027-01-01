@@ -2,24 +2,31 @@ import React from "react";
 
 // ---------------------------------------------------------------------------
 // Lightweight safe Markdown renderer (no external deps)
-// Supports the markdown-ish summaries produced by EndShiftModal / reports:
+// Supports the markdown-ish summaries produced by EndShiftModal / reports, which use
+// WhatsApp's marks (src/utils/whatsappText.ts):
 //   *SECTION HEADER*     → bold amber section header
 //   - item               → bullet list
+//   > text               → quote (status lines, notes)
+//   ```box```            → fixed-width box with lined-up figures
 //   item1 | item2        → split columns
-//   **bold**             → inline bold
+//   *bold* / **bold**, _italic_, ~strike~ → inline marks
 //   everything else      → plain pre-wrap paragraph
 // ---------------------------------------------------------------------------
 
+const INLINE = /\*\*(.+?)\*\*|\*(\S(?:.*?\S)?)\*|_(\S(?:.*?\S)?)_|~(\S(?:.*?\S)?)~/g;
+
 function renderInline(text: string): React.ReactNode[] {
-  // Parse **bold** into rich segments
   const parts: React.ReactNode[] = [];
-  const regex = /\*\*(.*?)\*\*/g;
   let last = 0;
   let m: RegExpExecArray | null;
   let key = 0;
-  while ((m = regex.exec(text)) !== null) {
+  INLINE.lastIndex = 0;
+  while ((m = INLINE.exec(text)) !== null) {
     if (m.index > last) parts.push(text.slice(last, m.index));
-    parts.push(<strong key={key++} className="font-semibold">{m[1]}</strong>);
+    const bold = m[1] ?? m[2];
+    if (bold !== undefined) parts.push(<strong key={key++} className="font-semibold">{bold}</strong>);
+    else if (m[3] !== undefined) parts.push(<em key={key++}>{m[3]}</em>);
+    else parts.push(<s key={key++}>{m[4]}</s>);
     last = m.index + m[0].length;
   }
   if (last < text.length) parts.push(text.slice(last));
@@ -91,6 +98,16 @@ export default function MarkdownBlock({ text }: { text: string }) {
         <div key={key++} className="text-[13px] font-semibold text-amber-800 dark:text-amber-300 mt-3 first:mt-0">
           {renderInline(header)}
         </div>
+      );
+      continue;
+    }
+    // > quote
+    if (line === ">" || line.startsWith("> ")) {
+      flushList();
+      blocks.push(
+        <p key={key++} className="border-l-2 border-amber-500/60 pl-2 my-1 text-[13px] leading-relaxed text-app-text whitespace-pre-wrap">
+          {renderInline(line.slice(1).trim())}
+        </p>
       );
       continue;
     }

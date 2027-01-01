@@ -1,5 +1,6 @@
 // End-of-shift report: the figures (a pure function, so it can be tested), the text sent
 // to the owners and pasted into WhatsApp, and closing the shift.
+import { WA_LINE, WA_RULE, waBox, waQuote, waTitle, type WaRow } from '../utils/whatsappText';
 import { batchNeed } from '../utils/recipes';
 import { useAuthStore } from '../stores/authStore';
 import { useNotificationStore } from '../stores/notificationStore';
@@ -298,70 +299,86 @@ export const methodLabel = (m: string) => (m === 'M-Pesa' ? 'Till (M-Pesa)' : m)
 const qty = (n: number, unit: string) => `${round(n)}${unit ? ` ${unit}` : ''}`;
 
 /**
- * Plain text for the owners' notification and WhatsApp (*bold* and "- " lists).
- * Order: summary per product, amount made today, needs attention, closing balances, then details.
+ * The report as text for the owners' notification and WhatsApp (owner's layout, 2027-01-01):
+ * bold titles, figures in ``` boxes with the values lined up, a divider line and a blank line
+ * between parts. Order: summary per product, amount made today, needs attention, closing
+ * balances, notes, then details. fn_shift_report_text (auto clock-out) writes the same layout.
  */
 export function shiftReportText(r: ShiftReport, extra: { countedCash?: number | null; notes?: string } = {}): string {
   const date = new Date(r.end).toLocaleDateString('en-KE', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: TZ });
   const counted = typeof extra.countedCash === 'number' ? extra.countedCash : null;
   const diff = counted === null ? null : round(counted - r.expectedCash);
-  const diffText = diff === null ? '' : diff === 0 ? ' (matches)' : diff < 0 ? ` (short by ${ksh(-diff)})` : ` (over by ${ksh(diff)})`;
-  const lines: string[] = [];
-  const section = (title: string) => { lines.push(''); lines.push(`*${title}*`); };
+  const lines: string[] = [waTitle(`SHIFT REPORT: ${r.employeeName}`), `${date}, ${shiftClock(r.start)} – ${shiftClock(r.end)} (${shiftLength(r)})`];
+  const part = (title: string, body: string[]) => lines.push('', WA_LINE, '', waTitle(title), '', ...body);
+  const opt = (on: unknown, row: WaRow): WaRow[] => (on ? [row] : []);
 
-  lines.push(`*Shift report: ${r.employeeName}*`);
-  lines.push(`${date}, ${shiftClock(r.start)} – ${shiftClock(r.end)} (${shiftLength(r)})`);
-
-  section('Summary');
-  if (!r.products.length) lines.push('No sales this shift.');
+  const summary: string[] = [];
+  if (!r.products.length) summary.push('No sales this shift.');
   r.products.forEach((p, i) => {
-    if (i) lines.push('');
-    lines.push(p.name);
-    lines.push(`- Sales: ${ksh(p.earned)} from ${p.salesCount} ${p.salesCount === 1 ? 'sale' : 'sales'} (${qty(p.sold, p.unit)})`);
-    const paid = [p.cash ? `cash ${ksh(p.cash)}` : '', p.till ? `till ${ksh(p.till)}` : '', p.otherPaid ? `other ${ksh(p.otherPaid)}` : ''].filter(Boolean).join(', ');
-    lines.push(`- Money taken in: ${ksh(p.moneyIn)}${paid ? ` (${paid})` : ''}`);
-    if (p.credit) lines.push(`- On credit: ${ksh(p.credit)}`);
+    if (i) summary.push('');
+    summary.push(waTitle(p.name), ...waBox([
+      [`Sales (${p.salesCount} ${p.salesCount === 1 ? 'sale' : 'sales'})`, ksh(p.earned)],
+      ['Sold', qty(p.sold, p.unit)],
+      ...opt(p.cash, ['Cash', ksh(p.cash)]),
+      ...opt(p.till, ['Till', ksh(p.till)]),
+      ...opt(p.otherPaid, ['Other', ksh(p.otherPaid)]),
+      ...opt(p.credit, ['On credit', ksh(p.credit)]),
+      WA_RULE,
+      ['Money taken in', ksh(p.moneyIn)],
+    ]));
   });
+  part('SUMMARY', summary);
 
-  section('Amount made today');
-  r.moneyIn.forEach((m) => lines.push(`- ${methodLabel(m.method)}: ${ksh(m.total)}${m.debt ? ` (incl. ${ksh(m.debt)} debt repaid)` : ''}`));
-  lines.push(`- Total: ${ksh(r.moneyInTotal)}${r.credit ? `, plus ${ksh(r.credit)} on credit` : ''}`);
-  if (r.cashExpenses) lines.push(`- Cash spent: ${ksh(r.cashExpenses)}`);
-  if (r.refundsTotal) lines.push(`- Refunds given: ${ksh(r.refundsTotal)}${r.cashRefunds ? ` (${ksh(r.cashRefunds)} in cash)` : ''}`);
-  lines.push(`- Cash to hand over: ${ksh(r.expectedCash)}${counted !== null ? `, counted ${ksh(counted)}${diffText}` : ''}`);
+  const made = waBox([
+    ...r.moneyIn.flatMap((m): WaRow[] => [[methodLabel(m.method), ksh(m.total)], ...opt(m.debt, ['  incl. debt repaid', ksh(m.debt)])]),
+    WA_RULE,
+    ['Total', ksh(r.moneyInTotal)],
+    ...opt(r.credit, ['On credit', ksh(r.credit)]),
+    ...opt(r.cashExpenses, ['Cash spent', ksh(r.cashExpenses)]),
+    ...opt(r.refundsTotal, ['Refunds given', ksh(r.refundsTotal)]),
+    ...opt(r.refundsTotal && r.cashRefunds, ['  in cash', ksh(r.cashRefunds)]),
+    ['Cash to hand over', ksh(r.expectedCash)],
+    ...opt(counted !== null, ['Cash counted', ksh(counted ?? 0)]),
+  ]);
+  const check = diff === null ? [] : waQuote(diff === 0 ? 'Cash matches' : `*${diff < 0 ? 'Short' : 'Over'} by ${ksh(Math.abs(diff))}*`);
+  part('AMOUNT MADE TODAY', [...made, ...check]);
 
   const attention = shiftAttention(r, counted);
-  if (attention.length) {
-    section('Needs attention');
-    attention.forEach((a) => lines.push(`- ${a}`));
-  }
+  if (attention.length) part('NEEDS ATTENTION', attention.map((a) => `- ${a}`));
 
-  section('Closing balances');
-  lines.push(`- Cash in drawer: ${ksh(counted ?? r.expectedCash)}${counted === null ? ' (expected, not counted)' : ''}`);
   const till = r.moneyIn.find((m) => m.method === 'M-Pesa');
-  if (till) lines.push(`- Till (M-Pesa) received: ${ksh(till.total)}`);
-  r.products.forEach((p) => { if (p.left !== null) lines.push(`- ${p.name}: ${qty(p.left, p.unit)} left`); });
+  part('CLOSING BALANCES', waBox([
+    [counted === null ? 'Cash (expected)' : 'Cash in drawer', ksh(counted ?? r.expectedCash)],
+    ...opt(till, ['Till (M-Pesa) received', ksh(till?.total ?? 0)]),
+    ...r.products.filter((p) => p.left !== null).map((p): WaRow => [`${p.name} left`, qty(p.left ?? 0, p.unit)]),
+  ]));
 
-  if (extra.notes?.trim()) {
-    section(`Notes from ${r.employeeName}`);
-    lines.push(extra.notes.trim());
-  }
+  if (extra.notes?.trim()) part(`NOTES FROM ${r.employeeName}`, waQuote(extra.notes));
   if (r.creditTaken.length) {
-    section(`Credit given (${ksh(r.credit)})`);
-    r.creditTaken.forEach((c) => lines.push(`- ${c.name}: ${ksh(c.amount)} (${c.items}) | now owes ${ksh(c.owesNow)}`));
+    part('CREDIT GIVEN', waBox([
+      ...r.creditTaken.flatMap((c): WaRow[] => [[c.name, ksh(c.amount)], ...opt(c.items, [`  ${c.items}`]), ['  now owes', ksh(c.owesNow)]]),
+      WA_RULE,
+      ['Total', ksh(r.credit)],
+    ]));
   }
   if (r.debtRepaid.length) {
-    section(`Debt repaid (${ksh(r.debtRepaidTotal)})`);
-    r.debtRepaid.forEach((d) => lines.push(`- ${d.name}: ${ksh(d.amount)} by ${methodLabel(d.method)} | still owes ${ksh(d.owesNow)}`));
+    part('DEBT REPAID', waBox([
+      ...r.debtRepaid.flatMap((d): WaRow[] => [[`${d.name} (${methodLabel(d.method)})`, ksh(d.amount)], ['  still owes', ksh(d.owesNow)]]),
+      WA_RULE,
+      ['Total', ksh(r.debtRepaidTotal)],
+    ]));
   }
   if (r.expenses.length) {
-    section(`Expenses (${ksh(r.expensesTotal)})`);
-    r.expenses.forEach((e) => lines.push(`- ${e.category}: ${ksh(e.amount)} (${methodLabel(e.method)})${e.note ? `, ${e.note}` : ''}`));
+    part('EXPENSES', waBox([
+      ...r.expenses.flatMap((e): WaRow[] => [[`${e.category} (${methodLabel(e.method)})`, ksh(e.amount)], ...opt(e.note, [`  ${e.note}`])]),
+      WA_RULE,
+      ['Total', ksh(r.expensesTotal)],
+    ]));
   }
   if (r.production.length) {
-    section('Production');
-    r.production.forEach((b) => lines.push(`- ${b.name}: ${b.produced}${b.unit ? ` ${b.unit}` : ''}${b.used ? ` | used ${b.used}` : ''}`));
+    part('PRODUCTION', waBox(r.production.flatMap((b): WaRow[] => [[b.name, qty(b.produced, b.unit)], ...opt(b.used, [`  used ${b.used}`])])));
   }
+  lines.push('', WA_LINE);
   return lines.join('\n');
 }
 
