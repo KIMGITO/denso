@@ -1,0 +1,31 @@
+{
+  "version": "1.40.0",
+  "notes": "### Features\n\n- packs can be part of one unit (Half 0.5 L at KSh 80, Quarter 0.25 L at KSh 50) and half a litre can be typed as 0.5; each delivery trip shows what customers paid, the rider's pay and what the shop keeps; a delivery or trip the rider was already paid for can't be grouped, undone or repriced (20261231109, 20261231110); packs and rider pay tests, user guides and technical documentation (3889993)\n- the KRA month file gets a Sales register sheet (every sale and invoice of the month, one row each) and an empty sheet says so under its headings; function test and administration guide; PDFs rebuilt (f28a502)\n\n### Fixes and improvements\n\n- half and quarter litres are packs of a product counted in ml (1 L = 1000, Half = 500, Quarter = 250), so quantities keep 1 decimal; 20261231109 withdrawn before it ran (now empty); the Packs box tells staff to switch L to ml or kg to g first; tests, docs and PDFs (c48255b)\n- mark the packs migration's widening to 2 decimals as safe for older apps (numeric(14,1) to (14,2); the two product views are recreated unchanged in the same transaction) so the migration guard lets it run (20261231109) (c41f59a)\n- sales saved at the same moment no longer lose each other's amount in the Payments balance (the sale adds to the money account in one statement), and any money account that differs from its own ledger rows is reset to them (20261231108); docs and to-finish (309a269)\n- Finance's headline figure is the net profit (after cost of goods and all spending), with Gross profit and Net profit named in the breakdown; WhatsApp report parts are split by a full-width underline, shown as a line in the app (138e6c5)\n\n**Full changelog:** https://github.com/KIMGITO/denso/compare/v1.39.0...v1.40.0",
+  "pub_date": "2027-01-01T13:02:29.826Z",
+  "platforms": {
+    "windows-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTS2RTZ1NOQzgyN0Z3a3FqMkRkc3o2MHp5SlV5S29xZ3c5QTR0c1RTQU8xblB1dmdpRlpoNHlYeVZuY2g1d2pmR2cydjZlQ0dLaXJ5KzNvb0NVYVZhaldzZGJjcnNyU0FBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODA3ODUyCWZpbGU6RGVuc28gUE9TXzEuNDAuMF94NjRfZW4tVVMubXNpCXZlcnNpb246MS40MC4wCkV5a2VBOXl3YkdkYzJoRWVuaGl2ZEdoRjBMZDVYSFNIeUxqKytJKzV2U2p1RmFHcklUajBhWlVlMy9FRmN0SGhqL2kzOXF1eHpNZEZvZGQ3dlRPVUR3PT0K",
+      "url": "https://github.com/KIMGITO/denso-release/releases/download/v1.40.0/Denso-1.40.0-windows-x64-setup.msi"
+    },
+    "windows-x86_64-msi": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTS2RTZ1NOQzgyN0Z3a3FqMkRkc3o2MHp5SlV5S29xZ3c5QTR0c1RTQU8xblB1dmdpRlpoNHlYeVZuY2g1d2pmR2cydjZlQ0dLaXJ5KzNvb0NVYVZhaldzZGJjcnNyU0FBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODA3ODUyCWZpbGU6RGVuc28gUE9TXzEuNDAuMF94NjRfZW4tVVMubXNpCXZlcnNpb246MS40MC4wCkV5a2VBOXl3YkdkYzJoRWVuaGl2ZEdoRjBMZDVYSFNIeUxqKytJKzV2U2p1RmFHcklUajBhWlVlMy9FRmN0SGhqL2kzOXF1eHpNZEZvZGQ3dlRPVUR3PT0K",
+      "url": "https://github.com/KIMGITO/denso-release/releases/download/v1.40.0/Denso-1.40.0-windows-x64-setup.msi"
+    },
+    "linux-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTS2RTZ1NOQzgyN0xEV1hBUTJmbzc1cWhLamo1cW5SYVk3U0ZoWUJWUXp4L1FFV1hiT2ZEOE5aSW5na2VWY29QeHVjZ25lWjB5NGk5L1A3VGtyZjRhL2NOcEpxY1RQRXdJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODA3ODM1CWZpbGU6RGVuc28gUE9TXzEuNDAuMF9hbWQ2NC5BcHBJbWFnZQl2ZXJzaW9uOjEuNDAuMApVTlpWc3pDSVJPMzg3ZXQ5b0FoUGNQUjhLOFg1OWZHenJFN1NqRjc3UkgvS3I2M1pkbXJwSkdGWkVqNXFUZzNxV2VDVEVoeVdvaHM5eEl3a1lzMmFEUT09Cg==",
+      "url": "https://github.com/KIMGITO/denso-release/releases/download/v1.40.0/Denso-1.40.0-linux-x86_64.AppImage"
+    },
+    "linux-x86_64-appimage": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTS2RTZ1NOQzgyN0xEV1hBUTJmbzc1cWhLamo1cW5SYVk3U0ZoWUJWUXp4L1FFV1hiT2ZEOE5aSW5na2VWY29QeHVjZ25lWjB5NGk5L1A3VGtyZjRhL2NOcEpxY1RQRXdJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODA3ODM1CWZpbGU6RGVuc28gUE9TXzEuNDAuMF9hbWQ2NC5BcHBJbWFnZQl2ZXJzaW9uOjEuNDAuMApVTlpWc3pDSVJPMzg3ZXQ5b0FoUGNQUjhLOFg1OWZHenJFN1NqRjc3UkgvS3I2M1pkbXJwSkdGWkVqNXFUZzNxV2VDVEVoeVdvaHM5eEl3a1lzMmFEUT09Cg==",
+      "url": "https://github.com/KIMGITO/denso-release/releases/download/v1.40.0/Denso-1.40.0-linux-x86_64.AppImage"
+    },
+    "linux-x86_64-deb": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTS2RTZ1NOQzgyN0daQWlGeFdwa2hxdC95bFdzWHJCemFFYzFvNFdST2pwVXRhK1I5blZSTDA5SC93cWxuaDIxdGQrVXJOY0IyQm1rSXFiaU14dGlFeURUQ1pEWGVubFFjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODA3ODM1CWZpbGU6RGVuc28gUE9TXzEuNDAuMF9hbWQ2NC5kZWIJdmVyc2lvbjoxLjQwLjAKaEhkbDg3MS90ZzJuZ0JRVmNLbU5RbGtTTXluNDBQQzZHSTNIZ3pxTThMRzVXTU9IVDVSYmFJR0tLZzN2TDF4T3A1cUg1MTVleFQ0TlpMek5aaURGQ3c9PQo=",
+      "url": "https://github.com/KIMGITO/denso-release/releases/download/v1.40.0/Denso-1.40.0-linux-amd64.deb"
+    }
+  },
+  "android": {
+    "url": "https://github.com/KIMGITO/denso-release/releases/download/v1.40.0/Denso-1.40.0-android.apk",
+    "sha256": "2e81aa939867ec248b557feb5db9b7247dd119b12d9262a546086dde2f1ccfc6"
+  }
+}
