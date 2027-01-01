@@ -10,6 +10,8 @@
 --
 -- Every server function that asked "is this line a pack?" with pack_size > 1 now asks
 -- pack_size <> 1, so a Half on a receipt, invoice, email, KRA line or refund still reads as a pack.
+--
+-- destructive-ok: only widens numeric(14,1) to numeric(14,2) (every value an older app writes still fits and reads back the same), and the two views are dropped and recreated from their saved definitions with the same options, grants and comments in the same transaction; triggers set aside are recreated unchanged.
 
 -- ── 1. Sizes and stock with 2 decimals ─────────────────────────────────────────────────────
 ALTER TABLE public.product_packs DROP CONSTRAINT IF EXISTS product_packs_size_check;
