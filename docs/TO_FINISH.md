@@ -14,7 +14,8 @@ live expense) and named in the description; a sale's code is refused. The Cashie
 `email.reply`, and every business's Cashier role gets `home.view`, `reports.profit`, `email.inbox`, `email.reply`
 switched off (`dashboard.view` stays: it is the Shift screen). App: code box on the Pay rider sheet
 (`src/components/RidersToPay.tsx`), `SYSTEM_ROLES` Cashier in `src/utils/permissions.ts`. Docs: User Guide 5.2
-Deliveries and 9.1 Roles, Administration Guide roles table, Technical Documentation 6.4. Committed; not pushed
+Deliveries and 9.1 Roles, Administration Guide roles table, Technical Documentation 6.4. Checked: `tsc`, and
+`rider_pay_test.sh` 30/30 on a local copy of the test build with `20261231107` applied. Committed; not pushed
 (another session ships).
 
 1. [ ] Ship to test (`npm run ship`: CI applies `20261231107`), then `SUPABASE_TARGET=test bash scripts/check-live-grants.sh`: "no problems".

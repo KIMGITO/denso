@@ -28,16 +28,16 @@ sql "select fn_post_money_asset('$B1','Cash', -(select balance from money_assets
 has "from Cash with an empty drawer: refused" "$(as owner "select pay_rider('$B1','$KEY',null,'account','Cash',null,'rp-c-$R')")" "Not enough cash"
 M0=$(app M-Pesa)
 has "M-Pesa with no code: refused" "$(as owner "select pay_rider('$B1','$KEY',null,'account','M-Pesa',null,'rp-n-$R')")" "enter the M-Pesa code"
-has "M-Pesa with a short code: refused" "$(as owner "select pay_rider('$B1','$KEY',null,'account','M-Pesa',null,'rp-n-$R',null,'QK1')")" "doesn't look right"
+has "M-Pesa with a short code: refused" "$(as owner "select pay_rider('$B1','$KEY',null,'account','M-Pesa',null,'rp-n-$R','QK1')")" "doesn't look right"
 has "Bank with no reference: refused" "$(as owner "select pay_rider('$B1','$KEY',null,'account','Bank',null,'rp-n-$R')")" "enter the bank code"
-ok "the owner pays by M-Pesa with the code" "$(as owner "select pay_rider('$B1','$KEY',null,'account','M-Pesa','week pay','rp-m-$R',null,'qrp $R ab')")"
+ok "the owner pays by M-Pesa with the code" "$(as owner "select pay_rider('$B1','$KEY',null,'account','M-Pesa','week pay','rp-m-$R','qrp $R ab')")"
 eq "M-Pesa down by 150" "$(sql "select ($M0 - $(app M-Pesa))::numeric(14,2)")" "150.00"
 eq "books no longer owe the rider" "$(sql "select ($(owed) - $O0)::numeric(14,2)")" "0.00"
 eq "recorded under the owner's own name" "$(sql "select staff_name from expenses where business_id='$B1' and reference_id='rp-m-$R'")" "Olive Owner"
 eq "code kept, tidied" "$(sql "select payment_code from expenses where business_id='$B1' and reference_id='rp-m-$R'")" "QRP${R}AB"
 has "code named in the description" "$(sql "select description from expenses where business_id='$B1' and reference_id='rp-m-$R'")" "QRP${R}AB"
 eq "books balanced" "$(balanced)" "t"
-eq "paying again finds nothing" "$(as owner "select pay_rider('$B1','$KEY',null,'account','M-Pesa',null,'rp-m2-$R',null,'QRZ${R}XY')" | grep -o 'Nothing to pay')" "Nothing to pay"
+eq "paying again finds nothing" "$(as owner "select pay_rider('$B1','$KEY',null,'account','M-Pesa',null,'rp-m2-$R','QRZ${R}XY')" | grep -o 'Nothing to pay')" "Nothing to pay"
 
 echo "--- removing the payment"
 E=$(sql "select id from expenses where business_id='$B1' and reference_id='rp-m-$R'")
@@ -48,13 +48,13 @@ eq "books owe the rider again" "$(sql "select ($(owed) - $O0)::numeric(14,2)")" 
 eq "books balanced" "$(balanced)" "t"
 
 echo "--- one code, one payment"
-ok "the removed payment's code can pay again" "$(as owner "select pay_rider('$B1','$KEY',null,'account','M-Pesa',null,'rp-m3-$R',null,'QRP${R}AB')")"
+ok "the removed payment's code can pay again" "$(as owner "select pay_rider('$B1','$KEY',null,'account','M-Pesa',null,'rp-m3-$R','QRP${R}AB')")"
 TX2=$(sql "insert into transactions (business_id, total, final_total, amount_paid, payment_method, staff_name, is_delivery, delivery_fee, delivery_mode, rider_name, rider_pay, delivery_status, delivered_at)
   values ('$B1',80,80,80,'Cash','x',true,80,'charged','$RIDER',80,'delivered',now()) returning id" | head -1)
-has "a code already used by a rider payment: refused" "$(as owner "select pay_rider('$B1','$KEY',null,'account','M-Pesa',null,'rp-m4-$R',null,'QRP${R}AB')")" "already paid something"
+has "a code already used by a rider payment: refused" "$(as owner "select pay_rider('$B1','$KEY',null,'account','M-Pesa',null,'rp-m4-$R','QRP${R}AB')")" "already paid something"
 SC=$(sql "select payment_ref from transactions where business_id='$B1' and payment_ref is not null and deleted_at is null limit 1")
 if [ -n "$SC" ]; then
-  has "a sale's code: refused" "$(as owner "select pay_rider('$B1','$KEY',null,'account','M-Pesa',null,'rp-m5-$R',null,'$SC')")" "sale's code"
+  has "a sale's code: refused" "$(as owner "select pay_rider('$B1','$KEY',null,'account','M-Pesa',null,'rp-m5-$R','$SC')")" "sale's code"
 fi
 ok "Card needs no code" "$(as owner "select pay_rider('$B1','$KEY',null,'account','Card',null,'rp-k-$R')")"
 eq "books balanced" "$(balanced)" "t"
