@@ -271,15 +271,15 @@ export default function PermissionsView() {
                 className="p-3.5 flex items-center justify-between gap-3 border-b border-app-border/30 bg-app-card/60 cursor-pointer hover:bg-app-card select-none"
                 onClick={() => setActiveOpenCategory(isExpanded ? "" : category)}
               >
-                <div className="flex items-center gap-2">
-                  <span className="w-1 h-3.5 bg-amber-500 rounded-sm" />
-                  <h3 className="text-xs font-bold text-app-text font-display">{category}</h3>
-                  <span className="px-1.5 py-0.2 bg-slate-800 text-[11px] rounded-md text-slate-400 font-bold">{matchedInRole} / {totalInCat}</span>
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-1 h-3.5 bg-amber-500 rounded-sm shrink-0" />
+                  <h3 className="text-xs font-bold text-app-text font-display truncate">{category}</h3>
+                  <span className="shrink-0 rounded-full px-1.5 text-[10px] font-semibold leading-4 tabular-nums bg-amber-500/15 text-amber-700 dark:text-amber-400">{matchedInRole} / {totalInCat}</span>
                 </div>
                 
-                <div className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
-                  <button onClick={() => handleToggleModule(category)} disabled={isRootRole || isOwnRole} className={`px-2 py-0.5 rounded text-[11px] font-semibold border disabled:opacity-40 disabled:cursor-not-allowed ${hasAllInModule ? "bg-amber-500/10 text-amber-500 border-amber-500/20" : "bg-app-bg text-app-text-muted border-app-border"}`}>
-                    {hasAllInModule ? "Deselect All" : "Select All"}
+                <div className="flex items-center gap-3 shrink-0" onClick={(e) => e.stopPropagation()}>
+                  <button onClick={() => handleToggleModule(category)} disabled={isRootRole || isOwnRole} className={`whitespace-nowrap px-2 py-0.5 rounded text-[11px] font-semibold border disabled:opacity-40 disabled:cursor-not-allowed ${hasAllInModule ? "bg-amber-500/10 text-amber-500 border-amber-500/20" : "bg-app-bg text-app-text-muted border-app-border"}`}>
+                    {hasAllInModule ? "Remove all" : "Allow all"}
                   </button>
                   <span className="text-[10px] text-app-text-muted">{isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={12} />}</span>
                 </div>

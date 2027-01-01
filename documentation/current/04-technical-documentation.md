@@ -105,6 +105,11 @@ versions) are not affected. `requirePermission` answers 401 `session_revoked`, a
   on every screen. A count beside a label is `TabCount` (`src/components/shared/CountBadge.tsx`),
   amber everywhere. Figures use `StatGrid`/`StatTile` (`src/components/shared/StatTile.tsx`): a joined,
   compact grid where a lone last figure fills the row on phones and a figure below 0 shows red.
+- A control made for one line never wraps its text (owner's rule, 2027-01-01, not yet in a release):
+  `src/index.css` sets `white-space: nowrap` on buttons, tabs, segments, menu items and round pills
+  that hold no paragraph or block (list rows and cards that are buttons still wrap). Where a label
+  can't fit a small phone, an icon takes its place and the word stays in `aria-label` (Shift's
+  Today button). Checked at 320 px and 360 px on every screen and tab.
 - Money is shown with `formatMoney` from `src/utils/money.ts` and always has two decimal places. Quantities
   have at most one. These rules are in CLAUDE.md and are checked in review.
 - Keyboard shortcuts come from one registry, so the keys, the `?` help and the search agree.

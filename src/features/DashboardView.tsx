@@ -22,6 +22,7 @@ import {
   Check,
   X,
   Play,
+  CalendarCheck,
 } from 'lucide-react';
 import AlarmTimePicker from '../components/AlarmTimePicker';
 import { SwipeRow } from '../components/shared/SwipeRow';
@@ -726,9 +727,13 @@ export default function DashboardView() {
                   </button>
                   <button
                     onClick={goToday}
-                    className="px-2.5 py-1 text-[10px] font-bold bg-app-bg hover:bg-app-card text-app-text rounded-lg border border-app-border transition cursor-pointer"
+                    aria-label="Today"
+                    title="Today"
+                    className="shrink-0 inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 text-[10px] font-bold bg-app-bg hover:bg-app-card text-app-text rounded-lg border border-app-border transition cursor-pointer"
                   >
-                    Today
+                    {/* Icon on phones, word where there is room. */}
+                    <CalendarCheck size={13} className="sm:hidden" aria-hidden />
+                    <span className="hidden sm:inline">Today</span>
                   </button>
                   <button
                     onClick={() => navigateMonth('next')}
@@ -1244,9 +1249,11 @@ export default function DashboardView() {
                     onClick={goToday}
                     data-shortcut="today"
                     title="Go to today (T)"
-                    className="ml-1 px-2 py-0.5 text-[11px] font-bold bg-app-bg hover:bg-app-card text-app-text rounded-lg border border-app-border transition cursor-pointer"
+                    aria-label="Today"
+                    className="ml-1 shrink-0 inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 text-[11px] font-bold bg-app-bg hover:bg-app-card text-app-text rounded-lg border border-app-border transition cursor-pointer"
                   >
-                    Today
+                    <CalendarCheck size={13} className="sm:hidden" aria-hidden />
+                    <span className="hidden sm:inline">Today</span>
                   </button>
                 )}
               </div>

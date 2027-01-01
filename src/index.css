@@ -186,6 +186,17 @@ body {
    Native app, not a web page: no browser highlights, menus or bubbles.
    --------------------------------------------------------------- */
 @layer base {
+  /* Owner's rule (2027-01-01): a control made for one line never wraps its text: buttons, tabs,
+     segments, pills and badges. A button that holds a paragraph or block (a list row, a card)
+     is made for more text and still wraps. Where a label can't fit on a small phone, show an
+     icon instead (keep the word in aria-label). A class like whitespace-normal still overrides. */
+  button:not(:has(p, div, ul, ol, dl, h1, h2, h3, h4, h5, h6, br)),
+  [role="tab"]:not(:has(p, div)),
+  [role="radio"]:not(:has(p, div)),
+  [role="menuitem"]:not(:has(p, div)),
+  .rounded-full:not(:has(p, div)):not(input, textarea) {
+    white-space: nowrap;
+  }
   /* Typing and copying still work in fields (the rest of the app isn't selectable) */
   input,
   textarea,

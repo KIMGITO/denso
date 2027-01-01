@@ -1,6 +1,7 @@
 // Petty Cash: the cashier's book of money taken from the till to spend (boda, soap, tea).
 // Each entry is saved as a cash expense, so it comes off the cash balance and shows on the
 // Finances page. Staff see their own entries; managers see everyone's.
+import { Segmented } from '../components/shared/Choice';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useOverlay } from '../hooks/useOverlay';
 import { Check, Coins, Pencil, Plus, RotateCcw, Settings2, Trash2, X } from 'lucide-react';
@@ -295,7 +296,7 @@ export default function PettyCashView() {
                     key={c.name}
                     onClick={() => setCategory(c.name)}
                     aria-pressed={category === c.name}
-                    className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer ${category === c.name ? 'bg-amber-500 text-slate-950' : 'bg-app-bg text-app-text border border-app-border'}`}
+                    className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer ${category === c.name ? 'bg-app-text text-app-bg' : 'bg-app-bg text-app-text border border-app-border'}`}
                   >
                     {c.name}
                   </button>
@@ -438,25 +439,16 @@ export default function PettyCashView() {
         {/* Book */}
         <section className="bg-app-card rounded-2xl shadow-xs min-w-0">
           <div className="p-4 border-b border-app-border space-y-3">
-            <div className="flex items-start justify-between gap-3 ">
-              <div>
+            {/* Wraps: on a narrow phone the period picker drops under the total instead of squeezing it. */}
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
                 <h2 className="text-sm font-semibold text-app-text">{seesAll ? 'Petty cashbook' : 'My petty cash'}</h2>
                 <p className="text-2xl font-bold text-app-text tabular-nums mt-0.5">{ksh(total)}</p>
                 <p className="text-xs text-app-text-muted">
                   {active.length} {active.length === 1 ? 'entry' : 'entries'}   {PERIODS.find((p) => p.id === period)!.label.toLowerCase()}
                 </p>
               </div>
-              <div className="flex bg-app-bg rounded-xl p-1 border border-app-border">
-                {PERIODS.map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={() => setPeriod(p.id)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${period === p.id ? 'bg-amber-500 text-slate-950' : 'text-app-text-muted'}`}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
+              <Segmented options={PERIODS} value={period} onChange={setPeriod} size="sm" ariaLabel="Period" className="shrink-0" />
             </div>
             {byCategory.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
