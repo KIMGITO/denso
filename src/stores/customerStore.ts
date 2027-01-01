@@ -33,7 +33,9 @@ interface CustomerState {
     method: MoneyMethod,
     cashierName: string,
     note?: string,
-    id?: string
+    id?: string,
+    /** The M-Pesa, Airtel Money or bank code: required for those methods (20261231101). */
+    paymentCode?: string
   ) => Promise<void>;
   depositCustomerWallet: (
     customerId: string,
@@ -41,7 +43,9 @@ interface CustomerState {
     method: MoneyMethod,
     cashierName: string,
     note?: string,
-    id?: string
+    id?: string,
+    /** The M-Pesa, Airtel Money or bank code: required for those methods (20261231101). */
+    paymentCode?: string
   ) => Promise<void>;
   spendCustomerWallet: (
     customerId: string,
@@ -155,7 +159,7 @@ export const useCustomerStore = create<CustomerState>((set, get) => {
       CustomerRepository.setAll(customers);
     },
 
-    payCustomerDebt: async (customerId, amount, method, cashierName, note, id) => {
+    payCustomerDebt: async (customerId, amount, method, cashierName, note, id, paymentCode) => {
       const cust = await CustomerRepository.getById(customerId);
       if (!cust) throw new Error("Customer profile not found.");
       if (amount <= 0) throw new Error("Amount must be greater than zero.");
@@ -179,6 +183,7 @@ export const useCustomerStore = create<CustomerState>((set, get) => {
         recordedBy: cashierName,
         note: note || `Debt payment via ${method}`,
         referenceId,
+        paymentCode,
       });
 
       // Trigger notification
@@ -199,7 +204,7 @@ export const useCustomerStore = create<CustomerState>((set, get) => {
       );
     },
 
-    depositCustomerWallet: async (customerId, amount, method, cashierName, note, id) => {
+    depositCustomerWallet: async (customerId, amount, method, cashierName, note, id, paymentCode) => {
       const cust = await CustomerRepository.getById(customerId);
       if (!cust) throw new Error("Customer profile not found.");
       if (amount <= 0) throw new Error("Amount must be greater than zero.");
@@ -219,6 +224,7 @@ export const useCustomerStore = create<CustomerState>((set, get) => {
         note: note || `Wallet top-up via ${method}`,
         referenceId,
         method,
+        paymentCode,
       });
     },
 

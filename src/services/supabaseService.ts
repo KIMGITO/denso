@@ -320,6 +320,8 @@ export class SupabaseService {
     referenceId: string;
     /** How the money came in: it moves that Payments balance and the books (20261231099). */
     method: string;
+    /** M-Pesa, Airtel Money or bank code (20261231101). */
+    paymentCode?: string;
   }): Promise<void> {
     const supabase = getSupabase();
     const { error } = await supabase.rpc("process_wallet_topup", {
@@ -330,6 +332,7 @@ export class SupabaseService {
       p_note: params.note || null,
       p_reference_id: params.referenceId,
       p_method: params.method,
+      p_payment_code: params.paymentCode || null,
     });
 
     if (error) {
@@ -351,6 +354,8 @@ export class SupabaseService {
     recordedBy: string;
     note?: string;
     referenceId: string;
+    /** M-Pesa, Airtel Money or bank code (20261231101). */
+    paymentCode?: string;
   }): Promise<void> {
     const supabase = getSupabase();
     const { error } = await supabase.rpc("process_debt_payment", {
@@ -361,6 +366,7 @@ export class SupabaseService {
       p_recorded_by: params.recordedBy,
       p_note: params.note || null,
       p_reference_id: params.referenceId,
+      p_payment_code: params.paymentCode || null,
     });
 
     if (error) {

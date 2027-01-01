@@ -11,7 +11,7 @@ app(){ sql "select coalesce((select balance from money_assets where business_id=
 books(){ sql "select coalesce(sum(l.debit-l.credit),0) from acc_lines l join acc_accounts a on a.id=l.account_id where a.business_id='$B1' and a.code='$1'"; }
 balanced(){ sql "select coalesce(sum(debit),0) = coalesce(sum(credit),0) from acc_lines where business_id='$B1'"; }
 diff(){ sql "select ($1 - $2)::numeric(14,2)"; }
-pay(){ as owner "select process_debt_payment('$B1', '$CUST', $1, '$2', 'Owner', null, '$3')"; }
+pay(){ as owner "select process_debt_payment('$B1', '$CUST', $1, '$2', 'Owner', null, '$3'${4:+, '$4'})"; }
 
 CUST=$(sql "insert into customers (business_id, name, phone, debt_balance) values ('$B1', 'Debtor $R', '0700$R', 500) returning id" | head -1)
 sql "insert into credit_payments (business_id, customer_id, customer_name, amount_owed, amount_paid, status, created_at)
@@ -20,18 +20,19 @@ sql "insert into credit_payments (business_id, customer_id, customer_name, amoun
 
 echo "--- M-Pesa debt payment"
 M0=$(app M-Pesa); G0=$(books 1010)
-ok "pay 350 by M-Pesa" "$(pay 350 M-Pesa DP1-$R)"
+ok "pay 350 by M-Pesa" "$(pay 350 M-Pesa DP1-$R QDP1X$R)"
 eq "Payments screen M-Pesa up 350.00" "$(diff "$(app M-Pesa)" "$M0")" "350.00"
 eq "books M-Pesa up 350.00" "$(diff "$(books 1010)" "$G0")" "350.00"
-eq "one payments row, all to debt" "$(sql "select count(*)||':'||max(applied_to)||':'||max(debt_applied) from payments where business_id='$B1' and reference_code='DP1-$R'")" "1:debt:350.00"
+eq "one payments row, all to debt" "$(sql "select count(*)||':'||max(applied_to)||':'||max(debt_applied) from payments where business_id='$B1' and reference_code='QDP1X$R'")" "1:debt:350.00"
 eq "debt down to 150" "$(sql "select debt_balance from customers where id='$CUST'")" "150.00"
 eq "oldest credit settled first" "$(sql "select string_agg(status::text||':'||balance, ',' order by created_at) from credit_payments where customer_id='$CUST'")" "Settled:0.00,Partial:150.00"
 eq "debt_payments row" "$(sql "select count(*) from debt_payments where customer_id='$CUST'")" "1"
 eq "books balance" "$(balanced)" "t"
 
 echo "--- retry with the same reference"
-ok "retry" "$(pay 350 M-Pesa DP1-$R)"
-eq "still one payment" "$(sql "select count(*) from payments where business_id='$B1' and reference_code='DP1-$R'")" "1"
+ok "retry" "$(pay 350 M-Pesa DP1-$R QDP1X$R)"
+ok "retry with a new reference but the same code" "$(pay 350 M-Pesa DP1b-$R QDP1X$R)"
+eq "still one payment" "$(sql "select count(*) from payments where business_id='$B1' and reference_code='QDP1X$R'")" "1"
 eq "balance unchanged" "$(diff "$(app M-Pesa)" "$M0")" "350.00"
 eq "debt unchanged" "$(sql "select debt_balance from customers where id='$CUST'")" "150.00"
 

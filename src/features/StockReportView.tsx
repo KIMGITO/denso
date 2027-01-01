@@ -28,6 +28,7 @@ import { formatMoney } from '../utils/money';
 import { useInventoryStore } from '../stores/inventoryStore';
 import { stockInPacks } from '../../supabase/functions/shared/packs';
 import { Loader } from '@/src/components/shared/Loader';
+import { useEscapeClose } from '../hooks/useEscapeClose';
 
 const q = (n: number) => String(Math.round(n * 1000) / 1000);
 const ksh = (n: number) => formatMoney(n);
@@ -76,6 +77,7 @@ export default function StockReportView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
+  useEscapeClose(picking, useCallback(() => setPicking(false), []));
   const [copied, setCopied] = useState(false);
   const [sending, setSending] = useState(false);
 
@@ -602,6 +604,11 @@ function ProductPicker({ products, chosen, onClose, onSave }: {
   useOverlay(true, onClose, 'bottom-sheet');
   const [ids, setIds] = useState<string[]>(chosen);
   const sorted = [...products].sort((a, b) => a.name.localeCompare(b.name));
+  // A removed product still shows when it moved in the period (e.g. an old kitchen copy): say so.
+  const live = useInventoryStore((s) => s.products);
+  const liveIds = useMemo(() => new Set(live.map((x) => x.id)), [live]);
+  const note = (p: RawStockReport['products'][number]) =>
+    p.kitchen ? ' (old kitchen copy)' : liveIds.has(p.id) ? '' : ' (removed)';
   return (
     <SheetLayer>
       <div className="fixed inset-0 z-[9000] flex items-end sm:items-center justify-center bg-black/40 sm:p-4" onClick={onClose}>
@@ -621,7 +628,7 @@ function ProductPicker({ products, chosen, onClose, onSave }: {
                   <Checkbox
                     checked={on}
                     onChange={(v) => setIds((cur) => (v ? [...cur, p.id] : cur.filter((x) => x !== p.id)))}
-                    label={p.unit ? `${p.name} (${p.unit})` : p.name}
+                    label={`${p.unit ? `${p.name} (${p.unit})` : p.name}${note(p)}`}
                   />
                 </li>
               );

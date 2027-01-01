@@ -1,6 +1,6 @@
 # User guide: screen by screen
 
-Release v1.26.0 · Updated 2026-12-31 from the screen code · For staff
+Release v1.26.0 · Updated 2027-01-01 from the screen code · For staff
 
 > **Scope of this version.** This guide covers the screens listed below, which were checked against
 > their source files. Screens not yet covered are listed in [Screens not yet covered](#screens-not-yet-covered).
@@ -232,7 +232,8 @@ A business, institution or other customer that isn't a person has one name box i
 Open a customer to see a read-only page: who they are, what they owe, their wallet, and their activity
 (sales, debt payments, wallet and ledger movements). Four actions open a sheet over the page:
 
-- **Pay debt**: records a debt payment, paid by a chosen method.
+- **Pay debt**: records a debt payment, paid by a chosen method. By M-Pesa, Airtel Money or Bank, enter
+  the payment code from the message; a code that already paid something is refused. (Not yet in a release.)
 - **Top up**: adds money to the customer's wallet, paid by a chosen method. Any debt is paid first; the
   rest goes to the wallet. (Choosing the method is not yet in a release; before, a top-up was counted as cash.)
 - **Pay back** (was Use wallet): gives wallet money back to the customer, by a chosen method. The money leaves

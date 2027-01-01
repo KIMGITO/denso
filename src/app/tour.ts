@@ -192,7 +192,7 @@ const tourSteps: TourStep[] = [
   {
     targetSelector: '#sidebar-tab-ingredients',
     title: 'Ingredients',
-    content: 'Kitchen stock for recipes: rice, flour, oil, and milk moved from the shelf.',
+    content: 'What recipes use: rice, flour, oil, and products you also sell, like milk, from the same stock.',
     placement: 'right',
     tab: 'ingredients',
   },

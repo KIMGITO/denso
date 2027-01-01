@@ -32,6 +32,7 @@ import ChartViewer, { type ChartDef } from "./ChartViewer";
 import AiAdvisory, { type Advice } from "./AiAdvisory";
 
 import { Loader } from '@/src/components/shared/Loader';
+import { useEscapeClose } from '../../hooks/useEscapeClose';
 const nairobiDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Africa/Nairobi" });
 
 const RANGE_KEYS: RangeKey[] = ["today", "yesterday", "last7", "last30", "month", "quarter", "year", "custom"];
@@ -56,6 +57,7 @@ export default function HomeDashboard() {
   const [visible, setVisible] = useState<SeriesKey[]>(["sales", "expenses", "profit"]);
   const [comparePrev, setComparePrev] = useState(false);
   const [viewer, setViewer] = useState<number | null>(null);
+  useEscapeClose(viewer !== null, useCallback(() => setViewer(null), []));
 
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);

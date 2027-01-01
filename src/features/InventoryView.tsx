@@ -247,6 +247,7 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
       if (!vals.name.trim()) errs.name = 'Product name is required.';
       if (!vals.category) errs.category = 'Choose a category.';
       if (!(Number(vals.price) > 0) && vals.soldToCustomers) errs.price = 'Type the selling price.';
+      if (Number(vals.price) < 0) errs.price = 'The price can\'t be below 0.';
       if (vals.cost < 0) errs.cost = 'Cost must be >= 0.';
       if (!(Number(vals.minStock) >= 1) && !vals.madeToOrder) errs.minStock = 'Type when to warn you (1 or more).';
       if (vals.perishable && (!vals.expiryDays || vals.expiryDays < 1)) {
@@ -1140,6 +1141,7 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                     <label className="flex flex-col gap-1 text-[10px] font-bold text-app-text-muted">
                       Product name *
                       <TextInput size="sm" name="name" placeholder="e.g. Sugar 1 kg" value={values.name} onChange={handleChange} invalid={!!errors.name} />
+                      {errors.name && <span role="alert" className="text-[11px] font-semibold text-red-600">{errors.name}</span>}
                     </label>
                     <div className="flex flex-col gap-1">
                       <span className="text-[10px] font-bold text-app-text-muted">Category *</span>
@@ -1166,6 +1168,7 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                       </label>
                       <NumberInput
                         name="price"
+                        min={0}
                         value={values.price === 0 ? '' : values.price}
                         onChange={(v) => handleCustomChange('price', v ?? '')}
                         size="sm"
@@ -1180,6 +1183,7 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                       </label>
                       <NumberInput
                         name="cost"
+                        min={0}
                         value={values.cost === 0 ? '' : values.cost}
                         onChange={(v) => handleCustomChange('cost', v ?? '')}
                         size="sm"
@@ -1554,7 +1558,8 @@ export default function InventoryView({ kind = "products" }: { kind?: "products"
                   <div className="grid grid-cols-2 gap-3">
                     <label className="flex flex-col gap-1 text-[10px] font-bold text-app-text-muted">
                       Product name *
-                      <TextInput size="sm" value={editValues.name} onChange={(e) => setEditValues({ ...editValues, name: e.target.value })} />
+                      <TextInput size="sm" value={editValues.name} onChange={(e) => setEditValues({ ...editValues, name: e.target.value })} invalid={!!editErrors.name} />
+                      {editErrors.name && <span role="alert" className="text-[11px] font-semibold text-red-600">{editErrors.name}</span>}
                     </label>
                     <div className="flex flex-col gap-1">
                       <span className="text-[10px] font-bold text-app-text-muted">Category *</span>

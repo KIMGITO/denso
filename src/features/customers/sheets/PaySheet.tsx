@@ -30,6 +30,8 @@ const MODES: ChoiceOption<PayMode>[] = [
   { id: 'add', label: 'Add debt' },
 ];
 
+const CODE_METHODS: MoneyMethod[] = ['M-Pesa', 'Airtel Money', 'Bank'];
+
 const BUTTON_LABEL: Record<PayMode, string> = {
   pay: 'Record payment',
   topup: 'Add to wallet',
@@ -53,9 +55,13 @@ export function PaySheet({ customer, initialMode, onClose, onDone }: Props) {
   const [amount, setAmount] = useState(0);
   const [note, setNote] = useState('');
   const [method, setMethod] = useState<MoneyMethod>('M-Pesa');
+  const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const { owes, wallet, owesText, walletText } = balanceSummary(customer);
-  const blocked = payBlockReason(mode, amount, owes, wallet);
+  // Money coming in by M-Pesa, Airtel Money or bank needs its code, as at the till (20261231101).
+  const needsCode = (mode === 'pay' || mode === 'topup') && CODE_METHODS.includes(method);
+  const blocked = payBlockReason(mode, amount, owes, wallet) ?? (needsCode && amount > 0 && code.trim().length < 6
+    ? `Enter the ${method === 'Bank' ? 'bank' : method} code from the message.` : null);
   const cashier = currentEmployee?.name || 'System';
 
   useEffect(() => {
@@ -65,12 +71,12 @@ export function PaySheet({ customer, initialMode, onClose, onDone }: Props) {
   // Each mode: the store call (same arguments and idempotency key prefix as before) and its toast.
   const RUN: Record<PayMode, () => { call: Promise<void>; title: string; text: string }> = {
     pay: () => ({
-      call: payCustomerDebt(customer.id, amount, method, cashier, note, `pay-${Date.now()}`),
+      call: payCustomerDebt(customer.id, amount, method, cashier, note, `pay-${Date.now()}`, needsCode ? code : undefined),
       title: 'Payment recorded',
       text: `${formatMoney(amount)} by ${method} from ${customer.name}.`,
     }),
     topup: () => ({
-      call: depositCustomerWallet(customer.id, amount, method, cashier, note, `dep-${Date.now()}`),
+      call: depositCustomerWallet(customer.id, amount, method, cashier, note, `dep-${Date.now()}`, needsCode ? code : undefined),
       title: 'Wallet topped up',
       text: `${formatMoney(amount)} by ${method} added for ${customer.name}.`,
     }),
@@ -149,8 +155,20 @@ export function PaySheet({ customer, initialMode, onClose, onDone }: Props) {
         </Field>
       )}
 
+      {needsCode && (
+        <Field label={`${method === 'Bank' ? 'Bank' : method} code`}>
+          <TextInput
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase().replace(/\s+/g, ''))}
+            placeholder="e.g. QHX3K9P2ZT"
+            autoCapitalize="characters"
+            maxLength={40}
+          />
+        </Field>
+      )}
+
       <Field label="Note (optional)">
-        <TextInput value={note} onChange={(e) => setNote(e.target.value)} placeholder="M-Pesa code, reason" />
+        <TextInput value={note} onChange={(e) => setNote(e.target.value)} placeholder="Reason" />
       </Field>
 
       {mode === 'pay' && promptProviders.length > 0 && (

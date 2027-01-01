@@ -50,7 +50,8 @@
   --app-card: #ffffff;
   --app-border: #eef1f5; /* faint: separates without boxing everything in */
   --app-text: #0f172a; /* slate 900 */
-  --app-text-muted: #64748b; /* slate 500 */
+  /* A little darker than slate 500, so it stays readable on tinted rows too (4.5:1, colour check 2027-01-01). */
+  --app-text-muted: #5a6a80;
 
   /* Chart colours, validated for colour-blind separation on the card surface.
      Fixed order: a series keeps its colour whatever else is shown. */
@@ -91,7 +92,7 @@
   --app-card: #ffffff;
   --app-border: #eef1f5;
   --app-text: #0f172a;
-  --app-text-muted: #64748b;
+  --app-text-muted: #5a6a80;
   /* Tailwind's app-* colours are worked out at the root, so they are set again here to take the light values. */
   --color-app-bg: var(--app-bg);
   --color-app-card: var(--app-card);
@@ -525,4 +526,27 @@ tr.search-spotlight > td {
 }
 @media (prefers-reduced-motion: reduce) {
   .scan-sweep { animation: none; top: 50%; }
+}
+
+/* Readable text (colour check 2027-01-01, every screen in light and dark measured against WCAG AA 4.5:1).
+   Bright amber, green, blue and red are good for fills and icons but too pale as text on white or on
+   their own 10% tints, so text in those colours is darkened in light mode and lightened in dark mode.
+   Backgrounds and borders are untouched. Brand text follows the business's own colour, darkened. */
+@layer utilities {
+  :root:not(.dark) :is(.text-amber-400, .text-amber-500, .text-amber-600, .text-yellow-500, .text-yellow-600, [class~="sm:text-amber-500"], [class~="md:text-amber-500"], [class~="lg:text-amber-500"]) {
+    color: color-mix(in oklab, var(--color-amber-600) 72%, #000);
+  }
+  :root:not(.dark) :is(.text-brand-400, .text-brand-500, .text-brand-600) {
+    color: color-mix(in oklab, var(--color-brand-600) 72%, #000);
+  }
+  :root:not(.dark) :is(.text-emerald-400, .text-emerald-500, .text-emerald-600, .text-green-500, .text-green-600) { color: var(--color-emerald-700); }
+  :root:not(.dark) :is(.text-sky-500, .text-sky-600, .text-blue-500) { color: var(--color-sky-700); }
+  :root:not(.dark) :is(.text-red-400, .text-red-500, .text-red-600) { color: var(--color-red-700); }
+  :root:not(.dark) :is(.text-orange-500, .text-orange-600, .text-orange-700) { color: var(--color-orange-800); }
+  :root:not(.dark) :is(.text-slate-400, .text-gray-400):not(:is(.bg-slate-700, .bg-slate-800, .bg-slate-900, .bg-black)) { color: var(--color-slate-500); }
+  .dark :is(.text-slate-500, .text-gray-500) { color: var(--color-slate-400); }
+  .dark :is(.text-red-500, .text-red-600) { color: var(--color-red-400); }
+  /* White on bright red buttons is 3.8:1; one step darker reads at 4.8:1. */
+  .bg-red-500:is(.text-white, :has(> .text-white)) { background-color: var(--color-red-600); }
+  .bg-red-500.text-white:hover { background-color: var(--color-red-700); }
 }

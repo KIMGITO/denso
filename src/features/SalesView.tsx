@@ -55,6 +55,9 @@ function getPaymentMethodLabel(method: string | undefined): string {
   }
 }
 
+/** Most sales whose mobile-money record is looked up at once. */
+const MAX_STATUS_CHECKS = 500;
+
 export default function SalesView() {
   const { transactions, currentEmployee, showToast } = useAppStore();
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
@@ -86,15 +89,18 @@ export default function SalesView() {
   // Mobile money sales saved without the provider's record (approved, by a manager, offline):
   // marked until the record arrives (sale_payment_status, 20261231051).
   const [unconfirmed, setUnconfirmed] = useState<Set<string>>(new Set());
+  // The store hands a new transactions array on every render, so the effect follows the ids, not
+  // the array, and an empty result keeps the same Set (a new one each time looped the screen).
+  const unconfirmedKey = transactions.filter((t) => t.codeProof && t.codeProof !== 'matched').map((t) => t.id).slice(0, MAX_STATUS_CHECKS).join(',');
   useEffect(() => {
-    const ids = transactions.filter((t) => t.codeProof && t.codeProof !== 'matched').map((t) => t.id).slice(0, 500);
-    if (!businessId || ids.length === 0) { setUnconfirmed(new Set()); return; }
+    const ids = unconfirmedKey ? unconfirmedKey.split(',') : [];
+    if (!businessId || ids.length === 0) { setUnconfirmed((prev) => (prev.size ? new Set() : prev)); return; }
     let live = true;
     SupabaseService.salePaymentStatus(businessId, ids)
       .then((s) => { if (live) setUnconfirmed(new Set(ids.filter((id) => s[id] && s[id].status !== 'confirmed'))); })
       .catch(() => undefined);
     return () => { live = false; };
-  }, [businessId, transactions]);
+  }, [businessId, unconfirmedKey]);
 
   // Refunds: a credit note for some or all of a sale; the sale stays in the log.
   // Managers refund any sale; staff who can cancel a sale refund today's only (the database checks too).

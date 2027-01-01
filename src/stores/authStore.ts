@@ -240,6 +240,9 @@ function withBusinessRecord(current: Employee | null, team: Employee[] | null): 
   return { ...current, ...mine, activeShiftId: current.activeShiftId, tasks: current.tasks, role: current.role };
 }
 
+/** Role permission saves, one after another (see saveRolePermissions). */
+let rolePermissionSaves: Promise<void> = Promise.resolve();
+
 export const useAuthStore = create<AuthState>((set, get) => {
   let teamReloadTimer: ReturnType<typeof setTimeout> | null = null;
   let unsubPerms: (() => void) | null = null;
@@ -1293,28 +1296,23 @@ export const useAuthStore = create<AuthState>((set, get) => {
       try {
         const bizUuid = toUuid(activeBizId);
 
-        // Delete existing permissions for this business and role
-        const { error: delErr } = await supabase
-          .from("role_permissions")
-          .delete()
-          .eq("business_id", bizUuid)
-          .eq("role", role);
-
-        if (delErr) throw delErr;
-
-        // Insert records for all system permissions to explicitly define true/false state
+        // One upsert of every permission's true/false: never a moment with the role's rows deleted
+        // (the old delete-then-insert left a role empty when the insert failed, and two quick
+        // changes collided on the unique key). Saves run one after another, so the last click wins.
         const payload = ALL_PERMISSIONS.map(p => ({
           business_id: bizUuid,
           role: role,
           permission: p.code,
           granted: permissions.includes(p.code)
         }));
-
-        const { error: insErr } = await supabase
-          .from("role_permissions")
-          .insert(payload);
-
-        if (insErr) throw insErr;
+        const run = rolePermissionSaves.then(async () => {
+          const { error } = await supabase
+            .from("role_permissions")
+            .upsert(payload, { onConflict: "business_id,role,permission" });
+          if (error) throw error;
+        });
+        rolePermissionSaves = run.catch(() => undefined);
+        await run;
 
         // Keep the local copy in step without reading the whole table again (the Roles screen saves on every change).
         const rest = get().dbPermissions.filter((p: any) => !(p.role === role));

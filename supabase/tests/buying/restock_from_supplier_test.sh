@@ -33,6 +33,9 @@ eq "stock history says where it came from" "$(sql "select reason from inventory_
 eq "books balance" "$(balanced $B1)" "t"
 
 echo "--- restock paid in cash by the manager"
+# Cash can't go below 0 (20261231101): put 1000 in through a real cash payment (money and books).
+FL=$(sql "insert into customers (business_id, name, phone) values ('$B1','Float $R','0799$R') returning id" | head -1)
+ok "cash in first: a 1000 cash wallet top-up" "$(as owner "select process_wallet_topup('$B1','$FL',1000,'Owner',null,'float-$R','Cash')")"
 C0=$(bal Cash)
 ok "manager restocks 10 bread at 30.00, paid Cash" "$(restock mgr $BR 10 30 'Bread Co' "'Cash'")"
 eq "Cash balance down 300.00" "$(sql "select $(bal Cash) - ($C0)")" "-300.00"

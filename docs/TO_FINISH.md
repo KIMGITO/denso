@@ -6,6 +6,26 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Cash floor, one phone per customer, codes on debt payments, test fixes (2027-01-01)
+
+Found by testing Kaykays on test in the browser. Migration `20261231101_cash_floor_phone_codes.sql`: Cash money
+can't go below 0 (a cash payment out is refused with "Not enough cash..."), staff can't add a second customer
+with the same phone, and Pay debt / Top up by M-Pesa, Airtel Money or Bank need the payment code (Pay sheet box).
+App fixes: Roles saves no longer fail with 409, Sales Log redraw loop, light/dark text contrast, product form shows
+"name required" and refuses a price below 0, recipe amount under 0.1 explains itself, Escape closes the Stock
+Report picker, Notifications menu and Home full-screen chart, removed products say "(removed)" in the report
+picker, the till hides empty categories (Ingredients), Ingredients described as "Stock that recipes use",
+Expenses boxes use shared inputs. Checked on a local database (`cash_floor_codes_test.sh` 34,
+`debt_payment_money_test.sh` 21, `books_agree_test.sh`, `restock_from_supplier_test.sh`) and tsc. Not yet on test.
+
+1. [ ] Ship to test: `npm run ship`, then `SUPABASE_TARGET=test bash scripts/check-live-grants.sh`: "no problems".
+2. [ ] **You:** Kaykays test Cash is KSh -2,790.00 from before this rule. Count the drawer on Payments > Reconcile
+   (or record the cash that came in); until then every cash payment out is refused with "Not enough cash".
+3. [ ] **You:** on Denso POS Test, Customers > a customer who owes > Pay debt > M-Pesa: the button stays off until
+   a code of 6+ letters/numbers is typed; the payment shows on Payments with that code.
+4. [ ] **You:** add a customer with a phone another customer has: "A customer with this phone already exists: <name>".
+5. [ ] Release to live with the next promote (`npm run promote`), then `bash scripts/check-live-grants.sh`.
+
 ## One shared stock, dish rules, "how much came out", stock report fixes (2026-12-31)
 
 Found on test (Kaykays): 20 L of milk moved to the kitchen for mala showed as 20 short, and 1 tray of 30 eggs

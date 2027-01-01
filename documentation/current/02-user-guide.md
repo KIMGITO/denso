@@ -1,6 +1,6 @@
 # Denso POS System User Guide (UG)
 
-Release v1.35.0 · Updated 2026-12-31 from the source code · For: owners, managers, cashiers, riders and suppliers
+Release v1.35.0 · Updated 2027-01-01 from the source code · For: owners, managers, cashiers, riders and suppliers
 
 > **Note:** You see only the screens your role allows. If a screen in this guide is missing from
 > your menu, your role does not include it, or your company's plan does not include it. Ask the
@@ -409,11 +409,18 @@ The customer list: contact details, what they owe, their wallet, points and tier
 a first name and a phone number; the last name is optional. A customer that isn't a person
 (business, institution or other) has one name box instead, such as **Business name**
 (`src/components/CustomerDetailsFields.tsx`). The phone is used for prompts and receipts.
+Two customers can't share a phone: adding or changing a customer to a number another customer already
+has is refused with that customer's name (written as 07..., 7... or +254... counts as the same number;
+`trg_customer_phone_once`, migration `20261231101`, not yet in a release). Website sign-ups are not
+refused; staff are told about them to merge.
 
 Customer tasks:
 
 - **Pay a debt** (`customers.debts`). Taking money against a debt is a debt payment. It moves the
   money balance and posts to the books, the same as any other payment.
+  Paid by M-Pesa, Airtel Money or Bank, the sheet asks for the payment code from the message, as the
+  till does; a code already used on a sale or another payment is refused (`fn_customer_payment_code`,
+  migration `20261231101`, not yet in a release). The same applies to **Top up**.
 - **Top up a wallet** (`customers.debts` and a payment permission, as for a debt payment). Choose how the
   money came in (Cash, M-Pesa, Airtel Money, Card or Bank). It is recorded as a payment: any debt is
   paid first, the rest goes to the wallet, and the money balance of that method and the books move

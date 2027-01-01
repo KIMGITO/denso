@@ -76,6 +76,8 @@ export default function ProductionBOMView() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   /** Recipe line amounts typed in a pack (2 trays): saved in pieces, nothing kept about the pack. */
   const [linePack, setLinePack] = useState<Record<number, string>>({});
+  // Rows where an amount under 0.1 was typed: amounts have 1 decimal, so say why it wasn't taken.
+  const [tooSmall, setTooSmall] = useState<Record<number, boolean>>({});
 
   // Cancellation Modal state
   const [cancellingBatch, setCancellingBatch] = useState<ProductionBatch | null>(null);
@@ -826,11 +828,19 @@ export default function ProductionBOMView() {
                             <>
                               <NumberInput decimals={QTY_DECIMALS}
                                 value={pack ? roundQty(ing.quantityRequired / pack.size) : ing.quantityRequired}
-                                onChange={(v) => handleNumberInput((v == null ? '' : String(v)), (val) => updateIngredient(idx, 'quantityRequired', pack ? roundQty(linePieces(val, pack.size)) : val), 0.1)}
-                                min={0.001}
-                                step={0.001}
+                                onChange={(v) => {
+                                  setTooSmall((m) => ({ ...m, [idx]: v != null && v < 0.1 }));
+                                  handleNumberInput((v == null ? '' : String(v)), (val) => updateIngredient(idx, 'quantityRequired', pack ? roundQty(linePieces(val, pack.size)) : val), 0.1);
+                                }}
+                                min={0.1}
                                 size="sm" className="w-full"
+                                invalid={!!tooSmall[idx]}
                               />
+                              {tooSmall[idx] && (
+                                <p role="alert" className="text-[11px] font-semibold text-red-600 dark:text-red-400">
+                                  The smallest amount is 0.1. For less, make the recipe for a bigger batch.
+                                </p>
+                              )}
                               {!!prod?.packs?.length && (
                                 <Segmented
                                   size="sm"

@@ -13,7 +13,7 @@ import { toUserMessage } from '../../utils/userError';
 import { formatCurrency } from '../../utils/helpers';
 import { methodLabel } from '../../utils/paymentMethods';
 import { usePaymentMethods } from '../../hooks/usePaymentMethods';
-import { FormSheet, Field, fieldClass, primaryBtn, secondaryBtn } from '../shared/FormSheet';
+import { FormSheet, Field, primaryBtn, secondaryBtn } from '../shared/FormSheet';
 import { SwipeRow } from '../shared/SwipeRow';
 import SearchableDropdown from '../SearchableDropdown';
 import { confirmDelete } from '../DeleteImpact';
@@ -432,14 +432,13 @@ function ExpenseForm({ categories, methods, canAddCategory, onAddCategory, onSav
         </div>
         {newCategory !== null && (
           <div className="flex gap-2 mt-2">
-            <input
+            <TextInput
               autoFocus
               value={newCategory}
               onChange={(e) => setNewCategory(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void addCategory(); } if (e.key === 'Escape') setNewCategory(null); }}
               placeholder="New category name"
               maxLength={40}
-              className={fieldClass}
             />
             <button type="button" className={primaryBtn} onClick={() => void addCategory()} disabled={!newCategory.trim()}>Add</button>
             <button type="button" className={secondaryBtn} onClick={() => setNewCategory(null)} aria-label="Cancel"><X size={14} /></button>
@@ -462,10 +461,10 @@ function ExpenseForm({ categories, methods, canAddCategory, onAddCategory, onSav
       </Field>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field label="Date">
-          <input type="date" value={date} max={nairobiDay(new Date())} onChange={(e) => setDate(e.target.value)} className={fieldClass} />
+          <TextInput type="date" value={date} max={nairobiDay(new Date())} onChange={(e) => setDate(e.target.value)} />
         </Field>
         <Field label="What for (optional)">
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Fuel for deliveries" maxLength={200} className={fieldClass} />
+          <TextInput value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Fuel for deliveries" maxLength={200} />
         </Field>
       </div>
       {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}

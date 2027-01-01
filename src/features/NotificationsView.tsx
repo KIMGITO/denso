@@ -51,6 +51,7 @@ import {
   ShoppingBag,
   MessageSquareText,
 } from "lucide-react";
+import { useEscapeClose } from '../hooks/useEscapeClose';
 
 // ---------------------------------------------------------------------------
 // Types and lookups
@@ -172,6 +173,7 @@ export default function NotificationsView() {
   const [detailId, setDetailId] = useState<string | null>(null);
   const [openRow, setOpenRow] = useState<{ id: string; side: OpenSide } | null>(null);
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
+  useEscapeClose(!!menu, useCallback(() => setMenu(null), []));
   const [toast, setToast] = useState<{ msg: string; kind?: "success" | "danger" } | null>(null);
   const [confirm, setConfirm] = useState<{ ids: string[]; title: string } | null>(null);
   const [toneOpen, setToneOpen] = useState(false);

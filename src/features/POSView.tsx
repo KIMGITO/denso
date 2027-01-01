@@ -301,7 +301,11 @@ export default function POSView() {
 
   const riders = employees.filter((emp) => emp.role === 'Rider');
 
-  const categories: (ProductCategory | 'All')[] = ['All', ...productCategories];
+  // Only categories with something on the till (an ingredients-only category shows nothing).
+  const categories: (ProductCategory | 'All')[] = useMemo(() => {
+    const used = new Set(products.map((p) => String(p.category).toLowerCase()));
+    return ['All', ...productCategories.filter((c) => used.has(String(c).toLowerCase()))];
+  }, [products, productCategories]);
 
   // Typing stays quick on a big catalogue: the grid catches up a moment later.
   const deferredQuery = useDeferredValue(searchQuery);
@@ -2138,7 +2142,7 @@ const ProductCard = memo(function ProductCard({
           {product.description?.trim() ? (
             sentenceCase(product.description)
           ) : (
-            <span className="italic text-app-text-muted/70">
+            <span className="italic text-app-text-muted">
               No description provided
             </span>
           )}
