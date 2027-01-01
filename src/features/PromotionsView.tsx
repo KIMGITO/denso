@@ -291,7 +291,7 @@ function MultiPicker({ label, options, value, onChange, placeholder }: {
     <Field label={<>{label}{value.length > 0 && <span className="ml-1 text-amber-600 dark:text-amber-400">  {value.length}</span>}</>} group>
       <div className="space-y-2">
         {value.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex scroll-row gap-1.5">
             {value.map((id) => (
               <button key={id} type="button" onClick={() => toggle(id)} className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-200 pl-2.5 pr-1.5 py-1 text-xs font-medium cursor-pointer">
                 {options.find((o) => o.id === id)?.name ?? 'Removed'} <X size={12} />

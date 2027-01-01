@@ -236,7 +236,7 @@ export default function TemplateEditor({ businessId, info, canEdit, onClose, onS
           {defaults && canEdit && (
             <div className="rounded-xl border border-app-border bg-app-card p-3">
               <p className="text-xs font-medium text-app-text-muted">Insert a value where the cursor is</p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
+              <div className="mt-2 flex scroll-row gap-1.5">
                 {info.variables.map((v) => (
                   <button key={v} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => insert(v)}
                     className="rounded-md border border-app-border bg-app-bg px-2 py-1 font-mono text-[11px] text-app-text hover:border-brand-500">

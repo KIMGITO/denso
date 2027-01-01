@@ -158,7 +158,7 @@ export default function AuditLogView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex bg-app-card rounded-xl p-1 ring-1 ring-app-border">
+          <div className="flex scroll-row bg-app-card rounded-xl p-1 ring-1 ring-app-border">
             {PERIODS.map((p) => (
               <button
                 key={p.id}

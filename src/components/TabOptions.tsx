@@ -138,8 +138,8 @@ export function GroupedTabs<T extends string>({ groups, activeTab, onChange, cla
 
   return (
     <div className={`space-y-2 min-w-0 ${className}`}>
-      {/* Equal-width segments: up to four short labels always fit a phone without scrolling. */}
-      <div ref={topRef} role="tablist" className="grid grid-flow-col auto-cols-fr gap-1 rounded-xl bg-app-card p-1 ring-1 ring-app-border">
+      {/* Equal-width segments; with more than three groups the row scrolls sideways when the labels don't fit. */}
+      <div ref={topRef} role="tablist" className={`grid grid-flow-col gap-1 rounded-xl bg-app-card p-1 ring-1 ring-app-border ${shown.length > 3 ? "tab-row auto-cols-[minmax(max-content,1fr)] overflow-x-auto scrollbar-none" : "auto-cols-fr"}`}>
         {shown.map((g) => {
           const isActive = g.id === active.id;
           const badge = g.tabs.reduce((s, t) => s + (t.badge || 0), 0);

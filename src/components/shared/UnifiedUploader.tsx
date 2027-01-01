@@ -1094,7 +1094,7 @@ export default function UnifiedUploader({
                         />
                       </div>
                       {cropOn && (
-                        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Crop shape">
+                        <div className="flex scroll-row gap-1.5" role="radiogroup" aria-label="Crop shape">
                           {shapeChoices.map((choice) => {
                             const picked = sameShape(chosenAspect, choice.value);
                             return (

@@ -367,6 +367,24 @@ input[type="number"] {
   scrollbar-width: none;
 }
 
+/* A row of buttons, pills or tabs stays on one line and scrolls sideways when it is wider than
+   the screen, instead of wrapping onto more lines. Each item keeps its full size and label. */
+.scroll-row {
+  flex-wrap: nowrap !important;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  max-width: 100%;
+}
+.scroll-row::-webkit-scrollbar {
+  display: none;
+}
+.scroll-row > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 /* A row of tabs wider than the screen fades at its right edge, so it reads as "more this way". */
 .tab-row {
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);

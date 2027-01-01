@@ -1000,7 +1000,7 @@ export default function PageEditor({
   const editor = (
     <div className={`space-y-1 p-2 sm:p-3 ${view === 'split' ? 'max-h-[78vh] overflow-y-auto' : ''}`}>
       {blocks.map(blockRow)}
-      <div className="flex flex-wrap items-center gap-1.5 px-1 pt-2">
+      <div className="flex scroll-row items-center gap-1.5 px-1 pt-2">
         {INSERT_OPTIONS.map((o) => (
           <button
             key={o.value}

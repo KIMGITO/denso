@@ -227,7 +227,7 @@ function OrdersTab({ businessId }: { businessId: string }) {
   return (
     <div className="space-y-3">
       <TextInput value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find by order number, phone or name" aria-label="Find an order" />
-      <div className="flex flex-wrap gap-2">
+      <div className="flex scroll-row gap-2">
         {([['active', 'To do'], ['unpaid', 'Unpaid'], ['all', 'All']] as const).map(([id, label]) => (
           <button key={id} onClick={() => setFilter(id)} className={filter === id ? primaryClass : secondaryClass}>
             {label}

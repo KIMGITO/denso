@@ -334,7 +334,7 @@ export function BulkMessageComposer({ recipients, ctx, onCustomChange, audience,
         {canUseAi && showAi && (
           <div className="rounded-xl ring-1 ring-violet-500/25 bg-violet-500/5 p-2.5 space-y-2">
             {aiChat.length === 0 ? (
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex scroll-row gap-1.5">
                 {[
                   'Remind those who owe to pay',
                   pointsOn ? 'Tell them to use their points' : 'Thank Gold customers',
@@ -403,7 +403,7 @@ export function BulkMessageComposer({ recipients, ctx, onCustomChange, audience,
         />
 
         {/* Details that change per customer */}
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex scroll-row items-center gap-1.5">
           <span className="text-xs text-app-text-muted">Add:</span>
           {quickVars.map((v) => (
             <button key={v.key} type="button" onClick={() => insert(`{${v.key}}`)} title={v.describe} className={chip}>
@@ -431,7 +431,7 @@ export function BulkMessageComposer({ recipients, ctx, onCustomChange, audience,
               return (
                 <div key={group}>
                   <p className="text-[11px] text-app-text-muted mb-1">{group === 'Shop' ? 'Shop & yours' : group}</p>
-                  <div className="flex flex-wrap gap-1">
+                  <div className="flex scroll-row gap-1">
                     {list.map((v) => {
                       const custom = (ctx.custom ?? []).find((c) => c.key === v.key);
                       return (

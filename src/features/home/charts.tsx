@@ -277,7 +277,7 @@ export function EmptyChart({ text }: { text: string }) {
 /** Series chips that double as the legend: tap to show or hide a line. */
 export function SeriesToggle({ keys, visible, onToggle, totals }: { keys: SeriesKey[]; visible: SeriesKey[]; onToggle: (k: SeriesKey) => void; totals?: Partial<Record<SeriesKey, number>> }) {
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex scroll-row gap-2">
       {keys.map((k) => {
         const on = visible.includes(k);
         return (

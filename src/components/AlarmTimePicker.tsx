@@ -72,7 +72,7 @@ export default function AlarmTimePicker({ value, onChange, onQuickPick, disabled
           })}
         </div>
       </div>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex scroll-row gap-1.5">
         {QUICK.map((q) => (
           <button
             key={q.label}

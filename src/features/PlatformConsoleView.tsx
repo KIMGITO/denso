@@ -520,7 +520,7 @@ function CompanySheet({ row, plans, modules, onClose, onChanged }: {
           <section className={`${card} space-y-3`}>
             <Note tone="warn">Pick, check the price, save, confirm.</Note>
             <Field label="Plan" group>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex scroll-row gap-1.5">
                 {sellable.map((p) => (
                   <button
                     key={p.code}
@@ -1060,7 +1060,7 @@ function CostsSection({ modules }: { modules: PlanModule[] }) {
             <Field label="What for"><TextInput value={r.item} onChange={(e) => patch(i, { item: e.target.value })} /></Field>
           </div>
           <Field label="Charged" group>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex scroll-row gap-1.5">
               {BASIS.map(([id, label]) => (
                 <button key={id} type="button" onClick={() => patch(i, { basis: id })}
                   className={`rounded-xl px-2.5 py-1 text-[11px] font-semibold ring-1 ${r.basis === id ? 'bg-amber-500 text-slate-950 ring-amber-500' : 'bg-app-bg ring-app-border'}`}>
@@ -1083,7 +1083,7 @@ function CostsSection({ modules }: { modules: PlanModule[] }) {
             </Field>
           </div>
           <Field label="Only with module" group>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex scroll-row gap-1.5">
               {[{ key: '', name: 'Every business' }, ...modules].map((m) => (
                 <button key={m.key} type="button" onClick={() => patch(i, { needs: m.key || null })}
                   className={`rounded-xl px-2.5 py-1 text-[11px] font-semibold ring-1 ${(r.needs ?? '') === m.key ? 'bg-amber-500 text-slate-950 ring-amber-500' : 'bg-app-bg ring-app-border'}`}>

@@ -174,7 +174,7 @@ export default function DashboardScreen({ businessId, nav }: { businessId: strin
       {canManage && (
         <section aria-label="Quick start">
           <h3 className="mb-2 text-sm font-semibold text-app-text">Start a campaign</h3>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex scroll-row gap-2">
             {CAMPAIGN_TYPES.filter((x) => ['black_friday', 'christmas', 'flash_sale', 'new_product', 'brand_awareness', 'discount'].includes(x.value)).map((x) => (
               <button key={x.value} type="button" className={secondaryClass} onClick={() => nav.openCampaign('new', x.value)}>{x.label}</button>
             ))}

@@ -111,7 +111,7 @@ export function PauseSheet({ businessId, orders, today, onClose, onDone }: {
             <TextInput type="date" value={pick} min={today} onChange={(e) => setPick(e.target.value)} className="flex-1" />
             <button type="button" className={secondaryBtn} disabled={!pick || dates.includes(pick)} onClick={() => { setDates([...dates, pick].sort()); setPick(''); }}>Add</button>
           </div>
-          <div className="mt-2 flex flex-wrap gap-1.5">
+          <div className="mt-2 flex scroll-row gap-1.5">
             {dates.map((d) => (
               <button key={d} type="button" onClick={() => setDates(dates.filter((x) => x !== d))}
                 className="inline-flex items-center gap-1 rounded-full bg-app-bg ring-1 ring-app-border px-2.5 py-1 text-xs cursor-pointer" aria-label={`Remove ${d}`}>

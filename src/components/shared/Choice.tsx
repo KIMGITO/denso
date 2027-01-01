@@ -31,7 +31,8 @@ const SEGMENT_SIZE = {
   lg: 'px-2 h-11 text-sm',
 } as const;
 
-/** Equal-width segments in one row. Fits a 360px phone with up to five short labels. */
+/** Equal-width segments in one row. With more than three options the row scrolls sideways
+ *  when the labels do not fit (each keeps its full label), instead of squeezing them. */
 export function Segmented<T extends string>({ options, value, onChange, size = 'md', ariaLabel, className = '' }: {
   options: ChoiceOption<T>[];
   value: T;
@@ -40,8 +41,10 @@ export function Segmented<T extends string>({ options, value, onChange, size = '
   ariaLabel?: string;
   className?: string;
 }) {
+  const scroll = options.length > 3;
+  const rowRef = useKeepChosenInView(value, scroll);
   return (
-    <div role="radiogroup" aria-label={ariaLabel} className={`grid grid-flow-col auto-cols-fr gap-1 rounded-xl bg-app-bg p-1 ring-1 ring-app-border min-w-0 ${className}`}>
+    <div ref={rowRef} role="radiogroup" aria-label={ariaLabel} className={`grid grid-flow-col gap-1 rounded-xl bg-app-bg p-1 ring-1 ring-app-border min-w-0 ${scroll ? 'auto-cols-[minmax(max-content,1fr)] overflow-x-auto scrollbar-none max-w-full' : 'auto-cols-fr'} ${className}`}>
       {options.map((o) => {
         const on = o.id === value;
         return (
@@ -52,10 +55,10 @@ export function Segmented<T extends string>({ options, value, onChange, size = '
             aria-checked={on}
             disabled={o.disabled}
             onClick={() => onChange(o.id)}
-            className={`min-w-0 inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${SEGMENT_SIZE[size]} ${on ? (o.selectedClass ?? 'bg-app-card text-app-text shadow-sm ring-1 ring-app-border') : 'text-app-text-muted hover:text-app-text'}`}
+            className={`${scroll ? 'whitespace-nowrap' : 'min-w-0'} inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${SEGMENT_SIZE[size]} ${on ? (o.selectedClass ?? 'bg-app-card text-app-text shadow-sm ring-1 ring-app-border') : 'text-app-text-muted hover:text-app-text'}`}
           >
             {o.icon && <span className={`shrink-0 [&>svg]:size-3.5 ${on && !o.selectedClass ? 'text-amber-600 dark:text-amber-400' : ''}`}>{o.icon}</span>}
-            <span className="truncate">{o.label}</span>
+            <span className={scroll ? '' : 'truncate'}>{o.label}</span>
             <TabCount n={o.count} on={on && !!o.selectedClass} />
           </button>
         );

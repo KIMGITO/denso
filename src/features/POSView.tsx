@@ -1082,7 +1082,7 @@ export default function POSView() {
                 {heldSales.length > 0 && (
                   <div className="flex flex-col gap-1.5" aria-label="Sales on hold">
                     <p className="text-[11px] font-medium text-app-text-muted">On hold   tap to resume</p>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex scroll-row gap-1.5">
                       {heldSales.map((h) => {
                         const items = h.cart.reduce((n, i) => n + i.quantity, 0);
                         const confirming = dropConfirm === h.id;
@@ -1457,7 +1457,7 @@ export default function POSView() {
                       {deliveryZones.length > 0 && (
                         <div className="flex flex-col gap-1">
                           <span className="text-[11px] font-semibold text-app-text-muted">Area</span>
-                          <div className="flex flex-wrap gap-1.5">
+                          <div className="flex scroll-row gap-1.5">
                             {deliveryZones.map((zone) => {
                               const chosen = deliveryFee === Number(zone.fee) && deliveryLocation.trim() === zone.name;
                               return (

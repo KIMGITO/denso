@@ -165,7 +165,7 @@ function AreaAdvisorInner({ area, floating = false, period }: { area: AdvisorAre
       </form>
 
       {!advice && !busy && !fullScreen && (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex scroll-row gap-1.5">
           {copy.ideas.map((i) => (
             <button key={i} onClick={() => ask(i)} className="text-xs rounded-full px-3 py-1.5 bg-app-bg ring-1 ring-app-border text-app-text-muted hover:text-app-text cursor-pointer text-left">
               {i}

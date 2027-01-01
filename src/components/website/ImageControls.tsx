@@ -144,7 +144,7 @@ export function ImageCard({ block, onStart, onStyle, onField, onReplace }: CardP
         <div className="min-w-0 flex-1 space-y-2.5">
           <fieldset>
             <legend className="mb-1 text-xs font-semibold text-app-text">Shape</legend>
-            <div className="flex flex-wrap gap-1">
+            <div className="flex scroll-row gap-1">
               {IMAGE_RATIOS.map((ratio) => (
                 <button key={ratio} type="button" className={chip(style.ratio === ratio)} aria-pressed={style.ratio === ratio} onClick={() => onStyle({ ...style, ratio }, true)}>
                   {RATIO_LABELS[ratio]}
@@ -154,7 +154,7 @@ export function ImageCard({ block, onStart, onStyle, onField, onReplace }: CardP
           </fieldset>
           <fieldset>
             <legend className="mb-1 text-xs font-semibold text-app-text">Size</legend>
-            <div className="flex flex-wrap gap-1">
+            <div className="flex scroll-row gap-1">
               {IMAGE_WIDTHS.map((width) => (
                 <button
                   key={width}
@@ -170,7 +170,7 @@ export function ImageCard({ block, onStart, onStyle, onField, onReplace }: CardP
           </fieldset>
           <fieldset>
             <legend className="mb-1 text-xs font-semibold text-app-text">Place</legend>
-            <div className="flex flex-wrap gap-1">
+            <div className="flex scroll-row gap-1">
               {([['left', 'Left, text beside', AlignLeft], ['center', 'Centre', AlignCenter], ['right', 'Right, text beside', AlignRight]] as const).map(([align, label, Icon]) => (
                 <button
                   key={align}

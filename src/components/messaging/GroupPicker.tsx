@@ -80,7 +80,7 @@ export function GroupPicker({ customers, value, onChange, ctx, defaultOpen = fal
               <p className="text-[11px] font-medium text-app-text-muted mb-1">
                 {section}
               </p>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex scroll-row gap-1.5">
                 {list.map((g) => {
                   const on = value.includes(g.id);
                   const n = counts.get(g.id) ?? 0;

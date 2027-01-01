@@ -225,7 +225,7 @@ export function RecordPaymentSheet({ tenantId, requestId, title, suggestedRefere
               <p><span className="text-app-text-muted">Paid up now: </span>{preview.paid_up_now ? day(preview.paid_up_now) : 'not yet'}</p>
             )}
             {price > 0 && preview.cycle !== 'one_time' && (
-              <div className="flex flex-wrap gap-1.5 pt-1">
+              <div className="flex scroll-row gap-1.5 pt-1">
                 {(preview.cycle === 'annual' ? [1, 2] : [1, 3, 6, 12]).map((n) => (
                   <button key={n} type="button" onClick={() => setAmount(Math.round(price * n * 100) / 100)}
                     className="rounded-lg bg-app-card px-2 py-1 text-[11px] font-semibold ring-1 ring-app-border cursor-pointer hover:ring-amber-500/50">

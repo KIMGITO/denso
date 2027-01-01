@@ -57,7 +57,7 @@ export function MessageSheet({ customer, shopName, onClose }: Props) {
         </div>
       }
     >
-      <div className="flex flex-wrap gap-2">
+      <div className="flex scroll-row gap-2">
         {templates.map((t) => (
           <button
             key={t.label}

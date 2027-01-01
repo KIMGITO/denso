@@ -285,7 +285,7 @@ export default function CampaignEditor({ businessId, campaignId, newType, onClos
         </BarPanelRow>
       )}
       {campaign && canManage && (
-        <div className="flex flex-wrap justify-end gap-1.5 border-t border-app-border pt-2">
+        <div className="flex scroll-row gap-1.5 border-t border-app-border pt-2">
           <button type="button" className={panelButtonClass} disabled={busy !== null} onClick={duplicate}><Copy /> Copy</button>
           {more.map((b) => (
             <button key={b.action} type="button" className={panelButtonClass} disabled={busy !== null || dirty} title={dirty ? 'Save your changes first' : undefined} onClick={() => runAction(b)}>
@@ -557,7 +557,7 @@ function ProductChooser({ all, chosen, onChange }: { all: { id: string; name: st
     <div className="space-y-2">
       <span className={labelClass}>Products <span className={hintClass}>Up to 24</span></span>
       {picked.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5">
+        <ul className="flex scroll-row gap-1.5">
           {picked.map((p) => (
             <li key={p.id}>
               <button type="button" onClick={() => onChange(chosen.filter((x) => x !== p.id))} className="inline-flex items-center gap-1 rounded-full bg-brand-500/15 px-2.5 py-1 text-xs font-medium text-app-text">

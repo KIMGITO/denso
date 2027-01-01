@@ -121,7 +121,7 @@ export function BlockEditor({ subject, blocks, values, onSubject, onBlocks }: {
 
       <div className="rounded-xl border border-app-border bg-app-card p-3">
         <p className="text-xs font-medium text-app-text-muted">Tap a value to add it. Each person sees theirs.</p>
-        <div className="mt-2 flex flex-wrap gap-1.5">
+        <div className="mt-2 flex scroll-row gap-1.5">
           {values.map((v) => (
             <button
               key={v.key}
@@ -160,7 +160,7 @@ export function BlockEditor({ subject, blocks, values, onSubject, onBlocks }: {
         })}
       </ol>
 
-      <div role="group" aria-label="Add a piece" className="flex flex-wrap gap-2">
+      <div role="group" aria-label="Add a piece" className="flex scroll-row gap-2">
         {(Object.keys(PIECES) as BroadcastBlock['t'][]).map((t) => {
           const { label, icon: Icon } = PIECES[t];
           return (

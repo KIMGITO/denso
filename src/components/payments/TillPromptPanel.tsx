@@ -259,7 +259,7 @@ export default function TillPromptPanel({
             ? <>This number is <b>{owners[0].name}</b>'s. Link the sale?</>
             : <>{owners.length} customers share this number. Who is paying?</>}
         </p>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex scroll-row items-center gap-2">
           {owners.slice(0, 3).map((c) => (
             <button
               key={c.id}

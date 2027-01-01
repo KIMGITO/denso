@@ -135,7 +135,7 @@ export default function HomeScreen() {
           {missing.length > 0 && (
             <section className={`${cardClass} space-y-2`}>
               <h3 className="text-sm font-bold text-app-text">Add a section</h3>
-              <ul className="flex flex-wrap gap-1.5">
+              <ul className="flex scroll-row gap-1.5">
                 {missing.map((kind) => (
                   <li key={kind}>
                     <button type="button" title={SECTION_INFO[kind].hint} className="rounded-full border border-app-border px-3 py-1.5 text-xs font-medium text-app-text hover:bg-app-bg" onClick={() => update([...sections, { kind }])}>

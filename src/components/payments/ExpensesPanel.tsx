@@ -442,7 +442,7 @@ function ExpenseForm({ categories, methods, canAddCategory, onAddCategory, onSav
         />
       </Field>
       <Field label="Category">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex scroll-row gap-1.5">
           {categories.map((c) => (
             <button
               key={c}
@@ -475,7 +475,7 @@ function ExpenseForm({ categories, methods, canAddCategory, onAddCategory, onSav
         )}
       </Field>
       <Field label="Paid with">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex scroll-row gap-1.5">
           {methods.map((m) => (
             <button
               key={m}

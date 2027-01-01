@@ -43,7 +43,7 @@ export default function QuestionCard({ question, enabled, onAnswer }: Props) {
       <p className="text-xs font-bold text-app-text">{question.question}</p>
 
       {style === 'buttons' && (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex scroll-row gap-1.5">
           {options.map((opt) => (
             <button
               key={opt}

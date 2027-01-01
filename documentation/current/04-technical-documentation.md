@@ -94,6 +94,11 @@ versions) are not affected. `requirePermission` answers 401 `session_revoked`, a
   `SearchableDropdown` shows a search box only from 10 choices (or with `allowCustom`). On a touch screen
   the box waits for a tap, so opening a list never brings up the keyboard. With a mouse
   (`(hover: hover) and (pointer: fine)`) it takes focus at once (not yet in a release).
+- Rows of buttons, pills and tabs stay on one line and scroll sideways when they are wider than the
+  screen, instead of wrapping onto more lines: the `scroll-row` class in `src/index.css` for hand-made
+  rows, and `Segmented` / `GroupedTabs` (`src/components/shared/Choice.tsx`,
+  `src/components/TabOptions.tsx`) with more than three options scroll at each label's full width
+  instead of cutting labels short (not yet in a release).
 - Screen layout (2027-01-01, not yet in a release): a screen with tabs opens straight on them, with no
   title block (Buying and Finance are the model), then any second-level pills, then its figures, then
   actions and the list. Screens that don't suit this (POS, Home, Settings, Assistant, the Website

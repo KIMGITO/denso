@@ -557,7 +557,7 @@ function PickSheet({
                   No other branch. Add one in Business Management.
                 </p>
               ) : (
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex scroll-row gap-1.5">
                   {branches.map((b) => (
                     <button
                       key={b.id}
@@ -1007,7 +1007,7 @@ function DetailSheet({
                       )}
                     </div>
                     {mode === 'settle' && s && (
-                      <div className="mt-2 flex items-center gap-2 flex-wrap">
+                      <div className="mt-2 flex items-center gap-2 scroll-row">
                         {settleOptions().map((o) => (
                           <button
                             key={o.id}
