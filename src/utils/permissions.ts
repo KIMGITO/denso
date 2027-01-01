@@ -545,7 +545,7 @@ export const SYSTEM_ROLES: Record<string, RoleConfig> = {
       'customers.view', 'customers.create', 'customers.debts', 'customers.loyalty', 'customers.schedules',
       'orders.view', 'orders.create', 'orders.update', 'orders.assign_rider',
       'payments.cash', 'payments.mpesa', 'payments.airtel', 'payments.card', 'payments.verify', 'pettycash.record',
-      'notifications.view', 'email.inbox', 'email.reply', 'ai.use'
+      'notifications.view', 'ai.use'
     ]
   },
   'Supplier': {

@@ -13,6 +13,7 @@ import SearchableDropdown from './SearchableDropdown';
 import { ReasonSheet } from './buying/BuyingSheets';
 import { formatCurrency } from '../utils/helpers';
 import { toUserMessage } from '../utils/userError';
+import { needsPaymentCode, paymentCodeLabel, paymentCodeProblem, tidyPaymentCode } from '../utils/paymentProof';
 import {
   loadRidersToPay, payRider, removeRiderPayment,
   type PayFrom, type RiderPayItem, type RiderPayment, type RiderToPay,
@@ -284,6 +285,7 @@ function PayRiderSheet({ businessId, rider, items, canPettyCash, canAccount, def
   const [from, setFrom] = useState<PayFrom>(defaultFrom === 'petty_cash' && canPettyCash ? 'petty_cash' : canAccount ? 'account' : 'petty_cash');
   const [method, setMethod] = useState('M-Pesa');
   const [note, setNote] = useState('');
+  const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   // One id per sheet, so a retry after a dropped connection never pays twice.
@@ -294,15 +296,19 @@ function PayRiderSheet({ businessId, rider, items, canPettyCash, canAccount, def
     [items, picked],
   );
   const all = picked.size === items.length;
+  // M-Pesa, Airtel Money and Bank need the code of the money sent (the database checks it too).
+  const payMethod = from === 'petty_cash' ? 'Cash' : method;
+  const askCode = needsPaymentCode(payMethod);
+  const codeProblem = askCode ? paymentCodeProblem(payMethod, code) : null;
   const toggle = (k: string, on: boolean) => setPicked((p) => { const n = new Set(p); if (on) n.add(k); else n.delete(k); return n; });
 
   const save = async () => {
-    if (busy || total <= 0) return;
+    if (busy || total <= 0 || codeProblem) return;
     setBusy(true);
     setErr(null);
     try {
       const chosen = all ? null : items.filter((i) => picked.has(`${i.kind}:${i.id}`)).map((i) => ({ kind: i.kind, id: i.id }));
-      const r = await payRider(businessId, rider.key, chosen, from, method, note, referenceId);
+      const r = await payRider(businessId, rider.key, chosen, from, method, note, referenceId, askCode ? tidyPaymentCode(code) : null);
       onDone(r.amount);
     } catch (e) {
       setErr(toUserMessage(e, 'Could not record the payment.'));
@@ -323,7 +329,7 @@ function PayRiderSheet({ businessId, rider, items, canPettyCash, canAccount, def
       footer={
         <>
           <button className={secondaryBtn} disabled={busy} onClick={onClose}>Cancel</button>
-          <button className={primaryBtn} disabled={busy || total <= 0} onClick={() => void save()}>
+          <button className={primaryBtn} disabled={busy || total <= 0 || !!codeProblem} onClick={() => void save()}>
             {busy ? 'Saving…' : `Pay ${formatCurrency(total)}`}
           </button>
         </>
@@ -368,8 +374,14 @@ function PayRiderSheet({ businessId, rider, items, canPettyCash, canAccount, def
           <SearchableDropdown items={METHODS.map((m) => ({ id: m, label: m }))} selectedValue={method} onChange={setMethod} placeholder="Choose how" />
         </Field>
       )}
+      {askCode && (
+        <Field label={paymentCodeLabel(payMethod)}>
+          <TextInput value={code} onChange={(e) => setCode(e.target.value)} maxLength={40} placeholder="From the message of the money you sent" />
+          {code.trim() !== '' && codeProblem && <p className="mt-1 text-[11px] text-app-text-muted">{codeProblem.replace(' Not paid? Hold the sale.', '')}</p>}
+        </Field>
+      )}
       <Field label="Note (optional)">
-        <TextInput value={note} onChange={(e) => setNote(e.target.value)} maxLength={80} placeholder="e.g. M-Pesa code, week's pay" />
+        <TextInput value={note} onChange={(e) => setNote(e.target.value)} maxLength={80} placeholder="e.g. week's pay" />
       </Field>
       <p className="text-[11px] text-app-text-muted">
         {from === 'petty_cash'

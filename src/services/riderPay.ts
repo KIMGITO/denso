@@ -85,6 +85,7 @@ export async function payRider(
   method: string,
   note: string,
   referenceId: string,
+  paymentCode: string | null = null,
 ): Promise<{ amount: number; deliveries: number; rider: string }> {
   const { data, error } = await getSupabase().rpc('pay_rider', {
     p_business_id: toUuid(businessId),
@@ -94,6 +95,7 @@ export async function payRider(
     p_method: from === 'petty_cash' ? 'Cash' : method,
     p_note: note.trim() || null,
     p_reference_id: referenceId,
+    p_payment_code: paymentCode,
   });
   if (error) throw error;
   const r = (data || {}) as any;
