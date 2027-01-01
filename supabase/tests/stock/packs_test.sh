@@ -2,6 +2,7 @@
 # Packs and pieces (20261231090-091): one product sold as pieces or packs (Tray of 30), stock always
 # in pieces, each pack at its own price; the line keeps the pack's name and size, so stock, cost,
 # voids and refunds all move quantity x size pieces and old lines (size 1) behave as before.
+# A pack can be part of one unit (Half 0.5 L, Quarter 0.25 L; 20261231109).
 #   C=supabase_db_isms-seedtest bash supabase/tests/promotions/rebuild.sh
 #   C=supabase_db_isms-seedtest bash supabase/tests/stock/packs_test.sh
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -30,7 +31,7 @@ TRAY=$(id_of "$(as owner "insert into product_packs (business_id, product_id, na
 ok "owner adds a pack" "$TRAY"
 has "cashier can't add a pack" "$(as cash "insert into product_packs (business_id, product_id, name, size, price) values ('$B1','$EG','Crate',360,5200)")" "ERROR"
 has "size 1 refused" "$(as owner "insert into product_packs (business_id, product_id, name, size, price) values ('$B1','$EG','One',1,16)")" "ERROR"
-has "size 2.5 refused" "$(as owner "insert into product_packs (business_id, product_id, name, size, price) values ('$B1','$EG','Half',2.5,40)")" "ERROR"
+has "size 0 refused" "$(as owner "insert into product_packs (business_id, product_id, name, size, price) values ('$B1','$EG','None',0,40)")" "ERROR"
 has "duplicate name refused" "$(as owner "insert into product_packs (business_id, product_id, name, size, price) values ('$B1','$EG','tray ',12,190)")" "ERROR"
 has "price 0 refused" "$(as owner "insert into product_packs (business_id, product_id, name, size, price) values ('$B1','$EG','Free',12,0)")" "ERROR"
 has "barcode used by another product refused" "$(as owner "insert into product_packs (business_id, product_id, name, size, price, barcode) values ('$B1','$OT','Crate',12,700,'EGG-1')")" "ERROR"
@@ -217,5 +218,23 @@ has "a made-to-order product sells by the piece only" "$(sale $MT 1 280 $BX)" "b
 eq "the website shows a made-to-order product without packs" "$(sql "select coalesce(jsonb_array_length(e->'packs')::text, 'none') from jsonb_array_elements(fn_public_storefront_data('mainshop')->'products') e where e->>'id'='$MT'")" "0"
 QT2=$(id_of "$(as owner "select save_quote('$B1', null, '{\"customerName\":\"Ann\",\"lines\":[{\"productId\":\"$EG\",\"name\":\"Eggs\",\"quantity\":1,\"unitPrice\":450,\"packId\":\"$TRAY5\"}]}'::jsonb)")")
 eq "quote to order switches the copy setting off again" "$(as owner "with q as materialized (select quote_to_order('$QT2') id) select coalesce(nullif(current_setting('app.copy_line_pack', true), ''), 'off') from q")" "off"
+
+echo "--- packs smaller than one unit (20261231109)"
+ML=d6600000-0000-0000-0000-000000000000
+sql "insert into products (id, business_id, name, category, price, cost, stock, unit) values ('$ML','$B1','Mala','Dairy',160,100,0,'L') on conflict (id) do update set deleted_at = null, price = 160, cost = 100, unit = 'L'; update product_packs set deleted_at = now() where product_id='$ML' and deleted_at is null" >/dev/null
+setstock $ML 10
+HALF=$(id_of "$(as owner "insert into product_packs (business_id, product_id, name, size, price) values ('$B1','$ML','Half',0.5,80) returning id")")
+ok "owner adds a Half (0.5 L) at 80" "$HALF"
+QTR=$(id_of "$(as owner "insert into product_packs (business_id, product_id, name, size, price) values ('$B1','$ML','Quarter',0.25,50) returning id")")
+ok "owner adds a Quarter (0.25 L) at 50" "$QTR"
+S10=$(id_of "$(sale $ML 3 50 $QTR)")
+ok "3 quarters sold" "$S10"
+eq "stock 9.25 L" "$(stock $ML)" "9.25"
+eq "line: Quarter 0.25, cost 25.00, total 150.00" "$(item $S10 "pack_name || ',' || trim_scale(pack_size) || ',' || unit_cost || ',' || line_total")" "Quarter,0.25,25.00,150.00"
+eq "sale books balance" "$(sql "select sum(l.debit)-sum(l.credit) from acc_lines l join acc_entries e on e.id=l.entry_id where e.source_id='$S10'")" "0.00"
+eq "receipt names the Quarter" "$(sql "select (x->'pack'->>'name') || ',' || (x->'pack'->>'size') from jsonb_array_elements(fn_receipt_paper('$S10')->'sale'->'items') x")" "Quarter,0.25"
+S11=$(id_of "$(sale $ML 0.5 160)")
+eq "half a litre typed as 0.5 leaves 8.75" "$(stock $ML)" "8.75"
+has "a Quarter is sold whole" "$(sale $ML 1.5 50 $QTR)" "whole"
 
 echo; echo "passed $PASS, failed $FAIL"; [ $FAIL -eq 0 ]

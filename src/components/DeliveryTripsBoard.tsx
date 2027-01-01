@@ -5,7 +5,10 @@
 // customers pay never changes. Grouping is optional; a delivery left alone is paid as before.
 //
 // Rules the database enforces: two or more deliveries, one rider (or all still waiting for a
-// rider), none the customer pays the rider for in cash, none already in a trip.
+// rider), none the customer pays the rider for in cash, none already in a trip, none the rider
+// was already paid for; a paid trip can't be undone or repriced (20261231110). Each trip shows
+// what the customers paid for delivery, the rider's pay and what the shop keeps (the difference
+// is delivery income in the books: the fees are income, the trip pay is spending).
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Layers, MapPin, Route, Undo2 } from 'lucide-react';
@@ -14,6 +17,7 @@ import { NumberInput } from './shared/Input';
 import { getSupabase } from '../services/supabaseClient';
 import { useAppStore } from '../stores/appStore';
 import { formatCurrency } from '../utils/helpers';
+import { roundMoney } from '../utils/money';
 import { toUserMessage } from '../utils/userError';
 import { Loader } from '@/src/components/shared/Loader';
 
@@ -36,6 +40,8 @@ export interface BoardDelivery {
   trip_size?: number | null;
   rider_id?: string | null;
   rider_name?: string | null;
+  /** The rider was paid for this delivery or its trip (20261231110). */
+  rider_paid?: boolean;
 }
 
 const keyOf = (d: { source: string; id: string }) => `${d.source}-${d.id}`;
@@ -44,7 +50,10 @@ const placeOf = (d: BoardDelivery) => [d.area, d.address].filter(Boolean).join('
 const placeKey = (d: BoardDelivery) => placeOf(d).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const riderKey = (d: BoardDelivery) => d.rider_id ?? 'open';
 const ownPay = (d: BoardDelivery) => Number(d.own_pay ?? d.rider_pay ?? 0);
-const canJoin = (d: BoardDelivery) => !d.trip_id && d.delivery_mode !== 'rider_collects' && d.status !== 'failed';
+const canJoin = (d: BoardDelivery) => !d.trip_id && !d.rider_paid && d.delivery_mode !== 'rider_collects' && d.status !== 'failed';
+/** What customers paid the shop for delivery (none when delivery was free or paid to the rider). */
+const feePaid = (d: BoardDelivery) => (d.delivery_mode === 'free' || d.delivery_mode === 'rider_collects' ? 0 : Number(d.delivery_fee || 0));
+const feesOf = (list: BoardDelivery[]) => roundMoney(list.reduce((n, d) => n + feePaid(d), 0));
 
 const STATUS: Record<BoardDelivery['status'], string> = {
   assigned: 'Accepted',
@@ -94,7 +103,9 @@ export default function DeliveryTripsBoard({ businessId, onChanged }: { business
   const trips = useMemo(() => {
     const byTrip = new Map<string, BoardDelivery[]>();
     for (const d of rows ?? []) if (d.trip_id) byTrip.set(d.trip_id, [...(byTrip.get(d.trip_id) ?? []), d]);
-    return [...byTrip.entries()].map(([id, list]) => ({ id, list, pay: Number(list[0].trip_pay ?? 0) }));
+    return [...byTrip.entries()].map(([id, list]) => ({
+      id, list, pay: Number(list[0].trip_pay ?? 0), fees: feesOf(list), paid: list.some((d) => d.rider_paid),
+    }));
   }, [rows]);
 
   const pickedRows = free.filter((d) => picked.includes(keyOf(d)));
@@ -148,6 +159,16 @@ export default function DeliveryTripsBoard({ businessId, onChanged }: { business
     </label>
   );
 
+  /** "Customers paid KSh 400.00 for delivery, rider gets KSh 200.00. Shop keeps KSh 200.00." */
+  const keeps = (fees: number, riderPay: number) => (
+    <p className="text-sm text-app-text-muted">
+      Customers paid {formatCurrency(fees)} for delivery, rider gets {formatCurrency(riderPay)}.{' '}
+      {fees >= riderPay
+        ? <span className="font-semibold text-app-text">Shop keeps {formatCurrency(roundMoney(fees - riderPay))}.</span>
+        : <span className="font-semibold text-red-600 dark:text-red-400">Shop adds {formatCurrency(roundMoney(riderPay - fees))}.</span>}
+    </p>
+  );
+
   const line = (d: BoardDelivery) => (
     <span className="min-w-0">
       <span className="block text-sm font-medium truncate">
@@ -177,6 +198,7 @@ export default function DeliveryTripsBoard({ businessId, onChanged }: { business
                   <span className="font-normal text-app-text-muted">   {list[0].rider_name || 'no rider yet'}</span>
                 </p>
                 <ul className="flex flex-col gap-1">{list.map((d) => <li key={keyOf(d)} data-search-id={`delivery-${d.source}-${d.id}`}>{line(d)}</li>)}</ul>
+                {tripPay != null && keeps(feesOf(list), tripPay)}
                 <div className="flex flex-wrap items-end gap-2">
                   {payBox(key, list)}
                   <button
@@ -229,6 +251,7 @@ export default function DeliveryTripsBoard({ businessId, onChanged }: { business
               <p className="text-sm text-app-text-muted">Pick at least one more.</p>
             ) : (
               <div className="flex flex-wrap items-end gap-2">
+                {(pay.picked ?? defaultPay(pickedRows)) != null && <div className="w-full">{keeps(feesOf(pickedRows), pay.picked ?? defaultPay(pickedRows))}</div>}
                 {payBox('picked', pickedRows)}
                 <button
                   type="button"
@@ -263,6 +286,12 @@ export default function DeliveryTripsBoard({ businessId, onChanged }: { business
                   {t.list.length} deliveries   {t.list[0].rider_name || 'no rider yet'}   rider gets {formatCurrency(t.pay)}
                 </p>
                 <ul className="flex flex-col gap-1">{t.list.map((d) => <li key={keyOf(d)} data-search-id={`delivery-${d.source}-${d.id}`}>{line(d)}</li>)}</ul>
+                {keeps(t.fees, t.pay)}
+                {t.paid ? (
+                  <p className="text-sm text-app-text-muted">
+                    The rider was paid for this trip. To change it, remove that payment on Riders to pay first.
+                  </p>
+                ) : (
                 <div className="flex flex-wrap items-end gap-2">
                   <label className="flex flex-col gap-1 text-xs text-app-text-muted min-w-0 flex-1">
                     Rider gets for the trip
@@ -287,6 +316,7 @@ export default function DeliveryTripsBoard({ businessId, onChanged }: { business
                     <Undo2 size={14} /> Undo trip
                   </button>
                 </div>
+                )}
               </article>
             );
           })
