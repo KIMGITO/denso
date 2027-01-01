@@ -6,6 +6,20 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## Half and Quarter packs, trips after rider pay, what the shop keeps (2027-01-01, 20261231109-110)
+
+Packs can be part of one unit: Mala in litres at KSh 160.00, Half (0.5) at KSh 80.00, Quarter (0.25) at KSh 50.00.
+Pack sizes, product stock and the stock log now keep 2 decimals. A delivery the rider was paid for can't join a trip,
+and a paid trip can't be undone or repriced. Each trip shows "Customers paid 400, rider gets 200, shop keeps 200"
+(that 200 is already delivery income in the books). Checked on a local test DB: `packs_test.sh` and
+`rider_pay_test.sh` (43) pass, `npm test` passes.
+
+1. [x] Committed (dc2d82a8, 38899934, 2027-01-01).
+2. [ ] `npm run ship` so CI runs `20261231109` and `20261231110` on test.
+3. [ ] In Denso POS Test, Inventory > edit a litre product > Packs: add Half 0.5 at 80 and Quarter 0.25 at 50. At the till the product asks **1 L / Half (0.5) / Quarter (0.25)**; sell 3 Quarters and stock should drop by 0.75.
+4. [ ] Deliveries > Trips: pay a rider for two deliveries, then try to group them. It should be refused. Group two unpaid ones at 200: the card should say "Shop keeps KSh 200.00" and, after paying, hide Undo.
+5. [ ] `npm run promote`, then `bash scripts/check-live-grants.sh`.
+
 ## Payments balance lost sales saved at the same moment (2027-01-01, 20261231108)
 
 Finance > Checks showed Cash and M-Pesa off from the books. The cause was the sale code, not supplier payments:

@@ -41,6 +41,8 @@ Profit figures read `fn_spending()` (server) or `spendingWithRiderPay()` (app); 
 - **Quantities have at most 1 decimal place**: `2`, `1.5`. Quantity boxes use
   `<NumberInput decimals={QTY_DECIMALS} />`; quantity columns are `numeric(p,1)`
   (`20261130007_quantity_one_decimal.sql`). Recipes state amounts per batch (yield), not per item.
+  Exception (owner, 2027-01-01): pack sizes and the stock they move (`products.stock`, the stock log, line
+  `pack_size`) have 2 decimals, so a Quarter litre is 0.25 (`20261231109_packs_smaller_than_one.sql`).
 
 ## Finishing rule (set by the owner, 2026-11-23)
 
