@@ -308,7 +308,7 @@ export function shiftReportText(r: ShiftReport, extra: { countedCash?: number | 
   const date = new Date(r.end).toLocaleDateString('en-KE', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: TZ });
   const counted = typeof extra.countedCash === 'number' ? extra.countedCash : null;
   const diff = counted === null ? null : round(counted - r.expectedCash);
-  const lines: string[] = [waTitle(`SHIFT REPORT: ${r.employeeName}`), `${date}, ${shiftClock(r.start)} – ${shiftClock(r.end)} (${shiftLength(r)})`];
+  const lines: string[] = [waTitle(`SHIFT REPORT: ${r.employeeName}`), ...waQuote(`${date}, ${shiftClock(r.start)} – ${shiftClock(r.end)} (${shiftLength(r)})`)];
   const part = (title: string, body: string[]) => lines.push(WA_LINE, waTitle(title), ...body);
   const opt = (on: unknown, row: WaRow): WaRow[] => (on ? [row] : []);
 
@@ -343,7 +343,7 @@ export function shiftReportText(r: ShiftReport, extra: { countedCash?: number | 
   part('AMOUNT MADE TODAY', [...made, ...check]);
 
   const attention = shiftAttention(r, counted);
-  if (attention.length) part('NEEDS ATTENTION', attention.map((a) => `- ${a}`));
+  if (attention.length) part('NEEDS ATTENTION', waQuote(attention.join('\n')));
 
   const till = r.moneyIn.find((m) => m.method === 'M-Pesa');
   part('CLOSING BALANCES', waBox([

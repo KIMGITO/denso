@@ -405,7 +405,7 @@ const kenyaTime = (iso: string) =>
  * divider lines with no blank lines, and Balanced / Short / Over as a quote. Money keeps 2 decimals.
  */
 export function stockReportText(report: StockReport, meta: { title: string; branch: string; period: string; notes?: string }): string {
-  const lines: string[] = [waTitle(meta.title.toUpperCase()), meta.period, waTitle(report.branchLabel || meta.branch)];
+  const lines: string[] = [waTitle(meta.title.toUpperCase()), ...waQuote(meta.period), ...waQuote(waTitle(report.branchLabel || meta.branch))];
   const part = (title: string, body: string[]) => lines.push(WA_LINE, waTitle(title), ...body);
   const paidRows = (p: StockReportProduct): WaRow[] => [
     ...p.paid.map((l): WaRow => [`Paid (${l.label})`, ksh(l.value || 0)]),
