@@ -6,6 +6,16 @@ Rule: [CLAUDE.md](../CLAUDE.md) → "Finishing rule".
 
 All the owner's account settings (Supabase passwords and MFA, backups, GitHub safety, 2FA), with click-by-click steps: [operations/owner-setup.md](operations/owner-setup.md).
 
+## KRA file: Sales register sheet, notes on empty sheets (2027-01-01)
+
+The KRA monthly file only listed sales to buyers with a KRA PIN, plus one total per tax type, so a shop with no
+PIN buyers got sheets that looked empty. `kra-month-file` now adds a **Sales register** sheet (every sale and
+invoice, one row each), and each empty sheet says why in one line. Tests pass (`deno test -A supabase/tests/functions/kra_month_file_test.ts`).
+
+1. [ ] Deploy to test: `npm run ship` (CI deploys the function), or `npx supabase functions deploy kra-month-file` on the test project.
+2. [ ] In Denso POS Test, Finances > KRA > Download this month. The Sales register sheet should list every sale; the other sheets show a row or a note.
+3. [ ] Promote: `npm run promote`. A month already marked submitted keeps its stored file (old layout); only new downloads of open months change.
+
 ## WhatsApp layout for the stock and shift reports (2027-01-01)
 
 Owner's choice of 2027-01-01: bold titles, figures in ``` boxes with values lined up, each part between two
