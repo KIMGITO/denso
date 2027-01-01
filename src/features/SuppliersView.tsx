@@ -440,7 +440,7 @@ export default function SuppliersView({ embedded, tab: shownTab, onTab }: { embe
   return (
     <div className={embedded ? 'contents' : 'h-full overflow-y-auto overflow-x-hidden bg-app-bg pb-nav'}>
       <div className={embedded ? 'space-y-3 min-w-0' : 'max-w-5xl mx-auto px-3 pt-3 sm:px-5 sm:pt-5 space-y-3'}>
-        {!embedded && tabs.length > 1 && <Tabs<Tab> tabs={tabs} activeTab={tab} onChange={(t) => { setTab(t); setQuery(''); }} className="w-full min-w-0 !pb-2" />}
+        {!embedded && tabs.length > 1 && <Tabs<Tab> tabs={tabs} activeTab={tab} onChange={(t) => { setTab(t); setQuery(''); }} className="w-full min-w-0" />}
 
         {/* Search first, with the add button beside it so it stays in reach on a phone. */}
         <div className="flex items-center gap-2">

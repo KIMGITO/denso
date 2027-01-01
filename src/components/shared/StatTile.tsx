@@ -46,7 +46,7 @@ export function StatTile({ icon: _icon, label, value, note, tone = 'slate', tren
     <Comp
       type={onClick ? 'button' : undefined}
       onClick={onClick}
-      className={`group min-w-0 p-3.5 sm:p-4 text-left ${onClick ? 'cursor-pointer hover:bg-app-bg/60 transition-colors' : ''} ${className}`}
+      className={`group min-w-0 px-3 py-2.5 sm:px-3.5 sm:py-3 text-left ${onClick ? 'cursor-pointer hover:bg-app-bg/60 transition-colors' : ''} ${className}`}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="min-w-0 text-[12px] sm:text-[13px] text-app-text-muted leading-tight line-clamp-2">{label}</span>
@@ -59,10 +59,10 @@ export function StatTile({ icon: _icon, label, value, note, tone = 'slate', tren
           <ChevronRight size={14} className="shrink-0 text-app-text-muted opacity-0 group-hover:opacity-100 transition-opacity" aria-hidden />
         ) : null}
       </div>
-      <div className={`mt-1 truncate text-[18px] sm:text-[21px] font-semibold leading-tight tabular-nums ${tone === 'red' ? 'text-[var(--bad)]' : 'text-app-text'}`}>{value}</div>
-      {spark && spark.length > 1 && <div className="mt-2"><Sparkline values={spark} color={LINE[tone]} className="h-7" /></div>}
+      <div className={`mt-0.5 truncate text-[17px] sm:text-[19px] font-semibold leading-tight tabular-nums ${tone === 'red' ? 'text-[var(--bad)]' : 'text-app-text'}`}>{value}</div>
+      {spark && spark.length > 1 && <div className="mt-1.5"><Sparkline values={spark} color={LINE[tone]} className="h-7" /></div>}
       {note != null && note !== '' && (
-        <div className={`mt-1 text-[11px] leading-snug truncate ${change ? 'text-app-text-muted' : trendText}`}>{note}</div>
+        <div className={`mt-0.5 text-[11px] leading-snug truncate ${change ? 'text-app-text-muted' : trendText}`}>{note}</div>
       )}
     </Comp>
   );
@@ -72,11 +72,11 @@ export function StatTile({ icon: _icon, label, value, note, tone = 'slate', tren
  * A joined grid of figures with hairline dividers, like Home's key figures. Two across on phones.
  * `inset` when it sits on a card or sheet (grey) instead of on the page (white).
  */
-export function StatGrid({ children, cols = 4, inset, className = '' }: { children: React.ReactNode; cols?: 2 | 3 | 4; inset?: boolean; className?: string }) {
-  const wide = cols === 4 ? 'sm:grid-cols-4' : cols === 3 ? 'sm:grid-cols-3' : '';
+export function StatGrid({ children, cols = 4, inset, className = '' }: { children: React.ReactNode; cols?: 2 | 3 | 4 | 5; inset?: boolean; className?: string }) {
+  const wide = cols === 5 ? 'sm:grid-cols-3 lg:grid-cols-5' : cols === 4 ? 'sm:grid-cols-4' : cols === 3 ? 'sm:grid-cols-3' : '';
   return (
     <div
-      className={`grid grid-cols-2 ${wide} overflow-hidden rounded-2xl border border-app-border ${inset ? 'bg-app-bg' : 'bg-app-card'} [&>*]:-mb-px [&>*]:-mr-px [&>*]:border-b [&>*]:border-r [&>*]:border-app-border ${className}`}
+      className={`grid grid-cols-2 ${wide} overflow-hidden rounded-2xl border border-app-border ${inset ? 'bg-app-bg' : 'bg-app-card'} [&>*]:-mb-px [&>*]:-mr-px [&>*]:border-b [&>*]:border-r [&>*]:border-app-border [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1 ${className}`}
     >
       {children}
     </div>

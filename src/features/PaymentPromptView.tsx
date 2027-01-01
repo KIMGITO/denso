@@ -8,6 +8,8 @@
 // tops up their wallet). It isn't a sale: ring the sale up as M-Pesa / Airtel Money at the till,
 // or use the prompt for debts and deposits.
 
+import { Tabs } from '../components/TabOptions';
+import { StatGrid, StatTile } from '../components/shared/StatTile';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { openSettings } from './settings/openSettings';
 import { NumberInput } from '../components/shared/Input';
@@ -480,36 +482,29 @@ export default function PaymentPromptView() {
 
         {/* Recent prompts */}
         <aside className="flex flex-col gap-3 min-w-0">
-          <div className="grid grid-cols-2 gap-2">
-            <div className="bg-app-card border border-app-border rounded-2xl p-3">
-              <div className="text-[10px] font-bold text-app-text-muted">Paid today</div>
-              <div className="text-lg font-bold text-app-text tabular-nums">{formatCurrency(paidToday)}</div>
-            </div>
-            <div className="bg-app-card border border-app-border rounded-2xl p-3">
-              <div className="text-[10px] font-bold text-app-text-muted">Waiting now</div>
-              <div className={`text-lg font-bold tabular-nums ${waiting > 0 ? 'text-amber-600' : 'text-app-text'}`}>{waiting}</div>
-            </div>
-          </div>
+          <StatGrid cols={2}>
+            <StatTile label="Paid today" value={formatCurrency(paidToday)} />
+            <StatTile label="Waiting now" value={waiting} tone={waiting > 0 ? 'red' : 'slate'} />
+          </StatGrid>
 
           <section className="bg-app-card border border-app-border rounded-2xl p-3 sm:p-4">
             <div className="flex items-center justify-between gap-2 mb-2">
               <h3 className="text-sm font-bold text-app-text">Recent prompts</h3>
               <span className="text-[11px] text-app-text-muted">Last hour</span>
             </div>
-            <div className="flex gap-1 mb-2 overflow-x-auto" role="tablist" aria-label="Show">
-              {([['all', 'All'], ['Pending', 'Waiting'], ['Completed', 'Paid'], ['Failed', 'Cancelled or failed']] as const).map(([id, text]) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={filter === id}
-                  onClick={() => setFilter(id)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer ${filter === id ? 'bg-amber-500 text-slate-950' : 'text-app-text-muted hover:bg-app-bg'}`}
-                >
-                  {text}
-                </button>
-              ))}
-            </div>
+            {/* A filter inside the section: the same pills as every second-level row. */}
+            <Tabs<typeof filter>
+              variant="pills"
+              className="mb-2"
+              tabs={[
+                { id: 'all', label: 'All' },
+                { id: 'Pending', label: 'Waiting', badge: waiting },
+                { id: 'Completed', label: 'Paid' },
+                { id: 'Failed', label: 'Not paid' },
+              ]}
+              activeTab={filter}
+              onChange={setFilter}
+            />
             {listed.length === 0 ? (
               <p className="text-sm text-app-text-muted py-6 text-center">No prompts in the last hour.</p>
             ) : (

@@ -32,7 +32,8 @@ import { useTaxProfile } from '../services/kra/kraService';
 import { NumberInput, TextInput, Field } from '../components/shared/Input';
 import CompanyNameCard from './business/CompanyNameCard';
 import { useBranchNaming, branchNamePreview } from './business/useBranchNaming';
-import { formatCurrency } from '../utils/helpers';
+import { formatCurrency, formatDate } from '../utils/helpers';
+import { StatGrid, StatTile } from '../components/shared/StatTile';
 import { Loader } from '@/src/components/shared/Loader';
 import { openSettings } from './settings/openSettings';
 
@@ -508,16 +509,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
   return (
     <div className="h-full overflow-y-auto p-4 pb-nav  space-y-5 bg-app-bg text-app-text font-sans">
       {/* The Business screen (features/business/BusinessScreen) has its own header and tabs. */}
-      {isMoney ? (
-        <div className="border-b border-app-border/40 pb-3">
-          <h2 className="text-sm font-semibold font-display text-app-text flex items-center gap-1.5">
-            <Wallet size={16} className="text-amber-500" /> Payments &amp; Expenses
-          </h2>
-          <p className="text-[11px] text-app-text-muted mt-0.5 font-medium leading-normal">
-            Money in, money out, and M-Pesa.
-          </p>
-        </div>
-      ) : null}
+      {/* Payments & Expenses opens straight on its tabs, like Buying and Finance (no title block). */}
 
       {!isMoney && activeBusinessId && naming && (
         <CompanyNameCard businessId={activeBusinessId} naming={naming} onChanged={() => void reloadNaming()} />
@@ -1230,7 +1222,7 @@ export default function BusinessManagementView({ section = "business" }: { secti
                         <Settings2 size={13} /> M-Pesa setup
                       </button>
                       <button type="button" onClick={() => openSettings('airtel')} className="font-semibold text-amber-600 dark:text-amber-400 hover:underline inline-flex items-center gap-1 cursor-pointer">
-                        <Settings2 size={13} /> Airtel Money setup
+                        <Settings2 size={13} /> Airtel setup
                       </button>
                     </div>
                   )}
@@ -1238,63 +1230,25 @@ export default function BusinessManagementView({ section = "business" }: { secti
                     hasRolePermission(role, 'payments.verify')) && (
                     <TillInbox customers={localCustomers} canAssign />
                   )}
-                  {/* Money balances by method */}
-                  <div className="flex gap-3 overflow-x-auto snap-x -mx-1 px-1 pb-1 sm:grid sm:grid-cols-3 lg:grid-cols-5 sm:overflow-visible [&>*]:shrink-0 [&>*]:min-w-[9.5rem] [&>*]:snap-start sm:[&>*]:min-w-0">
-                    {localMoneyAssets.length === 0 && (
-                      <>
-                        {MONEY_METHODS.map((m) => (
-                          <div
-                            key={m}
-                            className="bg-app-card border border-app-border rounded-2xl p-3.5 flex flex-col gap-1.5"
-                          >
-                            <div className="flex items-center gap-2">
-                              {METHOD_ICONS[m]}
-                              <span className="text-[11px] font-semibold text-app-text-muted">
-                                {m}
-                              </span>
-                            </div>
-                            <span className="text-sm font-semibold font-mono text-app-text">
-                              KSh 0
-                            </span>
-                            <span className="text-[11px] text-app-text-muted font-semibold">
-                              No payments yet
-                            </span>
-                          </div>
-                        ))}
-                      </>
-                    )}
-                    {[...localMoneyAssets]
-                      .sort(
-                        (x, y) =>
-                          balanceOrder(x.method) - balanceOrder(y.method),
-                      )
-                      .map((asset) => (
-                        <div
-                          key={asset.id || asset.method}
-                          className="bg-app-card border border-app-border rounded-2xl p-3.5 flex flex-col gap-1.5"
-                        >
-                          <div className="flex items-center gap-2">
-                            {METHOD_ICONS[asset.method as MoneyMethod] ?? (
-                              <Wallet size={14} className="text-slate-500" />
-                            )}
-                            <span className="text-[11px] font-semibold text-app-text-muted">
-                              {(asset.method as string) === 'Paystack' ? 'Paystack (not paid out yet)' : asset.method}
-                            </span>
-                          </div>
-                          <span className="text-sm font-semibold font-mono text-emerald-500">
-                            {formatCurrency(Number(asset.balance || 0))}
-                          </span>
-                          {asset.lastPaymentAt && (
-                            <span className="text-[11px] text-app-text-muted font-semibold">
-                              Last:{' '}
-                              {new Date(
-                                asset.lastPaymentAt,
-                              ).toLocaleDateString()}
-                            </span>
-                          )}
-                        </div>
-                      ))}
-                  </div>
+                  {/* Money balances by method: the shared figure grid. Below 0 shows red. */}
+                  <StatGrid cols={Math.max(2, Math.min(5, localMoneyAssets.length || MONEY_METHODS.length)) as 2 | 3 | 4 | 5}>
+                    {localMoneyAssets.length === 0
+                      ? MONEY_METHODS.map((m) => <StatTile key={m} label={m} value={formatCurrency(0)} note="No payments yet" />)
+                      : [...localMoneyAssets]
+                          .sort((x, y) => balanceOrder(x.method) - balanceOrder(y.method))
+                          .map((asset) => {
+                            const bal = Number(asset.balance || 0);
+                            return (
+                              <StatTile
+                                key={asset.id || asset.method}
+                                label={(asset.method as string) === 'Paystack' ? 'Paystack (not paid out)' : asset.method}
+                                value={formatCurrency(bal)}
+                                tone={bal < 0 ? 'red' : 'slate'}
+                                note={asset.lastPaymentAt ? `Last: ${formatDate(asset.lastPaymentAt)}` : undefined}
+                              />
+                            );
+                          })}
+                  </StatGrid>
 
                   <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
                     {/* Payment Recorder Form - Modern */}

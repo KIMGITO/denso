@@ -132,16 +132,6 @@ export default function ProfileView({ onRestartTour, onOpenConsole }: ProfileVie
   return (
     <div id="profile-panel" className="h-full overflow-y-auto p-4 pb-nav space-y-5 bg-app-bg text-app-text font-sans">
       
-      {/* Title */}
-      <div>
-        <h2 className="text-base font-semibold font-display text-app-text flex items-center gap-1.5">
-          My Profile
-        </h2>
-        <p className="text-[11px] text-app-text-muted mt-0.5">
-          Your details, alerts and what you may do.
-        </p>
-      </div>
-
       <Tabs<ProfileTab>
         tabs={[
           { id: "profile", label: "Profile" },

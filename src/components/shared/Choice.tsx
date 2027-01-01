@@ -8,6 +8,7 @@
 
 import React, { useEffect, useRef } from 'react';
 import { Check } from 'lucide-react';
+import { TabCount } from './CountBadge';
 
 export interface ChoiceOption<T extends string> {
   id: T;
@@ -55,7 +56,7 @@ export function Segmented<T extends string>({ options, value, onChange, size = '
           >
             {o.icon && <span className={`shrink-0 [&>svg]:size-3.5 ${on && !o.selectedClass ? 'text-amber-600 dark:text-amber-400' : ''}`}>{o.icon}</span>}
             <span className="truncate">{o.label}</span>
-            {o.count != null && <span className="shrink-0 tabular-nums opacity-70">{o.count}</span>}
+            <TabCount n={o.count} on={on && !!o.selectedClass} />
           </button>
         );
       })}
@@ -149,14 +150,12 @@ export function FilterChips<T extends string>({ options, value, onChange, ariaLa
             aria-checked={on}
             onClick={() => onChange(o.id)}
             className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium cursor-pointer transition ${
-              on ? (o.selectedClass ?? 'bg-app-text text-app-bg') : 'bg-app-card text-app-text ring-1 ring-app-border'
+              on ? (o.selectedClass ?? 'bg-app-text text-app-bg') : 'bg-app-card text-app-text ring-1 ring-app-border hover:bg-app-bg'
             }`}
           >
             {o.icon && <span className="shrink-0 [&>svg]:size-3.5">{o.icon}</span>}
             {o.label}
-            {o.count != null && (
-              <span className={`tabular-nums rounded-full px-1.5 text-[10px] leading-4 ${on ? 'bg-app-bg/20' : 'bg-app-bg text-app-text-muted'}`}>{o.count}</span>
-            )}
+            <TabCount n={o.count} on={on} />
           </button>
         );
       })}

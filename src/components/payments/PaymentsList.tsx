@@ -251,7 +251,7 @@ export default function PaymentsList({
               aria-pressed={kind === id}
               className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border cursor-pointer ${
                 kind === id
-                  ? 'bg-amber-500 border-amber-500 text-slate-950'
+                  ? 'bg-app-text border-app-text text-app-card'
                   : 'border-app-border text-app-text-muted hover:text-app-text'
               }`}
             >

@@ -357,31 +357,19 @@ export default function SalesView() {
 
   return (
     <div className="flex-1 flex flex-col h-full bg-app-bg text-app-text relative overflow-hidden font-sans">
-      {/* HEADER CONTROLS BAR */}
-      <div className="bg-app-card border-b border-app-border p-3.5 flex items-center justify-between shrink-0 shadow-xs">
-        <div>
-          <h2 className="text-sm font-semibold font-display text-app-text">
-            Sales Log
-          </h2>
-          <p className="text-[10px] text-app-text-muted font-medium">
-            {view === "quotes" ? "Quotes from the POS cart" : "Every sale, newest first"}
-          </p>
-        </div>
-        <span className="px-2.5 py-1 bg-app-bg text-app-text border border-app-border rounded-full font-mono font-bold text-[10px] shadow-sm">
-           {totalTxCount}
-        </span>
-      </div>
-
+      {/* Opens on its tabs, like Buying and Finance (no title bar). */}
+      {!seesQuotes && (
+        <p className="px-3.5 pt-3 text-xs text-app-text-muted shrink-0">{totalTxCount} {totalTxCount === 1 ? 'sale' : 'sales'}</p>
+      )}
       {seesQuotes && (
         <div className="px-3.5 pt-3 shrink-0">
           <Tabs
             tabs={[
-              { id: "sales" as const, label: "Sales", icon: <ReceiptText size={14} />, shortcut: "sales-tab" },
+              { id: "sales" as const, label: "Sales", icon: <ReceiptText size={14} />, shortcut: "sales-tab", badge: totalTxCount },
               { id: "quotes" as const, label: "Quotes", icon: <FileText size={14} />, shortcut: "quotes-tab" },
             ]}
             activeTab={view}
             onChange={(t) => setView(t as "sales" | "quotes")}
-            className="pb-3"
           />
         </div>
       )}

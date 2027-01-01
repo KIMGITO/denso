@@ -10,7 +10,7 @@
 // sender, or written off). Both branches' books follow every step.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ArrowRight, ArrowRightLeft, Check, Hand, PackageCheck, Plus, RotateCcw, Search, Send, ShieldCheck, Trash2, Truck, X,
+  ArrowRight, Check, Hand, PackageCheck, Plus, RotateCcw, Send, ShieldCheck, Trash2, Truck, X,
 } from 'lucide-react';
 import { getSupabase } from '../services/supabaseClient';
 import { listenTable } from '../services/realtimeHub';
@@ -31,7 +31,9 @@ import {
 import type { Product } from '../types';
 import { Segmented } from '../components/shared/Choice';
 import { linePieces, packLabel } from '../../supabase/functions/shared/packs';
-import { NumberInput } from '../components/shared/Input';
+import { NumberInput, SearchInput, TextInput } from '../components/shared/Input';
+import { Tabs } from '../components/TabOptions';
+import { StatGrid, StatTile } from '../components/shared/StatTile';
 import TransfersByProduct, { type TransferLine } from '../components/transfers/TransfersByProduct';
 import { QTY_DECIMALS, formatMoney } from '../utils/money';
 import { Loader } from '@/src/components/shared/Loader';
@@ -269,75 +271,47 @@ export default function StockTransfersView() {
   return (
     <div className="h-full overflow-y-auto overflow-x-hidden bg-app-bg pb-nav">
       <div className="max-w-3xl mx-auto px-3 pt-3 sm:px-5 sm:pt-5 space-y-3">
-        {/* Summary */}
-        <section className="bg-app-card rounded-2xl p-4 shadow-xs space-y-3">
-          <div className="flex items-start justify-between gap-3 flex-wrap">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="grid place-items-center size-9 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 shrink-0">
-                <ArrowRightLeft size={18} />
-              </span>
-              <div className="min-w-0">
-                <h2 className="text-sm font-semibold text-app-text">Stock between branches</h2>
-                <p className="text-xs text-app-text-muted">Not a sale!</p>
-              </div>
-            </div>
-            <div className="flex w-full sm:w-auto gap-2 justify-between ">
-              {canRequest && (
-                <button
-                  data-shortcut="transfer-request"
-                  onClick={() => setSheet('request')}
-                  className="flex items-center gap-1.5 bg-app-bg ring-1 ring-app-border text-app-text font-medium text-sm rounded-xl px-4 py-2.5 cursor-pointer"
-                >
-                  <Hand size={15} /> Ask for stock
-                </button>
-              )}
-              {canSend && (
-                <button
-                  data-shortcut="new"
-                  onClick={() => setSheet('send')}
-                  className="flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold text-sm rounded-xl px-4 py-2.5 cursor-pointer"
-                >
-                  <Send size={15} /> Send stock
-                </button>
-              )}
-            </div>
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            <div className="rounded-xl bg-app-bg p-3">
-              <p className="text-[11px] text-app-text-muted">All</p>
-              <p className="text-lg font-bold text-app-text tabular-nums">{toAnswer.length}</p>
-            </div>
-            <div className="rounded-xl bg-app-bg p-3">
-              <p className="text-[11px] text-app-text-muted">Receiving</p>
-              <p className="text-lg font-bold text-app-text tabular-nums">{incoming.length}</p>
-            </div>
-            <div className="rounded-xl bg-app-bg p-3">
-              <p className="text-[11px] text-app-text-muted">Pending</p>
-              <p className="text-lg font-bold text-app-text tabular-nums">
-                {outgoing.length} <span className="text-xs font-medium text-app-text-muted">  {ksh(onTheWayValue)}</span>
-              </p>
-            </div>
-          </div>
-        </section>
+        {/* Same order as Buying and Finance: tabs, then the figures, then the list. */}
+        <Tabs<typeof tab>
+          tabs={[
+            { id: 'open', label: 'To do', badge: openList.length },
+            { id: 'history', label: 'History' },
+            { id: 'products', label: 'By product' },
+          ]}
+          activeTab={tab}
+          onChange={setTab}
+        />
 
-        {/* Tabs */}
-        <div role="tablist" className="flex bg-app-card rounded-xl p-1 shadow-xs">
-          {([
-            ['open', `To do (${openList.length})`],
-            ['history', 'History'],
-            ['products', 'By product'],
-          ] as const).map(([id, label]) => (
-            <button
-              key={id}
-              role="tab"
-              aria-selected={tab === id}
-              onClick={() => setTab(id)}
-              className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium cursor-pointer ${tab === id ? 'bg-amber-500 text-slate-950' : 'text-app-text-muted'}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        {tab !== 'products' && (
+          <StatGrid cols={3}>
+            <StatTile label="To answer" value={toAnswer.length} />
+            <StatTile label="Coming in" value={incoming.length} tone="sky" />
+            <StatTile label="On the way" value={outgoing.length} note={onTheWayValue > 0 ? ksh(onTheWayValue) : undefined} />
+          </StatGrid>
+        )}
+
+        {(canRequest || canSend) && (
+          <div className="flex gap-2 sm:justify-end">
+            {canRequest && (
+              <button
+                data-shortcut="transfer-request"
+                onClick={() => setSheet('request')}
+                className="flex flex-1 sm:flex-none items-center justify-center gap-1.5 bg-app-card ring-1 ring-app-border text-app-text font-medium text-sm rounded-xl px-3.5 py-2 cursor-pointer whitespace-nowrap"
+              >
+                <Hand size={15} /> Ask for stock
+              </button>
+            )}
+            {canSend && (
+              <button
+                data-shortcut="new"
+                onClick={() => setSheet('send')}
+                className="flex flex-1 sm:flex-none items-center justify-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold text-sm rounded-xl px-3.5 py-2 cursor-pointer whitespace-nowrap"
+              >
+                <Send size={15} /> Send stock
+              </button>
+            )}
+          </div>
+        )}
 
         {tab === 'products' && businessId && <TransfersByProduct businessId={businessId} fallback={loadedLines} />}
 
@@ -357,7 +331,6 @@ export default function StockTransfersView() {
             <div className="p-8 text-center space-y-1">
               <Truck size={28} className="mx-auto text-app-text-muted" />
               <p className="text-sm text-app-text">{tab === 'open' ? 'Nothing to do.' : 'No transfers yet.'}</p>
-              {tab === 'open' && canSend && <p className="text-xs text-app-text-muted">No transfers yet.</p>}
             </div>
           ) : (
             <ul className="divide-y divide-app-border">
@@ -560,7 +533,6 @@ function PickSheet({
     }
   };
 
-  const input = 'w-full bg-app-bg border border-app-border rounded-xl px-3 py-2.5 text-sm text-app-text focus:outline-none focus:ring-1 focus:ring-amber-500';
 
   return (
     <SheetLayer>
@@ -591,7 +563,7 @@ function PickSheet({
                       key={b.id}
                       onClick={() => setOther(b.id)}
                       aria-pressed={other === b.id}
-                      className={`px-3 py-1.5 rounded-full text-sm font-medium cursor-pointer ${other === b.id ? 'bg-amber-500 text-slate-950' : 'bg-app-bg text-app-text border border-app-border'}`}
+                      className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap cursor-pointer ${other === b.id ? 'bg-app-text text-app-bg' : 'bg-app-card text-app-text ring-1 ring-app-border'}`}
                     >
                       {b.name}
                     </button>
@@ -655,8 +627,7 @@ function PickSheet({
             <div>
               <p className="text-xs font-medium text-app-text-muted mb-1.5">Add products</p>
               <div className="relative">
-                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-app-text-muted" />
-                <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search product or SKU" className={`${input} pl-9`} />
+                <SearchInput value={query} onChange={setQuery} placeholder="Search product or SKU" />
               </div>
               <ul className="mt-2 max-h-56 overflow-y-auto divide-y divide-app-border rounded-xl border border-app-border">
                 {matches.length === 0 ? (
@@ -689,12 +660,12 @@ function PickSheet({
 
             <label className="block text-xs font-medium text-app-text-muted">
               Note (optional)
-              <input
+              <TextInput
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 maxLength={200}
                 placeholder={sending ? 'e.g. With Kamau, morning van' : 'e.g. For the weekend, before Friday'}
-                className={`${input} mt-1`}
+                className="mt-1"
               />
             </label>
           </div>
@@ -880,8 +851,6 @@ function DetailSheet({
 
   const primary =
     'w-full flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-slate-950 font-semibold text-sm rounded-xl py-3 cursor-pointer';
-  const inputCls =
-    'w-full bg-app-bg border border-app-border rounded-xl px-3 py-2.5 text-sm text-app-text focus:outline-none focus:ring-1 focus:ring-amber-500';
 
   return (
     <SheetLayer>
@@ -1044,7 +1013,7 @@ function DetailSheet({
                             key={o.id}
                             onClick={() => setSettle((m) => ({ ...m, [i.id]: { ...m[i.id], action: m[i.id].action === o.id ? '' : o.id } }))}
                             aria-pressed={s.action === o.id}
-                            className={`px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer ${s.action === o.id ? 'bg-amber-500 text-slate-950' : 'bg-app-card text-app-text ring-1 ring-app-border'}`}
+                            className={`px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer ${s.action === o.id ? 'bg-app-text text-app-bg' : 'bg-app-card text-app-text ring-1 ring-app-border'}`}
                           >
                             {o.label}
                           </button>
@@ -1069,12 +1038,11 @@ function DetailSheet({
             </ul>
 
             {(mode === 'receive' || mode === 'settle') && (
-              <input
+              <TextInput
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 maxLength={200}
                 placeholder={mode === 'receive' ? 'Note (optional), e.g. two packets burst' : 'Note (optional), e.g. fell off the van'}
-                className={inputCls}
               />
             )}
 
@@ -1087,13 +1055,12 @@ function DetailSheet({
                       ? `Stock returns to ${t.fromName}. ${t.toName} is told.`
                       : 'Nothing has moved, so no stock changes.'}
                 </p>
-                <input
+                <TextInput
                   autoFocus
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   maxLength={200}
                   placeholder={closing === 'decline' ? 'Why? e.g. we are out too' : 'Why? e.g. van did not leave'}
-                  className={inputCls}
                 />
               </div>
             )}

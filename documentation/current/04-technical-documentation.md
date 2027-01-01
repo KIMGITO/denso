@@ -94,6 +94,17 @@ versions) are not affected. `requirePermission` answers 401 `session_revoked`, a
   `SearchableDropdown` shows a search box only from 10 choices (or with `allowCustom`). On a touch screen
   the box waits for a tap, so opening a list never brings up the keyboard. With a mouse
   (`(hover: hover) and (pointer: fine)`) it takes focus at once (not yet in a release).
+- Screen layout (2027-01-01, not yet in a release): a screen with tabs opens straight on them, with no
+  title block (Buying and Finance are the model), then any second-level pills, then its figures, then
+  actions and the list. Screens that don't suit this (POS, Home, Settings, Assistant, the Website
+  editor, plain lists) keep their own layout. `Tabs` in `src/components/TabOptions.tsx` has two looks:
+  `bar`, the main tabs, equal parts filling the row (the same look as `GroupedTabs`' top row), and
+  `pills` for a second level or a filter (the same as `GroupedTabs`' second row and `FilterChips`).
+  Labels never wrap. When the parts don't fit, the row scrolls at the labels' width (grid tracks
+  `minmax(max-content, 1fr)`). A chosen pill is dark (`bg-app-text`) and a chosen bar part is amber,
+  on every screen. A count beside a label is `TabCount` (`src/components/shared/CountBadge.tsx`),
+  amber everywhere. Figures use `StatGrid`/`StatTile` (`src/components/shared/StatTile.tsx`): a joined,
+  compact grid where a lone last figure fills the row on phones and a figure below 0 shows red.
 - Money is shown with `formatMoney` from `src/utils/money.ts` and always has two decimal places. Quantities
   have at most one. These rules are in CLAUDE.md and are checked in review.
 - Keyboard shortcuts come from one registry, so the keys, the `?` help and the search agree.

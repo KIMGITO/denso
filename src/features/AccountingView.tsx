@@ -6,6 +6,7 @@
 // (see services/accounting.ts and 20261116003_accounting.sql). Owners and admins can add
 // entries by hand, count money, pay suppliers, lock past months and rebuild the books;
 // managers can read everything.
+import { FilterChips } from '../components/shared/Choice';
 import { CopyRef } from '../components/shared/CopyRef';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -249,18 +250,13 @@ export default function AccountingView() {
 
         {tab !== 'accounts' && tab !== 'receivables' && tab !== 'payables' && tab !== 'checks' && tab !== 'settings' && tab !== 'kra' && (
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex gap-1.5 overflow-x-auto scrollbar-none min-w-0 max-w-full">
-              {RANGES.map((k) => (
-                <button
-                  key={k}
-                  onClick={() => setRangeKey(k)}
-                  aria-pressed={rangeKey === k}
-                  className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer ${rangeKey === k ? 'bg-amber-500 text-slate-950' : 'bg-app-card text-app-text border border-app-border'}`}
-                >
-                  {RANGE_LABELS[k]}
-                </button>
-              ))}
-            </div>
+            <FilterChips
+              ariaLabel="Period"
+              className="min-w-0 max-w-full"
+              options={RANGES.map((k) => ({ id: k, label: RANGE_LABELS[k] }))}
+              value={rangeKey}
+              onChange={setRangeKey}
+            />
             {rangeKey === 'custom' && (
               <div className="flex flex-wrap items-center gap-1.5 text-xs text-app-text">
                 <input type="date" value={customStart} onChange={(e) => setCustomStart(e.target.value)} className="bg-app-card border border-app-border rounded-lg px-2 py-1" />

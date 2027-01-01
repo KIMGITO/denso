@@ -323,7 +323,7 @@ export default function FinanceView({ embedded, period, reloadKey = 0 }: {
                 key={k}
                 onClick={() => setRangeKey(k)}
                 aria-pressed={rangeKey === k}
-                className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer ${rangeKey === k ? 'bg-amber-500 text-slate-950' : 'bg-app-card text-app-text border border-app-border'}`}
+                className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer ${rangeKey === k ? 'bg-app-text text-app-bg' : 'bg-app-card text-app-text border border-app-border'}`}
               >
                 {RANGE_LABELS[k]}
               </button>
@@ -573,7 +573,7 @@ export default function FinanceView({ embedded, period, reloadKey = 0 }: {
                       setFeedShown(40);
                     }}
                     aria-pressed={feed === f.id}
-                    className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer ${feed === f.id ? 'bg-amber-500 text-slate-950' : 'bg-app-bg text-app-text border border-app-border'}`}
+                    className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer ${feed === f.id ? 'bg-app-text text-app-bg' : 'bg-app-bg text-app-text border border-app-border'}`}
                   >
                     {f.label}
                   </button>

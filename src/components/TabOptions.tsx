@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import { TabCount } from "./shared/CountBadge";
 
 export interface TabOption<T extends string> {
   id: T;
@@ -21,6 +22,11 @@ interface TabsProps<T extends string> {
   className?: string;
   /** Extra classes merged onto each individual tab button. */
   tabClassName?: string;
+  /**
+   * bar: the screen's main tabs, a full-width segment bar (as on Buying and Finance).
+   * pills: a second level inside a tab, or a filter; same pills as GroupedTabs' second row.
+   */
+  variant?: "bar" | "pills";
 }
 
 /** Keeps the chosen tab in view when a row of tabs is wider than the phone. */
@@ -38,13 +44,8 @@ function useActiveInView(activeKey: string) {
   return rowRef;
 }
 
-function Badge({ n }: { n?: number }) {
-  if (!n) return null;
-  return (
-    <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[11px] text-amber-500">
-      {n > 99 ? "99+" : n}
-    </span>
-  );
+function Badge({ n, on }: { n?: number; on?: boolean }) {
+  return <TabCount n={n} on={on} />;
 }
 
 export function Tabs<T extends string>({
@@ -53,10 +54,22 @@ export function Tabs<T extends string>({
   onChange,
   className = "",
   tabClassName = "",
+  variant,
 }: TabsProps<T>) {
   const rowRef = useActiveInView(activeTab);
+  // Older callers asked for pills with tabClassName="rounded-full".
+  const pills = variant === "pills" || (!variant && /\brounded-full\b/.test(tabClassName));
+  const extra = tabClassName.replace(/\b(rounded-full|shrink-0|whitespace-nowrap)\b/g, "").trim();
   return (
-    <div ref={rowRef} role="tablist" className={`tab-row flex items-center gap-2 overflow-x-auto scrollbar-none border-b border-app-border pb-4 ${className}`}>
+    <div
+      ref={rowRef}
+      role="tablist"
+      // bar: equal parts filling the row; a label never wraps, and when the parts don't fit
+      // (many tabs on a phone) the row scrolls sideways at their own width instead of squeezing.
+      className={pills
+        ? `tab-row flex items-center gap-1.5 overflow-x-auto scrollbar-none ${className}`
+        : `tab-row grid grid-flow-col auto-cols-[minmax(max-content,1fr)] gap-1 overflow-x-auto scrollbar-none rounded-xl bg-app-card p-1 ring-1 ring-app-border ${className}`}
+    >
       {tabs.map((tab) => {
         const isActive = activeTab === tab.id;
         return (
@@ -68,22 +81,28 @@ export function Tabs<T extends string>({
             data-shortcut={tab.shortcut}
             data-shortcut-within={isActive ? undefined : tab.within}
             onClick={() => onChange(tab.id)}
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-4 py-2 rounded text-[11px] font-semibold transition-all ${tabClassName} ${
-              isActive
-                ? "bg-amber-500/10 text-amber-500 border border-amber-500/20"
-                : "text-app-text-muted hover:bg-app-card border border-transparent"
-            }`}
+            className={pills
+              ? `${PILL} ${isActive ? PILL_ON : PILL_OFF} ${extra}`
+              : `${BAR} ${isActive ? BAR_ON : BAR_OFF} ${extra}`}
           >
             {tab.dot && <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-red-500" />}
-            {tab.icon}
+            {tab.icon && <span className={`shrink-0 [&>svg]:size-3.5 ${pills ? "" : "hidden sm:inline-flex"}`}>{tab.icon}</span>}
             {tab.label}
-            <Badge n={tab.badge} />
+            <Badge n={tab.badge} on={isActive} />
           </button>
         );
       })}
     </div>
   );
 }
+
+/** Shared looks, so every tab row of one level is the same. */
+const BAR = "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition cursor-pointer";
+const BAR_ON = "bg-amber-500 text-slate-950 shadow-xs";
+const BAR_OFF = "text-app-text-muted hover:text-app-text";
+const PILL = "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium cursor-pointer transition";
+const PILL_ON = "bg-app-text text-app-bg";
+const PILL_OFF = "bg-app-card text-app-text ring-1 ring-app-border hover:bg-app-bg";
 
 export interface TabGroup<T extends string> {
   id: string;
@@ -134,14 +153,12 @@ export function GroupedTabs<T extends string>({ groups, activeTab, onChange, cla
               data-shortcut={g.shortcut}
               data-shortcut-within={within || undefined}
               onClick={() => onChange(lastInGroup.current[g.id] && g.tabs.some((t) => t.id === lastInGroup.current[g.id]) ? lastInGroup.current[g.id] : g.tabs[0].id)}
-              className={`min-w-0 inline-flex items-center justify-center gap-1 rounded-lg px-1.5 py-2 text-xs font-semibold transition cursor-pointer ${
-                isActive ? "bg-amber-500 text-slate-950 shadow-xs" : "text-app-text-muted hover:text-app-text"
-              }`}
+              className={`${BAR} min-w-0 !gap-1 !px-1.5 ${isActive ? BAR_ON : BAR_OFF}`}
             >
               {g.tabs.some((t) => t.dot) && <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-red-500" />}
               <span className="hidden sm:inline-flex shrink-0">{g.icon}</span>
               <span className="whitespace-nowrap">{g.label}</span>
-              {!!badge && <span className={`shrink-0 rounded-full px-1.5 text-[10px] leading-4 ${isActive ? "bg-slate-950/15" : "bg-amber-500/15 text-amber-600"}`}>{badge > 99 ? "99+" : badge}</span>}
+              <TabCount n={badge} on={isActive} />
             </button>
           );
         })}
@@ -158,14 +175,12 @@ export function GroupedTabs<T extends string>({ groups, activeTab, onChange, cla
                 aria-selected={isActive}
                 data-shortcut={t.shortcut}
                 onClick={() => onChange(t.id)}
-                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer transition ${
-                  isActive ? "bg-app-text text-app-bg" : "bg-app-card text-app-text border border-app-border"
-                }`}
+                className={`${PILL} ${isActive ? PILL_ON : PILL_OFF}`}
               >
                 {t.dot && <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-red-500" />}
                 {t.icon}
                 {t.label}
-                <Badge n={t.badge} />
+                <Badge n={t.badge} on={isActive} />
               </button>
             );
           })}

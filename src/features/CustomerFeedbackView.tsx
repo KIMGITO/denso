@@ -7,7 +7,6 @@ import { toUserMessage } from '../utils/userError';
 import {
   MessageSquare,
   Star,
-  Search,
   CheckCircle2,
   AlertCircle,
   Trash2,
@@ -33,6 +32,9 @@ import { searchMatch } from '../utils/stringUtils';
 import SearchableDropdown from '../components/SearchableDropdown';
 import CommunicationCenterView, { ShiftRemindersPanel } from './CommunicationCenterView';
 import { TabOption, Tabs } from '../components/TabOptions';
+import { StatGrid, StatTile } from '../components/shared/StatTile';
+import { SearchInput } from '../components/shared/Input';
+import { Segmented } from '../components/shared/Choice';
 import { appDialog } from '../components/AppDialog';
 import { Loader } from '@/src/components/shared/Loader';
 
@@ -389,19 +391,8 @@ Feedback: "${comment.comment}"`,
   return (
     <div className="h-full overflow-y-auto overflow-x-hidden bg-app-bg text-app-text font-sans pb-nav">
       <div className="max-w-6xl mx-auto px-3 pt-3 sm:px-5 sm:pt-5 space-y-4">
-        <header className="flex items-start gap-3">
-          <span className="grid place-items-center size-10 shrink-0 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">
-            <MessageSquare size={18} />
-          </span>
-          <div className="min-w-0">
-            <h1 className="text-base font-semibold text-app-text">Feedback</h1>
-            <p className="text-xs text-app-text-muted">
-              Reviews and messages from customers.
-            </p>
-          </div>
-        </header>
 
-        <Tabs<TabType> tabs={tabs} activeTab={activeTab} onChange={setActiveTab} className="pb-3" />
+        <Tabs<TabType> tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
 
         {activeTab === 'messages' && canMessage && <CommunicationCenterView />}
 
@@ -409,95 +400,45 @@ Feedback: "${comment.comment}"`,
 
         {activeTab === 'reviews' && (
           <>
-            {/* Summary */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className={`${card} p-4`}>
-                <p className="text-xs text-app-text-muted">Reviews</p>
-                <p className="mt-1 text-2xl font-semibold tabular-nums">{summary.total}</p>
-              </div>
-              <button
-                type="button"
+            {/* Summary: the shared figure grid, as on Finance. */}
+            <StatGrid cols={4}>
+              <StatTile label="Reviews" value={summary.total} />
+              <StatTile
+                label="Not resolved"
+                value={summary.open}
+                tone={summary.open > 0 ? 'red' : 'slate'}
+                note={statusFilter === 'open' ? 'Showing these' : undefined}
                 onClick={() => {
                   setFeedbackView('active');
                   setStatusFilter(statusFilter === 'open' ? 'all' : 'open');
                 }}
-                className={`${card} p-4 text-left transition hover:border-amber-500/40 ${
-                  statusFilter === 'open' ? 'border-amber-500/60' : ''
-                }`}
-              >
-                <p className="text-xs text-app-text-muted">Not resolved</p>
-                <p
-                  className={`mt-1 text-2xl font-semibold tabular-nums ${
-                    summary.open > 0 ? 'text-amber-600 dark:text-amber-400' : ''
-                  }`}
-                >
-                  {summary.open}
-                </p>
-              </button>
-              <div className={`${card} p-4 col-span-2 lg:col-span-1`}>
-                <p className="text-xs text-app-text-muted">Average rating</p>
-                <div className="mt-1 flex items-center gap-2">
-                  <span className="text-2xl font-semibold tabular-nums">{summary.total ? summary.avgRating : '—'}</span>
-                  {summary.total > 0 && <Stars value={summary.avgRating} />}
-                </div>
-              </div>
-              <div className={`${card} p-4 col-span-2 lg:col-span-1`}>
-                <p className="text-xs text-app-text-muted">How customers feel</p>
-                <div className="mt-2.5 h-2 w-full bg-app-bg rounded-full overflow-hidden flex">
-                  <div style={{ width: `${summary.pos}%` }} className="bg-emerald-500 h-full" />
-                  <div style={{ width: `${summary.neu}%` }} className="bg-slate-400 h-full" />
-                  <div style={{ width: `${summary.neg}%` }} className="bg-red-500 h-full" />
-                </div>
-                <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-app-text-muted">
-                  <span className="inline-flex items-center gap-1">
-                    <span className="size-2 rounded-full bg-emerald-500" /> Happy {summary.pos}%
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <span className="size-2 rounded-full bg-slate-400" /> Neutral {summary.neu}%
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <span className="size-2 rounded-full bg-red-500" /> Unhappy {summary.neg}%
-                  </span>
-                </div>
-              </div>
-            </div>
+              />
+              <StatTile
+                label="Average rating"
+                value={summary.total ? <span className="inline-flex items-center gap-2">{summary.avgRating}<Stars value={summary.avgRating} /></span> : '—'}
+              />
+              <StatTile
+                label="How customers feel"
+                value={`${summary.pos}% happy`}
+                note={`${summary.neu}% neutral, ${summary.neg}% unhappy`}
+              />
+            </StatGrid>
 
             {/* Search and filters */}
             <div className={`${card} p-3 space-y-3`}>
               <div className="flex flex-col sm:flex-row gap-2">
-                <div className="relative flex-1 min-w-0">
-                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-app-text-muted" />
-                  <input
-                    type="search"
-                    placeholder="Search by customer, words or branch"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full h-10 bg-app-bg border border-app-border rounded-xl pl-9 pr-3 text-sm text-app-text focus:outline-none focus:ring-1 focus:ring-amber-500"
-                  />
-                </div>
-                <div className="flex shrink-0 rounded-xl border border-app-border bg-app-bg p-0.5" role="group" aria-label="Status">
-                  {(
-                    [
-                      ['all', 'All'],
-                      ['open', 'Not resolved'],
-                      ['resolved', 'Resolved'],
-                    ] as [StatusFilter, string][]
-                  ).map(([id, label]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => setStatusFilter(id)}
-                      aria-pressed={statusFilter === id}
-                      className={`flex-1 sm:flex-none whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                        statusFilter === id
-                          ? 'bg-app-card text-app-text shadow-xs'
-                          : 'text-app-text-muted hover:text-app-text'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
+                <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder="Search by customer, words or branch" className="flex-1 min-w-0" />
+                <Segmented<StatusFilter>
+                  ariaLabel="Status"
+                  className="shrink-0 sm:w-72"
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  options={[
+                    { id: 'all', label: 'All' },
+                    { id: 'open', label: 'Not resolved' },
+                    { id: 'resolved', label: 'Resolved' },
+                  ]}
+                />
               </div>
 
               <div className="grid grid-cols-3 gap-2">

@@ -181,19 +181,10 @@ export default function PermissionsView() {
   return (
     <div id="permissions-panel" className="h-full overflow-y-auto p-4 pb-nav space-y-5 bg-app-bg text-app-text font-sans">
       
-      <div>
-        <h2 className="text-base font-semibold font-display text-app-text flex items-center gap-2">
-          Roles
-        </h2>
-        <p className="text-[11px] text-app-text-muted">
-          What each role can do. Saves by itself.
-        </p>
-      </div>
-
       {/* Role Picker Dashboard Grid */}
       <div className="bg-app-card border border-app-border rounded-2xl p-4 space-y-3 shadow-xs">
         <span className="text-[11px] text-app-text-muted font-bold block">
-          Role
+          Role <span className="font-normal">(changes save by themselves)</span>
         </span>
         <div className="mt-3 overflow-x-auto">
           <Tabs<string>
@@ -201,7 +192,7 @@ export default function PermissionsView() {
             activeTab={selectedRole}
             onChange={handleRoleSwitch}
             className="w-max"
-            tabClassName="rounded-full"
+            variant="pills"
           />
         </div>
 

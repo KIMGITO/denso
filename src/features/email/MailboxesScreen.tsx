@@ -211,7 +211,7 @@ export default function MailboxesScreen({ businessId }: { businessId: string | n
             activeTab={current.mailbox}
             onChange={setTab}
             className="px-3 pt-3 !pb-3"
-            tabClassName="shrink-0 rounded-full whitespace-nowrap"
+            variant="pills"
           />
           <MailboxRow key={`${current.mailbox}:${current.roles.join()}`} businessId={businessId} m={current} canEdit={canManage} onSaved={overview.reload} />
         </section>

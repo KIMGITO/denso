@@ -1,6 +1,7 @@
 // Payments & Expenses → Expenses: what the business spent, by day, with totals for today,
 // this week and this month and where most of it went. "Record expense" (N) opens a short
 // form; the person signed in is recorded as who spent it. Owners delete (swipe or hold).
+import { StatGrid, StatTile } from '../shared/StatTile';
 import { useEffect, useMemo, useState } from 'react';
 import { NumberInput, TextInput } from '../shared/Input';
 import { Segmented } from '../shared/Choice';
@@ -196,21 +197,13 @@ export default function ExpensesPanel() {
           </Field>
         </FormSheet>
       )}
-      {/* Totals */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {[
-          { label: 'Today', value: totals.today },
-          { label: 'This week', value: totals.week },
-          { label: 'This month', value: totals.month, note: monthChange === null ? undefined : `${monthChange >= 0 ? '+' : ''}${monthChange}% vs last month` },
-          { label: 'Most spent on', value: byCategory[0]?.[1] ?? 0, note: byCategory[0]?.[0] ?? 'Nothing yet this month' },
-        ].map((t) => (
-          <div key={t.label} className="bg-app-card border border-app-border rounded-2xl p-3.5 min-w-0">
-            <div className="text-[11px] text-app-text-muted">{t.label}</div>
-            <div className="text-base font-semibold tabular-nums text-app-text truncate">{formatCurrency(t.value)}</div>
-            {t.note && <div className="text-[10px] text-app-text-muted truncate">{t.note}</div>}
-          </div>
-        ))}
-      </div>
+      {/* Totals: the shared figure grid, as on Finance. */}
+      <StatGrid cols={4}>
+        <StatTile label="Today" value={formatCurrency(totals.today)} />
+        <StatTile label="This week" value={formatCurrency(totals.week)} />
+        <StatTile label="This month" value={formatCurrency(totals.month)} note={monthChange === null ? undefined : `${monthChange >= 0 ? '+' : ''}${monthChange}% vs last month`} />
+        <StatTile label="Most spent on" value={formatCurrency(byCategory[0]?.[1] ?? 0)} note={byCategory[0]?.[0] ?? 'Nothing yet this month'} />
+      </StatGrid>
 
       {/* Where this month's money went */}
       {byCategory.length > 1 && (
@@ -231,7 +224,33 @@ export default function ExpensesPanel() {
         </div>
       )}
 
-      {/* Toolbar */}
+      {/* Actions in one row (same place as on Stock Transfers), then the filters. */}
+      {(canRecord || canEditCategories) && (
+        <div className="flex flex-wrap gap-2 sm:justify-end [&>*]:flex-1 sm:[&>*]:flex-none">
+          {canRecord && businessId && (
+            <PayRiderButton
+              businessId={businessId}
+              canPettyCash={hasRolePermission(role, 'pettycash.record' as any)}
+              canAccount
+              canRemove={hasRolePermission(role, 'expenses.delete' as any)}
+              onPaid={() => setOwedTick((t) => t + 1)}
+              defaultFrom="account"
+              onToast={showToast}
+            />
+          )}
+          {(canRecord || canEditCategories) && (
+            <button type="button" onClick={() => setCatsOpen(true)} className={`${secondaryBtn} whitespace-nowrap`}>
+              <Tags size={15} /> Categories
+            </button>
+          )}
+          {canRecord && (
+            <button type="button" data-shortcut="new" onClick={() => setFormOpen(true)} className={`${primaryBtn} whitespace-nowrap`}>
+              <Plus size={15} /> Record expense
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
         <TextInput
           type="search"
@@ -243,36 +262,17 @@ export default function ExpensesPanel() {
           placeholder="Search expenses"
           aria-label="Search expenses"
         />
-        <Segmented options={PERIODS} value={period} onChange={setPeriod} size="sm" ariaLabel="Period" className="shrink-0" />
-        <div className="w-full sm:w-44 shrink-0">
-          <SearchableDropdown
-            items={[{ id: 'all', label: 'All categories' }, ...categoryNames.map((c) => ({ id: c, label: c }))]}
-            selectedValue={category}
-            onChange={setCategory}
-            placeholder="All categories"
-          />
+        <div className="flex gap-2 min-w-0">
+          <Segmented options={PERIODS} value={period} onChange={setPeriod} size="sm" ariaLabel="Period" className="flex-1 sm:flex-none shrink-0" />
+          <div className="w-40 sm:w-44 shrink-0">
+            <SearchableDropdown
+              items={[{ id: 'all', label: 'All categories' }, ...categoryNames.map((c) => ({ id: c, label: c }))]}
+              selectedValue={category}
+              onChange={setCategory}
+              placeholder="All categories"
+            />
+          </div>
         </div>
-        {canRecord && businessId && (
-          <PayRiderButton
-            businessId={businessId}
-            canPettyCash={hasRolePermission(role, 'pettycash.record' as any)}
-            canAccount
-            canRemove={hasRolePermission(role, 'expenses.delete' as any)}
-            onPaid={() => setOwedTick((t) => t + 1)}
-            defaultFrom="account"
-            onToast={showToast}
-          />
-        )}
-        {(canRecord || canEditCategories) && (
-          <button type="button" onClick={() => setCatsOpen(true)} className={`${secondaryBtn} shrink-0`}>
-            <Tags size={15} /> Categories
-          </button>
-        )}
-        {canRecord && (
-          <button type="button" data-shortcut="new" onClick={() => setFormOpen(true)} className={`${primaryBtn} shrink-0`}>
-            <Plus size={15} /> Record expense
-          </button>
-        )}
       </div>
 
       {/* By day */}

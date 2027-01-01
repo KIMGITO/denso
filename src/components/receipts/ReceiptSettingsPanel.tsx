@@ -191,7 +191,7 @@ export default function ReceiptSettingsPanel() {
         </span>
       </div>
 
-      <Tabs<Tab> tabs={TABS} activeTab={tab} onChange={setTab} className="!pb-2" />
+      <Tabs<Tab> tabs={TABS} activeTab={tab} onChange={setTab} />
 
       <div className="grid @3xl:grid-cols-[minmax(0,1fr)_auto] gap-5">
         <div className="@container space-y-4 min-w-0">

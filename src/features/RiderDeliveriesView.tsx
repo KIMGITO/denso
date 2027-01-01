@@ -4,8 +4,9 @@
 // The database decides what each person sees; a request shows the phone number only once accepted.
 
 import { Tabs } from '../components/TabOptions';
+import { StatGrid, StatTile } from '../components/shared/StatTile';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { CheckSquare, Clock, MapPin, Navigation, Phone, Route, Square, Truck, Wallet } from 'lucide-react';
+import { CheckSquare, Clock, MapPin, Navigation, Phone, Route, Square, Wallet } from 'lucide-react';
 import { CopyRef } from '../components/shared/CopyRef';
 import { useUiStore } from '../stores/uiStore';
 import { canOpenScreen } from '../utils/screens';
@@ -354,33 +355,6 @@ export default function RiderDeliveriesView() {
   return (
     <div className="h-full overflow-y-auto bg-app-bg p-4 pb-nav font-sans text-app-text">
       <div className="mx-auto flex max-w-3xl flex-col gap-4 px-3 md:px-0">
-        <h2 className="flex items-center gap-2 text-lg font-bold">
-          <Truck size={18} className="text-amber-500" /> Deliveries
-        </h2>
-
-        {isRider && (
-          <dl className="grid grid-cols-3 gap-2 rounded-2xl border border-app-border bg-app-card p-3 text-center">
-            <div>
-              <dt className="text-xs text-app-text-muted">Delivered</dt>
-              <dd className="text-lg font-bold">{delivered.length}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-app-text-muted">On my list</dt>
-              <dd className="text-lg font-bold">{active.length}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-app-text-muted">Delivery pay</dt>
-              <dd className="text-lg font-bold">{formatCurrency(fees)}</dd>
-              {kept > 0 && (
-                <dd className="text-[10px] leading-tight text-app-text-muted">
-                  {formatCurrency(fromShop)} from the shop{' '}
-                  {formatCurrency(kept)} kept
-                </dd>
-              )}
-            </div>
-          </dl>
-        )}
-
         <Tabs<TabId>
           tabs={[
             {
@@ -404,6 +378,19 @@ export default function RiderDeliveriesView() {
           activeTab={currentTab}
           onChange={setTab}
         />
+
+        {isRider && (
+          <StatGrid cols={3}>
+            <StatTile label="Delivered" value={delivered.length} />
+            <StatTile label="On my list" value={active.length} tone="sky" />
+            <StatTile
+              label="Delivery pay"
+              value={formatCurrency(fees)}
+              note={kept > 0 ? `${formatCurrency(fromShop)} from the shop, ${formatCurrency(kept)} kept` : undefined}
+            />
+          </StatGrid>
+        )}
+
 
         {currentTab === 'requests' && (
           <>

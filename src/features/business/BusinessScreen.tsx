@@ -3,7 +3,6 @@
 // scrolls sideways on a phone. Plan, Add-ons and Payments are for the company owner only (the
 // database refuses anyone else); Settings is branches and business details.
 import { useEffect, useMemo, useState } from 'react';
-import { Building } from 'lucide-react';
 import { Tabs, type TabOption } from '../../components/TabOptions';
 import { Loader } from '../../components/shared/Loader';
 import { useAuthStore } from '../../stores/authStore';
@@ -93,10 +92,7 @@ export default function BusinessScreen() {
   return (
     <div className="flex h-full flex-col bg-app-bg text-app-text font-sans">
       <header className="shrink-0 px-4 pt-4">
-        <h2 className="mb-3 flex items-center gap-1.5 text-sm font-semibold font-display">
-          <Building size={16} className="text-amber-500" aria-hidden /> Business
-        </h2>
-        <Tabs<BusinessTab> tabs={tabs} activeTab={tab} onChange={setWanted} className="!pb-2" />
+        <Tabs<BusinessTab> tabs={tabs} activeTab={tab} onChange={setWanted} />
       </header>
       {tab === 'settings' ? (
         <div className="min-h-0 flex-1"><BusinessManagementView /></div>
