@@ -408,11 +408,14 @@ export function stockReportText(report: StockReport, meta: { title: string; bran
   const lines: string[] = [waTitle(meta.title.toUpperCase()), ...waQuote(meta.period), ...waQuote(waTitle(report.branchLabel || meta.branch))];
   const part = (title: string, body: string[]) => lines.push(...waDivider(), waTitle(title), ...body);
   // "Paid:" and "Not paid:" head their own lines, so each name keeps the width for its amount.
-  const paidRows = (p: StockReportProduct): WaRow[] => [
+ const paidRows = (p: StockReportProduct): WaRow[] => [
     ...(p.paid.length ? [['Paid:'] as WaRow] : []),
     ...p.paid.map((l): WaRow => [`  ${l.label}`, ksh(l.value || 0)]),
     ...(p.notPaid.length ? [['Not paid:'] as WaRow] : []),
-    ...p.notPaid.map((l): WaRow => [`  ${l.label} (${withUnit(l.qty, p.unit)})`, l.value ? ksh(l.value) : '-']),
+    ...p.notPaid.map((l): WaRow => [
+      `  ${l.label} (${q(l.qty)}${p.unit ? p.unit : ''})`,
+      l.value ? ksh(l.value) : '-',
+    ]),
   ];
   for (const p of report.products) {
     if (p.madeToOrder) {
@@ -445,7 +448,7 @@ export function stockReportText(report: StockReport, meta: { title: string; bran
       ...report.paidByMethod.map((l): WaRow => [l.label, ksh(l.value || 0)]),
       WA_RULE,
       ['Total paid', ksh(report.paidTotal)],
-      ...(report.notPaidTotal ? [['Not paid', ksh(report.notPaidTotal)] as WaRow] : []),
+      ...(report.notPaidTotal ? [['Credit sales', ksh(report.notPaidTotal)] as WaRow] : []),
     ]));
   }
   if (report.debts.length) {
