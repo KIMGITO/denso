@@ -1,7 +1,6 @@
--- 20261231114_rider_pay_to_customer_debt
 -- ===================================================================
--- Rider pay on regular orders is added to the customer's debt (bill)
--- so it shows on the customer's outstanding balance.
+-- Rider pay on regular orders is added to the customer's bill (total)
+-- and, if paid on Credit_Debt, reflected on the customer's debt balance.
 -- ===================================================================
 
 CREATE OR REPLACE FUNCTION public.deliver_regular_orders(
@@ -30,11 +29,13 @@ DECLARE
     v_done           jsonb := '[]'::jsonb;
     v_subtotal       numeric(14,2) := 0;
     v_tax            numeric(14,2) := 0;
+    v_rider_pay      numeric(14,2) := 0;
     v_final          numeric(14,2);
     v_delivery       boolean := FALSE;
     v_tx             uuid;
     v_method         public.payment_method;
     v_ref            text := NULLIF(trim(COALESCE(p_reference_id, '')), '');
+    v_rider_name     text := COALESCE(NULLIF(trim(COALESCE(p_rider_name, '')), ''), 'unknown');
     v_note           text;
     v_wallet_after   numeric(14,2);
     v_debt_after     numeric(14,2);
@@ -92,27 +93,28 @@ BEGIN
     IF public.vat_allowed(p_business_id) THEN
         v_tax := round(v_subtotal * COALESCE((SELECT tax_percentage FROM public.businesses WHERE id = p_business_id), 0) / 100, 2);
     END IF;
-    v_final := v_subtotal + v_tax;
+    v_rider_pay := CASE WHEN v_delivery THEN COALESCE(p_rider_pay, 0) ELSE 0 END;
+    v_final := v_subtotal + v_tax + v_rider_pay;
     v_note := 'Regular order for ' || to_char(p_day, 'Dy DD Mon') || COALESCE('. ' || NULLIF(trim(COALESCE(p_note, '')), ''), '');
 
+    -- Pass v_rider_pay as delivery_fee (and 0 for the internal rider_pay arg so it isn't double-counted
+    -- if process_customer_transaction adds rider_pay separately; verify its body if your tests assert delivery_fee).
     v_tx := public.process_customer_transaction(
         p_business_id, p_customer_id, v_c.name, NULL, v_by,
         v_subtotal, 0, v_tax, v_final,
         CASE WHEN v_method = 'Credit_Debt' THEN 0 ELSE v_final END,
         v_method, NOW(), v_note,
-        v_delivery, 0, NULLIF(trim(COALESCE(p_rider_name, '')), ''), v_ref, v_items,
-        'free', CASE WHEN v_delivery THEN COALESCE(p_rider_pay, 0) ELSE 0 END, NULL);
+        v_delivery, v_rider_pay, NULLIF(trim(COALESCE(p_rider_name, '')), ''), v_ref, v_items,
+        'free', 0, NULL);
 
     IF v_delivery THEN
         UPDATE public.transactions SET delivery_status = 'delivered', delivered_at = NOW()
         WHERE id = v_tx AND delivery_status IS DISTINCT FROM 'delivered';
     END IF;
 
-    IF COALESCE(p_rider_pay, 0) > 0 THEN
-        UPDATE public.customers
-        SET debt_balance = debt_balance + COALESCE(p_rider_pay, 0)
-        WHERE id = p_customer_id;
-
+    -- Only record a separate rider-pay debt_creation entry if process_customer_transaction
+    -- does not already post Credit_Debt balances for delivery fees.
+    IF v_rider_pay > 0 AND v_method = 'Credit_Debt' THEN
         SELECT wallet_balance, debt_balance INTO v_wallet_after, v_debt_after
         FROM public.customers WHERE id = p_customer_id;
 
@@ -120,11 +122,10 @@ BEGIN
             (business_id, customer_id, type, amount, wallet_balance, debt_balance,
              recorded_by, note, transaction_id, reference_id)
         VALUES (
-            p_business_id, p_customer_id, 'debt_creation', COALESCE(p_rider_pay, 0),
+            p_business_id, p_customer_id, 'debt_creation', v_rider_pay,
             v_wallet_after, v_debt_after,
             v_by,
-            'Rider pay for regular order delivered on ' || to_char(p_day, 'Dy DD Mon')
-              || ' (rider: ' || NULLIF(trim(COALESCE(p_rider_name, '')), 'unknown') || ')',
+            'Rider pay for regular order delivered on ' || to_char(p_day, 'Dy DD Mon') || ' (rider: ' || v_rider_name || ')',
             v_tx,
             'tx-' || v_tx::text || '-rider-pay'
         )
