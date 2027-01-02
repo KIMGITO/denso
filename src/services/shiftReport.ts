@@ -219,7 +219,6 @@ text: `Sale${onCredit ? ` on credit to ${tx.customerName || 'customer'}` : `   $
     const bom = input.billOfMaterials.find((b) => b.id === batch.bomId);
     const used = (bom?.ingredients || [])
       .map((ing) => {
-        // The same sums as the database (src/utils/recipes.ts); the recipe's unit when it can't convert.
         const stockUnit = input.products?.find((p) => p.id === ing.productId)?.unit || ing.unit;
         const need = bom ? batchNeed(ing, bom, { quantity: batch.quantityProduced, unit: batch.unit }, stockUnit) : null;
         return `${round(need?.total ?? 0)}${need ? stockUnit : ing.unit} ${ing.productName}`;
@@ -257,18 +256,23 @@ text: `Sale${onCredit ? ` on credit to ${tx.customerName || 'customer'}` : `   $
   // Refunds this person gave: money paid back comes out of what they took in.
   for (const r of input.refunds || []) {
     if (r.createdBy !== employee.name || !during(time(r.date)) || leftOut.has(r.transactionId)) continue;
-    // An edit of a sale from an earlier shift: cash still left the drawer, but it is not a refund.
     if (!r.edit) report.refundsTotal += r.total;
     const how = r.settlement === 'refund' ? r.method || 'Cash' : r.settlement === 'wallet' ? 'into wallet' : 'off debt';
     const settled = r.settlement === 'refund' && r.refundStatus !== 'pending' && r.refundStatus !== 'failed';
 
+<<<<<<< HEAD
     // Money back still owed (no code yet, or the payout failed) has not left the drawer or the till.
+=======
+>>>>>>> 3fbc6d58 (fix:  ' wiped ')
     if (settled) {
       if (how === 'Cash') report.cashRefunds += r.total;
       addMoney(how, 'sales', -r.total);
     }
 
+<<<<<<< HEAD
     // Subtract refunded items from per-product totals (falls back to original sale items if refund has no items).
+=======
+>>>>>>> 3fbc6d58 (fix:  ' wiped ')
     if (!r.edit && (settled || r.settlement === 'debt')) {
       const refundItems =
         r.items && r.items.length > 0
@@ -325,11 +329,17 @@ text: `Sale${onCredit ? ` on credit to ${tx.customerName || 'customer'}` : `   $
     .sort((a, b) => b.earned - a.earned);
   report.creditTaken = [...credit.values()].map((c) => ({ ...c, items: c.items.join(', '), amount: round(c.amount) }));
 
+<<<<<<< HEAD
   // Cash and M-Pesa always show, even at zero, so the owner sees they were checked.
   for (const m of ['Cash', 'M-Pesa']) if (!methods.has(m)) methods.set(m, { method: m, sales: 0, debt: 0, total: 0 });
   report.moneyIn = [...methods.values()]
     .map((m) => ({ ...m, sales: round(m.sales), debt: round(m.debt), total: round(m.total) }))
     // Cash first, then the till, then anything else by size, as the owner reads them.
+=======
+  for (const m of ['Cash', 'M-Pesa']) if (!methods.has(m)) methods.set(m, { method: m, sales: 0, debt: 0, total: 0 });
+  report.moneyIn = [...methods.values()]
+    .map((m) => ({ ...m, sales: round(m.sales), debt: round(m.debt), total: round(m.total) }))
+>>>>>>> 3fbc6d58 (fix:  ' wiped ')
     .sort((a, b) => {
       const rank = (m: string) => (m === 'Cash' ? 0 : m === 'M-Pesa' ? 1 : 2);
       return rank(a.method) - rank(b.method) || b.total - a.total;
@@ -351,7 +361,6 @@ export function shiftLength(r: Pick<ShiftReport, 'start' | 'end'>): string {
   return mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
 }
 
-/** Things the owner should look at first: cash difference and stock running out. */
 export function shiftAttention(r: ShiftReport, countedCash?: number | null): string[] {
   const out: string[] = [];
   if (typeof countedCash === 'number') {
@@ -365,17 +374,18 @@ export function shiftAttention(r: ShiftReport, countedCash?: number | null): str
   return out;
 }
 
-/** What the owner calls each payment method. */
 export const methodLabel = (m: string) => (m === 'M-Pesa' ? 'Till (M-Pesa)' : m);
-
 const qty = (n: number, unit: string) => `${round(n)}${unit ? ` ${unit}` : ''}`;
 
+<<<<<<< HEAD
 /**
 - The report as text for the owners' notification and WhatsApp (owner's layout, 2027-01-01):
 - bold titles, figures in ``` boxes with the values lined up, each part between two divider
 - lines with no blank lines. Order: summary per product, amount made today, needs attention, closing
 - balances, notes, then details. fn_shift_report_text (auto clock-out) still writes the older bullet layout.
  */
+=======
+>>>>>>> 3fbc6d58 (fix:  ' wiped ')
 export function shiftReportText(r: ShiftReport, extra: { countedCash?: number | null; notes?: string } = {}): string {
   const date = new Date(r.end).toLocaleDateString('en-KE', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: TZ });
   const counted = typeof extra.countedCash === 'number' ? extra.countedCash : null;
@@ -468,17 +478,19 @@ export function shiftReportText(r: ShiftReport, extra: { countedCash?: number | 
   return lines.join('\n');
 }
 
+<<<<<<< HEAD
 /**
 - Closes the active shift, then sends the report to the owners.
 - Returns false (and says why) when the shift could not be closed, so nothing is lost.
  */
+=======
+>>>>>>> 3fbc6d58 (fix:  ' wiped ')
 export async function finishShift(reportText: string, notes: string): Promise<boolean> {
   const { currentEmployee: employee, punchOut } = useAuthStore.getState();
   const closed = await punchOut();
   if (!closed) return false;
 
   try {
-    // Saved for the owners' notification feed; the database webhook sends the push.
     NotificationService.createNotification(
       'Custom Notification',
       { message: `${employee?.name || 'Staff'} ended their shift.${notes.trim() ? `\nNotes: ${notes.trim()}` : ''}` },
@@ -497,7 +509,6 @@ export async function finishShift(reportText: string, notes: string): Promise<bo
     );
     useNotificationStore.getState().showToast('Shift ended', 'Your report was sent to the owners.', undefined, 'success');
   } catch (err) {
-    // The shift is closed either way; only the report didn't go out.
     useNotificationStore.getState().showToast(
       'Shift ended, report not sent',
       toUserMessage(err, 'Copy the report and send it on WhatsApp.'),

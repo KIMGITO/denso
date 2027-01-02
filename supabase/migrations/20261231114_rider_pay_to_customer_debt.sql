@@ -3,6 +3,12 @@
 -- and, if paid on Credit_Debt, reflected on the customer's debt balance.
 -- ===================================================================
 
+<<<<<<< HEAD
+=======
+DROP FUNCTION IF EXISTS public.deliver_regular_orders(uuid, uuid, date, jsonb, text, text, integer, text, text);
+DROP FUNCTION IF EXISTS public.deliver_regular_orders(uuid, uuid, date, jsonb, text, text, double precision, text, text);
+
+>>>>>>> 3fbc6d58 (fix:  ' wiped ')
 CREATE OR REPLACE FUNCTION public.deliver_regular_orders(
     p_business_id uuid,
     p_customer_id uuid,
@@ -97,8 +103,11 @@ BEGIN
     v_final := v_subtotal + v_tax + v_rider_pay;
     v_note := 'Regular order for ' || to_char(p_day, 'Dy DD Mon') || COALESCE('. ' || NULLIF(trim(COALESCE(p_note, '')), ''), '');
 
+<<<<<<< HEAD
     -- Pass v_rider_pay as delivery_fee (and 0 for the internal rider_pay arg so it isn't double-counted
     -- if process_customer_transaction adds rider_pay separately; verify its body if your tests assert delivery_fee).
+=======
+>>>>>>> 3fbc6d58 (fix:  ' wiped ')
     v_tx := public.process_customer_transaction(
         p_business_id, p_customer_id, v_c.name, NULL, v_by,
         v_subtotal, 0, v_tax, v_final,
@@ -112,8 +121,11 @@ BEGIN
         WHERE id = v_tx AND delivery_status IS DISTINCT FROM 'delivered';
     END IF;
 
+<<<<<<< HEAD
     -- Only record a separate rider-pay debt_creation entry if process_customer_transaction
     -- does not already post Credit_Debt balances for delivery fees.
+=======
+>>>>>>> 3fbc6d58 (fix:  ' wiped ')
     IF v_rider_pay > 0 AND v_method = 'Credit_Debt' THEN
         SELECT wallet_balance, debt_balance INTO v_wallet_after, v_debt_after
         FROM public.customers WHERE id = p_customer_id;
