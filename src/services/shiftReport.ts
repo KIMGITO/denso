@@ -67,6 +67,13 @@ export interface ProductLine {
   left: number | null;
 }
 
+export interface RefundItemInput {
+  productId?: string;
+  name: string;
+  quantity: number;
+  amount?: number;
+}
+
 export interface ShiftReportInput {
   shift: Pick<Shift, 'startTime' | 'endTime'>;
   employee: { id: string; name: string };
@@ -78,7 +85,17 @@ export interface ShiftReportInput {
   productionBatches: ProductionBatch[];
   billOfMaterials: BillOfMaterials[];
   /** Refunds of till sales (any sale, any day); only this person's, made in the shift, count. */
-  refunds?: { transactionId: string; date: string; total: number; settlement: string; method: string | null; refundStatus?: string | null; createdBy: string; edit?: boolean }[];
+  refunds?: {
+    transactionId: string;
+    date: string;
+    total: number;
+    settlement: string;
+    method: string | null;
+    refundStatus?: string | null;
+    createdBy: string;
+    edit?: boolean;
+    items?: RefundItemInput[];
+  }[];
   now?: number;
 }
 
@@ -197,17 +214,12 @@ export function buildShiftReport(input: ShiftReportInput): ShiftReport {
     if (left <= 0 || (min > 0 && left <= min)) report.lowStock.push({ name: row.name, left: round(left), unit: row.unit, out: left <= 0 });
   }
   report.lowStock.sort((a, b) => Number(b.out) - Number(a.out) || a.left - b.left);
-  report.products = [...products.values()]
-    .map((p) => ({ ...p, sold: round(p.sold), earned: round(p.earned), cash: round(p.cash), till: round(p.till), otherPaid: round(p.otherPaid), credit: round(p.credit), moneyIn: round(p.moneyIn) }))
-    .sort((a, b) => b.earned - a.earned);
-  report.creditTaken = [...credit.values()].map((c) => ({ ...c, items: c.items.join(', '), amount: round(c.amount) }));
 
   for (const batch of input.productionBatches) {
     if (batch.staffName !== employee.name || !during(time(batch.date))) continue;
     const bom = input.billOfMaterials.find((b) => b.id === batch.bomId);
     const used = (bom?.ingredients || [])
       .map((ing) => {
-        // The same sums as the database (src/utils/recipes.ts); the recipe's unit when it can't convert.
         const stockUnit = input.products?.find((p) => p.id === ing.productId)?.unit || ing.unit;
         const need = bom ? batchNeed(ing, bom, { quantity: batch.quantityProduced, unit: batch.unit }, stockUnit) : null;
         return `${round(need?.total ?? 0)}${need ? stockUnit : ing.unit} ${ing.productName}`;
@@ -245,23 +257,78 @@ export function buildShiftReport(input: ShiftReportInput): ShiftReport {
   // Refunds this person gave: money paid back comes out of what they took in.
   for (const r of input.refunds || []) {
     if (r.createdBy !== employee.name || !during(time(r.date)) || leftOut.has(r.transactionId)) continue;
-    // An edit of a sale from an earlier shift: cash still left the drawer, but it is not a refund.
     if (!r.edit) report.refundsTotal += r.total;
     const how = r.settlement === 'refund' ? r.method || 'Cash' : r.settlement === 'wallet' ? 'into wallet' : 'off debt';
-    // Money back still owed (no code yet, or the payout failed) has not left the drawer or the till.
-    if (r.settlement === 'refund' && r.refundStatus !== 'pending' && r.refundStatus !== 'failed') {
+    const settled = r.settlement === 'refund' && r.refundStatus !== 'pending' && r.refundStatus !== 'failed';
+
+    if (settled) {
       if (how === 'Cash') report.cashRefunds += r.total;
       addMoney(how, 'sales', -r.total);
     }
+
+    if (!r.edit && (settled || r.settlement === 'debt')) {
+      const refundItems =
+        r.items && r.items.length > 0
+          ? r.items
+          : (() => {
+              const tx = sales.find((t) => t.id === r.transactionId);
+              if (!tx) return [];
+              const txTotal = Number(tx.finalTotal) || 0;
+              const lineVal = (i: (typeof tx.items)[number]) =>
+                (Number(i.product.price) || 0) * (Number(i.quantity) || 0) * (1 - (i.discountPercentage || 0) / 100);
+              const linesTotal = tx.items.reduce((n, i) => n + lineVal(i), 0);
+              return tx.items.map((i) => ({
+                productId: i.product.id,
+                name: i.product.name,
+                quantity: i.quantity,
+                amount: linesTotal > 0 ? (txTotal * lineVal(i)) / linesTotal : txTotal / tx.items.length,
+              }));
+            })();
+
+      for (const item of refundItems) {
+        const key = item.productId || item.name;
+        const row = products.get(key);
+        if (!row) continue;
+        const qtyRefunded = Number(item.quantity) || 0;
+        const amtRefunded = Number(item.amount) || 0;
+        row.sold -= qtyRefunded;
+        row.earned -= amtRefunded;
+        if (r.settlement === 'refund') {
+          row.moneyIn -= amtRefunded;
+          if (how === 'Cash') row.cash -= amtRefunded;
+          else if (how === 'M-Pesa') row.till -= amtRefunded;
+          else row.otherPaid -= amtRefunded;
+        } else if (r.settlement === 'debt') {
+          row.credit -= amtRefunded;
+        }
+      }
+      report.salesTotal -= r.total;
+    }
+
     if (!r.edit) report.timeline.push({ at: time(r.date), kind: 'expense', text: `Refund   ${methodLabel(how)}`, amount: r.total });
   }
 
-  // Cash and M-Pesa always show, even at zero, so the owner sees they were checked.
+  report.products = [...products.values()]
+    .map((p) => ({
+      ...p,
+      sold: round(p.sold),
+      earned: round(p.earned),
+      cash: round(p.cash),
+      till: round(p.till),
+      otherPaid: round(p.otherPaid),
+      credit: round(p.credit),
+      moneyIn: round(p.moneyIn),
+    }))
+    .sort((a, b) => b.earned - a.earned);
+  report.creditTaken = [...credit.values()].map((c) => ({ ...c, items: c.items.join(', '), amount: round(c.amount) }));
+
   for (const m of ['Cash', 'M-Pesa']) if (!methods.has(m)) methods.set(m, { method: m, sales: 0, debt: 0, total: 0 });
   report.moneyIn = [...methods.values()]
     .map((m) => ({ ...m, sales: round(m.sales), debt: round(m.debt), total: round(m.total) }))
-    // Cash first, then the till, then anything else by size, as the owner reads them.
-    .sort((a, b) => { const rank = (m: string) => (m === 'Cash' ? 0 : m === 'M-Pesa' ? 1 : 2); return rank(a.method) - rank(b.method) || b.total - a.total; });
+    .sort((a, b) => {
+      const rank = (m: string) => (m === 'Cash' ? 0 : m === 'M-Pesa' ? 1 : 2);
+      return rank(a.method) - rank(b.method) || b.total - a.total;
+    });
   report.moneyInTotal = round(report.moneyIn.reduce((n, m) => n + m.total, 0));
   report.timeline.sort((a, b) => a.at - b.at);
 
@@ -279,7 +346,6 @@ export function shiftLength(r: Pick<ShiftReport, 'start' | 'end'>): string {
   return mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
 }
 
-/** Things the owner should look at first: cash difference and stock running out. */
 export function shiftAttention(r: ShiftReport, countedCash?: number | null): string[] {
   const out: string[] = [];
   if (typeof countedCash === 'number') {
@@ -293,17 +359,9 @@ export function shiftAttention(r: ShiftReport, countedCash?: number | null): str
   return out;
 }
 
-/** What the owner calls each payment method. */
 export const methodLabel = (m: string) => (m === 'M-Pesa' ? 'Till (M-Pesa)' : m);
-
 const qty = (n: number, unit: string) => `${round(n)}${unit ? ` ${unit}` : ''}`;
 
-/**
- * The report as text for the owners' notification and WhatsApp (owner's layout, 2027-01-01):
- * bold titles, figures in ``` boxes with the values lined up, each part between two divider
- * lines with no blank lines. Order: summary per product, amount made today, needs attention, closing
- * balances, notes, then details. fn_shift_report_text (auto clock-out) still writes the older bullet layout.
- */
 export function shiftReportText(r: ShiftReport, extra: { countedCash?: number | null; notes?: string } = {}): string {
   const date = new Date(r.end).toLocaleDateString('en-KE', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: TZ });
   const counted = typeof extra.countedCash === 'number' ? extra.countedCash : null;
@@ -314,27 +372,30 @@ export function shiftReportText(r: ShiftReport, extra: { countedCash?: number | 
 
   const summary: string[] = [];
   if (!r.products.length) summary.push('No sales this shift.');
-  r.products.forEach((p, i) => {
-    summary.push(waTitle(p.name), ...waBox([
-      [`Sales (${p.salesCount})`, ksh(p.earned)],
-      ['Sold', qty(p.sold, p.unit)],
-      ...opt(p.cash, ['Cash', ksh(p.cash)]),
-      ...opt(p.till, ['Till', ksh(p.till)]),
-      ...opt(p.otherPaid, ['Other', ksh(p.otherPaid)]),
-      ...opt(p.credit, ['On credit', ksh(p.credit)]),
-      WA_RULE,
-      ['Money taken in', ksh(p.moneyIn)],
-    ]));
+  r.products.forEach((p) => {
+    summary.push(
+      waTitle(p.name),
+      ...waBox([
+        [`Sales (${p.salesCount})`, ksh(p.earned)],
+        ['Sold', qty(p.sold, p.unit)],
+        ...opt(p.cash, ['Cash', ksh(p.cash)]),
+        ...opt(p.till, ['Till', ksh(p.till)]),
+        ...opt(p.otherPaid, ['Other', ksh(p.otherPaid)]),
+        ...opt(p.credit, ['On credit', ksh(p.credit)]),
+        WA_RULE,
+        ['Money taken in', ksh(p.moneyIn)],
+      ]),
+    );
   });
   part('SUMMARY', summary);
 
   const made = waBox([
     ...r.moneyIn.flatMap((m): WaRow[] => [[methodLabel(m.method), ksh(m.total)], ...opt(m.debt, ['  incl. debt repaid', ksh(m.debt)])]),
     WA_RULE,
-    ['Total', ksh(r.moneyInTotal)],
+    ['Net collected', ksh(r.moneyInTotal)],
     ...opt(r.credit, ['On credit', ksh(r.credit)]),
     ...opt(r.cashExpenses, ['Cash spent', ksh(r.cashExpenses)]),
-    ...opt(r.refundsTotal, ['Refunds given', ksh(r.refundsTotal)]),
+    ...opt(r.refundsTotal, ['Refunds given (deducted above)', ksh(r.refundsTotal)]),
     ...opt(r.refundsTotal && r.cashRefunds, ['  in cash', ksh(r.cashRefunds)]),
     ['Cash to hand over', ksh(r.expectedCash)],
     ...opt(counted !== null, ['Cash counted', ksh(counted ?? 0)]),
@@ -346,33 +407,45 @@ export function shiftReportText(r: ShiftReport, extra: { countedCash?: number | 
   if (attention.length) part('NEEDS ATTENTION', waQuote(attention.join('\n')));
 
   const till = r.moneyIn.find((m) => m.method === 'M-Pesa');
-  part('CLOSING BALANCES', waBox([
-    [counted === null ? 'Cash (expected)' : 'Cash in drawer', ksh(counted ?? r.expectedCash)],
-    ...opt(till, ['Till (M-Pesa) received', ksh(till?.total ?? 0)]),
-    ...r.products.filter((p) => p.left !== null).map((p): WaRow => [`${p.name} left`, qty(p.left ?? 0, p.unit)]),
-  ]));
+  part(
+    'CLOSING BALANCES',
+    waBox([
+      [counted === null ? 'Cash (expected)' : 'Cash in drawer', ksh(counted ?? r.expectedCash)],
+      ...opt(till, ['Till (M-Pesa) received', ksh(till?.total ?? 0)]),
+      ...r.products.filter((p) => p.left !== null).map((p): WaRow => [`${p.name} left`, qty(p.left ?? 0, p.unit)]),
+    ]),
+  );
 
   if (extra.notes?.trim()) part(`NOTES FROM ${r.employeeName}`, waQuote(extra.notes));
   if (r.creditTaken.length) {
-    part('CREDIT GIVEN', waBox([
-      ...r.creditTaken.flatMap((c): WaRow[] => [[c.name, ksh(c.amount)], ...opt(c.items, [`  ${c.items}`]), ['  now owes', ksh(c.owesNow)]]),
-      WA_RULE,
-      ['Total', ksh(r.credit)],
-    ]));
+    part(
+      'CREDIT GIVEN',
+      waBox([
+        ...r.creditTaken.flatMap((c): WaRow[] => [[c.name, ksh(c.amount)], ...opt(c.items, [`  ${c.items}`]), ['  now owes', ksh(c.owesNow)]]),
+        WA_RULE,
+        ['Total', ksh(r.credit)],
+      ]),
+    );
   }
   if (r.debtRepaid.length) {
-    part('DEBT REPAID', waBox([
-      ...r.debtRepaid.flatMap((d): WaRow[] => [[`${d.name} (${methodLabel(d.method)})`, ksh(d.amount)], ['  still owes', ksh(d.owesNow)]]),
-      WA_RULE,
-      ['Total', ksh(r.debtRepaidTotal)],
-    ]));
+    part(
+      'DEBT REPAID',
+      waBox([
+        ...r.debtRepaid.flatMap((d): WaRow[] => [[`${d.name} (${methodLabel(d.method)})`, ksh(d.amount)], ['  still owes', ksh(d.owesNow)]]),
+        WA_RULE,
+        ['Total', ksh(r.debtRepaidTotal)],
+      ]),
+    );
   }
   if (r.expenses.length) {
-    part('EXPENSES', waBox([
-      ...r.expenses.flatMap((e): WaRow[] => [[`${e.category} (${methodLabel(e.method)})`, ksh(e.amount)], ...opt(e.note, [`  ${e.note}`])]),
-      WA_RULE,
-      ['Total', ksh(r.expensesTotal)],
-    ]));
+    part(
+      'EXPENSES',
+      waBox([
+        ...r.expenses.flatMap((e): WaRow[] => [[`${e.category} (${methodLabel(e.method)})`, ksh(e.amount)], ...opt(e.note, [`  ${e.note}`])]),
+        WA_RULE,
+        ['Total', ksh(r.expensesTotal)],
+      ]),
+    );
   }
   if (r.production.length) {
     part('PRODUCTION', waBox(r.production.flatMap((b): WaRow[] => [[b.name, qty(b.produced, b.unit)], ...opt(b.used, [`  used ${b.used}`])])));
@@ -381,17 +454,12 @@ export function shiftReportText(r: ShiftReport, extra: { countedCash?: number | 
   return lines.join('\n');
 }
 
-/**
- * Closes the active shift, then sends the report to the owners.
- * Returns false (and says why) when the shift could not be closed, so nothing is lost.
- */
 export async function finishShift(reportText: string, notes: string): Promise<boolean> {
   const { currentEmployee: employee, punchOut } = useAuthStore.getState();
   const closed = await punchOut();
   if (!closed) return false;
 
   try {
-    // Saved for the owners' notification feed; the database webhook sends the push.
     NotificationService.createNotification(
       'Custom Notification',
       { message: `${employee?.name || 'Staff'} ended their shift.${notes.trim() ? `\nNotes: ${notes.trim()}` : ''}` },
@@ -410,7 +478,6 @@ export async function finishShift(reportText: string, notes: string): Promise<bo
     );
     useNotificationStore.getState().showToast('Shift ended', 'Your report was sent to the owners.', undefined, 'success');
   } catch (err) {
-    // The shift is closed either way; only the report didn't go out.
     useNotificationStore.getState().showToast(
       'Shift ended, report not sent',
       toUserMessage(err, 'Copy the report and send it on WhatsApp.'),
