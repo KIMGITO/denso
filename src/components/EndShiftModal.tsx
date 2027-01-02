@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { NumberInput } from './shared/Input';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Copy, Check, LogOut, Loader2, AlertTriangle, ChevronDown } from 'lucide-react';
+import { X, Copy, Check, LogOut, AlertTriangle, ChevronDown } from 'lucide-react';
 import { useInventoryStore } from '../stores/inventoryStore';
 import { useTransactionStore } from '../stores/transactionStore';
 import { useCustomerStore } from '../stores/customerStore';
@@ -86,7 +86,7 @@ export default function EndShiftModal({ isOpen, onClose, onDone }: EndShiftModal
       const ids = new Set(p.map((e) => e.id));
       setExpenses([...p, ...o.filter((e) => !ids.has(e.id))]);
     });
-  }, [isOpen]);
+  }, [isOpen, activeShift?.startTime, currentEmployee?.name]);
 
   const report = useMemo(() => {
     if (!activeShift || !currentEmployee) return null;
@@ -100,7 +100,15 @@ export default function EndShiftModal({ isOpen, onClose, onDone }: EndShiftModal
       customers,
       productionBatches,
       billOfMaterials,
-      refunds,
+      refunds: refunds.map((r) => ({
+        ...r,
+        items: (r.lines || []).map((l) => ({
+          productId: l.productId ?? undefined,
+          name: l.name,
+          quantity: l.quantity,
+          amount: l.total,
+        })),
+      })),
       now,
     });
   }, [activeShift, currentEmployee, transactions, debtPayments, expenses, products, customers, productionBatches, billOfMaterials, refunds, now]);
@@ -184,7 +192,12 @@ export default function EndShiftModal({ isOpen, onClose, onDone }: EndShiftModal
               <>
                 {/* 1. Summary */}
                 <div className="grid grid-cols-2 gap-2">
-                  <Tile label="Sales" value={ksh(report.salesTotal)} hint={`${report.salesCount} ${report.salesCount === 1 ? 'sale' : 'sales'}${report.deliveries ? `   ${report.deliveries} ${report.deliveries === 1 ? 'delivery' : 'deliveries'}` : ''}`} strong />
+                  <Tile
+                    label="Net sales"
+                    value={ksh(report.salesTotal)}
+                    hint={`${report.salesCount} ${report.salesCount === 1 ? 'sale' : 'sales'}${report.deliveries ? `   ${report.deliveries} ${report.deliveries === 1 ? 'delivery' : 'deliveries'}` : ''}${report.refundsTotal ? `   −${ksh(report.refundsTotal)} refunded` : ''}`}
+                    strong
+                  />
                   <Tile label="Money taken in" value={ksh(report.moneyInTotal)} hint={report.debtRepaidTotal ? `incl. ${ksh(report.debtRepaidTotal)} debt repaid` : 'sales not on credit'} />
                   <Tile label="Given on credit" value={ksh(report.credit)} hint={report.creditTaken.length ? `${report.creditTaken.length} ${report.creditTaken.length === 1 ? 'customer' : 'customers'}` : undefined} />
                   <Tile label="Expenses" value={ksh(report.expensesTotal)} hint={report.expenses.length ? `${report.expenses.length} ${report.expenses.length === 1 ? 'entry' : 'entries'}` : undefined} />
@@ -217,7 +230,7 @@ export default function EndShiftModal({ isOpen, onClose, onDone }: EndShiftModal
                     <Line key={m.method} label={`${methodLabel(m.method)}${m.debt ? ` (incl. ${ksh(m.debt)} debt)` : ''}`} value={ksh(m.total)} />
                   ))}
                   <div className="flex items-baseline justify-between gap-3 pt-2 border-t border-app-border">
-                    <span className="text-sm font-medium text-app-text">Total</span>
+                    <span className="text-sm font-medium text-app-text">Net collected</span>
                     <span className="text-sm font-semibold text-app-text tabular-nums">{ksh(report.moneyInTotal)}</span>
                   </div>
                 </div>
